@@ -294,3 +294,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 ## [2026-11-28] accept | FR-045 clarify and inspect pages
 - Accepted by the maintainer: [[FR-045-query-dependents-dependencies-paths-and-cycles]] (with its three open points still noted), [[BB-014-query-commands]], [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]], [[FR-024-share-views-as-a-file]], [[CC-005-spec-first-then-test-driven]] and [[STK-005-contributors]].
 - `delivery.py` marked FR-024 `outdated` for the status change. The maintainer confirmed the meaning did not change, and `implemented` was restored with a new check timestamp.
+
+## [2026-11-28] clarify | FR-045 open points
+- Decided by the maintainer, each the recommended option: an `ext:` selection is at package level; `--level` also overrides the level of `path`; at module and file level, an external stays at package level.
+- Updated: [[FR-045-query-dependents-dependencies-paths-and-cycles]], open-points note removed. It goes back to `review` as a substantive edit of an accepted page. No delivery record, so no drift. No open point is left on FR-045.

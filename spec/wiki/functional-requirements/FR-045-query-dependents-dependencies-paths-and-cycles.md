@@ -2,7 +2,7 @@
 id: FR-045
 type: functional-requirement
 title: "Query dependents, dependencies, paths and cycles"
-status: accepted
+status: review
 created: 2026-11-27
 updated: 2026-11-28
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
@@ -33,10 +33,10 @@ An agent asks "may I depend on X from here?" and "why does A depend on B?".
 
 - `dependents <selector>`: the elements that depend on the selected ones.
 - `dependencies <selector>`: the elements the selected ones depend on, externals and `(unresolved)` included ([[DT-006-external]]).
-- `path <a> <b>`: one shortest chain from any element `<a>` selects to any element `<b>` selects, at the finer of the two levels. The same input always gives the same chain.
+- `path <a> <b>`: one shortest chain from any element `<a>` selects to any element `<b>` selects, at the finer of the two levels unless `--level` is given. The same input always gives the same chain.
 - `cycles [--level package|file|type]`: one cycle per set of elements that depend on each other, as the `no-cycles` rule finds them ([[FR-032-report-cycles-as-violations]]). The level defaults to `package`.
 
-Elements are named by selectors ([[FR-027-select-code-by-patterns]]). A selected package stands for its own files: `.**` takes in its subpackages. Results are elements at the selector's level (`module:` at module level, `package:` and an external package at package level, `path:` at file level, `type:` and an external type at type level), and `--level module|package|file|type` overrides it for `dependents` and `dependencies`. Members appear only inside dependencies. Each element carries its [[DT-003-dependency|dependencies]] (from and to member, kind, file and line), and dependencies inside the selection are left out. A selector that selects nothing exits 2.
+Elements are named by selectors ([[FR-027-select-code-by-patterns]]). A selected package stands for its own files: `.**` takes in its subpackages. Results are elements at the selector's level (`module:` at module level, `package:` and `ext:` at package level, `path:` at file level, `type:` at type level), and `--level module|package|file|type` overrides it. At module and file level, an external stays at package level. Members appear only inside dependencies. Each element carries its [[DT-003-dependency|dependencies]] (from and to member, kind, file and line), and dependencies inside the selection are left out. A selector that selects nothing exits 2.
 
 An element or dependency that comes only from test code is marked `test`. With `--model`, `--no-tests` drops the model's test elements.
 
@@ -57,6 +57,3 @@ Exit codes: 0 when there is an answer, 1 when it is empty (no dependent, no depe
 
 - **Parent:** [[FR-044-let-ai-agents-query-and-check-the-architecture]]
 - **Children:** none.
-
-> [!note] Open points
-> Not decided yet: the level of an `ext:` selection that holds both external packages and types, whether `--level` also overrides the level of `path`, and where externals go at file or module level, since they have no file.
