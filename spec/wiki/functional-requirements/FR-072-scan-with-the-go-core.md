@@ -5,7 +5,7 @@ title: "Scan with the Go core"
 status: draft
 created: 2026-11-28
 updated: 2026-11-28
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]"]
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
@@ -29,7 +29,7 @@ Slice 1 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: scanning is most o
 
 ## Requirement
 
-The Go core discovers modules ([[FR-002-find-modules-by-their-build-markers]]), chooses toolchains ([[FR-010-choose-the-toolchain-in-a-fixed-order]]), runs the extractors over the contract ([[CC-002-extractor-contract]]), merges their fragments and writes the model or the viewer ([[FR-009-write-the-viewer-or-the-model]]). It accepts the scan options of the Java core and prints the same messages during a scan.
+The Go core discovers modules ([[FR-002-find-modules-by-their-build-markers]]), chooses toolchains ([[FR-010-choose-the-toolchain-in-a-fixed-order]]), runs the extractors over the contract ([[CC-002-extractor-contract]]), merges their fragments and writes the model or the viewer ([[FR-009-write-the-viewer-or-the-model]]). It finds the classes of [[BB-011-jvm-extractor]] in `build/`, `viewer.html` and `extractors/` in the folder `DEPVIEWER_HOME` names, like the Java core. It accepts the scan options of the Java core and prints the same messages during a scan.
 
 Three intended differences, because a Go binary has no JVM of its own:
 

@@ -5,7 +5,7 @@ title: "Resolve views and the architecture file in the Go core"
 status: draft
 created: 2026-11-28
 updated: 2026-11-28
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]"]
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]"]
 related: []
 tags: [functional-requirement]
 notation: prose

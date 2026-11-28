@@ -170,7 +170,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
-- [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
+- [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (review)
 
 ## Solution strategy
 
@@ -289,3 +289,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-035-how-depviewer-was-built]] How depviewer was built (ingested)
 - [[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]] Chat: a Go scanner core and Playwright UI tests for the viewer (ingested)
 - [[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]] Chat: the Go core rewrite with linting and mutation testing (ingested)
+- [[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]] Chat: review decisions on the Go core rewrite capture (ingested)

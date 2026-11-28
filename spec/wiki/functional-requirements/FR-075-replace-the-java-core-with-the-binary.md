@@ -5,7 +5,7 @@ title: "Replace the Java core with the binary"
 status: draft
 created: 2026-11-28
 updated: 2026-11-28
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]"]
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
@@ -29,13 +29,13 @@ Slice 5 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: users switch to th
 
 ## Requirement
 
-The Java core ([[BB-002-scanner-core]]) is deleted. The code the jvm extractor shares with it (`Model`, `Json`, parts of `DepScan` and `Toolchain`) moves into the extractor. The parity check is replaced by checks of the binary alone. [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] and [[CON-001-the-scanner-core-needs-only-a-jdk-17]] are deprecated, and `README.md`, `docs/quick-start.md` and `docs/usage.md` describe the download. [[BB-001-depviewer-wrapper-script]] stays for contributors working in a clone: when a file in `src/depviewer/` changed it rebuilds the jar of [[BB-011-jvm-extractor]] with `javac`, when that jar or a Go file changed it runs `go build` into `build/`, then it runs the binary. Contributors need Go and a JDK.
+The Java core ([[BB-002-scanner-core]]) is deleted. The code the jvm extractor shares with it (`Model`, `Json`, parts of `DepScan` and `Toolchain`) moves into the extractor. The parity check is replaced by checks of the binary alone. [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] and [[CON-001-the-scanner-core-needs-only-a-jdk-17]] are deprecated, and `README.md`, `docs/quick-start.md` and `docs/usage.md` describe the download. [[BB-001-depviewer-wrapper-script]] stays for contributors working in a clone: it compiles `src/depviewer/` to classes as today, runs `go build` into `build/` when a Go file changed, and runs the binary with `DEPVIEWER_HOME` set to the clone, so the binary uses the working tree's classes, `viewer.html` and `extractors/`. No jar is built in a clone. Contributors need Go and a JDK.
 
 ## Acceptance criteria
 
 - [ ] `src/depviewer/` holds only the jvm extractor, no step of `scripts/check.sh` runs a Java core, and `scripts/check.sh` passes.
 - [ ] After a change to a Go file, `./depviewer` runs the rebuilt binary.
-- [ ] After a change to a file in `src/depviewer/`, `./depviewer` runs a binary with the rebuilt jar.
+- [ ] After a change to `viewer.html`, `extractors/` or a file in `src/depviewer/`, `./depviewer` uses the changed file.
 
 ## Hierarchy
 
