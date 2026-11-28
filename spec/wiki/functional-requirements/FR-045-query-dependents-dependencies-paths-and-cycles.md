@@ -29,18 +29,18 @@ An agent asks "may I depend on X from here?" and "why does A depend on B?".
 
 ## Requirement
 
-`depviewer query <command>` answers from a scan or a saved model, with the input options of `check`:
+`depviewer query <command>` answers from project directories or a saved model (`--model deps.json`), with the scan options `--cp`, `--no-tests` and `--title`:
 
 - `dependents <selector>`: the elements that depend on the selected ones.
 - `dependencies <selector>`: the elements the selected ones depend on, externals and `(unresolved)` included ([[DT-006-external]]).
 - `path <a> <b>`: one shortest chain from any element `<a>` selects to any element `<b>` selects, at the finer of the two levels. The same input always gives the same chain.
 - `cycles [--level package|file|type]`: one cycle per set of elements that depend on each other, as the `no-cycles` rule finds them ([[FR-032-report-cycles-as-violations]]). The level defaults to `package`.
 
-Elements are named by selectors ([[FR-027-select-code-by-patterns]]). A selected package stands for its own files: `.**` takes in its subpackages. Results are elements at the selector's level (`package:` and an external package at package level, `path:` at file level, `type:` and an external type at type level), and `--level module|package|file|type` overrides it. Each element carries its [[DT-003-dependency|dependencies]] (from and to member, kind, file and line), and dependencies inside the selection are left out. A selector that selects nothing exits 2.
+Elements are named by selectors ([[FR-027-select-code-by-patterns]]). A selected package stands for its own files: `.**` takes in its subpackages. Results are elements at the selector's level (`module:` at module level, `package:` and an external package at package level, `path:` at file level, `type:` and an external type at type level), and `--level module|package|file|type` overrides it for `dependents` and `dependencies`. Members appear only inside dependencies. Each element carries its [[DT-003-dependency|dependencies]] (from and to member, kind, file and line), and dependencies inside the selection are left out. A selector that selects nothing exits 2.
 
 An element or dependency that comes only from test code is marked `test`. With `--model`, `--no-tests` drops the model's test elements.
 
-`--format json` prints a versioned document like the report of `check` ([[FR-038-report-violations-as-versioned-json]]): `format: 1`, `title`, `generated`, `analysis` and the answer. An element has `key`, `q`, `path`, `kind` and `test`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`, `count`, `exact` and `test`. A path is its hops in order, a cycle its `members` and the dependencies that close it.
+The output is text. `--format json` prints a versioned document like the report of `check` ([[FR-038-report-violations-as-versioned-json]]): `format: 1`, `title`, `generated`, `analysis` and the answer. An element has `key`, `q`, `path`, `kind`, `test` and its `dependencies`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`, `count`, `exact` and `test`. A path is its hops in order, each with `from` and `to` (elements) and `dependencies`. A cycle has `members` and the `dependencies` that close it.
 
 Exit codes: 0 when there is an answer, 1 when it is empty (no dependent, no dependency, no path, no cycle), 2 on an error, as for `check`.
 
@@ -57,3 +57,6 @@ Exit codes: 0 when there is an answer, 1 when it is empty (no dependent, no depe
 
 - **Parent:** [[FR-044-let-ai-agents-query-and-check-the-architecture]]
 - **Children:** none.
+
+> [!note] Open points
+> Not decided yet: the level of an `ext:` selection that holds both external packages and types, whether `--level` also overrides the level of `path`, and where externals go at file or module level, since they have no file.
