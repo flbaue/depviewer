@@ -2,14 +2,14 @@
 id: BB-016
 type: building-block
 title: Go scanner core
-status: accepted
+status: review
 created: 2026-11-27
 updated: 2026-11-28
-sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
-related: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]"]
+sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]"]
+related: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 tags: [building-block]
 parent: "[[CTX-001-depviewer-context]]"
-drivers: ["[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]", "[[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]", "[[QR-006-internal-refactors-do-not-change-the-output]]"]
+drivers: ["[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]", "[[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]", "[[QR-006-internal-refactors-do-not-change-the-output]]", "[[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]]", "[[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]]"]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]"]
 uses: ["[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]", "[[BB-013-viewer]]", "[[EIF-001-scanned-code-base]]"]
 location:
@@ -23,7 +23,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-The static `depviewer` binary that replaces [[BB-001-depviewer-wrapper-script]] and [[BB-002-scanner-core]]. Same responsibilities as the Java core: discovers modules, runs the extractors, merges their fragments into one model, resolves selectors and writes the viewer or the JSON. Contains no language analysis.
+The static `depviewer` binary that replaces [[BB-002-scanner-core]] and that [[BB-001-depviewer-wrapper-script]] builds and runs in a clone. Same responsibilities as the Java core: discovers modules, runs the extractors, merges their fragments into one model, resolves selectors and writes the viewer or the JSON. Contains no language analysis.
 
 ## Interfaces
 
@@ -32,4 +32,4 @@ The static `depviewer` binary that replaces [[BB-001-depviewer-wrapper-script]] 
 
 ## Quality / Performance
 
-Produces the same JSON as the Java core ([[QR-006-internal-refactors-do-not-change-the-output]]).
+Produces the same JSON as the Java core ([[QR-006-internal-refactors-do-not-change-the-output]]). Passes golangci-lint with complexity at most 10 and kills at least 80 % of mutants with its unit tests ([[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]], [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]]). Delivered in the slices of [[FR-071-ship-the-scanner-core-as-one-go-binary]].

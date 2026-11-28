@@ -1,0 +1,42 @@
+---
+id: FR-076
+type: functional-requirement
+title: "Build release binaries for six platforms"
+status: draft
+created: 2026-11-28
+updated: 2026-11-28
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]"]
+related: []
+tags: [functional-requirement]
+notation: prose
+level: requirement
+parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
+priority: Should
+release: unscheduled
+lane: backbone
+order: 20
+goal: []
+delivery:
+delivery-checked:
+---
+
+# Build release binaries for six platforms
+
+## Rationale
+
+Slice 5 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: downloading the binary is the only install step ([[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]).
+
+## Requirement
+
+CI builds the binary for macOS, Linux and Windows on amd64 and arm64 ([[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]) A pushed tag `vX.Y.Z` publishes them as a GitHub Release with a `SHA256SUMS` file. `depviewer --version` prints the tag.
+
+## Acceptance criteria
+
+- [ ] CI produces six binaries, and the Linux amd64 one scans `test/fixture-dart` on a runner with only the Dart SDK.
+- [ ] Pushing tag `v0.1.0` publishes a GitHub Release with the six binaries and `SHA256SUMS`, and each binary prints `v0.1.0` for `--version`.
+
+## Hierarchy
+
+- **Parent:** [[FR-071-ship-the-scanner-core-as-one-go-binary]]
+- **Children:** none.

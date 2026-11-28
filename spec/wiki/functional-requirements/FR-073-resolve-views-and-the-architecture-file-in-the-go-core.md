@@ -1,0 +1,43 @@
+---
+id: FR-073
+type: functional-requirement
+title: "Resolve views and the architecture file in the Go core"
+status: draft
+created: 2026-11-28
+updated: 2026-11-28
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]"]
+related: []
+tags: [functional-requirement]
+notation: prose
+level: requirement
+parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
+priority: Should
+release: unscheduled
+lane: backbone
+order: 17
+goal: []
+delivery:
+delivery-checked:
+---
+
+# Resolve views and the architecture file in the Go core
+
+## Rationale
+
+Slice 2 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]. Selectors are resolved only in the core ([[CON-005-selectors-are-resolved-only-in-the-scanner-core]]), so the Go core must resolve them exactly as the Java core does.
+
+## Requirement
+
+The Go core reads the architecture file ([[FR-026-read-the-architecture-file]]), matches selectors ([[FR-027-select-code-by-patterns]]), decides each element's group ([[FR-028-decide-each-elements-group-by-precedence]]) and embeds the resolved views with `--views`.
+
+## Acceptance criteria
+
+- [ ] `--views test/fixture-views.json` and `--views test/fixture-architecture.json` on `test/fixture` give the same HTML from both cores apart from `generated` and `analysis`.
+- [ ] The 300 random views of `test/checks/DecideCheck.java` resolve to the same groups in both cores.
+- [ ] An invalid architecture file gives the same message and exit code from both cores.
+
+## Hierarchy
+
+- **Parent:** [[FR-071-ship-the-scanner-core-as-one-go-binary]]
+- **Children:** none.

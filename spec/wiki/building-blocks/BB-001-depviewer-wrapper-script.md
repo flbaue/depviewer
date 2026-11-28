@@ -2,10 +2,10 @@
 id: BB-001
 type: building-block
 title: depviewer wrapper script
-status: accepted
+status: review
 created: 2026-11-27
 updated: 2026-11-28
-sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-008-usage-reference]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
+sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-008-usage-reference]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]"]
 related: []
 tags: [building-block]
 parent: "[[CTX-001-depviewer-context]]"
@@ -14,7 +14,7 @@ decisions: []
 uses: ["[[BB-002-scanner-core]]", "[[EIF-002-jdk]]"]
 location: depviewer
 state: current
-superseded-by: "[[BB-016-go-scanner-core]]"
+superseded-by:
 ---
 
 # depviewer wrapper script
@@ -23,7 +23,7 @@ superseded-by: "[[BB-016-go-scanner-core]]"
 
 ## Purpose / Responsibility
 
-POSIX shell script that users run. Compiles the core into `build/depviewer-classes` on first use and whenever its sources changed, passes `--template` and starts `depviewer.DepScan`.
+POSIX shell script that users run. Compiles the core into `build/depviewer-classes` on first use and whenever its sources changed, passes `--template` and starts `depviewer.DepScan`. Once [[FR-075-replace-the-java-core-with-the-binary]] is delivered, it only builds the Go binary of [[BB-016-go-scanner-core]] with `go build` when a Go file changed and runs it, for contributors working in a clone. Users download the binary instead.
 
 ## Interfaces
 

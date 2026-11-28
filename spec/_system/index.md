@@ -134,6 +134,12 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-068-show-the-kind-and-language-of-every-row]] Show the kind and language of every row (requirement, Should, delivered, accepted)
 - [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, unscheduled, accepted)
 - [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, unscheduled, draft)
+- [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, unscheduled, draft)
+- [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, unscheduled, draft)
+- [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, unscheduled, draft)
+- [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, unscheduled, draft)
+- [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, unscheduled, draft)
+- [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, unscheduled, draft)
 
 ## Quality requirements
 
@@ -147,6 +153,8 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
 - [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, accepted)
 - [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, accepted)
+- [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, draft)
+- [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, draft)
 
 ## Constraints
 
@@ -158,7 +166,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CON-006-persisted-view-keys-keep-their-meaning]] Persisted view keys keep their meaning (accepted)
 - [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (accepted)
 - [[CON-008-depviewer-is-open-source-under-the-mit-license]] depviewer is open source under the MIT license (accepted)
-- [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (accepted)
+- [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (review)
 - [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
@@ -173,7 +181,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Building blocks
 
-- [[BB-001-depviewer-wrapper-script]] depviewer wrapper script (current, superseded by BB-016, accepted)
+- [[BB-001-depviewer-wrapper-script]] depviewer wrapper script (current, review)
 - [[BB-002-scanner-core]] Scanner core (current, superseded by BB-016, accepted)
 - [[BB-003-cli-and-orchestration]] CLI and orchestration (current, accepted)
 - [[BB-004-model-and-json-writer]] Model and JSON writer (current, accepted)
@@ -188,7 +196,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[BB-013-viewer]] Viewer (current, accepted)
 - [[BB-014-query-commands]] Query commands (planned, accepted)
 - [[BB-015-mcp-server]] MCP server (planned, accepted)
-- [[BB-016-go-scanner-core]] Go scanner core (target, accepted)
+- [[BB-016-go-scanner-core]] Go scanner core (target, review)
 
 ## Runtime scenarios
 
@@ -280,3 +288,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-034-quick-start-guide]] Quick-start guide (ingested)
 - [[SRC-035-how-depviewer-was-built]] How depviewer was built (ingested)
 - [[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]] Chat: a Go scanner core and Playwright UI tests for the viewer (ingested)
+- [[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]] Chat: the Go core rewrite with linting and mutation testing (ingested)
