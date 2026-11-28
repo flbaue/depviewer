@@ -31,11 +31,20 @@ Slice 1 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: scanning is most o
 
 The Go core discovers modules ([[FR-002-find-modules-by-their-build-markers]]), chooses toolchains ([[FR-010-choose-the-toolchain-in-a-fixed-order]]), runs the extractors over the contract ([[CC-002-extractor-contract]]), merges their fragments and writes the model or the viewer ([[FR-009-write-the-viewer-or-the-model]]). It accepts the scan options of the Java core and prints the same messages.
 
+Three intended differences, because a Go binary has no JVM of its own:
+
+- The Java candidates are `DEPVIEWER_JAVA` and the `java` on the `PATH`. There is no "JDK that runs depviewer".
+- Heap and stack options for the jvm extractor come from `DEPVIEWER_JAVA_OPTS`, not from depviewer's own JVM.
+- `DEPVIEWER_JVM_EXTRACTOR=<jar>` replaces the jvm extractor, for tests only. `scripts/check.sh` uses it for the failing-extractor cases instead of a stand-in on the Java classpath.
+
 ## Acceptance criteria
 
-- [ ] On each project of the parity check, `-o x.json` gives the same JSON from both cores, ignoring `generated` and `analysis`.
-- [ ] `-o x.html` gives the same HTML from both cores apart from `generated` and `analysis`.
-- [ ] The toolchain cases of `scripts/check.sh` (broken `DEPVIEWER_JAVA`, broken `java` on the `PATH`, failing jvm extractor) give the same messages and exit codes from both cores.
+- [ ] On each project of the parity check, `-o x.json` gives the same JSON from both cores, ignoring only `generated`.
+- [ ] `-o x.html` gives the same HTML from both cores apart from `generated`.
+- [ ] A broken `DEPVIEWER_JAVA` and a working override give the same messages, exit codes and `analysis` from both cores.
+- [ ] With a broken `java` on the `PATH` and no `DEPVIEWER_JAVA`, the Go core reports it and stops the scan with no model.
+- [ ] `DEPVIEWER_JAVA_OPTS="-Xmx300m -Xss4m"` reaches the jvm extractor's command line.
+- [ ] Each failing-extractor case of `scripts/check.sh`, run through `DEPVIEWER_JVM_EXTRACTOR`, gives the message and exit code the Java core gives for its stand-in.
 
 ## Hierarchy
 

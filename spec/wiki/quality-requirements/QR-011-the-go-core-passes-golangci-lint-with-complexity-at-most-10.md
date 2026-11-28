@@ -23,7 +23,7 @@ No function of the Go core is too branchy to read, test and change safely.
 - **Source.** A [[STK-005-contributors|contributor]] or an [[STK-003-ai-coding-agents|AI coding agent]].
 - **Stimulus.** Changes Go code of [[BB-016-go-scanner-core]] and runs `scripts/check.sh`, or opens a PR.
 - **Environment.** Locally with golangci-lint installed, or in CI.
-- **Response.** golangci-lint v2, at an exact pinned version, runs its default linters (`govet`, `staticcheck`, `errcheck`, `ineffassign`, `unused`) and `gocyclo`, and fails the check on any finding.
+- **Response.** golangci-lint v2, at an exact version pinned in the CI workflow and `scripts/check.sh` and never in the core's `go.mod`, runs its default linters (`govet`, `staticcheck`, `errcheck`, `ineffassign`, `unused`) and `gocyclo`, and fails the check on any finding.
 - **Measure.** Zero findings. No function has a cyclomatic complexity above 10 as `gocyclo` counts it (`min-complexity: 10`). No `//nolint` for `gocyclo`. `check.sh` skips the linter with a note when it is not installed. CI never skips it.
 
 **Applies to.** [[FR-071-ship-the-scanner-core-as-one-go-binary]], from the first commit of Go code.

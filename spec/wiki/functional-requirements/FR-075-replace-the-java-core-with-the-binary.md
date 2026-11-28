@@ -15,7 +15,7 @@ building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-001-depviewer-wrapper-scri
 priority: Should
 release: unscheduled
 lane: backbone
-order: 19
+order: 20
 goal: []
 delivery:
 delivery-checked:
@@ -25,18 +25,17 @@ delivery-checked:
 
 ## Rationale
 
-Slice 4 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: users switch to the Go core only once it does everything the Java core does.
+Slice 5 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: users switch to the Go core only once it does everything the Java core does and a release binary exists ([[FR-076-build-release-binaries-for-six-platforms]]).
 
 ## Requirement
 
-The binary embeds `viewer.html` and a jar of [[BB-011-jvm-extractor]] compiled for Java 17, and runs that jar with the project's JDK. The Java core ([[BB-002-scanner-core]]) is deleted. The code the jvm extractor shares with it (`Model`, `Json`, parts of `DepScan` and `Toolchain`) moves into the extractor. The parity check is replaced by checks of the binary alone. [[BB-001-depviewer-wrapper-script]] stays for contributors working in a clone: it runs `go build` into `build/` when a Go file changed, then runs the binary.
+The Java core ([[BB-002-scanner-core]]) is deleted. The code the jvm extractor shares with it (`Model`, `Json`, parts of `DepScan` and `Toolchain`) moves into the extractor. The parity check is replaced by checks of the binary alone. [[BB-001-depviewer-wrapper-script]] stays for contributors working in a clone: when a file in `src/depviewer/` changed it rebuilds the jar of [[BB-011-jvm-extractor]] with `javac`, when that jar or a Go file changed it runs `go build` into `build/`, then it runs the binary. Contributors need Go and a JDK.
 
 ## Acceptance criteria
 
-- [ ] A Dart or TypeScript fixture scans with the binary on a machine with no JDK.
-- [ ] `test/fixture` scans with the binary and a JDK 17, with no compile step on first use.
 - [ ] `src/depviewer/` holds only the jvm extractor, and `scripts/check.sh` passes.
 - [ ] After a change to a Go file, `./depviewer` runs the rebuilt binary.
+- [ ] After a change to a file in `src/depviewer/`, `./depviewer` runs a binary with the rebuilt jar.
 
 ## Hierarchy
 

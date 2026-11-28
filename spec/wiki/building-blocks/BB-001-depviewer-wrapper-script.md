@@ -23,9 +23,9 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-POSIX shell script that users run. Compiles the core into `build/depviewer-classes` on first use and whenever its sources changed, passes `--template` and starts `depviewer.DepScan`. Once [[FR-075-replace-the-java-core-with-the-binary]] is delivered, it only builds the Go binary of [[BB-016-go-scanner-core]] with `go build` when a Go file changed and runs it, for contributors working in a clone. Users download the binary instead.
+POSIX shell script that users run. Compiles the core into `build/depviewer-classes` on first use and whenever its sources changed, passes `--template` and starts `depviewer.DepScan`. Once [[FR-075-replace-the-java-core-with-the-binary]] is delivered, it rebuilds the jar of [[BB-011-jvm-extractor]] with `javac` when `src/depviewer/` changed, builds the Go binary of [[BB-016-go-scanner-core]] with `go build` when the jar or a Go file changed, and runs it, for contributors working in a clone. Users download the binary instead.
 
 ## Interfaces
 
 - **Provides:** `./depviewer [options] <dir>...`, later `./depviewer check …`.
-- **Needs:** `javac` and `java` of a JDK 17+ ([[EIF-002-jdk]]). Once [[FR-075-replace-the-java-core-with-the-binary]] is delivered: Go.
+- **Needs:** `javac` and `java` of a JDK 17+ ([[EIF-002-jdk]]). Once [[FR-075-replace-the-java-core-with-the-binary]] is delivered: Go and a JDK 17+.
