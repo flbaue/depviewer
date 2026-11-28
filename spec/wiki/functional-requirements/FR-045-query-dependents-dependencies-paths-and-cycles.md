@@ -2,7 +2,7 @@
 id: FR-045
 type: functional-requirement
 title: "Query dependents, dependencies, paths and cycles"
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-11-28
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]

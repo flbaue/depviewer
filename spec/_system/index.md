@@ -44,7 +44,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[STK-002-developers]] Developers (accepted)
 - [[STK-003-ai-coding-agents]] AI coding agents (accepted)
 - [[STK-004-maintainer]] Maintainer (accepted)
-- [[STK-005-contributors]] Contributors (review)
+- [[STK-005-contributors]] Contributors (accepted)
 
 ## Context
 
@@ -87,7 +87,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-021-draw-the-architecture-as-views-and-groups]] Draw the architecture as views and groups (feature, Must, delivered, accepted)
 - [[FR-022-create-views-and-nested-groups]] Create views and nested groups (requirement, Must, delivered, accepted)
 - [[FR-023-assign-code-to-groups]] Assign code to groups (requirement, Must, delivered, accepted)
-- [[FR-024-share-views-as-a-file]] Share views as a file (requirement, Must, delivered, review)
+- [[FR-024-share-views-as-a-file]] Share views as a file (requirement, Must, delivered, accepted)
 - [[FR-025-declare-the-architecture-in-a-file]] Declare the architecture in a file (feature, Must, delivered, accepted)
 - [[FR-026-read-the-architecture-file]] Read the architecture file (requirement, Must, delivered, accepted)
 - [[FR-027-select-code-by-patterns]] Select code by patterns (requirement, Must, delivered, accepted)
@@ -108,7 +108,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-042-mark-arcs-that-violate-a-rule]] Mark arcs that violate a rule (requirement, Should, delivered, accepted)
 - [[FR-043-keep-rules-and-patterns-on-export]] Keep rules and patterns on export (requirement, Should, delivered, accepted)
 - [[FR-044-let-ai-agents-query-and-check-the-architecture]] Let AI agents query and check the architecture (feature, Should, m3-agent-interface, accepted)
-- [[FR-045-query-dependents-dependencies-paths-and-cycles]] Query dependents, dependencies, paths and cycles (requirement, Should, m3-agent-interface, review)
+- [[FR-045-query-dependents-dependencies-paths-and-cycles]] Query dependents, dependencies, paths and cycles (requirement, Should, m3-agent-interface, accepted)
 - [[FR-046-document-depviewer-for-ai-agents]] Document depviewer for AI agents (requirement, Should, m3-agent-interface, accepted)
 - [[FR-047-serve-scan-query-and-check-over-mcp]] Serve scan, query and check over MCP (requirement, Could, m3-agent-interface, draft)
 - [[FR-048-review-only-what-a-change-touches]] Review only what a change touches (feature, Should, unscheduled, accepted)
@@ -186,7 +186,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[BB-011-jvm-extractor]] jvm extractor (current, accepted)
 - [[BB-012-architecture-checker]] Architecture checker (planned, accepted)
 - [[BB-013-viewer]] Viewer (current, accepted)
-- [[BB-014-query-commands]] Query commands (planned, review)
+- [[BB-014-query-commands]] Query commands (planned, accepted)
 - [[BB-015-mcp-server]] MCP server (planned, accepted)
 - [[BB-016-go-scanner-core]] Go scanner core (target, accepted)
 
@@ -194,7 +194,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 - [[RS-001-scan-a-mixed-repository-into-one-viewer-file]] Scan a mixed repository into one viewer file (current, accepted)
 - [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (planned, accepted)
-- [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (planned, review)
+- [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (planned, accepted)
 - [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, accepted)
 
 ## Deployment nodes
@@ -213,7 +213,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CC-002-extractor-contract]] Extractor contract (current, accepted)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, accepted)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
-- [[CC-005-spec-first-then-test-driven]] Spec first, then test-driven (current, review)
+- [[CC-005-spec-first-then-test-driven]] Spec first, then test-driven (current, accepted)
 - [[CC-006-exactness-before-completeness]] Exactness before completeness (current, accepted)
 - [[CC-007-virtualised-rendering-of-rows-and-arcs]] Virtualised rendering of rows and arcs (current, accepted)
 - [[CC-008-themes-and-browser-storage-in-the-viewer]] Themes and browser storage in the viewer (current, accepted)

@@ -290,3 +290,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - `release` was still `m1-rules-and-check` or `m2-extractor-contract` on 22 built FRs, against AGENTS.md rule 4; now `delivered`. `delivery.py` marked 19 pages `outdated` (18 for the field, FR-024 for its new criterion). The maintainer confirmed, `implemented` restored with a new check timestamp.
 - Priorities: 42 of 70 FRs are `Must`, all delivered. No new issues.
 - Review in a fresh session of this inspect found nothing blocking, and confirmed that the new UI scenario fails when either half of the FR-024 criterion breaks. Fixed: [[CC-005-spec-first-then-test-driven]] limits the issue-first step to feature and behaviour changes, and the header comment of `test/ui/rules.spec.js` no longer names only FR-040. Not changed: "its" in FR-024's new sentence, to avoid another delivery recheck for one word.
+
+## [2026-11-28] accept | FR-045 clarify and inspect pages
+- Accepted by the maintainer: [[FR-045-query-dependents-dependencies-paths-and-cycles]] (with its three open points still noted), [[BB-014-query-commands]], [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]], [[FR-024-share-views-as-a-file]], [[CC-005-spec-first-then-test-driven]] and [[STK-005-contributors]].
+- `delivery.py` marked FR-024 `outdated` for the status change. The maintainer confirmed the meaning did not change, and `implemented` was restored with a new check timestamp.
