@@ -28,4 +28,4 @@ POSIX shell script that users run. Compiles the core into `build/depviewer-class
 ## Interfaces
 
 - **Provides:** `./depviewer [options] <dir>...`, later `./depviewer check …`.
-- **Needs:** `javac` and `java` of a JDK 17+ ([[EIF-002-jdk]]).
+- **Needs:** `javac` and `java` of a JDK 17+ ([[EIF-002-jdk]]). Once [[FR-075-replace-the-java-core-with-the-binary]] is delivered: Go.

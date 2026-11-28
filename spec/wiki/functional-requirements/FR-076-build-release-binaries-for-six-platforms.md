@@ -29,12 +29,12 @@ Slice 5 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: downloading the bi
 
 ## Requirement
 
-CI builds the binary for macOS, Linux and Windows on amd64 and arm64 ([[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]) A pushed tag `vX.Y.Z` publishes them as a GitHub Release with a `SHA256SUMS` file. `depviewer --version` prints the tag.
+CI builds the binary for macOS, Linux and Windows on amd64 and arm64 ([[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]). A pushed tag `vX.Y.Z` publishes them as a GitHub Release with a `SHA256SUMS` file. `depviewer --version` prints the tag.
 
 ## Acceptance criteria
 
-- [ ] CI produces six binaries, and the Linux amd64 one scans `test/fixture-dart` on a runner with only the Dart SDK.
-- [ ] Pushing tag `v0.1.0` publishes a GitHub Release with the six binaries and `SHA256SUMS`, and each binary prints `v0.1.0` for `--version`.
+- [ ] CI produces six binaries, and the Linux amd64 one scans `test/fixture-dart` with no JDK on the `PATH`.
+- [ ] Pushing tag `v0.1.0` publishes a GitHub Release with the six binaries and `SHA256SUMS`, and the Linux amd64 binary prints `v0.1.0` for `--version`.
 
 ## Hierarchy
 

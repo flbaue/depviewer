@@ -35,7 +35,7 @@ The Go core reads the architecture file ([[FR-026-read-the-architecture-file]]),
 
 - [ ] `--views test/fixture-views.json` and `--views test/fixture-architecture.json` on `test/fixture` give the same HTML from both cores apart from `generated` and `analysis`.
 - [ ] The 300 random views of `test/checks/DecideCheck.java` resolve to the same groups in both cores.
-- [ ] An invalid architecture file gives the same message and exit code from both cores.
+- [ ] `--views` with an invalid architecture file gives the same message and exit code from both cores.
 
 ## Hierarchy
 

@@ -33,8 +33,8 @@ Slice 3 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: `check` is what te
 
 ## Acceptance criteria
 
-- [ ] Every rule case `scripts/check.sh` runs in `build/rules/` gives the same text report, JSON report and exit code from both cores.
-- [ ] `check --model` on a saved model runs with no JDK, Node or Dart on the `PATH`.
+- [ ] Every `check` case of `scripts/check.sh` (on `test/fixture`, in `build/rules/` and in `build/arch/`, with baselines and invalid architecture files) gives the same text report, JSON report and exit code from both cores.
+- [ ] `check --model <saved model> --rules test/fixture-architecture.json` runs with no JDK, Node or Dart on the `PATH`.
 
 ## Hierarchy
 
