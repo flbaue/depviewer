@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-029-check-the-code-against-architecture-rules]]"]
 building-blocks: ["[[BB-012-architecture-checker]]"]
 priority: Should
-release: m1-rules-and-check
+release: delivered
 lane: backbone
 order: 4
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T09:08:23Z"
+delivery-checked: "2026-11-28T20:24:47Z"
 ---
 
 # Require every element to be grouped

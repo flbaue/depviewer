@@ -9,7 +9,7 @@ tags: [source]
 source-type: document
 origin: "../docs/quick-start.md"
 captured: "2026-11-27"
-sha256: 211f033c446f36378bc03f5acbd95473745e6a88b59b8c42d34179fc3c8fdda0
+sha256: 5bd4fcbe9a5789794cf64def4c8e392e8a2eb3f359bb77aabf3f88b990370d24
 ingested-pages: ["[[FR-020-open-a-model-in-the-viewer]]", "[[FR-024-share-views-as-a-file]]"]
 ---
 

@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-006-toolchain-runner]]", "[[BB-009-typescript-extractor]]"]
 priority: Must
-release: m2-extractor-contract
+release: delivered
 lane: backbone
 order: 11
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T19:36:14Z"
+delivery-checked: "2026-11-28T20:24:47Z"
 ---
 
 # Link the modules of a monorepo

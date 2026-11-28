@@ -13,7 +13,7 @@ level: feature
 parent: []
 building-blocks: ["[[BB-012-architecture-checker]]"]
 priority: Must
-release: m1-rules-and-check
+release: delivered
 lane: backbone
 order: 4
 goal: ["[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]", "[[GOAL-004-one-answer-in-every-interface]]"]

@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-004-model-and-json-writer]]", "[[BB-013-viewer]]"]
 priority: Must
-release: m2-extractor-contract
+release: delivered
 lane: backbone
 order: 10
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T15:32:15Z"
+delivery-checked: "2026-11-28T20:24:47Z"
 ---
 
 # Record the provenance of every language and module

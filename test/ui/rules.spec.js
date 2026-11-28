@@ -108,6 +108,25 @@ test('FR-043: groups new in the architecture file show up over an older copy in 
   expect(out.views[0].groups.find(g => g.id === 'infra').match).toEqual(['path:**/infra/**']);
 });
 
+test('FR-024: a manual assignment stored in the browser wins over the embedded file, and a group new in the file shows up', async ({ page }) => {
+  // The embedded file assigns Main.java to app. An earlier visit stored the view with Main.java in svc
+  // and before the file gained the group infra.
+  await page.goto(page_('fixture-arch.html'));
+  await page.locator('#viewSel').selectOption('');
+  await page.locator('#viewSel').selectOption('layers');
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find(x => x.startsWith('depviewer:views:'));
+    const s = JSON.parse(localStorage.getItem(k));
+    s.views[0].assign['F:fixture:src/main/java/com/example/app/Main.java'] = 'svc';
+    s.views[0].groups = s.views[0].groups.filter(g => g.id !== 'infra');
+    localStorage.setItem(k, JSON.stringify(s));
+  });
+  await page.reload();
+  await expect(row(page, 'Infrastructure')).toHaveCount(1);
+  await pick(page, 'Main.java');
+  await expect(page.locator('#pbody select[data-assign]')).toHaveValue('svc');
+});
+
 test('FR-041: patterns and manual assignments at different levels place files as check does', async ({ page }) => {
   // build/fixture-levels.html: com.example.domain is assigned to svc by hand; dom selects it and its
   // subpackage event by pattern and excludes Status.java. check puts OrderPlaced.java in dom, Status.java in svc.
