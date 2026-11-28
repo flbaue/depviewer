@@ -38,4 +38,4 @@ From its first commit the Go core meets [[QR-011-the-go-core-passes-golangci-lin
 ## Hierarchy
 
 - **Parent:** none.
-- **Children:** see `parent:` backlinks, in slice order: [[FR-072-scan-with-the-go-core]], [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]], [[FR-074-run-check-in-the-go-core]], [[FR-075-replace-the-wrapper-and-the-java-core-with-the-binary]], [[FR-076-build-release-binaries-for-six-platforms]].
+- **Children:** see `parent:` backlinks, in slice order: [[FR-072-scan-with-the-go-core]], [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]], [[FR-074-run-check-in-the-go-core]], [[FR-075-replace-the-java-core-with-the-binary]], [[FR-076-build-release-binaries-for-six-platforms]].

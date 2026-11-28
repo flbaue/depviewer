@@ -23,7 +23,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-The static `depviewer` binary that replaces [[BB-001-depviewer-wrapper-script]] and [[BB-002-scanner-core]]. Same responsibilities as the Java core: discovers modules, runs the extractors, merges their fragments into one model, resolves selectors and writes the viewer or the JSON. Contains no language analysis.
+The static `depviewer` binary that replaces [[BB-002-scanner-core]] and that [[BB-001-depviewer-wrapper-script]] builds and runs in a clone. Same responsibilities as the Java core: discovers modules, runs the extractors, merges their fragments into one model, resolves selectors and writes the viewer or the JSON. Contains no language analysis.
 
 ## Interfaces
 
