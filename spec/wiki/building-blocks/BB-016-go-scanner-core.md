@@ -5,7 +5,7 @@ title: Go scanner core
 status: review
 created: 2026-11-27
 updated: 2026-11-28
-sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]"]
+sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]"]
 related: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 tags: [building-block]
 parent: "[[CTX-001-depviewer-context]]"
@@ -28,7 +28,7 @@ The static `depviewer` binary that replaces [[BB-002-scanner-core]] and that [[B
 ## Interfaces
 
 - **Provides:** the same command line as [[BB-003-cli-and-orchestration]].
-- **Needs:** the extractors, started as child processes. Embeds `viewer.html`, the jar of [[BB-011-jvm-extractor]], which it runs with the project's JDK, and the TypeScript and Dart extractors ([[FR-076-build-release-binaries-for-six-platforms]]). `DEPVIEWER_HOME` overrides the embedded files.
+- **Needs:** the extractors, started as child processes. Embeds `viewer.html`, the jar of [[BB-011-jvm-extractor]], which it runs with the project's JDK, and the TypeScript and Dart extractors ([[FR-076-build-release-binaries-for-six-platforms]]). Each resource is looked up first in the working tree ([[FR-072-scan-with-the-go-core]]), and an embedded file is the last fallback.
 
 ## Quality / Performance
 

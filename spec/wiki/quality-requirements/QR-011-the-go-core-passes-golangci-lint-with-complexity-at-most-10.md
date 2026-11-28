@@ -24,7 +24,7 @@ No function of the Go core is too branchy to read, test and change safely.
 - **Stimulus.** Changes Go code of [[BB-016-go-scanner-core]] and runs `scripts/check.sh`, or opens a PR.
 - **Environment.** Locally with golangci-lint installed, or in CI.
 - **Response.** golangci-lint v2, at an exact version pinned in the CI workflow and `scripts/check.sh` and never in the core's `go.mod`, runs its default linters (`govet`, `staticcheck`, `errcheck`, `ineffassign`, `unused`) and `gocyclo`, and fails the check on any finding.
-- **Measure.** Zero findings. No function has a cyclomatic complexity above 10 as `gocyclo` counts it (`min-complexity: 10`). No `//nolint` for `gocyclo`. `check.sh` skips the linter with a note naming the pinned version when that version is not installed. CI never skips it.
+- **Measure.** Zero findings. No function has a cyclomatic complexity above 10 as `gocyclo` counts it (`min-complexity: 10`). No `//nolint` for `gocyclo`. `check.sh` skips the linter with a note when the pinned version is not installed. CI never skips it.
 
 **Applies to.** [[FR-071-ship-the-scanner-core-as-one-go-binary]], from the first commit of Go code.
 **Tensions.** golangci-lint is third-party tooling ([[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]]). It is a development tool and never part of the binary, so [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] holds. The jvm extractor, the TypeScript and Dart extractors and the viewer are not covered yet.

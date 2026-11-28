@@ -5,7 +5,7 @@ title: "Ship the scanner core as one Go binary"
 status: draft
 created: 2026-11-28
 updated: 2026-11-28
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]"]
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]"]
 related: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]"]
 tags: [functional-requirement]
 notation: prose
@@ -25,11 +25,11 @@ delivery-checked:
 
 ## Rationale
 
-Today every user needs a JDK, also one who only scans Dart or TypeScript. [[DR-002-the-scanner-core-is-a-static-go-binary]] moves the core to Go so that a project scans with the depviewer binary and its own toolchain ([[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]).
+Today every user needs a JDK, also one who only scans Dart or TypeScript. Users of every language count equally, and more non-JVM languages are planned ([[FR-051-analyse-more-languages]]). [[DR-002-the-scanner-core-is-a-static-go-binary]] moves the core to Go so that a project scans with the depviewer binary and its own toolchain ([[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]).
 
 ## Requirement
 
-The Go core ([[BB-016-go-scanner-core]]) replaces the Java core in five slices, one per child, each a PR of its own. The Go core grows beside the Java core. `scripts/check.sh` runs both and fails on any difference, so slices 1 to 4 change nothing for users of the wrapper. `check.sh` skips the Go steps with a note when Go is missing. CI never skips them. Slice 4 publishes release binaries of the Go core. Slice 5 switches the wrapper to the binary and deletes the Java core in the same PR, so users can download a binary before the Java core is gone.
+The Go core ([[BB-016-go-scanner-core]]) replaces the Java core in five slices, one per child, each a PR of its own. The Go core grows beside the Java core, in a module with `go.mod` at the repository root and the code in `cmd/depviewer/` and `internal/`. `scripts/check.sh` runs both and fails on any difference, so slices 1 to 4 change nothing for users of the wrapper. Until slice 5, `check.sh` skips the Go steps with a note when Go is missing. From slice 5 it fails without Go. CI never skips them. Slice 4 publishes release binaries of the Go core. Slice 5 switches the wrapper to the binary and deletes the Java core in the same PR, so users can download a binary before the Java core is gone.
 
 The parity check compares the JSON of both cores, ignoring only `generated`, on `test/fixture`, `test/fixture-ts`, `test/fixture-ts-mono`, `test/fixture-dart` and depviewer's own `src/`. This is stricter than the confirmation of [[DR-002-the-scanner-core-is-a-static-go-binary]], because the Go core writes `analysis` itself and rule violations take `exact` from it. The cases [[FR-072-scan-with-the-go-core]] lists as intended differences are checked on the Go core alone.
 

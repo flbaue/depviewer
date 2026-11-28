@@ -290,3 +290,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]] Chat: a Go scanner core and Playwright UI tests for the viewer (ingested)
 - [[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]] Chat: the Go core rewrite with linting and mutation testing (ingested)
 - [[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]] Chat: review decisions on the Go core rewrite capture (ingested)
+- [[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]] Chat: grilling the direction of the Go core rewrite (ingested)
