@@ -194,7 +194,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 - [[RS-001-scan-a-mixed-repository-into-one-viewer-file]] Scan a mixed repository into one viewer file (current, accepted)
 - [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (planned, accepted)
-- [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (planned, accepted)
+- [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (planned, review)
 - [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, accepted)
 
 ## Deployment nodes
