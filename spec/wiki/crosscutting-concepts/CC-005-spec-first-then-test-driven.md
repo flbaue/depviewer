@@ -31,7 +31,7 @@ Every feature and behaviour change runs in this order (AGENTS.md):
 4. Rescan a larger project with the previous and the new version and compare the JSON, ignoring `generated` ([[QR-006-internal-refactors-do-not-change-the-output]]).
 5. Update the page status and the user docs in `docs/`.
 
-An outside contributor opens a GitHub issue first. The maintainer turns it into requirements, selects one and approves the plan in the issue, and the PR links that approval. An AI-assisted change gets a review in a fresh agent session before the PR.
+For a feature or behaviour change, an outside contributor opens a GitHub issue first. The maintainer turns it into requirements, selects one and approves the plan in the issue, and the PR links that approval. An AI-assisted change gets a review in a fresh agent session before the PR.
 
 Each language has a fixture with a deliberate cycle and some unresolvable or external references. CI runs every check with every toolchain, nothing skipped. A test that was wrong is fixed and the commit says so. A test is never weakened to make an implementation pass.
 

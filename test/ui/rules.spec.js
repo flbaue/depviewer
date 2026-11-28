@@ -1,4 +1,4 @@
-// Views from an architecture file in the viewer (spec/wiki/functional-requirements/FR-040-show-rule-violations-in-the-viewer.md).
+// Views from an architecture file in the viewer. Each test title names the requirement it checks.
 // build/fixture-arch.html: test/fixture with --views test/fixture-architecture.json.
 // build/fixture-forbid.html: the same with a forbid rule from app to infra, a downward arc.
 const { test, expect } = require('@playwright/test');
