@@ -13,7 +13,7 @@ level: feature
 parent: []
 building-blocks: ["[[BB-013-viewer]]", "[[BB-012-architecture-checker]]"]
 priority: Should
-release: m1-rules-and-check
+release: delivered
 lane: backbone
 order: 7
 goal: ["[[GOAL-004-one-answer-in-every-interface]]"]

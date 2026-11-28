@@ -11,7 +11,7 @@ tags: [building-block]
 parent: "[[BB-002-scanner-core]]"
 drivers: ["[[FR-045-query-dependents-dependencies-paths-and-cycles]]", "[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]
 decisions: []
-uses: ["[[BB-004-model-and-json-writer]]"]
+uses: ["[[BB-004-model-and-json-writer]]", "[[BB-012-architecture-checker]]"]
 location:
 state: planned
 superseded-by:
@@ -23,9 +23,9 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Planned CLI commands `dependents`, `dependencies`, `path` and `cycles` on a scan or saved model, with JSON output for agents.
+Planned CLI command `depviewer query` with `dependents`, `dependencies`, `path` and `cycles` on a scan or saved model, with JSON output for agents.
 
 ## Interfaces
 
 - **Provides:** [[FR-045-query-dependents-dependencies-paths-and-cycles]].
-- **Needs:** [[BB-004-model-and-json-writer]].
+- **Needs:** [[BB-004-model-and-json-writer]], [[BB-012-architecture-checker]] for selectors and cycles.

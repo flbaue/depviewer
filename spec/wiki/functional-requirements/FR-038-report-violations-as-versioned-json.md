@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-035-run-the-check-from-the-command-line-and-in-ci]]"]
 building-blocks: ["[[BB-012-architecture-checker]]"]
 priority: Must
-release: m1-rules-and-check
+release: delivered
 lane: backbone
 order: 3
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T09:08:23Z"
+delivery-checked: "2026-11-28T20:24:47Z"
 ---
 
 # Report violations as versioned JSON

@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-025-declare-the-architecture-in-a-file]]"]
 building-blocks: ["[[BB-012-architecture-checker]]"]
 priority: Must
-release: m1-rules-and-check
+release: delivered
 lane: backbone
 order: 1
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery-checked: "2026-11-28T20:24:47Z"
 ---
 
 # Read the architecture file

@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-040-show-rule-violations-in-the-viewer]]"]
 building-blocks: ["[[BB-013-viewer]]", "[[BB-003-cli-and-orchestration]]"]
 priority: Should
-release: m1-rules-and-check
+release: delivered
 lane: backbone
 order: 1
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T14:09:19Z"
+delivery-checked: "2026-11-28T20:24:47Z"
 ---
 
 # Show pattern assignments as by pattern

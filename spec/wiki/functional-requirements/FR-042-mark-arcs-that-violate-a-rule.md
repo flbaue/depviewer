@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-040-show-rule-violations-in-the-viewer]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Should
-release: m1-rules-and-check
+release: delivered
 lane: backbone
 order: 2
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T09:08:23Z"
+delivery-checked: "2026-11-28T20:24:47Z"
 ---
 
 # Mark arcs that violate a rule

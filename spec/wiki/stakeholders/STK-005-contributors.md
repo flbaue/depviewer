@@ -30,5 +30,6 @@ a small hobby project, so responses can take time.
 **Concerns / pains.**
 - They are responsible for AI-generated code they submit and must disclose the tool.
 - `scripts/check.sh` must pass, and they must say what they tried by hand.
+- For a feature or behaviour change, they open an issue first and wait for the maintainer to approve the plan there.
 
 **Interactions.** [[CC-005-spec-first-then-test-driven]].

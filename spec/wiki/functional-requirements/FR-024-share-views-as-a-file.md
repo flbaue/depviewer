@@ -18,7 +18,7 @@ lane: backbone
 order: 3
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery-checked: "2026-11-28T20:32:06Z"
 ---
 
 # Share views as a file
@@ -31,9 +31,12 @@ One agreed architecture must be visible to the whole team, not only in one brows
 
 Views are stored in the browser per project title. *⋯ › Export views* writes them as JSON in the format of [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]], which can be imported again or embedded with `depviewer --views views.json …`.
 
+When the browser already stores a view of the embedded file, its stored groups and manual assignments win. Views and groups new in the file are added, and `match`, `rules` and what the scanner resolved always come from the file ([[FR-041-show-pattern-assignments-as-by-pattern]]).
+
 ## Acceptance criteria
 
 - [ ] `test/fixture-views.json` embedded with `--views` shows the Layers view on first open in a fresh browser.
+- [ ] A manual assignment stored in the browser stays after the embedded file assigns the same element to another group, and a group new in the file shows up.
 
 ## Hierarchy
 
