@@ -29,11 +29,11 @@ Slice 5 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: users switch to th
 
 ## Requirement
 
-The Java core ([[BB-002-scanner-core]]) is deleted. The code the jvm extractor shares with it (`Model`, `Json`, parts of `DepScan` and `Toolchain`) moves into the extractor. The parity check is replaced by checks of the binary alone. [[BB-001-depviewer-wrapper-script]] stays for contributors working in a clone: when a file in `src/depviewer/` changed it rebuilds the jar of [[BB-011-jvm-extractor]] with `javac`, when that jar or a Go file changed it runs `go build` into `build/`, then it runs the binary. Contributors need Go and a JDK.
+The Java core ([[BB-002-scanner-core]]) is deleted. The code the jvm extractor shares with it (`Model`, `Json`, parts of `DepScan` and `Toolchain`) moves into the extractor. The parity check is replaced by checks of the binary alone. [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] and [[CON-001-the-scanner-core-needs-only-a-jdk-17]] are deprecated, and `README.md`, `docs/quick-start.md` and `docs/usage.md` describe the download. [[BB-001-depviewer-wrapper-script]] stays for contributors working in a clone: when a file in `src/depviewer/` changed it rebuilds the jar of [[BB-011-jvm-extractor]] with `javac`, when that jar or a Go file changed it runs `go build` into `build/`, then it runs the binary. Contributors need Go and a JDK.
 
 ## Acceptance criteria
 
-- [ ] `src/depviewer/` holds only the jvm extractor, and `scripts/check.sh` passes.
+- [ ] `src/depviewer/` holds only the jvm extractor, no step of `scripts/check.sh` runs a Java core, and `scripts/check.sh` passes.
 - [ ] After a change to a Go file, `./depviewer` runs the rebuilt binary.
 - [ ] After a change to a file in `src/depviewer/`, `./depviewer` runs a binary with the rebuilt jar.
 

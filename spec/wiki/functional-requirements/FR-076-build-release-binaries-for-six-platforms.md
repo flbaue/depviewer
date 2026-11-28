@@ -35,7 +35,7 @@ The binary embeds `viewer.html` and a jar of [[BB-011-jvm-extractor]] compiled f
 
 - [ ] CI produces six binaries, and the Linux amd64 one scans `test/fixture-dart` with no JDK on the `PATH`.
 - [ ] The Linux amd64 binary scans `test/fixture` with a JDK 17 and nothing compiled in the working tree.
-- [ ] Pushing tag `v0.1.0` publishes a GitHub Release with the six binaries and `SHA256SUMS`, and the Linux amd64 binary prints `v0.1.0` for `--version`.
+- [ ] Pushing a tag `vX.Y.Z` publishes a GitHub Release with the six binaries and `SHA256SUMS`, and the Linux amd64 binary prints `vX.Y.Z` for `--version`.
 
 ## Hierarchy
 

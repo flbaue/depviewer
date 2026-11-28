@@ -11,7 +11,7 @@ tags: [building-block]
 parent: "[[CTX-001-depviewer-context]]"
 drivers: ["[[QR-005-java-projects-scan-with-nothing-but-a-jdk]]", "[[CON-001-the-scanner-core-needs-only-a-jdk-17]]"]
 decisions: []
-uses: ["[[BB-002-scanner-core]]", "[[EIF-002-jdk]]"]
+uses: ["[[BB-002-scanner-core]]", "[[EIF-002-jdk]]", "[[BB-016-go-scanner-core]]"]
 location: depviewer
 state: current
 superseded-by:
