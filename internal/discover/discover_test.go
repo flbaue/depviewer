@@ -99,6 +99,19 @@ func TestModuleName(t *testing.T) {
 	}
 }
 
+func TestJavaLineTerminators(t *testing.T) {
+	root := tree(t, map[string]string{"d/pubspec.yaml": "description: x\rname: crname\r", "d/lib/a.dart": "",
+		"w/package.json": "{}", "w/src/b\rc.ts": "", "w/src/n\u0085x.ts": "", "w/src/ok.ts": "", "w/src/t\u2028.test.ts": ""})
+	ts, dart, err := ToolchainModules(root)
+	must(t, err)
+	if len(dart) != 1 || dart[0].Name != "crname" {
+		t.Errorf("a name after a carriage return: %+v", dart)
+	}
+	if len(ts) != 1 || len(ts[0].Files) != 1 || ts[0].Files[0].Path != "src/ok.ts" {
+		t.Errorf("a file name with a line terminator matches no pattern, as in Java: %+v", ts)
+	}
+}
+
 func TestNonUTF8PomAndUTF16Order(t *testing.T) {
 	root := tree(t, map[string]string{"p/pom.xml": "<?xml encoding=\"ISO-8859-1\"?><name>Gr\xf6\xdfe</name><artifactId>latin</artifactId>",
 		"w/package.json": "{}", "w/\uFF5E.ts": "", "w/\U0001F600.ts": ""})

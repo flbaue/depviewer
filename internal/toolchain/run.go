@@ -94,7 +94,7 @@ func (t *Toolchain) run(r *run, tests bool) error {
 // fragment runs the extractor and returns its fragment, or nil when the run is skipped.
 func (t *Toolchain) fragment(r *run, request string) (*jsonv.Object, error) {
 	cmd := append(append([]string{}, r.choices[0].command...), request)
-	c := exec.Command(cmd[0], cmd[1:]...)
+	c := command(cmd[0], cmd[1:]...)
 	c.Stderr = t.log
 	raw, err := c.Output()
 	out := jsonv.Decode(raw)
@@ -102,8 +102,8 @@ func (t *Toolchain) fragment(r *run, request string) (*jsonv.Object, error) {
 	if err != nil {
 		return nil, t.skip(fmt.Sprintf("extractor failed for %s (%v)", r.names(), err))
 	}
-	if err := t.keep(request, out); err != nil {
-		return nil, err
+	if err := t.keep(request, out); err != nil { // as in the Java core, a run that cannot be kept is skipped
+		return nil, t.skip(fmt.Sprintf("extractor failed for %s (%v)", r.names(), err))
 	}
 	if code != 0 {
 		return nil, t.skip(fmt.Sprintf("extractor failed for %s (exit code %d)", r.names(), code))
@@ -337,7 +337,7 @@ func (t *Toolchain) setup(dir string, cmd []string, nodeBin string) int {
 		t.printf("extractor folder missing: %s\n", dir)
 		return -1
 	}
-	c := exec.Command(cmd[0], cmd[1:]...)
+	c := command(cmd[0], cmd[1:]...)
 	c.Dir = dir
 	c.Stderr = t.log
 	if strings.ContainsRune(nodeBin, filepath.Separator) {
@@ -351,15 +351,25 @@ func (t *Toolchain) setup(dir string, cmd []string, nodeBin string) int {
 	return code
 }
 
+// command is exec.Command that also runs a program found through a relative PATH entry, as Java
+// does; Go refuses it by default (exec.ErrDot).
+func command(name string, args ...string) *exec.Cmd {
+	c := exec.Command(name, args...)
+	if errors.Is(c.Err, exec.ErrDot) {
+		c.Err = nil
+	}
+	return c
+}
+
 // works tells whether exe runs with arg and exits 0.
 func works(exe, arg string) bool {
-	return exec.Command(exe, arg).Run() == nil
+	return command(exe, arg).Run() == nil
 }
 
 // capture runs a command and returns its stdout, stderr and exit code; the error is set only if it did not run.
 func capture(cmd []string) (stdout, stderr []byte, code int, err error) {
 	var errBuf bytes.Buffer
-	c := exec.Command(cmd[0], cmd[1:]...)
+	c := command(cmd[0], cmd[1:]...)
 	c.Stderr = &errBuf
 	out, err := c.Output()
 	code, err = exitCode(err)

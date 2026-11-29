@@ -318,8 +318,9 @@ func TestKeepFragments(t *testing.T) {
 	}
 	write(t, filepath.Join(r.dir, "blocker"), "")
 	t.Setenv("DEPVIEWER_FRAGMENTS", filepath.Join(r.dir, "blocker"))
-	if err := r.tc.Scan([]discover.Module{module("c", "/c")}, true); err == nil {
-		t.Error("a folder that cannot be made is an error")
+	err := r.tc.Scan([]discover.Module{module("c", "/c")}, true)
+	if err == nil || !strings.HasPrefix(err.Error(), "Java/Kotlin: extractor failed for c (") {
+		t.Errorf("a run that cannot be kept is skipped, which stops a required language: %v", err)
 	}
 }
 
@@ -725,6 +726,16 @@ func TestChoiceKeyAndText(t *testing.T) {
 	}
 	if got := (&choice{tool: "t", version: nil, source: "s", path: "p"}).String(); got != "t null (s: p)" {
 		t.Errorf("String = %s", got)
+	}
+}
+
+func TestRelativePathEntry(t *testing.T) {
+	r := newRig(t, "jvm", "J")
+	script(t, filepath.Join(r.dir, "rel", "tool"), "exit 0")
+	chdir(t, r.dir)
+	t.Setenv("PATH", "rel")
+	if !works("tool", "x") {
+		t.Error("a program found through a relative PATH entry runs, as in Java")
 	}
 }
 

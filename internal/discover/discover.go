@@ -138,10 +138,11 @@ func FindRoots(in string, withTests bool) ([]Root, error) {
 }
 
 var (
-	xmlComment  = regexp.MustCompile(`(?s)<!--.*?-->`)
-	xmlParent   = regexp.MustCompile(`(?s)<parent>.*?</parent>`)
-	artifactID  = regexp.MustCompile(`<artifactId>[\t\n\x0B\f\r ]*([^<\t\n\x0B\f\r ]+)[\t\n\x0B\f\r ]*</artifactId>`)
-	pubspecName = regexp.MustCompile(`(?m)^name:[\t\n\x0B\f\r ]*['"]?([\w.-]+)`)
+	xmlComment = regexp.MustCompile(`(?s)<!--.*?-->`)
+	xmlParent  = regexp.MustCompile(`(?s)<parent>.*?</parent>`)
+	artifactID = regexp.MustCompile(`<artifactId>[\t\n\x0B\f\r ]*([^<\t\n\x0B\f\r ]+)[\t\n\x0B\f\r ]*</artifactId>`)
+	// Java's (?m)^: the start, or after any of Java's line terminators.
+	pubspecName = regexp.MustCompile(`(?:^|[\n\r\x{85}\x{2028}\x{2029}])name:[\t\n\x0B\f\r ]*['"]?([\w.-]+)`)
 )
 
 // ModuleName is the artifactId of the project's pom.xml (not its parent's), else the folder's name.
@@ -236,10 +237,29 @@ func exists(path string) bool {
 }
 
 var (
-	tsFile = regexp.MustCompile(`^.*\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$`)
-	tsDecl = regexp.MustCompile(`^.*\.d\.[cm]?ts$`)
-	tsTest = regexp.MustCompile(`^(?:(?:^|.*/)(?:__tests__|tests?)/.*|.*\.(?:test|spec)\.[^/]+)$`)
+	tsFile = javaRegexp(`^.*\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$`)
+	tsDecl = javaRegexp(`^.*\.d\.[cm]?ts$`)
+	tsTest = javaRegexp(`^(?:(?:^|.*/)(?:__tests__|tests?)/.*|.*\.(?:test|spec)\.[^/]+)$`)
 )
+
+// javaRegexp compiles a pattern whose "." is Java's: no line terminator (\n, \r, U+0085, U+2028,
+// U+2029), where Go's "." excludes only \n. Every "." in the pattern must be this wildcard or "\.".
+func javaRegexp(pattern string) *regexp.Regexp {
+	dot := `[^\n\r\x{85}\x{2028}\x{2029}]`
+	var b strings.Builder
+	for i := 0; i < len(pattern); i++ {
+		switch {
+		case pattern[i] == '\\' && i+1 < len(pattern):
+			b.WriteString(pattern[i : i+2])
+			i++
+		case pattern[i] == '.':
+			b.WriteString(dot)
+		default:
+			b.WriteByte(pattern[i])
+		}
+	}
+	return regexp.MustCompile(b.String())
+}
 
 func tsModule(dir string) (Module, error) {
 	data, err := os.ReadFile(filepath.Join(dir, "package.json"))
