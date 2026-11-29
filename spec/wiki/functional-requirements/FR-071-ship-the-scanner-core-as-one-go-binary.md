@@ -6,7 +6,7 @@ status: draft
 created: 2026-11-28
 updated: 2026-11-28
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]"]
-related: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]"]
+related: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]", "[[BB-016-go-scanner-core]]"]
 tags: [functional-requirement]
 notation: prose
 level: feature

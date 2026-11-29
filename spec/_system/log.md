@@ -335,3 +335,9 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 ## [2026-11-29] review | Go core rewrite capture, fifth fresh session (narrow)
 - Reviewed only the fixes of [[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]. Decided by the maintainer, each the recommended fix, and no further review of this PR: [[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]].
 - Updated: [[FR-071-ship-the-scanner-core-as-one-go-binary]], [[FR-072-scan-with-the-go-core]], [[FR-075-replace-the-java-core-with-the-binary]], [[FR-076-build-release-binaries-for-six-platforms]]. These last fixes had no independent review; the implement plan of each slice is where further gaps surface.
+
+## [2026-11-29] inspect | Whole wiki, after the Go core captures
+- Clean: broken links, orphans, source drift (all 41 sha256 match), untestable QRs, unsourced claims, features without children, open issues (none), metamodel lint, notation blocks of FR-071 to FR-076, script self-tests (25 passed), `delivery.py` (no drift).
+- Fixed mechanically: [[FR-071-ship-the-scanner-core-as-one-go-binary]] lists [[BB-016-go-scanner-core]] in `related:` (reciprocity).
+- Decided by the maintainer, each the recommended option: [[DR-002-the-scanner-core-is-a-static-go-binary]] amended on four stale points (what the binary embeds, which JDK runs the jar, about 2,770 lines, the confirmation ignores only `generated`) and back to `review`; [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] and [[CON-001-the-scanner-core-needs-only-a-jdk-17]] are replaced once [[FR-075-replace-the-java-core-with-the-binary]] is delivered, both back to `review`; FR-075 also updates [[CC-005-spec-first-then-test-driven]].
+- Priorities: 42 of 76 FRs are `Must`, all delivered, as at the last inspect. No new issues.

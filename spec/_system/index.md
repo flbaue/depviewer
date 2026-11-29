@@ -147,7 +147,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-002-arcs-never-cover-the-labels]] Arcs never cover the labels (should, accepted)
 - [[QR-003-the-check-takes-about-as-long-as-a-scan]] The check takes about as long as a scan (should, accepted)
 - [[QR-004-no-dependency-is-invented]] No dependency is invented (must, accepted)
-- [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] Java projects scan with nothing but a JDK (must, accepted)
+- [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] Java projects scan with nothing but a JDK (must, review)
 - [[QR-006-internal-refactors-do-not-change-the-output]] Internal refactors do not change the output (must, accepted)
 - [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, accepted)
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
@@ -158,7 +158,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Constraints
 
-- [[CON-001-the-scanner-core-needs-only-a-jdk-17]] The scanner core needs only a JDK 17 (accepted)
+- [[CON-001-the-scanner-core-needs-only-a-jdk-17]] The scanner core needs only a JDK 17 (review)
 - [[CON-002-the-viewer-is-one-self-contained-html-file]] The viewer is one self-contained HTML file (accepted)
 - [[CON-003-no-network-access-during-a-scan]] No network access during a scan (accepted)
 - [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]] The architecture file is JSON and a superset of the views format (accepted)
@@ -230,7 +230,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 ## Decisions
 
 - [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
-- [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
+- [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (review)
 
 ## Issues
 
