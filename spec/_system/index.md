@@ -292,3 +292,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]] Chat: review decisions on the Go core rewrite capture (ingested)
 - [[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]] Chat: grilling the direction of the Go core rewrite (ingested)
 - [[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]] Chat: decisions on the fourth review of the Go core capture (ingested)
+- [[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]] Chat: decisions on the fifth review of the Go core capture (ingested)
