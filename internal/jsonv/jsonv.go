@@ -14,6 +14,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // Object is a JSON object that keeps the order of its keys. A repeated key keeps its first place
@@ -329,6 +331,32 @@ func clampInt(d float64) int {
 func IsNumber(v any) bool {
 	_, ok := v.(float64)
 	return ok
+}
+
+// Decode turns bytes into text as Java decodes UTF-8: each byte that is not part of a valid
+// sequence becomes one U+FFFD.
+func Decode(b []byte) string {
+	if utf8.Valid(b) {
+		return string(b)
+	}
+	var sb strings.Builder
+	for len(b) > 0 {
+		r, n := utf8.DecodeRune(b)
+		sb.WriteRune(r) // utf8.RuneError for an invalid byte, which takes one byte
+		b = b[n:]
+	}
+	return sb.String()
+}
+
+// Less orders texts as Java's String.compareTo does: by UTF-16 code units, not by UTF-8 bytes.
+func Less(a, b string) bool {
+	x, y := utf16.Encode([]rune(a)), utf16.Encode([]rune(b))
+	for i := 0; i < len(x) && i < len(y); i++ {
+		if x[i] != y[i] {
+			return x[i] < y[i]
+		}
+	}
+	return len(x) < len(y)
 }
 
 // Key turns a value that Str returned into a map key; nil gets a key no string has.

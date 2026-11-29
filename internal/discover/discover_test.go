@@ -99,6 +99,19 @@ func TestModuleName(t *testing.T) {
 	}
 }
 
+func TestNonUTF8PomAndUTF16Order(t *testing.T) {
+	root := tree(t, map[string]string{"p/pom.xml": "<?xml encoding=\"ISO-8859-1\"?><name>Gr\xf6\xdfe</name><artifactId>latin</artifactId>",
+		"w/package.json": "{}", "w/\uFF5E.ts": "", "w/\U0001F600.ts": ""})
+	if got := ModuleName(filepath.Join(root, "p")); got != "p" {
+		t.Errorf("a pom.xml that is not UTF-8 is not read: %s", got)
+	}
+	ts, _, err := ToolchainModules(root)
+	must(t, err)
+	if len(ts) != 1 || len(ts[0].Files) != 2 || ts[0].Files[0].Path != "\U0001F600.ts" {
+		t.Errorf("files in UTF-16 order: %+v", ts)
+	}
+}
+
 func TestJVMFiles(t *testing.T) {
 	root := tree(t, map[string]string{
 		"src/main/java/a/A.java":            "",

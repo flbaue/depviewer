@@ -8,7 +8,7 @@
 #
 # What the comparison leaves out, because it is not the core's own output or may differ by design:
 #   - the JVM's "Picked up ..." lines (the Java core is itself a JVM),
-#   - the reason a toolchain candidate could not be run (a Java and a Go error message, FR-072),
+#   - the reason a JDK could not be run (a Java and a Go error message when it does not start, FR-072),
 #   - the one-time "installing ... (npm ci, one time)" and "(dart pub get, one time)" lines: the
 #     first core installs, so the second has nothing to install.
 #
@@ -49,7 +49,7 @@ if [ -n "${DV_GO:-}" ]; then
   [ "$code" = "$gocode" ] || diffs="exit code $code (Java) and $gocode (Go)"
   norm() {
     grep -v '^Picked up \|(npm ci, one time)\.\.\.$\|(dart pub get, one time)\.\.\.$' "$1" \
-      | sed 's/ could not be run: .*, trying the next one$/ could not be run: <reason>, trying the next one/' || true
+      | sed 's/^\(Java\/Kotlin: JDK ([a-z]*: [^)]*)\) could not be run: .*, trying the next one$/\1 could not be run: <reason>, trying the next one/' || true
   }
   for s in out err; do
     norm "$tmp/java.$s" > "$tmp/java.$s.n"

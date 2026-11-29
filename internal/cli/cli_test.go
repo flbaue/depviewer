@@ -77,6 +77,7 @@ func newEnv(t *testing.T) *env {
 	}
 	t.Setenv("PATH", tools)
 	t.Setenv("DEPVIEWER_HOME", e.home)
+	must(t, os.MkdirAll(filepath.Join(e.home, "build", "depviewer-classes"), 0o755))
 	t.Setenv("DEPVIEWER_JAVA", e.toolchain(t, "java", describe("java", "17"), `{"contract": 1, "packageSep": ".", "errors": 1,
 	  "nodes": [{"id": "f", "kind": "file", "path": "src/main/java/A.java", "package": "a"},
 	            {"id": "a.A", "kind": "class", "name": "A", "parent": "f", "line": 1},
@@ -101,7 +102,7 @@ func scanWith(args ...string) (code int, stdout, stderr string) {
 }
 
 func TestHelpAndVersion(t *testing.T) {
-	for _, a := range [][]string{{"--help"}, {"-h"}, {"--template", "x", "-h"}} {
+	for _, a := range [][]string{{"--help"}, {"-h"}, {"--template", "x", "-h"}, {"--help", "--nope"}, {"-h", "-o"}} {
 		code, out, _ := scanWith(a...)
 		if code != 0 || out != usage || !strings.HasPrefix(out, "Usage: depviewer [options]") || !strings.HasSuffix(out, "docs/languages.md\n") {
 			t.Errorf("%v: %d %q", a, code, out)
@@ -274,7 +275,8 @@ func TestNoHome(t *testing.T) {
 	if code != 1 || !strings.Contains(errOut, "DEPVIEWER_HOME") || !strings.Contains(errOut, "DEPVIEWER_JVM_EXTRACTOR") {
 		t.Errorf("jvm without a home: %d %s", code, errOut)
 	}
-	t.Setenv("DEPVIEWER_JVM_EXTRACTOR", "/x.jar")
+	writeFile(t, filepath.Join(e.dir, "x.jar"), "", 0o644)
+	t.Setenv("DEPVIEWER_JVM_EXTRACTOR", filepath.Join(e.dir, "x.jar"))
 	if code, _, errOut := scanWith("-o", filepath.Join(e.dir, "x.json"), p); code != 0 {
 		t.Errorf("jvm extractor without a home: %s", errOut)
 	}

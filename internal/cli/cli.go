@@ -104,6 +104,9 @@ func parse(args []string) (*options, error) {
 			return nil, err
 		}
 		i += n
+		if o.help { // as in the Java core, --help ends the command line
+			return o, nil
+		}
 	}
 	if len(o.inputs) == 0 {
 		o.inputs = []string{"."}

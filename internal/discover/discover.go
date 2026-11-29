@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
@@ -145,7 +146,8 @@ var (
 
 // ModuleName is the artifactId of the project's pom.xml (not its parent's), else the folder's name.
 func ModuleName(project string) string {
-	if data, err := os.ReadFile(filepath.Join(project, "pom.xml")); err == nil {
+	// A pom.xml that is not UTF-8 is not read, as in the Java core.
+	if data, err := os.ReadFile(filepath.Join(project, "pom.xml")); err == nil && utf8.Valid(data) {
 		xml := xmlParent.ReplaceAllString(xmlComment.ReplaceAllString(string(data), ""), "")
 		if m := artifactID.FindStringSubmatch(xml); m != nil {
 			return m[1]
@@ -315,5 +317,5 @@ func relSlash(base, path string) string {
 }
 
 func sortFiles(fs []File) {
-	sort.SliceStable(fs, func(i, j int) bool { return fs[i].Path < fs[j].Path })
+	sort.SliceStable(fs, func(i, j int) bool { return jsonv.Less(fs[i].Path, fs[j].Path) })
 }

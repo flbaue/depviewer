@@ -173,10 +173,22 @@ func (t *Toolchain) checkResources() error {
 		if t.res.JVMExtractor == "" {
 			return NoHome("jvm extractor (or set DEPVIEWER_JVM_EXTRACTOR)")
 		}
-		return nil
+		return missingExtractor(t.res.JVMExtractor)
 	}
 	if t.res.Home == "" {
 		return NoHome(t.Label + " extractor")
+	}
+	return nil
+}
+
+// missingExtractor names a part of the jvm extractor's class path that does not exist: in a clone,
+// the wrapper builds build/depviewer-classes on first use.
+func missingExtractor(cp string) error {
+	for _, p := range filepath.SplitList(cp) {
+		if !exists(p) {
+			return &Failed{"Java/Kotlin: the jvm extractor is missing: " + p +
+				" does not exist; set DEPVIEWER_JVM_EXTRACTOR, or run ./depviewer once to build it in DEPVIEWER_HOME"}
+		}
 	}
 	return nil
 }
@@ -435,7 +447,10 @@ func onPath(name string) string {
 		if dir == "" {
 			continue
 		}
-		p := filepath.Join(dir, name)
+		p := strings.TrimRight(dir, "/") + "/" + name // as Java joins it: ".." stays
+		if filepath.Separator != '/' {
+			p = filepath.Join(dir, name)
+		}
 		if isRegular(p) && isExecutable(p) {
 			return p
 		}
@@ -469,7 +484,7 @@ func (t *Toolchain) describe(c candidate) any {
 		t.why = firstReason(errOut)
 		return nil
 	}
-	v, err := jsonv.Parse(javaTrim(strings.ToValidUTF8(string(out), "\uFFFD")))
+	v, err := jsonv.Parse(javaTrim(jsonv.Decode(out)))
 	if err != nil {
 		t.why = err.Error()
 		return nil

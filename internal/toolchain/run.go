@@ -97,7 +97,7 @@ func (t *Toolchain) fragment(r *run, request string) (*jsonv.Object, error) {
 	c := exec.Command(cmd[0], cmd[1:]...)
 	c.Stderr = t.log
 	raw, err := c.Output()
-	out := strings.ToValidUTF8(string(raw), "\uFFFD")
+	out := jsonv.Decode(raw)
 	code, err := exitCode(err)
 	if err != nil {
 		return nil, t.skip(fmt.Sprintf("extractor failed for %s (%v)", r.names(), err))
@@ -267,7 +267,12 @@ func (t *Toolchain) extractorCommand(c candidate) []string {
 	switch t.Language {
 	case "jvm":
 		// Heap and stack options for the analysis, which runs there (FR-072): every word, no quoting.
-		cmd := append([]string{c.location}, strings.Fields(os.Getenv("DEPVIEWER_JAVA_OPTS"))...)
+		cmd := []string{c.location}
+		for _, w := range strings.Split(os.Getenv("DEPVIEWER_JAVA_OPTS"), " ") {
+			if w != "" {
+				cmd = append(cmd, w)
+			}
+		}
 		return append(cmd, "-cp", t.res.JVMExtractor, "depviewer.JvmExtractor")
 	case "typescript":
 		return []string{t.node, t.home("extractors", "typescript", "extract.mjs")}

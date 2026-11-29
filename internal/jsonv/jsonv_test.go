@@ -152,6 +152,23 @@ func TestInt(t *testing.T) {
 	}
 }
 
+func TestDecode(t *testing.T) {
+	r := "\uFFFD"
+	cases := map[string]string{"Gr\xf6\xdfe": "Gr" + r + r + "e", "ok ü": "ok ü", "\xe2\x82": r + r, "a\xff": "a" + r}
+	for in, want := range cases {
+		if got := Decode([]byte(in)); got != want {
+			t.Errorf("Decode(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestLessOrdersByUTF16(t *testing.T) {
+	// U+FF5E sorts after a character above U+FFFF in UTF-16, before it in UTF-8.
+	if !Less("\U0001F600", "\uFF5E") || Less("\uFF5E", "\U0001F600") || !Less("a", "b") || !Less("a", "ab") || Less("ab", "a") || Less("a", "a") {
+		t.Error("Less")
+	}
+}
+
 func TestIsNumberAndKey(t *testing.T) {
 	if !IsNumber(1.0) || IsNumber(1) || IsNumber("1") || IsNumber(nil) {
 		t.Error("IsNumber")

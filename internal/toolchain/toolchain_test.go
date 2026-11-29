@@ -106,7 +106,9 @@ func newRig(t *testing.T, language, label string) *rig {
 	}
 	t.Setenv("PATH", filepath.Join(dir, "path")+":"+tools)
 	r := &rig{dir: dir, m: model.New(), log: &bytes.Buffer{}}
-	r.tc = New(language, label, Resources{Home: filepath.Join(dir, "home"), JVMExtractor: "/x/classes"}, r.m, r.log)
+	classes := filepath.Join(dir, "classes")
+	must(t, os.MkdirAll(classes, 0o755))
+	r.tc = New(language, label, Resources{Home: filepath.Join(dir, "home"), JVMExtractor: classes}, r.m, r.log)
 	return r
 }
 
@@ -153,7 +155,7 @@ const javaFragment = `{"contract": 1, "language": "java", "errors": 2, "packageS
 func TestJVMRunMergesTheFragment(t *testing.T) {
 	r := newRig(t, "jvm", "Java/Kotlin")
 	r.jvm(t, describeJSON("17.0.1", true, `, "exact": true`), javaFragment)
-	t.Setenv("DEPVIEWER_JAVA_OPTS", " -Xmx300m  -Xss4m ")
+	t.Setenv("DEPVIEWER_JAVA_OPTS", " -Xmx300m  -Xss4m\t-Dx=a\tb ")
 	r.tc.Options.Set("sourceRoots", []any{}).Set("classpath", "lib.jar")
 	ms := []discover.Module{module("app", "/p/app", discover.File{Path: "src/A.java", Extra: []string{"sourceRoot", "0", "order", "0", "odd"}},
 		discover.File{Path: "test/T.java", Test: true})}
@@ -164,10 +166,11 @@ func TestJVMRunMergesTheFragment(t *testing.T) {
 		!strings.Contains(got, "Java/Kotlin: warning: 3 node(s) and 2 dependencies of app had unknown references and were dropped\n") {
 		t.Errorf("log =\n%s", got)
 	}
-	if got := read(t, filepath.Join(r.dir, "args")); !strings.HasPrefix(got, "-Xmx300m -Xss4m -cp /x/classes depviewer.JvmExtractor /") {
+	cp := filepath.Join(r.dir, "classes")
+	if got := read(t, filepath.Join(r.dir, "args")); !strings.HasPrefix(got, "-Xmx300m -Xss4m\t-Dx=a\tb -cp "+cp+" depviewer.JvmExtractor /") {
 		t.Errorf("extractor arguments = %s", got)
 	}
-	if got := read(t, filepath.Join(r.dir, "describe-args")); got != "-cp /x/classes depviewer.JvmExtractor --describe override\n" {
+	if got := read(t, filepath.Join(r.dir, "describe-args")); got != "-cp "+cp+" depviewer.JvmExtractor --describe override\n" {
 		t.Errorf("describe arguments = %s", got)
 	}
 	wantReq := `{"contract":1,"language":"jvm","root":"/p/app","module":"app","toolchain":{"tool":"java","version":"17.0.1","path":"/fake/java"},` +
@@ -431,9 +434,14 @@ func TestNoHome(t *testing.T) {
 	if err := r.tc.checkResources(); err == nil || !strings.Contains(err.Error(), "DEPVIEWER_JVM_EXTRACTOR") {
 		t.Errorf("jvm without extractor: %v", err)
 	}
-	r.tc.res = Resources{JVMExtractor: "/x"}
+	r.tc.res = Resources{JVMExtractor: r.dir}
 	if err := r.tc.checkResources(); err != nil {
 		t.Errorf("jvm with extractor: %v", err)
+	}
+	r.tc.res = Resources{JVMExtractor: r.dir + string(filepath.ListSeparator) + filepath.Join(r.dir, "no-classes")}
+	if err := r.tc.checkResources(); err == nil || err.Error() != "Java/Kotlin: the jvm extractor is missing: "+filepath.Join(r.dir, "no-classes")+
+		" does not exist; set DEPVIEWER_JVM_EXTRACTOR, or run ./depviewer once to build it in DEPVIEWER_HOME" {
+		t.Errorf("jvm with a missing extractor: %v", err)
 	}
 }
 
@@ -688,8 +696,12 @@ func TestOnPath(t *testing.T) {
 	write(t, filepath.Join(r.dir, "a", "tool"), "") // not executable
 	must(t, os.MkdirAll(filepath.Join(r.dir, "b", "tool"), 0o755))
 	exe := script(t, filepath.Join(r.dir, "c", "tool"), "")
-	t.Setenv("PATH", "::"+filepath.Join(r.dir, "a")+":"+filepath.Join(r.dir, "b")+":"+filepath.Join(r.dir, "c"))
+	t.Setenv("PATH", "::"+filepath.Join(r.dir, "a")+":"+filepath.Join(r.dir, "b")+":"+filepath.Join(r.dir, "c")+"/")
 	if got := onPath("tool"); got != exe {
+		t.Errorf("onPath = %q", got)
+	}
+	t.Setenv("PATH", filepath.Join(r.dir, "a")+"/../c") // ".." stays, as Java prints it
+	if got := onPath("tool"); got != filepath.Join(r.dir, "a")+"/../c/tool" {
 		t.Errorf("onPath = %q", got)
 	}
 	if onPath("none") != "" {
