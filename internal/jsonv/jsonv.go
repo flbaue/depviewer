@@ -333,19 +333,85 @@ func IsNumber(v any) bool {
 	return ok
 }
 
-// Decode turns bytes into text as Java decodes UTF-8: each byte that is not part of a valid
-// sequence becomes one U+FFFD.
+// Decode turns bytes into text as Java's UTF-8 decoder does: each malformed sequence becomes one
+// U+FFFD. A sequence is malformed from its first byte up to the byte that breaks it: a truncated
+// sequence and an encoded surrogate are one U+FFFD each, an invalid first byte is one on its own.
 func Decode(b []byte) string {
 	if utf8.Valid(b) {
 		return string(b)
 	}
 	var sb strings.Builder
 	for len(b) > 0 {
-		r, n := utf8.DecodeRune(b)
-		sb.WriteRune(r) // utf8.RuneError for an invalid byte, which takes one byte
+		n, ok := sequence(b)
+		if ok {
+			sb.Write(b[:n])
+		} else {
+			sb.WriteRune(utf8.RuneError)
+		}
 		b = b[n:]
 	}
 	return sb.String()
+}
+
+// sequence returns the length of the UTF-8 sequence at the start of b, or of its malformed part,
+// and whether it is a valid character.
+func sequence(b []byte) (int, bool) {
+	lead := b[0]
+	switch {
+	case lead < 0x80:
+		return 1, true
+	case lead >= 0xc2 && lead <= 0xdf:
+		return continued(b, 2, 0x80, 0xbf)
+	case lead >= 0xe0 && lead <= 0xef:
+		return three(b)
+	case lead >= 0xf0 && lead <= 0xf4:
+		return continued(b, 4, secondLow(lead), secondHigh(lead))
+	}
+	return 1, false
+}
+
+// three is a 3-byte sequence; an encoded surrogate, which UTF-8 must not hold, is malformed as a whole.
+func three(b []byte) (int, bool) {
+	n, ok := continued(b, 3, secondLow(b[0]), 0xbf)
+	if ok && b[0] == 0xed && b[1] >= 0xa0 {
+		return 3, false
+	}
+	return n, ok
+}
+
+func secondLow(lead byte) byte {
+	switch lead {
+	case 0xe0:
+		return 0xa0 // shorter forms are overlong
+	case 0xf0:
+		return 0x90
+	}
+	return 0x80
+}
+
+func secondHigh(lead byte) byte {
+	if lead == 0xf4 {
+		return 0x8f // above U+10FFFF
+	}
+	return 0xbf
+}
+
+// continued checks the continuation bytes of an n-byte sequence; the second must be in [low, high].
+// A sequence that breaks, or that the text cuts short, is malformed up to that point.
+func continued(b []byte, n int, low, high byte) (int, bool) {
+	for i := 1; i < n; i++ {
+		if i >= len(b) {
+			return i, false
+		}
+		lo, hi := byte(0x80), byte(0xbf)
+		if i == 1 {
+			lo, hi = low, high
+		}
+		if b[i] < lo || b[i] > hi {
+			return i, false
+		}
+	}
+	return n, true
 }
 
 // Less orders texts as Java's String.compareTo does: by UTF-16 code units, not by UTF-8 bytes.

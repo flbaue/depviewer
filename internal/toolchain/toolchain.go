@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/flbaue/depviewer/internal/discover"
@@ -181,16 +182,15 @@ func (t *Toolchain) checkResources() error {
 	return nil
 }
 
-// missingExtractor names a part of the jvm extractor's class path that does not exist: in a clone,
-// the wrapper builds build/depviewer-classes on first use.
+// missingExtractor reports a jvm extractor (one jar or classes folder) that does not exist: in a
+// clone, the wrapper builds build/depviewer-classes on first use. A class path of several entries
+// is left to java, which skips the missing ones.
 func missingExtractor(cp string) error {
-	for _, p := range filepath.SplitList(cp) {
-		if !exists(p) {
-			return &Failed{"Java/Kotlin: the jvm extractor is missing: " + p +
-				" does not exist; set DEPVIEWER_JVM_EXTRACTOR, or run ./depviewer once to build it in DEPVIEWER_HOME"}
-		}
+	if len(filepath.SplitList(cp)) != 1 || exists(cp) {
+		return nil
 	}
-	return nil
+	return &Failed{"Java/Kotlin: the jvm extractor is missing: " + cp +
+		" does not exist; set DEPVIEWER_JVM_EXTRACTOR, or run ./depviewer once to build it in DEPVIEWER_HOME"}
 }
 
 func (t *Toolchain) home(parts ...string) string {
@@ -447,15 +447,23 @@ func onPath(name string) string {
 		if dir == "" {
 			continue
 		}
-		p := strings.TrimRight(dir, "/") + "/" + name // as Java joins it: ".." stays
-		if filepath.Separator != '/' {
-			p = filepath.Join(dir, name)
-		}
+		p := javaJoin(dir, name)
 		if isRegular(p) && isExecutable(p) {
 			return p
 		}
 	}
 	return ""
+}
+
+var slashes = regexp.MustCompile(`/+`)
+
+// javaJoin joins a folder and a name as Java's Path.of does: repeated and trailing separators go,
+// "." and ".." stay.
+func javaJoin(dir, name string) string {
+	if filepath.Separator != '/' {
+		return filepath.Join(dir, name)
+	}
+	return strings.TrimSuffix(slashes.ReplaceAllString(dir, "/"), "/") + "/" + name
 }
 
 // describe returns the extractor's --describe output for a candidate, or nil if it could not run;

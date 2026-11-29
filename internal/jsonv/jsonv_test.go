@@ -154,7 +154,14 @@ func TestInt(t *testing.T) {
 
 func TestDecode(t *testing.T) {
 	r := "\uFFFD"
-	cases := map[string]string{"Gr\xf6\xdfe": "Gr" + r + r + "e", "ok ü": "ok ü", "\xe2\x82": r + r, "a\xff": "a" + r}
+	cases := map[string]string{
+		"Gr\xf6\xdfe": "Gr" + r + r + "e", "ok ü😀": "ok ü😀", "a\xff": "a" + r,
+		// as Java decodes them: one U+FFFD per malformed sequence
+		"\xe2\x82": r, "\xe2\x82A": r + "A", "\xf0\x9f\x98": r, "\xf0\x9f": r, "\xe0\xa0": r, "\xed\x9f": r, "\xed\xa0\x80": r,
+		"\xc0\xaf": r + r, "\xe0\x80\xaf": r + r + r, "\xf4\x90\x80\x80": r + r + r + r, "\xf8\x88\x80\x80": r + r + r + r,
+		"\xc2": r, "\x80": r, "\xc2A": r + "A", "\xf0\x9f\x98A": r + "A", "\xf4\x8f\xbf\xbf": "\U0010FFFF", "\xed\x9f\xbf": "\uD7FF",
+		"\xe2\x82\xac\xff": "€" + r,
+	}
 	for in, want := range cases {
 		if got := Decode([]byte(in)); got != want {
 			t.Errorf("Decode(%q) = %q, want %q", in, got, want)

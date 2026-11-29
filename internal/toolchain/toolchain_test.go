@@ -438,7 +438,11 @@ func TestNoHome(t *testing.T) {
 	if err := r.tc.checkResources(); err != nil {
 		t.Errorf("jvm with extractor: %v", err)
 	}
-	r.tc.res = Resources{JVMExtractor: r.dir + string(filepath.ListSeparator) + filepath.Join(r.dir, "no-classes")}
+	r.tc.res = Resources{JVMExtractor: r.dir + string(filepath.ListSeparator) + filepath.Join(r.dir, "no-classes") + string(filepath.ListSeparator)}
+	if err := r.tc.checkResources(); err != nil {
+		t.Errorf("a class path of several entries is left to java: %v", err)
+	}
+	r.tc.res = Resources{JVMExtractor: filepath.Join(r.dir, "no-classes")}
 	if err := r.tc.checkResources(); err == nil || err.Error() != "Java/Kotlin: the jvm extractor is missing: "+filepath.Join(r.dir, "no-classes")+
 		" does not exist; set DEPVIEWER_JVM_EXTRACTOR, or run ./depviewer once to build it in DEPVIEWER_HOME" {
 		t.Errorf("jvm with a missing extractor: %v", err)
@@ -700,7 +704,7 @@ func TestOnPath(t *testing.T) {
 	if got := onPath("tool"); got != exe {
 		t.Errorf("onPath = %q", got)
 	}
-	t.Setenv("PATH", filepath.Join(r.dir, "a")+"/../c") // ".." stays, as Java prints it
+	t.Setenv("PATH", filepath.Join(r.dir, "a")+"/..//c//") // ".." stays and "//" goes, as Java prints it
 	if got := onPath("tool"); got != filepath.Join(r.dir, "a")+"/../c/tool" {
 		t.Errorf("onPath = %q", got)
 	}
