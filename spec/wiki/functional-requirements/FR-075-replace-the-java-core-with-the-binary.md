@@ -5,7 +5,7 @@ title: "Replace the Java core with the binary"
 status: draft
 created: 2026-11-28
 updated: 2026-11-28
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]"]
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
@@ -29,7 +29,7 @@ Slice 5 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: users switch to th
 
 ## Requirement
 
-The Java core ([[BB-002-scanner-core]]) is deleted. The code the jvm extractor shares with it (`Model`, `Json`, parts of `DepScan` and `Toolchain`) moves into the extractor. The parity check is replaced by checks of the binary alone. [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] and [[CON-001-the-scanner-core-needs-only-a-jdk-17]] are deprecated, and `README.md`, `docs/quick-start.md` and `docs/usage.md` describe the download. The same PR updates the pages that rest on QR-005 or CON-001, among them [[CC-002-extractor-contract]], [[BB-001-depviewer-wrapper-script]], [[BB-011-jvm-extractor]], [[DN-002-jvm-process]], [[EIF-002-jdk]], [[FR-004-analyse-kotlin-by-name]], [[FR-007-skip-a-language-whose-toolchain-is-missing]] and [[SOL-003-zero-setup-and-small-enough-to-inspect]]. `scripts/check.sh` fails without Go from now on. [[BB-001-depviewer-wrapper-script]] stays for contributors working in a clone: it compiles `src/depviewer/` to classes as today, runs `go build` into `build/` when a Go file changed, and runs the binary with `DEPVIEWER_HOME` set to the clone, so the binary uses the working tree's classes, `viewer.html` and `extractors/` ([[FR-072-scan-with-the-go-core]]). No jar is built in a clone. Contributors need Go and a JDK.
+The Java core ([[BB-002-scanner-core]]) is deleted. The code the jvm extractor shares with it (`Model`, `Json`, parts of `DepScan` and `Toolchain`) moves into the extractor. The parity check is replaced by checks of the binary alone. [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] and [[CON-001-the-scanner-core-needs-only-a-jdk-17]] are deprecated, and `AGENTS.md` and `docs/usage.md` describe the Go core instead of the Java core. The same PR updates the pages that rest on QR-005 or CON-001, among them [[CC-002-extractor-contract]], [[BB-001-depviewer-wrapper-script]], [[BB-011-jvm-extractor]], [[DN-002-jvm-process]], [[EIF-002-jdk]], [[FR-004-analyse-kotlin-by-name]], [[FR-007-skip-a-language-whose-toolchain-is-missing]] and [[SOL-003-zero-setup-and-small-enough-to-inspect]]. `scripts/check.sh` fails without Go from now on. `test/checks/SelectorCheck.java`, `AssignCheck.java` and `DecideCheck.java` are removed, and `viewer_decide.mjs` reads only the views the Go `DecideCheck` writes ([[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]]). [[BB-001-depviewer-wrapper-script]] stays for contributors working in a clone: it compiles `src/depviewer/` to classes as today, runs `go build` into `build/` when a Go file changed, and runs the binary with `DEPVIEWER_HOME` set to the clone, so the binary uses the working tree's classes, `viewer.html` and `extractors/` ([[FR-072-scan-with-the-go-core]]). No jar is built in a clone. Contributors need Go and a JDK.
 
 ## Acceptance criteria
 
