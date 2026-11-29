@@ -322,13 +322,16 @@ func TestToolchainNotes(t *testing.T) {
 	for _, want := range []string{
 		"Scanning 2 TypeScript/JavaScript files in 1 module(s), 1 Dart files in 2 module(s)...\n",
 		"TypeScript/JavaScript: typescript 5.9.3 (override: /t) for web\n",
-		"Dart: dart 3.11.0 (override: /t) for app, nofiles\n",
 		"note: 2 TypeScript/JavaScript errors reported by the TypeScript/JavaScript toolchain\n",
 		"note: 4 Dart errors reported by the Dart toolchain (unresolved imports? run 'dart pub get' / 'flutter pub get' in the project)\n",
 	} {
 		if !strings.Contains(errOut, want) {
 			t.Errorf("log lacks %q:\n%s", want, errOut)
 		}
+	}
+	// One run for both Dart modules, in the file system's order.
+	if !strings.Contains(errOut, "Dart: dart 3.11.0 (override: /t) for app, nofiles\n") && !strings.Contains(errOut, "Dart: dart 3.11.0 (override: /t) for nofiles, app\n") {
+		t.Errorf("log lacks one Dart run for app and nofiles:\n%s", errOut)
 	}
 	if strings.Contains(errOut, "Java/Kotlin errors") {
 		t.Error("the jvm extractor's errors get no note")
