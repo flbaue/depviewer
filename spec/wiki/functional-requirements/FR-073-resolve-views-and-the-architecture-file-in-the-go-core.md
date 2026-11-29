@@ -2,9 +2,9 @@
 id: FR-073
 type: functional-requirement
 title: "Resolve views and the architecture file in the Go core"
-status: draft
+status: review
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]"]
 related: []
 tags: [functional-requirement]
@@ -17,8 +17,8 @@ release: unscheduled
 lane: backbone
 order: 17
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-11-29T22:05:59Z"
 ---
 
 # Resolve views and the architecture file in the Go core
@@ -33,10 +33,10 @@ The Go core reads the architecture file ([[FR-026-read-the-architecture-file]]),
 
 ## Acceptance criteria
 
-- [ ] `--views test/fixture-views.json` and `--views test/fixture-architecture.json` on `test/fixture` give the same HTML from both cores apart from `generated`.
-- [ ] The 300 random views of `test/checks/DecideCheck.java` resolve to the same groups in both cores.
-- [ ] The Go ports of `SelectorCheck`, `AssignCheck` and `DecideCheck` pass, and `viewer_decide.mjs` passes on the views the Go `DecideCheck` writes.
-- [ ] `--views` with an invalid architecture file gives the same message and exit code from both cores.
+- [x] `--views test/fixture-views.json` and `--views test/fixture-architecture.json` on `test/fixture` give the same HTML from both cores apart from `generated`.
+- [x] The 300 random views of `test/checks/DecideCheck.java` resolve to the same groups in both cores.
+- [x] The Go ports of `SelectorCheck`, `AssignCheck` and `DecideCheck` pass, and `viewer_decide.mjs` passes on the views the Go `DecideCheck` writes.
+- [x] `--views` with an invalid architecture file gives the same message and exit code from both cores.
 
 ## Hierarchy
 

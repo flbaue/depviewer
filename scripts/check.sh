@@ -83,7 +83,7 @@ python3 -I test/checks/wiki_ids.py spec
 
 step "scan fixture"
 ./depviewer -o "$OUT/fixture.json" test/fixture
-./depviewer -o "$OUT/fixture.html" --views test/fixture-views.json test/fixture 2>/dev/null
+dv -o "$OUT/fixture.html" --views test/fixture-views.json test/fixture 2>/dev/null
 
 step "model"
 python3 -I test/checks/jvm.py "$OUT/fixture.json"
@@ -460,7 +460,7 @@ printf '{"views": [{"id": "a", "rules": [{"kind": "layers"}]}]}' > "$A/rules.jso
 expect 2 'view "a": rule 1: "id" is required' --rules "$A/rules.json" test/fixture
 printf '{"views": ' > "$A/broken.json"
 expect 2 'invalid JSON' --rules "$A/broken.json" test/fixture
-set +e; ./depviewer -o "$A/v2.html" --views "$A/v2.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
+set +e; dv -o "$A/v2.html" --views "$A/v2.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
 [ "$got" = 1 ] && grep -q 'version 2 is not supported' "$OUT/check.log" || { cat "$OUT/check.log"; fail "--views accepted version 2"; }
 echo ok
 
@@ -468,6 +468,18 @@ step "selectors (spec/wiki/functional-requirements/FR-027-select-code-by-pattern
 javac -Xlint:all -Werror -cp "$OUT/classes" -d "$OUT/test-classes" test/checks/SelectorCheck.java
 java -cp "$OUT/classes:$OUT/test-classes" depviewer.SelectorCheck "$OUT/fixture.json" ${HAVE_TS:+"$OUT/fixture-ts.json"}
 [ -n "$HAVE_TS" ] || echo "folder-based packages skipped: node not installed"
+# The Go port of SelectorCheck (spec FR-073), on the same models.
+if [ -n "${DV_GO:-}" ]; then
+  if [ -n "$HAVE_TS" ]; then
+    DEPVIEWER_MODEL="$OUT/fixture.json" DEPVIEWER_MODEL_TS="$OUT/fixture-ts.json" go test ./internal/arch/ -run TestSelectorCheckFixture -count=1 \
+      || fail "the Go port of SelectorCheck failed"
+  else
+    DEPVIEWER_MODEL="$OUT/fixture.json" go test ./internal/arch/ -run TestSelectorCheckFixture -count=1 \
+      || fail "the Go port of SelectorCheck failed"
+  fi
+else
+  echo "skipped: the Go port of SelectorCheck (go not installed)"
+fi
 printf '{"views": [{"id": "a", "groups": [{"id": "g", "match": ["package:com.**", "klass:Foo"]}]}]}' > "$A/badsel.json"
 expect 2 'group "g": unknown selector kind "klass"' --rules "$A/badsel.json" test/fixture
 printf '{"views": [{"id": "a", "groups": [{"id": "g", "match": "package:com.**"}]}]}' > "$A/badmatch.json"
@@ -479,6 +491,11 @@ echo ok
 step "assignment precedence (spec/wiki/functional-requirements/FR-028-decide-each-elements-group-by-precedence.md)"
 javac -Xlint:all -Werror -cp "$OUT/classes:$OUT/test-classes" -d "$OUT/test-classes" test/checks/AssignCheck.java
 java -cp "$OUT/classes:$OUT/test-classes" depviewer.AssignCheck "$OUT/fixture.json" test/fixture-architecture.json
+# The Go port of AssignCheck (spec FR-073), on the same model and architecture file.
+if [ -n "${DV_GO:-}" ]; then
+  DEPVIEWER_MODEL="$OUT/fixture.json" DEPVIEWER_ARCH=test/fixture-architecture.json go test ./internal/arch/ -run TestAssignCheckFixture -count=1 \
+    || fail "the Go port of AssignCheck failed"
+fi
 expect 1 'layering' --rules test/fixture-architecture.json test/fixture
 grep -q "warning  overlap" "$OUT/check.log" && { cat "$OUT/check.log"; fail "overlap reported for test/fixture-architecture.json"; }
 # The viewer places every element where check does (FR-041): random views, decide() against resolve().
@@ -488,6 +505,15 @@ if command -v node >/dev/null 2>&1; then
   node test/checks/viewer_decide.mjs viewer.html "$OUT/fixture.json" "$OUT/decide-cases.json"
 else
   echo "viewer comparison skipped: node not installed"
+fi
+# The Go port of DecideCheck (spec FR-073) writes the same 300 random views, and the viewer agrees on them.
+if [ -n "${DV_GO:-}" ]; then
+  DEPVIEWER_DECIDE_MODEL="$OUT/fixture.json" DEPVIEWER_DECIDE_OUT="$OUT/decide-cases-go.json" go test ./internal/arch/ -run TestDecideCases -count=1 \
+    || fail "the Go port of DecideCheck failed"
+  cmp -s "$OUT/decide-cases.json" "$OUT/decide-cases-go.json" || fail "the 300 random views differ between the Java and the Go core (FR-073)"
+  if command -v node >/dev/null 2>&1; then
+    node test/checks/viewer_decide.mjs viewer.html "$OUT/fixture.json" "$OUT/decide-cases-go.json"
+  fi
 fi
 sed 's/@interface//' test/fixture-architecture.json > "$A/overlap.json"
 expect 1 'warning  overlap  T:fixture:com.example.infra.InMemoryOrderRepository  selected by dom and by infra through F:fixture:src/main/java/com/example/infra/InMemoryOrderRepository.java, goes to dom (view layers)' --rules "$A/overlap.json" test/fixture
@@ -699,14 +725,14 @@ expect 1 'svc-dom' --rules "$R/exclude.json" test/fixture
 grep -q 'com.example.domain.Status\b' "$OUT/check.log" && { cat "$OUT/check.log"; fail "an excluded Status.java was checked as part of dom"; }
 
 step "UI scenarios (spec/wiki/quality-requirements/QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario.md)"
-./depviewer -o "$OUT/fixture-arch.html" --views test/fixture-architecture.json test/fixture 2>/dev/null
-./depviewer -o "$OUT/fixture-forbid.html" --views "$R/forbid.json" test/fixture 2>/dev/null
-./depviewer -o "$OUT/fixture-exclude.html" --views "$R/exclude.json" test/fixture 2>/dev/null
-./depviewer -o "$OUT/fixture-ungrouped.html" --views "$R/ungrouped.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-arch.html" --views test/fixture-architecture.json test/fixture 2>/dev/null
+dv -o "$OUT/fixture-forbid.html" --views "$R/forbid.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-exclude.html" --views "$R/exclude.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-ungrouped.html" --views "$R/ungrouped.json" test/fixture 2>/dev/null
 # levels.html: com.example.domain assigned to svc by hand. Its subpackage event is still selected by dom's
 # pattern, and Status.java, which dom excludes, inherits svc (FR-028), in check and in the viewer.
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; d=[g for g in v["groups"] if g["id"]=="dom"][0]; d["match"]=["package:com.example.domain.**", "!path:**/Status.java"]; v["assign"]["P:fixture:com.example.domain"]="svc"; v["rules"].append({"id": "app-svc", "kind": "forbid", "from": "app", "to": "svc"}); json.dump(a,open(sys.argv[1],"w"))' "$R/levels.json"
-./depviewer -o "$OUT/fixture-levels.html" --views "$R/levels.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-levels.html" --views "$R/levels.json" test/fixture 2>/dev/null
 ./depviewer check --rules "$R/levels.json" --format json test/fixture > "$R/levels-report.json" 2>/dev/null || true
 python3 -I -c '
 import json,sys
