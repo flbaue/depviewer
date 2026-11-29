@@ -1,0 +1,249 @@
+// Package model holds the dependency model that the extractors' fragments are merged into and writes
+// it as the viewer reads it (spec/wiki/crosscutting-concepts/CC-001-the-model-as-the-contract-between-scanner-and-viewer.md).
+// Parents come before their children; the viewer relies on it.
+package model
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/flbaue/depviewer/internal/jsonv"
+)
+
+// EdgeKinds are the kinds of dependency, in the order the model numbers them.
+var EdgeKinds = []string{"uses", "extends", "implements", "call", "new", "access"}
+
+// maxLines is how many distinct lines an edge keeps.
+const maxLines = 30
+
+// Node is one element of the tree: module, package, file, type, member or external.
+// The optional texts are nil when absent.
+type Node struct {
+	Idx            int
+	ID, Name, Kind string
+	Parent         int
+	Q, Path, Vis   any // nil or string
+	Sep            string
+	Line, Loc      int
+	Test, Static   bool
+}
+
+// Edge is all dependencies of one kind from one node to another.
+type Edge struct {
+	From, To, Kind, Count int
+	Lines                 []int
+}
+
+type edgeKey struct{ from, to, kind int }
+
+// Model is the nodes, the edges and the provenance of one scan.
+type Model struct {
+	Nodes    []*Node
+	byID     map[string]*Node
+	Edges    []*Edge
+	edgeAt   map[edgeKey]*Edge
+	Analysis []any // provenance entries, *jsonv.Object
+}
+
+// New returns an empty model.
+func New() *Model {
+	return &Model{byID: map[string]*Node{}, edgeAt: map[edgeKey]*Edge{}}
+}
+
+// Node returns the node with this id, created at the end if it does not exist yet.
+func (m *Model) Node(id, name, kind string, parent int) *Node {
+	if n, ok := m.byID[id]; ok {
+		return n
+	}
+	n := &Node{Idx: len(m.Nodes), ID: id, Name: name, Kind: kind, Parent: parent}
+	m.Nodes = append(m.Nodes, n)
+	m.byID[id] = n
+	return n
+}
+
+func (m *Model) module(name string) int { return m.Node("R:"+name, name, "module", -1).Idx }
+
+// PackageNode returns the innermost package of a dotted package (Java, Kotlin), creating one node per
+// segment; "" is the default package.
+func (m *Model) PackageNode(module, pkg string) int {
+	parent := m.module(module)
+	if pkg == "" {
+		return m.Node("P:"+module+":", "(default package)", "package", parent).Idx
+	}
+	var sb strings.Builder
+	for _, part := range JavaSplit(pkg, ".") {
+		if sb.Len() > 0 {
+			sb.WriteByte('.')
+		}
+		sb.WriteString(part)
+		n := m.Node("P:"+module+":"+sb.String(), part, "package", parent)
+		n.Q = sb.String()
+		parent = n.Idx
+	}
+	return parent
+}
+
+// FolderPackage returns the innermost package of a folder path (TypeScript, Dart), one node per
+// segment joined with '/'; "" is the module itself.
+func (m *Model) FolderPackage(module, dir string) int {
+	parent := m.module(module)
+	var sb strings.Builder
+	for _, part := range strings.Split(dir, "/") {
+		if part == "" {
+			continue
+		}
+		if sb.Len() > 0 {
+			sb.WriteByte('/')
+		}
+		sb.WriteString(part)
+		n := m.Node("P:"+module+":"+sb.String(), part, "package", parent)
+		n.Q = sb.String()
+		n.Sep = "/"
+		parent = n.Idx
+	}
+	return parent
+}
+
+// JavaSplit splits as Java's String.split does with a literal separator: trailing empty parts are dropped.
+func JavaSplit(s, sep string) []string {
+	parts := strings.Split(s, sep)
+	for len(parts) > 0 && parts[len(parts)-1] == "" {
+		parts = parts[:len(parts)-1]
+	}
+	return parts
+}
+
+// External returns the node of an external type, below External and its package. kind is nil or a string.
+func (m *Model) External(pkg, qname, simple string, kind any) int {
+	root := m.Node("X:", "External", "ext-root", -1)
+	p := m.Node("XP:"+pkg, pkg, "ext-package", root.Idx)
+	p.Q = pkg
+	t := m.Node("XT:"+qname, simple, "ext-type", p.Idx)
+	t.Q = qname
+	if kind != nil {
+		t.Vis = kind
+	}
+	return t.Idx
+}
+
+// AddEdges records count references at once, with some of their lines, as an aggregating
+// extractor reports them (spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md).
+func (m *Model) AddEdges(from, to, kind, count int, lines []int) {
+	if from < 0 || to < 0 || from == to {
+		return
+	}
+	k := edgeKey{from, to, kind}
+	e, ok := m.edgeAt[k]
+	if !ok {
+		e = &Edge{From: from, To: to, Kind: kind, Lines: []int{}}
+		m.edgeAt[k] = e
+		m.Edges = append(m.Edges, e)
+	}
+	e.Count += count
+	for _, l := range lines {
+		e.addLine(l)
+	}
+}
+
+// AddEdge records one reference at a line (0: unknown).
+func (m *Model) AddEdge(from, to, kind, line int) { m.AddEdges(from, to, kind, 1, []int{line}) }
+
+func (e *Edge) addLine(l int) {
+	if l <= 0 || len(e.Lines) >= maxLines {
+		return
+	}
+	for _, x := range e.Lines {
+		if x == l {
+			return
+		}
+	}
+	e.Lines = append(e.Lines, l)
+}
+
+// Provenance records which tool analysed a language in some modules
+// (spec/wiki/functional-requirements/FR-011-record-the-provenance-of-every-language-and-module.md).
+// language, tool, version, source, extractor and extractorVersion are nil or strings.
+func (m *Model) Provenance(language any, modules []string, tool, version, source any, exact bool, extractor, extractorVersion any) {
+	m.Analysis = append(m.Analysis, jsonv.NewObject().
+		Set("language", language).Set("modules", modules).
+		Set("tool", tool).Set("version", version).Set("source", source).Set("exact", exact).
+		Set("extractor", jsonv.NewObject().Set("name", extractor).Set("version", extractorVersion)))
+}
+
+// JSON writes the model in the layout of the Java core: one node and one edge per line.
+func (m *Model) JSON(title, generated string, errors int) string {
+	var sb strings.Builder
+	sb.WriteString(`{"title":` + jsonv.JS(title) + `,"generated":` + jsonv.JS(generated) +
+		`,"errors":` + strconv.Itoa(errors) + `,"analysis":` + jsonv.Write(m.Analysis) +
+		`,"edgeKinds":` + jsonv.Write(EdgeKinds) + `,"nodes":[`)
+	for i, n := range m.Nodes {
+		if i > 0 {
+			sb.WriteString(",\n")
+		}
+		writeNode(&sb, n)
+	}
+	sb.WriteString("],\n\"edges\":[")
+	for i, e := range m.Edges {
+		if i > 0 {
+			sb.WriteString(",\n")
+		}
+		sb.WriteString("[" + strconv.Itoa(e.From) + "," + strconv.Itoa(e.To) + "," + strconv.Itoa(e.Kind) + "," + strconv.Itoa(e.Count) + ",[")
+		for j, l := range e.Lines {
+			if j > 0 {
+				sb.WriteByte(',')
+			}
+			sb.WriteString(strconv.Itoa(l))
+		}
+		sb.WriteString("]]")
+	}
+	sb.WriteString("]}")
+	return sb.String()
+}
+
+func writeNode(sb *strings.Builder, n *Node) {
+	sb.WriteString(`{"n":` + jsonv.JS(n.Name) + `,"k":` + jsonv.JS(n.Kind))
+	num := func(key string, v int) {
+		if v > 0 || (key == "p" && v >= 0) {
+			sb.WriteString(`,"` + key + `":` + strconv.Itoa(v))
+		}
+	}
+	num("p", n.Parent)
+	num("l", n.Line)
+	num("loc", n.Loc)
+	if n.Test {
+		sb.WriteString(`,"t":1`)
+	}
+	if n.Static {
+		sb.WriteString(`,"s":1`)
+	}
+	text := func(key string, v any) {
+		if s, ok := v.(string); ok {
+			sb.WriteString(`,"` + key + `":` + jsonv.JS(s))
+		}
+	}
+	text("v", n.Vis)
+	if n.Q != n.Name {
+		text("q", n.Q)
+	}
+	text("path", n.Path)
+	if n.Sep != "" {
+		text("sep", n.Sep)
+	}
+	sb.WriteByte('}')
+}
+
+// Counts returns the number of types, of members and of dependencies.
+func (m *Model) Counts() (types, members, deps int) {
+	for _, n := range m.Nodes {
+		switch n.Kind {
+		case "class", "interface", "enum", "record", "annotation", "object", "typealias", "namespace", "mixin", "extension":
+			types++
+		case "ctor", "method", "field", "enumconst":
+			members++
+		}
+	}
+	for _, e := range m.Edges {
+		deps += e.Count
+	}
+	return types, members, deps
+}

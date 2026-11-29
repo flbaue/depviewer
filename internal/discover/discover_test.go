@@ -1,0 +1,253 @@
+package discover
+
+import (
+	"os"
+	"path/filepath"
+	"reflect"
+	"sort"
+	"testing"
+)
+
+// tree creates files (path -> content) below a new temporary folder; a path ending in / is a folder.
+func tree(t *testing.T, files map[string]string) string {
+	t.Helper()
+	root := t.TempDir()
+	for p, content := range files {
+		full := filepath.Join(root, filepath.FromSlash(p))
+		if p[len(p)-1] == '/' {
+			must(t, os.MkdirAll(full, 0o755))
+			continue
+		}
+		must(t, os.MkdirAll(filepath.Dir(full), 0o755))
+		must(t, os.WriteFile(full, []byte(content), 0o644))
+	}
+	return root
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFindRoots(t *testing.T) {
+	root := tree(t, map[string]string{
+		"a/pom.xml":                           "<project><!-- <artifactId>no</artifactId> --><parent><artifactId>p</artifactId></parent>\n<artifactId>\n  shop-a </artifactId></project>",
+		"a/src/main/java/X.java":              "",
+		"a/src/test/kotlin/XT.kt":             "",
+		"b/src/main/kotlin/Y.kt":              "",
+		"target/src/main/java/Skipped.java":   "",
+		"c/node_modules/src/main/java/Z.java": "",
+	})
+	roots, err := FindRoots(root, true)
+	must(t, err)
+	got := map[string]Root{}
+	for _, r := range roots {
+		rel, _ := filepath.Rel(root, r.Dir)
+		got[filepath.ToSlash(rel)] = r
+	}
+	if len(got) != 3 {
+		t.Fatalf("roots = %v", got)
+	}
+	a := got["a/src/main/java"]
+	if a.Module != "shop-a" || a.Test || a.ProjectDir != filepath.Join(root, "a") {
+		t.Errorf("a = %+v", a)
+	}
+	if at := got["a/src/test/kotlin"]; !at.Test || at.Module != "shop-a" {
+		t.Errorf("a's tests = %+v", at)
+	}
+	if b := got["b/src/main/kotlin"]; b.Module != "b" {
+		t.Errorf("b = %+v", b)
+	}
+	roots, err = FindRoots(root, false)
+	must(t, err)
+	if len(roots) != 2 {
+		t.Errorf("without tests: %d roots", len(roots))
+	}
+}
+
+func TestFindRootsOfAPlainFolderAndOfARoot(t *testing.T) {
+	root := tree(t, map[string]string{"x/A.java": ""})
+	roots, err := FindRoots(root, true)
+	must(t, err)
+	if len(roots) != 1 || roots[0].Dir != root || roots[0].ProjectDir != root || roots[0].Module != filepath.Base(root) || roots[0].Test {
+		t.Errorf("plain folder = %+v", roots)
+	}
+	// The start itself may be a source folder, and its name is never skipped.
+	in := tree(t, map[string]string{"build/src/main/java/A.java": ""})
+	roots, err = FindRoots(filepath.Join(in, "build"), true)
+	must(t, err)
+	if len(roots) != 1 || roots[0].Dir != filepath.Join(in, "build", "src", "main", "java") {
+		t.Errorf("skipped name as start = %+v", roots)
+	}
+	if _, err := FindRoots(filepath.Join(in, "missing"), true); err == nil {
+		t.Error("a missing folder is an error")
+	}
+}
+
+func TestModuleName(t *testing.T) {
+	root := tree(t, map[string]string{"p/pom.xml": "<project><parent><artifactId>up</artifactId></parent></project>", "q/pom.xml": "<artifactId>q1</artifactId>"})
+	if got := ModuleName(filepath.Join(root, "p")); got != "p" {
+		t.Errorf("only a parent artifactId: %s", got)
+	}
+	if got := ModuleName(filepath.Join(root, "q")); got != "q1" {
+		t.Errorf("artifactId: %s", got)
+	}
+	if got := ModuleName(string(filepath.Separator)); got != "project" {
+		t.Errorf("the file system root: %s", got)
+	}
+}
+
+func TestJVMFiles(t *testing.T) {
+	root := tree(t, map[string]string{
+		"src/main/java/a/A.java":            "",
+		"src/main/java/a/module-info.java":  "",
+		"src/main/java/a/package-info.java": "",
+		"src/main/java/a/K.kt":              "",
+		"src/main/java/a/notes.txt":         "",
+		"src/main/java/build/B.java":        "",
+		"src/main/java/a/out/C.java":        "",
+	})
+	main := filepath.Join(root, "src", "main", "java")
+	roots := []Root{{Dir: main}, {Dir: filepath.Join(main, "a")}}
+	java, kotlin, rootOf, err := JVMFiles(roots)
+	must(t, err)
+	if !reflect.DeepEqual(java, []string{filepath.Join(main, "a", "A.java")}) {
+		t.Errorf("java = %v", java)
+	}
+	if !reflect.DeepEqual(kotlin, []string{filepath.Join(main, "a", "K.kt")}) {
+		t.Errorf("kotlin = %v", kotlin)
+	}
+	if rootOf[java[0]] != 0 || rootOf[kotlin[0]] != 0 || len(rootOf) != 2 {
+		t.Errorf("a file belongs to the first root it is found in: %v", rootOf)
+	}
+	if _, _, _, err := JVMFiles([]Root{{Dir: filepath.Join(root, "missing")}}); err == nil {
+		t.Error("a missing root is an error")
+	}
+}
+
+func TestToolchainModules(t *testing.T) {
+	root := tree(t, map[string]string{
+		"web/package.json":            `{"name": "@shop/web"}`,
+		"web/src/a.ts":                "",
+		"web/src/b.tsx":               "",
+		"web/src/types.d.ts":          "",
+		"web/src/x.d.mts":             "",
+		"web/src/y.d.cts":             "",
+		"web/src/c.test.ts":           "",
+		"web/tests/d.js":              "",
+		"web/src/__tests__/e.mjs":     "",
+		"web/src/style.css":           "",
+		"web/node_modules/m/index.js": "",
+		"web/dist/out.js":             "",
+		"web/lib/package.json":        `not json`,
+		"web/lib/f.cjs":               "",
+		"node_modules/x/package.json": "{}",
+		"app/pubspec.yaml":            "description: x\nname: 'shop_app'\n",
+		"app/lib/main.dart":           "",
+		"app/lib/build/gen.dart":      "",
+		"app/test/main_test.dart":     "",
+		"app/integration_test/i.dart": "",
+		"app/bin/tool.dart":           "",
+		"app/other/o.dart":            "",
+		"app/lib/readme.md":           "",
+		"noname/pubspec.yaml":         "version: 1\n",
+		"noname/package.json":         `{"version": "1"}`,
+		"noname/web/w.dart":           "",
+	})
+	ts, dart, err := ToolchainModules(root)
+	must(t, err)
+	byName := map[string]Module{}
+	for _, m := range append(ts, dart...) {
+		byName[m.Name+"@"+filepath.Base(m.Dir)] = m
+	}
+	web := byName["@shop/web@web"]
+	want := []File{{Path: "src/__tests__/e.mjs", Test: true}, {Path: "src/a.ts"}, {Path: "src/b.tsx"}, {Path: "src/c.test.ts", Test: true}, {Path: "tests/d.js", Test: true}}
+	if !reflect.DeepEqual(web.Files, want) {
+		t.Errorf("web files = %+v", web.Files)
+	}
+	if lib := byName["lib@lib"]; !reflect.DeepEqual(lib.Files, []File{{Path: "f.cjs"}}) {
+		t.Errorf("a nested package.json is a module of its own, named by its folder without a name: %+v", byName)
+	}
+	app := byName["shop_app@app"]
+	wantDart := []File{{Path: "bin/tool.dart"}, {Path: "integration_test/i.dart", Test: true}, {Path: "lib/main.dart"}, {Path: "test/main_test.dart", Test: true}}
+	if !reflect.DeepEqual(app.Files, wantDart) {
+		t.Errorf("app files = %+v", app.Files)
+	}
+	if nn := byName["noname@noname"]; len(nn.Files) != 1 || nn.Files[0].Path != "web/w.dart" {
+		t.Errorf("a pubspec without a name: %+v", byName)
+	}
+	if _, ok := byName["noname@noname"]; !ok || len(ts) != 3 || len(dart) != 2 {
+		t.Errorf("modules: %d TypeScript, %d Dart: %v", len(ts), len(dart), keys(byName))
+	}
+}
+
+func TestToolchainModulesOfANumberName(t *testing.T) {
+	root := tree(t, map[string]string{"package.json": `{"name": 7}`, "a.js": ""})
+	ts, _, err := ToolchainModules(root)
+	must(t, err)
+	if len(ts) != 1 || ts[0].Name != "7.0" {
+		t.Errorf("name = %+v", ts)
+	}
+}
+
+func TestWalkDoesNotFollowLinks(t *testing.T) {
+	root := tree(t, map[string]string{"real/src/main/java/A.java": "", "real/package.json": "{}", "real/a.ts": ""})
+	link := filepath.Join(t.TempDir(), "link")
+	must(t, os.Symlink(filepath.Join(root, "real"), link))
+	roots, err := FindRoots(link, true)
+	must(t, err)
+	if len(roots) != 1 || roots[0].Dir != link {
+		t.Errorf("a linked start is not walked into: %+v", roots)
+	}
+	ts, _, err := ToolchainModules(link)
+	must(t, err)
+	if len(ts) != 0 {
+		t.Errorf("a linked start has no modules: %+v", ts)
+	}
+	must(t, os.Symlink(filepath.Join(root, "real"), filepath.Join(root, "inner")))
+	java, _, _, err := JVMFiles([]Root{{Dir: root}})
+	must(t, err)
+	if len(java) != 1 {
+		t.Errorf("a linked folder is not walked into: %v", java)
+	}
+}
+
+func TestWalkErrors(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root reads every folder")
+	}
+	root := tree(t, map[string]string{"locked/x/A.java": "", "package.json": "{}"})
+	must(t, os.Chmod(filepath.Join(root, "locked"), 0))
+	defer func() { _ = os.Chmod(filepath.Join(root, "locked"), 0o755) }()
+	if _, err := FindRoots(root, true); err == nil {
+		t.Error("an unreadable folder is an error")
+	}
+	if _, _, err := ToolchainModules(root); err == nil {
+		t.Error("an unreadable folder is an error")
+	}
+}
+
+func TestSkipped(t *testing.T) {
+	for rel, want := range map[string]bool{"a/b.java": false, "a/build/b.java": true, "node_modules": true, ".": false, "": false, "a/.git/x": true} {
+		if skipped(rel) != want {
+			t.Errorf("skipped(%q) != %v", rel, want)
+		}
+	}
+}
+
+func TestEndsWith(t *testing.T) {
+	if !endsWith("/x/src/main/java", mains) || endsWith("/x/src/main/javax", mains) || endsWith("/x/asrc/main/java", mains) || !endsWith("src/test/kotlin", tests) {
+		t.Error("endsWith compares whole segments")
+	}
+}
+
+func keys(m map[string]Module) []string {
+	var k []string
+	for x := range m {
+		k = append(k, x)
+	}
+	sort.Strings(k)
+	return k
+}
