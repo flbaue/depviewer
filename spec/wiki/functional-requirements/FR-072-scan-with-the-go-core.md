@@ -38,7 +38,7 @@ Four intended differences, because a Go binary has no JVM of its own:
 - Heap and stack options for the jvm extractor come from `DEPVIEWER_JAVA_OPTS`, not from depviewer's own JVM. Every word of it, split at spaces, is passed before `-cp`. There is no quoting.
 - `DEPVIEWER_JVM_EXTRACTOR` names the jvm extractor, where the Java core uses its own classpath. `scripts/check.sh` points it at the stand-in for the failing-extractor cases.
 
-One more intended difference: the Go core reads fragments, `--describe` output and the JSON files of a project with `encoding/json` ([[DR-002-the-scanner-core-is-a-static-go-binary]]). JSON that only the Java core's own reader accepts, such as `+1`, `01`, an unknown escape or a raw tab in a string, is malformed for the Go core, and the reason in a message about malformed JSON is worded differently.
+One more intended difference: the Go core reads fragments, `--describe` output and the JSON files of a project with `encoding/json` ([[DR-002-the-scanner-core-is-a-static-go-binary]]). JSON that only the Java core's own reader accepts, such as `+1`, `01`, an unknown escape or a raw tab in a string, is malformed for the Go core. The reason in a message about malformed JSON is worded differently, and a `package.json` that is malformed for the Go core names no module, so the module is named after its folder.
 
 ## Acceptance criteria
 

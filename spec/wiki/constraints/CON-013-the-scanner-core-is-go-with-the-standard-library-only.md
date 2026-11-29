@@ -13,7 +13,7 @@ category: technical
 
 # The scanner core is Go with the standard library only
 
-**Constraint.** The scanner core is Go, standard library only, with no third-party modules. It builds with `go build`. `go.mod` names the latest Go release, 1.27.4 on 2026-11-29, and never one below Go 1.23. `go vet` stays clean. CI builds release binaries for macOS, Linux and Windows on amd64 and arm64.
+**Constraint.** The scanner core is Go, standard library only, with no third-party modules. It builds with `go build`. `go.mod` names the latest Go release, 1.27.4 on 2026-11-29. `go vet` stays clean. CI builds release binaries for macOS, Linux and Windows on amd64 and arm64.
 
 **Rationale / origin.** Set by the [[STK-004-maintainer|maintainer]] with [[DR-002-the-scanner-core-is-a-static-go-binary]]. Applies to all Go code from its first commit ([[FR-071-ship-the-scanner-core-as-one-go-binary]]), the release binaries from [[FR-076-build-release-binaries-for-six-platforms]] on. [[CON-001-the-scanner-core-needs-only-a-jdk-17]] holds for the Java core until it is deleted ([[FR-075-replace-the-java-core-with-the-binary]]).
 
