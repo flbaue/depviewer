@@ -14,4 +14,8 @@ if [ ! -x "$TOOLS/gremlins" ]; then
   echo "installing gremlins $GREMLINS_VERSION into $TOOLS"
   GOBIN="$TOOLS" go install "github.com/go-gremlins/gremlins/cmd/gremlins@$GREMLINS_VERSION"
 fi
-"$TOOLS/gremlins" unleash --threshold-efficacy 80 --threshold-mcover 80 "$@" .
+# A mutant can loop forever while it allocates (an i++ turned into i--), and one such test process
+# took 13 GB until the CI runner shut down. A memory limit per process makes it fail at once, so
+# it counts as killed. Two workers keep a small machine responsive; pass --workers to change it.
+ulimit -v 4000000 2>/dev/null || echo "note: no memory limit per process on this system"
+"$TOOLS/gremlins" unleash --workers 2 --threshold-efficacy 80 --threshold-mcover 80 "$@" .
