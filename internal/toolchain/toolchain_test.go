@@ -729,6 +729,38 @@ func TestChoiceKeyAndText(t *testing.T) {
 	}
 }
 
+func TestKeepFailureSkipsAnOptionalLanguage(t *testing.T) {
+	r := newRig(t, "dart", "Dart")
+	t.Setenv("DEPVIEWER_DART", fake(t, r.dir, "dart"))
+	write(t, filepath.Join(r.dir, "describe.json"), `{"contract": 1, "toolchain": {"supported": true}}`)
+	write(t, filepath.Join(r.dir, "fragment.json"), `{"contract": 1}`)
+	write(t, filepath.Join(r.dir, "home", "extractors", "dart", ".dart_tool", "package_config.json"), "{}")
+	write(t, filepath.Join(r.dir, "blocker"), "")
+	t.Setenv("DEPVIEWER_FRAGMENTS", filepath.Join(r.dir, "blocker", "x"))
+	if err := r.tc.Scan([]discover.Module{module("app", "/a")}, true); err != nil || !strings.Contains(r.log.String(), "Dart: extractor failed for app (") ||
+		!strings.HasSuffix(r.log.String(), "), skipped\n") {
+		t.Errorf("%v\n%s", err, r.log.String())
+	}
+}
+
+func TestSetupFindsARelativePathEntryFromItsFolder(t *testing.T) {
+	r := newRig(t, "dart", "Dart")
+	dir := filepath.Join(r.dir, "work")
+	script(t, filepath.Join(dir, "rel", "tool"), "exit 3")
+	script(t, filepath.Join(r.dir, "rel", "tool"), "exit 4") // in the current folder: not the one Java runs
+	chdir(t, r.dir)
+	t.Setenv("PATH", "rel:"+os.Getenv("PATH"))
+	if code := r.tc.setup(dir, []string{"tool"}, ""); code != 3 {
+		t.Errorf("exit code %d, want 3 (the tool in the working folder's rel)", code)
+	}
+	if lookFrom(dir, "a/tool", "rel") != "" || lookFrom(dir, "none", "rel") != "" {
+		t.Error("a path with a separator and a missing tool are left to exec")
+	}
+	if got := lookFrom(dir, "tool", ":"+filepath.Join(dir, "rel")); got != filepath.Join(dir, "rel", "tool") {
+		t.Errorf("an empty entry is the working folder, then absolute entries: %q", got)
+	}
+}
+
 func TestRelativePathEntry(t *testing.T) {
 	r := newRig(t, "jvm", "J")
 	script(t, filepath.Join(r.dir, "rel", "tool"), "exit 0")

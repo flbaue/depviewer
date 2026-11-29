@@ -340,8 +340,13 @@ func (t *Toolchain) setup(dir string, cmd []string, nodeBin string) int {
 	c := command(cmd[0], cmd[1:]...)
 	c.Dir = dir
 	c.Stderr = t.log
+	path := os.Getenv("PATH")
 	if strings.ContainsRune(nodeBin, filepath.Separator) {
-		c.Env = append(os.Environ(), "PATH="+filepath.Dir(nodeBin)+string(filepath.ListSeparator)+os.Getenv("PATH"))
+		path = filepath.Dir(nodeBin) + string(filepath.ListSeparator) + path
+		c.Env = append(os.Environ(), "PATH="+path)
+	}
+	if p := lookFrom(dir, cmd[0], path); p != "" {
+		c.Path, c.Err = p, nil
 	}
 	code, err := exitCode(c.Run())
 	if err != nil {
@@ -359,6 +364,23 @@ func command(name string, args ...string) *exec.Cmd {
 		c.Err = nil
 	}
 	return c
+}
+
+// lookFrom finds a bare program name on the PATH as the child that runs in dir does, as with Java's
+// ProcessBuilder: a relative entry is relative to dir, not to the current folder. "" if not found.
+func lookFrom(dir, name, path string) string {
+	if strings.ContainsRune(name, filepath.Separator) {
+		return ""
+	}
+	for _, e := range filepath.SplitList(path) {
+		if !filepath.IsAbs(e) {
+			e = filepath.Join(dir, e) // an empty entry is dir itself
+		}
+		if p := filepath.Join(e, name); isRegular(p) && isExecutable(p) {
+			return p
+		}
+	}
+	return ""
 }
 
 // works tells whether exe runs with arg and exits 0.

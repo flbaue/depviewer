@@ -243,20 +243,27 @@ var (
 )
 
 // javaRegexp compiles a pattern whose "." is Java's: no line terminator (\n, \r, U+0085, U+2028,
-// U+2029), where Go's "." excludes only \n. Every "." in the pattern must be this wildcard or "\.".
+// U+2029), where Go's "." excludes only \n. A "." in a character class or escaped stays literal.
 func javaRegexp(pattern string) *regexp.Regexp {
 	dot := `[^\n\r\x{85}\x{2028}\x{2029}]`
 	var b strings.Builder
+	inClass := false
 	for i := 0; i < len(pattern); i++ {
+		c := pattern[i]
 		switch {
-		case pattern[i] == '\\' && i+1 < len(pattern):
+		case c == '\\' && i+1 < len(pattern):
 			b.WriteString(pattern[i : i+2])
 			i++
-		case pattern[i] == '.':
+			continue
+		case c == '.' && !inClass:
 			b.WriteString(dot)
-		default:
-			b.WriteByte(pattern[i])
+			continue
+		case c == '[':
+			inClass = true
+		case c == ']':
+			inClass = false
 		}
+		b.WriteByte(c)
 	}
 	return regexp.MustCompile(b.String())
 }

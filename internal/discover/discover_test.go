@@ -99,6 +99,30 @@ func TestModuleName(t *testing.T) {
 	}
 }
 
+func TestJavaRegexp(t *testing.T) {
+	re := javaRegexp(`^a.[.x]\.[^.]$`)
+	for in, want := range map[string]bool{"ab..y": true, "a\u2028..y": false, "abx.y": true, "abq.y": false, "ab...": false, "ab.xy": false} {
+		if re.MatchString(in) != want {
+			t.Errorf("%q: %v, want %v", in, !want, want)
+		}
+	}
+}
+
+func TestPubspecNameAfterEachLineTerminator(t *testing.T) {
+	for _, sep := range []string{"\n", "\r", "\r\n", "\u0085", "\u2028", "\u2029"} {
+		root := tree(t, map[string]string{"d/pubspec.yaml": "description: x" + sep + "name: n1", "d/lib/a.dart": ""})
+		_, dart, err := ToolchainModules(root)
+		must(t, err)
+		if len(dart) != 1 || dart[0].Name != "n1" {
+			t.Errorf("%q: %+v", sep, dart)
+		}
+	}
+	root := tree(t, map[string]string{"d/pubspec.yaml": "description: x\fname: n1", "d/lib/a.dart": ""})
+	if _, dart, _ := ToolchainModules(root); len(dart) != 1 || dart[0].Name != "d" {
+		t.Errorf("a form feed ends no line: %+v", dart)
+	}
+}
+
 func TestJavaLineTerminators(t *testing.T) {
 	root := tree(t, map[string]string{"d/pubspec.yaml": "description: x\rname: crname\r", "d/lib/a.dart": "",
 		"w/package.json": "{}", "w/src/b\rc.ts": "", "w/src/n\u0085x.ts": "", "w/src/ok.ts": "", "w/src/t\u2028.test.ts": ""})
