@@ -5,7 +5,7 @@ title: "Run check in the Go core"
 status: draft
 created: 2026-11-28
 updated: 2026-11-28
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]"]
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
@@ -33,8 +33,10 @@ Slice 3 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: `check` is what te
 
 ## Acceptance criteria
 
-- [ ] Every rule case `scripts/check.sh` runs in `build/rules/` gives the same text report, JSON report and exit code from both cores.
-- [ ] `check --model` on a saved model runs with no JDK, Node or Dart on the `PATH`.
+- [ ] Every `check` case of `scripts/check.sh` (on `test/fixture`, in `build/rules/` and in `build/arch/`, with baselines and invalid architecture files) gives the same text report, JSON report and exit code from both cores.
+- [ ] The Go core accepts every baseline the Java core writes in `scripts/check.sh`, and `--update-baseline` writes byte-identical files from both cores.
+- [ ] `check --out x.html` gives the same HTML from both cores apart from `generated`.
+- [ ] `check --model <saved model> --rules test/fixture-architecture.json` runs with no JDK, Node or Dart on the `PATH`.
 
 ## Hierarchy
 

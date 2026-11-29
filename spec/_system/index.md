@@ -73,7 +73,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-007-skip-a-language-whose-toolchain-is-missing]] Skip a language whose toolchain is missing (requirement, Must, delivered, accepted)
 - [[FR-008-resolve-library-types-from-the-classpath]] Resolve library types from the classpath (requirement, Should, delivered, accepted)
 - [[FR-009-write-the-viewer-or-the-model]] Write the viewer or the model (requirement, Must, delivered, accepted)
-- [[FR-010-choose-the-toolchain-in-a-fixed-order]] Choose the toolchain in a fixed order (requirement, Must, delivered, accepted)
+- [[FR-010-choose-the-toolchain-in-a-fixed-order]] Choose the toolchain in a fixed order (requirement, Must, delivered, review)
 - [[FR-011-record-the-provenance-of-every-language-and-module]] Record the provenance of every language and module (requirement, Must, delivered, accepted)
 - [[FR-012-link-the-modules-of-a-monorepo]] Link the modules of a monorepo (requirement, Must, delivered, accepted)
 - [[FR-013-explore-the-dependency-structure]] Explore the dependency structure (feature, Must, delivered, accepted)
@@ -147,7 +147,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-002-arcs-never-cover-the-labels]] Arcs never cover the labels (should, accepted)
 - [[QR-003-the-check-takes-about-as-long-as-a-scan]] The check takes about as long as a scan (should, accepted)
 - [[QR-004-no-dependency-is-invented]] No dependency is invented (must, accepted)
-- [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] Java projects scan with nothing but a JDK (must, accepted)
+- [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] Java projects scan with nothing but a JDK (must, review)
 - [[QR-006-internal-refactors-do-not-change-the-output]] Internal refactors do not change the output (must, accepted)
 - [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, accepted)
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
@@ -158,7 +158,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Constraints
 
-- [[CON-001-the-scanner-core-needs-only-a-jdk-17]] The scanner core needs only a JDK 17 (accepted)
+- [[CON-001-the-scanner-core-needs-only-a-jdk-17]] The scanner core needs only a JDK 17 (review)
 - [[CON-002-the-viewer-is-one-self-contained-html-file]] The viewer is one self-contained HTML file (accepted)
 - [[CON-003-no-network-access-during-a-scan]] No network access during a scan (accepted)
 - [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]] The architecture file is JSON and a superset of the views format (accepted)
@@ -170,7 +170,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
-- [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
+- [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (review)
 
 ## Solution strategy
 
@@ -191,7 +191,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[BB-008-kotlin-scanner]] Kotlin scanner (current, accepted)
 - [[BB-009-typescript-extractor]] TypeScript extractor (current, accepted)
 - [[BB-010-dart-extractor]] Dart extractor (current, accepted)
-- [[BB-011-jvm-extractor]] jvm extractor (current, accepted)
+- [[BB-011-jvm-extractor]] jvm extractor (current, review)
 - [[BB-012-architecture-checker]] Architecture checker (planned, accepted)
 - [[BB-013-viewer]] Viewer (current, accepted)
 - [[BB-014-query-commands]] Query commands (planned, accepted)
@@ -230,7 +230,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 ## Decisions
 
 - [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
-- [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
+- [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (review)
 
 ## Issues
 
@@ -289,3 +289,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-035-how-depviewer-was-built]] How depviewer was built (ingested)
 - [[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]] Chat: a Go scanner core and Playwright UI tests for the viewer (ingested)
 - [[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]] Chat: the Go core rewrite with linting and mutation testing (ingested)
+- [[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]] Chat: review decisions on the Go core rewrite capture (ingested)
+- [[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]] Chat: grilling the direction of the Go core rewrite (ingested)
+- [[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]] Chat: decisions on the fourth review of the Go core capture (ingested)
+- [[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]] Chat: decisions on the fifth review of the Go core capture (ingested)

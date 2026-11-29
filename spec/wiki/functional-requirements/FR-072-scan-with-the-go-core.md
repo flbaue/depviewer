@@ -5,7 +5,7 @@ title: "Scan with the Go core"
 status: draft
 created: 2026-11-28
 updated: 2026-11-28
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]"]
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
@@ -29,13 +29,28 @@ Slice 1 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: scanning is most o
 
 ## Requirement
 
-The Go core discovers modules ([[FR-002-find-modules-by-their-build-markers]]), chooses toolchains ([[FR-010-choose-the-toolchain-in-a-fixed-order]]), runs the extractors over the contract ([[CC-002-extractor-contract]]), merges their fragments and writes the model or the viewer ([[FR-009-write-the-viewer-or-the-model]]). It accepts the scan options of the Java core and prints the same messages.
+The Go core discovers modules ([[FR-002-find-modules-by-their-build-markers]]), chooses toolchains ([[FR-010-choose-the-toolchain-in-a-fixed-order]]), runs the extractors over the contract ([[CC-002-extractor-contract]]), merges their fragments and writes the model or the viewer ([[FR-009-write-the-viewer-or-the-model]]). It looks up each resource on its own: the viewer from `--template`, else `DEPVIEWER_HOME/viewer.html`; each extractor from `DEPVIEWER_HOME/extractors/<language>`; [[BB-011-jvm-extractor]] from `DEPVIEWER_JVM_EXTRACTOR` (a jar or a classes folder), else `DEPVIEWER_HOME/build/depviewer-classes`. There is no default home. With `DEPVIEWER_HOME` unset, a plain `go build`, which embeds nothing, stops with an error that names `DEPVIEWER_HOME` when a scan needs a resource that has no other source. `--version`, `--help` and `check --model` work without one. It never looks in the current folder. [[FR-076-build-release-binaries-for-six-platforms]] adds the embedded files. It accepts the scan options of the Java core and prints the same messages during a scan.
+
+Four intended differences, because a Go binary has no JVM of its own:
+
+- The Java candidates are `DEPVIEWER_JAVA`, the `java` on the `PATH` and `$JAVA_HOME/bin/java`, the last two recorded as `source: path`. A JDK reached both ways is tried once, as in the Java core. There is no "JDK that runs depviewer".
+- The Go core finds the viewer and the jvm extractor by the lookup above, not in the current folder and on its own classpath.
+- Heap and stack options for the jvm extractor come from `DEPVIEWER_JAVA_OPTS`, not from depviewer's own JVM. Every word of it, split at spaces, is passed before `-cp`. There is no quoting.
+- `DEPVIEWER_JVM_EXTRACTOR` names the jvm extractor, where the Java core uses its own classpath. `scripts/check.sh` points it at the stand-in for the failing-extractor cases.
 
 ## Acceptance criteria
 
-- [ ] On each project of the parity check, `-o x.json` gives the same JSON from both cores, ignoring `generated` and `analysis`.
-- [ ] `-o x.html` gives the same HTML from both cores apart from `generated` and `analysis`.
-- [ ] The toolchain cases of `scripts/check.sh` (broken `DEPVIEWER_JAVA`, broken `java` on the `PATH`, failing jvm extractor) give the same messages and exit codes from both cores.
+- [ ] On each project of the parity check, `-o x.json` gives the same JSON from both cores, ignoring only `generated`.
+- [ ] On each project of the parity check, `-o x.html` gives the same HTML from both cores apart from `generated`.
+- [ ] A broken `DEPVIEWER_JAVA` gives `could not be run: <reason>, trying the next one` from both cores, where the reason may differ, and the same exit code. A working override gives the same messages and `analysis` from both cores.
+- [ ] With no `java` on the `PATH` and `JAVA_HOME` naming a JDK 17, the Go core scans `test/fixture` with that JDK, recorded as `source: path`.
+- [ ] With `DEPVIEWER_HOME` unset, a plain build stops with an error that names `DEPVIEWER_HOME` on a scan, and runs `--version` and `check --model <saved model> --rules test/fixture-architecture.json`.
+- [ ] With working, different JDKs on the `PATH` and in `JAVA_HOME`, the Go core uses the one on the `PATH`. With a broken JDK reached both ways, it reports it once.
+- [ ] With a broken `java` on the `PATH`, no `DEPVIEWER_JAVA` and no `JAVA_HOME`, the Go core reports it, then prints `Java/Kotlin: no supported JDK found for fixture`, exits 1 and writes no model.
+- [ ] `DEPVIEWER_JAVA_OPTS="-Xmx300m -Xss4m -XX:+UseSerialGC"` puts these three words before `-cp` on the jvm extractor's command line.
+- [ ] Each failing-extractor case of `scripts/check.sh`, run through `DEPVIEWER_JVM_EXTRACTOR`, gives the message and exit code the Java core gives for its stand-in.
+- [ ] Every TypeScript and Dart toolchain case of `scripts/check.sh` (project, override, `PATH`, pinned, unsupported, the fake extractors) gives the same messages, exit codes and `analysis` from both cores.
+- [ ] `test/checks/contract.py` passes on the request and fragment of every extractor the Go core runs on the fixtures (`DEPVIEWER_FRAGMENTS`).
 
 ## Hierarchy
 
