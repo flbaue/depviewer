@@ -31,18 +31,20 @@ step "Go core (spec/wiki/functional-requirements/FR-071-ship-the-scanner-core-as
 # The Go core grows beside the Java core. Every scan below runs through test/checks/dv.sh, which runs
 # it with both cores when the Go core is built. Without Go these steps are skipped until the Java core
 # is gone (FR-075); CI never skips them.
-GOLANGCI_VERSION=2.5.0   # QR-011; the same version as in .github/workflows/check.yml
+GOLANGCI_VERSION=2.15.0   # QR-011; the same version as in .github/workflows/check.yml
 DV_GO=
 if command -v go >/dev/null 2>&1; then
   go vet ./...
   go build -o "$OUT/depviewer-go" ./cmd/depviewer
   go test ./...
-  if golangci-lint version 2>/dev/null | grep -q "version $GOLANGCI_VERSION "; then
-    # The linter reads the export data of the Go that runs it, so it runs on the Go it was built
-    # with: a newer Go (a GOTOOLCHAIN setting, say) writes data it cannot read.
-    GOTOOLCHAIN=$(golangci-lint version | sed -n 's/.* built with \(go[0-9.]*\) .*/\1/p') golangci-lint run ./...
+  # The linter reads the export data of the Go that runs the build, so it must be built with that Go
+  # or a newer one: install it with `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v$GOLANGCI_VERSION`.
+  # Its release binaries are built with an older Go than go.mod names.
+  built=$(golangci-lint version 2>/dev/null | sed -n "s/.*version $GOLANGCI_VERSION built with \(go[0-9.]*\).*/\1/p")
+  if [ -n "$built" ] && [ "$(printf '%s\n%s\n' "$(go env GOVERSION)" "$built" | sort -V | head -1)" = "$(go env GOVERSION)" ]; then
+    golangci-lint run ./...
   else
-    echo "lint skipped: golangci-lint $GOLANGCI_VERSION not installed (spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)"
+    echo "lint skipped: golangci-lint $GOLANGCI_VERSION built with $(go env GOVERSION) or newer not installed (spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)"
   fi
   DV_GO="$(pwd -P)/$OUT/depviewer-go"
 else

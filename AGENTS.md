@@ -192,7 +192,7 @@ changes between major versions.
 
 - Scanner: Java 17 language level, standard library only, one file per language plus the shared
   core (`src/depviewer/`). Keep `javac -Xlint:all` warning-free.
-- Go core: Go 1.23 language level (`go.mod`), standard library only, unit tests with `testing` only.
+- Go core: the latest Go release, named in `go.mod` (now 1.27.4), standard library only, unit tests with `testing` only.
   `gofmt`, `go vet` and golangci-lint clean, no function above complexity 10 and no `//nolint` for
   `gocyclo`. It must give the same output as the Java core, byte for byte apart from `generated`:
   `test/checks/dv.sh` compares them on the scans of `check.sh`.

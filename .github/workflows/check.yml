@@ -28,10 +28,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - uses: golangci/golangci-lint-action@v8
-        with:
-          version: v2.5.0
-          install-only: true
+      # Built from source: its release binaries are built with an older Go than go.mod names.
+      - name: Install golangci-lint
+        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
       - name: Install the UI test runner (Playwright Test, pinned in test/ui)
         working-directory: test/ui
         run: |
@@ -41,7 +40,7 @@ jobs:
       - name: Fail instead of skipping
         run: |
           command -v go
-          golangci-lint version | grep -q "version 2.5.0 "
+          golangci-lint version | grep -q "version 2.15.0 "
           command -v node
           command -v dart
           command -v google-chrome
