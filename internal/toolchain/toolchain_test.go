@@ -745,19 +745,45 @@ func TestKeepFailureSkipsAnOptionalLanguage(t *testing.T) {
 
 func TestSetupFindsARelativePathEntryFromItsFolder(t *testing.T) {
 	r := newRig(t, "dart", "Dart")
-	dir := filepath.Join(r.dir, "work")
-	script(t, filepath.Join(dir, "rel", "tool"), "exit 3")
-	script(t, filepath.Join(r.dir, "rel", "tool"), "exit 4") // in the current folder: not the one Java runs
+	work := filepath.Join(r.dir, "work")
+	script(t, filepath.Join(work, "rel", "tool"), "exit 3") // only below the working folder
 	chdir(t, r.dir)
 	t.Setenv("PATH", "rel:"+os.Getenv("PATH"))
-	if code := r.tc.setup(dir, []string{"tool"}, ""); code != 3 {
-		t.Errorf("exit code %d, want 3 (the tool in the working folder's rel)", code)
+	if code := r.tc.setup(work, []string{"tool"}, ""); code != 3 {
+		t.Errorf("exit code %d, want 3: a relative entry is relative to the working folder", code)
 	}
-	if lookFrom(dir, "a/tool", "rel") != "" || lookFrom(dir, "none", "rel") != "" {
+	if lookFrom(work, "a/tool", "rel") != "" || lookFrom(work, "none", "rel") != "" {
 		t.Error("a path with a separator and a missing tool are left to exec")
 	}
-	if got := lookFrom(dir, "tool", ":"+filepath.Join(dir, "rel")); got != filepath.Join(dir, "rel", "tool") {
+	if got := lookFrom(work, "tool", ":"+filepath.Join(work, "rel")); got != filepath.Join(work, "rel", "tool") {
 		t.Errorf("an empty entry is the working folder, then absolute entries: %q", got)
+	}
+}
+
+func TestSetupDoesNotSearchTheNodeFolder(t *testing.T) {
+	r := newRig(t, "typescript", "TypeScript/JavaScript")
+	work := filepath.Join(r.dir, "work")
+	must(t, os.MkdirAll(work, 0o755))
+	script(t, filepath.Join(r.dir, "nb", "tool"), "exit 7")
+	if code := r.tc.setup(work, []string{"tool"}, filepath.Join(r.dir, "nb", "node")); code != -1 {
+		t.Errorf("exit code %d: node's folder is on the child's PATH only, as in Java", code)
+	}
+}
+
+func TestLookFromLeavesDotDotToTheFileSystem(t *testing.T) {
+	dir := t.TempDir()
+	work := filepath.Join(dir, "work")
+	script(t, filepath.Join(dir, "elsewhere", "bin", "stool"), "exit 11")
+	script(t, filepath.Join(work, "bin", "stool"), "exit 12")
+	must(t, os.MkdirAll(filepath.Join(dir, "elsewhere", "sub"), 0o755))
+	must(t, os.Symlink(filepath.Join(dir, "elsewhere", "sub"), filepath.Join(work, "link")))
+	got := lookFrom(work, "stool", "link/../bin")
+	if _, _, code, err := capture([]string{got}); err != nil || code != 11 {
+		t.Errorf("%s ran with %d, %v: link/.. is resolved through the link", got, code, err)
+	}
+	script(t, filepath.Join(work, "tool"), "exit 5")
+	if got := lookFrom(work, "tool", ""); got != filepath.Join(work, "tool") {
+		t.Errorf("an empty PATH is one empty entry, the working folder: %q", got)
 	}
 }
 

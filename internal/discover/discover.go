@@ -244,7 +244,13 @@ var (
 
 // javaRegexp compiles a pattern whose "." is Java's: no line terminator (\n, \r, U+0085, U+2028,
 // U+2029), where Go's "." excludes only \n. A "." in a character class or escaped stays literal.
+// It handles plain classes only: \Q...\E, a class that starts with "]" and POSIX classes panic.
 func javaRegexp(pattern string) *regexp.Regexp {
+	for _, unsupported := range []string{`\Q`, "[]", "[^]", "[:"} {
+		if strings.Contains(pattern, unsupported) {
+			panic("javaRegexp: unsupported " + unsupported + " in " + pattern)
+		}
+	}
 	dot := `[^\n\r\x{85}\x{2028}\x{2029}]`
 	var b strings.Builder
 	inClass := false

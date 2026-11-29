@@ -108,6 +108,19 @@ func TestJavaRegexp(t *testing.T) {
 	}
 }
 
+func TestJavaRegexpRejectsWhatItCannotTranslate(t *testing.T) {
+	for _, p := range []string{`^\Q.\E$`, `^[].]$`, `^[^].]$`, `^[[:alpha:].]$`} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s: no panic", p)
+				}
+			}()
+			javaRegexp(p)
+		}()
+	}
+}
+
 func TestPubspecNameAfterEachLineTerminator(t *testing.T) {
 	for _, sep := range []string{"\n", "\r", "\r\n", "\u0085", "\u2028", "\u2029"} {
 		root := tree(t, map[string]string{"d/pubspec.yaml": "description: x" + sep + "name: n1", "d/lib/a.dart": ""})
@@ -230,6 +243,17 @@ func TestToolchainModules(t *testing.T) {
 	}
 	if _, ok := byName["noname@noname"]; !ok || len(ts) != 3 || len(dart) != 2 {
 		t.Errorf("modules: %d TypeScript, %d Dart: %v", len(ts), len(dart), keys(byName))
+	}
+}
+
+// A package.json only the Java core's reader accepts is malformed for the Go core, an intended
+// difference of FR-072: the module is named after its folder.
+func TestPackageJSONOnlyJavaAccepts(t *testing.T) {
+	root := tree(t, map[string]string{"web/package.json": `{"name": "shop", "version": 01}`, "web/a.ts": ""})
+	ts, _, err := ToolchainModules(root)
+	must(t, err)
+	if len(ts) != 1 || ts[0].Name != "web" {
+		t.Errorf("modules = %+v", ts)
 	}
 }
 

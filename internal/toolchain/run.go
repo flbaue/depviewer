@@ -340,12 +340,10 @@ func (t *Toolchain) setup(dir string, cmd []string, nodeBin string) int {
 	c := command(cmd[0], cmd[1:]...)
 	c.Dir = dir
 	c.Stderr = t.log
-	path := os.Getenv("PATH")
-	if strings.ContainsRune(nodeBin, filepath.Separator) {
-		path = filepath.Dir(nodeBin) + string(filepath.ListSeparator) + path
-		c.Env = append(os.Environ(), "PATH="+path)
+	if strings.ContainsRune(nodeBin, filepath.Separator) { // for the child only, as in Java
+		c.Env = append(os.Environ(), "PATH="+filepath.Dir(nodeBin)+string(filepath.ListSeparator)+os.Getenv("PATH"))
 	}
-	if p := lookFrom(dir, cmd[0], path); p != "" {
+	if p := lookFrom(dir, cmd[0], os.Getenv("PATH")); p != "" {
 		c.Path, c.Err = p, nil
 	}
 	code, err := exitCode(c.Run())
@@ -366,17 +364,22 @@ func command(name string, args ...string) *exec.Cmd {
 	return c
 }
 
-// lookFrom finds a bare program name on the PATH as the child that runs in dir does, as with Java's
-// ProcessBuilder: a relative entry is relative to dir, not to the current folder. "" if not found.
+// lookFrom finds a bare program name on this process's PATH as Java's ProcessBuilder does for a
+// program run in dir: a relative or empty entry, and an empty PATH, are relative to dir, and ".."
+// is left to the file system, which resolves it through symbolic links. "" if not found.
 func lookFrom(dir, name, path string) string {
 	if strings.ContainsRune(name, filepath.Separator) {
 		return ""
 	}
-	for _, e := range filepath.SplitList(path) {
+	entries := filepath.SplitList(path)
+	if path == "" {
+		entries = []string{""}
+	}
+	for _, e := range entries {
 		if !filepath.IsAbs(e) {
-			e = filepath.Join(dir, e) // an empty entry is dir itself
+			e = javaJoin(dir, e)
 		}
-		if p := filepath.Join(e, name); isRegular(p) && isExecutable(p) {
+		if p := javaJoin(e, name); isRegular(p) && isExecutable(p) {
 			return p
 		}
 	}
