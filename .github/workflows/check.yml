@@ -23,6 +23,15 @@ jobs:
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: "3.12.0"
+      # The Go core (spec/wiki/functional-requirements/FR-071-ship-the-scanner-core-as-one-go-binary.md) on the Go
+      # version go.mod names, linted with the golangci-lint version scripts/check.sh pins (QR-011).
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false   # no dependencies, no go.sum
+      # Built from source: its release binaries are built with an older Go than go.mod names.
+      - name: Install golangci-lint
+        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
       - name: Install the UI test runner (Playwright Test, pinned in test/ui)
         working-directory: test/ui
         run: |
@@ -31,8 +40,24 @@ jobs:
       # Every toolchain must be present so that no step of the script is skipped in CI.
       - name: Fail instead of skipping
         run: |
+          command -v go
+          golangci-lint version | grep -q "version 2.15.0 built with $(go env GOVERSION)"   # else check.sh skips the lint
           command -v node
           command -v dart
           command -v google-chrome
           test -d test/ui/node_modules/@playwright/test
       - run: scripts/check.sh
+
+  # Mutation testing of the Go core (spec/wiki/quality-requirements/QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants.md),
+  # in a job of its own because it is slow. gremlins is pinned here and in scripts/mutation.sh.
+  mutation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install gremlins
+        run: GOBIN="$PWD/build/tools/gremlins-v0.6.0" go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
+      - run: scripts/mutation.sh

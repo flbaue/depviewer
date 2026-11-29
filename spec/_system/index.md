@@ -135,7 +135,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, unscheduled, accepted)
 - [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, unscheduled, draft)
 - [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, unscheduled, draft)
-- [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, unscheduled, draft)
+- [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, unscheduled, accepted)
 - [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, unscheduled, draft)
 - [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, unscheduled, draft)
 - [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, unscheduled, draft)
@@ -153,7 +153,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
 - [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, accepted)
 - [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, accepted)
-- [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, draft)
+- [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, draft)
 
 ## Constraints
@@ -170,7 +170,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
-- [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (review)
+- [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
 
 ## Solution strategy
 
@@ -293,3 +293,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]] Chat: grilling the direction of the Go core rewrite (ingested)
 - [[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]] Chat: decisions on the fourth review of the Go core capture (ingested)
 - [[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]] Chat: decisions on the fifth review of the Go core capture (ingested)
+- [[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]] Chat: decisions while building the first slice of the Go core (ingested)

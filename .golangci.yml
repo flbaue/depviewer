@@ -1,0 +1,10 @@
+# golangci-lint v2 for the Go core (spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md):
+# the default linters and gocyclo, no function above complexity 10.
+version: "2"
+linters:
+  default: standard
+  enable:
+    - gocyclo
+  settings:
+    gocyclo:
+      min-complexity: 10

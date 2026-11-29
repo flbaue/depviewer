@@ -1,0 +1,222 @@
+package cli
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"github.com/flbaue/depviewer/internal/discover"
+	"github.com/flbaue/depviewer/internal/jsonv"
+	"github.com/flbaue/depviewer/internal/model"
+	"github.com/flbaue/depviewer/internal/toolchain"
+)
+
+// found is what discovery found below all inputs.
+type found struct {
+	roots        []discover.Root
+	java, kotlin []string       // absolute paths, in walk order
+	rootOf       map[string]int // file -> index in roots
+	ts, dart     []discover.Module
+}
+
+func scan(o *options, log io.Writer) error {
+	res := resources()
+	if !strings.HasSuffix(o.out, ".json") {
+		if _, err := o.templatePath(res); err != nil {
+			return err // before the scan, which would be for nothing
+		}
+	}
+	f, err := discoverAll(o)
+	if err != nil {
+		return err
+	}
+	if err := f.announce(log); err != nil {
+		return err
+	}
+	m := model.New()
+	errs, tcs, err := extract(o, f, res, m, log)
+	if err != nil {
+		return err
+	}
+	title := o.title
+	if !o.hasTitle {
+		title = filepath.Base(absolute(o.inputs[0]))
+	}
+	if err := write(o, res, m.JSON(title, now(), errs)); err != nil {
+		return err
+	}
+	summary(log, m, o.out, tcs)
+	return nil
+}
+
+// summary prints the size of the model and the errors the toolchains other than the jvm one reported.
+func summary(log io.Writer, m *model.Model, out string, tcs []*toolchain.Toolchain) {
+	types, members, deps := m.Counts()
+	_, _ = fmt.Fprintf(log, "%d types, %d members, %d dependencies (%d distinct) -> %s\n", types, members, deps, len(m.Edges), absolute(out))
+	for _, tc := range tcs[1:] {
+		if tc.Errors == 0 {
+			continue
+		}
+		hint := ""
+		if tc.Language == "dart" {
+			hint = " (unresolved imports? run 'dart pub get' / 'flutter pub get' in the project)"
+		}
+		_, _ = fmt.Fprintf(log, "note: %d %s errors reported by the %s toolchain%s\n", tc.Errors, tc.Label, tc.Label, hint)
+	}
+}
+
+func discoverAll(o *options) (*found, error) {
+	f := &found{}
+	for _, in := range o.inputs {
+		abs := absolute(in)
+		if info, err := os.Stat(abs); err != nil || !info.IsDir() {
+			return nil, fail("not a directory: " + javaPath(in))
+		}
+		roots, err := discover.FindRoots(abs, !o.noTests)
+		if err != nil {
+			return nil, err
+		}
+		f.roots = append(f.roots, roots...)
+	}
+	for i := range f.roots {
+		f.roots[i].Index = i
+	}
+	for _, in := range o.inputs {
+		ts, dart, err := discover.ToolchainModules(absolute(in))
+		if err != nil {
+			return nil, err
+		}
+		f.ts, f.dart = append(f.ts, ts...), append(f.dart, dart...)
+	}
+	var err error
+	f.java, f.kotlin, f.rootOf, err = discover.JVMFiles(f.roots)
+	return f, err
+}
+
+func fileCount(ms []discover.Module) (files, modules int) {
+	for _, m := range ms {
+		files += len(m.Files)
+		if len(m.Files) > 0 {
+			modules++
+		}
+	}
+	return files, modules
+}
+
+// announce prints what the scan will analyse, or fails if there is nothing.
+func (f *found) announce(log io.Writer) error {
+	tsFiles, tsModules := fileCount(f.ts)
+	dartFiles, _ := fileCount(f.dart)
+	if len(f.java)+len(f.kotlin)+tsFiles+dartFiles == 0 {
+		return fail("no source files found (.java, .kt, .ts/.js, .dart)")
+	}
+	var what []string
+	if len(f.java)+len(f.kotlin) > 0 {
+		what = append(what, fmt.Sprintf("%d Java and %d Kotlin files in %d module(s)", len(f.java), len(f.kotlin), f.jvmModuleCount()))
+	}
+	if tsFiles > 0 {
+		what = append(what, fmt.Sprintf("%d TypeScript/JavaScript files in %d module(s)", tsFiles, tsModules))
+	}
+	if dartFiles > 0 {
+		what = append(what, fmt.Sprintf("%d Dart files in %d module(s)", dartFiles, len(f.dart)))
+	}
+	_, err := fmt.Fprintf(log, "Scanning %s...\n", strings.Join(what, ", "))
+	return err
+}
+
+// jvmModuleCount is the number of module names among the roots that hold a file.
+func (f *found) jvmModuleCount() int {
+	used := map[int]bool{}
+	for _, r := range f.rootOf {
+		used[r] = true
+	}
+	names := map[string]bool{}
+	for i, r := range f.roots {
+		if used[i] {
+			names[r.Module] = true
+		}
+	}
+	return len(names)
+}
+
+// jvmModules groups the Java and Kotlin files by project, Kotlin first as the jvm extractor declares
+// it first. The request groups files by module; `order` is each file's place among all, which the
+// extractor restores and the model follows.
+func (f *found) jvmModules() []discover.Module {
+	var ms []discover.Module
+	at := map[string]int{}
+	order := 0
+	for _, files := range [][]string{f.kotlin, f.java} {
+		for _, path := range files {
+			r := f.roots[f.rootOf[path]]
+			i, ok := at[r.ProjectDir]
+			if !ok {
+				i = len(ms)
+				at[r.ProjectDir] = i
+				ms = append(ms, discover.Module{Dir: r.ProjectDir, Name: r.Module})
+			}
+			rel, _ := filepath.Rel(r.ProjectDir, path)
+			ms[i].Files = append(ms[i].Files, discover.File{Path: filepath.ToSlash(rel), Test: r.Test,
+				Extra: []string{"sourceRoot", strconv.Itoa(r.Index), "order", strconv.Itoa(order)}})
+			order++
+		}
+	}
+	return ms
+}
+
+// sourceRoots are every root the scan found, for the jvm extractor's request.
+func (f *found) sourceRoots() []any {
+	l := []any{}
+	for _, r := range f.roots {
+		l = append(l, jsonv.NewObject().Set("dir", r.Dir).Set("project", r.ProjectDir).Set("module", r.Module).Set("test", r.Test))
+	}
+	return l
+}
+
+// extract runs the jvm, TypeScript and Dart extractors and returns the errors they reported.
+func extract(o *options, f *found, res toolchain.Resources, m *model.Model, log io.Writer) (int, []*toolchain.Toolchain, error) {
+	jvm := toolchain.New("jvm", "Java/Kotlin", res, m, log)
+	jvm.Required = true
+	jvm.Options.Set("sourceRoots", f.sourceRoots())
+	if o.hasCP {
+		jvm.Options.Set("classpath", o.cp)
+	}
+	var withFiles []discover.Module
+	for _, t := range f.ts {
+		if len(t.Files) > 0 {
+			withFiles = append(withFiles, t)
+		}
+	}
+	tcs := []*toolchain.Toolchain{jvm, toolchain.New("typescript", "TypeScript/JavaScript", res, m, log), toolchain.New("dart", "Dart", res, m, log)}
+	modules := [][]discover.Module{f.jvmModules(), withFiles, f.dart}
+	errs := 0
+	for i, tc := range tcs {
+		if err := tc.Scan(modules[i], !o.noTests); err != nil {
+			return 0, nil, err
+		}
+		errs += tc.Errors
+	}
+	return errs, tcs, nil
+}
+
+// write writes the model as JSON or embedded in the viewer.
+func write(o *options, res toolchain.Resources, json string) error {
+	if strings.HasSuffix(o.out, ".json") {
+		return os.WriteFile(o.out, []byte(json), 0o644)
+	}
+	if o.views != "" {
+		return fail("--views is not in the Go core yet; use the depviewer script")
+	}
+	template, err := o.templatePath(res)
+	if err != nil {
+		return err
+	}
+	html, err := viewerHTML(template, json)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(o.out, []byte(html), 0o644)
+}

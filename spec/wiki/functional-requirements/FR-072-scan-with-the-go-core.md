@@ -2,10 +2,10 @@
 id: FR-072
 type: functional-requirement
 title: "Scan with the Go core"
-status: draft
+status: accepted
 created: 2026-11-28
-updated: 2026-11-28
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]"]
+updated: 2026-11-29
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
@@ -37,6 +37,8 @@ Four intended differences, because a Go binary has no JVM of its own:
 - The Go core finds the viewer and the jvm extractor by the lookup above, not in the current folder and on its own classpath.
 - Heap and stack options for the jvm extractor come from `DEPVIEWER_JAVA_OPTS`, not from depviewer's own JVM. Every word of it, split at spaces, is passed before `-cp`. There is no quoting.
 - `DEPVIEWER_JVM_EXTRACTOR` names the jvm extractor, where the Java core uses its own classpath. `scripts/check.sh` points it at the stand-in for the failing-extractor cases.
+
+One more intended difference: the Go core reads fragments, `--describe` output and the JSON files of a project with `encoding/json` ([[DR-002-the-scanner-core-is-a-static-go-binary]]). JSON that only the Java core's own reader accepts, such as `+1`, `01`, an unknown escape or a raw tab in a string, is malformed for the Go core. The reason in a message about malformed JSON is worded differently, and a `package.json` that is malformed for the Go core names no module, so the module is named after its folder.
 
 ## Acceptance criteria
 

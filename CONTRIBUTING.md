@@ -23,8 +23,9 @@ the backlog, and the issue is closed with a link to its requirement.
    "Workflow" in AGENTS.md). AI-assisted changes also get a review in a fresh agent session before the PR.
    Make a focused change, and add no new dependencies or build tooling without discussing it
    first.
-4. Run `scripts/check.sh` (needs JDK 17+ and python3; Node.js, the Dart SDK and Chrome enable the
-   TypeScript, Dart and browser checks - CI runs all of them).
+4. Run `scripts/check.sh` (needs JDK 17+ and python3; Go 1.27.4+, Node.js, the Dart SDK and Chrome
+   enable the Go core, TypeScript, Dart and browser checks - CI runs all of them). For a change to
+   the Go core, also run `scripts/mutation.sh`.
    For scanner fixes, add a case to the matching fixture (`test/fixture*/`) and a check to
    `test/checks/`.
    For viewer changes, also open `build/fixture.html` and try your change by hand.
