@@ -321,6 +321,22 @@ func TestViewsNamesTheFileAsJava(t *testing.T) {
 	}
 }
 
+// TestViewsCannotCloseTheScript: a views file embedded as it is cannot end the viewer's script
+// element, whatever its names hold.
+func TestViewsCannotCloseTheScript(t *testing.T) {
+	e := newEnv(t)
+	p := e.project(t, "shop", "src/main/java/A.java")
+	writeFile(t, filepath.Join(e.home, "viewer.html"), `<script>const D = /*DEPS_DATA*/null; const V = /*DEPS_VIEWS*/null;</script>`, 0o644)
+	writeFile(t, filepath.Join(e.dir, "x.json"), `{"views": [{"id": "v", "name": "</script><img src=x>", "groups": [], "assign": {}}]}`, 0o644)
+	out := filepath.Join(e.dir, "x.html")
+	if code, _, errOut := scanWith("--views", filepath.Join(e.dir, "x.json"), "-o", out, p); code != 0 {
+		t.Fatal(errOut)
+	}
+	if html := read(t, out); strings.Count(html, "</script>") != 1 || !strings.Contains(html, `"name": "<\/script><img src=x>"`) {
+		t.Errorf("views can close the script element: %s", html)
+	}
+}
+
 func TestNoHome(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "shop", "A.java")

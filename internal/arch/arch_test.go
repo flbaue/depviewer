@@ -418,6 +418,16 @@ func TestEmbed(t *testing.T) {
 	if embedded != wantEmbed {
 		t.Errorf("embed =\n%s\nwant\n%s", embedded, wantEmbed)
 	}
+	// What an input view already holds in matched, violations and excluded goes, as in Java's
+	// Report.embed, and the other keys keep their order.
+	stale := strings.Replace(rulesArchJSON, `"name": "Layers",`, `"matched": {"R:x": "dom"}, "name": "Layers", "violations": [1], "excluded": {"R:x": ["svc"]},`, 1)
+	a, err := Load(writeTemp(t, "stale.json", stale))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if embedded = Embed(a.Root, nodesOf(t), map[string][]*Violation{"layers": vs}, g); embedded != wantEmbed {
+		t.Errorf("embed with stale keys =\n%s\nwant\n%s", embedded, wantEmbed)
+	}
 }
 
 func parseModelObject(t *testing.T, text string) *jsonv.Object {
