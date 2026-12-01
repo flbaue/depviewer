@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Resolve views and the architecture file in the Go core"
 status: review
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]"]
 related: []
 tags: [functional-requirement]
@@ -18,7 +18,7 @@ lane: backbone
 order: 17
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-29T22:05:59Z"
+delivery-checked: "2026-12-01T14:05:58Z"
 ---
 
 # Resolve views and the architecture file in the Go core
@@ -31,12 +31,14 @@ Slice 2 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]. Selectors are reso
 
 The Go core reads the architecture file ([[FR-026-read-the-architecture-file]]), matches selectors ([[FR-027-select-code-by-patterns]]), decides each element's group ([[FR-028-decide-each-elements-group-by-precedence]]) and embeds the resolved views with `--views`. `test/checks/SelectorCheck.java`, `AssignCheck.java` and `DecideCheck.java` are ported to Go tests, and the Go version of `DecideCheck` writes the 300 random views that `test/checks/viewer_decide.mjs` reads ([[FR-041-show-pattern-assignments-as-by-pattern]]).
 
+One intended difference, as in [[FR-072-scan-with-the-go-core]]: the Go core reads the architecture file with `encoding/json` ([[DR-002-the-scanner-core-is-a-static-go-binary]]). Both cores exit 1 on malformed JSON, but the reason is worded differently, and JSON that only the Java core's own reader accepts, such as `+1`, `01`, an unknown escape or a raw tab in a string, is malformed for the Go core. `scripts/check.sh` checks malformed JSON on the Go core alone.
+
 ## Acceptance criteria
 
 - [x] `--views test/fixture-views.json` and `--views test/fixture-architecture.json` on `test/fixture` give the same HTML from both cores apart from `generated`.
 - [x] The 300 random views of `test/checks/DecideCheck.java` resolve to the same groups in both cores.
 - [x] The Go ports of `SelectorCheck`, `AssignCheck` and `DecideCheck` pass, and `viewer_decide.mjs` passes on the views the Go `DecideCheck` writes.
-- [x] `--views` with an invalid architecture file gives the same message and exit code from both cores.
+- [x] `--views` with an architecture file that cannot be read, or that is valid JSON but not a valid architecture file, gives the same message and exit code from both cores. With malformed JSON, the Go core exits 1 with an `invalid JSON` message.
 
 ## Hierarchy
 
