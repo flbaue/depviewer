@@ -227,7 +227,7 @@ func write(o *options, res toolchain.Resources, json string) error {
 
 // viewsJSON is the views text to embed with --views: the file as it is, or resolved against the model.
 func (o *options) viewsJSON(modelJSON string) (string, bool, error) {
-	if o.views == "" {
+	if !o.hasViews {
 		return "", false, nil
 	}
 	a, err := arch.Load(javaPath(o.views)) // messages name the file as Java's Paths.get does

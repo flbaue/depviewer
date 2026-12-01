@@ -30,7 +30,11 @@ type Architecture struct {
 
 // Load reads and validates an architecture file, as the Java core's Architecture.load does.
 func Load(file string) (*Architecture, error) {
-	data, err := os.ReadFile(file)
+	path := file
+	if path == "" {
+		path = "." // Java's empty path is the current folder
+	}
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, &Invalid{file + ": cannot read (" + readReason(file, err) + ")"}
 	}

@@ -61,11 +61,11 @@ func Main(args []string, stdout, stderr io.Writer) int {
 
 // options are the scan's command line.
 type options struct {
-	inputs                   []string
-	out, cp, title, template string
-	views                    string
-	hasCP, hasTitle, noTests bool
-	help, version, check     bool
+	inputs                             []string
+	out, cp, title, template           string
+	views                              string
+	hasCP, hasTitle, hasViews, noTests bool
+	help, version, check               bool
 }
 
 func run(args []string, stdout, stderr io.Writer) error {
@@ -127,6 +127,7 @@ func (o *options) option(args []string, i int) (int, error) {
 		*v = args[i+1]
 		o.hasCP = o.hasCP || v == &o.cp
 		o.hasTitle = o.hasTitle || v == &o.title
+		o.hasViews = o.hasViews || v == &o.views
 		return 1, nil
 	}
 	switch a {

@@ -150,6 +150,7 @@ func TestLoadReadErrorsAsJava(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := map[string]string{
+		"":                              "cannot read (Is a directory)", // Java's empty path is the current folder
 		loop:                            "cannot read (" + loop + ": Too many levels of symbolic links or unable to access attributes of symbolic link)",
 		dir:                             "cannot read (Is a directory)",
 		filepath.Join(plain, "x.json"):  "cannot read (" + filepath.Join(plain, "x.json") + ": Not a directory)",

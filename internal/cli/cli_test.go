@@ -314,6 +314,11 @@ func TestViewsNamesTheFileAsJava(t *testing.T) {
 	if code != 1 || !strings.HasSuffix(errOut, want) {
 		t.Errorf("%d %q, want suffix %q", code, errOut, want)
 	}
+	// An empty name is given too: Java reads it as the current folder.
+	code, _, errOut = scanWith("--views", "", "-o", filepath.Join(e.dir, "x.html"), p)
+	if want := "depviewer: --views : cannot read (Is a directory)\n"; code != 1 || !strings.HasSuffix(errOut, want) {
+		t.Errorf("--views \"\": %d %q, want suffix %q", code, errOut, want)
+	}
 }
 
 func TestNoHome(t *testing.T) {
