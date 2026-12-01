@@ -60,7 +60,8 @@ func TestCompileAsJava(t *testing.T) {
 		}
 	}
 	// Java quotes the two UTF-16 halves of a character above U+FFFF apart, so it never matches.
-	if compile("a\U0001F600.*", '.').MatchString("a\U0001F600.b") || !compile("\u00e4/*", '/').MatchString("\u00e4/x") {
+	if compile("a\U0001F600.*", '.').MatchString("a\U0001F600.b") || !compile("\u00e4/*", '/').MatchString("\u00e4/x") ||
+		!compile("\uffff*", '.').MatchString("\uffffx") {
 		t.Error("a glob with a character above U+FFFF matches, or one with a character below does not")
 	}
 }
@@ -125,6 +126,9 @@ func TestLoadRejectsMalformedUTF8(t *testing.T) {
 		inID("\xe0\x80\x80"): 3, inID("\xe2A\x80"): 3, inID("\xe2\x82A"): 3, inID("\xed\xa0\x80"): 3, inID("\xe0\x80"): 3,
 		inID("\xf0\x80\x80\x80"): 4, inID("\xf4\x90\x80\x80"): 4, inID("\xf0\x9fA\x80"): 4, inID("L\xf6sung"): 4,
 		atEnd("\xe2\x82"): 1, atEnd("\xe2A"): 2, atEnd("\xf0\x9f\x98"): 1, atEnd("\xf5\x80"): 1, atEnd("\xf0A"): 1,
+		atEnd("\xe2\x82A"): 3, atEnd("\xf0\x80\x80\x80"): 4, inID("\xed\xbf\xbf"): 3,
+		// valid characters at the edges (U+00E4, U+10000, U+10FFFF) before a malformed sequence
+		inID("\xc3\xa4\xe0\x80\x80"): 3, inID("\xf0\x90\x80\x80\xe0\x80\x80"): 3, inID("\xf4\x8f\xbf\xbf\xe0\x80\x80"): 3,
 	}
 	for file, n := range cases {
 		want := "cannot read (Input length = " + strconv.Itoa(n) + ")"
