@@ -50,13 +50,24 @@ func TestCompileAsJava(t *testing.T) {
 	}
 	for _, c := range cases {
 		re := compile(c.glob, c.sep)
-		if got := strings.TrimSuffix(strings.TrimPrefix(re.String(), `\A(?:`), `)\z`); got != c.java {
+		java := strings.ReplaceAll(c.java, ".*", javaDot+"*") // Java's '.' written for Go
+		if got := strings.TrimSuffix(strings.TrimPrefix(re.String(), `\A(?:`), `)\z`); got != java {
 			t.Errorf("compile(%q, %q) = %s, want Java's %s", c.glob, c.sep, got, c.java)
 		}
 		for s, want := range c.matches {
 			if got := re.MatchString(s); got != want {
 				t.Errorf("compile(%q, %q) on %q = %v, want %v", c.glob, c.sep, s, got, want)
 			}
+		}
+	}
+}
+
+// TestCompileCharactersAsJava: line terminators and characters above U+FFFF, as Java treats them.
+func TestCompileCharactersAsJava(t *testing.T) {
+	// Java's '.' stops at a line terminator, its [^.] does not.
+	for _, lt := range []string{"\n", "\r", "\u0085", "\u2028", "\u2029"} {
+		if compile("a**b", '/').MatchString("a"+lt+"b") || !compile("a*b", '.').MatchString("a"+lt+"b") {
+			t.Errorf("line terminator %q: ** matches it or * does not", lt)
 		}
 	}
 	// Java quotes the two UTF-16 halves of a character above U+FFFF apart, so it never matches.

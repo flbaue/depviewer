@@ -120,8 +120,8 @@ func extSubject(node *jsonv.Object, k string) (string, bool) {
 	return n, true
 }
 
-// compile turns a glob into the regular expression the Java core builds, character for character,
-// matched against the whole name. Go reads Java's \Q...\E quotes the same way. Where a "**" follows
+// compile turns a glob into the regular expression the Java core builds, with Java's "." written as
+// javaDot, matched against the whole name. Go reads Java's \Q...\E quotes the same way. Where a "**" follows
 // a "**.", Java cuts the separator's quote off text that does not end with it, which leaves a quote
 // open: the pattern then matches almost nothing, here as in Java.
 func compile(glob string, sep rune) *regexp.Regexp {
@@ -142,6 +142,10 @@ func compile(glob string, sep rune) *regexp.Regexp {
 	return regexp.MustCompile(`\A(?:` + re + `)\z`)
 }
 
+// javaDot is Java's ".", which matches anything but a line terminator. Go's "." matches all of them
+// except \n.
+const javaDot = `[^\n\r\x{85}\x{2028}\x{2029}]`
+
 // quote is Java's Pattern.quote of one character. Java splits a character above U+FFFF into two
 // UTF-16 halves and quotes each, which never matches the character: an empty class does the same.
 func quote(c rune) string {
@@ -158,11 +162,11 @@ func starStar(re string, g []rune, i int, sep rune, q string) (string, int) {
 	before := re != "" && i > 0 && g[i-1] == sep
 	switch {
 	case after: // "**." : zero or more leading segments
-		return re + "(?:.*" + q + ")?", i + 2
+		return re + "(?:" + javaDot + "*" + q + ")?", i + 2
 	case before && i+2 == len(g): // ".**" at the end: the name itself or anything below
-		return re[:len(re)-len(q)] + "(?:" + q + ".*)?", i + 1
+		return re[:len(re)-len(q)] + "(?:" + q + javaDot + "*)?", i + 1
 	default:
-		return re + ".*", i + 1
+		return re + javaDot + "*", i + 1
 	}
 }
 
