@@ -615,6 +615,21 @@ rules "$R/pipe.json" '[{"id": "a|b", "kind": "forbid", "from": "app", "to": "dom
 expect 2 'must not contain "|"' --rules "$R/pipe.json" test/fixture
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"].append(a["views"][0]); json.dump(a,open(sys.argv[1],"w"))' "$R/dupview.json"
 expect 2 'view id "layers" is used twice' --rules "$R/dupview.json" test/fixture
+
+# Both cores embed the same violations for every rule option with --views (FR-073): strict, tests,
+# edgeKinds, severity, a no-ungrouped scope, and no-cycles at each level and within a group. The
+# fixture has no file or type cycle, so the variant cycles adds one in domain.
+for f in strict tests kinds warn ungrouped-scope; do
+  dv -o "$R/$f.html" --views "$R/$f.json" test/fixture 2>/dev/null
+done
+variant cycles
+printf 'package com.example.domain;\n\nclass CycA {\n    CycB b;\n}\n' > "$R/cycles/src/main/java/com/example/domain/CycA.java"
+printf 'package com.example.domain;\n\nclass CycB {\n    CycA a;\n}\n' > "$R/cycles/src/main/java/com/example/domain/CycB.java"
+rules "$R/options.json" '[{"id": "files", "kind": "no-cycles", "level": "file"}, {"id": "types", "kind": "no-cycles", "level": "type", "tests": true}, {"id": "in-dom", "kind": "no-cycles", "level": "type", "within": "dom"}, {"id": "calls", "kind": "forbid", "from": "dom", "to": "svc", "edgeKinds": ["call"], "severity": "warning"}]'
+dv -o "$R/options.html" --views "$R/options.json" "$R/cycles" 2>/dev/null
+for r in files types in-dom calls; do
+  grep -q "\"rule\":\"$r\"" "$R/options.html" || fail "--views: no violation of $r embedded"
+done
 echo ok
 
 step "check command (spec/wiki/functional-requirements/FR-035-run-the-check-from-the-command-line-and-in-ci.md)"

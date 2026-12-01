@@ -108,6 +108,64 @@ func TestAssignCheckFixture(t *testing.T) {
 	}
 }
 
+// TestAssignCheckFixturePrecedence ports the rest of AssignCheck, lines 43 to 92: the precedence of
+// assignments, patterns and inheritance, "" on an ancestor, T: assignments, ! exclusions, nested
+// groups and externals, on the scanned fixture. Usage as TestAssignCheckFixture.
+func TestAssignCheckFixturePrecedence(t *testing.T) {
+	model := os.Getenv("DEPVIEWER_MODEL")
+	if model == "" || os.Getenv("DEPVIEWER_ARCH") == "" {
+		t.Skip("DEPVIEWER_MODEL/DEPVIEWER_ARCH not set")
+	}
+	nodes := nodesFromFile(t, model)
+	// 1. an assignment beats a pattern, 2. a pattern beats inheritance
+	r := resolveView(t, viewJSON(`{"id": "dom", "match": ["package:com.example.domain.**"]}, {"id": "svc"}`, `"P:fixture:com.example.domain": "svc"`), nodes)
+	isGroup(t, r, nodes, "com.example.domain", "svc")
+	isGroup(t, r, nodes, "com.example.domain.Order", "svc")
+	isGroup(t, r, nodes, "com.example.domain.event", "dom")
+	wantOverlaps(t, r)
+	// "" on an ancestor: explicitly ungrouped, overrides a pattern further up
+	r = resolveView(t, viewJSON(`{"id": "all", "match": ["package:com.example"]}`, `"P:fixture:com.example.service": ""`), nodes)
+	isGroup(t, r, nodes, "com.example.app", "all")
+	isGroup(t, r, nodes, "com.example.service", "")
+	isGroup(t, r, nodes, "com.example.service.OrderService", "")
+	// T: assigns a type on its own; nested types and members move with it, the file keeps its group
+	r = resolveView(t, viewJSON(`{"id": "dom", "match": ["package:com.example.domain.**"]}, {"id": "infra"}`, `"T:fixture:com.example.domain.Order": "infra"`), nodes)
+	for _, l := range []string{"com.example.domain.Order", "com.example.domain.Order.total()", "com.example.domain.Order.Line", "com.example.domain.Order.Line.amount"} {
+		isGroup(t, r, nodes, l, "infra")
+	}
+	isGroup(t, r, nodes, "src/main/java/com/example/domain/Order.java", "dom")
+	wantOverlaps(t, r)
+	assignExclusions(t, nodes)
+}
+
+// assignExclusions is the rest of AssignCheck: ! exclusions, nested groups and externals.
+func assignExclusions(t *testing.T, nodes []any) {
+	t.Helper()
+	// Two groups select the same element: the first listed wins, one warning. An element a group
+	// excludes with ! never gets that group by inheritance; it falls through to the next ancestor.
+	dom := `{"id": "dom", "match": ["package:com.example.domain.**", "!path:**/Status.java"]}`
+	r := resolveView(t, viewJSON(dom+`, {"id": "all", "match": ["package:com.example.**"]}`, ``), nodes)
+	wantOverlaps(t, r, "P:fixture:com.example.domain", "P:fixture:com.example.domain.event")
+	isGroup(t, r, nodes, "com.example.domain", "dom")
+	isGroup(t, r, nodes, "src/main/java/com/example/domain/Order.java", "dom")
+	isGroup(t, r, nodes, "src/main/java/com/example/domain/Status.java", "all")
+	isGroup(t, r, nodes, "com.example.domain.Status", "all")
+	r = resolveView(t, viewJSON(dom, ``), nodes)
+	isGroup(t, r, nodes, "src/main/java/com/example/domain/Status.java", "")
+	isGroup(t, r, nodes, "com.example.domain.Status", "")
+	// A pattern that overrides the inherited group of a group it is nested in is a refinement, not an overlap.
+	nested := `{"id": "core", "match": ["package:com.example.domain"]}, {"id": "dom", "parent": "core", "match": ["type:**Repository@interface"]}`
+	r = resolveView(t, viewJSON(nested, ``), nodes)
+	isGroup(t, r, nodes, "com.example.domain.OrderRepository", "dom")
+	wantOverlaps(t, r)
+	r = resolveView(t, viewJSON(strings.Replace(nested, `, "parent": "core"`, ``, 1), ``), nodes)
+	wantOverlaps(t, r, "T:fixture:com.example.domain.OrderRepository")
+	// externals have keys too
+	r = resolveView(t, viewJSON(`{"id": "jdk", "match": ["ext:java.**"]}`, `"XT:java.util.List": ""`), nodes)
+	isGroup(t, r, nodes, "java.util.ArrayList", "jdk")
+	isGroup(t, r, nodes, "java.util.List", "")
+}
+
 var lastSlash = regexp.MustCompile(`.*/`)
 
 // TestDecideCases is the Go port of DecideCheck: it writes the random views that
