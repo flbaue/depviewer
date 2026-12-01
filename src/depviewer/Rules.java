@@ -351,7 +351,7 @@ final class Rules {
             Object v = rule.get(field);
             List<String> out = new ArrayList<>();
             if (v instanceof String) out.add((String) v);
-            else if (v instanceof List) for (Object o : (List<?>) v) out.add((String) o);
+            else if (v instanceof List) for (Object o : (List<?>) v) if (o instanceof String) out.add((String) o);   // fields the kind does not use are not validated
             return out;
         }
 

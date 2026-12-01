@@ -564,6 +564,9 @@ grep -A1 -- "$LAYER_LINE" "$OUT/check.log" | grep -q '^    com.example.domain.Or
   || { cat "$OUT/check.log"; fail "FR-037: reference line missing under the layering violation"; }
 rules "$R/strict.json" '[{"id": "layering", "kind": "layers", "order": ["app", "infra", "svc", "dom"], "strict": true}]'
 expect 1 'InMemoryOrderRepository.java:[0-9]*  error  layering  infra -> dom' --rules "$R/strict.json" test/fixture
+# Fields that a rule's kind does not use are ignored (FR-026), also when they hold no strings.
+rules "$R/unused.json" '[{"id": "layering", "kind": "layers", "order": ["app", "infra", "svc", "dom"], "from": [true], "groups": [1]}]'
+expect 1 "$LAYER_LINE" --rules "$R/unused.json" test/fixture
 
 # FR-031: domain-pure reports no JDK type; a non-java.* external from the domain gives one violation.
 grep -q '  domain-pure  dom -> (external)' "$OUT/check.log" && { cat "$OUT/check.log"; fail "FR-031: domain-pure reported a JDK type"; }
@@ -619,7 +622,7 @@ expect 2 'view id "layers" is used twice' --rules "$R/dupview.json" test/fixture
 # Both cores embed the same violations for every rule option with --views (FR-073): strict, tests,
 # edgeKinds, severity, a no-ungrouped scope, and no-cycles at each level and within a group. The
 # fixture has no file or type cycle, so the variant cycles adds one in domain.
-for f in strict tests kinds warn ungrouped-scope; do
+for f in strict unused tests kinds warn ungrouped-scope; do
   dv -o "$R/$f.html" --views "$R/$f.json" test/fixture 2>/dev/null
 done
 variant cycles
