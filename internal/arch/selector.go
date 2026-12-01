@@ -70,7 +70,7 @@ func (s *Selector) selects(node *jsonv.Object) bool {
 	if !ok {
 		return false
 	}
-	if s.Kind == "package" && node.Get("sep") == "/" {
+	if s.Kind == "path" || s.Kind == "package" && node.Get("sep") == "/" {
 		if s.slash == nil {
 			s.slash = compile(s.glob, '/')
 		}
@@ -120,39 +120,49 @@ func extSubject(node *jsonv.Object, k string) (string, bool) {
 	return n, true
 }
 
-// compile turns a glob into a regular expression that matches the whole name, as Java's does.
+// compile turns a glob into the regular expression the Java core builds, character for character,
+// matched against the whole name. Go reads Java's \Q...\E quotes the same way. Where a "**" follows
+// a "**.", Java cuts the separator's quote off text that does not end with it, which leaves a quote
+// open: the pattern then matches almost nothing, here as in Java.
 func compile(glob string, sep rune) *regexp.Regexp {
-	q := regexp.QuoteMeta(string(sep))
+	q := quote(sep)
 	g := []rune(glob)
-	var re []rune
+	re := ""
 	for i := 0; i < len(g); i++ {
 		c := g[i]
 		switch {
 		case c == '*' && i+1 < len(g) && g[i+1] == '*':
 			re, i = starStar(re, g, i, sep, q)
 		case c == '*':
-			re = append(re, []rune("[^"+string(sep)+"]*")...) // '.' and '/' are literal in a class
-		case c == sep:
-			re = append(re, []rune(q)...)
+			re += "[^" + string(sep) + "]*" // '.' and '/' are literal in a class
 		default:
-			re = append(re, []rune(regexp.QuoteMeta(string(c)))...)
+			re += quote(c)
 		}
 	}
-	return regexp.MustCompile(`\A(?:` + string(re) + `)\z`)
+	return regexp.MustCompile(`\A(?:` + re + `)\z`)
 }
 
-// starStar appends the pattern for a "**" at g[i], and returns the new re and index.
-func starStar(re []rune, g []rune, i int, sep rune, q string) ([]rune, int) {
+// quote is Java's Pattern.quote of one character. Java splits a character above U+FFFF into two
+// UTF-16 halves and quotes each, which never matches the character: an empty class does the same.
+func quote(c rune) string {
+	if c > 0xFFFF {
+		return `[^\x00-\x{10FFFF}]`
+	}
+	return `\Q` + string(c) + `\E`
+}
+
+// starStar appends the pattern for a "**" at g[i], and returns the new re and index. The text it
+// cuts is ASCII, so cutting bytes cuts what Java cuts in chars.
+func starStar(re string, g []rune, i int, sep rune, q string) (string, int) {
 	after := i+2 < len(g) && g[i+2] == sep
-	before := len(re) > 0 && i > 0 && g[i-1] == sep
+	before := re != "" && i > 0 && g[i-1] == sep
 	switch {
 	case after: // "**." : zero or more leading segments
-		return append(re, []rune("(?:.*"+q+")?")...), i + 2
+		return re + "(?:.*" + q + ")?", i + 2
 	case before && i+2 == len(g): // ".**" at the end: the name itself or anything below
-		re = re[:len(re)-len([]rune(q))]
-		return append(re, []rune("(?:"+q+".*)?")...), i + 1
+		return re[:len(re)-len(q)] + "(?:" + q + ".*)?", i + 1
 	default:
-		return append(re, []rune(".*")...), i + 1
+		return re + ".*", i + 1
 	}
 }
 

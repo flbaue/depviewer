@@ -230,7 +230,7 @@ func (o *options) viewsJSON(modelJSON string) (string, bool, error) {
 	if o.views == "" {
 		return "", false, nil
 	}
-	a, err := arch.Load(o.views)
+	a, err := arch.Load(javaPath(o.views)) // messages name the file as Java's Paths.get does
 	if err != nil {
 		var inv *arch.Invalid
 		if errors.As(err, &inv) {

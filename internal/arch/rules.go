@@ -83,12 +83,12 @@ func validateRule(where string, r *jsonv.Object, n int, groups map[string]bool, 
 		return &Invalid{at + "the id is used twice in this view"}
 	}
 	ids[id] = true
-	if err := validateFields(at, r); err != nil {
-		return err
-	}
 	kind, _ := r.Get("kind").(string)
 	if !RuleKinds[kind] {
 		return &Invalid{at + "unknown kind \"" + Show(r.Get("kind")) + "\" (layers, forbid, allow-only, independent, no-cycles or no-ungrouped)"}
+	}
+	if err := validateFields(at, r); err != nil {
+		return err
 	}
 	return validateByKind(at, r, kind, groups)
 }
@@ -291,6 +291,7 @@ func NewGraph(m *jsonv.Object) *Graph {
 		Module: make([]string, len(nodes)), exactOf: map[string]bool{}}
 	g.indexNodes()
 	g.indexProvenance(m)
+	g.indexEdgeKinds(m)
 	g.indexEdges(m)
 	return g
 }
@@ -362,6 +363,10 @@ func (g *Graph) indexProvenance(m *jsonv.Object) {
 			g.exactOf[Show(a.Get("language"))+" "+Show(mod)] = a.Get("exact") != false
 		}
 	}
+}
+
+// indexEdgeKinds takes the model's dependency kinds, also from a model without provenance.
+func (g *Graph) indexEdgeKinds(m *jsonv.Object) {
 	if ek, ok := m.Get("edgeKinds").([]any); ok {
 		for _, k := range ek {
 			s, _ := k.(string)
@@ -490,7 +495,7 @@ type Ref struct {
 // Violation is one rule broken: the innermost elements of the model's edges, as Resolve groups them.
 type Violation struct {
 	View, Rule, Kind, Severity string
-	From, To                   int // innermost elements; for no-ungrouped only From, for no-cycles neither
+	From, To                   int // innermost elements, -1 where there is none: To for no-ungrouped, both for no-cycles
 	Members                    []int
 	Refs                       []*Ref
 	Exact                      bool
@@ -877,7 +882,7 @@ func (c *check) cycleViolation(comp []int, adj map[int]map[int][]int) *Violation
 		members[u] = true
 	}
 	v := &Violation{View: c.viewID, Rule: ruleID(c.rule), Kind: "no-cycles", Severity: severity(c.rule),
-		Members: append([]int{}, comp...), Exact: true}
+		From: -1, To: -1, Members: append([]int{}, comp...), Exact: true}
 	sort.SliceStable(v.Members, func(i, j int) bool { return c.lessUnit(v.Members[i], v.Members[j]) })
 	for _, u := range v.Members {
 		for _, to := range sortedKeys(adj[u]) {
@@ -1033,7 +1038,7 @@ func (c *check) ungrouped(out *[]*Violation) {
 	for i := 0; i < c.g.N; i++ {
 		if c.reportable(i, inScope, code, grouped) {
 			*out = append(*out, &Violation{View: c.viewID, Rule: ruleID(c.rule), Kind: "no-ungrouped",
-				Severity: severity(c.rule), From: i, Exact: true})
+				Severity: severity(c.rule), From: i, To: -1, Exact: true})
 		}
 	}
 }

@@ -462,19 +462,38 @@ printf '{"views": ' > "$A/broken.json"
 expect 2 'invalid JSON' --rules "$A/broken.json" test/fixture
 set +e; dv -o "$A/v2.html" --views "$A/v2.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
 [ "$got" = 1 ] && grep -q 'version 2 is not supported' "$OUT/check.log" || { cat "$OUT/check.log"; fail "--views accepted version 2"; }
+# Both cores read the architecture file alike (FR-073), also where Java's own file reading, its
+# equals() and its order of checks decide. dv.sh records any difference, and the next step fails on it.
+printf '{"views": [{"id": 1, "groups": []}, {"id": 2, "groups": []}]}' > "$A/num-ids.json"
+printf '{"views": [{"id": {"a": 1, "b": 2}}, {"id": {"b": 2, "a": 1}}]}' > "$A/map-ids.json"
+printf '{"views": [{"id": "v", "rules": [{"id": "r", "kind": "layer", "severity": "high"}]}]}' > "$A/rule-kind.json"
+printf '{"views": [{"id": "L\366sung", "groups": []}]}' > "$A/latin1.json"
+mkdir -p "$A/folder.json"
+printf '{"views": [{"id": "v", "groups": [{"id": "any", "match": ["package:**.**"]}, {"id": "one", "match": ["path:src/*/com/**", "path:*.java"]}, {"id": "main", "match": ["path:**/Main.java"]}]}]}' > "$A/globs.json"
+for f in num-ids map-ids rule-kind latin1 folder globs; do
+  set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; set -e
+done
+grep -q '"matched":{[^}]*Main.java":"main"' "$A/globs.html" || fail "--views: path:**/Main.java selected nothing"
+# Malformed JSON is the intended difference: the Go core reads JSON with encoding/json (DR-002), so its
+# message is worded differently, and only the Go core runs here.
+if [ -n "$DV_GO" ]; then
+  set +e; DEPVIEWER_HOME="$(pwd -P)" DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" -o "$A/broken.html" --views "$A/broken.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
+  [ "$got" = 1 ] && grep -qF -- "--views $A/broken.json: invalid JSON: " "$OUT/check.log" || { cat "$OUT/check.log"; fail "Go core: --views with malformed JSON: exit $got, expected 1 and an invalid JSON message"; }
+fi
 echo ok
 
 step "selectors (spec/wiki/functional-requirements/FR-027-select-code-by-patterns.md)"
 javac -Xlint:all -Werror -cp "$OUT/classes" -d "$OUT/test-classes" test/checks/SelectorCheck.java
 java -cp "$OUT/classes:$OUT/test-classes" depviewer.SelectorCheck "$OUT/fixture.json" ${HAVE_TS:+"$OUT/fixture-ts.json"}
 [ -n "$HAVE_TS" ] || echo "folder-based packages skipped: node not installed"
-# The Go port of SelectorCheck (spec FR-073), on the same models.
+# The Go port of SelectorCheck (spec FR-073), on the same models. go test runs in internal/arch, so the
+# paths it gets are absolute.
 if [ -n "${DV_GO:-}" ]; then
   if [ -n "$HAVE_TS" ]; then
-    DEPVIEWER_MODEL="$OUT/fixture.json" DEPVIEWER_MODEL_TS="$OUT/fixture-ts.json" go test ./internal/arch/ -run TestSelectorCheckFixture -count=1 \
+    DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_MODEL_TS="$(pwd -P)/$OUT/fixture-ts.json" go test ./internal/arch/ -run TestSelectorCheckFixture -count=1 \
       || fail "the Go port of SelectorCheck failed"
   else
-    DEPVIEWER_MODEL="$OUT/fixture.json" go test ./internal/arch/ -run TestSelectorCheckFixture -count=1 \
+    DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" go test ./internal/arch/ -run TestSelectorCheckFixture -count=1 \
       || fail "the Go port of SelectorCheck failed"
   fi
 else
@@ -493,7 +512,7 @@ javac -Xlint:all -Werror -cp "$OUT/classes:$OUT/test-classes" -d "$OUT/test-clas
 java -cp "$OUT/classes:$OUT/test-classes" depviewer.AssignCheck "$OUT/fixture.json" test/fixture-architecture.json
 # The Go port of AssignCheck (spec FR-073), on the same model and architecture file.
 if [ -n "${DV_GO:-}" ]; then
-  DEPVIEWER_MODEL="$OUT/fixture.json" DEPVIEWER_ARCH=test/fixture-architecture.json go test ./internal/arch/ -run TestAssignCheckFixture -count=1 \
+  DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_ARCH="$(pwd -P)/test/fixture-architecture.json" go test ./internal/arch/ -run TestAssignCheckFixture -count=1 \
     || fail "the Go port of AssignCheck failed"
 fi
 expect 1 'layering' --rules test/fixture-architecture.json test/fixture
@@ -508,7 +527,7 @@ else
 fi
 # The Go port of DecideCheck (spec FR-073) writes the same 300 random views, and the viewer agrees on them.
 if [ -n "${DV_GO:-}" ]; then
-  DEPVIEWER_DECIDE_MODEL="$OUT/fixture.json" DEPVIEWER_DECIDE_OUT="$OUT/decide-cases-go.json" go test ./internal/arch/ -run TestDecideCases -count=1 \
+  DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_DECIDE_OUT="$(pwd -P)/$OUT/decide-cases-go.json" go test ./internal/arch/ -run TestDecideCases -count=1 \
     || fail "the Go port of DecideCheck failed"
   cmp -s "$OUT/decide-cases.json" "$OUT/decide-cases-go.json" || fail "the 300 random views differ between the Java and the Go core (FR-073)"
   if command -v node >/dev/null 2>&1; then

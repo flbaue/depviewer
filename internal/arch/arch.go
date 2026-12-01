@@ -5,8 +5,6 @@
 package arch
 
 import (
-	"errors"
-	"io/fs"
 	"math"
 	"os"
 	"strconv"
@@ -34,13 +32,12 @@ type Architecture struct {
 func Load(file string) (*Architecture, error) {
 	data, err := os.ReadFile(file)
 	if err != nil {
-		reason := err.Error()
-		if errors.Is(err, fs.ErrNotExist) {
-			reason = file // Java's NoSuchFileException names the file
-		}
-		return nil, &Invalid{file + ": cannot read (" + reason + ")"}
+		return nil, &Invalid{file + ": cannot read (" + readReason(file, err) + ")"}
 	}
-	text := jsonv.Decode(data)
+	if n := malformedLength(data); n > 0 { // Java's Files.readString does not replace, it stops
+		return nil, &Invalid{file + ": cannot read (Input length = " + strconv.Itoa(n) + ")"}
+	}
+	text := string(data)
 	root, err := jsonv.Parse(text)
 	if err != nil {
 		return nil, &Invalid{file + ": " + err.Error()}
@@ -144,7 +141,7 @@ func checkViewIDs(file string, list []any) error {
 		if id == nil {
 			continue
 		}
-		k := jsonv.Key(id)
+		k := equalsKey(id)
 		if seen[k] {
 			return &Invalid{file + ": view id \"" + Show(id) + "\" is used twice"}
 		}

@@ -302,6 +302,20 @@ func TestViews(t *testing.T) {
 	}
 }
 
+// TestViewsNamesTheFileAsJava: a message names the --views file as Java's Paths.get does, with
+// repeated slashes as one (FR-073).
+func TestViewsNamesTheFileAsJava(t *testing.T) {
+	e := newEnv(t)
+	p := e.project(t, "shop", "src/main/java/A.java")
+	writeFile(t, filepath.Join(e.home, "viewer.html"), `<script>const D = /*DEPS_DATA*/null; const V = /*DEPS_VIEWS*/null;</script>`, 0o644)
+	writeFile(t, filepath.Join(e.dir, "v2.json"), `{"version": 2, "views": []}`, 0o644)
+	code, _, errOut := scanWith("--views", e.dir+"//v2.json", "-o", filepath.Join(e.dir, "x.html"), p)
+	want := "depviewer: --views " + filepath.Join(e.dir, "v2.json") + ": version 2 is not supported (this depviewer reads version 1)\n"
+	if code != 1 || !strings.HasSuffix(errOut, want) {
+		t.Errorf("%d %q, want suffix %q", code, errOut, want)
+	}
+}
+
 func TestNoHome(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "shop", "A.java")
