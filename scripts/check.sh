@@ -57,6 +57,13 @@ export DV_GO
 DV_JAVA="$(cd "$(dirname "$(command -v java)")" && pwd -P)/java"
 export DV_JAVA
 dv() { test/checks/dv.sh "$@"; }
+# goport <test> [VAR=value...]: runs the Go port of a fixture check in internal/arch (FR-073). It fails
+# when the test skips, as it does when one of its environment variables is missing or misspelled.
+goport() {
+  t=$1; shift
+  out=$(env "$@" go test ./internal/arch/ -run "$t" -count=1 -v 2>&1) && ! printf '%s\n' "$out" | grep -q -- '--- SKIP' \
+    || { printf '%s\n' "$out"; return 1; }
+}
 
 step "template markers"
 for m in '/\*DEPS_DATA\*/null' '/\*DEPS_VIEWS\*/null'; do
@@ -476,8 +483,9 @@ expect 2 'rule "r": "level" must be package, file or type' --rules "$A/no-level.
 expect 2 'rule "r": unknown dependency kind "null" in "edgeKinds"' --rules "$A/null-kind.json" test/fixture
 printf '{"views": [{"id": "L\366sung", "groups": []}]}' > "$A/latin1.json"
 mkdir -p "$A/folder.json"
+printf '{"views": []}' > "$A/locked.json" && chmod 000 "$A/locked.json"   # readable anyway when run as root
 printf '{"views": [{"id": "v", "groups": [{"id": "any", "match": ["package:**.**"]}, {"id": "one", "match": ["path:src/*/com/**", "path:*.java"]}, {"id": "main", "match": ["path:**/Main.java"]}]}]}' > "$A/globs.json"
-for f in num-ids map-ids rule-kind no-kind no-level null-kind latin1 folder globs; do
+for f in num-ids map-ids rule-kind no-kind no-level null-kind latin1 folder missing locked globs; do
   set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; set -e
 done
 grep -q '"matched":{[^}]*Main.java":"main"' "$A/globs.html" || fail "--views: path:**/Main.java selected nothing"
@@ -497,11 +505,10 @@ java -cp "$OUT/classes:$OUT/test-classes" depviewer.SelectorCheck "$OUT/fixture.
 # paths it gets are absolute.
 if [ -n "${DV_GO:-}" ]; then
   if [ -n "$HAVE_TS" ]; then
-    DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_MODEL_TS="$(pwd -P)/$OUT/fixture-ts.json" go test ./internal/arch/ -run TestSelectorCheckFixture -count=1 \
+    goport TestSelectorCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_MODEL_TS="$(pwd -P)/$OUT/fixture-ts.json" \
       || fail "the Go port of SelectorCheck failed"
   else
-    DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" go test ./internal/arch/ -run TestSelectorCheckFixture -count=1 \
-      || fail "the Go port of SelectorCheck failed"
+    goport TestSelectorCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" || fail "the Go port of SelectorCheck failed"
   fi
 else
   echo "skipped: the Go port of SelectorCheck (go not installed)"
@@ -519,8 +526,10 @@ javac -Xlint:all -Werror -cp "$OUT/classes:$OUT/test-classes" -d "$OUT/test-clas
 java -cp "$OUT/classes:$OUT/test-classes" depviewer.AssignCheck "$OUT/fixture.json" test/fixture-architecture.json
 # The Go port of AssignCheck (spec FR-073), on the same model and architecture file.
 if [ -n "${DV_GO:-}" ]; then
-  DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_ARCH="$(pwd -P)/test/fixture-architecture.json" go test ./internal/arch/ -run TestAssignCheckFixture -count=1 \
+  goport TestAssignCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_ARCH="$(pwd -P)/test/fixture-architecture.json" \
     || fail "the Go port of AssignCheck failed"
+else
+  echo "skipped: the Go port of AssignCheck (go not installed)"
 fi
 expect 1 'layering' --rules test/fixture-architecture.json test/fixture
 grep -q "warning  overlap" "$OUT/check.log" && { cat "$OUT/check.log"; fail "overlap reported for test/fixture-architecture.json"; }
@@ -534,12 +543,14 @@ else
 fi
 # The Go port of DecideCheck (spec FR-073) writes the same 300 random views, and the viewer agrees on them.
 if [ -n "${DV_GO:-}" ]; then
-  DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_DECIDE_OUT="$(pwd -P)/$OUT/decide-cases-go.json" go test ./internal/arch/ -run TestDecideCases -count=1 \
+  goport TestDecideCases DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_DECIDE_OUT="$(pwd -P)/$OUT/decide-cases-go.json" \
     || fail "the Go port of DecideCheck failed"
   cmp -s "$OUT/decide-cases.json" "$OUT/decide-cases-go.json" || fail "the 300 random views differ between the Java and the Go core (FR-073)"
   if command -v node >/dev/null 2>&1; then
     node test/checks/viewer_decide.mjs viewer.html "$OUT/fixture.json" "$OUT/decide-cases-go.json"
   fi
+else
+  echo "skipped: the Go port of DecideCheck (go not installed)"
 fi
 sed 's/@interface//' test/fixture-architecture.json > "$A/overlap.json"
 expect 1 'warning  overlap  T:fixture:com.example.infra.InMemoryOrderRepository  selected by dom and by infra through F:fixture:src/main/java/com/example/infra/InMemoryOrderRepository.java, goes to dom (view layers)' --rules "$A/overlap.json" test/fixture
