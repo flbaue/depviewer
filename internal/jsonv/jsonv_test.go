@@ -99,6 +99,8 @@ func TestJavaDouble(t *testing.T) {
 		{0.001, "0.001"}, {0.000999, "9.99E-4"}, {9999999, "9999999.0"}, {1e7, "1.0E7"}, {1.25e7, "1.25E7"},
 		{-1e7, "-1.0E7"}, {1e-5, "1.0E-5"}, {123.456, "123.456"}, {1e21, "1.0E21"},
 		{math.NaN(), "NaN"}, {math.Inf(1), "Infinity"}, {math.Inf(-1), "-Infinity"},
+		// one shortest digit: Java (JDK 19 and later) takes the closest decimal with two digits
+		{5e-324, "4.9E-324"}, {1e-323, "9.9E-324"}, {7e-323, "6.9E-323"}, {1e23, "1.0E23"}, {2e23, "2.0E23"},
 	}
 	for _, c := range cases {
 		if got := JavaDouble(c.in); got != c.want {
