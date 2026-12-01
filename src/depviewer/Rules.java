@@ -48,7 +48,7 @@ final class Rules {
             if (id.contains("|")) throw new Architecture.Invalid(at + "the id must not contain \"|\"");
             if (!ids.add(id)) throw new Architecture.Invalid(at + "the id is used twice in this view");
             Object kind = r.get("kind");
-            if (!KINDS.contains(kind))
+            if (kind == null || !KINDS.contains(kind))   // Set.of(..).contains(null) throws
                 throw new Architecture.Invalid(at + "unknown kind \"" + kind + "\" (layers, forbid, allow-only, independent, no-cycles or no-ungrouped)");
             Object sev = r.get("severity");
             if (sev != null && !"error".equals(sev) && !"warning".equals(sev)) throw new Architecture.Invalid(at + "\"severity\" must be error or warning");
@@ -58,7 +58,7 @@ final class Rules {
                 if (!(r.get("edgeKinds") instanceof List)) throw new Architecture.Invalid(at + "\"edgeKinds\" must be an array");
                 if (((List<?>) r.get("edgeKinds")).isEmpty()) throw new Architecture.Invalid(at + "\"edgeKinds\" needs at least 1 entry");
                 for (Object k : (List<?>) r.get("edgeKinds"))
-                    if (!Model.EDGE_KINDS.contains(k)) throw new Architecture.Invalid(at + "unknown dependency kind \"" + k + "\" in \"edgeKinds\" (" + String.join(", ", Model.EDGE_KINDS) + ")");
+                    if (k == null || !Model.EDGE_KINDS.contains(k)) throw new Architecture.Invalid(at + "unknown dependency kind \"" + k + "\" in \"edgeKinds\" (" + String.join(", ", Model.EDGE_KINDS) + ")");
             }
             switch ((String) kind) {
                 case "layers":
@@ -71,7 +71,7 @@ final class Rules {
                     for (String g : strings(r, "groups", at, 2)) group(g, groups, at);
                     break;
                 case "no-cycles":
-                    if (!LEVELS.contains(r.get("level"))) throw new Architecture.Invalid(at + "\"level\" must be package, file or type");
+                    if (r.get("level") == null || !LEVELS.contains(r.get("level"))) throw new Architecture.Invalid(at + "\"level\" must be package, file or type");
                     if (r.containsKey("within")) {
                         if (!(r.get("within") instanceof String)) throw new Architecture.Invalid(at + "\"within\" must be a group id");
                         group((String) r.get("within"), groups, at);

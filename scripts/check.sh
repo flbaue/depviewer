@@ -467,10 +467,17 @@ set +e; dv -o "$A/v2.html" --views "$A/v2.json" test/fixture > "$OUT/check.log" 
 printf '{"views": [{"id": 1, "groups": []}, {"id": 2, "groups": []}]}' > "$A/num-ids.json"
 printf '{"views": [{"id": {"a": 1, "b": 2}}, {"id": {"b": 2, "a": 1}}]}' > "$A/map-ids.json"
 printf '{"views": [{"id": "v", "rules": [{"id": "r", "kind": "layer", "severity": "high"}]}]}' > "$A/rule-kind.json"
+# A missing kind or level and a null in edgeKinds are reported like any wrong value.
+printf '{"views": [{"id": "v", "rules": [{"id": "r"}]}]}' > "$A/no-kind.json"
+printf '{"views": [{"id": "v", "rules": [{"id": "r", "kind": "no-cycles"}]}]}' > "$A/no-level.json"
+printf '{"views": [{"id": "v", "rules": [{"id": "r", "kind": "no-cycles", "level": "package", "edgeKinds": [null]}]}]}' > "$A/null-kind.json"
+expect 2 'rule "r": unknown kind "null"' --rules "$A/no-kind.json" test/fixture
+expect 2 'rule "r": "level" must be package, file or type' --rules "$A/no-level.json" test/fixture
+expect 2 'rule "r": unknown dependency kind "null" in "edgeKinds"' --rules "$A/null-kind.json" test/fixture
 printf '{"views": [{"id": "L\366sung", "groups": []}]}' > "$A/latin1.json"
 mkdir -p "$A/folder.json"
 printf '{"views": [{"id": "v", "groups": [{"id": "any", "match": ["package:**.**"]}, {"id": "one", "match": ["path:src/*/com/**", "path:*.java"]}, {"id": "main", "match": ["path:**/Main.java"]}]}]}' > "$A/globs.json"
-for f in num-ids map-ids rule-kind latin1 folder globs; do
+for f in num-ids map-ids rule-kind no-kind no-level null-kind latin1 folder globs; do
   set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; set -e
 done
 grep -q '"matched":{[^}]*Main.java":"main"' "$A/globs.html" || fail "--views: path:**/Main.java selected nothing"
