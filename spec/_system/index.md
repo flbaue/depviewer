@@ -136,7 +136,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, unscheduled, draft)
 - [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, unscheduled, draft)
 - [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, unscheduled, accepted)
-- [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, unscheduled, draft)
+- [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, unscheduled, review)
 - [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, unscheduled, draft)
 - [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, unscheduled, draft)
 - [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, unscheduled, draft)
@@ -249,6 +249,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[ISS-013-how-is-structure-at-a-glance-measured]] How is "structure at a glance" measured? (gap, minor, resolved)
 - [[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]] Does this wiki replace docs/specs and docs/adr? (question, major, resolved)
 - [[ISS-015-the-vision-and-the-architecture-rules-spec-are-not-in-the-repository]] The vision and the architecture-rules spec are not in the repository (gap, minor, resolved)
+- [[ISS-016-may-a-group-have-the-empty-id]] May a group have the empty id? (ambiguity, minor, open)
 
 ## Sources
 
