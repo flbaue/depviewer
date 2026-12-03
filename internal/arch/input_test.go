@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
 const pathModel = `{"nodes":[
@@ -96,6 +98,25 @@ func TestLoadViewIDs(t *testing.T) {
 		if got := strings.HasSuffix(loadMsg(t, writeTemp(t, "ids.json", file)), "is used twice"); got != twice {
 			t.Errorf("%s: used twice %v, want %v", file, got, twice)
 		}
+	}
+}
+
+// TestViolationsStayWithTheirView: a view whose id prints like the id of a checked view gets none of
+// its violations.
+func TestViolationsStayWithTheirView(t *testing.T) {
+	a, err := Load(writeTemp(t, "ids.json", `{"views": [{"id": "1.0", "groups": [
+{"id": "svc", "match": ["package:com.example.service.**"]}, {"id": "dom", "match": ["package:com.example.domain.**"]}],
+"rules": [{"id": "r", "kind": "forbid", "from": "dom", "to": "svc"}]}, {"id": 1, "groups": []}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := ResolvedViews(a, miniModel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	views := parseModelObject(t, out).Get("views").([]any)
+	if !views[0].(*jsonv.Object).Has("violations") || views[1].(*jsonv.Object).Has("violations") {
+		t.Errorf("violations went to the wrong view: %s", out)
 	}
 }
 

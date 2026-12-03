@@ -22,7 +22,8 @@ func ResolvedViews(a *Architecture, modelJSON string) (string, error) {
 	byView := map[string][]*Violation{}
 	for _, view := range a.Views {
 		if rs, ok := view.Get("rules").([]any); ok && len(rs) > 0 {
-			byView[Show(view.Get("id"))] = Check(view, g, Resolve(view, nodes))
+			id, _ := view.Get("id").(string) // a view with rules has a string id (FR-026)
+			byView[id] = Check(view, g, Resolve(view, nodes))
 		}
 	}
 	return Embed(a.Root, nodes, byView, g), nil
@@ -50,7 +51,8 @@ func Embed(root *jsonv.Object, nodes []any, violations map[string][]*Violation, 
 					view.Set("excluded", ex)
 				}
 			}
-			if list, ok := violations[Show(view.Get("id"))]; ok {
+			id, text := view.Get("id").(string)
+			if list, ok := violations[id]; ok && text {
 				view.Set("violations", violationList(list, g))
 			}
 			views = append(views, view)
