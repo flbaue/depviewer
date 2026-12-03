@@ -289,7 +289,7 @@ func TestViews(t *testing.T) {
 	if html = read(t, out); !strings.Contains(html, `"matched":{"P:shop:a":"g"}`) {
 		t.Errorf("resolved views missing: %s", html)
 	}
-	// An invalid architecture file: exit 1 with the Java core's message (FR-073).
+	// An invalid architecture file: exit 1, with a message that names the file and the reason (FR-073).
 	writeFile(t, filepath.Join(e.dir, "v2.json"), `{"version": 2, "views": []}`, 0o644)
 	code, _, errOut := scanWith("--views", filepath.Join(e.dir, "v2.json"), "-o", filepath.Join(e.dir, "x.html"), p)
 	want := "depviewer: --views " + filepath.Join(e.dir, "v2.json") + ": version 2 is not supported (this depviewer reads version 1)\n"

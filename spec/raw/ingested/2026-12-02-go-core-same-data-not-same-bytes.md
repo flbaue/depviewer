@@ -1,6 +1,6 @@
 # Chat: the Go core writes the same data, not the same bytes
 
-Written down by the agent on 2026-12-02, in the session that fixed the review findings of the FR-073 pull request (#33), from the maintainer's answers on 2026-12-01 and 2026-12-02.
+Written down by the agent on 2026-12-02, in the session that fixed the review findings of the FR-073 pull request (#33), from the maintainer's answers on 2026-12-01 and 2026-12-02. Item 10 was added on 2026-12-03, in the same pull request.
 
 On 2026-12-01, while fixing the findings of the code review of #33:
 
@@ -16,3 +16,7 @@ On 2026-12-02, after the agent's report:
 7. Asked how the Go core should handle odd input whose Java result comes from a JDK quirk (an emoji or a line break in a glob, `package:**.**`, a number as a group id, names outside the BMP), the maintainer chose "Go's natural way (Recommended)": the Go core does what Go does, its unit tests check it, and the parity check runs on the fixtures and valid architecture files only. The Java core stays as it is, since FR-075 deletes it.
 8. Asked where the change goes, the maintainer chose "#33 now, FR-072 later (Recommended)": #33 changes the rule, switches `test/checks/dv.sh` to the data comparison and removes the JDK copying that FR-073 adds. A separate pull request removes the copying that is on `main` already.
 9. Asked how to record the rule, the maintainer chose "Edit existing pages (Recommended)": FR-071 holds the rule, DR-002's confirmation says "the same data", FR-072 goes back from accepted to review, and BB-016, FR-073, FR-074 and `AGENTS.md` follow. No new decision record, since FR-075 removes the parity check.
+
+On 2026-12-03, after the second fresh-session review of the change:
+
+10. Asked how criterion 1 of FR-074 should read, which still asked both cores for the same text report of `check`, the maintainer chose "Same violations (Recommended)": the JSON report is compared as data, the exit code must match, and the text report must name the same violations, but its wording and layout may differ.

@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Ship the scanner core as one Go binary"
 status: draft
 created: 2026-11-28
-updated: 2026-12-02
+updated: 2026-12-03
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]"]
 related: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]", "[[BB-016-go-scanner-core]]"]
 tags: [functional-requirement]
@@ -33,7 +33,7 @@ The Go core ([[BB-016-go-scanner-core]]) replaces the Java core in five slices, 
 
 The parity check compares the data and the exit code of both cores, ignoring only `generated`, on `test/fixture`, `test/fixture-ts`, `test/fixture-ts-mono`, `test/fixture-dart` and depviewer's own `src/`. It parses the JSON, and the JSON embedded in the HTML, so key order, white space and number format (`1.0E7` or `10000000`) do not count. The wording of messages may differ. This is stricter than the confirmation of [[DR-002-the-scanner-core-is-a-static-go-binary]], because the Go core writes `analysis` itself and rule violations take `exact` from it. The cases [[FR-072-scan-with-the-go-core]] lists as intended differences are checked on the Go core alone.
 
-The Go core does not copy JDK behaviour to match the Java core. Where the Java core's result on odd input comes from the JDK, such as an emoji in a glob or a number as a group id, the Go core gives Go's result, and its unit tests check it. The parity check compares data on the fixtures and on valid architecture files, and the exit code also on invalid ones.
+The Go core does not copy JDK behaviour to match the Java core. Where the Java core's result on odd input comes from the JDK, such as an emoji in a glob or `package:**.**`, the Go core gives Go's result, and its unit tests check it. The parity check compares data on the fixtures and on valid architecture files without such input, and the exit code also on invalid ones.
 
 From its first commit the Go core meets [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] and [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]].
 
