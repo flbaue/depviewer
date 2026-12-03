@@ -192,7 +192,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[BB-009-typescript-extractor]] TypeScript extractor (current, accepted)
 - [[BB-010-dart-extractor]] Dart extractor (current, accepted)
 - [[BB-011-jvm-extractor]] jvm extractor (current, review)
-- [[BB-012-architecture-checker]] Architecture checker (planned, accepted)
+- [[BB-012-architecture-checker]] Architecture checker (current, accepted)
 - [[BB-013-viewer]] Viewer (current, accepted)
 - [[BB-014-query-commands]] Query commands (planned, accepted)
 - [[BB-015-mcp-server]] MCP server (planned, accepted)

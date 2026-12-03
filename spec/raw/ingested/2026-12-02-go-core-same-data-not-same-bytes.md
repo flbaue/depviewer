@@ -1,6 +1,6 @@
 # Chat: the Go core writes the same data, not the same bytes
 
-Written down by the agent on 2026-12-02, in the session that fixed the review findings of the FR-073 pull request (#33), from the maintainer's answers on 2026-12-01 and 2026-12-02. Item 10 was added on 2026-12-03, in the same pull request.
+Written down by the agent on 2026-12-02, in the session that fixed the review findings of the FR-073 pull request (#33), from the maintainer's answers on 2026-12-01 and 2026-12-02. Items 10 and 11 were added on 2026-12-03, in the same pull request.
 
 On 2026-12-01, while fixing the findings of the code review of #33:
 
@@ -20,3 +20,7 @@ On 2026-12-02, after the agent's report:
 On 2026-12-03, after the second fresh-session review of the change:
 
 10. Asked how criterion 1 of FR-074 should read, which still asked both cores for the same text report of `check`, the maintainer chose "Same violations (Recommended)": the JSON report is compared as data, the exit code must match, and the text report must name the same violations, but its wording and layout may differ.
+
+On 2026-12-03, during the inspect of the wiki on the same branch:
+
+11. Asked where to state that FR-071's same-data rule replaces the identical JSON of QR-006 for the switch from the Java core to the Go core, the maintainer chose "In FR-071 (Recommended)": one sentence in FR-071, with QR-006 unchanged.
