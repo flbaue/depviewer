@@ -4,8 +4,8 @@ type: issue
 title: May a group have the empty id?
 status: open
 created: 2026-12-01
-updated: 2026-12-01
-sources: []
+updated: 2026-12-02
+sources: ["[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]"]
 related: ["[[FR-026-read-the-architecture-file]]", "[[FR-028-decide-each-elements-group-by-precedence]]", "[[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]]"]
 tags: [issue]
 severity: minor

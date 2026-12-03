@@ -4,8 +4,8 @@ type: decision-record
 title: The scanner core is a static Go binary
 status: review
 created: 2026-11-27
-updated: 2026-11-28
-sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]"]
+updated: 2026-12-02
+sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]"]
 related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[CON-001-the-scanner-core-needs-only-a-jdk-17]]", "[[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]", "[[BB-016-go-scanner-core]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 tags: [decision-record]
 aliases: []
@@ -56,7 +56,7 @@ Chosen option: **2**, because a Go binary needs nothing installed, Go's standard
 
 ### Confirmation
 
-Scans of the fixtures and of a larger Java project give identical JSON with the Java core and the Go core, except `generated` ([[QR-006-internal-refactors-do-not-change-the-output]], [[FR-071-ship-the-scanner-core-as-one-go-binary]]).
+Scans of the fixtures and of a larger Java project give the same data with the Java core and the Go core, compared as parsed JSON, except `generated` ([[FR-071-ship-the-scanner-core-as-one-go-binary]]).
 
 ## Pros and Cons of the Options
 

@@ -135,7 +135,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, unscheduled, accepted)
 - [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, unscheduled, draft)
 - [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, unscheduled, draft)
-- [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, unscheduled, accepted)
+- [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, unscheduled, review)
 - [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, unscheduled, review)
 - [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, unscheduled, draft)
 - [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, unscheduled, draft)
@@ -295,3 +295,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]] Chat: decisions on the fourth review of the Go core capture (ingested)
 - [[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]] Chat: decisions on the fifth review of the Go core capture (ingested)
 - [[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]] Chat: decisions while building the first slice of the Go core (ingested)
+- [[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]] Chat: the Go core writes the same data, not the same bytes (ingested)

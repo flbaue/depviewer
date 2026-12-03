@@ -1,16 +1,11 @@
 #!/bin/sh
 # Runs one scan with the Java core and, when DV_GO names the Go core, with the Go core too, with the
-# same arguments and environment (spec/wiki/functional-requirements/FR-071-ship-the-scanner-core-as-one-go-binary.md,
-# FR-072). It records any difference in exit code, stdout, stderr or the -o file, apart from
-# "generated", in build/parity-failures.log, and scripts/check.sh fails on that file at its next step.
+# same arguments and environment (spec/wiki/functional-requirements/FR-071-ship-the-scanner-core-as-one-go-binary.md).
+# It records a different exit code, or different data in the -o file (test/checks/same_data.py), in
+# build/parity-failures.log, and scripts/check.sh fails on that file at its next step. The wording of
+# messages may differ, so stdout and stderr are not compared.
 # It prints the Java core's stdout and stderr and exits with its code, so a check that ran the Java
 # core reads the same output through this script, also one that expects the scan to fail.
-#
-# What the comparison leaves out, because it is not the core's own output or may differ by design:
-#   - the JVM's "Picked up ..." lines (the Java core is itself a JVM),
-#   - the reason a JDK could not be run (a Java and a Go error message when it does not start, FR-072),
-#   - the one-time "installing ... (npm ci, one time)" and "(dart pub get, one time)" lines: the
-#     first core installs, so the second has nothing to install.
 #
 # Environment:
 #   DV_GO        the Go core binary; empty: the Java core only
@@ -27,9 +22,9 @@ CP=${DV_JAVA_CP:-$ROOT/build/classes}
 DEPVIEWER_HOME=${DEPVIEWER_HOME:-$ROOT}
 export DEPVIEWER_HOME
 
-out= prev=
+out= prev= template=$ROOT/viewer.html
 for a in "$@"; do
-  case $prev in -o|--out) out=$a ;; esac
+  case $prev in -o|--out) out=$a ;; --template) template=$a ;; esac
   prev=$a
 done
 tmp=$(mktemp -d)
@@ -47,20 +42,12 @@ if [ -n "${DV_GO:-}" ]; then
   diffs=
   : > "$tmp/diff"
   [ "$code" = "$gocode" ] || diffs="exit code $code (Java) and $gocode (Go)"
-  norm() {
-    grep -v '^Picked up \|(npm ci, one time)\.\.\.$\|(dart pub get, one time)\.\.\.$' "$1" \
-      | sed 's/^\(Java\/Kotlin: JDK ([a-z]*: [^)]*)\) could not be run: .*, trying the next one$/\1 could not be run: <reason>, trying the next one/' || true
-  }
-  for s in out err; do
-    norm "$tmp/java.$s" > "$tmp/java.$s.n"
-    norm "$tmp/go.$s" > "$tmp/go.$s.n"
-    cmp -s "$tmp/java.$s.n" "$tmp/go.$s.n" || { diffs="$diffs${diffs:+, }std$s"; diff "$tmp/java.$s.n" "$tmp/go.$s.n" | sed 's/^/  /' | head -20 >> "$tmp/diff"; }
-  done
   if [ -n "$out" ]; then
     if [ -e "$tmp/java.file" ] && [ -e "$out" ]; then
-      for f in "$tmp/java.file" "$out"; do sed 's/"generated":"[^"]*"/"generated":""/' "$f" > "$f.n"; done
-      cmp -s "$tmp/java.file.n" "$out.n" || diffs="$diffs${diffs:+, }$out"
-      rm -f "$out.n"
+      case $out in
+        *.json) python3 -I "$ROOT/test/checks/same_data.py" json "$tmp/java.file" "$out" ;;
+        *) python3 -I "$ROOT/test/checks/same_data.py" html "$template" "$tmp/java.file" "$out" ;;
+      esac > "$tmp/data" 2>&1 || { diffs="$diffs${diffs:+, }$out"; sed 's/^/  /' "$tmp/data" >> "$tmp/diff"; }
     elif [ -e "$tmp/java.file" ] || [ -e "$out" ]; then
       diffs="$diffs${diffs:+, }only one core wrote $out"
     fi
