@@ -72,7 +72,7 @@ def compare_html(template, java, go):
 
 
 def main(args):
-    read = lambda p: open(p, encoding="utf-8").read()
+    read = lambda p: open(p, encoding="utf-8", newline="").read()  # keeps \r\n, which the text outside the markers must match
     if args[0] == "json":
         d = diff(data(read(args[1])), data(read(args[2])))
     else:

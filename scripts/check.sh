@@ -88,6 +88,30 @@ case $(python3 -I test/checks/wiki_ids.py "$OUT/wiki-ids" || true) in
 esac
 python3 -I test/checks/wiki_ids.py spec
 
+step "data comparison of the two cores (spec/wiki/functional-requirements/FR-071-ship-the-scanner-core-as-one-go-binary.md)"
+# dv.sh trusts test/checks/same_data.py: it must pass the same data in another format and catch a change.
+S="$OUT/same-data"
+rm -rf "$S" && mkdir -p "$S"
+samedata() { python3 -I test/checks/same_data.py "$@" > "$S/out" 2>&1; }
+printf '{"generated": "a", "n": [1.0, true, "x"], "o": {"a": 1, "b": null}}' > "$S/java.json"
+printf '{"o":{"b":null,"a":1E0},"n":[1,true,"x"],"generated":"b"}' > "$S/go.json"
+samedata json "$S/java.json" "$S/go.json" || fail "same_data.py: the same data in another format differs: $(cat "$S/out")"
+for changed in '{"n": [1, 1, "x"], "o": {"a": 1, "b": null}}' '{"n": [2, true, "x"], "o": {"a": 1, "b": null}}' \
+  '{"n": [1, true, "x"], "o": {"a": 1}}'; do
+  printf '%s' "$changed" > "$S/go.json"
+  ! samedata json "$S/java.json" "$S/go.json" || fail "same_data.py missed a change: $changed"
+done
+printf '<p>\n<script>const d = /*DEPS_DATA*/null, v = /*DEPS_VIEWS*/null;</script>\n' > "$S/template.html"
+printf '<p>\n<script>const d = {"a": 1.0}, v = [];</script>\n' > "$S/java.html"
+printf '<p>\n<script>const d = {"a":1}, v = [];</script>\n' > "$S/go.html"
+samedata html "$S/template.html" "$S/java.html" "$S/go.html" || fail "same_data.py: the same HTML data in another format differs: $(cat "$S/out")"
+for changed in '<p>\n<script>const d = {"a":2}, v = [];</script>\n' '<p>\r\n<script>const d = {"a":1}, v = [];</script>\r\n' \
+  '<b>\n<script>const d = {"a":1}, v = [];</script>\n'; do
+  printf "$changed" > "$S/go.html"
+  ! samedata html "$S/template.html" "$S/java.html" "$S/go.html" || fail "same_data.py missed a change in the HTML: $changed"
+done
+echo ok
+
 step "scan fixture"
 ./depviewer -o "$OUT/fixture.json" test/fixture
 dv -o "$OUT/fixture.html" --views test/fixture-views.json test/fixture 2>/dev/null
