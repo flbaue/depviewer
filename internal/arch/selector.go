@@ -120,53 +120,33 @@ func extSubject(node *jsonv.Object, k string) (string, bool) {
 	return n, true
 }
 
-// compile turns a glob into the regular expression the Java core builds, with Java's "." written as
-// javaDot, matched against the whole name. Go reads Java's \Q...\E quotes the same way. Where a "**" follows
-// a "**.", Java cuts the separator's quote off text that does not end with it, which leaves a quote
-// open: the pattern then matches almost nothing, here as in Java.
+// compile turns a glob into a regular expression matched against the whole name.
 func compile(glob string, sep rune) *regexp.Regexp {
-	q := quote(sep)
+	q := regexp.QuoteMeta(string(sep))
 	g := []rune(glob)
 	re := ""
 	for i := 0; i < len(g); i++ {
-		c := g[i]
 		switch {
-		case c == '*' && i+1 < len(g) && g[i+1] == '*':
+		case g[i] == '*' && i+1 < len(g) && g[i+1] == '*':
 			re, i = starStar(re, g, i, sep, q)
-		case c == '*':
-			re += "[^" + string(sep) + "]*" // '.' and '/' are literal in a class
+		case g[i] == '*':
+			re += "[^" + q + "]*"
 		default:
-			re += quote(c)
+			re += regexp.QuoteMeta(string(g[i]))
 		}
 	}
-	return regexp.MustCompile(`\A(?:` + re + `)\z`)
+	return regexp.MustCompile(`(?s)\A(?:` + re + `)\z`)
 }
 
-// javaDot is Java's ".", which matches anything but a line terminator. Go's "." matches all of them
-// except \n.
-const javaDot = `[^\n\r\x{85}\x{2028}\x{2029}]`
-
-// quote is Java's Pattern.quote of one character. Java splits a character above U+FFFF into two
-// UTF-16 halves and quotes each, which never matches the character: an empty class does the same.
-func quote(c rune) string {
-	if c > 0xFFFF {
-		return `[^\x00-\x{10FFFF}]`
-	}
-	return `\Q` + string(c) + `\E`
-}
-
-// starStar appends the pattern for a "**" at g[i], and returns the new re and index. The text it
-// cuts is ASCII, so cutting bytes cuts what Java cuts in chars.
+// starStar appends the pattern for a "**" at g[i], and returns the new re and index.
 func starStar(re string, g []rune, i int, sep rune, q string) (string, int) {
-	after := i+2 < len(g) && g[i+2] == sep
-	before := re != "" && i > 0 && g[i-1] == sep
 	switch {
-	case after: // "**." : zero or more leading segments
-		return re + "(?:" + javaDot + "*" + q + ")?", i + 2
-	case before && i+2 == len(g): // ".**" at the end: the name itself or anything below
-		return re[:len(re)-len(q)] + "(?:" + q + javaDot + "*)?", i + 1
+	case i+2 < len(g) && g[i+2] == sep: // "**." : zero or more leading segments
+		return re + "(?:.*" + q + ")?", i + 2
+	case i+2 == len(g) && strings.HasSuffix(re, q): // ".**" at the end: the name itself or anything below
+		return strings.TrimSuffix(re, q) + "(?:" + q + ".*)?", i + 1
 	default:
-		return re + javaDot + "*", i + 1
+		return re + ".*", i + 1
 	}
 }
 

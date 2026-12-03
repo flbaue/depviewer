@@ -1,6 +1,6 @@
 // Package jsonv reads and writes JSON as the Java core does (spec/wiki/building-blocks/BB-016-go-scanner-core.md):
 // objects keep their key order, numbers are float64, and strings are written with the escapes of
-// the model, so the Go core writes the same bytes (spec/wiki/quality-requirements/QR-006-internal-refactors-do-not-change-the-output.md).
+// the model.
 //
 // A value is nil, bool, float64, string, []any or *Object. Writing also takes int and []string.
 package jsonv
@@ -246,14 +246,12 @@ func JavaDouble(d float64) string {
 }
 
 // scientific writes d (positive) as Java does: one digit, a fraction of at least one digit, E and the exponent.
-// Where the shortest form has one digit, Java (JDK 19 and later) takes the closest decimal with two
-// digits, which only differs from adding ".0" for the smallest subnormals (5e-324 is 4.9E-324).
 func scientific(d float64) string {
 	s := strconv.FormatFloat(d, 'e', -1, 64) // e.g. 1.2345e+07, 5e-05
-	if !strings.Contains(s, ".") {
-		s = strconv.FormatFloat(d, 'e', 1, 64) // e.g. 4.9e-324, 1.0e+23
-	}
 	mantissa, exp, _ := strings.Cut(s, "e")
+	if !strings.Contains(mantissa, ".") {
+		mantissa += ".0"
+	}
 	e, _ := strconv.Atoi(exp)
 	return mantissa + "E" + strconv.Itoa(e)
 }

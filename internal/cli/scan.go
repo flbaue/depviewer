@@ -230,7 +230,7 @@ func (o *options) viewsJSON(modelJSON string) (string, bool, error) {
 	if !o.hasViews {
 		return "", false, nil
 	}
-	a, err := arch.Load(javaPath(o.views)) // messages name the file as Java's Paths.get does
+	a, err := arch.Load(o.views)
 	if err != nil {
 		var inv *arch.Invalid
 		if errors.As(err, &inv) {
@@ -238,7 +238,7 @@ func (o *options) viewsJSON(modelJSON string) (string, bool, error) {
 		}
 		return "", false, err
 	}
-	v := arch.TrimSpace(a.Text)
+	v := strings.TrimSpace(a.Text)
 	if len(a.ViewsWithPatterns()) > 0 || a.HasRules() {
 		if v, err = arch.ResolvedViews(a, modelJSON); err != nil {
 			return "", false, err

@@ -801,7 +801,7 @@ func refRank(r *Ref, to int) int {
 func foldInto(v *Violation, same []*Violation, g *Graph) *Violation {
 	var into *Violation
 	for _, w := range same {
-		if w != v && g.IsAncestor(v.To, w.To) && (into == nil || jsonv.Less(g.Q[w.To], g.Q[into.To])) {
+		if w != v && g.IsAncestor(v.To, w.To) && (into == nil || g.Q[w.To] < g.Q[into.To]) {
 			into = w
 		}
 	}
@@ -895,13 +895,10 @@ func (c *check) cycleViolation(comp []int, adj map[int]map[int][]int) *Violation
 }
 
 func (c *check) lessUnit(a, b int) bool {
-	if jsonv.Less(c.g.Name(a), c.g.Name(b)) {
-		return true
+	if na, nb := c.g.Name(a), c.g.Name(b); na != nb {
+		return na < nb
 	}
-	if jsonv.Less(c.g.Name(b), c.g.Name(a)) {
-		return false
-	}
-	return jsonv.Less(c.g.ID[a], c.g.ID[b])
+	return c.g.ID[a] < c.g.ID[b]
 }
 
 func (c *check) addCycleRefs(v *Violation, edges []int) {

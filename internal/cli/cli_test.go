@@ -251,7 +251,7 @@ func TestHTML(t *testing.T) {
 	for args, want := range map[string]string{
 		"--template " + tpl:                   "depviewer: template has no data marker: " + tpl + "\n",
 		"--template " + e.dir + "//none.html": "depviewer: viewer template not found: " + e.dir + "/none.html (use --template, or -o file.json)\n",
-		"--views v.json":                      "depviewer: --views v.json: cannot read (v.json)\n",
+		"--views v.json":                      "depviewer: --views v.json: cannot read (no such file or directory)\n",
 	} {
 		code, _, errOut := scanWith(append(strings.Fields(args), "-o", "x.html", p)...)
 		if code != 1 || !strings.HasSuffix(errOut, want) {
@@ -302,21 +302,20 @@ func TestViews(t *testing.T) {
 	}
 }
 
-// TestViewsNamesTheFileAsJava: a message names the --views file as Java's Paths.get does, with
-// repeated slashes as one (FR-073).
-func TestViewsNamesTheFileAsJava(t *testing.T) {
+// TestViewsNamesTheFile: a message names the --views file as the user gave it.
+func TestViewsNamesTheFile(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "shop", "src/main/java/A.java")
 	writeFile(t, filepath.Join(e.home, "viewer.html"), `<script>const D = /*DEPS_DATA*/null; const V = /*DEPS_VIEWS*/null;</script>`, 0o644)
 	writeFile(t, filepath.Join(e.dir, "v2.json"), `{"version": 2, "views": []}`, 0o644)
 	code, _, errOut := scanWith("--views", e.dir+"//v2.json", "-o", filepath.Join(e.dir, "x.html"), p)
-	want := "depviewer: --views " + filepath.Join(e.dir, "v2.json") + ": version 2 is not supported (this depviewer reads version 1)\n"
+	want := "depviewer: --views " + e.dir + "//v2.json: version 2 is not supported (this depviewer reads version 1)\n"
 	if code != 1 || !strings.HasSuffix(errOut, want) {
 		t.Errorf("%d %q, want suffix %q", code, errOut, want)
 	}
-	// An empty name is given too: Java reads it as the current folder.
+	// An empty name is a name too, not a missing --views.
 	code, _, errOut = scanWith("--views", "", "-o", filepath.Join(e.dir, "x.html"), p)
-	if want := "depviewer: --views : cannot read (Is a directory)\n"; code != 1 || !strings.HasSuffix(errOut, want) {
+	if want := "depviewer: --views : cannot read (no such file or directory)\n"; code != 1 || !strings.HasSuffix(errOut, want) {
 		t.Errorf("--views \"\": %d %q, want suffix %q", code, errOut, want)
 	}
 }

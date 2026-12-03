@@ -164,7 +164,7 @@ func excluded(view *jsonv.Object, nodes []any, g *Graph) *jsonv.Object {
 		if len(gs) == 0 {
 			continue
 		}
-		sort.Slice(gs, func(a, b int) bool { return jsonv.Less(gs[a], gs[b]) })
+		sort.Strings(gs)
 		vals := make([]any, len(gs))
 		for a, s := range gs {
 			vals[a] = s

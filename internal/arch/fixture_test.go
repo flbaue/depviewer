@@ -1,6 +1,7 @@
 package arch
 
 import (
+	"math/rand/v2"
 	"os"
 	"regexp"
 	"strconv"
@@ -171,7 +172,7 @@ var lastSlash = regexp.MustCompile(`.*/`)
 // TestDecideCases is the Go port of DecideCheck: it writes the random views that
 // test/checks/viewer_decide.mjs reads. Usage: DEPVIEWER_DECIDE_MODEL=<model.json>
 // DEPVIEWER_DECIDE_OUT=<cases.json> [DEPVIEWER_DECIDE_CASES=300] [DEPVIEWER_DECIDE_SEED=1]
-// go test -run TestDecideCases. The same seed gives the same views as the Java DecideCheck.
+// go test -run TestDecideCases. Its views are its own: the Java DecideCheck draws others.
 func TestDecideCases(t *testing.T) {
 	modelPath, out := os.Getenv("DEPVIEWER_DECIDE_MODEL"), os.Getenv("DEPVIEWER_DECIDE_OUT")
 	if modelPath == "" || out == "" {
@@ -181,14 +182,14 @@ func TestDecideCases(t *testing.T) {
 	if s := os.Getenv("DEPVIEWER_DECIDE_CASES"); s != "" {
 		cases, _ = strconv.Atoi(s)
 	}
-	seed := int64(1)
+	seed := uint64(1)
 	if s := os.Getenv("DEPVIEWER_DECIDE_SEED"); s != "" {
-		seed, _ = strconv.ParseInt(s, 10, 64)
+		seed, _ = strconv.ParseUint(s, 10, 64)
 	}
 	model := modelObjectFromFile(t, modelPath)
 	nodes, _ := model.Get("nodes").([]any)
 	g := NewGraph(model)
-	rnd := NewRandom(seed)
+	rnd := rand.New(rand.NewPCG(seed, 0))
 	selectors, keys := decideSelectors(g)
 
 	var all []any
@@ -229,9 +230,9 @@ func decideSelectors(g *Graph) (selectors, keys []string) {
 }
 
 // decideCase builds one random view, with the view the viewer gets embedded and the group Resolve gives.
-func decideCase(t *testing.T, g *Graph, nodes []any, rnd *Random, selectors, keys []string) any {
+func decideCase(t *testing.T, g *Graph, nodes []any, rnd *rand.Rand, selectors, keys []string) any {
 	t.Helper()
-	groupCount := 2 + rnd.NextInt(4)
+	groupCount := 2 + rnd.IntN(4)
 	view := jsonv.NewObject()
 	view.Set("id", "v")
 	view.Set("name", "V")
@@ -249,15 +250,15 @@ func decideCase(t *testing.T, g *Graph, nodes []any, rnd *Random, selectors, key
 	return one
 }
 
-func randomGroups(rnd *Random, groupCount int, selectors []string) []any {
+func randomGroups(rnd *rand.Rand, groupCount int, selectors []string) []any {
 	var groups []any
 	for gi := 0; gi < groupCount; gi++ {
 		gr := jsonv.NewObject()
 		gr.Set("id", "g"+strconv.Itoa(gi))
 		gr.Set("name", "G"+strconv.Itoa(gi))
 		gr.Set("color", "#577590")
-		if rnd.NextInt(3) == 0 { // loops included
-			gr.Set("parent", "g"+strconv.Itoa(rnd.NextInt(groupCount)))
+		if rnd.IntN(3) == 0 { // loops included
+			gr.Set("parent", "g"+strconv.Itoa(rnd.IntN(groupCount)))
 		}
 		if match := randomMatch(rnd, selectors); len(match) > 0 {
 			gr.Set("match", match)
@@ -267,23 +268,23 @@ func randomGroups(rnd *Random, groupCount int, selectors []string) []any {
 	return groups
 }
 
-func randomMatch(rnd *Random, selectors []string) []any {
+func randomMatch(rnd *rand.Rand, selectors []string) []any {
 	var match []any
-	for s := rnd.NextInt(4); s > 0; s-- {
+	for s := rnd.IntN(4); s > 0; s-- {
 		pre := ""
-		if rnd.NextInt(3) == 0 {
+		if rnd.IntN(3) == 0 {
 			pre = "!"
 		}
-		match = append(match, pre+selectors[rnd.NextInt(len(selectors))])
+		match = append(match, pre+selectors[rnd.IntN(len(selectors))])
 	}
 	return match
 }
 
-func randomAssign(rnd *Random, groupCount int, keys []string) *jsonv.Object {
+func randomAssign(rnd *rand.Rand, groupCount int, keys []string) *jsonv.Object {
 	assign := jsonv.NewObject()
-	for a := rnd.NextInt(6); a > 0; a-- {
-		r := rnd.NextInt(6)
-		assign.Set(keys[rnd.NextInt(len(keys))], assignValue(r, rnd, groupCount))
+	for a := rnd.IntN(6); a > 0; a-- {
+		r := rnd.IntN(6)
+		assign.Set(keys[rnd.IntN(len(keys))], assignValue(r, rnd, groupCount))
 	}
 	return assign
 }
@@ -303,12 +304,12 @@ func expectedGroups(g *Graph, group []string) *jsonv.Object {
 	return expected
 }
 
-func assignValue(r int, rnd *Random, groupCount int) string {
+func assignValue(r int, rnd *rand.Rand, groupCount int) string {
 	switch r {
 	case 0:
 		return ""
 	case 1:
 		return "ghost"
 	}
-	return "g" + strconv.Itoa(rnd.NextInt(groupCount))
+	return "g" + strconv.Itoa(rnd.IntN(groupCount))
 }

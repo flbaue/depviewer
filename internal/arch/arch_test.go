@@ -454,19 +454,3 @@ func TestResolvedViews(t *testing.T) {
 		t.Errorf("resolved views = %s", out)
 	}
 }
-
-// TestRandom checks the java.util.Random port against known values.
-func TestRandom(t *testing.T) {
-	r := NewRandom(1)
-	got := []int{r.NextInt(4), r.NextInt(4), r.NextInt(4), r.NextInt(4), r.NextInt(4)}
-	want := []int{2, 0, 1, 1, 0} // java.util.Random(1)
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("random: got %v, want %v", got, want)
-	}
-	r = NewRandom(1)
-	got = []int{r.NextInt(3), r.NextInt(6), r.NextInt(2), r.NextInt(1000000)}
-	want = []int{0, 4, 0, 970313}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("random: got %v, want %v", got, want)
-	}
-}

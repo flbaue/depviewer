@@ -1,14 +1,18 @@
 // Package arch reads the architecture file (spec FR-026), matches selectors (FR-027), decides each
 // element's group (FR-028), checks the rules of a view (FR-029 to FR-034) and embeds the resolved
-// views in the viewer (FR-041, FR-042) — the same as the Java core's Architecture, Rules and Report,
-// so the Go core writes the same bytes (spec FR-073).
+// views in the viewer (FR-041, FR-042), with the same results as the Java core's Architecture, Rules
+// and Report (spec FR-071, FR-073).
 package arch
 
 import (
+	"errors"
+	"io/fs"
 	"math"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
@@ -28,18 +32,18 @@ type Architecture struct {
 	Views []*jsonv.Object
 }
 
-// Load reads and validates an architecture file, as the Java core's Architecture.load does.
+// Load reads and validates an architecture file.
 func Load(file string) (*Architecture, error) {
-	path := file
-	if path == "" {
-		path = "." // Java's empty path is the current folder
-	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(file)
 	if err != nil {
-		return nil, &Invalid{file + ": cannot read (" + readReason(file, err) + ")"}
+		var pe *fs.PathError
+		if errors.As(err, &pe) { // the reason alone: the message names the file already
+			err = pe.Err
+		}
+		return nil, &Invalid{file + ": cannot read (" + err.Error() + ")"}
 	}
-	if n := malformedLength(data); n > 0 { // Java's Files.readString does not replace, it stops
-		return nil, &Invalid{file + ": cannot read (Input length = " + strconv.Itoa(n) + ")"}
+	if !utf8.Valid(data) {
+		return nil, &Invalid{file + ": cannot read (not UTF-8)"}
 	}
 	text := string(data)
 	root, err := jsonv.Parse(text)
@@ -145,7 +149,7 @@ func checkViewIDs(file string, list []any) error {
 		if id == nil {
 			continue
 		}
-		k := equalsKey(id)
+		k := valueKey(id)
 		if seen[k] {
 			return &Invalid{file + ": view id \"" + Show(id) + "\" is used twice"}
 		}
@@ -175,10 +179,36 @@ func (a *Architecture) ViewsWithPatterns() []*jsonv.Object {
 	return out
 }
 
-// TrimSpace is Java's String.trim: every character up to the space at both ends goes.
-func TrimSpace(s string) string {
-	return strings.TrimFunc(s, func(r rune) bool { return r <= ' ' })
+// valueKey is equal for two JSON values exactly when they are the same value: numbers by value,
+// objects whatever the order of their keys, a number never the same as a string.
+func valueKey(v any) string {
+	switch v := v.(type) {
+	case string:
+		return "s" + jsonv.JS(v)
+	case float64:
+		if v == 0 {
+			v = 0 // -0 is the same value as 0
+		}
+		return "d" + strconv.FormatFloat(v, 'g', -1, 64)
+	case bool:
+		return "b" + strconv.FormatBool(v)
+	case []any:
+		parts := make([]string, len(v))
+		for i, x := range v {
+			parts[i] = valueKey(x)
+		}
+		return "[" + strings.Join(parts, ",") + "]"
+	case *jsonv.Object:
+		keys := append([]string{}, v.Keys()...)
+		sort.Strings(keys)
+		parts := make([]string, len(keys))
+		for i, k := range keys {
+			parts[i] = jsonv.JS(k) + ":" + valueKey(v.Get(k))
+		}
+		return "{" + strings.Join(parts, ",") + "}"
+	}
+	return "null"
 }
 
-// Show is a value as Java's string concatenation prints it: null, true, 1.0, text, [a, b] or {k=v}.
+// Show is a value as text, for messages and keys.
 func Show(v any) string { return jsonv.Show(v) }
