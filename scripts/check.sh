@@ -486,6 +486,7 @@ printf '{"views": [{"id": "v", "groups": [{"id": "one", "match": ["path:src/*/co
 for f in rule-kind no-kind no-level null-kind latin1 folder missing locked broken globs; do
   set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; set -e
 done
+chmod 644 "$A/locked.json"   # an unreadable file in build/ stops tools that copy the tree, such as gremlins
 grep -q '"matched":{[^}]*Main.java":"main"' "$A/globs.html" || fail "--views: path:**/Main.java selected nothing"
 echo ok
 
