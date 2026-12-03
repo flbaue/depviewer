@@ -558,12 +558,17 @@ if command -v node >/dev/null 2>&1; then
 else
   echo "viewer comparison skipped: node not installed"
 fi
-# The Go port of DecideCheck (spec FR-073) writes 300 random views of its own, and the viewer agrees on them.
+# The Go core puts every element of these views where the Java core does (spec FR-073). The Go port of
+# DecideCheck writes 300 random views of its own, and the viewer agrees on them.
 if [ -n "${DV_GO:-}" ]; then
+  goport TestJavaDecideCases DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_DECIDE_JAVA="$(pwd -P)/$OUT/decide-cases.json" \
+    || fail "the Go core resolves the views of DecideCheck differently"
   goport TestDecideCases DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_DECIDE_OUT="$(pwd -P)/$OUT/decide-cases-go.json" \
     || fail "the Go port of DecideCheck failed"
   if command -v node >/dev/null 2>&1; then
     node test/checks/viewer_decide.mjs viewer.html "$OUT/fixture.json" "$OUT/decide-cases-go.json"
+  else
+    echo "viewer comparison of the Go views skipped: node not installed"
   fi
 else
   echo "skipped: the Go port of DecideCheck (go not installed)"

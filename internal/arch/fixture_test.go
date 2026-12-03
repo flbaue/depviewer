@@ -201,6 +201,54 @@ func TestDecideCases(t *testing.T) {
 	}
 }
 
+// TestJavaDecideCases resolves the random views the Java DecideCheck wrote and expects the view and the
+// groups the Java core gave, as data (spec FR-073): their selectors hold no odd input. Usage:
+// DEPVIEWER_DECIDE_MODEL=<model.json> DEPVIEWER_DECIDE_JAVA=<cases.json> go test -run TestJavaDecideCases.
+func TestJavaDecideCases(t *testing.T) {
+	modelPath, in := os.Getenv("DEPVIEWER_DECIDE_MODEL"), os.Getenv("DEPVIEWER_DECIDE_JAVA")
+	if modelPath == "" || in == "" {
+		t.Skip("DEPVIEWER_DECIDE_MODEL/DEPVIEWER_DECIDE_JAVA not set")
+	}
+	model := modelObjectFromFile(t, modelPath)
+	nodes, _ := model.Get("nodes").([]any)
+	g := NewGraph(model)
+	parsed, err := jsonv.Parse(readFile(t, in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases, _ := parsed.([]any)
+	if len(cases) == 0 {
+		t.Fatalf("%s holds no cases", in)
+	}
+	for i, c := range cases {
+		java := c.(*jsonv.Object)
+		view, expected := goDecide(t, g, nodes, java.Get("view"))
+		if valueKey(view) != valueKey(java.Get("view")) || valueKey(expected) != valueKey(java.Get("expected")) {
+			t.Fatalf("case %d: Go\n%s\n%s\nJava\n%s\n%s", i, jsonv.Write(view), jsonv.Write(expected),
+				jsonv.Write(java.Get("view")), jsonv.Write(java.Get("expected")))
+		}
+	}
+}
+
+// goDecide is the embedded view and the groups the Go core gives for a view the Java core embedded.
+func goDecide(t *testing.T, g *Graph, nodes []any, javaView any) (any, *jsonv.Object) {
+	t.Helper()
+	parsed, err := jsonv.Parse(jsonv.Write(javaView))
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := parsed.(*jsonv.Object)
+	view.Remove("matched")
+	view.Remove("excluded")
+	root := jsonv.NewObject()
+	root.Set("views", []any{view})
+	embedded, err := jsonv.Parse(Embed(root, nodes, map[string][]*Violation{}, g))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return embedded.(*jsonv.Object).Get("views").([]any)[0], expectedGroups(g, Resolve(view, nodes).Group)
+}
+
 var viewerKinds = map[string]bool{"module": true, "package": true, "file": true, "ext-root": true, "ext-package": true, "ext-type": true}
 
 // decideSelectors is what the random views can name: the model's own modules, packages, files and externals.
