@@ -101,7 +101,8 @@ jobs:
         shell: bash   # with pipefail, so tee keeps a failing scan's exit code
         run: |
           mkdir -p "$RUNNER_TEMP/tools" "$RUNNER_TEMP/linux"
-          for tool in java node npm; do ln -s "$(command -v "$tool")" "$RUNNER_TEMP/tools/$tool"; done
+          ln -s "$JAVA_HOME/bin/java" "$RUNNER_TEMP/tools/java"   # the same JDK build as the Windows job's
+          for tool in node npm; do ln -s "$(command -v "$tool")" "$RUNNER_TEMP/tools/$tool"; done
           for p in fixture fixture-ts; do
             env -u DEPVIEWER_HOME PATH="$RUNNER_TEMP/tools:/usr/bin:/bin" "$RUNNER_TEMP/depviewer" -o "$RUNNER_TEMP/linux/$p.json" "test/$p" 2>&1 | tee "$RUNNER_TEMP/linux/$p.log"
           done
@@ -129,6 +130,13 @@ jobs:
       - name: Check out the files as they are in Git, without CRLF
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
+      - name: Fail if the checkout has CRLF anyway
+        run: |
+          if grep -rlq $'\r' test/fixture test/fixture-ts; then
+            echo "CRLF in the checked out fixtures" >&2
+            grep -rl $'\r' test/fixture test/fixture-ts >&2
+            exit 1
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
