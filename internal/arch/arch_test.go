@@ -319,6 +319,8 @@ func TestLoadValidation(t *testing.T) {
 		{`{"version": "1", "views": []}`, "\"version\" must be a whole number"},
 		{`{"views": {"a": 1}}`, "\"views\" must be an array"},
 		{`{"views": [1]}`, "every view must be an object"},
+		{`{"views": [{"id": "v", "groups": [{"id": "g"}, {"id": ""}]}]}`, "a group id must not be empty"},
+		{`{"views": [{"id": "v", "groups": [{"id": "", "match": ["package:a"]}]}]}`, "a group id must not be empty"},
 		{`{"views": [{"id": "a"}, {"id": "a"}]}`, "view id \"a\" is used twice"},
 		{`{"views": [{"id": "a", "groups": [{"id": "g", "match": ["package:com.**", "klass:Foo"]}]}]}`, "group \"g\": unknown selector kind \"klass\" in \"klass:Foo\" (module, package, path, type or ext)"},
 		{`{"views": [{"id": "a", "groups": [{"id": "g", "match": "package:com.**"}]}]}`, "group \"g\": \"match\" must be an array of strings"},

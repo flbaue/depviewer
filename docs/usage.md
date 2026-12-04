@@ -56,7 +56,7 @@ rules prints `no rules` and exits 0.
 |---|---|
 | 0 | No failing violations. |
 | 1 | Failing violations. |
-| 2 | The scan failed, e.g. the jvm extractor (Java and Kotlin) could not run; or invalid arguments, architecture file or model, for example a missing file, an unknown `version`, an unknown rule kind, a rule naming a group that does not exist, two views with one id, a view with rules but no id, a `|` in the id of a rule or of a view with rules, or a `--model` that is not a depviewer model. |
+| 2 | The scan failed, e.g. the jvm extractor (Java and Kotlin) could not run; or invalid arguments, architecture file or model, for example a missing file, an unknown `version`, an unknown rule kind, a rule naming a group that does not exist, two views with one id, a view with rules but no id, a `|` in the id of a rule or of a view with rules, a group with the id `""`, or a `--model` that is not a depviewer model (for example a node whose `q` is not a string, an `edgeKinds` entry that is not a string or appears twice, or a file node whose `path` is not a non-empty string). |
 
 ### Selectors
 

@@ -96,6 +96,12 @@ samedata() { python3 -I test/checks/same_data.py "$@" > "$S/out" 2>&1; }
 printf '{"generated": "a", "n": [1.0, true, "x"], "o": {"a": 1, "b": null}}' > "$S/java.json"
 printf '{"o":{"b":null,"a":1E0},"n":[1,true,"x"],"generated":"b"}' > "$S/go.json"
 samedata json "$S/java.json" "$S/go.json" || fail "same_data.py: the same data in another format differs: $(cat "$S/out")"
+printf '{"format": 1, "model": {"title": "t", "generated": "a"}}' > "$S/java.json"
+printf '{"format": 1, "model": {"title": "t", "generated": "b"}}' > "$S/go.json"
+samedata json "$S/java.json" "$S/go.json" || fail "same_data.py: a report differs in model.generated: $(cat "$S/out")"
+printf '{"format": 1, "model": {"title": "u", "generated": "b"}}' > "$S/go.json"
+! samedata json "$S/java.json" "$S/go.json" || fail "same_data.py missed a change in a report's model"
+printf '{"generated": "a", "n": [1.0, true, "x"], "o": {"a": 1, "b": null}}' > "$S/java.json"
 for changed in '{"n": [1, 1, "x"], "o": {"a": 1, "b": null}}' '{"n": [2, true, "x"], "o": {"a": 1, "b": null}}' \
   '{"n": [1, true, "y"], "o": {"a": 1, "b": null}}' '{"n": [1, true], "o": {"a": 1, "b": null}}' '{"n": [1, true, "x"], "o": {"a": 1}}'; do
   printf '%s' "$changed" > "$S/go.json"
@@ -144,7 +150,7 @@ rm -f "$OUT/fixture-badkt.json"
 if dv -o "$OUT/fixture-badkt.json" "$OUT/fixture-badkt" > "$OUT/fixture-badkt.log" 2>&1; then cat "$OUT/fixture-badkt.log"; fail "a failed jvm extractor still exits 0"; fi
 grep -q "^depviewer: Java/Kotlin: extractor failed for fixture (exit code [0-9]*); no model written" "$OUT/fixture-badkt.log" || { cat "$OUT/fixture-badkt.log"; fail "a failed jvm extractor is not reported"; }
 [ ! -e "$OUT/fixture-badkt.json" ] || fail "a model was written although the jvm extractor failed"
-set +e; ./depviewer check --rules test/fixture-architecture.json "$OUT/fixture-badkt" > "$OUT/fixture-badkt-check.log" 2>&1; got=$?; set -e
+set +e; dv check --rules test/fixture-architecture.json "$OUT/fixture-badkt" > "$OUT/fixture-badkt-check.log" 2>&1; got=$?; set -e
 [ "$got" = 2 ] || { cat "$OUT/fixture-badkt-check.log"; fail "check with a failed jvm extractor: exit $got, expected 2"; }
 # Every other way the jvm extractor can fail stops the scan too: a stand-in first on the classpath.
 javac -Xlint:all -Werror --release 17 -d "$OUT/fakejvm" test/checks/fakejvm/JvmExtractor.java
@@ -155,7 +161,7 @@ for c in "unsupported:no supported JDK found for fixture" "describe2:the extract
   rm -f "$OUT/fakejvm.json"
   set +e
   FAKE_JVM=$mode DV_JAVA_CP="$OUT/fakejvm:$OUT/classes" DV_JVM="$(pwd -P)/$OUT/fakejvm" dv -o "$OUT/fakejvm.json" test/fixture > "$OUT/fakejvm.log" 2>&1; scan=$?
-  FAKE_JVM=$mode "$J" -cp "$OUT/fakejvm:$OUT/classes" depviewer.DepScan check --rules test/fixture-architecture.json test/fixture > "$OUT/fakejvm-check.log" 2>&1; chk=$?
+  FAKE_JVM=$mode DV_JAVA_CP="$OUT/fakejvm:$OUT/classes" DV_JVM="$(pwd -P)/$OUT/fakejvm" dv check --rules test/fixture-architecture.json test/fixture > "$OUT/fakejvm-check.log" 2>&1; chk=$?
   set -e
   [ "$scan" = 1 ] && [ "$chk" = 2 ] && [ ! -e "$OUT/fakejvm.json" ] || { cat "$OUT/fakejvm.log" "$OUT/fakejvm-check.log"; fail "jvm $mode: scan exit $scan, check exit $chk, expected 1 and 2 with no model"; }
   grep -qF "Java/Kotlin: $text" "$OUT/fakejvm.log" && grep -qF "Java/Kotlin: $text" "$OUT/fakejvm-check.log" \
@@ -447,7 +453,6 @@ if [ -n "$DV_GO" ]; then
     || { cat "$G/opts.log"; fail "Go core: scan with DEPVIEWER_JAVA_OPTS failed"; }
   grep -q -- "^-Xmx300m -Xss4m -XX:+UseSerialGC -cp .* depviewer.JvmExtractor [^-]" "$OUT/java-args.log" || { cat "$OUT/java-args.log"; fail "Go core: DEPVIEWER_JAVA_OPTS did not reach the jvm extractor"; }
   # There is no default home: a plain build names DEPVIEWER_HOME when a scan needs a resource.
-  # (check --model without a home is FR-074, the third slice.)
   for o in json html; do
     set +e; env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR "$DV_GO" -o "$G/no-home.$o" test/fixture > "$G/no-home.log" 2>&1; got=$?; set -e
     [ "$got" = 1 ] && [ ! -e "$G/no-home.$o" ] && grep -q DEPVIEWER_HOME "$G/no-home.log" || { cat "$G/no-home.log"; fail "Go core: no home, -o x.$o: exit $got, expected 1, no output and a note on DEPVIEWER_HOME"; }
@@ -457,6 +462,9 @@ if [ -n "$DV_GO" ]; then
   env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" -o "$G/jvm-only.json" test/fixture 2>/dev/null || fail "Go core: no home, but DEPVIEWER_JVM_EXTRACTOR: the scan failed"
   env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" --template viewer.html -o "$G/jvm-only.html" test/fixture 2>/dev/null || fail "Go core: no home, but --template: the scan failed"
   v=$(env -u DEPVIEWER_HOME "$DV_GO" --version) || fail "Go core: --version failed without a home"
+  # check --model needs no home and no language toolchain (FR-072, FR-074, CON-007): an empty environment.
+  set +e; env -i "$DV_GO" check --model "$OUT/fixture.json" --rules test/fixture-architecture.json > "$G/no-env.log" 2>&1; got=$?; set -e
+  [ "$got" = 1 ] && grep -q '  error  layering  dom -> svc' "$G/no-env.log" || { cat "$G/no-env.log"; fail "Go core: check --model in an empty environment: exit $got, expected 1 and the layering violation"; }
   case $v in dev*) ;; *) fail "Go core: --version of a plain build printed '$v', expected dev" ;; esac
   echo ok
 else
@@ -470,10 +478,10 @@ grep -q '"name": "Layers"' "$OUT/fixture.html" || fail "views file content missi
 echo ok
 
 step "architecture file (spec/wiki/functional-requirements/FR-026-read-the-architecture-file.md)"
-# expect <exit code> <text in output> <check arguments...>
+# expect <exit code> <text in output> <check arguments...>: through dv.sh, which runs both cores (FR-074).
 expect() {
   want=$1 text=$2; shift 2
-  set +e; ./depviewer check "$@" > "$OUT/check.log" 2>&1; got=$?; set -e
+  set +e; dv check "$@" > "$OUT/check.log" 2>&1; got=$?; set -e
   [ "$got" = "$want" ] || { cat "$OUT/check.log"; fail "check $*: exit $got, expected $want"; }
   grep -q -- "$text" "$OUT/check.log" || { cat "$OUT/check.log"; fail "check $*: output lacks '$text'"; }
 }
@@ -489,6 +497,9 @@ printf '{"version": 1, "future": {"x": 1}, "views": [{"id": "a", "name": "A", "g
 expect 0 'no rules' --rules "$A/unknown.json" test/fixture
 printf '{"views": [{"id": "a", "rules": [{"kind": "layers"}]}]}' > "$A/rules.json"
 expect 2 'view "a": rule 1: "id" is required' --rules "$A/rules.json" test/fixture
+# A group with the empty id is invalid: "" in assign means "explicitly ungrouped" (ISS-016).
+printf '{"views": [{"id": "v", "groups": [{"id": "", "match": ["package:com.example.domain.**"]}, {"id": "s"}], "rules": [{"id": "r", "kind": "forbid", "from": "s", "to": ""}]}]}' > "$A/empty-group.json"
+expect 2 'a group id must not be empty' --rules "$A/empty-group.json" --model "$OUT/fixture.json"
 printf '{"views": ' > "$A/broken.json"
 expect 2 'invalid JSON' --rules "$A/broken.json" test/fixture
 set +e; dv -o "$A/v2.html" --views "$A/v2.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
@@ -507,7 +518,7 @@ printf '{"views": [{"id": "L\366sung", "groups": []}]}' > "$A/latin1.json"
 mkdir -p "$A/folder.json"
 printf '{"views": []}' > "$A/locked.json" && chmod 000 "$A/locked.json"   # readable anyway when run as root
 printf '{"views": [{"id": "v", "groups": [{"id": "one", "match": ["path:src/*/com/**", "path:*.java"]}, {"id": "main", "match": ["path:**/Main.java"]}]}]}' > "$A/globs.json"
-for f in rule-kind no-kind no-level null-kind latin1 folder missing locked broken globs; do
+for f in rule-kind no-kind no-level null-kind latin1 folder missing locked broken globs empty-group; do
   set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; set -e
 done
 chmod 644 "$A/locked.json"   # an unreadable file in build/ stops tools that copy the tree, such as gremlins
@@ -668,6 +679,49 @@ done
 echo ok
 
 step "check command (spec/wiki/functional-requirements/FR-035-run-the-check-from-the-command-line-and-in-ci.md)"
+# dv.sh must catch a difference in each part of check it compares (FR-074), and only there: stand-ins
+# for the Go core that run it and change one thing. A changed summary line is wording, not a violation.
+if [ -n "$DV_GO" ]; then
+  W="$OUT/dv-check"; rm -rf "$W" && mkdir -p "$W"
+  # stand-in <name> <command run on the Go core's stdout> <sed script for the file after the option> <option>
+  stand_in() {
+    printf '#!/bin/sh\nfile= prev=\nfor a; do [ "$prev" = "%s" ] && file=$a; prev=$a; done\n"%s" "$@" > "%s/stdout"; code=$?\n' "$4" "$DV_GO" "$W" > "$W/$1"
+    printf '%s < "%s/stdout"\n[ -z "$file" ] || [ ! -e "$file" ] || sed -i.bak '"'"'%s'"'"' "$file"\nexit $code\n' "$2" "$W" "$3" >> "$W/$1"
+    chmod +x "$W/$1"
+  }
+  stand_in text "sed 's/  error  layering  /  error  layering2  /'" '' -
+  stand_in json "sed 's/\"baselined\":false/\"baselined\":true/'" '' -
+  stand_in summary "sed 's/^errors: /Errors: /'" '' -
+  stand_in resolved "sed 's/^resolved  /resolved  x/'" '' -
+  stand_in baseline cat 's/layering/layer1ng/' --baseline
+  stand_in out cat 's/"rule":"layering"/"rule":"x"/' --out
+  printf '["layers|layering|gone"]' > "$W/gone.json"
+  # json without --format json: dv.sh runs a text check again with it and compares the data.
+  for c in "text:1:" "json:1:--format json" "json:1:" "summary:0:" "resolved:1:--baseline $W/gone.json" "baseline:1:--baseline $W/b.json --update-baseline" "out:1:--out $W/x.html"; do
+    name=${c%%:*} rest=${c#*:}; want=${rest%%:*} opts=${rest#*:}
+    rm -f "$OUT/parity-failures.log" "$W/b.json"
+    # shellcheck disable=SC2086 # opts are words
+    DV_GO="$(pwd -P)/$W/$name" dv check --rules test/fixture-architecture.json --model "$OUT/fixture.json" $opts > /dev/null 2>&1 || true
+    got=0; [ -s "$OUT/parity-failures.log" ] && got=1
+    [ "$got" = "$want" ] || { cat "$OUT/parity-failures.log" 2>/dev/null || true; fail "dv.sh check comparison: the stand-in that changes the $name gave $got differences, expected $want"; }
+  done
+  rm -f "$OUT/parity-failures.log"
+fi
+# Edge input on which the cores once differed (FR-074): --view of a view without rules or patterns
+# beside one with patterns, a baseline entry without "|", empty option values and --view "".
+printf '{"views": [{"id": "a", "groups": [{"id": "g", "match": ["package:**"]}]}, {"id": "b", "groups": []}]}' > "$R/two-views.json"
+printf '{broken' > "$R/broken-model.json"
+printf '["layers"]' > "$R/no-pipe.json"
+printf '{"views": [{"name": "N", "groups": []}]}' > "$R/no-id.json"
+for c in "--rules $R/two-views.json --model $R/broken-model.json --view b" "--rules $R/two-views.json --model $OUT/fixture.json --view b" \
+         "--rules test/fixture-architecture.json --model $OUT/fixture.json --baseline $R/no-pipe.json" \
+         "--rules test/fixture-architecture.json --model $OUT/fixture.json --baseline $R/no-pipe.json --update-baseline" \
+         "--rules $R/no-id.json --model $OUT/fixture.json --view b"; do
+  # shellcheck disable=SC2086 # c is words
+  dv check $c > /dev/null 2>&1 || true
+done
+for o in --baseline --out --model; do dv check --rules test/fixture-architecture.json --model "$OUT/fixture.json" "$o" "" > /dev/null 2>&1 || true; done
+dv check --rules "$R/no-id.json" --model "$OUT/fixture.json" --view "" > /dev/null 2>&1 || true
 # FR-036: exit 1 on the fixture; architecture.json found in the project root; --view; invalid arguments.
 expect 1 'layering' --rules test/fixture-architecture.json test/fixture
 variant root
@@ -683,7 +737,7 @@ expect 2 '--fail-on must be error, warning or never' --rules test/fixture-archit
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; v["groups"].append({"id": "notify", "name": "Notify", "color": "#3a86ff", "match": ["package:com.example.notify.**"]}); v["rules"]=[{"id": "notify-no-domain", "kind": "forbid", "from": "notify", "to": "dom"}]; json.dump(a,open(sys.argv[1],"w"))' "$R/kotlin.json"
 expect 1 'Notifications.kt:[0-9]*  error  notify-no-domain  notify -> dom' --rules "$R/kotlin.json" test/fixture
 # json <out> <check arguments...>: the JSON report, which must exit 1 like the text one.
-json() { o=$1; shift; set +e; ./depviewer check --format json "$@" > "$o" 2>/dev/null; got=$?; set -e; [ "$got" = 1 ] || fail "check --format json $*: exit $got, expected 1"; }
+json() { o=$1; shift; set +e; dv check --format json "$@" > "$o" 2>/dev/null; got=$?; set -e; [ "$got" = 1 ] || fail "check --format json $*: exit $got, expected 1"; }
 json "$R/kotlin-report.json" --rules "$R/kotlin.json" test/fixture
 json "$R/dir.json" --rules test/fixture-architecture.json test/fixture
 json "$R/model.json" --rules test/fixture-architecture.json --model "$OUT/fixture.json"
@@ -713,7 +767,11 @@ expect 0 'wrote 3 fingerprints' --rules "$R/two.json" --view layers --baseline "
 rules "$R/lines.json" '[{"id": "svc-dom", "kind": "forbid", "from": "svc", "to": "dom"}]'
 expect 1 'OrderService.java:17,18  error  svc-dom  svc -> dom' --rules "$R/lines.json" test/fixture
 # A broken model is invalid input, not a failing check.
-for m in '{"nodes":[{"n":"x"}],"edges":[]}' '{"nodes":["a"],"edges":[]}' '{"nodes":[{"n":"x","k":"module"}],"edges":[[0,5,0,1]]}'; do
+for m in '{"nodes":[{"n":"x"}],"edges":[]}' '{"nodes":["a"],"edges":[]}' '{"nodes":[{"n":"x","k":"module"}],"edges":[[0,5,0,1]]}' \
+         '{"nodes":[{"n":"x","k":"module"},{"n":"f","k":"file","p":0,"path":""}],"edges":[]}' \
+         '{"nodes":[{"n":"x","k":"module"},{"n":"f","k":"file","p":0,"path":5}],"edges":[]}' \
+         '{"nodes":[{"n":"x","k":"module","q":5}],"edges":[]}' '{"nodes":[{"n":"x","k":"module"}],"edges":[],"edgeKinds":[1]}' \
+         '{"nodes":[{"n":"x","k":"module"}],"edges":[],"edgeKinds":["uses","uses"]}'; do
   printf '%s' "$m" > "$R/bad-model.json"
   expect 2 'not a depviewer model' --rules test/fixture-architecture.json --model "$R/bad-model.json"
 done
@@ -809,7 +867,7 @@ dv -o "$OUT/fixture-ungrouped.html" --views "$R/ungrouped.json" test/fixture 2>/
 # pattern, and Status.java, which dom excludes, inherits svc (FR-028), in check and in the viewer.
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; d=[g for g in v["groups"] if g["id"]=="dom"][0]; d["match"]=["package:com.example.domain.**", "!path:**/Status.java"]; v["assign"]["P:fixture:com.example.domain"]="svc"; v["rules"].append({"id": "app-svc", "kind": "forbid", "from": "app", "to": "svc"}); json.dump(a,open(sys.argv[1],"w"))' "$R/levels.json"
 dv -o "$OUT/fixture-levels.html" --views "$R/levels.json" test/fixture 2>/dev/null
-./depviewer check --rules "$R/levels.json" --format json test/fixture > "$R/levels-report.json" 2>/dev/null || true
+dv check --rules "$R/levels.json" --format json test/fixture > "$R/levels-report.json" 2>/dev/null || true
 python3 -I -c '
 import json,sys
 r=json.load(open(sys.argv[1])); g={}

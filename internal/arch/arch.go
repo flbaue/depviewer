@@ -121,6 +121,9 @@ func checkGroups(file string, view *jsonv.Object) error {
 		if !ok {
 			continue
 		}
+		if gm.Get("id") == "" { // "" in assign means "explicitly ungrouped" (spec FR-026, ISS-016)
+			return &Invalid{file + ": a group id must not be empty"}
+		}
 		if !gm.Has("match") {
 			continue
 		}

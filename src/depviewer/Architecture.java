@@ -86,6 +86,8 @@ final class Architecture {
     }
 
     private static void checkMatch(Path file, Map<?, ?> group) throws Invalid {
+        // "" in assign means "explicitly ungrouped" (spec FR-026, ISS-016)
+        if ("".equals(group.get("id"))) throw new Invalid(file + ": a group id must not be empty");
         if (!group.containsKey("match")) return;
         String where = file + ": group \"" + group.get("id") + "\": ";
         Object match = group.get("match");

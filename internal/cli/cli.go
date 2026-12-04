@@ -45,6 +45,9 @@ var Version = ""
 
 // Main runs the command line and returns the exit code.
 func Main(args []string, stdout, stderr io.Writer) int {
+	if rest, template, ok := checkCommand(args); ok {
+		return check(rest, template, stdout, stderr)
+	}
 	err := run(args, stdout, stderr)
 	var f *toolchain.Failed
 	switch {
@@ -64,7 +67,7 @@ type options struct {
 	out, cp, title, template           string
 	views                              string
 	hasCP, hasTitle, hasViews, noTests bool
-	help, version, check               bool
+	help, version                      bool
 }
 
 func run(args []string, stdout, stderr io.Writer) error {
@@ -78,8 +81,6 @@ func run(args []string, stdout, stderr io.Writer) error {
 	case o.version:
 		_, err = fmt.Fprintln(stdout, version())
 		return err
-	case o.check:
-		return fail("check is not in the Go core yet; use the depviewer script")
 	}
 	return scan(o, stderr)
 }
@@ -88,15 +89,6 @@ func fail(msg string) error { return &toolchain.Failed{Msg: msg} }
 
 func parse(args []string) (*options, error) {
 	o := &options{}
-	// The wrapper puts --template before the command.
-	cmd := 0
-	if len(args) > 1 && args[0] == "--template" {
-		cmd = 2
-	}
-	if len(args) > cmd && args[cmd] == "check" {
-		o.check = true
-		return o, nil
-	}
 	for i := 0; i < len(args); i++ {
 		n, err := o.option(args, i)
 		if err != nil {

@@ -4,7 +4,7 @@ Usage: same_data.py json <java file> <go file>
        same_data.py html <template> <java file> <go file>
 
 A JSON file is compared as parsed data: key order, white space and number format (1.0E7 and
-10000000) do not count, and "generated" is left out. In an HTML file, the JSON the cores put in place
+10000000) do not count, and "generated" is left out, also the model's in a report of check. In an HTML file, the JSON the cores put in place
 of the template's markers is compared the same way, and the rest of the file as text. Exits 1 and
 prints where the files first differ.
 """
@@ -46,6 +46,8 @@ def data(text):
     value = json.loads(text)
     if isinstance(value, dict):
         value.pop("generated", None)
+        if isinstance(value.get("model"), dict):  # the JSON report of check (FR-074)
+            value["model"].pop("generated", None)
     return value
 
 

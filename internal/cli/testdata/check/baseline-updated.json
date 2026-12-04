@@ -1,0 +1,8 @@
+[
+  "layers|all-grouped|P:fixture:com.example.app",
+  "layers|all-grouped|P:fixture:com.example.infra",
+  "layers|all-grouped|P:fixture:com.example.notify",
+  "layers|layering|T:fixture:com.example.domain.Order#total()|T:fixture:com.example.service.PriceCalculator#gross(double)",
+  "layers|no-pkg-cycles|cycle:P:fixture:com.example.domain,P:fixture:com.example.service",
+  "other|x|y"
+]
