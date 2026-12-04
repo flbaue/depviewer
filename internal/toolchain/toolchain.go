@@ -440,7 +440,8 @@ func isExecutable(path string) bool {
 	return err == nil && !info.IsDir() && info.Mode().Perm()&0o111 != 0
 }
 
-// onPath returns the first executable of that name on the PATH, or "".
+// onPath returns the first executable of that name on the PATH, or "". A relative entry counts
+// from the working folder, and the result is absolute, also for a command with its own folder (FR-072).
 func onPath(name string) string {
 	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
 		if dir == "" {
@@ -448,7 +449,7 @@ func onPath(name string) string {
 		}
 		p := filepath.Join(dir, name)
 		if isRegular(p) && isExecutable(p) {
-			return p
+			return absolute(p)
 		}
 	}
 	return ""

@@ -39,8 +39,8 @@ func TestParseEmptyContainers(t *testing.T) {
 }
 
 // TestParseErrors also holds the JSON only the Java core's own reader accepts, an intended
-// difference of FR-072: +1, 01, unknown escapes, raw tabs in strings, .5, 1., a number beyond
-// float64, and malformed UTF-8 outside a string.
+// difference of FR-072: +1, 01, unknown escapes, raw tabs in strings, .5, 1. and a number beyond
+// float64. Malformed UTF-8 outside a string is an error for both cores.
 func TestParseErrors(t *testing.T) {
 	for _, in := range []string{"", "{", `{"a" 1}`, "[1,]", "[1", `{"a": 1`, `{"a"`, "1 2", "nul", `{"a":1}x`, "[+1]", "[01]", `["\q"]`, "[\"a\tb\"]", "[.5]", "[1.]", `[1, {"a": }]`, `{"a": [1}`, `{"a": tru}`,
 		"[1e400]", "[-1e400]", "\xff[]", "[1,\xff]"} {

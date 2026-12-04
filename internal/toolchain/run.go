@@ -352,19 +352,22 @@ func (t *Toolchain) setup(dir string, cmd []string, nodeBin string) int {
 }
 
 // command is exec.Command that also runs a program found through a relative PATH entry, which Go
-// refuses by default (exec.ErrDot). A relative path is made absolute, so it names the program in
-// the working folder, also in a command with its own folder (FR-072).
+// refuses by default (exec.ErrDot). Its path is made absolute, so the program found from the
+// working folder runs, also in a command with its own folder (FR-072).
 func command(name string, args ...string) *exec.Cmd {
 	c := exec.Command(name, args...)
 	if errors.Is(c.Err, exec.ErrDot) {
-		c.Err = nil
-	}
-	if c.Err == nil && !filepath.IsAbs(c.Path) {
-		if abs, err := filepath.Abs(c.Path); err == nil {
-			c.Path = abs
-		}
+		c.Path, c.Err = absolute(c.Path), nil
 	}
 	return c
+}
+
+// absolute is p from the working folder.
+func absolute(p string) string {
+	if abs, err := filepath.Abs(p); err == nil {
+		return abs
+	}
+	return p
 }
 
 // works tells whether exe runs with arg and exits 0.
