@@ -12,7 +12,7 @@ import (
 // nearest .dart_tool/package_config.json. "" if there is none.
 func projectDart(dir string) string {
 	for d := dir; ; d = filepath.Dir(d) {
-		if fvm := filepath.Join(d, ".fvm", "flutter_sdk", "bin", "dart"); isExecutable(fvm) {
+		if fvm := program(filepath.Join(d, ".fvm", "flutter_sdk", "bin", "dart")); fvm != "" {
 			return fvm
 		}
 		if config := filepath.Join(d, ".dart_tool", "package_config.json"); isRegular(config) {
@@ -39,10 +39,10 @@ func flutterDart(config string) string {
 	if root == "" {
 		return ""
 	}
-	if dart := filepath.Join(filepath.FromSlash(root), "bin", "dart"); isExecutable(dart) {
-		return dart
+	if windows && len(root) > 2 && root[0] == '/' && root[2] == ':' {
+		root = root[1:] // file:///C:/flutter
 	}
-	return ""
+	return program(filepath.Join(filepath.FromSlash(root), "bin", "dart"))
 }
 
 // fileURIPath is the path of an absolute file: URI without authority, query or fragment, else "".
