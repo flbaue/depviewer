@@ -18,7 +18,7 @@ lane: backbone
 order: 17
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-04T20:42:51Z"
+delivery-checked: "2026-12-04T20:54:27Z"
 ---
 
 # Resolve views and the architecture file in the Go core
