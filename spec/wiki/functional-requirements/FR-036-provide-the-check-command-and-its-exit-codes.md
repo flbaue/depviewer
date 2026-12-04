@@ -29,13 +29,14 @@ CI and agents decide by exit code.
 
 ## Requirement
 
-`./depviewer check [--rules <file>] [--view <id>] (<project-dir>... | --model deps.json) [--format text|json] [--out <file>] [--baseline <file>] [--update-baseline] [--fail-on error|warning|never]`. Without `--model` it scans first with the normal scan options. Without `--rules` it reads `architecture.json` from the first project directory. With `--model` and no `--rules`, or when that file is missing, it exits 2 ([[ISS-001-should-check-find-architecture-json-on-its-own]]). Without `--view` all views with rules are checked. Exit codes: 0 no failing violations, 1 failing violations, 2 invalid arguments, rules file or model. A model is invalid when a node lacks a string `n` or `k`, a parent comes after its child, an edge names a node that does not exist, or a `file` node has a `path` that is not a non-empty string. `--fail-on` (default `error`) decides which severities fail. Name-based violations (`exact: false`) fail like exact ones, and a wrong one is accepted into the baseline ([[FR-039-accept-existing-violations-in-a-baseline]]) ([[ISS-004-should-name-based-violations-fail-the-build-by-default]]). `--out` also writes the viewer with the resolved view and violations embedded.
+`./depviewer check [--rules <file>] [--view <id>] (<project-dir>... | --model deps.json) [--format text|json] [--out <file>] [--baseline <file>] [--update-baseline] [--fail-on error|warning|never]`. Without `--model` it scans first with the normal scan options. Without `--rules` it reads `architecture.json` from the first project directory. With `--model` and no `--rules`, or when that file is missing, it exits 2 ([[ISS-001-should-check-find-architecture-json-on-its-own]]). Without `--view` all views with rules are checked. Exit codes: 0 no failing violations, 1 failing violations, 2 invalid arguments, rules file or model. A model is invalid when a node lacks a string `n` or `k`, a parent comes after its child, an edge names a node that does not exist, a node has a `q` that is not a string, an entry of `edgeKinds` is not a string, or a `file` node has a `path` that is not a non-empty string. `--fail-on` (default `error`) decides which severities fail. Name-based violations (`exact: false`) fail like exact ones, and a wrong one is accepted into the baseline ([[FR-039-accept-existing-violations-in-a-baseline]]) ([[ISS-004-should-name-based-violations-fail-the-build-by-default]]). `--out` also writes the viewer with the resolved view and violations embedded.
 
 ## Acceptance criteria
 
 - [ ] `check` on the fixture with `test/fixture-architecture.json` exits 1.
 - [ ] A project with `architecture.json` in its root is checked without `--rules`, and `check --model build/fixture.json` without `--rules` exits 2.
 - [ ] `check --model` on a model whose `file` node has the `path` `""` or `5` exits 2.
+- [ ] `check --model` on a model with a node whose `q` is `5`, or with the `edgeKinds` `[1]`, exits 2.
 - [ ] A name-based `error` violation from Kotlin code makes `check` exit 1.
 - [ ] `check --model build/fixture.json` gives the same JSON, except `generated`, as checking the project directory.
 
