@@ -138,6 +138,7 @@ func TestCheckArguments(t *testing.T) {
 		"no architecture.json in " + noArch + " (pass --rules <file>)":  {"--no-tests", noArch},
 		"version 2 is not supported":                                    {"--rules", writeArch(t, `{"version": 2, "views": []}`), "--model", m},
 		"no architecture.json in . (pass --rules <file>)":               {},
+		"no architecture.json in nosuch/.. (pass --rules <file>)":       {"nosuch/.."},
 	}
 	for want, args := range cases {
 		code, out, errOut := scanWith(append([]string{"check"}, args...)...)

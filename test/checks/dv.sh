@@ -28,7 +28,7 @@ DEPVIEWER_HOME=${DEPVIEWER_HOME:-$ROOT}
 export DEPVIEWER_HOME
 
 out= prev= template=$ROOT/viewer.html check= format=text baseline= update=
-[ "${1:-}" = check ] || { [ "${1:-}" = --template ] && [ "${3:-}" = check ]; } && check=1
+[ "${1:-}" = check ] && check=1   # dv.sh puts --template first itself
 for a in "$@"; do
   case $prev in -o|--out) out=$a ;; --template) template=$a ;; --format) format=$a ;; --baseline) baseline=$a ;; esac
   [ "$a" = --update-baseline ] && update=1

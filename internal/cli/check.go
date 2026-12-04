@@ -184,7 +184,7 @@ func (c *checkOptions) rulesFile() (string, error) {
 	if len(c.inputs) > 0 {
 		dir = c.inputs[0]
 	}
-	f := filepath.Join(dir, "architecture.json")
+	f := dir + string(filepath.Separator) + "architecture.json" // as given: nosuch/.. stays a folder that does not exist
 	if _, err := os.Stat(f); err != nil {
 		return "", bad("no architecture.json in " + dir + " (pass --rules <file>)")
 	}
