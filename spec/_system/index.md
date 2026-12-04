@@ -89,7 +89,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-023-assign-code-to-groups]] Assign code to groups (requirement, Must, delivered, accepted)
 - [[FR-024-share-views-as-a-file]] Share views as a file (requirement, Must, delivered, accepted)
 - [[FR-025-declare-the-architecture-in-a-file]] Declare the architecture in a file (feature, Must, delivered, accepted)
-- [[FR-026-read-the-architecture-file]] Read the architecture file (requirement, Must, delivered, accepted)
+- [[FR-026-read-the-architecture-file]] Read the architecture file (requirement, Must, delivered, review)
 - [[FR-027-select-code-by-patterns]] Select code by patterns (requirement, Must, delivered, accepted)
 - [[FR-028-decide-each-elements-group-by-precedence]] Decide each element's group by precedence (requirement, Must, delivered, accepted)
 - [[FR-029-check-the-code-against-architecture-rules]] Check the code against architecture rules (feature, Must, delivered, accepted)
@@ -99,7 +99,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-033-require-every-element-to-be-grouped]] Require every element to be grouped (requirement, Should, delivered, accepted)
 - [[FR-034-exempt-test-sources-by-default]] Exempt test sources by default (requirement, Must, delivered, accepted)
 - [[FR-035-run-the-check-from-the-command-line-and-in-ci]] Run the check from the command line and in CI (feature, Must, delivered, accepted)
-- [[FR-036-provide-the-check-command-and-its-exit-codes]] Provide the check command and its exit codes (requirement, Must, delivered, accepted)
+- [[FR-036-provide-the-check-command-and-its-exit-codes]] Provide the check command and its exit codes (requirement, Must, delivered, review)
 - [[FR-037-report-violations-as-text]] Report violations as text (requirement, Must, delivered, accepted)
 - [[FR-038-report-violations-as-versioned-json]] Report violations as versioned JSON (requirement, Must, delivered, accepted)
 - [[FR-039-accept-existing-violations-in-a-baseline]] Accept existing violations in a baseline (requirement, Must, delivered, accepted)
@@ -249,7 +249,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[ISS-013-how-is-structure-at-a-glance-measured]] How is "structure at a glance" measured? (gap, minor, resolved)
 - [[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]] Does this wiki replace docs/specs and docs/adr? (question, major, resolved)
 - [[ISS-015-the-vision-and-the-architecture-rules-spec-are-not-in-the-repository]] The vision and the architecture-rules spec are not in the repository (gap, minor, resolved)
-- [[ISS-016-may-a-group-have-the-empty-id]] May a group have the empty id? (ambiguity, minor, open)
+- [[ISS-016-may-a-group-have-the-empty-id]] May a group have the empty id? (ambiguity, minor, resolved)
 
 ## Sources
 
@@ -297,3 +297,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]] Chat: decisions while building the first slice of the Go core (ingested)
 - [[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]] Chat: the Go core writes the same data, not the same bytes (ingested)
 - [[SRC-044-chat-decisions-on-removing-the-jdk-copies-of-fr-072]] Chat: decisions on removing the JDK copies of FR-072 (ingested)
+- [[SRC-045-chat-decisions-on-the-plan-and-the-reviews-of-fr-074]] Chat: decisions on the plan and the reviews of FR-074 (ingested)
