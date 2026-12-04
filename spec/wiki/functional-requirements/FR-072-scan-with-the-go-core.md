@@ -17,8 +17,8 @@ release: unscheduled
 lane: backbone
 order: 16
 goal: []
-delivery: implemented
-delivery-checked: "2026-12-04T17:59:12Z"
+delivery:
+delivery-checked:
 ---
 
 # Scan with the Go core
