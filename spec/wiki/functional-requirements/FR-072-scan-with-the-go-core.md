@@ -42,7 +42,7 @@ One more intended difference: the Go core reads fragments, `--describe` output a
 
 Where the Java core's result on odd input comes from the JDK, the Go core gives Go's result ([[FR-071-ship-the-scanner-core-as-one-go-binary]]):
 
-- A number, list or object where a fragment or `--describe` has a string becomes its JSON text, such as `1` where the Java core writes `1.0`.
+- A number, list or object where a fragment, `--describe` or the `name` of a `package.json` has a string becomes its JSON text, such as `1` where the Java core writes `1.0`.
 - In an extractor's output, each byte of malformed UTF-8 in a string becomes one U+FFFD, where the Java core writes one per broken sequence. Control characters around the `--describe` JSON make it malformed.
 - A module's files are ordered by the bytes of their paths, so a character above U+FFFF sorts after one from U+E000 to U+FFFF.
 - A dotted package that ends in `.` gets a last package with an empty name.
