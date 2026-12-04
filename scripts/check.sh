@@ -497,6 +497,9 @@ printf '{"version": 1, "future": {"x": 1}, "views": [{"id": "a", "name": "A", "g
 expect 0 'no rules' --rules "$A/unknown.json" test/fixture
 printf '{"views": [{"id": "a", "rules": [{"kind": "layers"}]}]}' > "$A/rules.json"
 expect 2 'view "a": rule 1: "id" is required' --rules "$A/rules.json" test/fixture
+# A group with the empty id is invalid: "" in assign means "explicitly ungrouped" (ISS-016).
+printf '{"views": [{"id": "v", "groups": [{"id": "", "match": ["package:com.example.domain.**"]}, {"id": "s"}], "rules": [{"id": "r", "kind": "forbid", "from": "s", "to": ""}]}]}' > "$A/empty-group.json"
+expect 2 'a group id must not be empty' --rules "$A/empty-group.json" --model "$OUT/fixture.json"
 printf '{"views": ' > "$A/broken.json"
 expect 2 'invalid JSON' --rules "$A/broken.json" test/fixture
 set +e; dv -o "$A/v2.html" --views "$A/v2.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
@@ -764,7 +767,9 @@ expect 0 'wrote 3 fingerprints' --rules "$R/two.json" --view layers --baseline "
 rules "$R/lines.json" '[{"id": "svc-dom", "kind": "forbid", "from": "svc", "to": "dom"}]'
 expect 1 'OrderService.java:17,18  error  svc-dom  svc -> dom' --rules "$R/lines.json" test/fixture
 # A broken model is invalid input, not a failing check.
-for m in '{"nodes":[{"n":"x"}],"edges":[]}' '{"nodes":["a"],"edges":[]}' '{"nodes":[{"n":"x","k":"module"}],"edges":[[0,5,0,1]]}'; do
+for m in '{"nodes":[{"n":"x"}],"edges":[]}' '{"nodes":["a"],"edges":[]}' '{"nodes":[{"n":"x","k":"module"}],"edges":[[0,5,0,1]]}' \
+         '{"nodes":[{"n":"x","k":"module"},{"n":"f","k":"file","p":0,"path":""}],"edges":[]}' \
+         '{"nodes":[{"n":"x","k":"module"},{"n":"f","k":"file","p":0,"path":5}],"edges":[]}'; do
   printf '%s' "$m" > "$R/bad-model.json"
   expect 2 'not a depviewer model' --rules test/fixture-architecture.json --model "$R/bad-model.json"
 done

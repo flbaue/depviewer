@@ -8,7 +8,8 @@ import (
 )
 
 // ModelProblem tells what makes a parsed model unusable for check, "" if nothing: nodes with a name
-// and a kind, parents before children, edges between nodes (spec FR-036: a broken model is invalid input).
+// and a kind, parents before children, file paths that are non-empty strings, edges between nodes
+// (spec FR-036: a broken model is invalid input).
 func ModelProblem(root any) string {
 	m, ok := root.(*jsonv.Object)
 	if !ok {
@@ -45,6 +46,9 @@ func nodeProblem(n any, i int) string {
 	}
 	if p := node.Get("p"); p != nil && !index(p, float64(i)) {
 		return at + " has no earlier parent " + jsonv.Show(p)
+	}
+	if path, ok := node.Get("path").(string); node.Get("k") == "file" && node.Has("path") && (!ok || path == "") {
+		return at + ` is a file with a "path" that is not a non-empty string`
 	}
 	return ""
 }

@@ -347,3 +347,35 @@ func TestCheckEmptyValues(t *testing.T) {
 		t.Errorf(`--view "": %d %q`, code, errOut)
 	}
 }
+
+// TestCheckGoResults pins the Go core's results that FR-074 lists where the Java core's differ.
+func TestCheckGoResults(t *testing.T) {
+	m := testdata(t, "model.json")
+	// The groups of a checked view with the id "null", beside a view without an id.
+	r := writeArch(t, `{"views": [{"id": "null", "groups": [{"id": "svc", "match": ["package:com.example.service.**"]}, {"id": "dom", "match": ["package:com.example.domain.**"]}],
+	  "rules": [{"id": "layering", "kind": "layers", "order": ["svc", "dom"]}]}, {"groups": [{"id": "zz", "match": ["package:com.example.**"]}]}]}`)
+	if code, out, _ := scanWith("check", "--rules", r, "--model", m); code != 1 || !strings.Contains(out, "  error  layering  dom -> svc\n") {
+		t.Errorf(`view "null": %d %s`, code, out)
+	}
+	// Text in the order of its UTF-8 bytes: U+FF21 before U+1D49C, which UTF-16 puts first.
+	view := `"groups": [{"id": "svc", "match": ["package:com.example.service.**"]}, {"id": "dom", "match": ["package:com.example.domain.**"]}], "rules": [{"id": "x", "kind": "layers", "order": ["svc", "dom"]}]`
+	r = writeArch(t, `{"views": [{"id": "𝒜", `+view+`}, {"id": "Ａ", `+view+`}]}`)
+	b := filepath.Join(t.TempDir(), "b.json")
+	writeFile(t, b, `["𝒜|x|gone", "Ａ|x|gone"]`, 0o644)
+	code, out, _ := scanWith("check", "--rules", r, "--model", m, "--baseline", b)
+	if code != 1 || !strings.Contains(out, "resolved  Ａ|x|gone\nresolved  𝒜|x|gone\n") {
+		t.Errorf("resolved order: %d %s", code, out)
+	}
+	if code, _, _ := scanWith("check", "--rules", r, "--model", m, "--baseline", b, "--update-baseline"); code != 0 ||
+		strings.Index(read(t, b), `"Ａ|x|`) > strings.Index(read(t, b), `"𝒜|x|`) {
+		t.Errorf("baseline order: %d %s", code, read(t, b))
+	}
+	// A report that cannot be written is exit 2.
+	if code := Main([]string{"check", "--model", m, "--rules", testdata(t, "rules.json")}, failingWriter{}, &strings.Builder{}); code != 2 {
+		t.Errorf("failed write: exit %d", code)
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, os.ErrClosed }

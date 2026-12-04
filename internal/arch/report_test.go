@@ -194,6 +194,9 @@ func TestOverlapMessage(t *testing.T) {
 func TestModelProblem(t *testing.T) {
 	cases := map[string]string{
 		`{"nodes":[{"n":"m","k":"module"},{"n":"p","k":"package","p":0}],"edges":[[1,0,0],[0,1,2,3],[0,1,2,3,[4,5]],[0,0,0,1,"x"]]}`: "",
+		`{"nodes":[{"n":"m","k":"module"},{"n":"f","k":"file","p":0,"path":""}],"edges":[]}`:                                         `node 1 is a file with a "path" that is not a non-empty string`,
+		`{"nodes":[{"n":"m","k":"module"},{"n":"f","k":"file","p":0,"path":5}],"edges":[]}`:                                          `node 1 is a file with a "path" that is not a non-empty string`,
+		`{"nodes":[{"n":"m","k":"module"},{"n":"f","k":"file","p":0,"path":"a"},{"n":"c","k":"class","p":1,"path":5}],"edges":[]}`:   "",
 		`[]`:                                             "expected a JSON object",
 		`{"nodes":{},"edges":[]}`:                        `"nodes" and "edges" must be arrays`,
 		`{"nodes":[]}`:                                   `"nodes" and "edges" must be arrays`,

@@ -295,7 +295,7 @@ public class DepScan {
         return (Map<?, ?>) root;
     }
 
-    /** What makes a parsed model unusable, or null: nodes with a name and kind, parents first, edges between nodes. */
+    /** What makes a parsed model unusable, or null: nodes with a name and kind, parents first, file paths that are non-empty strings, edges between nodes. */
     static String modelProblem(Object root) {
         if (!(root instanceof Map)) return "expected a JSON object";
         Object ns = ((Map<?, ?>) root).get("nodes"), es = ((Map<?, ?>) root).get("edges");
@@ -309,6 +309,8 @@ public class DepScan {
             Object p = m.get("p");
             if (p != null && !(p instanceof Double && (Double) p >= 0 && (Double) p < i && (Double) p == Math.floor((Double) p)))
                 return "node " + i + " has no earlier parent " + p;
+            if ("file".equals(m.get("k")) && m.containsKey("path") && !(m.get("path") instanceof String && !((String) m.get("path")).isEmpty()))
+                return "node " + i + " is a file with a \"path\" that is not a non-empty string";
         }
         int n = 0;
         for (Object o : (List<?>) es) {
