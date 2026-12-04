@@ -28,11 +28,16 @@ arc that goes against the order you defined stands out.
 
 ## Try it
 
+Download the binary for your system from the [latest release](https://github.com/flbaue/depviewer/releases/latest),
+or install it with `brew install flbaue/depviewer/depviewer`. It needs only the toolchain of your
+project's language: a JDK for Java and Kotlin, Node.js for TypeScript, the Dart SDK for Dart.
+
 ```sh
-git clone https://github.com/flbaue/depviewer.git && cd depviewer
-./depviewer -o myproject.html path/to/your/project
+depviewer -o myproject.html path/to/your/project
 open myproject.html
 ```
+
+Or from a clone, which needs a JDK: `./depviewer -o myproject.html path/to/your/project`.
 
 The **[quick start](docs/quick-start.md)** walks you through the example project, reading the arcs,
 finding cycles and drawing your architecture as groups.

@@ -25,6 +25,26 @@ sources change. It needs a JDK 17+; TypeScript and Dart additionally need their 
 
 Without the wrapper: `javac -d out src/depviewer/*.java && java -cp out depviewer.DepScan …`.
 
+### The release binary
+
+The binary from a [release](https://github.com/flbaue/depviewer/releases) (`depviewer`, see the
+[quick start](quick-start.md#1-what-you-need)) takes the same options and needs no JDK of its own.
+`depviewer --version` prints its release, e.g. `v1.2.3`, or `dev (<commit>)` for a build from a
+clone (`go build -o build/depviewer-go ./cmd/depviewer`).
+
+It carries the viewer and the extractors inside. On first use it unpacks them into
+`depviewer/<hash>/` in the user cache folder (`~/.cache` or `$XDG_CACHE_HOME` on Linux,
+`~/Library/Caches` on macOS, `%LocalAppData%` on Windows), one folder per release. There it
+installs the pinned TypeScript with `npm ci` when no other TypeScript is found, and the Dart
+extractor's packages with `dart pub get`, once each, from the npm and pub registries. Old folders
+are not removed: delete them by hand after an update.
+
+Each resource can come from elsewhere, and then the embedded one is not used: `--template` for the
+viewer, `DEPVIEWER_HOME` (a depviewer folder, e.g. a clone) for the viewer and the extractors,
+`DEPVIEWER_JVM_EXTRACTOR` (a jar or a classes folder) for the Java and Kotlin extractor. The JDK
+is chosen from `DEPVIEWER_JAVA`, the `java` on the `PATH` and `$JAVA_HOME/bin/java`, in this order
+([languages](languages.md)); `DEPVIEWER_JAVA_OPTS` passes options such as `-Xmx4g` to it.
+
 ## Checking the architecture
 
 ```
