@@ -735,8 +735,9 @@ func TestOnPath(t *testing.T) {
 	if got := onPath("tool"); got != exe {
 		t.Errorf("onPath = %q", got)
 	}
-	// ".." after a symbolic link is resolved in the text, not through the link as the file system does.
-	other := script(t, filepath.Join(r.dir, "elsewhere", "bin", "tool"), "")
+	// ".." after a symbolic link is resolved in the text, not through the link as the file system
+	// does, which would find the other tool.
+	other := script(t, filepath.Join(r.dir, "elsewhere", "c", "tool"), "")
 	must(t, os.MkdirAll(filepath.Join(r.dir, "elsewhere", "sub"), 0o755))
 	must(t, os.Symlink(filepath.Join(r.dir, "elsewhere", "sub"), filepath.Join(r.dir, "link")))
 	t.Setenv("PATH", filepath.Join(r.dir, "link")+"/../c")

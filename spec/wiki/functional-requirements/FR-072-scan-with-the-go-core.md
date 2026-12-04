@@ -43,11 +43,12 @@ One more intended difference: the Go core reads fragments, `--describe` output a
 Where the Java core's result on odd input comes from the JDK, the Go core gives Go's result ([[FR-071-ship-the-scanner-core-as-one-go-binary]]):
 
 - A number, list or object where a fragment, `--describe` or the `name` of a `package.json` has a string becomes its JSON text, such as `1` where the Java core writes `1.0`.
-- In an extractor's output, each byte of malformed UTF-8 in a string becomes one U+FFFD, where the Java core writes one per broken sequence. A control character other than a tab, a line feed or a carriage return around the `--describe` JSON makes it malformed.
+- In an extractor's output, each byte of malformed UTF-8 in a string becomes one U+FFFD, where the Java core writes one per broken sequence. The fragment kept with `DEPVIEWER_FRAGMENTS` holds the bytes the extractor printed. A control character other than a tab, a line feed or a carriage return around the `--describe` JSON makes it malformed.
+- A `package.json` or `pubspec.yaml` that is not UTF-8 is read, where the Java core stops with exit 1.
 - A module's files are ordered by the bytes of their paths, so a character above U+FFFF sorts after one from U+E000 to U+FFFF.
 - An empty part inside or at the start of a dotted package, as in `a..b` or `.a`, makes no package, where the Java core makes one with an empty name.
 - In a TypeScript file name and before `name:` in `pubspec.yaml`, only `\n` ends a line, not `\r`, U+0085, U+2028 or U+2029. A vertical tab after `name:` in `pubspec.yaml` and in the `artifactId` of a `pom.xml` is not white space.
-- A number in the model beyond the 32-bit range, such as a line or a count, is kept, where the Java core caps it to that range.
+- A number in the model, such as a line or a count, is capped to the 64-bit range, where the Java core caps it to the 32-bit range.
 - A `PATH` entry with `..` after a symbolic link is resolved in the text. A program found through a relative entry runs from depviewer's working folder, also for `npm ci` and `dart pub get`, which the Java core starts from the extractor's folder.
 
 A `pom.xml` that is not UTF-8 stays unread, as in the Java core, so the module keeps its folder's name and saved views keep their keys.

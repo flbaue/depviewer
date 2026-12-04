@@ -247,6 +247,22 @@ func TestPackageJSONOnlyJavaAccepts(t *testing.T) {
 	}
 }
 
+// TestPackageJSONAndPubspecThatAreNotUTF8: both are read, where the Java core stops with exit 1
+// (FR-072). encoding/json turns each malformed byte of a name into U+FFFD, and the pubspec name
+// ends at the first byte that is not a word character.
+func TestPackageJSONAndPubspecThatAreNotUTF8(t *testing.T) {
+	root := tree(t, map[string]string{"w/package.json": "{\"name\": \"Gr\xf6\xdfe\"}", "w/a.ts": "",
+		"d/pubspec.yaml": "name: d\xf6x", "d/lib/a.dart": ""})
+	ts, dart, err := ToolchainModules(root)
+	must(t, err)
+	if len(ts) != 1 || ts[0].Name != "Gr\uFFFD\uFFFDe" {
+		t.Errorf("package.json: %+v", ts)
+	}
+	if len(dart) != 1 || dart[0].Name != "d" {
+		t.Errorf("pubspec.yaml: %+v", dart)
+	}
+}
+
 func TestToolchainModulesOfANumberName(t *testing.T) {
 	root := tree(t, map[string]string{"package.json": `{"name": 7}`, "a.js": ""})
 	ts, _, err := ToolchainModules(root)
