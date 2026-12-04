@@ -137,6 +137,7 @@ func TestCheckArguments(t *testing.T) {
 		`no view "nope" in ` + r:                                        {"--rules", r, "--view", "nope", "--model", m},
 		"no architecture.json in " + noArch + " (pass --rules <file>)":  {"--no-tests", noArch},
 		"version 2 is not supported":                                    {"--rules", writeArch(t, `{"version": 2, "views": []}`), "--model", m},
+		"no architecture.json in . (pass --rules <file>)":               {},
 	}
 	for want, args := range cases {
 		code, out, errOut := scanWith(append([]string{"check"}, args...)...)
@@ -187,6 +188,9 @@ func TestCheckNoRules(t *testing.T) {
 	r := writeArch(t, `{"views": [{"id": "v", "groups": []}]}`)
 	code, out, _ := scanWith("check", "--rules", r, "--model", "no-model-needed.json")
 	wantRun(t, "text", code, out, 0, "no rules in "+r+"\n")
+	empty := writeArch(t, `{"views": [{"id": "v", "groups": [], "rules": []}]}`)
+	code, out, _ = scanWith("check", "--rules", empty, "--model", "no-model-needed.json")
+	wantRun(t, "empty rules", code, out, 0, "no rules in "+empty+"\n")
 	code, out, _ = scanWith("check", "--rules", r, "--model", "no-model-needed.json", "--format", "json")
 	wantRun(t, "json", code, out, 0, `{"format":1,"model":{"title":null,"generated":null,"analysis":null},"summary":{"error":0,"warning":0,"baselined":0,"resolved":0,"overlaps":0},"violations":[],"resolved":[]}`+"\n")
 }

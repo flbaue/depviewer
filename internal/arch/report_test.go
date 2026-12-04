@@ -193,7 +193,7 @@ func TestOverlapMessage(t *testing.T) {
 
 func TestModelProblem(t *testing.T) {
 	cases := map[string]string{
-		`{"nodes":[{"n":"m","k":"module"},{"n":"p","k":"package","p":0}],"edges":[[1,0,0],[0,1,2,3,[4,5]],[0,0,0,1,"x"]]}`: "",
+		`{"nodes":[{"n":"m","k":"module"},{"n":"p","k":"package","p":0}],"edges":[[1,0,0],[0,1,2,3],[0,1,2,3,[4,5]],[0,0,0,1,"x"]]}`: "",
 		`[]`:                                             "expected a JSON object",
 		`{"nodes":{},"edges":[]}`:                        `"nodes" and "edges" must be arrays`,
 		`{"nodes":[]}`:                                   `"nodes" and "edges" must be arrays`,

@@ -144,6 +144,9 @@ func TestBadArguments(t *testing.T) {
 		"depviewer: --views needs a value\n":      {"--views"},
 		"depviewer: not a directory: no//such/\n": {"no//such/"},
 	}
+	// Too short to be a check: a scan of the current folder, which holds no sources.
+	cases["depviewer: no source files found (.java, .kt, .ts/.js, .dart)\n"] = []string{"--template", "x"}
+	cases["depviewer: no source files found (.java, .kt, .ts/.js, .dart)\n "] = []string{}
 	for want, args := range cases {
 		code, _, errOut := scanWith(args...)
 		if code != 1 || errOut != strings.TrimSuffix(want, " ") {
