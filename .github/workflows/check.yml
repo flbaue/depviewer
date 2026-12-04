@@ -162,3 +162,7 @@ jobs:
           for p in fixture fixture-ts; do
             python test/checks/same_data.py json "build/linux/$p.json" "build/$p.json"
           done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-models
+          path: build/*.json
