@@ -689,9 +689,12 @@ if [ -n "$DV_GO" ]; then
   stand_in text "sed 's/  error  layering  /  error  layering2  /'" '' -
   stand_in json "sed 's/\"baselined\":false/\"baselined\":true/'" '' -
   stand_in summary "sed 's/^errors: /Errors: /'" '' -
+  stand_in resolved "sed 's/^resolved  /resolved  x/'" '' -
   stand_in baseline cat 's/layering/layer1ng/' --baseline
   stand_in out cat 's/"rule":"layering"/"rule":"x"/' --out
-  for c in "text:1:" "json:1:--format json" "summary:0:" "baseline:1:--baseline $W/b.json --update-baseline" "out:1:--out $W/x.html"; do
+  printf '["layers|layering|gone"]' > "$W/gone.json"
+  # json without --format json: dv.sh runs a text check again with it and compares the data.
+  for c in "text:1:" "json:1:--format json" "json:1:" "summary:0:" "resolved:1:--baseline $W/gone.json" "baseline:1:--baseline $W/b.json --update-baseline" "out:1:--out $W/x.html"; do
     name=${c%%:*} rest=${c#*:}; want=${rest%%:*} opts=${rest#*:}
     rm -f "$OUT/parity-failures.log" "$W/b.json"
     # shellcheck disable=SC2086 # opts are words
@@ -701,6 +704,21 @@ if [ -n "$DV_GO" ]; then
   done
   rm -f "$OUT/parity-failures.log"
 fi
+# Edge input on which the cores once differed (FR-074): --view of a view without rules or patterns
+# beside one with patterns, a baseline entry without "|", empty option values and --view "".
+printf '{"views": [{"id": "a", "groups": [{"id": "g", "match": ["package:**"]}]}, {"id": "b", "groups": []}]}' > "$R/two-views.json"
+printf '{broken' > "$R/broken-model.json"
+printf '["layers"]' > "$R/no-pipe.json"
+printf '{"views": [{"name": "N", "groups": []}]}' > "$R/no-id.json"
+for c in "--rules $R/two-views.json --model $R/broken-model.json --view b" "--rules $R/two-views.json --model $OUT/fixture.json --view b" \
+         "--rules test/fixture-architecture.json --model $OUT/fixture.json --baseline $R/no-pipe.json" \
+         "--rules test/fixture-architecture.json --model $OUT/fixture.json --baseline $R/no-pipe.json --update-baseline" \
+         "--rules $R/no-id.json --model $OUT/fixture.json --view b"; do
+  # shellcheck disable=SC2086 # c is words
+  dv check $c > /dev/null 2>&1 || true
+done
+for o in --baseline --out --model; do dv check --rules test/fixture-architecture.json --model "$OUT/fixture.json" "$o" "" > /dev/null 2>&1 || true; done
+dv check --rules "$R/no-id.json" --model "$OUT/fixture.json" --view "" > /dev/null 2>&1 || true
 # FR-036: exit 1 on the fixture; architecture.json found in the project root; --view; invalid arguments.
 expect 1 'layering' --rules test/fixture-architecture.json test/fixture
 variant root

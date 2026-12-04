@@ -21,6 +21,7 @@ type checkOptions struct {
 	rules, model, out, baseline, view, template string
 	format, failOn                              string
 	hasView, update, help                       bool
+	given                                       map[string]bool // --rules, --model, --out and --baseline, also with an empty value
 	inputs                                      []string
 	scan                                        options // the scan options, which apply when check scans
 	scanOption                                  string  // the first scan option given, for the message
@@ -66,7 +67,7 @@ func check(args []string, template string, stdout, stderr io.Writer) int {
 }
 
 func parseCheck(args []string) (*checkOptions, error) {
-	c := &checkOptions{format: "text", failOn: "error"}
+	c := &checkOptions{format: "text", failOn: "error", given: map[string]bool{}}
 	for i := 1; i < len(args); i++ {
 		n, err := c.option(args, i)
 		if err != nil || c.help {
@@ -122,7 +123,9 @@ func (c *checkOptions) set(a, v string) {
 	case "--view":
 		c.view, c.hasView = v, true
 	default:
-		*c.value(a) = v
+		p := c.value(a)
+		*p = v
+		c.given[map[*string]string{&c.rules: "rules", &c.model: "model", &c.out: "out", &c.baseline: "baseline"}[p]] = true
 	}
 }
 
@@ -157,9 +160,9 @@ func (c *checkOptions) validate() error {
 	}{
 		{c.format != "text" && c.format != "json", "--format must be text or json"},
 		{!failOns[c.failOn], "--fail-on must be error, warning or never"},
-		{c.update && c.baseline == "", "--update-baseline needs --baseline <file>"},
-		{c.model != "" && len(c.inputs) > 0, "check takes either project directories or --model, not both"},
-		{c.model != "" && c.scanOption != "", c.scanOption + " only applies when check scans project directories"},
+		{c.update && !c.given["baseline"], "--update-baseline needs --baseline <file>"},
+		{c.given["model"] && len(c.inputs) > 0, "check takes either project directories or --model, not both"},
+		{c.given["model"] && c.scanOption != "", c.scanOption + " only applies when check scans project directories"},
 	}
 	for _, p := range problems {
 		if p.bad {
@@ -171,10 +174,10 @@ func (c *checkOptions) validate() error {
 
 // rulesFile is --rules, else architecture.json in the first project directory.
 func (c *checkOptions) rulesFile() (string, error) {
-	if c.rules != "" {
+	if c.given["rules"] {
 		return c.rules, nil
 	}
-	if c.model != "" {
+	if c.given["model"] {
 		return "", bad("check --model needs --rules")
 	}
 	dir := "."
@@ -243,9 +246,15 @@ func (c *checkOptions) prepare() (*checkRun, error) {
 	return r, r.readBaseline()
 }
 
+// picks tells whether the run checks the view: all views, or the one --view names by its string id.
+func (r *checkRun) picks(v *jsonv.Object) bool {
+	id, ok := v.Get("id").(string)
+	return !r.hasView || ok && id == r.view
+}
+
 func (r *checkRun) pickViews() error {
 	for _, v := range r.arch.Views {
-		if id, _ := v.Get("id").(string); r.hasView && id != r.view {
+		if !r.picks(v) {
 			continue
 		}
 		r.views = append(r.views, v)
@@ -256,8 +265,12 @@ func (r *checkRun) pickViews() error {
 	if r.hasView && len(r.views) == 0 {
 		return bad(`no view "` + r.view + `" in ` + r.rules)
 	}
+	picked := map[*jsonv.Object]bool{}
+	for _, v := range r.views {
+		picked[v] = true
+	}
 	for _, v := range r.arch.ViewsWithPatterns() {
-		r.patterned[v] = true
+		r.patterned[v] = picked[v] // only the views this run checks
 	}
 	return nil
 }
@@ -265,7 +278,7 @@ func (r *checkRun) pickViews() error {
 // readBaseline reads the fingerprints of --baseline; --update-baseline may create the file.
 func (r *checkRun) readBaseline() error {
 	r.inBaseline = map[string]bool{}
-	if r.baseline == "" {
+	if !r.given["baseline"] {
 		return nil
 	}
 	if _, err := os.Stat(r.baseline); r.update && errors.Is(err, fs.ErrNotExist) {
@@ -323,7 +336,16 @@ func readText(file string) (string, error) {
 // nothingToDo tells whether the run needs no model: no view checked has patterns or rules, and
 // neither --out nor --update-baseline asks for a file.
 func (r *checkRun) nothingToDo() bool {
-	return len(r.patterned) == 0 && len(r.checked) == 0 && r.out == "" && !r.update
+	return !r.anyPatterned() && len(r.checked) == 0 && !r.given["out"] && !r.update
+}
+
+func (r *checkRun) anyPatterned() bool {
+	for _, p := range r.patterned {
+		if p {
+			return true
+		}
+	}
+	return false
 }
 
 // nothing is the report of a file without patterns and rules in the views checked.
@@ -347,7 +369,7 @@ type checkModel struct {
 // loadModel reads --model, or scans the project directories into a temporary model.
 func (r *checkRun) loadModel(stderr io.Writer) (*checkModel, error) {
 	file := r.model
-	if file == "" {
+	if !r.given["model"] {
 		tmp, err := r.scanToJSON(stderr)
 		if err != nil {
 			return nil, err
@@ -423,7 +445,7 @@ func (r *checkRun) check(m *checkModel, info io.Writer) *checkFound {
 
 // writeViewer writes --out, if given: the viewer with the model and the resolved views (spec FR-040).
 func (r *checkRun) writeViewer(m *checkModel, f *checkFound) error {
-	if r.out == "" {
+	if !r.given["out"] {
 		return nil
 	}
 	template := r.template
@@ -446,7 +468,10 @@ func (r *checkRun) writeViewer(m *checkModel, f *checkFound) error {
 // ours tells whether a fingerprint belongs to a view this run checks: a fingerprint starts with its
 // view, and entries of other views stay as they are.
 func (r *checkRun) ours(fp string) bool {
-	view, _, _ := strings.Cut(fp, "|")
+	view, _, found := strings.Cut(fp, "|")
+	if !found {
+		view = "" // as in the Java core: an entry without "|" names the view ""
+	}
 	for v := range r.checked {
 		if id, _ := v.Get("id").(string); id == view {
 			return true

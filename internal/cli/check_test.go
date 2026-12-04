@@ -299,3 +299,50 @@ func TestCheckScan(t *testing.T) {
 		t.Errorf("failed scan: %d %q", code, errOut)
 	}
 }
+
+// TestCheckReviewCases: input on which the Java core's results were not matched at first.
+func TestCheckReviewCases(t *testing.T) {
+	dir := t.TempDir()
+	broken := filepath.Join(dir, "broken.json")
+	writeFile(t, broken, "{broken", 0o644)
+	// --view picks a view without rules or patterns: another view's patterns need no model.
+	two := writeArch(t, `{"views": [{"id": "a", "groups": [{"id": "g", "match": ["package:**"]}]}, {"id": "b", "groups": []}]}`)
+	code, out, errOut := scanWith("check", "--rules", two, "--model", broken, "--view", "b")
+	if code != 0 || out != "no rules in "+two+"\n" {
+		t.Errorf("--view b with a broken model: %d %q %q", code, out, errOut)
+	}
+}
+
+// TestCheckEntryWithoutPipe: a baseline entry without "|" belongs to no view: it is kept, never resolved.
+func TestCheckEntryWithoutPipe(t *testing.T) {
+	b := filepath.Join(t.TempDir(), "b.json")
+	writeFile(t, b, `["layers"]`, 0o644)
+	code, out, _ := checkWith(t, "--baseline", b, "--format", "json")
+	if code != 1 || !strings.Contains(out, `"resolved":0`) || !strings.HasSuffix(out, `"resolved":[]}`+"\n") {
+		t.Errorf("entry without |: %d %s", code, out)
+	}
+	code, out, _ = checkWith(t, "--baseline", b, "--update-baseline")
+	if code != 0 || out != "wrote 5 fingerprints to "+b+" (kept 1 of other views)\n" || !strings.Contains(read(t, b), `"layers"`) {
+		t.Errorf("update with an entry without |: %d %q %s", code, out, read(t, b))
+	}
+}
+
+// TestCheckEmptyValues: an empty value is a file that cannot be used, not a missing option, and
+// --view "" names no view without a string id.
+func TestCheckEmptyValues(t *testing.T) {
+	m, r := testdata(t, "model.json"), testdata(t, "rules.json")
+	for _, args := range [][]string{{"--rules", r, "--model", m, "--baseline", ""}, {"--rules", r, "--model", m, "--out", ""},
+		{"--rules", r, "--model", ""}, {"--rules", "", "--model", m}, {"--rules", r, "--model", m, "--baseline", "", "--update-baseline"}} {
+		if code, _, errOut := scanWith(append([]string{"check"}, args...)...); code != 2 {
+			t.Errorf("%q: exit %d %q", args, code, errOut)
+		}
+	}
+	if code, _, errOut := scanWith("check", "--model", "", "x"); code != 2 || !strings.Contains(errOut, "not both") {
+		t.Errorf("--model \"\" with a directory: %d %q", code, errOut)
+	}
+	// --view "" names no view without a string id.
+	noID := writeArch(t, `{"views": [{"name": "N", "groups": []}, {"id": 5, "groups": []}]}`)
+	if code, _, errOut := scanWith("check", "--rules", noID, "--model", m, "--view", ""); code != 2 || !strings.Contains(errOut, `no view "" in`) {
+		t.Errorf(`--view "": %d %q`, code, errOut)
+	}
+}
