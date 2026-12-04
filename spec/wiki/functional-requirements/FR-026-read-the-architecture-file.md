@@ -4,9 +4,9 @@ type: functional-requirement
 title: Read the architecture file
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-03
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: ["[[ISS-001-should-check-find-architecture-json-on-its-own]]", "[[ISS-002-does-the-json-reader-need-comment-support]]"]
+related: ["[[ISS-001-should-check-find-architecture-json-on-its-own]]", "[[ISS-002-does-the-json-reader-need-comment-support]]", "[[ISS-016-may-a-group-have-the-empty-id]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -18,7 +18,7 @@ lane: backbone
 order: 1
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T20:24:47Z"
+delivery-checked: "2026-12-03T14:49:12Z"
 ---
 
 # Read the architecture file

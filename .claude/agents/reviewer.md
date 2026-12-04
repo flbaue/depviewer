@@ -17,7 +17,7 @@ Report only:
 
 - correctness bugs, each with a concrete input or state and the wrong result,
 - broken invariants from the "Invariants that are easy to break" section of `AGENTS.md`,
-  and Java/Go core output differences,
+  and Java/Go core differences in data or exit code,
 - acceptance criteria the change does not meet,
 - missing or weakened tests (rule 1),
 - stale docs (rule 4).

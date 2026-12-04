@@ -1,6 +1,6 @@
 // Package jsonv reads and writes JSON as the Java core does (spec/wiki/building-blocks/BB-016-go-scanner-core.md):
 // objects keep their key order, numbers are float64, and strings are written with the escapes of
-// the model, so the Go core writes the same bytes (spec/wiki/quality-requirements/QR-006-internal-refactors-do-not-change-the-output.md).
+// the model.
 //
 // A value is nil, bool, float64, string, []any or *Object. Writing also takes int and []string.
 package jsonv
@@ -48,6 +48,23 @@ func (o *Object) Has(key string) bool {
 
 // Keys returns the keys in their order.
 func (o *Object) Keys() []string { return o.keys }
+
+// Remove deletes a key, keeping the order of the rest.
+func (o *Object) Remove(key string) {
+	if _, ok := o.values[key]; !ok {
+		return
+	}
+	delete(o.values, key)
+	for i, k := range o.keys {
+		if k == key {
+			o.keys = append(o.keys[:i], o.keys[i+1:]...)
+			break
+		}
+	}
+}
+
+// Len is the number of keys.
+func (o *Object) Len() int { return len(o.keys) }
 
 // Parse reads one JSON value; text after it, other than white space, is an error.
 func Parse(text string) (any, error) {

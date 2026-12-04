@@ -57,6 +57,13 @@ export DV_GO
 DV_JAVA="$(cd "$(dirname "$(command -v java)")" && pwd -P)/java"
 export DV_JAVA
 dv() { test/checks/dv.sh "$@"; }
+# goport <test> [VAR=value...]: runs the Go port of a fixture check in internal/arch (FR-073). It fails
+# when the test skips, as it does when one of its environment variables is missing or misspelled.
+goport() {
+  t=$1; shift
+  out=$(env "$@" go test ./internal/arch/ -run "$t" -count=1 -v 2>&1) && ! printf '%s\n' "$out" | grep -q -- '--- SKIP' \
+    || { printf '%s\n' "$out"; return 1; }
+}
 
 step "template markers"
 for m in '/\*DEPS_DATA\*/null' '/\*DEPS_VIEWS\*/null'; do
@@ -81,9 +88,33 @@ case $(python3 -I test/checks/wiki_ids.py "$OUT/wiki-ids" || true) in
 esac
 python3 -I test/checks/wiki_ids.py spec
 
+step "data comparison of the two cores (spec/wiki/functional-requirements/FR-071-ship-the-scanner-core-as-one-go-binary.md)"
+# dv.sh trusts test/checks/same_data.py: it must pass the same data in another format and catch a change.
+S="$OUT/same-data"
+rm -rf "$S" && mkdir -p "$S"
+samedata() { python3 -I test/checks/same_data.py "$@" > "$S/out" 2>&1; }
+printf '{"generated": "a", "n": [1.0, true, "x"], "o": {"a": 1, "b": null}}' > "$S/java.json"
+printf '{"o":{"b":null,"a":1E0},"n":[1,true,"x"],"generated":"b"}' > "$S/go.json"
+samedata json "$S/java.json" "$S/go.json" || fail "same_data.py: the same data in another format differs: $(cat "$S/out")"
+for changed in '{"n": [1, 1, "x"], "o": {"a": 1, "b": null}}' '{"n": [2, true, "x"], "o": {"a": 1, "b": null}}' \
+  '{"n": [1, true, "y"], "o": {"a": 1, "b": null}}' '{"n": [1, true], "o": {"a": 1, "b": null}}' '{"n": [1, true, "x"], "o": {"a": 1}}'; do
+  printf '%s' "$changed" > "$S/go.json"
+  ! samedata json "$S/java.json" "$S/go.json" || fail "same_data.py missed a change: $changed"
+done
+printf '<p>\n<script>const d = /*DEPS_DATA*/null, v = /*DEPS_VIEWS*/null;</script>\n' > "$S/template.html"
+printf '<p>\n<script>const d = {"a": 1.0}, v = [];</script>\n' > "$S/java.html"
+printf '<p>\n<script>const d = {"a":1}, v = [];</script>\n' > "$S/go.html"
+samedata html "$S/template.html" "$S/java.html" "$S/go.html" || fail "same_data.py: the same HTML data in another format differs: $(cat "$S/out")"
+for changed in '<p>\n<script>const d = {"a":2}, v = [];</script>\n' '<p>\n<script>const d = {"a":1}, v = [1];</script>\n' \
+  '<p>\r\n<script>const d = {"a":1}, v = [];</script>\r\n' '<b>\n<script>const d = {"a":1}, v = [];</script>\n'; do
+  printf "$changed" > "$S/go.html"
+  ! samedata html "$S/template.html" "$S/java.html" "$S/go.html" || fail "same_data.py missed a change in the HTML: $changed"
+done
+echo ok
+
 step "scan fixture"
 ./depviewer -o "$OUT/fixture.json" test/fixture
-./depviewer -o "$OUT/fixture.html" --views test/fixture-views.json test/fixture 2>/dev/null
+dv -o "$OUT/fixture.html" --views test/fixture-views.json test/fixture 2>/dev/null
 
 step "model"
 python3 -I test/checks/jvm.py "$OUT/fixture.json"
@@ -370,7 +401,7 @@ echo ok
 step "Go core: the same model and viewer as the Java core (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md)"
 if [ -n "$DV_GO" ]; then
   P="$OUT/parity"; rm -rf "$P"; mkdir -p "$P"
-  # The projects of FR-071's parity check; dv.sh compares both cores' outputs, logs and exit codes.
+  # The projects of FR-071's parity check; dv.sh compares both cores' data and exit codes.
   for p in test/fixture ${HAVE_TS:+test/fixture-ts $OUT/fixture-ts-mono} ${HAVE_DART:+test/fixture-dart} src; do
     for ext in json html; do
       dv -o "$P/$(basename "$p").$ext" "$p" > "$P/scan.log" 2>&1 || { cat "$P/scan.log"; fail "scan of $p failed"; }
@@ -460,14 +491,45 @@ printf '{"views": [{"id": "a", "rules": [{"kind": "layers"}]}]}' > "$A/rules.jso
 expect 2 'view "a": rule 1: "id" is required' --rules "$A/rules.json" test/fixture
 printf '{"views": ' > "$A/broken.json"
 expect 2 'invalid JSON' --rules "$A/broken.json" test/fixture
-set +e; ./depviewer -o "$A/v2.html" --views "$A/v2.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
+set +e; dv -o "$A/v2.html" --views "$A/v2.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
 [ "$got" = 1 ] && grep -q 'version 2 is not supported' "$OUT/check.log" || { cat "$OUT/check.log"; fail "--views accepted version 2"; }
+# Both cores accept or reject the same architecture files, with the same exit code, and write the same
+# data (FR-071, FR-073). dv.sh records any difference, and the next step fails on it.
+printf '{"views": [{"id": "v", "rules": [{"id": "r", "kind": "layer", "severity": "high"}]}]}' > "$A/rule-kind.json"
+# A missing kind or level and a null in edgeKinds are reported like any wrong value.
+printf '{"views": [{"id": "v", "rules": [{"id": "r"}]}]}' > "$A/no-kind.json"
+printf '{"views": [{"id": "v", "rules": [{"id": "r", "kind": "no-cycles"}]}]}' > "$A/no-level.json"
+printf '{"views": [{"id": "v", "rules": [{"id": "r", "kind": "no-cycles", "level": "package", "edgeKinds": [null]}]}]}' > "$A/null-kind.json"
+expect 2 'rule "r": unknown kind "null"' --rules "$A/no-kind.json" test/fixture
+expect 2 'rule "r": "level" must be package, file or type' --rules "$A/no-level.json" test/fixture
+expect 2 'rule "r": unknown dependency kind "null" in "edgeKinds"' --rules "$A/null-kind.json" test/fixture
+printf '{"views": [{"id": "L\366sung", "groups": []}]}' > "$A/latin1.json"
+mkdir -p "$A/folder.json"
+printf '{"views": []}' > "$A/locked.json" && chmod 000 "$A/locked.json"   # readable anyway when run as root
+printf '{"views": [{"id": "v", "groups": [{"id": "one", "match": ["path:src/*/com/**", "path:*.java"]}, {"id": "main", "match": ["path:**/Main.java"]}]}]}' > "$A/globs.json"
+for f in rule-kind no-kind no-level null-kind latin1 folder missing locked broken globs; do
+  set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; set -e
+done
+chmod 644 "$A/locked.json"   # an unreadable file in build/ stops tools that copy the tree, such as gremlins
+grep -q '"matched":{[^}]*Main.java":"main"' "$A/globs.html" || fail "--views: path:**/Main.java selected nothing"
 echo ok
 
 step "selectors (spec/wiki/functional-requirements/FR-027-select-code-by-patterns.md)"
 javac -Xlint:all -Werror -cp "$OUT/classes" -d "$OUT/test-classes" test/checks/SelectorCheck.java
 java -cp "$OUT/classes:$OUT/test-classes" depviewer.SelectorCheck "$OUT/fixture.json" ${HAVE_TS:+"$OUT/fixture-ts.json"}
 [ -n "$HAVE_TS" ] || echo "folder-based packages skipped: node not installed"
+# The Go port of SelectorCheck (spec FR-073), on the same models. go test runs in internal/arch, so the
+# paths it gets are absolute.
+if [ -n "${DV_GO:-}" ]; then
+  if [ -n "$HAVE_TS" ]; then
+    goport TestSelectorCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_MODEL_TS="$(pwd -P)/$OUT/fixture-ts.json" \
+      || fail "the Go port of SelectorCheck failed"
+  else
+    goport TestSelectorCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" || fail "the Go port of SelectorCheck failed"
+  fi
+else
+  echo "skipped: the Go port of SelectorCheck (go not installed)"
+fi
 printf '{"views": [{"id": "a", "groups": [{"id": "g", "match": ["package:com.**", "klass:Foo"]}]}]}' > "$A/badsel.json"
 expect 2 'group "g": unknown selector kind "klass"' --rules "$A/badsel.json" test/fixture
 printf '{"views": [{"id": "a", "groups": [{"id": "g", "match": "package:com.**"}]}]}' > "$A/badmatch.json"
@@ -479,6 +541,13 @@ echo ok
 step "assignment precedence (spec/wiki/functional-requirements/FR-028-decide-each-elements-group-by-precedence.md)"
 javac -Xlint:all -Werror -cp "$OUT/classes:$OUT/test-classes" -d "$OUT/test-classes" test/checks/AssignCheck.java
 java -cp "$OUT/classes:$OUT/test-classes" depviewer.AssignCheck "$OUT/fixture.json" test/fixture-architecture.json
+# The Go port of AssignCheck (spec FR-073), on the same model and architecture file.
+if [ -n "${DV_GO:-}" ]; then
+  goport TestAssignCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_ARCH="$(pwd -P)/test/fixture-architecture.json" \
+    || fail "the Go port of AssignCheck failed"
+else
+  echo "skipped: the Go port of AssignCheck (go not installed)"
+fi
 expect 1 'layering' --rules test/fixture-architecture.json test/fixture
 grep -q "warning  overlap" "$OUT/check.log" && { cat "$OUT/check.log"; fail "overlap reported for test/fixture-architecture.json"; }
 # The viewer places every element where check does (FR-041): random views, decide() against resolve().
@@ -488,6 +557,21 @@ if command -v node >/dev/null 2>&1; then
   node test/checks/viewer_decide.mjs viewer.html "$OUT/fixture.json" "$OUT/decide-cases.json"
 else
   echo "viewer comparison skipped: node not installed"
+fi
+# The Go core puts every element of these views where the Java core does (spec FR-073). The Go port of
+# DecideCheck writes 300 random views of its own, and the viewer agrees on them.
+if [ -n "${DV_GO:-}" ]; then
+  goport TestJavaDecideCases DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_DECIDE_JAVA="$(pwd -P)/$OUT/decide-cases.json" \
+    || fail "the Go core resolves the views of DecideCheck differently"
+  goport TestDecideCases DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_DECIDE_OUT="$(pwd -P)/$OUT/decide-cases-go.json" \
+    || fail "the Go port of DecideCheck failed"
+  if command -v node >/dev/null 2>&1; then
+    node test/checks/viewer_decide.mjs viewer.html "$OUT/fixture.json" "$OUT/decide-cases-go.json"
+  else
+    echo "viewer comparison of the Go views skipped: node not installed"
+  fi
+else
+  echo "skipped: the Go port of DecideCheck (go not installed)"
 fi
 sed 's/@interface//' test/fixture-architecture.json > "$A/overlap.json"
 expect 1 'warning  overlap  T:fixture:com.example.infra.InMemoryOrderRepository  selected by dom and by infra through F:fixture:src/main/java/com/example/infra/InMemoryOrderRepository.java, goes to dom (view layers)' --rules "$A/overlap.json" test/fixture
@@ -512,6 +596,9 @@ grep -A1 -- "$LAYER_LINE" "$OUT/check.log" | grep -q '^    com.example.domain.Or
   || { cat "$OUT/check.log"; fail "FR-037: reference line missing under the layering violation"; }
 rules "$R/strict.json" '[{"id": "layering", "kind": "layers", "order": ["app", "infra", "svc", "dom"], "strict": true}]'
 expect 1 'InMemoryOrderRepository.java:[0-9]*  error  layering  infra -> dom' --rules "$R/strict.json" test/fixture
+# Fields that a rule's kind does not use are ignored (FR-026), also when they hold no strings.
+rules "$R/unused.json" '[{"id": "layering", "kind": "layers", "order": ["app", "infra", "svc", "dom"], "from": [true], "groups": [1]}]'
+expect 1 "$LAYER_LINE" --rules "$R/unused.json" test/fixture
 
 # FR-031: domain-pure reports no JDK type; a non-java.* external from the domain gives one violation.
 grep -q '  domain-pure  dom -> (external)' "$OUT/check.log" && { cat "$OUT/check.log"; fail "FR-031: domain-pure reported a JDK type"; }
@@ -563,6 +650,21 @@ rules "$R/pipe.json" '[{"id": "a|b", "kind": "forbid", "from": "app", "to": "dom
 expect 2 'must not contain "|"' --rules "$R/pipe.json" test/fixture
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"].append(a["views"][0]); json.dump(a,open(sys.argv[1],"w"))' "$R/dupview.json"
 expect 2 'view id "layers" is used twice' --rules "$R/dupview.json" test/fixture
+
+# Both cores embed the same violations for every rule option with --views (FR-073): strict, tests,
+# edgeKinds, severity, a no-ungrouped scope, and no-cycles at each level and within a group. The
+# fixture has no file or type cycle, so the variant cycles adds one in domain.
+for f in strict unused tests kinds warn ungrouped-scope; do
+  dv -o "$R/$f.html" --views "$R/$f.json" test/fixture 2>/dev/null
+done
+variant cycles
+printf 'package com.example.domain;\n\nclass CycA {\n    CycB b;\n}\n' > "$R/cycles/src/main/java/com/example/domain/CycA.java"
+printf 'package com.example.domain;\n\nclass CycB {\n    CycA a;\n}\n' > "$R/cycles/src/main/java/com/example/domain/CycB.java"
+rules "$R/options.json" '[{"id": "files", "kind": "no-cycles", "level": "file"}, {"id": "types", "kind": "no-cycles", "level": "type", "tests": true}, {"id": "in-dom", "kind": "no-cycles", "level": "type", "within": "dom"}, {"id": "calls", "kind": "forbid", "from": "dom", "to": "svc", "edgeKinds": ["call"], "severity": "warning"}]'
+dv -o "$R/options.html" --views "$R/options.json" "$R/cycles" 2>/dev/null
+for r in files types in-dom calls; do
+  grep -q "\"rule\":\"$r\"" "$R/options.html" || fail "--views: no violation of $r embedded"
+done
 echo ok
 
 step "check command (spec/wiki/functional-requirements/FR-035-run-the-check-from-the-command-line-and-in-ci.md)"
@@ -699,14 +801,14 @@ expect 1 'svc-dom' --rules "$R/exclude.json" test/fixture
 grep -q 'com.example.domain.Status\b' "$OUT/check.log" && { cat "$OUT/check.log"; fail "an excluded Status.java was checked as part of dom"; }
 
 step "UI scenarios (spec/wiki/quality-requirements/QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario.md)"
-./depviewer -o "$OUT/fixture-arch.html" --views test/fixture-architecture.json test/fixture 2>/dev/null
-./depviewer -o "$OUT/fixture-forbid.html" --views "$R/forbid.json" test/fixture 2>/dev/null
-./depviewer -o "$OUT/fixture-exclude.html" --views "$R/exclude.json" test/fixture 2>/dev/null
-./depviewer -o "$OUT/fixture-ungrouped.html" --views "$R/ungrouped.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-arch.html" --views test/fixture-architecture.json test/fixture 2>/dev/null
+dv -o "$OUT/fixture-forbid.html" --views "$R/forbid.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-exclude.html" --views "$R/exclude.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-ungrouped.html" --views "$R/ungrouped.json" test/fixture 2>/dev/null
 # levels.html: com.example.domain assigned to svc by hand. Its subpackage event is still selected by dom's
 # pattern, and Status.java, which dom excludes, inherits svc (FR-028), in check and in the viewer.
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; d=[g for g in v["groups"] if g["id"]=="dom"][0]; d["match"]=["package:com.example.domain.**", "!path:**/Status.java"]; v["assign"]["P:fixture:com.example.domain"]="svc"; v["rules"].append({"id": "app-svc", "kind": "forbid", "from": "app", "to": "svc"}); json.dump(a,open(sys.argv[1],"w"))' "$R/levels.json"
-./depviewer -o "$OUT/fixture-levels.html" --views "$R/levels.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-levels.html" --views "$R/levels.json" test/fixture 2>/dev/null
 ./depviewer check --rules "$R/levels.json" --format json test/fixture > "$R/levels-report.json" 2>/dev/null || true
 python3 -I -c '
 import json,sys

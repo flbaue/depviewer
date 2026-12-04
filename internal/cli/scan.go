@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/flbaue/depviewer/internal/arch"
 	"github.com/flbaue/depviewer/internal/discover"
 	"github.com/flbaue/depviewer/internal/jsonv"
 	"github.com/flbaue/depviewer/internal/model"
@@ -202,21 +204,45 @@ func extract(o *options, f *found, res toolchain.Resources, m *model.Model, log 
 	return errs, tcs, nil
 }
 
-// write writes the model as JSON or embedded in the viewer.
+// write writes the model as JSON or embedded in the viewer, with the views of --views resolved
+// against it when they carry patterns or rules (spec FR-073).
 func write(o *options, res toolchain.Resources, json string) error {
 	if strings.HasSuffix(o.out, ".json") {
 		return os.WriteFile(o.out, []byte(json), 0o644)
-	}
-	if o.views != "" {
-		return fail("--views is not in the Go core yet; use the depviewer script")
 	}
 	template, err := o.templatePath(res)
 	if err != nil {
 		return err
 	}
-	html, err := viewerHTML(template, json)
+	views, embed, err := o.viewsJSON(json)
+	if err != nil {
+		return err
+	}
+	html, err := viewerHTML(template, json, views, embed)
 	if err != nil {
 		return err
 	}
 	return os.WriteFile(o.out, []byte(html), 0o644)
+}
+
+// viewsJSON is the views text to embed with --views: the file as it is, or resolved against the model.
+func (o *options) viewsJSON(modelJSON string) (string, bool, error) {
+	if !o.hasViews {
+		return "", false, nil
+	}
+	a, err := arch.Load(o.views)
+	if err != nil {
+		var inv *arch.Invalid
+		if errors.As(err, &inv) {
+			return "", false, fail("--views " + inv.Msg)
+		}
+		return "", false, err
+	}
+	v := strings.TrimSpace(a.Text)
+	if len(a.ViewsWithPatterns()) > 0 || a.HasRules() {
+		if v, err = arch.ResolvedViews(a, modelJSON); err != nil {
+			return "", false, err
+		}
+	}
+	return v, true, nil
 }

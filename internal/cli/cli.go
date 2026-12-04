@@ -61,11 +61,11 @@ func Main(args []string, stdout, stderr io.Writer) int {
 
 // options are the scan's command line.
 type options struct {
-	inputs                   []string
-	out, cp, title, template string
-	views                    string
-	hasCP, hasTitle, noTests bool
-	help, version, check     bool
+	inputs                             []string
+	out, cp, title, template           string
+	views                              string
+	hasCP, hasTitle, hasViews, noTests bool
+	help, version, check               bool
 }
 
 func run(args []string, stdout, stderr io.Writer) error {
@@ -127,6 +127,7 @@ func (o *options) option(args []string, i int) (int, error) {
 		*v = args[i+1]
 		o.hasCP = o.hasCP || v == &o.cp
 		o.hasTitle = o.hasTitle || v == &o.title
+		o.hasViews = o.hasViews || v == &o.views
 		return 1, nil
 	}
 	switch a {
@@ -228,8 +229,8 @@ func (o *options) templatePath(res toolchain.Resources) (string, error) {
 	return "", toolchain.NoHome("viewer template (or pass --template)")
 }
 
-// viewerHTML is the template with the model embedded.
-func viewerHTML(template, json string) (string, error) {
+// viewerHTML is the template with the model and, when embed is set, the views embedded.
+func viewerHTML(template, json, views string, embed bool) (string, error) {
 	data, err := os.ReadFile(template)
 	if err != nil {
 		return "", fail("viewer template not found: " + javaPath(template) + " (use --template, or -o file.json)")
@@ -239,7 +240,12 @@ func viewerHTML(template, json string) (string, error) {
 	if !strings.Contains(html, marker) {
 		return "", fail("template has no data marker: " + javaPath(template))
 	}
-	return strings.ReplaceAll(html, marker, json), nil
+	html = strings.ReplaceAll(html, marker, json)
+	if embed {
+		// "</" cannot close the script element the views are embedded in
+		html = strings.ReplaceAll(html, "/*DEPS_VIEWS*/null", strings.ReplaceAll(views, "</", `<\/`))
+	}
+	return html, nil
 }
 
 func now() string { return time.Now().Format("2006-01-02 15:04") }
