@@ -90,6 +90,7 @@ jobs:
           test "$(ls build/bin | wc -l)" = 6
       - name: Scan test/fixture-dart with no JDK on the PATH
         run: |
+          (cd "$GITHUB_WORKSPACE/test/fixture-dart" && dart pub get --offline >/dev/null)   # no dependencies: works offline
           cp build/bin/depviewer-linux-amd64 "$RUNNER_TEMP/depviewer"
           cd "$RUNNER_TEMP"
           dart=$(dirname "$(command -v dart)")
