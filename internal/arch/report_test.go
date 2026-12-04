@@ -199,6 +199,7 @@ func TestModelProblem(t *testing.T) {
 		`{"nodes":[{"n":"m","k":"module"},{"n":"f","k":"file","p":0,"path":"a"},{"n":"c","k":"class","p":1,"path":5}],"edges":[]}`:   "",
 		`{"nodes":[{"n":"m","k":"module"},{"n":"c","k":"class","p":0,"q":5}],"edges":[]}`:                                            `node 1 has a "q" that is not a string`,
 		`{"nodes":[{"n":"m","k":"module","q":"m"}],"edges":[],"edgeKinds":["uses",1]}`:                                               `"edgeKinds" must be an array of strings`,
+		`{"nodes":[{"n":"m","k":"module"}],"edges":[],"edgeKinds":["uses","call","uses"]}`:                                           `"edgeKinds" names "uses" twice`,
 		`{"nodes":[{"n":"m","k":"module"}],"edges":[],"edgeKinds":5}`:                                                                "",
 		`[]`:                                             "expected a JSON object",
 		`{"nodes":{},"edges":[]}`:                        `"nodes" and "edges" must be arrays`,

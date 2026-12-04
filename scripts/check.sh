@@ -770,7 +770,8 @@ expect 1 'OrderService.java:17,18  error  svc-dom  svc -> dom' --rules "$R/lines
 for m in '{"nodes":[{"n":"x"}],"edges":[]}' '{"nodes":["a"],"edges":[]}' '{"nodes":[{"n":"x","k":"module"}],"edges":[[0,5,0,1]]}' \
          '{"nodes":[{"n":"x","k":"module"},{"n":"f","k":"file","p":0,"path":""}],"edges":[]}' \
          '{"nodes":[{"n":"x","k":"module"},{"n":"f","k":"file","p":0,"path":5}],"edges":[]}' \
-         '{"nodes":[{"n":"x","k":"module","q":5}],"edges":[]}' '{"nodes":[{"n":"x","k":"module"}],"edges":[],"edgeKinds":[1]}'; do
+         '{"nodes":[{"n":"x","k":"module","q":5}],"edges":[]}' '{"nodes":[{"n":"x","k":"module"}],"edges":[],"edgeKinds":[1]}' \
+         '{"nodes":[{"n":"x","k":"module"}],"edges":[],"edgeKinds":["uses","uses"]}'; do
   printf '%s' "$m" > "$R/bad-model.json"
   expect 2 'not a depviewer model' --rules test/fixture-architecture.json --model "$R/bad-model.json"
 done

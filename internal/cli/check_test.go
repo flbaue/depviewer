@@ -11,7 +11,8 @@ import (
 // The files in testdata/check: a model with the structure of test/fixture's (the miniModel of
 // internal/arch), an architecture file with three rules, and what the Java core's check wrote for
 // them (report.*), with the baseline of baselined.json (report-baselined.*) and after
-// --update-baseline from ["other|x|y", "layers|layering|gone"] (baseline-updated.json)
+// --update-baseline from ["other|x|y", "layers|layering|gone"] (baseline-updated.json), and the
+// same for a model whose file nodes have no path (nopath-*)
 // (spec/wiki/functional-requirements/FR-074-run-check-in-the-go-core.md).
 func testdata(t *testing.T, name string) string {
 	t.Helper()

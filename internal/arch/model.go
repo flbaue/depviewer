@@ -9,7 +9,7 @@ import (
 
 // ModelProblem tells what makes a parsed model unusable for check, "" if nothing: nodes with a name
 // and a kind, a string q, parents before children, file paths that are non-empty strings, string
-// edge kinds, edges between nodes
+// edge kinds each named once, edges between nodes
 // (spec FR-036: a broken model is invalid input).
 func ModelProblem(root any) string {
 	m, ok := root.(*jsonv.Object)
@@ -21,8 +21,8 @@ func ModelProblem(root any) string {
 	if !ok1 || !ok2 {
 		return `"nodes" and "edges" must be arrays`
 	}
-	if ek, ok := m.Get("edgeKinds").([]any); ok && !all(ek, func(k any) bool { _, s := k.(string); return s }) {
-		return `"edgeKinds" must be an array of strings`
+	if p := kindsProblem(m.Get("edgeKinds")); p != "" {
+		return p
 	}
 	for i, n := range nodes {
 		if p := nodeProblem(n, i); p != "" {
@@ -33,6 +33,24 @@ func ModelProblem(root any) string {
 		if p := edgeProblem(e, i, len(nodes)); p != "" {
 			return p
 		}
+	}
+	return ""
+}
+
+// kindsProblem tells what is wrong with the edge kinds, "" if nothing: a kind named twice would
+// let a rule on that kind see only some of its edges (spec FR-036).
+func kindsProblem(v any) string {
+	ek, _ := v.([]any)
+	seen := map[string]bool{}
+	for _, k := range ek {
+		s, ok := k.(string)
+		if !ok {
+			return `"edgeKinds" must be an array of strings`
+		}
+		if seen[s] {
+			return `"edgeKinds" names ` + strconv.Quote(s) + ` twice`
+		}
+		seen[s] = true
 	}
 	return ""
 }
