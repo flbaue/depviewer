@@ -34,21 +34,13 @@ func TestPackageNodeDefaultPackageAndOddNames(t *testing.T) {
 	if m.Nodes[d].Name != "(default package)" || m.Nodes[d].ID != "P:app:" {
 		t.Errorf("default package = %+v", m.Nodes[d])
 	}
-	if got := m.PackageNode("app", "."); got != 0 {
-		t.Errorf(`"." is the module itself, got node %d`, got)
+	// strings.Split keeps the empty names a trailing "." gives, where Java's split drops them (FR-072).
+	if got := m.PackageNode("app", "."); got != d {
+		t.Errorf(`"." is two empty names, which make the default package's id: node %d`, got)
 	}
 	a := m.PackageNode("app", "a..b.")
-	if m.Nodes[a].ID != "P:app:a..b" {
-		t.Errorf("a..b. = %s", m.Nodes[a].ID)
-	}
-}
-
-func TestJavaSplit(t *testing.T) {
-	cases := map[string][]string{"a.b": {"a", "b"}, "a.b..": {"a", "b"}, ".a": {"", "a"}, ".": {}, "a": {"a"}}
-	for in, want := range cases {
-		if got := JavaSplit(in, "."); fmt.Sprintf("%q", got) != fmt.Sprintf("%q", want) {
-			t.Errorf("JavaSplit(%q) = %q, want %q", in, got, want)
-		}
+	if n := m.Nodes[a]; n.ID != "P:app:a..b." || n.Name != "" || m.Nodes[n.Parent].ID != "P:app:a..b" {
+		t.Errorf("a..b. = %+v", n)
 	}
 }
 

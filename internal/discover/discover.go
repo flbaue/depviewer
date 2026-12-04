@@ -138,16 +138,16 @@ func FindRoots(in string, withTests bool) ([]Root, error) {
 }
 
 var (
-	xmlComment = regexp.MustCompile(`(?s)<!--.*?-->`)
-	xmlParent  = regexp.MustCompile(`(?s)<parent>.*?</parent>`)
-	artifactID = regexp.MustCompile(`<artifactId>[\t\n\x0B\f\r ]*([^<\t\n\x0B\f\r ]+)[\t\n\x0B\f\r ]*</artifactId>`)
-	// Java's (?m)^: the start, or after any of Java's line terminators.
-	pubspecName = regexp.MustCompile(`(?:^|[\n\r\x{85}\x{2028}\x{2029}])name:[\t\n\x0B\f\r ]*['"]?([\w.-]+)`)
+	xmlComment  = regexp.MustCompile(`(?s)<!--.*?-->`)
+	xmlParent   = regexp.MustCompile(`(?s)<parent>.*?</parent>`)
+	artifactID  = regexp.MustCompile(`<artifactId>\s*([^<\s]+)\s*</artifactId>`)
+	pubspecName = regexp.MustCompile(`(?m)^name:\s*['"]?([\w.-]+)`)
 )
 
 // ModuleName is the artifactId of the project's pom.xml (not its parent's), else the folder's name.
 func ModuleName(project string) string {
-	// A pom.xml that is not UTF-8 is not read, as in the Java core.
+	// A pom.xml that is not UTF-8 is not read, as in the Java core: the module name is part of the
+	// keys of saved views (FR-072).
 	if data, err := os.ReadFile(filepath.Join(project, "pom.xml")); err == nil && utf8.Valid(data) {
 		xml := xmlParent.ReplaceAllString(xmlComment.ReplaceAllString(string(data), ""), "")
 		if m := artifactID.FindStringSubmatch(xml); m != nil {
@@ -237,42 +237,10 @@ func exists(path string) bool {
 }
 
 var (
-	tsFile = javaRegexp(`^.*\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$`)
-	tsDecl = javaRegexp(`^.*\.d\.[cm]?ts$`)
-	tsTest = javaRegexp(`^(?:(?:^|.*/)(?:__tests__|tests?)/.*|.*\.(?:test|spec)\.[^/]+)$`)
+	tsFile = regexp.MustCompile(`^.*\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$`)
+	tsDecl = regexp.MustCompile(`^.*\.d\.[cm]?ts$`)
+	tsTest = regexp.MustCompile(`^(?:(?:^|.*/)(?:__tests__|tests?)/.*|.*\.(?:test|spec)\.[^/]+)$`)
 )
-
-// javaRegexp compiles a pattern whose "." is Java's: no line terminator (\n, \r, U+0085, U+2028,
-// U+2029), where Go's "." excludes only \n. A "." in a character class or escaped stays literal.
-// It handles plain classes only: \Q...\E, a class that starts with "]" and POSIX classes panic.
-func javaRegexp(pattern string) *regexp.Regexp {
-	for _, unsupported := range []string{`\Q`, "[]", "[^]", "[:"} {
-		if strings.Contains(pattern, unsupported) {
-			panic("javaRegexp: unsupported " + unsupported + " in " + pattern)
-		}
-	}
-	dot := `[^\n\r\x{85}\x{2028}\x{2029}]`
-	var b strings.Builder
-	inClass := false
-	for i := 0; i < len(pattern); i++ {
-		c := pattern[i]
-		switch {
-		case c == '\\' && i+1 < len(pattern):
-			b.WriteString(pattern[i : i+2])
-			i++
-			continue
-		case c == '.' && !inClass:
-			b.WriteString(dot)
-			continue
-		case c == '[':
-			inClass = true
-		case c == ']':
-			inClass = false
-		}
-		b.WriteByte(c)
-	}
-	return regexp.MustCompile(b.String())
-}
 
 func tsModule(dir string) (Module, error) {
 	data, err := os.ReadFile(filepath.Join(dir, "package.json"))
@@ -350,5 +318,5 @@ func relSlash(base, path string) string {
 }
 
 func sortFiles(fs []File) {
-	sort.SliceStable(fs, func(i, j int) bool { return jsonv.Less(fs[i].Path, fs[j].Path) })
+	sort.SliceStable(fs, func(i, j int) bool { return fs[i].Path < fs[j].Path })
 }
