@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/flbaue/depviewer/internal/bundle"
 	"github.com/flbaue/depviewer/internal/discover"
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
@@ -273,7 +274,7 @@ func (t *Toolchain) extractorCommand(c candidate) []string {
 				cmd = append(cmd, w)
 			}
 		}
-		return append(cmd, "-cp", t.res.JVMExtractor, "depviewer.JvmExtractor")
+		return append(cmd, "-cp", t.jvm, "depviewer.JvmExtractor")
 	case "typescript":
 		return []string{t.node, t.home("extractors", "typescript", "extract.mjs")}
 	}
@@ -283,13 +284,15 @@ func (t *Toolchain) extractorCommand(c candidate) []string {
 func (t *Toolchain) dartCommand(dart string) []string {
 	dir := t.home("extractors", "dart")
 	config := filepath.Join(dir, ".dart_tool", "package_config.json")
-	if _, done := t.pubGet[dart]; !done && !exists(config) {
-		t.printf("%s: installing the extractor's dependencies (dart pub get, one time)...\n", t.Label)
-		ok := t.setup(dir, []string{dart, "pub", "get"}, "") == 0
-		t.pubGet[dart] = ok
-		if !ok {
-			t.printf("%s: 'dart pub get' failed in %s, trying the next Dart SDK\n", t.Label, dir)
-		}
+	if _, done := t.pubGet[dart]; !done && !t.installed(dir, pubGetDone, config) {
+		t.pubGet[dart] = t.once(dir, pubGetDone, func() bool {
+			t.printf("%s: installing the extractor's dependencies (dart pub get, one time)...\n", t.Label)
+			if t.setup(dir, []string{dart, "pub", "get"}, "") != 0 {
+				t.printf("%s: 'dart pub get' failed in %s, trying the next Dart SDK\n", t.Label, dir)
+				return false
+			}
+			return true
+		})
 	}
 	if ok, done := t.pubGet[dart]; done && !ok {
 		return nil
@@ -309,23 +312,49 @@ func (t *Toolchain) pinnedTypeScript() bool {
 	}
 	dir := t.home("extractors", "typescript")
 	ready := true
-	if !exists(filepath.Join(dir, "node_modules", "typescript", "package.json")) {
-		t.printf("%s: installing the extractor's pinned TypeScript (npm ci, one time)...\n", t.Label)
-		if t.setup(dir, []string{npmBeside(t.node), "ci", "--no-audit", "--no-fund", "--loglevel=error"}, t.node) != 0 {
-			t.printf("%s: 'npm ci' failed in %s\n", t.Label, dir)
-			ready = false
-		}
+	if !t.installed(dir, npmCIDone, filepath.Join(dir, "node_modules", "typescript", "package.json")) {
+		ready = t.once(dir, npmCIDone, func() bool {
+			t.printf("%s: installing the extractor's pinned TypeScript (npm ci, one time)...\n", t.Label)
+			if t.setup(dir, []string{npmBeside(t.node), "ci", "--no-audit", "--no-fund", "--loglevel=error"}, t.node) != 0 {
+				t.printf("%s: 'npm ci' failed in %s\n", t.Label, dir)
+				return false
+			}
+			return true
+		})
 	}
 	t.pinnedReady = &ready
 	return ready
 }
 
+// The done markers of the one-time setup in the unpacked embedded files (FR-076).
+const (
+	npmCIDone  = ".npm-ci-done"
+	pubGetDone = ".pub-get-done"
+)
+
+// installed tells whether a one-time setup is done: in the embedded files by its done marker, which
+// it writes last, in a home by a file it installs.
+func (t *Toolchain) installed(dir, marker, file string) bool {
+	if t.bundled {
+		return exists(filepath.Join(dir, marker))
+	}
+	return exists(file)
+}
+
+// once runs a one-time setup: in the embedded files under a lock, until it has written its done
+// marker, so that two scans do not run it at once.
+func (t *Toolchain) once(dir, marker string, setup func() bool) bool {
+	if t.bundled {
+		return bundle.Once(dir, marker, setup)
+	}
+	return setup()
+}
+
 // npmBeside is the npm next to the node that runs the extractor, else the one on the PATH.
 func npmBeside(node string) string {
 	if strings.ContainsRune(node, filepath.Separator) {
-		npm := filepath.Join(filepath.Dir(node), "npm")
-		if isExecutable(npm) {
-			return npm
+		if npm := program(filepath.Join(filepath.Dir(node), "npm")); npm != "" {
+			return npm // npm.cmd on Windows
 		}
 	}
 	return "npm"

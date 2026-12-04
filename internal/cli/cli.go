@@ -6,12 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime/debug"
 	"strings"
 	"time"
 
+	"github.com/flbaue/depviewer/internal/bundle"
 	"github.com/flbaue/depviewer/internal/toolchain"
 )
 
@@ -39,6 +41,9 @@ check: checks the code against the rules of an architecture file (default:
 
 Docs: docs/quick-start.md, docs/usage.md, docs/languages.md
 `
+
+// Embedded are the files a release build embeds (FR-076), nil in a plain build; main sets it.
+var Embedded fs.FS
 
 // Version is set by a release build (-ldflags "-X .../cli.Version=vX.Y.Z"); a plain build is "dev".
 var Version = ""
@@ -185,7 +190,8 @@ func absolute(p string) string {
 }
 
 // resources finds the extractors (spec FR-072): DEPVIEWER_HOME, and the jvm extractor from
-// DEPVIEWER_JVM_EXTRACTOR, else in the home. There is no default home and no look in the current folder.
+// DEPVIEWER_JVM_EXTRACTOR, else in the home. There is no default home and no look in the current
+// folder. The embedded files of a release build are the last fallback (spec FR-076).
 func resources() toolchain.Resources {
 	r := toolchain.Resources{}
 	if h := os.Getenv("DEPVIEWER_HOME"); h != "" {
@@ -195,16 +201,42 @@ func resources() toolchain.Resources {
 	if j := os.Getenv("DEPVIEWER_JVM_EXTRACTOR"); j != "" {
 		r.JVMExtractor = j
 	}
+	if Embedded != nil {
+		r.Bundle = unpacked(Embedded)
+	}
 	return r
 }
 
-// template is the viewer template: --template, else viewer.html in the home.
+// unpacked returns the folder of the embedded files in <user cache>/depviewer, unpacked on the first call.
+func unpacked(files fs.FS) func() (string, error) {
+	var dir string
+	var err error
+	done := false
+	return func() (string, error) {
+		if !done {
+			done = true
+			var cache string
+			if cache, err = os.UserCacheDir(); err == nil {
+				dir, err = bundle.Dir(files, filepath.Join(cache, "depviewer"))
+			}
+		}
+		return dir, err
+	}
+}
+
+// template is the viewer template: --template, else viewer.html in the home, else the embedded one.
 func (o *options) templatePath(res toolchain.Resources) (string, error) {
 	switch {
 	case o.template != "":
 		return o.template, nil
 	case res.Home != "":
 		return filepath.Join(res.Home, "viewer.html"), nil
+	case res.Bundle != nil:
+		dir, err := res.Bundle()
+		if err != nil {
+			return "", &toolchain.Failed{Msg: "could not unpack the embedded viewer: " + err.Error()}
+		}
+		return filepath.Join(dir, "viewer.html"), nil
 	}
 	return "", toolchain.NoHome("viewer template (or pass --template)")
 }
