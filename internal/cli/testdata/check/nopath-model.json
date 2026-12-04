@@ -1,0 +1,1 @@
+{"nodes":[{"n":"m","k":"module"},{"n":"a","k":"package","p":0},{"n":"A.java","k":"file","p":1},{"n":"A","k":"class","p":2,"q":"a.A"},{"n":"b","k":"package","p":0},{"n":"B.java","k":"file","p":4,"path":"b/B.java"},{"n":"B","k":"class","p":5,"q":"b.B"}],"edges":[[3,6,0,1,[3]],[6,3,0,1,[4]]],"edgeKinds":["uses"]}

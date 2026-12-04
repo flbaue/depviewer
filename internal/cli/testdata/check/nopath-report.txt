@@ -1,0 +1,4 @@
+b/B.java:4  error  c  cycle A.java, b/B.java
+    a.A -> b.B (uses)
+    b.B -> a.A (uses)  b/B.java:4
+errors: 1, warnings: 0, baselined: 0, resolved: 0, overlaps: 0

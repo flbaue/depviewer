@@ -8,7 +8,8 @@ import (
 )
 
 // ModelProblem tells what makes a parsed model unusable for check, "" if nothing: nodes with a name
-// and a kind, parents before children, file paths that are non-empty strings, edges between nodes
+// and a kind, a string q, parents before children, file paths that are non-empty strings, string
+// edge kinds, edges between nodes
 // (spec FR-036: a broken model is invalid input).
 func ModelProblem(root any) string {
 	m, ok := root.(*jsonv.Object)
@@ -19,6 +20,9 @@ func ModelProblem(root any) string {
 	edges, ok2 := m.Get("edges").([]any)
 	if !ok1 || !ok2 {
 		return `"nodes" and "edges" must be arrays`
+	}
+	if ek, ok := m.Get("edgeKinds").([]any); ok && !all(ek, func(k any) bool { _, s := k.(string); return s }) {
+		return `"edgeKinds" must be an array of strings`
 	}
 	for i, n := range nodes {
 		if p := nodeProblem(n, i); p != "" {
@@ -47,8 +51,19 @@ func nodeProblem(n any, i int) string {
 	if p := node.Get("p"); p != nil && !index(p, float64(i)) {
 		return at + " has no earlier parent " + jsonv.Show(p)
 	}
+	if p := fieldProblem(node); p != "" {
+		return at + p
+	}
+	return ""
+}
+
+// fieldProblem tells what is wrong with a node's optional string fields, "" if nothing.
+func fieldProblem(node *jsonv.Object) string {
+	if _, ok := node.Get("q").(string); node.Has("q") && !ok {
+		return ` has a "q" that is not a string`
+	}
 	if path, ok := node.Get("path").(string); node.Get("k") == "file" && node.Has("path") && (!ok || path == "") {
-		return at + ` is a file with a "path" that is not a non-empty string`
+		return ` is a file with a "path" that is not a non-empty string`
 	}
 	return ""
 }
@@ -82,8 +97,12 @@ func edgeProblem(e any, i, nodes int) string {
 // numbers tells whether v is not a list or a list of numbers only.
 func numbers(v any) bool {
 	ls, _ := v.([]any)
-	for _, l := range ls {
-		if !jsonv.IsNumber(l) {
+	return all(ls, jsonv.IsNumber)
+}
+
+func all(l []any, ok func(any) bool) bool {
+	for _, x := range l {
+		if !ok(x) {
 			return false
 		}
 	}

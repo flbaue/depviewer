@@ -348,6 +348,16 @@ func TestCheckEmptyValues(t *testing.T) {
 	}
 }
 
+// TestCheckFileWithoutPath: a file node without "path" is named by its name, as in the Java core,
+// whose reports for it are in testdata/check/nopath-*.
+func TestCheckFileWithoutPath(t *testing.T) {
+	args := []string{"check", "--model", testdata(t, "nopath-model.json"), "--rules", testdata(t, "nopath-rules.json")}
+	code, out, _ := scanWith(args...)
+	wantRun(t, "text", code, out, 1, read(t, testdata(t, "nopath-report.txt")))
+	code, out, _ = scanWith(append(args, "--format", "json")...)
+	wantRun(t, "json", code, out, 1, read(t, testdata(t, "nopath-report.json")))
+}
+
 // TestCheckGoResults pins the Go core's results that FR-074 lists where the Java core's differ.
 func TestCheckGoResults(t *testing.T) {
 	m := testdata(t, "model.json")
@@ -367,7 +377,7 @@ func TestCheckGoResults(t *testing.T) {
 		t.Errorf("resolved order: %d %s", code, out)
 	}
 	if code, _, _ := scanWith("check", "--rules", r, "--model", m, "--baseline", b, "--update-baseline"); code != 0 ||
-		strings.Index(read(t, b), `"Ａ|x|`) > strings.Index(read(t, b), `"𝒜|x|`) {
+		!strings.Contains(read(t, b), `"Ａ|x|`) || strings.Index(read(t, b), `"Ａ|x|`) > strings.Index(read(t, b), `"𝒜|x|`) {
 		t.Errorf("baseline order: %d %s", code, read(t, b))
 	}
 	// A report that cannot be written is exit 2.

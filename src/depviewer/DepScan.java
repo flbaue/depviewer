@@ -295,12 +295,14 @@ public class DepScan {
         return (Map<?, ?>) root;
     }
 
-    /** What makes a parsed model unusable, or null: nodes with a name and kind, parents first, file paths that are non-empty strings, edges between nodes. */
+    /** What makes a parsed model unusable, or null: nodes with a name and kind and a string q, parents first, file paths that are non-empty strings, string edge kinds, edges between nodes. */
     static String modelProblem(Object root) {
         if (!(root instanceof Map)) return "expected a JSON object";
         Object ns = ((Map<?, ?>) root).get("nodes"), es = ((Map<?, ?>) root).get("edges");
         if (!(ns instanceof List) || !(es instanceof List)) return "\"nodes\" and \"edges\" must be arrays";
         List<?> nodes = (List<?>) ns;
+        Object ek = ((Map<?, ?>) root).get("edgeKinds");
+        if (ek instanceof List) for (Object k : (List<?>) ek) if (!(k instanceof String)) return "\"edgeKinds\" must be an array of strings";
         for (int i = 0; i < nodes.size(); i++) {
             Object o = nodes.get(i);
             if (!(o instanceof Map)) return "node " + i + " is not an object";
@@ -309,6 +311,7 @@ public class DepScan {
             Object p = m.get("p");
             if (p != null && !(p instanceof Double && (Double) p >= 0 && (Double) p < i && (Double) p == Math.floor((Double) p)))
                 return "node " + i + " has no earlier parent " + p;
+            if (m.containsKey("q") && !(m.get("q") instanceof String)) return "node " + i + " has a \"q\" that is not a string";
             if ("file".equals(m.get("k")) && m.containsKey("path") && !(m.get("path") instanceof String && !((String) m.get("path")).isEmpty()))
                 return "node " + i + " is a file with a \"path\" that is not a non-empty string";
         }

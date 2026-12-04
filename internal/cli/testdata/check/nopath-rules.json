@@ -1,0 +1,1 @@
+{"views":[{"id":"v","groups":[{"id":"ga","match":["package:a"]},{"id":"gb","match":["package:b"]}],"rules":[{"id":"c","kind":"no-cycles","level":"file"}]}]}

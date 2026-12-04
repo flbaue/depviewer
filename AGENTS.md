@@ -170,7 +170,8 @@ changes between major versions.
   `XT:<qualified type>`. Changing how these are built silently breaks everyone's saved views. If
   you must, add a migration in `loadViews()`.
 - Exported view format: `{ "version"?: 1, "current"?: id, "views": [ { id, name, groups: [{id, name, color, parent?: groupId, match?: [selector]}], assign: { key: groupId | "" }, rules?: [rule] } ] }`;
-  `""` means "explicitly ungrouped" (overrides an assigned ancestor). `parent` nests a group; a
+  `""` means "explicitly ungrouped" (overrides an assigned ancestor), so a group id must not be `""`
+  (both cores reject it in an architecture file and in `--views`). `parent` nests a group; a
   missing parent or a parent loop (hand-edited files) must degrade to a top-level group, never hang
   or crash — `inGroup()` guards the walks.
 - Embedded views may also carry what the scanner resolved: `matched` (`{ key: groupId }`, the first

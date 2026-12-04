@@ -518,7 +518,7 @@ printf '{"views": [{"id": "L\366sung", "groups": []}]}' > "$A/latin1.json"
 mkdir -p "$A/folder.json"
 printf '{"views": []}' > "$A/locked.json" && chmod 000 "$A/locked.json"   # readable anyway when run as root
 printf '{"views": [{"id": "v", "groups": [{"id": "one", "match": ["path:src/*/com/**", "path:*.java"]}, {"id": "main", "match": ["path:**/Main.java"]}]}]}' > "$A/globs.json"
-for f in rule-kind no-kind no-level null-kind latin1 folder missing locked broken globs; do
+for f in rule-kind no-kind no-level null-kind latin1 folder missing locked broken globs empty-group; do
   set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; set -e
 done
 chmod 644 "$A/locked.json"   # an unreadable file in build/ stops tools that copy the tree, such as gremlins
@@ -769,7 +769,8 @@ expect 1 'OrderService.java:17,18  error  svc-dom  svc -> dom' --rules "$R/lines
 # A broken model is invalid input, not a failing check.
 for m in '{"nodes":[{"n":"x"}],"edges":[]}' '{"nodes":["a"],"edges":[]}' '{"nodes":[{"n":"x","k":"module"}],"edges":[[0,5,0,1]]}' \
          '{"nodes":[{"n":"x","k":"module"},{"n":"f","k":"file","p":0,"path":""}],"edges":[]}' \
-         '{"nodes":[{"n":"x","k":"module"},{"n":"f","k":"file","p":0,"path":5}],"edges":[]}'; do
+         '{"nodes":[{"n":"x","k":"module"},{"n":"f","k":"file","p":0,"path":5}],"edges":[]}' \
+         '{"nodes":[{"n":"x","k":"module","q":5}],"edges":[]}' '{"nodes":[{"n":"x","k":"module"}],"edges":[],"edgeKinds":[1]}'; do
   printf '%s' "$m" > "$R/bad-model.json"
   expect 2 'not a depviewer model' --rules test/fixture-architecture.json --model "$R/bad-model.json"
 done
