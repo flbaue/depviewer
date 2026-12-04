@@ -71,7 +71,10 @@ func (m *Model) PackageNode(module, pkg string) int {
 		return m.Node("P:"+module+":", "(default package)", "package", parent).Idx
 	}
 	var sb strings.Builder
-	for _, part := range JavaSplit(pkg, ".") {
+	for _, part := range strings.Split(pkg, ".") {
+		if part == "" { // as in FolderPackage, an empty part makes no package (FR-072)
+			continue
+		}
 		if sb.Len() > 0 {
 			sb.WriteByte('.')
 		}
@@ -102,15 +105,6 @@ func (m *Model) FolderPackage(module, dir string) int {
 		parent = n.Idx
 	}
 	return parent
-}
-
-// JavaSplit splits as Java's String.split does with a literal separator: trailing empty parts are dropped.
-func JavaSplit(s, sep string) []string {
-	parts := strings.Split(s, sep)
-	for len(parts) > 0 && parts[len(parts)-1] == "" {
-		parts = parts[:len(parts)-1]
-	}
-	return parts
 }
 
 // External returns the node of an external type, below External and its package. kind is nil or a string.

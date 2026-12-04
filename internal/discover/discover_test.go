@@ -87,69 +87,59 @@ func TestFindRootsOfAPlainFolderAndOfARoot(t *testing.T) {
 }
 
 func TestModuleName(t *testing.T) {
-	root := tree(t, map[string]string{"p/pom.xml": "<project><parent><artifactId>up</artifactId></parent></project>", "q/pom.xml": "<artifactId>q1</artifactId>"})
+	root := tree(t, map[string]string{"p/pom.xml": "<project><parent><artifactId>up</artifactId></parent></project>", "q/pom.xml": "<artifactId>q1</artifactId>",
+		"r/pom.xml": "<artifactId>\n\t r1 \r\n</artifactId>", "v/pom.xml": "<artifactId>\vv1\v</artifactId>"})
 	if got := ModuleName(filepath.Join(root, "p")); got != "p" {
 		t.Errorf("only a parent artifactId: %s", got)
 	}
 	if got := ModuleName(filepath.Join(root, "q")); got != "q1" {
 		t.Errorf("artifactId: %s", got)
 	}
+	if got := ModuleName(filepath.Join(root, "r")); got != "r1" {
+		t.Errorf("white space around the artifactId: %q", got)
+	}
+	if got := ModuleName(filepath.Join(root, "v")); got != "\vv1\v" {
+		t.Errorf("a vertical tab is not white space for Go's \\s: %q", got)
+	}
 	if got := ModuleName(string(filepath.Separator)); got != "project" {
 		t.Errorf("the file system root: %s", got)
 	}
 }
 
-func TestJavaRegexp(t *testing.T) {
-	re := javaRegexp(`^a.[.x]\.[^.]$`)
-	for in, want := range map[string]bool{"ab..y": true, "a\u2028..y": false, "abx.y": true, "abq.y": false, "ab...": false, "ab.xy": false} {
-		if re.MatchString(in) != want {
-			t.Errorf("%q: %v, want %v", in, !want, want)
-		}
-	}
-}
-
-func TestJavaRegexpRejectsWhatItCannotTranslate(t *testing.T) {
-	for _, p := range []string{`^\Q.\E$`, `^[].]$`, `^[^].]$`, `^[[:alpha:].]$`} {
-		func() {
-			defer func() {
-				if recover() == nil {
-					t.Errorf("%s: no panic", p)
-				}
-			}()
-			javaRegexp(p)
-		}()
-	}
-}
-
-func TestPubspecNameAfterEachLineTerminator(t *testing.T) {
-	for _, sep := range []string{"\n", "\r", "\r\n", "\u0085", "\u2028", "\u2029"} {
+// TestPubspecNameAfterALineFeed: only \n ends a line for Go's (?m)^, where Java also ends one at
+// \r, U+0085, U+2028 and U+2029 (FR-072).
+func TestPubspecNameAfterALineFeed(t *testing.T) {
+	for sep, want := range map[string]string{"\n": "n1", "\r\n": "n1", "\r": "d", "\u0085": "d", "\u2028": "d", "\u2029": "d", "\f": "d"} {
 		root := tree(t, map[string]string{"d/pubspec.yaml": "description: x" + sep + "name: n1", "d/lib/a.dart": ""})
 		_, dart, err := ToolchainModules(root)
 		must(t, err)
-		if len(dart) != 1 || dart[0].Name != "n1" {
-			t.Errorf("%q: %+v", sep, dart)
+		if len(dart) != 1 || dart[0].Name != want {
+			t.Errorf("%q: %+v, want the name %s", sep, dart, want)
 		}
 	}
-	root := tree(t, map[string]string{"d/pubspec.yaml": "description: x\fname: n1", "d/lib/a.dart": ""})
+	root := tree(t, map[string]string{"d/pubspec.yaml": "name: 'n.2-x'", "d/lib/a.dart": ""})
+	if _, dart, _ := ToolchainModules(root); len(dart) != 1 || dart[0].Name != "n.2-x" {
+		t.Errorf("a name on the first line: %+v", dart)
+	}
+	root = tree(t, map[string]string{"d/pubspec.yaml": "name:\vn3", "d/lib/a.dart": ""})
 	if _, dart, _ := ToolchainModules(root); len(dart) != 1 || dart[0].Name != "d" {
-		t.Errorf("a form feed ends no line: %+v", dart)
+		t.Errorf("a vertical tab is not white space for Go's \\s: %+v", dart)
 	}
 }
 
-func TestJavaLineTerminators(t *testing.T) {
-	root := tree(t, map[string]string{"d/pubspec.yaml": "description: x\rname: crname\r", "d/lib/a.dart": "",
-		"w/package.json": "{}", "w/src/b\rc.ts": "", "w/src/n\u0085x.ts": "", "w/src/ok.ts": "", "w/src/t\u2028.test.ts": ""})
-	ts, dart, err := ToolchainModules(root)
+// TestFileNamesWithLineTerminators: Go's "." matches every character but \n, so a file name with
+// \r, U+0085 or U+2028 is a TypeScript file like any other (FR-072).
+func TestFileNamesWithLineTerminators(t *testing.T) {
+	root := tree(t, map[string]string{"w/package.json": "{}", "w/src/b\rc.ts": "", "w/src/n\u0085x.ts": "", "w/src/ok.ts": "", "w/src/t\u2028.test.ts": ""})
+	ts, _, err := ToolchainModules(root)
 	must(t, err)
-	if len(dart) != 1 || dart[0].Name != "crname" {
-		t.Errorf("a name after a carriage return: %+v", dart)
-	}
-	if len(ts) != 1 || len(ts[0].Files) != 1 || ts[0].Files[0].Path != "src/ok.ts" {
-		t.Errorf("a file name with a line terminator matches no pattern, as in Java: %+v", ts)
+	want := []File{{Path: "src/b\rc.ts"}, {Path: "src/n\u0085x.ts"}, {Path: "src/ok.ts"}, {Path: "src/t\u2028.test.ts", Test: true}}
+	if len(ts) != 1 || !reflect.DeepEqual(ts[0].Files, want) {
+		t.Errorf("files = %+v", ts)
 	}
 }
 
-func TestNonUTF8PomAndUTF16Order(t *testing.T) {
+func TestNonUTF8PomAndByteOrder(t *testing.T) {
 	root := tree(t, map[string]string{"p/pom.xml": "<?xml encoding=\"ISO-8859-1\"?><name>Gr\xf6\xdfe</name><artifactId>latin</artifactId>",
 		"w/package.json": "{}", "w/\uFF5E.ts": "", "w/\U0001F600.ts": ""})
 	if got := ModuleName(filepath.Join(root, "p")); got != "p" {
@@ -157,8 +147,8 @@ func TestNonUTF8PomAndUTF16Order(t *testing.T) {
 	}
 	ts, _, err := ToolchainModules(root)
 	must(t, err)
-	if len(ts) != 1 || len(ts[0].Files) != 2 || ts[0].Files[0].Path != "\U0001F600.ts" {
-		t.Errorf("files in UTF-16 order: %+v", ts)
+	if len(ts) != 1 || len(ts[0].Files) != 2 || ts[0].Files[0].Path != "\uFF5E.ts" {
+		t.Errorf("files in the byte order of their paths, U+FF5E before U+1F600: %+v", ts)
 	}
 }
 
@@ -257,11 +247,27 @@ func TestPackageJSONOnlyJavaAccepts(t *testing.T) {
 	}
 }
 
+// TestPackageJSONAndPubspecThatAreNotUTF8: both are read, where the Java core stops with exit 1
+// (FR-072). encoding/json turns each malformed byte of a name into U+FFFD, and the pubspec name
+// ends at the first byte that is not a word character.
+func TestPackageJSONAndPubspecThatAreNotUTF8(t *testing.T) {
+	root := tree(t, map[string]string{"w/package.json": "{\"name\": \"Gr\xf6\xdfe\"}", "w/a.ts": "",
+		"d/pubspec.yaml": "name: d\xf6x", "d/lib/a.dart": ""})
+	ts, dart, err := ToolchainModules(root)
+	must(t, err)
+	if len(ts) != 1 || ts[0].Name != "Gr\uFFFD\uFFFDe" {
+		t.Errorf("package.json: %+v", ts)
+	}
+	if len(dart) != 1 || dart[0].Name != "d" {
+		t.Errorf("pubspec.yaml: %+v", dart)
+	}
+}
+
 func TestToolchainModulesOfANumberName(t *testing.T) {
 	root := tree(t, map[string]string{"package.json": `{"name": 7}`, "a.js": ""})
 	ts, _, err := ToolchainModules(root)
 	must(t, err)
-	if len(ts) != 1 || ts[0].Name != "7.0" {
+	if len(ts) != 1 || ts[0].Name != "7" {
 		t.Errorf("name = %+v", ts)
 	}
 }

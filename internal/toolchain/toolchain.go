@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/flbaue/depviewer/internal/discover"
@@ -98,7 +97,7 @@ func (c *choice) String() string {
 	return jsonv.Show(c.tool) + " " + jsonv.Show(c.version) + " (" + jsonv.Show(c.source) + ": " + jsonv.Show(c.path) + ")"
 }
 
-// realPath resolves symbolic links as Java's toRealPath does; "" is the current folder.
+// realPath is the absolute path with every symbolic link resolved; "" is the current folder.
 func realPath(p string) (string, error) {
 	abs, err := filepath.Abs(p)
 	if err != nil {
@@ -441,29 +440,19 @@ func isExecutable(path string) bool {
 	return err == nil && !info.IsDir() && info.Mode().Perm()&0o111 != 0
 }
 
-// onPath returns the first executable of that name on the PATH, or "".
+// onPath returns the first executable of that name on the PATH, or "". A relative entry counts
+// from the working folder, and the result is absolute, also for a command with its own folder (FR-072).
 func onPath(name string) string {
 	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
 		if dir == "" {
 			continue
 		}
-		p := javaJoin(dir, name)
+		p := filepath.Join(dir, name)
 		if isRegular(p) && isExecutable(p) {
-			return p
+			return absolute(p)
 		}
 	}
 	return ""
-}
-
-var slashes = regexp.MustCompile(`/+`)
-
-// javaJoin joins a folder and a name as Java's Path.of does: repeated and trailing separators go,
-// "." and ".." stay.
-func javaJoin(dir, name string) string {
-	if filepath.Separator != '/' {
-		return filepath.Join(dir, name)
-	}
-	return strings.TrimSuffix(slashes.ReplaceAllString(dir, "/"), "/") + "/" + name
 }
 
 // describe returns the extractor's --describe output for a candidate, or nil if it could not run;
@@ -492,7 +481,7 @@ func (t *Toolchain) describe(c candidate) any {
 		t.why = firstReason(errOut)
 		return nil
 	}
-	v, err := jsonv.Parse(javaTrim(jsonv.Decode(out)))
+	v, err := jsonv.Parse(string(out))
 	if err != nil {
 		t.why = err.Error()
 		return nil
@@ -503,10 +492,9 @@ func (t *Toolchain) describe(c candidate) any {
 // firstReason is why a describe failed, e.g. a JDK too old for the classes: the line that names
 // UnsupportedClassVersionError, else the first line that is not JVM chatter.
 func firstReason(stderr []byte) string {
-	text := latin1(stderr)
 	var lines []string
-	for _, l := range strings.FieldsFunc(text, func(r rune) bool { return r == '\n' || r == '\r' }) {
-		l = javaTrim(l)
+	for _, l := range strings.FieldsFunc(string(stderr), func(r rune) bool { return r == '\n' || r == '\r' }) {
+		l = strings.TrimSpace(l)
 		if l != "" && !strings.HasPrefix(l, "Picked up ") {
 			lines = append(lines, l)
 		}
@@ -520,17 +508,4 @@ func firstReason(stderr []byte) string {
 		return ""
 	}
 	return lines[0]
-}
-
-func latin1(b []byte) string {
-	r := make([]rune, len(b))
-	for i, c := range b {
-		r[i] = rune(c)
-	}
-	return string(r)
-}
-
-// javaTrim removes what Java's String.trim removes: every character up to the space at both ends.
-func javaTrim(s string) string {
-	return strings.TrimFunc(s, func(r rune) bool { return r <= ' ' })
 }

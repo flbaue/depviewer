@@ -1,6 +1,5 @@
-// Package jsonv reads and writes JSON as the Java core does (spec/wiki/building-blocks/BB-016-go-scanner-core.md):
-// objects keep their key order, numbers are float64, and strings are written with the escapes of
-// the model.
+// Package jsonv reads and writes JSON with encoding/json: objects keep their key order, numbers are
+// float64, and strings are written with the escapes that keep them inside an HTML script element.
 //
 // A value is nil, bool, float64, string, []any or *Object. Writing also takes int and []string.
 package jsonv
@@ -14,8 +13,6 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"unicode/utf16"
-	"unicode/utf8"
 )
 
 // Object is a JSON object that keeps the order of its keys. A repeated key keeps its first place
@@ -112,7 +109,7 @@ func token(dec *json.Decoder) (json.Token, error) {
 
 func number(n json.Number) (any, error) {
 	f, err := strconv.ParseFloat(string(n), 64)
-	if err != nil && !errors.Is(err, strconv.ErrRange) {
+	if err != nil { // beyond float64, as encoding/json rejects it
 		return nil, fmt.Errorf("invalid JSON: %w", err)
 	}
 	return f, nil
@@ -152,8 +149,7 @@ func array(dec *json.Decoder) (any, error) {
 	return l, nil
 }
 
-// Write returns compact JSON. An integral number below 1e15 is written without a fraction, any
-// other as Java writes a double.
+// Write returns compact JSON.
 func Write(v any) string {
 	var b bytes.Buffer
 	write(&b, v)
@@ -207,53 +203,14 @@ func writeList(b *bytes.Buffer, n int, item func(int)) {
 	b.WriteByte(']')
 }
 
-// Number writes a number as the Java core's JSON writer does.
+// Number writes a number as encoding/json does. NaN and the infinities, which no JSON text holds
+// and Parse never returns, panic.
 func Number(d float64) string {
-	if d == math.Trunc(d) && math.Abs(d) < 1e15 {
-		return strconv.FormatInt(int64(d), 10)
+	b, err := json.Marshal(d)
+	if err != nil {
+		panic("jsonv: " + err.Error())
 	}
-	return JavaDouble(d)
-}
-
-// JavaDouble formats a double as Java's Double.toString: plain from 10^-3 up to 10^7, else in
-// computerized scientific notation, always with a fraction.
-func JavaDouble(d float64) string {
-	switch {
-	case math.IsNaN(d):
-		return "NaN"
-	case math.IsInf(d, 1):
-		return "Infinity"
-	case math.IsInf(d, -1):
-		return "-Infinity"
-	case d == 0:
-		if math.Signbit(d) {
-			return "-0.0"
-		}
-		return "0.0"
-	}
-	sign := ""
-	if d < 0 {
-		sign, d = "-", -d
-	}
-	if d >= 1e-3 && d < 1e7 {
-		s := strconv.FormatFloat(d, 'f', -1, 64)
-		if !strings.Contains(s, ".") {
-			s += ".0"
-		}
-		return sign + s
-	}
-	return sign + scientific(d)
-}
-
-// scientific writes d (positive) as Java does: one digit, a fraction of at least one digit, E and the exponent.
-func scientific(d float64) string {
-	s := strconv.FormatFloat(d, 'e', -1, 64) // e.g. 1.2345e+07, 5e-05
-	mantissa, exp, _ := strings.Cut(s, "e")
-	if !strings.Contains(mantissa, ".") {
-		mantissa += ".0"
-	}
-	e, _ := strconv.Atoi(exp)
-	return mantissa + "E" + strconv.Itoa(e)
+	return string(b)
 }
 
 // JS writes a string as a JSON string literal that is safe inside an HTML script element.
@@ -282,8 +239,7 @@ func escape(c rune) string {
 	return string(c)
 }
 
-// Str is the Java core's str(): nil stays nil, a string stays itself, any other value becomes its
-// Java text (a number 1 becomes "1.0"). The result is nil or a string.
+// Str is nil for nil and Show of any other value, so the result is nil or a string.
 func Str(v any) any {
 	if v == nil {
 		return nil
@@ -291,37 +247,16 @@ func Str(v any) any {
 	return Show(v)
 }
 
-// Show is a value as Java prints it: null, true, 1.0, text, [a, b] or {k=v}.
+// Show is a value as text: a string as itself, any other value as its JSON.
 func Show(v any) string {
-	switch v := v.(type) {
-	case nil:
-		return "null"
-	case string:
-		return v
-	case bool:
-		return strconv.FormatBool(v)
-	case float64:
-		return JavaDouble(v)
-	case int:
-		return strconv.Itoa(v)
-	case []any:
-		parts := make([]string, len(v))
-		for i, x := range v {
-			parts[i] = Show(x)
-		}
-		return "[" + strings.Join(parts, ", ") + "]"
-	case *Object:
-		parts := make([]string, len(v.keys))
-		for i, k := range v.keys {
-			parts[i] = k + "=" + Show(v.values[k])
-		}
-		return "{" + strings.Join(parts, ", ") + "}"
+	if s, ok := v.(string); ok {
+		return s
 	}
-	return fmt.Sprint(v)
+	return Write(v)
 }
 
-// Int is Java's intValue() of a number, 0 for anything else: the fraction is dropped and the value
-// is held to the int range.
+// Int is a number without its fraction, 0 for anything else. A number beyond the int range is
+// held to it, since Go's conversion of such a float is undefined.
 func Int(v any) int {
 	switch v := v.(type) {
 	case float64:
@@ -336,10 +271,10 @@ func clampInt(d float64) int {
 	switch {
 	case math.IsNaN(d):
 		return 0
-	case d >= math.MaxInt32:
-		return math.MaxInt32
-	case d <= math.MinInt32:
-		return math.MinInt32
+	case d >= math.MaxInt:
+		return math.MaxInt
+	case d <= math.MinInt:
+		return math.MinInt
 	}
 	return int(d)
 }
@@ -348,98 +283,6 @@ func clampInt(d float64) int {
 func IsNumber(v any) bool {
 	_, ok := v.(float64)
 	return ok
-}
-
-// Decode turns bytes into text as Java's UTF-8 decoder does: each malformed sequence becomes one
-// U+FFFD. A sequence is malformed from its first byte up to the byte that breaks it: a truncated
-// sequence and an encoded surrogate are one U+FFFD each, an invalid first byte is one on its own.
-func Decode(b []byte) string {
-	if utf8.Valid(b) {
-		return string(b)
-	}
-	var sb strings.Builder
-	for len(b) > 0 {
-		n, ok := sequence(b)
-		if ok {
-			sb.Write(b[:n])
-		} else {
-			sb.WriteRune(utf8.RuneError)
-		}
-		b = b[n:]
-	}
-	return sb.String()
-}
-
-// sequence returns the length of the UTF-8 sequence at the start of b, or of its malformed part,
-// and whether it is a valid character.
-func sequence(b []byte) (int, bool) {
-	lead := b[0]
-	switch {
-	case lead < 0x80:
-		return 1, true
-	case lead >= 0xc2 && lead <= 0xdf:
-		return continued(b, 2, 0x80, 0xbf)
-	case lead >= 0xe0 && lead <= 0xef:
-		return three(b)
-	case lead >= 0xf0 && lead <= 0xf4:
-		return continued(b, 4, secondLow(lead), secondHigh(lead))
-	}
-	return 1, false
-}
-
-// three is a 3-byte sequence; an encoded surrogate, which UTF-8 must not hold, is malformed as a whole.
-func three(b []byte) (int, bool) {
-	n, ok := continued(b, 3, secondLow(b[0]), 0xbf)
-	if ok && b[0] == 0xed && b[1] >= 0xa0 {
-		return 3, false
-	}
-	return n, ok
-}
-
-func secondLow(lead byte) byte {
-	switch lead {
-	case 0xe0:
-		return 0xa0 // shorter forms are overlong
-	case 0xf0:
-		return 0x90
-	}
-	return 0x80
-}
-
-func secondHigh(lead byte) byte {
-	if lead == 0xf4 {
-		return 0x8f // above U+10FFFF
-	}
-	return 0xbf
-}
-
-// continued checks the continuation bytes of an n-byte sequence; the second must be in [low, high].
-// A sequence that breaks, or that the text cuts short, is malformed up to that point.
-func continued(b []byte, n int, low, high byte) (int, bool) {
-	for i := 1; i < n; i++ {
-		if i >= len(b) {
-			return i, false
-		}
-		lo, hi := byte(0x80), byte(0xbf)
-		if i == 1 {
-			lo, hi = low, high
-		}
-		if b[i] < lo || b[i] > hi {
-			return i, false
-		}
-	}
-	return n, true
-}
-
-// Less orders texts as Java's String.compareTo does: by UTF-16 code units, not by UTF-8 bytes.
-func Less(a, b string) bool {
-	x, y := utf16.Encode([]rune(a)), utf16.Encode([]rune(b))
-	for i := 0; i < len(x) && i < len(y); i++ {
-		if x[i] != y[i] {
-			return x[i] < y[i]
-		}
-	}
-	return len(x) < len(y)
 }
 
 // Key turns a value that Str returned into a map key; nil gets a key no string has.

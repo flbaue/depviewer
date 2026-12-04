@@ -4,8 +4,8 @@ type: functional-requirement
 title: "Scan with the Go core"
 status: review
 created: 2026-11-28
-updated: 2026-12-02
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]"]
+updated: 2026-12-04
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-044-chat-decisions-on-removing-the-jdk-copies-of-fr-072]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
@@ -17,8 +17,8 @@ release: unscheduled
 lane: backbone
 order: 16
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-04T17:59:12Z"
 ---
 
 # Scan with the Go core
@@ -38,7 +38,20 @@ Four intended differences, because a Go binary has no JVM of its own:
 - Heap and stack options for the jvm extractor come from `DEPVIEWER_JAVA_OPTS`, not from depviewer's own JVM. Every word of it, split at spaces, is passed before `-cp`. There is no quoting.
 - `DEPVIEWER_JVM_EXTRACTOR` names the jvm extractor, where the Java core uses its own classpath. `scripts/check.sh` points it at the stand-in for the failing-extractor cases.
 
-One more intended difference: the Go core reads fragments, `--describe` output and the JSON files of a project with `encoding/json` ([[DR-002-the-scanner-core-is-a-static-go-binary]]). JSON that only the Java core's own reader accepts, such as `+1`, `01`, an unknown escape or a raw tab in a string, is malformed for the Go core. The reason in a message about malformed JSON is worded differently, and a `package.json` that is malformed for the Go core names no module, so the module is named after its folder.
+One more intended difference: the Go core reads fragments, `--describe` output and the JSON files of a project with `encoding/json` ([[DR-002-the-scanner-core-is-a-static-go-binary]]). JSON that only the Java core's own reader accepts, such as `+1`, `01`, `1e400`, an unknown escape or a raw tab in a string, is malformed for the Go core. The reason in a message about malformed JSON is worded differently, and a `package.json` that is malformed for the Go core names no module, so the module is named after its folder.
+
+Where the Java core's result on odd input comes from the JDK, the Go core gives Go's result ([[FR-071-ship-the-scanner-core-as-one-go-binary]]):
+
+- A number, list or object where a fragment, `--describe` or the `name` of a `package.json` has a string becomes its JSON text, such as `1` where the Java core writes `1.0`.
+- In an extractor's output, each byte of malformed UTF-8 in a string becomes one U+FFFD, where the Java core writes one per broken sequence. The fragment kept with `DEPVIEWER_FRAGMENTS` holds the bytes the extractor printed. A control character other than a tab, a line feed or a carriage return around the `--describe` JSON makes it malformed.
+- A `package.json` or `pubspec.yaml` that is not UTF-8 is read, where the Java core stops with exit 1.
+- A module's files are ordered by the bytes of their paths, so a character above U+FFFF sorts after one from U+E000 to U+FFFF.
+- An empty part inside or at the start of a dotted package, as in `a..b` or `.a`, makes no package, where the Java core makes one with an empty name.
+- In a TypeScript file name and before `name:` in `pubspec.yaml`, only `\n` ends a line, not `\r`, U+0085, U+2028 or U+2029. A vertical tab after `name:` in `pubspec.yaml` and in the `artifactId` of a `pom.xml` is not white space.
+- A number in the model, such as a line or a count, is capped to the 64-bit range, where the Java core caps it to the 32-bit range.
+- A `PATH` entry with `..` after a symbolic link is resolved in the text. A program found through a relative entry runs from depviewer's working folder, also for `npm ci` and `dart pub get`, which the Java core starts from the extractor's folder.
+
+A `pom.xml` that is not UTF-8 stays unread, as in the Java core, so the module keeps its folder's name and saved views keep their keys.
 
 ## Acceptance criteria
 

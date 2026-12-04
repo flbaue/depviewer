@@ -28,27 +28,30 @@ func TestPackageNodeMakesOneNodePerSegment(t *testing.T) {
 	}
 }
 
-func TestPackageNodeDefaultPackageAndOddNames(t *testing.T) {
+func TestPackageNodeDefaultPackage(t *testing.T) {
 	m := New()
 	d := m.PackageNode("app", "")
 	if m.Nodes[d].Name != "(default package)" || m.Nodes[d].ID != "P:app:" {
 		t.Errorf("default package = %+v", m.Nodes[d])
 	}
+}
+
+// TestPackageNodeSkipsEmptyParts: an empty part makes no package, as in FolderPackage, where the
+// Java core makes one with an empty name inside or at the start (FR-072).
+func TestPackageNodeSkipsEmptyParts(t *testing.T) {
+	m := New()
 	if got := m.PackageNode("app", "."); got != 0 {
 		t.Errorf(`"." is the module itself, got node %d`, got)
 	}
-	a := m.PackageNode("app", "a..b.")
-	if m.Nodes[a].ID != "P:app:a..b" {
-		t.Errorf("a..b. = %s", m.Nodes[a].ID)
+	if n := m.Nodes[m.PackageNode("app", ".c")]; n.ID != "P:app:c" || n.Parent != 0 {
+		t.Errorf(".c = %+v", n)
 	}
-}
-
-func TestJavaSplit(t *testing.T) {
-	cases := map[string][]string{"a.b": {"a", "b"}, "a.b..": {"a", "b"}, ".a": {"", "a"}, ".": {}, "a": {"a"}}
-	for in, want := range cases {
-		if got := JavaSplit(in, "."); fmt.Sprintf("%q", got) != fmt.Sprintf("%q", want) {
-			t.Errorf("JavaSplit(%q) = %q, want %q", in, got, want)
-		}
+	a := m.PackageNode("app", "a..b.")
+	if n := m.Nodes[a]; n.ID != "P:app:a.b" || n.Name != "b" || n.Q != "a.b" || m.Nodes[n.Parent].ID != "P:app:a" {
+		t.Errorf("a..b. = %+v", n)
+	}
+	if d := m.Nodes[m.PackageNode("app", "")]; d.Name != "(default package)" {
+		t.Errorf("a default package after them keeps its name: %+v", d)
 	}
 }
 

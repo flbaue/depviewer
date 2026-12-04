@@ -142,7 +142,7 @@ func TestBadArguments(t *testing.T) {
 		"depviewer: unknown option -\n":                                           {"-"},
 		"depviewer: -o needs a value\n":                                           {"x", "-o"},
 		"depviewer: --views needs a value\n":                                      {"--views"},
-		"depviewer: not a directory: no/such\n":                                   {"no//such/"},
+		"depviewer: not a directory: no//such/\n":                                 {"no//such/"},
 		"depviewer: check is not in the Go core yet; use the depviewer script\n":  {"check", "--model", "x"},
 		"depviewer: check is not in the Go core yet; use the depviewer script\n ": {"--template", "v", "check"},
 	}
@@ -250,7 +250,7 @@ func TestHTML(t *testing.T) {
 	writeFile(t, tpl, "no marker", 0o644)
 	for args, want := range map[string]string{
 		"--template " + tpl:                   "depviewer: template has no data marker: " + tpl + "\n",
-		"--template " + e.dir + "//none.html": "depviewer: viewer template not found: " + e.dir + "/none.html (use --template, or -o file.json)\n",
+		"--template " + e.dir + "//none.html": "depviewer: viewer template not found: " + e.dir + "//none.html (use --template, or -o file.json)\n",
 		"--views v.json":                      "depviewer: --views v.json: cannot read (no such file or directory)\n",
 	} {
 		code, _, errOut := scanWith(append(strings.Fields(args), "-o", "x.html", p)...)
@@ -471,11 +471,20 @@ func TestUnwritableOutput(t *testing.T) {
 	}
 }
 
-func TestJavaPath(t *testing.T) {
-	for in, want := range map[string]string{"a//b/": "a/b", "/": "/", "./x": "./x", "a/../b": "a/../b", "//": "/", "": ""} {
-		if got := javaPath(in); got != want {
-			t.Errorf("javaPath(%q) = %q, want %q", in, got, want)
-		}
+// TestMessagesNameThePathAsGiven: a message names a path as the user gave it (FR-071: the wording may differ).
+func TestMessagesNameThePathAsGiven(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := viewerHTML(dir+"//no/such.html/", "{}", "", false); err == nil || !strings.Contains(err.Error(), "viewer template not found: "+dir+"//no/such.html/ (") {
+		t.Errorf("missing template: %v", err)
+	}
+	empty := filepath.Join(dir, "empty.html")
+	must(t, os.WriteFile(empty, nil, 0o644))
+	if _, err := viewerHTML(dir+"//empty.html", "{}", "", false); err == nil || err.Error() != "template has no data marker: "+dir+"//empty.html" {
+		t.Errorf("template without marker: %v", err)
+	}
+	code, _, errOut := scanWith("-o", filepath.Join(dir, "x.json"), dir+"//empty.html/")
+	if code != 1 || !strings.Contains(errOut, "not a directory: "+dir+"//empty.html/") {
+		t.Errorf("%d %s", code, errOut)
 	}
 }
 
