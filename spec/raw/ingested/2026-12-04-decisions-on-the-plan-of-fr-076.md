@@ -1,0 +1,6 @@
+# Chat: decisions on the plan of FR-076
+
+Written down by the agent on 2026-12-04, in the session that builds FR-076 (release binaries), from the maintainer's answers on 2026-12-04.
+
+1. The maintainer approved the plan with the four recommended answers: the Homebrew tap is `flbaue/homebrew-depviewer` with a fine-grained token limited to it in the secret `HOMEBREW_TAP_TOKEN`, which the maintainer creates; the Go core learns to find programs on Windows in this slice (PATHEXT, `java.exe`, `npm.cmd`), each fix with a unit test; done markers apply only to the unpacked embedded files, not to a `DEPVIEWER_HOME`; the release is published with `gh release create`, no third-party action.
+2. Told that the Windows binary writes the same data for `test/fixture` and `test/fixture-ts` as the Linux binary, but its nodes and edges in another order, because both cores walk folders in the order the file system lists them (NTFS and ext4 differ), the maintainer weighed sorting the walk in both cores against comparing order-free, and chose to compare order-free: criterion 10 of FR-076 ignores `generated` and the order of nodes and edges. A committed model or viewer already changes on every scan through `generated`, while views and baselines refer to code by key and stay the same across systems.
