@@ -104,7 +104,7 @@ func TestLoadViewIDs(t *testing.T) {
 // TestViolationsStayWithTheirView: a view whose id prints like the id of a checked view gets none of
 // its violations.
 func TestViolationsStayWithTheirView(t *testing.T) {
-	a, err := Load(writeTemp(t, "ids.json", `{"views": [{"id": "1.0", "groups": [
+	a, err := Load(writeTemp(t, "ids.json", `{"views": [{"id": "1", "groups": [
 {"id": "svc", "match": ["package:com.example.service.**"]}, {"id": "dom", "match": ["package:com.example.domain.**"]}],
 "rules": [{"id": "r", "kind": "forbid", "from": "dom", "to": "svc"}]}, {"id": 1, "groups": []}]}`))
 	if err != nil {

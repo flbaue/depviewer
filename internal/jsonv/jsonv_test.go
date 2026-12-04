@@ -39,9 +39,11 @@ func TestParseEmptyContainers(t *testing.T) {
 }
 
 // TestParseErrors also holds the JSON only the Java core's own reader accepts, an intended
-// difference of FR-072: +1, 01, unknown escapes, raw tabs in strings, .5 and 1.
+// difference of FR-072: +1, 01, unknown escapes, raw tabs in strings, .5, 1., a number beyond
+// float64, and malformed UTF-8 outside a string.
 func TestParseErrors(t *testing.T) {
-	for _, in := range []string{"", "{", `{"a" 1}`, "[1,]", "[1", `{"a": 1`, `{"a"`, "1 2", "nul", `{"a":1}x`, "[+1]", "[01]", `["\q"]`, "[\"a\tb\"]", "[.5]", "[1.]", `[1, {"a": }]`, `{"a": [1}`, `{"a": tru}`} {
+	for _, in := range []string{"", "{", `{"a" 1}`, "[1,]", "[1", `{"a": 1`, `{"a"`, "1 2", "nul", `{"a":1}x`, "[+1]", "[01]", `["\q"]`, "[\"a\tb\"]", "[.5]", "[1.]", `[1, {"a": }]`, `{"a": [1}`, `{"a": tru}`,
+		"[1e400]", "[-1e400]", "\xff[]", "[1,\xff]"} {
 		if _, err := Parse(in); err == nil || !strings.HasPrefix(err.Error(), "invalid JSON: ") {
 			t.Errorf("Parse(%q): %v, want an invalid JSON error", in, err)
 		}
@@ -49,13 +51,29 @@ func TestParseErrors(t *testing.T) {
 }
 
 func TestParseNumbers(t *testing.T) {
-	v, err := Parse(`[1, -2.5, 1e3, 1e999]`)
+	v, err := Parse(`[1, -2.5, 1e3, 1e308, 1e-400]`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	l := v.([]any)
-	if l[0] != 1.0 || l[1] != -2.5 || l[2] != 1000.0 || !math.IsInf(l[3].(float64), 1) {
+	if l[0] != 1.0 || l[1] != -2.5 || l[2] != 1000.0 || l[3] != 1e308 || l[4] != 0.0 {
 		t.Errorf("numbers = %v", l)
+	}
+}
+
+// TestParseMalformedUTF8: encoding/json turns each malformed byte in a string into one U+FFFD,
+// where the Java core's decoder gives one per broken sequence (FR-072).
+func TestParseMalformedUTF8(t *testing.T) {
+	r := "\uFFFD"
+	v, err := Parse("[\"Gr\xf6\xdfe\", \"\xe2\x82A\", \"\xed\xa0\x80\", \"ok \u00fc\U0001F600\"]")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Gr" + r + r + "e", r + r + "A", r + r + r, "ok \u00fc\U0001F600"}
+	for i, s := range v.([]any) {
+		if s != want[i] {
+			t.Errorf("string %d = %q, want %q", i, s, want[i])
+		}
 	}
 }
 
@@ -78,10 +96,12 @@ func TestWritePanicsOnOtherTypes(t *testing.T) {
 	Write(struct{}{})
 }
 
+// TestNumber: numbers are written as encoding/json writes them, where the Java core writes
+// 1.0E15 or 1.0E7 (FR-071: the number format may differ).
 func TestNumber(t *testing.T) {
 	cases := map[float64]string{
-		0: "0", 3: "3", -3: "-3", 999999999999999: "999999999999999", 1e15: "1.0E15", -1e15: "-1.0E15",
-		1.5: "1.5", -0.25: "-0.25", math.Inf(1): "Infinity",
+		0: "0", 3: "3", -3: "-3", 999999999999999: "999999999999999", 1e15: "1000000000000000", -1e15: "-1000000000000000",
+		1e7: "10000000", 1.5: "1.5", -0.25: "-0.25", 0.000999: "0.000999", 1e-7: "1e-7", 1e21: "1e+21", 123.456: "123.456",
 	}
 	for in, want := range cases {
 		if got := Number(in); got != want {
@@ -90,20 +110,17 @@ func TestNumber(t *testing.T) {
 	}
 }
 
-func TestJavaDouble(t *testing.T) {
-	cases := []struct {
-		in   float64
-		want string
-	}{
-		{1, "1.0"}, {0, "0.0"}, {math.Copysign(0, -1), "-0.0"}, {1.5, "1.5"}, {-2, "-2.0"},
-		{0.001, "0.001"}, {0.000999, "9.99E-4"}, {9999999, "9999999.0"}, {1e7, "1.0E7"}, {1.25e7, "1.25E7"},
-		{-1e7, "-1.0E7"}, {1e-5, "1.0E-5"}, {123.456, "123.456"}, {1e21, "1.0E21"},
-		{math.NaN(), "NaN"}, {math.Inf(1), "Infinity"}, {math.Inf(-1), "-Infinity"},
-	}
-	for _, c := range cases {
-		if got := JavaDouble(c.in); got != c.want {
-			t.Errorf("JavaDouble(%v) = %s, want %s", c.in, got, c.want)
-		}
+// TestNumberPanicsOnWhatJSONCannotHold: Parse never gives NaN or an infinity, so writing one is a bug.
+func TestNumberPanicsOnWhatJSONCannotHold(t *testing.T) {
+	for _, d := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("Number(%v) did not panic", d)
+				}
+			}()
+			Number(d)
+		}()
 	}
 }
 
@@ -119,22 +136,27 @@ func TestJS(t *testing.T) {
 	}
 }
 
-func TestStrAndShow(t *testing.T) {
+func TestStr(t *testing.T) {
 	if Str(nil) != nil {
 		t.Error("Str(nil) is nil")
 	}
-	if Str("x") != "x" || Str(1.0) != "1.0" || Str(true) != "true" || Str(2) != "2" {
+	if Str("x") != "x" || Str(1.0) != "1" || Str(1.5) != "1.5" || Str(true) != "true" || Str(2) != "2" {
 		t.Error("Str of string, number, bool, int")
 	}
+}
+
+// TestShow: a string as itself, any other value as its JSON, where the Java core writes Java's
+// text, such as 1.0 or {a=1.0} (FR-072).
+func TestShow(t *testing.T) {
 	o := NewObject().Set("a", 1.0).Set("b", []any{"x", nil, false})
-	if got := Show(o); got != "{a=1.0, b=[x, null, false]}" {
+	if got := Show(o); got != `{"a":1,"b":["x",null,false]}` {
 		t.Errorf("Show = %s", got)
 	}
 	if got := Show(NewObject()); got != "{}" {
 		t.Errorf("Show(empty) = %s", got)
 	}
-	if got := Show(int64(5)); got != "5" {
-		t.Errorf("Show(int64) = %s", got)
+	if Show(nil) != "null" || Show("a b") != "a b" || Show([]any{}) != "[]" {
+		t.Error("Show of null, a string, an empty list")
 	}
 }
 
@@ -144,37 +166,13 @@ func TestInt(t *testing.T) {
 		want int
 	}{
 		{2.9, 2}, {-2.9, -2}, {5, 5}, {"5", 0}, {nil, 0}, {math.NaN(), 0},
-		{1e12, math.MaxInt32}, {-1e12, math.MinInt32}, {float64(math.MaxInt32), math.MaxInt32}, {float64(math.MinInt32), math.MinInt32},
-		{float64(math.MaxInt32 - 1), math.MaxInt32 - 1}, {float64(math.MinInt32 + 1), math.MinInt32 + 1},
+		{1e12, 1e12}, {-1e12, -1e12}, {1e300, math.MaxInt}, {-1e300, math.MinInt},
+		{float64(math.MaxInt), math.MaxInt}, {float64(math.MinInt), math.MinInt}, {float64(1 << 62), 1 << 62},
 	}
 	for _, c := range cases {
 		if got := Int(c.in); got != c.want {
 			t.Errorf("Int(%v) = %d, want %d", c.in, got, c.want)
 		}
-	}
-}
-
-func TestDecode(t *testing.T) {
-	r := "\uFFFD"
-	cases := map[string]string{
-		"Gr\xf6\xdfe": "Gr" + r + r + "e", "ok ü😀": "ok ü😀", "a\xff": "a" + r,
-		// as Java decodes them: one U+FFFD per malformed sequence
-		"\xe2\x82": r, "\xe2\x82A": r + "A", "\xf0\x9f\x98": r, "\xf0\x9f": r, "\xe0\xa0": r, "\xed\x9f": r, "\xed\xa0\x80": r,
-		"\xc0\xaf": r + r, "\xe0\x80\xaf": r + r + r, "\xf4\x90\x80\x80": r + r + r + r, "\xf8\x88\x80\x80": r + r + r + r,
-		"\xc2": r, "\x80": r, "\xc2A": r + "A", "\xf0\x9f\x98A": r + "A", "\xf4\x8f\xbf\xbf": "\U0010FFFF", "\xed\x9f\xbf": "\uD7FF",
-		"\xe2\x82\xac\xff": "€" + r,
-	}
-	for in, want := range cases {
-		if got := Decode([]byte(in)); got != want {
-			t.Errorf("Decode(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
-func TestLessOrdersByUTF16(t *testing.T) {
-	// U+FF5E sorts after a character above U+FFFF in UTF-16, before it in UTF-8.
-	if !Less("\U0001F600", "\uFF5E") || Less("\uFF5E", "\U0001F600") || !Less("a", "b") || !Less("a", "ab") || Less("ab", "a") || Less("a", "a") {
-		t.Error("Less")
 	}
 }
 

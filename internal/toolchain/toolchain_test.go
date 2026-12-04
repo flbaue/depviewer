@@ -218,7 +218,7 @@ func TestRunGroupsModulesByToolchain(t *testing.T) {
 	}
 	got := jsonv.Write(r.m.Analysis)
 	want := `[{"language":"java","modules":["a"],"tool":"java","version":"17","source":"override","exact":false,"extractor":{"name":"fake-x","version":"1.2"}},` +
-		`{"language":"kotlin","modules":["a","b"],"tool":"kotlinc","version":"2.0","source":"project","exact":true,"extractor":{"name":"fake-x","version":"1.2"}}]`
+		`{"language":"kotlin","modules":["a","b"],"tool":"kotlinc","version":"2","source":"project","exact":true,"extractor":{"name":"fake-x","version":"1.2"}}]`
 	if got != want {
 		t.Errorf("analysis =\n%s\nwant\n%s", got, want)
 	}
@@ -837,7 +837,7 @@ func TestHelpers(t *testing.T) {
 	got := fmt.Sprintf("%q", []any{firstReason([]byte(" a b\t\n")), truncate("abc", 2), truncate("ab", 2), truncate("äöü", 2), firstReason([]byte{0x41, 0xe9}),
 		firstReason([]byte("Picked up X\n\n  \n")), Env("NO_SUCH_VARIABLE_X", "d"), Env("SOME_VAR_X", "d"), (&Failed{"m"}).Error(),
 		or(nil, "d"), or(2.0, "d"), retain([]string{"a", "b", "c"}, []any{"c", 1.0, "a"})})
-	want := `["a b" "ab..." "ab" "äö..." "A\xe9" "" "d" "v" "m" "d" "2.0" ["a" "c"]]`
+	want := `["a b" "ab..." "ab" "äö..." "A\xe9" "" "d" "v" "m" "d" "2" ["a" "c"]]`
 	if got != want {
 		t.Errorf("helpers = %s\nwant      %s", got, want)
 	}

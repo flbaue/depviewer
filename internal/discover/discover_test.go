@@ -247,7 +247,7 @@ func TestToolchainModulesOfANumberName(t *testing.T) {
 	root := tree(t, map[string]string{"package.json": `{"name": 7}`, "a.js": ""})
 	ts, _, err := ToolchainModules(root)
 	must(t, err)
-	if len(ts) != 1 || ts[0].Name != "7.0" {
+	if len(ts) != 1 || ts[0].Name != "7" {
 		t.Errorf("name = %+v", ts)
 	}
 }
