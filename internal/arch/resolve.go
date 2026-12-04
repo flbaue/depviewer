@@ -1,6 +1,8 @@
 package arch
 
 import (
+	"strings"
+
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
@@ -12,6 +14,15 @@ type Overlap struct {
 	Node     int
 	Key, Via string // Via: the ancestor the other group comes from, "" when all select it directly
 	Groups   []string
+}
+
+// Message is the warning check prints for the overlap in the view with the given id (spec FR-028).
+func (o Overlap) Message(viewID string) string {
+	others := strings.Join(o.Groups, " and ")
+	if o.Via != "" {
+		others = o.Groups[0] + " and by " + o.Groups[1] + " through " + o.Via
+	}
+	return "warning  overlap  " + o.Key + "  selected by " + others + ", goes to " + o.Groups[0] + " (view " + viewID + ")"
 }
 
 // Resolution is every node's group in one view ("" = ungrouped), and the overlaps found on the way.

@@ -499,6 +499,7 @@ type Violation struct {
 	Members                    []int
 	Refs                       []*Ref
 	Exact                      bool
+	Baselined                  bool // its fingerprint is in the baseline (spec FR-039)
 	Fingerprint                string
 }
 

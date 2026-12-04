@@ -138,13 +138,11 @@ func TestDevVersion(t *testing.T) {
 func TestBadArguments(t *testing.T) {
 	newEnv(t)
 	cases := map[string][]string{
-		"depviewer: unknown option --nope\n":                                      {"--nope"},
-		"depviewer: unknown option -\n":                                           {"-"},
-		"depviewer: -o needs a value\n":                                           {"x", "-o"},
-		"depviewer: --views needs a value\n":                                      {"--views"},
-		"depviewer: not a directory: no//such/\n":                                 {"no//such/"},
-		"depviewer: check is not in the Go core yet; use the depviewer script\n":  {"check", "--model", "x"},
-		"depviewer: check is not in the Go core yet; use the depviewer script\n ": {"--template", "v", "check"},
+		"depviewer: unknown option --nope\n":      {"--nope"},
+		"depviewer: unknown option -\n":           {"-"},
+		"depviewer: -o needs a value\n":           {"x", "-o"},
+		"depviewer: --views needs a value\n":      {"--views"},
+		"depviewer: not a directory: no//such/\n": {"no//such/"},
 	}
 	for want, args := range cases {
 		code, _, errOut := scanWith(args...)

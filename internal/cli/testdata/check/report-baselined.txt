@@ -1,0 +1,10 @@
+src/main/java/com/example/app/Main.java  error  all-grouped  package com.example.app is in no group
+src/main/java/com/example/domain/Order.java:25  error  layering  dom -> svc  baselined
+    com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double) (call)
+src/main/java/com/example/domain/Order.java:25  error  no-pkg-cycles  cycle com.example.domain, com.example.service
+    com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double) (call)  src/main/java/com/example/domain/Order.java:25
+    com.example.service.PriceCalculator.gross(double) -> com.example.domain.Order.total() (call)  src/main/java/com/example/service/OrderService.java:12
+src/main/java/com/example/infra/InMemoryOrderRepository.java  error  all-grouped  package com.example.infra is in no group
+src/main/kotlin/com/example/notify/Notifications.kt  error  all-grouped  package com.example.notify is in no group
+resolved  layers|layering|gone
+errors: 4, warnings: 0, baselined: 1, resolved: 1, overlaps: 0

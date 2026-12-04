@@ -1,0 +1,8 @@
+{"version": 1, "current": "layers", "views": [{"id": "layers", "name": "Layers", "groups": [
+{"id": "svc", "match": ["package:com.example.service.**"]},
+{"id": "dom", "match": ["package:com.example.domain.**"]}],
+"rules": [
+{"id": "layering", "kind": "layers", "order": ["svc", "dom"]},
+{"id": "no-pkg-cycles", "kind": "no-cycles", "level": "package"},
+{"id": "all-grouped", "kind": "no-ungrouped"}
+]}]}
