@@ -116,6 +116,23 @@ for changed in '<p>\n<script>const d = {"a":2}, v = [];</script>\n' '<p>\n<scrip
   printf "$changed" > "$S/go.html"
   ! samedata html "$S/template.html" "$S/java.html" "$S/go.html" || fail "same_data.py missed a change in the HTML: $changed"
 done
+# json-unordered compares the Windows and the Linux binary (FR-076): the same model in another scan
+# order passes, any change to a node, a parent, an edge or its lines does not, nor do two nodes with one key.
+m() { printf '{"generated": "%s", "edgeKinds": ["uses", "call"], "nodes": [%s], "edges": [%s]}' "$1" "$2" "$3"; }
+N='{"n": "m", "k": "module"}, {"n": "A", "k": "class", "p": 0, "q": "A"}, {"n": "B", "k": "class", "p": 0, "q": "B"}, {"n": "C", "k": "class", "p": 0, "q": "C"}'
+m a "$N" '[1, 2, 0, 1, [3]], [2, 3, 1, 2, [4, 5]]' > "$S/linux.json"
+m b '{"n": "m", "k": "module"}, {"n": "C", "k": "class", "p": 0, "q": "C"}, {"n": "B", "k": "class", "p": 0, "q": "B"}, {"n": "A", "k": "class", "p": 0, "q": "A"}' \
+  '[2, 1, 1, 2, [4, 5]], [3, 2, 0, 1, [3]]' > "$S/windows.json"
+samedata json-unordered "$S/linux.json" "$S/windows.json" || fail "same_data.py json-unordered: the same model in another order differs: $(cat "$S/out")"
+! samedata json "$S/linux.json" "$S/windows.json" || fail "same_data.py json: another order is the same"
+for changed in "$N|[1, 3, 0, 1, [3]], [2, 3, 1, 2, [4, 5]]" "$N|[1, 2, 1, 1, [3]], [2, 3, 1, 2, [4, 5]]" \
+  "$N|[1, 2, 0, 1, [3]], [2, 3, 1, 2, [4, 6]]" "$N|[1, 2, 0, 1, [3]]" "${N%, \{\"n\": \"C\"*}, {\"n\": \"C\", \"k\": \"class\", \"p\": 2, \"q\": \"C\"}|[1, 2, 0, 1, [3]], [2, 3, 1, 2, [4, 5]]" \
+  "$N, {\"n\": \"C\", \"k\": \"class\", \"p\": 0, \"q\": \"C\"}|[1, 2, 0, 1, [3]], [2, 3, 1, 2, [4, 5]]"; do
+  m b "${changed%%|*}" "${changed#*|}" > "$S/windows.json"
+  ! samedata json-unordered "$S/linux.json" "$S/windows.json" || fail "same_data.py json-unordered missed a change: $changed"
+done
+m b "$N, {\"n\": \"C\", \"k\": \"class\", \"p\": 0, \"q\": \"C\"}" '[1, 2, 0, 1, [3]]' > "$S/windows.json"
+! samedata json-unordered "$S/windows.json" "$S/windows.json" && grep -q "two nodes have the key" "$S/out" || fail "same_data.py json-unordered: no error on two nodes with one key"
 echo ok
 
 step "scan fixture"
@@ -483,20 +500,35 @@ if [ -n "$DV_GO" ]; then
   [ "$("$REL" --version)" = "$REL_VERSION" ] || fail "the release binary prints '$("$REL" --version)' for --version, expected $REL_VERSION"
   # Only the toolchains on the PATH, no tsc, so the pinned TypeScript is installed in the cache.
   mkdir -p "$X/tools"
-  for tool in java node npm ${HAVE_DART:+dart}; do ln -s "$(command -v "$tool")" "$X/tools/$tool"; done
+  ln -s "$DV_JAVA" "$X/tools/java"
+  REL_TS=
+  if [ -n "$HAVE_TS" ] && command -v npm >/dev/null 2>&1; then
+    if PATH=/usr/bin:/bin sh -c 'command -v tsc' >/dev/null; then
+      echo "TypeScript cases skipped: /usr/bin or /bin has a tsc, so the pinned TypeScript is never reached"
+    else
+      REL_TS=1
+      ln -s "$(command -v "$NODE_BIN")" "$X/tools/node" && ln -s "$(command -v npm)" "$X/tools/npm"
+    fi
+  fi
+  [ -z "$HAVE_DART" ] || ln -s "$(command -v "$DART_BIN")" "$X/tools/dart"
+  # The user's npm and pub caches, so that npm ci and dart pub get need the network only the first time.
+  NPMC=$( [ -z "$REL_TS" ] || npm config get cache 2>/dev/null || true)
+  PUBC=${PUB_CACHE:-$HOME/.pub-cache}
   # rel <cache> <folder> <args...>: the release binary in <folder> with an empty user cache in <cache>
+  # (macOS has it below HOME, so HOME moves there and the npm and pub caches are named)
   rel() {
     c=$1 d=$2; shift 2
-    (cd "$d" && env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR -u DEPVIEWER_TYPESCRIPT -u DEPVIEWER_DART \
-      XDG_CACHE_HOME="$c" HOME="$c" PATH="$X/tools:/usr/bin:/bin" "$REL" "$@")
+    set -- PATH="$X/tools:/usr/bin:/bin" "$REL" "$@"
+    if [ "$(uname)" = Darwin ]; then set -- HOME="$c" npm_config_cache="$NPMC" PUB_CACHE="$PUBC" "$@"; else set -- XDG_CACHE_HOME="$c" "$@"; fi
+    (cd "$d" && env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR -u DEPVIEWER_TYPESCRIPT -u DEPVIEWER_DART -u DEPVIEWER_NODE "$@")
   }
   root=$(pwd -P)
-  for p in fixture ${HAVE_TS:+fixture-ts} ${HAVE_DART:+fixture-dart}; do
+  for p in fixture ${REL_TS:+fixture-ts} ${HAVE_DART:+fixture-dart}; do
     rel "$X/cache" "$X" -o "$X/$p.json" "$root/test/$p" > "$X/$p.log" 2>&1 || { cat "$X/$p.log"; fail "release binary: scan of test/$p failed"; }
   done
   python3 -I test/checks/jvm.py "$X/fixture.json" >/dev/null
-  [ -z "$HAVE_TS" ] || python3 -I test/checks/typescript.py "$X/fixture-ts.json" >/dev/null
-  [ -z "$HAVE_TS" ] || grep -qF "(pinned: " "$X/fixture-ts.log" || { cat "$X/fixture-ts.log"; fail "release binary: the pinned TypeScript was not used"; }
+  [ -z "$REL_TS" ] || python3 -I test/checks/typescript.py "$X/fixture-ts.json" >/dev/null
+  [ -z "$REL_TS" ] || grep -qF "(pinned: " "$X/fixture-ts.log" || { cat "$X/fixture-ts.log"; fail "release binary: the pinned TypeScript was not used"; }
   [ -z "$HAVE_DART" ] || python3 -I test/checks/dart.py "$X/fixture-dart.json" >/dev/null
   # One folder in the cache, named by the hash of the embedded files, with no temporary folder left.
   cdir="$X/cache/depviewer"; [ "$(uname)" != Darwin ] || cdir="$X/cache/Library/Caches/depviewer"
@@ -508,11 +540,11 @@ if [ -n "$DV_GO" ]; then
   sed 's#</body>#<!--the clone viewer--></body>#' viewer.html > "$X/clone/viewer.html"
   grep -q 'the clone viewer' "$X/clone/viewer.html" || fail "release binary: could not mark the clone's viewer"
   echo 'process.exit(3)' > "$X/clone/extractors/typescript/extract.mjs"
-  rel "$X/cache" "$X/clone" -o "$X/clone.html" "$root/test/fixture${HAVE_TS:+-ts}" > "$X/clone.log" 2>&1 || { cat "$X/clone.log"; fail "release binary: scan in a clone failed"; }
+  rel "$X/cache" "$X/clone" -o "$X/clone.html" "$root/test/fixture${REL_TS:+-ts}" > "$X/clone.log" 2>&1 || { cat "$X/clone.log"; fail "release binary: scan in a clone failed"; }
   grep -q 'the clone viewer' "$X/clone.html" && fail "release binary: a scan in a clone used the clone's viewer"
   # Two scans started at once on an empty cache both succeed, also when both install the pinned TypeScript.
-  rel "$X/cache2" "$X" -o "$X/once1.json" "$root/test/fixture${HAVE_TS:+-ts}" > "$X/once1.log" 2>&1 & p1=$!
-  rel "$X/cache2" "$X" -o "$X/once2.json" "$root/test/fixture${HAVE_TS:+-ts}" > "$X/once2.log" 2>&1 & p2=$!
+  rel "$X/cache2" "$X" -o "$X/once1.json" "$root/test/fixture${REL_TS:+-ts}" > "$X/once1.log" 2>&1 & p1=$!
+  rel "$X/cache2" "$X" -o "$X/once2.json" "$root/test/fixture${REL_TS:+-ts}" > "$X/once2.log" 2>&1 & p2=$!
   wait "$p1" || { cat "$X/once1.log"; fail "release binary: the first of two scans at once failed"; }
   wait "$p2" || { cat "$X/once2.log"; fail "release binary: the second of two scans at once failed"; }
   [ "$(cat "$X/once1.log" "$X/once2.log" | grep -c "npm ci, one time")" -le 1 ] || fail "release binary: npm ci ran twice"

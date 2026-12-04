@@ -81,6 +81,9 @@ def unordered(value):
 
     for i in range(len(nodes)):
         key(i)
+    if len(set(keys)) != len(keys):  # two nodes with one key would be interchangeable
+        dup = next(k for k in keys if keys.count(k) > 1)
+        raise ValueError("json-unordered: two nodes have the key %s" % dup)
     canon = dict(value)
     canon["nodes"] = [dict(n, p=keys[n["p"]] if n.get("p") is not None else None) for _, n in
                       sorted(enumerate(nodes), key=lambda t: keys[t[0]])]
@@ -114,7 +117,10 @@ def main(args):
     if args[0] == "json":
         d = diff(data(read(args[1])), data(read(args[2])))
     elif args[0] == "json-unordered":
-        d = diff(unordered(data(read(args[1]))), unordered(data(read(args[2]))))
+        try:
+            d = diff(unordered(data(read(args[1]))), unordered(data(read(args[2]))))
+        except ValueError as e:
+            d = str(e)
     else:
         d = compare_html(read(args[1]), read(args[2]), read(args[3]))
     if d:

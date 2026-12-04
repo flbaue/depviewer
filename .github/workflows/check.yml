@@ -73,6 +73,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # The newest 17 from Adoptium, not the runner image's cached one: the Linux and the Windows
+          # images update theirs on separate days, and the model records the version (FR-076 criterion 10).
+          check-latest: true
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -142,6 +145,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # The newest 17 from Adoptium, not the runner image's cached one: the Linux and the Windows
+          # images update theirs on separate days, and the model records the version (FR-076 criterion 10).
+          check-latest: true
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
