@@ -119,7 +119,8 @@ jobs:
           path: ${{ runner.temp }}/linux/*.json
 
   # The Windows amd64 binary scans test/fixture and test/fixture-ts (FR-076) and writes the data the
-  # Linux amd64 binary writes, ignoring only "generated".
+  # Linux amd64 binary writes, ignoring only "generated" and the scan order (the cores walk the files
+  # in the file system's order, which differs between Linux and Windows).
   windows:
     needs: binaries
     runs-on: windows-latest
@@ -160,7 +161,7 @@ jobs:
           done
           grep -F "(pinned: " build/fixture-ts.log
           for p in fixture fixture-ts; do
-            python test/checks/same_data.py json "build/linux/$p.json" "build/$p.json"
+            python test/checks/same_data.py json-unordered "build/linux/$p.json" "build/$p.json"
           done
       - uses: actions/upload-artifact@v4
         if: always()
