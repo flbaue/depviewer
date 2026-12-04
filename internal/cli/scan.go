@@ -75,7 +75,7 @@ func discoverAll(o *options) (*found, error) {
 	for _, in := range o.inputs {
 		abs := absolute(in)
 		if info, err := os.Stat(abs); err != nil || !info.IsDir() {
-			return nil, fail("not a directory: " + javaPath(in))
+			return nil, fail("not a directory: " + in)
 		}
 		roots, err := discover.FindRoots(abs, !o.noTests)
 		if err != nil {

@@ -97,7 +97,7 @@ func (t *Toolchain) fragment(r *run, request string) (*jsonv.Object, error) {
 	c := command(cmd[0], cmd[1:]...)
 	c.Stderr = t.log
 	raw, err := c.Output()
-	out := jsonv.Decode(raw)
+	out := string(raw)
 	code, err := exitCode(err)
 	if err != nil {
 		return nil, t.skip(fmt.Sprintf("extractor failed for %s (%v)", r.names(), err))
@@ -127,7 +127,7 @@ func (t *Toolchain) fragment(r *run, request string) (*jsonv.Object, error) {
 }
 
 // exitCode turns the error of a finished command into its exit code; a process killed by a signal
-// gets 128 plus the signal, as Java reports it. The error stays only if the command did not run.
+// gets 128 plus the signal, as a shell reports it. The error stays only if the command did not run.
 func exitCode(err error) (int, error) {
 	var ee *exec.ExitError
 	if !errors.As(err, &ee) {
@@ -340,11 +340,8 @@ func (t *Toolchain) setup(dir string, cmd []string, nodeBin string) int {
 	c := command(cmd[0], cmd[1:]...)
 	c.Dir = dir
 	c.Stderr = t.log
-	if strings.ContainsRune(nodeBin, filepath.Separator) { // for the child only, as in Java
+	if strings.ContainsRune(nodeBin, filepath.Separator) { // for the child only: npm finds node, depviewer does not
 		c.Env = append(os.Environ(), "PATH="+filepath.Dir(nodeBin)+string(filepath.ListSeparator)+os.Getenv("PATH"))
-	}
-	if p := lookFrom(dir, cmd[0], os.Getenv("PATH")); p != "" {
-		c.Path, c.Err = p, nil
 	}
 	code, err := exitCode(c.Run())
 	if err != nil {
@@ -354,36 +351,17 @@ func (t *Toolchain) setup(dir string, cmd []string, nodeBin string) int {
 	return code
 }
 
-// command is exec.Command that also runs a program found through a relative PATH entry, as Java
-// does; Go refuses it by default (exec.ErrDot).
+// command is exec.Command that also runs a program found through a relative PATH entry, which Go
+// refuses by default (exec.ErrDot). The path is made absolute, so the program found from the
+// working folder runs, also in a command with its own folder (FR-072).
 func command(name string, args ...string) *exec.Cmd {
 	c := exec.Command(name, args...)
 	if errors.Is(c.Err, exec.ErrDot) {
-		c.Err = nil
+		if abs, err := filepath.Abs(c.Path); err == nil {
+			c.Path, c.Err = abs, nil
+		}
 	}
 	return c
-}
-
-// lookFrom finds a bare program name on this process's PATH as Java's ProcessBuilder does for a
-// program run in dir: a relative or empty entry, and an empty PATH, are relative to dir, and ".."
-// is left to the file system, which resolves it through symbolic links. "" if not found.
-func lookFrom(dir, name, path string) string {
-	if strings.ContainsRune(name, filepath.Separator) {
-		return ""
-	}
-	entries := filepath.SplitList(path)
-	if path == "" {
-		entries = []string{""}
-	}
-	for _, e := range entries {
-		if !filepath.IsAbs(e) {
-			e = javaJoin(dir, e)
-		}
-		if p := javaJoin(e, name); isRegular(p) && isExecutable(p) {
-			return p
-		}
-	}
-	return ""
 }
 
 // works tells whether exe runs with arg and exits 0.

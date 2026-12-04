@@ -324,6 +324,31 @@ func TestKeepFragments(t *testing.T) {
 	}
 }
 
+// TestMalformedUTF8InAFragment: encoding/json turns each malformed byte in a string into one U+FFFD,
+// where the Java core's decoder gives one per broken sequence (FR-072). The kept fragment holds the
+// extractor's bytes.
+func TestMalformedUTF8InAFragment(t *testing.T) {
+	r := newRig(t, "jvm", "Java/Kotlin")
+	fragment := "{\"contract\": 1, \"packageSep\": \".\", \"nodes\": [{\"id\": \"f\", \"kind\": \"file\", \"path\": \"A.java\", \"package\": \"p\"}," +
+		" {\"id\": \"c\", \"kind\": \"class\", \"name\": \"\xe2\x82A\", \"parent\": \"f\"}]}"
+	r.jvm(t, describeJSON("17", true, ""), fragment)
+	keep := filepath.Join(r.dir, "kept")
+	t.Setenv("DEPVIEWER_FRAGMENTS", keep)
+	must(t, r.tc.Scan([]discover.Module{module("app", "/a")}, true))
+	var names []string
+	for _, n := range r.m.Nodes {
+		if n.Kind == "class" {
+			names = append(names, n.Name)
+		}
+	}
+	if len(names) != 1 || names[0] != "\uFFFD\uFFFDA" {
+		t.Errorf("class names = %q", names)
+	}
+	if got := read(t, filepath.Join(keep, "jvm-1.fragment.json")); got != fragment {
+		t.Errorf("kept fragment = %q", got)
+	}
+}
+
 func TestChooseReportsEachCandidate(t *testing.T) {
 	r := newRig(t, "jvm", "Java/Kotlin")
 	r.jvm(t, describeJSON("11", false, ""), `{}`)
@@ -354,6 +379,7 @@ func TestChooseReasons(t *testing.T) {
 		{`{}`, "1", "first\r\nsecond", "JDK (override: %s) could not be run: first, trying the next one"},
 		{`{}`, "1", " ", "JDK (override: %s) could not be run, trying the next one"},
 		{`not json`, "0", "", "JDK (override: %s) could not be run: invalid JSON"},
+		{"\x0b{}\x00", "0", "", "JDK (override: %s) could not be run: invalid JSON"}, // only JSON white space is skipped (FR-072)
 		{`{"toolchain": 5}`, "0", "", "JDK (override: %s) could not be run, trying the next one"},
 		{`{}`, "1", strings.Repeat("x", 170), "JDK (override: %s) could not be run: " + strings.Repeat("x", 160) + "..., trying the next one"},
 	}
@@ -705,8 +731,16 @@ func TestOnPath(t *testing.T) {
 	if got := onPath("tool"); got != exe {
 		t.Errorf("onPath = %q", got)
 	}
-	t.Setenv("PATH", filepath.Join(r.dir, "a")+"/..//c//") // ".." stays and "//" goes, as Java prints it
-	if got := onPath("tool"); got != filepath.Join(r.dir, "a")+"/../c/tool" {
+	t.Setenv("PATH", filepath.Join(r.dir, "a")+"/..//c//") // filepath.Join cleans the entry (FR-072)
+	if got := onPath("tool"); got != exe {
+		t.Errorf("onPath = %q", got)
+	}
+	// ".." after a symbolic link is resolved in the text, not through the link as the file system does.
+	other := script(t, filepath.Join(r.dir, "elsewhere", "bin", "tool"), "")
+	must(t, os.MkdirAll(filepath.Join(r.dir, "elsewhere", "sub"), 0o755))
+	must(t, os.Symlink(filepath.Join(r.dir, "elsewhere", "sub"), filepath.Join(r.dir, "link")))
+	t.Setenv("PATH", filepath.Join(r.dir, "link")+"/../c")
+	if got := onPath("tool"); got != exe || got == other {
 		t.Errorf("onPath = %q", got)
 	}
 	if onPath("none") != "" {
@@ -743,20 +777,21 @@ func TestKeepFailureSkipsAnOptionalLanguage(t *testing.T) {
 	}
 }
 
-func TestSetupFindsARelativePathEntryFromItsFolder(t *testing.T) {
+// TestSetupRunsARelativePathEntryFromTheWorkingFolder: a program found through a relative PATH
+// entry runs from depviewer's working folder, also for a setup in the extractor folder (FR-072).
+func TestSetupRunsARelativePathEntryFromTheWorkingFolder(t *testing.T) {
 	r := newRig(t, "dart", "Dart")
 	work := filepath.Join(r.dir, "work")
-	script(t, filepath.Join(work, "rel", "tool"), "exit 3") // only below the working folder
+	script(t, filepath.Join(r.dir, "rel", "tool"), "exit 3")  // below the working folder
+	script(t, filepath.Join(work, "rel", "tool"), "exit 4")   // below the extractor folder
+	script(t, filepath.Join(work, "only", "other"), "exit 5") // found from the extractor folder only
 	chdir(t, r.dir)
-	t.Setenv("PATH", "rel:"+os.Getenv("PATH"))
+	t.Setenv("PATH", "rel:only:"+os.Getenv("PATH"))
 	if code := r.tc.setup(work, []string{"tool"}, ""); code != 3 {
 		t.Errorf("exit code %d, want 3: a relative entry is relative to the working folder", code)
 	}
-	if lookFrom(work, "a/tool", "rel") != "" || lookFrom(work, "none", "rel") != "" {
-		t.Error("a path with a separator and a missing tool are left to exec")
-	}
-	if got := lookFrom(work, "tool", ":"+filepath.Join(work, "rel")); got != filepath.Join(work, "rel", "tool") {
-		t.Errorf("an empty entry is the working folder, then absolute entries: %q", got)
+	if code := r.tc.setup(work, []string{"other"}, ""); code != -1 {
+		t.Errorf("exit code %d, want -1: the extractor folder is not searched", code)
 	}
 }
 
@@ -766,24 +801,7 @@ func TestSetupDoesNotSearchTheNodeFolder(t *testing.T) {
 	must(t, os.MkdirAll(work, 0o755))
 	script(t, filepath.Join(r.dir, "nb", "tool"), "exit 7")
 	if code := r.tc.setup(work, []string{"tool"}, filepath.Join(r.dir, "nb", "node")); code != -1 {
-		t.Errorf("exit code %d: node's folder is on the child's PATH only, as in Java", code)
-	}
-}
-
-func TestLookFromLeavesDotDotToTheFileSystem(t *testing.T) {
-	dir := t.TempDir()
-	work := filepath.Join(dir, "work")
-	script(t, filepath.Join(dir, "elsewhere", "bin", "stool"), "exit 11")
-	script(t, filepath.Join(work, "bin", "stool"), "exit 12")
-	must(t, os.MkdirAll(filepath.Join(dir, "elsewhere", "sub"), 0o755))
-	must(t, os.Symlink(filepath.Join(dir, "elsewhere", "sub"), filepath.Join(work, "link")))
-	got := lookFrom(work, "stool", "link/../bin")
-	if _, _, code, err := capture([]string{got}); err != nil || code != 11 {
-		t.Errorf("%s ran with %d, %v: link/.. is resolved through the link", got, code, err)
-	}
-	script(t, filepath.Join(work, "tool"), "exit 5")
-	if got := lookFrom(work, "tool", ""); got != filepath.Join(work, "tool") {
-		t.Errorf("an empty PATH is one empty entry, the working folder: %q", got)
+		t.Errorf("exit code %d: node's folder is on the child's PATH only", code)
 	}
 }
 
@@ -793,7 +811,7 @@ func TestRelativePathEntry(t *testing.T) {
 	chdir(t, r.dir)
 	t.Setenv("PATH", "rel")
 	if !works("tool", "x") {
-		t.Error("a program found through a relative PATH entry runs, as in Java")
+		t.Error("a program found through a relative PATH entry runs from the working folder")
 	}
 }
 
@@ -816,10 +834,10 @@ func TestExitCode(t *testing.T) {
 
 func TestHelpers(t *testing.T) {
 	t.Setenv("SOME_VAR_X", "v")
-	got := fmt.Sprintf("%q", []any{javaTrim("\x00 a b\t\n"), truncate("abc", 2), truncate("ab", 2), truncate("äöü", 2), latin1([]byte{0x41, 0xe9}),
+	got := fmt.Sprintf("%q", []any{firstReason([]byte(" a b\t\n")), truncate("abc", 2), truncate("ab", 2), truncate("äöü", 2), firstReason([]byte{0x41, 0xe9}),
 		firstReason([]byte("Picked up X\n\n  \n")), Env("NO_SUCH_VARIABLE_X", "d"), Env("SOME_VAR_X", "d"), (&Failed{"m"}).Error(),
 		or(nil, "d"), or(2.0, "d"), retain([]string{"a", "b", "c"}, []any{"c", 1.0, "a"})})
-	want := `["a b" "ab..." "ab" "äö..." "Aé" "" "d" "v" "m" "d" "2.0" ["a" "c"]]`
+	want := `["a b" "ab..." "ab" "äö..." "A\xe9" "" "d" "v" "m" "d" "2.0" ["a" "c"]]`
 	if got != want {
 		t.Errorf("helpers = %s\nwant      %s", got, want)
 	}

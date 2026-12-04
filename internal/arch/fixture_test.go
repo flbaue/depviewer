@@ -21,7 +21,7 @@ func nodesFromFile(t *testing.T, path string) []any {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return parseModel(t, jsonv.Decode(data))
+	return parseModel(t, string(data))
 }
 
 func modelObjectFromFile(t *testing.T, path string) *jsonv.Object {
@@ -30,7 +30,7 @@ func modelObjectFromFile(t *testing.T, path string) *jsonv.Object {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return parseModelObject(t, jsonv.Decode(data))
+	return parseModelObject(t, string(data))
 }
 
 func readFile(t *testing.T, path string) string {

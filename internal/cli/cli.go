@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -185,17 +184,6 @@ func devVersion(info *debug.BuildInfo) string {
 	return "dev"
 }
 
-var slashes = regexp.MustCompile(`/+`)
-
-// javaPath is a path as the Java core prints it: no repeated or trailing separators.
-func javaPath(p string) string {
-	p = slashes.ReplaceAllString(filepath.ToSlash(p), "/")
-	if len(p) > 1 {
-		p = strings.TrimSuffix(p, "/")
-	}
-	return filepath.FromSlash(p)
-}
-
 func absolute(p string) string {
 	a, err := filepath.Abs(p)
 	if err != nil {
@@ -233,12 +221,12 @@ func (o *options) templatePath(res toolchain.Resources) (string, error) {
 func viewerHTML(template, json, views string, embed bool) (string, error) {
 	data, err := os.ReadFile(template)
 	if err != nil {
-		return "", fail("viewer template not found: " + javaPath(template) + " (use --template, or -o file.json)")
+		return "", fail("viewer template not found: " + template + " (use --template, or -o file.json)")
 	}
 	html := string(data)
 	const marker = "/*DEPS_DATA*/null"
 	if !strings.Contains(html, marker) {
-		return "", fail("template has no data marker: " + javaPath(template))
+		return "", fail("template has no data marker: " + template)
 	}
 	html = strings.ReplaceAll(html, marker, json)
 	if embed {
