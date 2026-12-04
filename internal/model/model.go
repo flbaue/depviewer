@@ -72,6 +72,9 @@ func (m *Model) PackageNode(module, pkg string) int {
 	}
 	var sb strings.Builder
 	for _, part := range strings.Split(pkg, ".") {
+		if part == "" { // as in FolderPackage, an empty part makes no package (FR-072)
+			continue
+		}
 		if sb.Len() > 0 {
 			sb.WriteByte('.')
 		}

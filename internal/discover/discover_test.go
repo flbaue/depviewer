@@ -121,6 +121,10 @@ func TestPubspecNameAfterALineFeed(t *testing.T) {
 	if _, dart, _ := ToolchainModules(root); len(dart) != 1 || dart[0].Name != "n.2-x" {
 		t.Errorf("a name on the first line: %+v", dart)
 	}
+	root = tree(t, map[string]string{"d/pubspec.yaml": "name:\vn3", "d/lib/a.dart": ""})
+	if _, dart, _ := ToolchainModules(root); len(dart) != 1 || dart[0].Name != "d" {
+		t.Errorf("a vertical tab is not white space for Go's \\s: %+v", dart)
+	}
 }
 
 // TestFileNamesWithLineTerminators: Go's "." matches every character but \n, so a file name with

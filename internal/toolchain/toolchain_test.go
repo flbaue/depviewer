@@ -793,6 +793,12 @@ func TestSetupRunsARelativePathEntryFromTheWorkingFolder(t *testing.T) {
 	if code := r.tc.setup(work, []string{"other"}, ""); code != -1 {
 		t.Errorf("exit code %d, want -1: the extractor folder is not searched", code)
 	}
+	// onPath gives rel/tool for that entry, as for a dart that dart pub get then runs.
+	if p := onPath("tool"); p != filepath.Join("rel", "tool") {
+		t.Errorf("onPath = %q", p)
+	} else if code := r.tc.setup(work, []string{p}, ""); code != 3 {
+		t.Errorf("exit code %d, want 3: a relative path is relative to the working folder", code)
+	}
 }
 
 func TestSetupDoesNotSearchTheNodeFolder(t *testing.T) {
