@@ -345,7 +345,7 @@ func (t *Toolchain) installed(dir, marker, file string) bool {
 // marker, so that two scans do not run it at once.
 func (t *Toolchain) once(dir, marker string, setup func() bool) bool {
 	if t.bundled {
-		return bundle.Once(dir, marker, setup)
+		return bundle.Once(dir, marker, func(msg string) { t.printf("%s: %s\n", t.Label, msg) }, setup)
 	}
 	return setup()
 }

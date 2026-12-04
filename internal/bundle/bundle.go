@@ -131,22 +131,31 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// staleAfter and pollWait are variables for the tests.
+// staleAfter, pollWait and openLock are variables for the tests.
 var (
-	staleAfter = 10 * time.Minute
+	staleAfter = time.Minute
 	pollWait   = 200 * time.Millisecond
+	openLock   = func(path string) (*os.File, error) {
+		return os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	}
 )
 
 // Once runs setup in dir until it succeeds once: then it writes the done marker, and later calls
 // return true without running setup. A lock next to the marker keeps two scans from running setup in
-// the same folder at once. A lock older than staleAfter is left by a killed scan and is broken.
-func Once(dir, marker string, setup func() bool) bool {
+// the same folder at once. The scan that holds it touches it while setup runs, so a lock that has
+// not been touched for staleAfter was left by a killed scan and is broken. note tells the user that
+// the scan waits for another one, or why it could not take the lock.
+func Once(dir, marker string, note func(string), setup func() bool) bool {
 	done := filepath.Join(dir, marker)
 	if exists(done) {
 		return true
 	}
-	unlock, err := lock(done + ".lock")
+	unlock, err := lock(done+".lock", note)
 	if err != nil {
+		if exists(done) { // Windows refuses the lock while another scan still removes its own
+			return true
+		}
+		note("could not lock " + dir + ": " + err.Error())
 		return false
 	}
 	defer unlock()
@@ -159,12 +168,14 @@ func Once(dir, marker string, setup func() bool) bool {
 	return os.WriteFile(done, nil, 0o644) == nil
 }
 
-func lock(path string) (func(), error) {
+// lock creates the lock file and keeps touching it until the returned function removes it.
+func lock(path string, note func(string)) (func(), error) {
+	noted := false
 	for {
-		f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+		f, err := openLock(path)
 		if err == nil {
 			_ = f.Close()
-			return func() { _ = os.Remove(path) }, nil
+			return touching(path), nil
 		}
 		if !errors.Is(err, fs.ErrExist) {
 			return nil, err
@@ -173,7 +184,34 @@ func lock(path string) (func(), error) {
 			_ = os.Remove(path)
 			continue
 		}
+		if !noted {
+			noted = true
+			note("waiting for another depviewer that installs the same files (or delete " + path + ")")
+		}
 		time.Sleep(pollWait)
+	}
+}
+
+// touching refreshes the lock's time until the returned function stops it and removes the lock.
+func touching(path string) func() {
+	stop, stopped := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(stopped)
+		tick := time.NewTicker(staleAfter / 4)
+		defer tick.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case now := <-tick.C:
+				_ = os.Chtimes(path, now, now)
+			}
+		}
+	}()
+	return func() {
+		close(stop)
+		<-stopped
+		_ = os.Remove(path)
 	}
 }
 
