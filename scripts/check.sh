@@ -471,6 +471,75 @@ else
   echo "skipped: go not installed"
 fi
 
+step "release binary (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)"
+if [ -n "$DV_GO" ]; then
+  # The release binary for this machine, copied outside the clone and run there with no
+  # DEPVIEWER_HOME: it finds the viewer and the extractors only in its embedded files.
+  X=$(mktemp -d "${TMPDIR:-/tmp}/depviewer-release.XXXXXX")
+  REL_VERSION=v0.0.0-check
+  scripts/build-binaries.sh "$X/bin" "$REL_VERSION" "$(go env GOOS)/$(go env GOARCH)" > "$OUT/release-build.log" 2>&1 \
+    || { cat "$OUT/release-build.log"; fail "release build failed"; }
+  REL="$X/depviewer"; mv "$X/bin/depviewer-$(go env GOOS)-$(go env GOARCH)" "$REL"
+  [ "$("$REL" --version)" = "$REL_VERSION" ] || fail "the release binary prints '$("$REL" --version)' for --version, expected $REL_VERSION"
+  # Only the toolchains on the PATH, no tsc, so the pinned TypeScript is installed in the cache.
+  mkdir -p "$X/tools"
+  for tool in java node npm ${HAVE_DART:+dart}; do ln -s "$(command -v "$tool")" "$X/tools/$tool"; done
+  # rel <cache> <folder> <args...>: the release binary in <folder> with an empty user cache in <cache>
+  rel() {
+    c=$1 d=$2; shift 2
+    (cd "$d" && env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR -u DEPVIEWER_TYPESCRIPT -u DEPVIEWER_DART \
+      XDG_CACHE_HOME="$c" HOME="$c" PATH="$X/tools:/usr/bin:/bin" "$REL" "$@")
+  }
+  root=$(pwd -P)
+  for p in fixture ${HAVE_TS:+fixture-ts} ${HAVE_DART:+fixture-dart}; do
+    rel "$X/cache" "$X" -o "$X/$p.json" "$root/test/$p" > "$X/$p.log" 2>&1 || { cat "$X/$p.log"; fail "release binary: scan of test/$p failed"; }
+  done
+  python3 -I test/checks/jvm.py "$X/fixture.json" >/dev/null
+  [ -z "$HAVE_TS" ] || python3 -I test/checks/typescript.py "$X/fixture-ts.json" >/dev/null
+  [ -z "$HAVE_TS" ] || grep -qF "(pinned: " "$X/fixture-ts.log" || { cat "$X/fixture-ts.log"; fail "release binary: the pinned TypeScript was not used"; }
+  [ -z "$HAVE_DART" ] || python3 -I test/checks/dart.py "$X/fixture-dart.json" >/dev/null
+  # One folder in the cache, named by the hash of the embedded files, with no temporary folder left.
+  cdir="$X/cache/depviewer"; [ "$(uname)" != Darwin ] || cdir="$X/cache/Library/Caches/depviewer"
+  [ "$(ls -A "$cdir" | grep -c '^[0-9a-f]\{12\}$')" = 1 ] && [ "$(ls -A "$cdir" | wc -l)" -eq 1 ] \
+    || { find "$X/cache" -maxdepth 3; fail "release binary: expected one unpacked folder and no temporary folder in $cdir"; }
+  # Started in a clone, it uses its embedded files, not the clone's: a viewer.html with a marker and
+  # a TypeScript extractor that fails.
+  mkdir -p "$X/clone/extractors/typescript"
+  sed 's#</body>#<!--the clone viewer--></body>#' viewer.html > "$X/clone/viewer.html"
+  grep -q 'the clone viewer' "$X/clone/viewer.html" || fail "release binary: could not mark the clone's viewer"
+  echo 'process.exit(3)' > "$X/clone/extractors/typescript/extract.mjs"
+  rel "$X/cache" "$X/clone" -o "$X/clone.html" "$root/test/fixture${HAVE_TS:+-ts}" > "$X/clone.log" 2>&1 || { cat "$X/clone.log"; fail "release binary: scan in a clone failed"; }
+  grep -q 'the clone viewer' "$X/clone.html" && fail "release binary: a scan in a clone used the clone's viewer"
+  # Two scans started at once on an empty cache both succeed, also when both install the pinned TypeScript.
+  rel "$X/cache2" "$X" -o "$X/once1.json" "$root/test/fixture${HAVE_TS:+-ts}" > "$X/once1.log" 2>&1 & p1=$!
+  rel "$X/cache2" "$X" -o "$X/once2.json" "$root/test/fixture${HAVE_TS:+-ts}" > "$X/once2.log" 2>&1 & p2=$!
+  wait "$p1" || { cat "$X/once1.log"; fail "release binary: the first of two scans at once failed"; }
+  wait "$p2" || { cat "$X/once2.log"; fail "release binary: the second of two scans at once failed"; }
+  [ "$(cat "$X/once1.log" "$X/once2.log" | grep -c "npm ci, one time")" -le 1 ] || fail "release binary: npm ci ran twice"
+  # The Homebrew formula takes its sums from SHA256SUMS and stops when a binary is missing there.
+  for f in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64 windows-amd64.exe windows-arm64.exe; do
+    printf '%064d  depviewer-%s\n' "$(printf %s "$f" | cksum | cut -d' ' -f1)" "$f"
+  done > "$X/SHA256SUMS"
+  scripts/formula.sh v1.2.3 "$X/SHA256SUMS" > "$X/depviewer.rb" || fail "formula.sh failed"
+  for f in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64; do
+    s=$(awk -v f="depviewer-$f" '$2 == f { print $1 }' "$X/SHA256SUMS")
+    grep -A1 "download/v1.2.3/depviewer-$f\"" "$X/depviewer.rb" | grep -q "sha256 \"$s\"" || fail "formula: no sum of $f from SHA256SUMS"
+  done
+  grep -qx '  version "1.2.3"' "$X/depviewer.rb" || fail "formula: no version 1.2.3"
+  ! command -v ruby >/dev/null || ruby -c "$X/depviewer.rb" >/dev/null || fail "formula: not valid Ruby"
+  grep -v linux-arm64 "$X/SHA256SUMS" > "$X/SUMS-1"
+  scripts/formula.sh v1.2.3 "$X/SUMS-1" > /dev/null 2>&1 && fail "formula.sh: a binary missing from SHA256SUMS was not reported"
+  scripts/formula.sh 1.2.3 "$X/SHA256SUMS" > /dev/null 2>&1 && fail "formula.sh: a tag without v was accepted"
+  rm -rf "$X"
+  # A plain build prints dev and the commit it was built from.
+  if commit=$(git rev-parse --short=7 HEAD 2>/dev/null); then
+    [ "$("$DV_GO" --version)" = "dev ($commit)" ] || fail "a plain build prints '$("$DV_GO" --version)' for --version, expected 'dev ($commit)'"
+  fi
+  echo ok
+else
+  echo "skipped: go not installed"
+fi
+
 step "generated html"
 grep -q '/\*DEPS_DATA\*/null' "$OUT/fixture.html" && fail "data was not embedded"
 grep -q '/\*DEPS_VIEWS\*/null' "$OUT/fixture.html" && fail "views were not embedded"

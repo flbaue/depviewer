@@ -61,3 +61,95 @@ jobs:
       - name: Install gremlins
         run: GOBIN="$PWD/build/tools/gremlins-v0.6.0" go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
       - run: scripts/mutation.sh
+
+  # The release binaries (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md):
+  # six platforms, built as the release workflow builds them. The Linux amd64 one scans test/fixture-dart
+  # with no JDK on the PATH, and test/fixture and test/fixture-ts for the comparison with Windows.
+  binaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: "3.12.0"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: scripts/build-binaries.sh build/bin
+      - name: Six binaries
+        run: |
+          ls -l build/bin
+          test "$(ls build/bin | wc -l)" = 6
+      - name: Scan test/fixture-dart with no JDK on the PATH
+        run: |
+          cp build/bin/depviewer-linux-amd64 "$RUNNER_TEMP/depviewer"
+          cd "$RUNNER_TEMP"
+          dart=$(dirname "$(command -v dart)")
+          env -u JAVA_HOME PATH="$dart" /bin/sh -c '! command -v java && ./depviewer -o dart.json "$GITHUB_WORKSPACE/test/fixture-dart"'
+          python3 -I "$GITHUB_WORKSPACE/test/checks/dart.py" dart.json
+      # The same JDK and the pinned TypeScript as the Windows job: only java, node and npm on the PATH.
+      - name: Scan test/fixture and test/fixture-ts
+        shell: bash   # with pipefail, so tee keeps a failing scan's exit code
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools" "$RUNNER_TEMP/linux"
+          for tool in java node npm; do ln -s "$(command -v "$tool")" "$RUNNER_TEMP/tools/$tool"; done
+          for p in fixture fixture-ts; do
+            env -u DEPVIEWER_HOME PATH="$RUNNER_TEMP/tools:/usr/bin:/bin" "$RUNNER_TEMP/depviewer" -o "$RUNNER_TEMP/linux/$p.json" "test/$p" 2>&1 | tee "$RUNNER_TEMP/linux/$p.log"
+          done
+          grep -F "(pinned: " "$RUNNER_TEMP/linux/fixture-ts.log"
+          python3 -I test/checks/jvm.py "$RUNNER_TEMP/linux/fixture.json"
+          python3 -I test/checks/typescript.py "$RUNNER_TEMP/linux/fixture-ts.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binaries
+          path: build/bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-models
+          path: ${{ runner.temp }}/linux/*.json
+
+  # The Windows amd64 binary scans test/fixture and test/fixture-ts (FR-076) and writes the data the
+  # Linux amd64 binary writes, ignoring only "generated".
+  windows:
+    needs: binaries
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash   # with pipefail, so tee keeps a failing scan's exit code
+    steps:
+      - name: Check out the files as they are in Git, without CRLF
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: binaries
+          path: build/bin
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-models
+          path: build/linux
+      - name: Scan test/fixture and test/fixture-ts
+        run: |
+          cp build/bin/depviewer-windows-amd64.exe "$RUNNER_TEMP/depviewer.exe"
+          for p in fixture fixture-ts; do
+            env -u DEPVIEWER_HOME "$RUNNER_TEMP/depviewer.exe" -o "build/$p.json" "test/$p" 2>&1 | tee "build/$p.log"
+          done
+          grep -F "(pinned: " build/fixture-ts.log
+          for p in fixture fixture-ts; do
+            python test/checks/same_data.py json "build/linux/$p.json" "build/$p.json"
+          done
