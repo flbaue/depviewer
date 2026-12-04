@@ -333,7 +333,7 @@ func TestOnceBreaksAStaleLock(t *testing.T) {
 	if !Once(dir, ".done", func() bool { return true }) {
 		t.Fatal("setup behind a stale lock failed")
 	}
-	// A fresh lock is waited for.
+	// A fresh lock of another marker is waited for too.
 	if err := os.WriteFile(lock, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}

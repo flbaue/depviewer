@@ -474,7 +474,10 @@ func program(path string) string {
 		return ""
 	}
 	for _, ext := range strings.Split(Env("PATHEXT", ".com;.exe;.bat;.cmd"), ";") {
-		if p := path + strings.ToLower(ext); ext != "" && isExecutable(p) {
+		if ext == "" {
+			continue
+		}
+		if p := path + strings.ToLower(ext); isExecutable(p) {
 			return p
 		}
 	}
