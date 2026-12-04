@@ -414,12 +414,24 @@ func (t *Toolchain) tsCandidates(m *discover.Module) ([]candidate, error) {
 		if err != nil {
 			return nil, err
 		}
-		pkg := filepath.Dir(filepath.Dir(real)) // <package>/bin/tsc
-		if isRegular(filepath.Join(pkg, "package.json")) {
+		if pkg := tscPackage(real); pkg != "" {
 			list = append(list, candidate{"path", pkg})
 		}
 	}
 	return append(list, candidate{"pinned", t.home("extractors", "typescript", "node_modules", "typescript")}), nil // npm ci when reached
+}
+
+// tscPackage is the TypeScript package of a tsc: <package>/bin/tsc, or on Windows npm's tsc.cmd
+// next to node_modules/typescript. "" if there is none.
+func tscPackage(tsc string) string {
+	pkg := filepath.Dir(filepath.Dir(tsc))
+	if !isRegular(filepath.Join(pkg, "package.json")) && windows {
+		pkg = filepath.Join(filepath.Dir(tsc), "node_modules", "typescript")
+	}
+	if isRegular(filepath.Join(pkg, "package.json")) {
+		return pkg
+	}
+	return ""
 }
 
 func projectTypeScript(dir string) string {

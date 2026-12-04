@@ -120,3 +120,24 @@ func TestFlutterRootWithADrive(t *testing.T) {
 		t.Errorf("flutterDart = %q, want the relative C:/flutter/bin/dart.exe", got)
 	}
 }
+
+// npm installs a global tsc on Windows as tsc.cmd beside node_modules/typescript.
+func TestTscOnWindows(t *testing.T) {
+	r := newRig(t, "typescript", "TypeScript/JavaScript")
+	npm := filepath.Join(r.dir, "npm")
+	plain(t, filepath.Join(npm, "tsc.cmd"))
+	write(t, filepath.Join(npm, "node_modules", "typescript", "package.json"), "{}")
+	t.Setenv("PATH", npm)
+	if got, _ := r.tc.candidates(&discover.Module{Dir: "/"}); len(got) != 1 {
+		t.Errorf("outside Windows a tsc.cmd is no tsc: %v", got)
+	}
+	onWindows(t)
+	got, err := r.tc.candidates(&discover.Module{Dir: "/"})
+	if err != nil || len(got) != 2 || got[0] != (candidate{"path", filepath.Join(npm, "node_modules", "typescript")}) {
+		t.Errorf("candidates = %v, %v", got, err)
+	}
+	must(t, os.Remove(filepath.Join(npm, "node_modules", "typescript", "package.json")))
+	if got, _ := r.tc.candidates(&discover.Module{Dir: "/"}); len(got) != 1 || got[0].source != "pinned" {
+		t.Errorf("a tsc.cmd without its package: %v", got)
+	}
+}
