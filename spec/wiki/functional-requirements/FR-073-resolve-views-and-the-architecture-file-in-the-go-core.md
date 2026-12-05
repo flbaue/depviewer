@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Resolve views and the architecture file in the Go core"
 status: review
 created: 2026-11-28
-updated: 2026-12-04
+updated: 2026-12-05
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-045-chat-decisions-on-the-plan-and-the-reviews-of-fr-074]]"]
 related: ["[[ISS-016-may-a-group-have-the-empty-id]]"]
 tags: [functional-requirement]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: unscheduled
+release: delivered
 lane: backbone
 order: 17
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-04T20:54:27Z"
+delivery-checked: "2026-12-05T10:08:56Z"
 ---
 
 # Resolve views and the architecture file in the Go core

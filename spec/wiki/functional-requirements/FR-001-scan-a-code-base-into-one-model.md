@@ -29,7 +29,7 @@ Every interface works on the same model ([[GOAL-004-one-answer-in-every-interfac
 
 ## Requirement
 
-depviewer scans one or more directories, finds the modules and languages in them and analyses each language with its own toolchain into one [[DT-001-model]] of elements and dependencies. A language whose toolchain is missing is skipped. Planned work makes every language an extractor behind one contract ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]).
+depviewer scans one or more directories, finds the modules and languages in them and analyses each language with its own toolchain into one [[DT-001-model]] of elements and dependencies. A language whose toolchain is missing is skipped, except Java and Kotlin, which stop the scan ([[FR-007-skip-a-language-whose-toolchain-is-missing]]). Every language is an extractor behind one contract ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]).
 
 ## Hierarchy
 

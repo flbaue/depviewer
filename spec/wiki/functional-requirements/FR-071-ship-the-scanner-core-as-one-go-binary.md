@@ -13,7 +13,7 @@ level: feature
 parent: []
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: unscheduled
+release: delivered
 lane: backbone
 order: 15
 goal: []
@@ -25,7 +25,7 @@ delivery-checked:
 
 ## Rationale
 
-Today every user needs a JDK, also one who only scans Dart or TypeScript. Users of every language count equally, and more non-JVM languages are planned ([[FR-051-analyse-more-languages]]). [[DR-002-the-scanner-core-is-a-static-go-binary]] moves the core to Go so that a project scans with the depviewer binary and its own toolchain ([[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]).
+Before the Go core, every user needed a JDK, also one who only scanned Dart or TypeScript. Users of every language count equally, and more non-JVM languages are planned ([[FR-051-analyse-more-languages]]). [[DR-002-the-scanner-core-is-a-static-go-binary]] moves the core to Go so that a project scans with the depviewer binary and its own toolchain ([[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]).
 
 ## Requirement
 

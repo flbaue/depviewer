@@ -134,12 +134,12 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-068-show-the-kind-and-language-of-every-row]] Show the kind and language of every row (requirement, Should, delivered, accepted)
 - [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, unscheduled, accepted)
 - [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, unscheduled, draft)
-- [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, unscheduled, draft)
-- [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, unscheduled, review)
-- [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, unscheduled, review)
-- [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, unscheduled, draft)
-- [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, unscheduled, draft)
-- [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, unscheduled, draft)
+- [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, delivered, draft)
+- [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, delivered, review)
+- [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, delivered, review)
+- [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, delivered, draft)
+- [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, delivered, draft)
+- [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, delivered, draft)
 
 ## Quality requirements
 

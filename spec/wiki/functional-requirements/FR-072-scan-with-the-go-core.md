@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Scan with the Go core"
 status: review
 created: 2026-11-28
-updated: 2026-12-04
+updated: 2026-12-05
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-044-chat-decisions-on-removing-the-jdk-copies-of-fr-072]]"]
 related: []
 tags: [functional-requirement]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: unscheduled
+release: delivered
 lane: backbone
 order: 16
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-04T20:31:21Z"
+delivery-checked: "2026-12-05T10:08:56Z"
 ---
 
 # Scan with the Go core

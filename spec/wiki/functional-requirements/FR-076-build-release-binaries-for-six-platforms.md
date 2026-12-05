@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: unscheduled
+release: delivered
 lane: backbone
 order: 19
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-05T08:49:13Z"
+delivery-checked: "2026-12-05T10:08:56Z"
 ---
 
 # Build release binaries for six platforms
