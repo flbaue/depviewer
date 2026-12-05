@@ -2,14 +2,14 @@
 id: CC-001
 type: crosscutting-concept
 title: The model as the contract between scanner and viewer
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]"]
 related: []
 tags: [crosscutting-concept]
 category: domain
-applies-to: ["[[BB-004-model-and-json-writer]]", "[[BB-013-viewer]]", "[[BB-012-architecture-checker]]", "[[BB-014-query-commands]]"]
+applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]", "[[BB-014-query-commands]]"]
 drivers: ["[[GOAL-004-one-answer-in-every-interface]]"]
 decisions: []
 state: current

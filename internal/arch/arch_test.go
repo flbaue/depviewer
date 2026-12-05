@@ -97,7 +97,7 @@ func loadView(t *testing.T, archJSON string) *jsonv.Object {
 	return views[0].(*jsonv.Object)
 }
 
-// label is how the Java SelectorCheck names a node: files by path, everything else by full name.
+// label names a node in a test's messages: files by path, everything else by full name.
 func label(node any) string {
 	o := node.(*jsonv.Object)
 	if p, ok := o.Get("path").(string); ok {
@@ -140,7 +140,7 @@ func sortedKeysOf(m map[string]bool) []string {
 	return out
 }
 
-// TestSelectors is the Go port of test/checks/SelectorCheck.java on the fixture's model shape (FR-027).
+// TestSelectors checks the selectors on a model with the shape of the fixture's (FR-027).
 func TestSelectors(t *testing.T) {
 	nodes := nodesOf(t)
 	expectSelect(t, nodes, []string{"type:**Repository@interface"}, "com.example.domain.OrderRepository")
@@ -218,7 +218,7 @@ func viewJSON(groups, assign string) string {
 	return `{"views": [{"id": "v", "name": "V", "groups": [` + groups + `], "assign": {` + assign + `}}]}`
 }
 
-// TestResolve is the Go port of test/checks/AssignCheck.java on the fixture's model shape (FR-028).
+// TestResolve checks the precedence of groups on a model with the shape of the fixture's (FR-028).
 func TestResolve(t *testing.T) {
 	nodes := nodesOf(t)
 	arch := `{"views": [{"id": "layers", "name": "Layers", "groups": [

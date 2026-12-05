@@ -2,9 +2,9 @@
 id: CC-005
 type: crosscutting-concept
 title: "Spec first, then test-driven"
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-035-how-depviewer-was-built]]", "[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-006-contributing-guide]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
 related: ["[[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]]", "[[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]]", "[[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]]"]
 tags: [crosscutting-concept]
@@ -27,7 +27,7 @@ Every feature and behaviour change runs in this order (AGENTS.md):
 
 1. Write or update the requirement in this wiki (`spec/`): goal, constraints, behaviour as checkable statements, out of scope.
 2. Turn the statements into checks: fixture code plus assertions in `test/checks/<fixture>.py`, viewer checks in `scripts/check.sh`. Watch them fail.
-3. Implement until green, then run the whole `scripts/check.sh` (javac `-Xlint:all -Werror`, model checks, HTML checks, headless Chrome smoke test).
+3. Implement until green, then run the whole `scripts/check.sh` (javac `-Xlint:all -Werror` for the jvm extractor, vet, unit tests and lint of the Go core, model checks, HTML checks, headless Chrome smoke test). It fails without Go ([[FR-075-replace-the-java-core-with-the-binary]]).
 4. Rescan a larger project with the previous and the new version and compare the JSON, ignoring `generated` ([[QR-006-internal-refactors-do-not-change-the-output]]).
 5. Update the page status and the user docs in `docs/`.
 

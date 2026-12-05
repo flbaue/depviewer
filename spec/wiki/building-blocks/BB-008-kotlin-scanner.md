@@ -2,14 +2,14 @@
 id: BB-008
 type: building-block
 title: Kotlin scanner
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-012-spec-kotlin-support]]"]
 related: ["[[ISS-008-moving-java-and-kotlin-into-the-jvm-extractor-can-change-the-output]]"]
 tags: [building-block]
 parent: "[[BB-011-jvm-extractor]]"
-drivers: ["[[FR-004-analyse-kotlin-by-name]]", "[[CON-001-the-scanner-core-needs-only-a-jdk-17]]", "[[QR-004-no-dependency-is-invented]]"]
+drivers: ["[[FR-004-analyse-kotlin-by-name]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]", "[[QR-004-no-dependency-is-invented]]"]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
 uses: ["[[BB-004-model-and-json-writer]]"]
 location: src/depviewer/KotlinScanner.java

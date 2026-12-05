@@ -1,4 +1,4 @@
-// Package cli is the command line of the Go core: the scan options and messages of the Java core
+// Package cli is the command line of the scanner core: the scan options and messages
 // (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md).
 package cli
 
@@ -100,7 +100,7 @@ func parse(args []string) (*options, error) {
 			return nil, err
 		}
 		i += n
-		if o.help { // as in the Java core, --help ends the command line
+		if o.help { // as in the former Java core, --help ends the command line
 			return o, nil
 		}
 	}

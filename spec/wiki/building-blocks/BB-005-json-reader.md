@@ -2,14 +2,14 @@
 id: BB-005
 type: building-block
 title: JSON reader
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: ["[[ISS-002-does-the-json-reader-need-comment-support]]"]
 tags: [building-block]
-parent: "[[BB-002-scanner-core]]"
-drivers: ["[[CON-001-the-scanner-core-needs-only-a-jdk-17]]", "[[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]]"]
+parent: "[[BB-011-jvm-extractor]]"
+drivers: ["[[CC-002-extractor-contract]]"]
 decisions: []
 uses: []
 location: src/depviewer/Json.java
@@ -23,11 +23,11 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-`Json`: minimal JSON reader with the standard library only. Reads extractor fragments, exported views and, planned, the architecture file and baseline.
+`Json`: minimal JSON reader and writer of [[BB-011-jvm-extractor]], with the standard library only: reads the request and writes the fragment ([[CC-002-extractor-contract]]). Until [[FR-075-replace-the-java-core-with-the-binary]] it also read fragments, exported views, the architecture file and baselines for the Java core. [[BB-016-go-scanner-core]] reads them with `encoding/json`.
 
 ## Interfaces
 
-- **Provides:** parse a JSON text into maps, lists and scalars.
+- **Provides:** parse a JSON text into maps, lists and scalars, and write them back.
 - **Needs:** nothing.
 
 ## Open issues

@@ -325,7 +325,7 @@ func TestKeepFragments(t *testing.T) {
 }
 
 // TestMalformedUTF8InAFragment: encoding/json turns each malformed byte in a string into one U+FFFD,
-// where the Java core's decoder gives one per broken sequence (FR-072). The kept fragment holds the
+// where the former Java core's decoder gave one per broken sequence (FR-072). The kept fragment holds the
 // extractor's bytes.
 func TestMalformedUTF8InAFragment(t *testing.T) {
 	r := newRig(t, "jvm", "Java/Kotlin")
@@ -801,7 +801,7 @@ func TestSetupRunsARelativePathEntryFromTheWorkingFolder(t *testing.T) {
 		t.Errorf("exit code %d, want 3: what onPath found runs", code)
 	}
 	// A relative path given as such, as DEPVIEWER_DART=rel/tool, counts from the command's own
-	// folder, as in the Java core.
+	// folder, as in the former Java core.
 	if code := r.tc.setup(work, []string{filepath.Join("rel", "tool")}, ""); code != 4 {
 		t.Errorf("exit code %d, want 4: a relative override is relative to the extractor folder", code)
 	}

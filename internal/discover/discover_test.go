@@ -236,7 +236,7 @@ func TestToolchainModules(t *testing.T) {
 	}
 }
 
-// A package.json only the Java core's reader accepts is malformed for the Go core, an intended
+// A package.json only the former Java core's reader accepted is malformed for the Go core, an intended
 // difference of FR-072: the module is named after its folder.
 func TestPackageJSONOnlyJavaAccepts(t *testing.T) {
 	root := tree(t, map[string]string{"web/package.json": `{"name": "shop", "version": 01}`, "web/a.ts": ""})
@@ -247,7 +247,7 @@ func TestPackageJSONOnlyJavaAccepts(t *testing.T) {
 	}
 }
 
-// TestPackageJSONAndPubspecThatAreNotUTF8: both are read, where the Java core stops with exit 1
+// TestPackageJSONAndPubspecThatAreNotUTF8: both are read, where the former Java core stopped with exit 1
 // (FR-072). encoding/json turns each malformed byte of a name into U+FFFD, and the pubspec name
 // ends at the first byte that is not a word character.
 func TestPackageJSONAndPubspecThatAreNotUTF8(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 )
 
 // ResolvedViews is the views with their pattern assignments and violations resolved against the
-// model, as the viewer gets them embedded (spec FR-041, FR-042): Report.embed of the Java core.
+// model, as the viewer gets them embedded (spec FR-041, FR-042).
 func ResolvedViews(a *Architecture, modelJSON string) (string, error) {
 	v, err := jsonv.Parse(modelJSON)
 	if err != nil {

@@ -164,7 +164,7 @@ func (m *Model) Provenance(language any, modules []string, tool, version, source
 		Set("extractor", jsonv.NewObject().Set("name", extractor).Set("version", extractorVersion)))
 }
 
-// JSON writes the model in the layout of the Java core: one node and one edge per line.
+// JSON writes the model in the layout of the former Java core: one node and one edge per line.
 func (m *Model) JSON(title, generated string, errors int) string {
 	var sb strings.Builder
 	sb.WriteString(`{"title":` + jsonv.JS(title) + `,"generated":` + jsonv.JS(generated) +

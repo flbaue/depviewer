@@ -4,21 +4,11 @@ import com.sun.source.tree.*;
 import com.sun.source.util.*;
 
 import javax.lang.model.element.*;
-import javax.lang.model.type.TypeKind;
-import javax.lang.model.util.Elements;
-import javax.lang.model.util.Types;
 import javax.tools.*;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.nio.file.attribute.BasicFileAttributes;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import static depviewer.DepScan.*;
+import static depviewer.JvmExtractor.*;
 import static depviewer.JavaScanner.*;
 import static depviewer.Model.*;
 

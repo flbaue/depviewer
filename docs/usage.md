@@ -9,9 +9,11 @@ command line and the files it writes.
 ./depviewer [options] <project-or-source-dir>...
 ```
 
-The `depviewer` script compiles the scanner (`src/depviewer/`) on first use and whenever its
-sources change. It needs a JDK 17+; TypeScript and Dart additionally need their toolchain (see
-[languages](languages.md)).
+`depviewer` is the [release binary](#the-release-binary). `./depviewer` is the script of a clone,
+which takes the same options. The script compiles the jvm extractor (`src/depviewer/`) with `javac`
+and builds the scanner core (`cmd/`, `internal/`) with `go build`, each on first use and whenever its
+sources change, and runs the core on the clone's viewer and extractors. A clone needs Go and a
+JDK 17+. Each language needs its toolchain (see [languages](languages.md)).
 
 | Option | Meaning |
 |---|---|
@@ -20,15 +22,16 @@ sources change. It needs a JDK 17+; TypeScript and Dart additionally need their 
 | `--title <text>` | Title shown in the viewer. Saved views are stored per title in the browser. |
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
-| `--template <file>` | Viewer template (default: `viewer.html` next to the script). |
+| `--template <file>` | Viewer template (default: the clone's `viewer.html`, or the binary's own). |
 | `-h`, `--help` | Show the options. |
 
-Without the wrapper: `javac -d out src/depviewer/*.java && java -cp out depviewer.DepScan …`.
+Without the script, in a clone: `javac --release 17 -d build/depviewer-classes src/depviewer/*.java`,
+`go build -o build/depviewer-go ./cmd/depviewer`, then `DEPVIEWER_HOME=. build/depviewer-go …`.
 
 ### The release binary
 
 The binary from a [release](https://github.com/flbaue/depviewer/releases) (`depviewer`, see the
-[quick start](quick-start.md#1-what-you-need)) takes the same options and needs no JDK of its own.
+[quick start](quick-start.md#1-what-you-need)) needs no JDK of its own.
 `depviewer --version` prints its release, e.g. `v1.2.3`, or `dev (<commit>)` for a build from a
 clone (`go build -o build/depviewer-go ./cmd/depviewer`).
 
@@ -228,8 +231,8 @@ The model records it in `analysis`, one entry per language and set of modules
 
 `source` is `override` (a `DEPVIEWER_<TOOL>` variable), `project` (the project's own), `path` or
 `pinned` (shipped with depviewer, like the Kotlin parser). Java is analysed by the JDK of the jvm
-extractor: `DEPVIEWER_JAVA` (`source: override`), else the `java` on the `PATH` or, failing that, the
-JDK that runs depviewer (both `source: path`). `exact` is `false` for a language resolved by name (Kotlin).
+extractor: `DEPVIEWER_JAVA` (`source: override`), else the `java` on the `PATH` or, failing that,
+`$JAVA_HOME/bin/java` (both `source: path`). `exact` is `false` for a language resolved by name (Kotlin).
 
 ## Libraries and the classpath (Java, Kotlin)
 

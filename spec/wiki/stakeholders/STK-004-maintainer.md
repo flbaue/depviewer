@@ -2,7 +2,7 @@
 id: STK-004
 type: stakeholder
 title: Maintainer
-status: accepted
+status: review
 created: 2026-11-27
 updated: 2026-12-05
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-005-readme-of-depviewer]]", "[[SRC-007-license]]"]
@@ -25,7 +25,7 @@ writes most of the code, decides what gets built and reviews every change.
 
 **Goals.**
 - Every feature done spec first and test-driven ([[CC-005-spec-first-then-test-driven]]).
-- The project stays small: no build tool, no dependencies, no frameworks ([[CON-001-the-scanner-core-needs-only-a-jdk-17]], [[CON-002-the-viewer-is-one-self-contained-html-file]]).
+- The project stays small: no build tool, no dependencies, no frameworks ([[CON-013-the-scanner-core-is-go-with-the-standard-library-only]], [[CON-002-the-viewer-is-one-self-contained-html-file]]).
 
 **Concerns / pains.**
 - New tooling or dependencies creeping in ([[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]]).

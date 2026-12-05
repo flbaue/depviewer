@@ -2,9 +2,9 @@
 id: FR-004
 type: functional-requirement
 title: Analyse Kotlin by name
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-009-supported-languages]]"]
 related: ["[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]"]
 tags: [functional-requirement]
@@ -17,7 +17,7 @@ release: delivered
 lane: backbone
 order: 3
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-11-28T08:27:38Z"
 ---
 
@@ -25,7 +25,7 @@ delivery-checked: "2026-11-28T08:27:38Z"
 
 ## Rationale
 
-Kotlin projects must be scannable with only a JDK ([[CON-001-the-scanner-core-needs-only-a-jdk-17]]), and there is no Kotlin compiler in the JDK.
+Kotlin projects must be scannable with only a JDK ([[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]), and there is no Kotlin compiler in the JDK.
 
 ## Requirement
 

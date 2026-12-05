@@ -32,7 +32,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Goals
 
-- [[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]] Architecture as code, checked against the real dependencies (vision, accepted)
+- [[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]] Architecture as code, checked against the real dependencies (vision, review)
 - [[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]] Teams hold new code to their architecture in CI (objective, accepted)
 - [[GOAL-003-ai-agents-check-and-explain-their-own-changes]] AI agents check and explain their own changes (objective, accepted)
 - [[GOAL-004-one-answer-in-every-interface]] One answer in every interface (objective, accepted)
@@ -43,7 +43,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[STK-001-software-architects]] Software architects (accepted)
 - [[STK-002-developers]] Developers (accepted)
 - [[STK-003-ai-coding-agents]] AI coding agents (accepted)
-- [[STK-004-maintainer]] Maintainer (accepted)
+- [[STK-004-maintainer]] Maintainer (review)
 - [[STK-005-contributors]] Contributors (accepted)
 
 ## Context
@@ -53,7 +53,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 ## External interfaces
 
 - [[EIF-001-scanned-code-base]] Scanned code base (accepted)
-- [[EIF-002-jdk]] JDK (accepted)
+- [[EIF-002-jdk]] JDK (review)
 - [[EIF-003-node-js-with-the-typescript-compiler]] Node.js with the TypeScript compiler (accepted)
 - [[EIF-004-dart-sdk-with-the-dart-analyzer]] Dart SDK with the Dart analyzer (accepted)
 - [[EIF-005-ci-pipeline]] CI pipeline (accepted)
@@ -67,10 +67,10 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-001-scan-a-code-base-into-one-model]] Scan a code base into one model (feature, Must, delivered, accepted)
 - [[FR-002-find-modules-by-their-build-markers]] Find modules by their build markers (requirement, Must, delivered, accepted)
 - [[FR-003-analyse-java-with-the-jdk-compiler]] Analyse Java with the JDK compiler (requirement, Must, delivered, accepted)
-- [[FR-004-analyse-kotlin-by-name]] Analyse Kotlin by name (requirement, Must, delivered, accepted)
+- [[FR-004-analyse-kotlin-by-name]] Analyse Kotlin by name (requirement, Must, delivered, review)
 - [[FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler]] Analyse TypeScript and JavaScript with the TypeScript compiler (requirement, Must, delivered, accepted)
 - [[FR-006-analyse-dart-with-the-dart-analyzer]] Analyse Dart with the Dart analyzer (requirement, Must, delivered, accepted)
-- [[FR-007-skip-a-language-whose-toolchain-is-missing]] Skip a language whose toolchain is missing (requirement, Must, delivered, accepted)
+- [[FR-007-skip-a-language-whose-toolchain-is-missing]] Skip a language whose toolchain is missing (requirement, Must, delivered, review)
 - [[FR-008-resolve-library-types-from-the-classpath]] Resolve library types from the classpath (requirement, Should, delivered, accepted)
 - [[FR-009-write-the-viewer-or-the-model]] Write the viewer or the model (requirement, Must, delivered, accepted)
 - [[FR-010-choose-the-toolchain-in-a-fixed-order]] Choose the toolchain in a fixed order (requirement, Must, delivered, review)
@@ -147,21 +147,21 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-002-arcs-never-cover-the-labels]] Arcs never cover the labels (should, accepted)
 - [[QR-003-the-check-takes-about-as-long-as-a-scan]] The check takes about as long as a scan (should, accepted)
 - [[QR-004-no-dependency-is-invented]] No dependency is invented (must, accepted)
-- [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] Java projects scan with nothing but a JDK (must, review)
+- [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] Java projects scan with nothing but a JDK (must, deprecated)
 - [[QR-006-internal-refactors-do-not-change-the-output]] Internal refactors do not change the output (must, accepted)
 - [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, accepted)
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
-- [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, accepted)
+- [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, review)
 - [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, accepted)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, draft)
 
 ## Constraints
 
-- [[CON-001-the-scanner-core-needs-only-a-jdk-17]] The scanner core needs only a JDK 17 (review)
+- [[CON-001-the-scanner-core-needs-only-a-jdk-17]] The scanner core needs only a JDK 17 (deprecated)
 - [[CON-002-the-viewer-is-one-self-contained-html-file]] The viewer is one self-contained HTML file (accepted)
 - [[CON-003-no-network-access-during-a-scan]] No network access during a scan (accepted)
-- [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]] The architecture file is JSON and a superset of the views format (accepted)
+- [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]] The architecture file is JSON and a superset of the views format (review)
 - [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] Selectors are resolved only in the scanner core (accepted)
 - [[CON-006-persisted-view-keys-keep-their-meaning]] Persisted view keys keep their meaning (accepted)
 - [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (accepted)
@@ -170,58 +170,58 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
-- [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
+- [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (review)
 
 ## Solution strategy
 
 - [[SOL-001-one-model-three-interfaces]] One model, three interfaces (current, accepted)
 - [[SOL-002-each-language-is-analysed-by-its-own-toolchain]] Each language is analysed by its own toolchain (target, accepted)
-- [[SOL-003-zero-setup-and-small-enough-to-inspect]] Zero setup and small enough to inspect (current, accepted)
+- [[SOL-003-zero-setup-and-small-enough-to-inspect]] Zero setup and small enough to inspect (current, review)
 - [[SOL-004-architecture-as-code-with-a-ratchet]] Architecture as code with a ratchet (planned, accepted)
 
 ## Building blocks
 
 - [[BB-001-depviewer-wrapper-script]] depviewer wrapper script (current, review)
-- [[BB-002-scanner-core]] Scanner core (current, superseded by BB-016, accepted)
-- [[BB-003-cli-and-orchestration]] CLI and orchestration (current, accepted)
-- [[BB-004-model-and-json-writer]] Model and JSON writer (current, accepted)
-- [[BB-005-json-reader]] JSON reader (current, accepted)
-- [[BB-006-toolchain-runner]] Toolchain runner (current, accepted)
+- [[BB-002-scanner-core]] Scanner core (outdated, superseded by BB-016, review)
+- [[BB-003-cli-and-orchestration]] CLI and orchestration (outdated, superseded by BB-016, review)
+- [[BB-004-model-and-json-writer]] Model and JSON writer (current, review)
+- [[BB-005-json-reader]] JSON reader (current, review)
+- [[BB-006-toolchain-runner]] Toolchain runner (outdated, superseded by BB-016, review)
 - [[BB-007-java-scanner]] Java scanner (current, accepted)
-- [[BB-008-kotlin-scanner]] Kotlin scanner (current, accepted)
+- [[BB-008-kotlin-scanner]] Kotlin scanner (current, review)
 - [[BB-009-typescript-extractor]] TypeScript extractor (current, accepted)
 - [[BB-010-dart-extractor]] Dart extractor (current, accepted)
 - [[BB-011-jvm-extractor]] jvm extractor (current, review)
-- [[BB-012-architecture-checker]] Architecture checker (current, accepted)
+- [[BB-012-architecture-checker]] Architecture checker (outdated, superseded by BB-016, review)
 - [[BB-013-viewer]] Viewer (current, accepted)
-- [[BB-014-query-commands]] Query commands (planned, accepted)
-- [[BB-015-mcp-server]] MCP server (planned, accepted)
-- [[BB-016-go-scanner-core]] Go scanner core (target, review)
+- [[BB-014-query-commands]] Query commands (planned, review)
+- [[BB-015-mcp-server]] MCP server (planned, review)
+- [[BB-016-go-scanner-core]] Go scanner core (current, review)
 
 ## Runtime scenarios
 
-- [[RS-001-scan-a-mixed-repository-into-one-viewer-file]] Scan a mixed repository into one viewer file (current, accepted)
-- [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (planned, accepted)
-- [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (planned, accepted)
+- [[RS-001-scan-a-mixed-repository-into-one-viewer-file]] Scan a mixed repository into one viewer file (current, review)
+- [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (planned, review)
+- [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (planned, review)
 - [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, accepted)
 
 ## Deployment nodes
 
-- [[DN-001-developer-machine]] Developer machine (current, accepted)
-- [[DN-002-jvm-process]] JVM process (current, accepted)
+- [[DN-001-developer-machine]] Developer machine (current, review)
+- [[DN-002-jvm-process]] JVM process (current, review)
 - [[DN-003-node-js-process]] Node.js process (current, accepted)
 - [[DN-004-dart-process]] Dart process (current, accepted)
 - [[DN-005-web-browser]] Web browser (current, accepted)
-- [[DN-006-ci-runner]] CI runner (current, accepted)
-- [[DN-007-depviewer-process]] depviewer process (target, accepted)
+- [[DN-006-ci-runner]] CI runner (current, review)
+- [[DN-007-depviewer-process]] depviewer process (current, review)
 
 ## Crosscutting concepts
 
-- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, accepted)
-- [[CC-002-extractor-contract]] Extractor contract (current, accepted)
+- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, review)
+- [[CC-002-extractor-contract]] Extractor contract (current, review)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, accepted)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
-- [[CC-005-spec-first-then-test-driven]] Spec first, then test-driven (current, accepted)
+- [[CC-005-spec-first-then-test-driven]] Spec first, then test-driven (current, review)
 - [[CC-006-exactness-before-completeness]] Exactness before completeness (current, accepted)
 - [[CC-007-virtualised-rendering-of-rows-and-arcs]] Virtualised rendering of rows and arcs (current, accepted)
 - [[CC-008-themes-and-browser-storage-in-the-viewer]] Themes and browser storage in the viewer (current, accepted)

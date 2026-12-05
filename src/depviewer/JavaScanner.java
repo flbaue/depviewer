@@ -11,14 +11,9 @@ import javax.tools.*;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.nio.file.attribute.BasicFileAttributes;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import static depviewer.DepScan.*;
+import static depviewer.JvmExtractor.*;
 import static depviewer.Model.*;
 
 /** Java: parsed and attributed by the JDK compiler (javac Trees API), so references are resolved exactly. */
@@ -47,7 +42,7 @@ final class JavaScanner {
 
     void scan(Map<Path, Root> rootOfFile, List<Root> roots, String cp, int[] errors, List<String> firstErrors) throws IOException {
         JavaCompiler jc = ToolProvider.getSystemJavaCompiler();
-        if (jc == null) die("no Java compiler available - run with a JDK, not a JRE");
+        if (jc == null) throw new Failed("no Java compiler available - run with a JDK, not a JRE");
         DiagnosticListener<JavaFileObject> listener = d -> {
             if (d.getKind() == Diagnostic.Kind.ERROR) {
                 errors[0]++;
@@ -386,4 +381,19 @@ final class JavaScanner {
         }
     }
 
+    /** The classpath: the request's, then the jars in target/dependency, lib and libs of each project. */
+    static String buildClasspath(String cp, List<Root> roots) throws IOException {
+        List<String> parts = new ArrayList<>();
+        if (cp != null && !cp.isEmpty()) parts.add(cp);
+        Set<Path> projects = roots.stream().map(r -> r.projectDir).collect(Collectors.toCollection(LinkedHashSet::new));
+        for (Path p : projects) {
+            for (Path libDir : List.of(p.resolve("target/dependency"), p.resolve("lib"), p.resolve("libs"))) {
+                if (!Files.isDirectory(libDir)) continue;
+                try (var s = Files.list(libDir)) {
+                    s.filter(f -> f.toString().endsWith(".jar")).sorted().forEach(f -> parts.add(f.toString()));
+                }
+            }
+        }
+        return String.join(java.io.File.pathSeparator, parts);
+    }
 }

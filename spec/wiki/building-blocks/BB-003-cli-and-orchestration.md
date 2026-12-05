@@ -2,9 +2,9 @@
 id: BB-003
 type: building-block
 title: CLI and orchestration
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-011-spec-multi-language-architecture]]"]
 related: []
 tags: [building-block]
@@ -13,8 +13,8 @@ drivers: ["[[FR-002-find-modules-by-their-build-markers]]", "[[FR-009-write-the-
 decisions: []
 uses: ["[[BB-004-model-and-json-writer]]", "[[BB-006-toolchain-runner]]", "[[BB-012-architecture-checker]]", "[[BB-014-query-commands]]", "[[BB-013-viewer]]", "[[EIF-001-scanned-code-base]]"]
 location: src/depviewer/DepScan.java
-state: current
-superseded-by:
+state: outdated
+superseded-by: "[[BB-016-go-scanner-core]]"
 ---
 
 # CLI and orchestration
@@ -24,6 +24,8 @@ superseded-by:
 ## Purpose / Responsibility
 
 `DepScan`: parses options, discovers modules by their markers, decides which analysis runs for which files, calls it and writes the output. Will also host `check` and the query commands.
+
+Deleted with the Java core ([[FR-075-replace-the-java-core-with-the-binary]]). Its responsibilities are in [[BB-016-go-scanner-core]], in `internal/cli` and `internal/discover`.
 
 ## Interfaces
 

@@ -2,9 +2,9 @@
 id: QR-009
 type: quality-requirement
 title: A project scans with the depviewer binary and its own toolchain
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
 related: ["[[QR-005-java-projects-scan-with-nothing-but-a-jdk]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 tags: [quality-requirement]
@@ -17,7 +17,7 @@ testable: true
 
 **Q42 dimensions.** Operable, usable.
 
-depviewer needs no toolchain of its own. A Dart project needs only the Dart SDK, a TypeScript project only Node, a Java or Kotlin project only a JDK. Replaces [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] once the Go core ([[DR-002-the-scanner-core-is-a-static-go-binary]]) is delivered.
+depviewer needs no toolchain of its own. A Dart project needs only the Dart SDK, a TypeScript project only Node, a Java or Kotlin project only a JDK. Replaces [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] since the Go core ([[DR-002-the-scanner-core-is-a-static-go-binary]]) replaced the Java core ([[FR-075-replace-the-java-core-with-the-binary]]).
 
 **Scenario (Q42 quality scenario).**  <!-- follows [[Q42]], https://quality.arc42.org -->
 - **Source.** A [[STK-002-developers|developer]] new to depviewer.

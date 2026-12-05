@@ -2,9 +2,9 @@
 id: BB-002
 type: building-block
 title: Scanner core
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
 related: []
 tags: [building-block]
@@ -13,7 +13,7 @@ drivers: ["[[FR-001-scan-a-code-base-into-one-model]]", "[[CON-001-the-scanner-c
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]"]
 uses: ["[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]", "[[BB-013-viewer]]", "[[EIF-001-scanned-code-base]]", "[[EIF-002-jdk]]"]
 location: src/depviewer/
-state: current
+state: outdated
 superseded-by: "[[BB-016-go-scanner-core]]"
 ---
 
@@ -23,7 +23,7 @@ superseded-by: "[[BB-016-go-scanner-core]]"
 
 ## Purpose / Responsibility
 
-The Java program behind every command: discovers modules, runs the language analysis, merges the results into one model and writes the viewer or the JSON. No language-specific analysis runs in its process any more ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]); next it is replaced by the [[BB-016-go-scanner-core]] ([[DR-002-the-scanner-core-is-a-static-go-binary]]).
+The Java program that was behind every command until [[FR-075-replace-the-java-core-with-the-binary]] deleted it: discovered modules, ran the language analysis, merged the results into one model and wrote the viewer or the JSON. No language-specific analysis ran in its process after [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]. The [[BB-016-go-scanner-core]] replaced it ([[DR-002-the-scanner-core-is-a-static-go-binary]]).
 
 ## Interfaces
 

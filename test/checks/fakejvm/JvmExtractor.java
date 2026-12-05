@@ -1,7 +1,7 @@
 package depviewer;
 
 /**
- * A stand-in for the jvm extractor, for scripts/check.sh only: put first on the classpath, it
+ * A stand-in for the jvm extractor, for scripts/check.sh only: given as DEPVIEWER_JVM_EXTRACTOR, it
  * answers as FAKE_JVM says, so every way a required extractor can fail is checked
  * (spec/wiki/building-blocks/BB-011-jvm-extractor.md, spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md).
  *   unsupported  --describe: no supported JDK      describe2  --describe: contract 2

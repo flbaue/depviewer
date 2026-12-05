@@ -443,7 +443,7 @@ const isOrigDesc = (d, o) => { for (let a = d; a; a = a.op) if (a === o) return 
 // The group an element is in (null: ungrouped) and where that comes from: manual assignments win over
 // pattern assignments ("matched", resolved by the scanner) on the same element, the nearer element wins.
 // An element a group's "!" selector keeps out ("excluded") never inherits that group, as in the scanner.
-// Same order as Architecture.resolve() in the scanner; `manual` false leaves out all manual assignments.
+// Same order as arch.Resolve in the scanner core (internal/arch); `manual` false leaves out all manual assignments.
 function decide(v, o, ownManual = true, manual = true) {
   if (manual && ownManual && hasOwn(v.assign, o.okey)) return { gid: v.assign[o.okey] || null, from: 'manual', at: o };
   if (hasOwn(v.matched, o.okey)) return { gid: v.matched[o.okey] || null, from: 'match', at: o };

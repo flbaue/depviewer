@@ -25,7 +25,7 @@ type Selector struct {
 	dot, slash           *regexp.Regexp
 }
 
-// Parse reads one selector; the error text is the Java core's.
+// Parse reads one selector; the error text is the former Java core's.
 func Parse(text string) (Selector, error) {
 	exclude := strings.HasPrefix(text, "!")
 	s := text

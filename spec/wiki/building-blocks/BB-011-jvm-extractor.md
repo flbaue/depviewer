@@ -4,14 +4,14 @@ type: building-block
 title: jvm extractor
 status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-029-github-issue-13-move-java-and-kotlin-into-a-jvm-extractor-behind-the-contract]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]"]
 related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-008-moving-java-and-kotlin-into-the-jvm-extractor-can-change-the-output]]"]
 tags: [building-block]
 parent: "[[CTX-001-depviewer-context]]"
-drivers: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[QR-006-internal-refactors-do-not-change-the-output]]", "[[CON-001-the-scanner-core-needs-only-a-jdk-17]]"]
+drivers: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[QR-006-internal-refactors-do-not-change-the-output]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]"]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]"]
-uses: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[BB-004-model-and-json-writer]]", "[[EIF-002-jdk]]"]
+uses: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[BB-004-model-and-json-writer]]", "[[BB-005-json-reader]]", "[[EIF-002-jdk]]"]
 location:
 state: current
 superseded-by:
@@ -23,7 +23,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Extractor for Java and Kotlin, written in Java, needing only the JDK: `JvmExtractor`, run by [[BB-006-toolchain-runner]] in its own process with the JDK chosen like any toolchain: `DEPVIEWER_JAVA` (`source: override`), else `java` on the `PATH`, else the JDK that runs depviewer (both `source: path`; the wrapper finds that one on the `PATH` too). Its classes are compiled for Java 17, and the heap and stack options depviewer was started with are passed on. The Go core passes `DEPVIEWER_JAVA_OPTS` instead and finds no JDK of its own ([[FR-072-scan-with-the-go-core]]). Unlike the other extractors it is required: when it cannot run or fails, the scan stops ([[CC-002-extractor-contract]]). It runs [[BB-007-java-scanner]] and [[BB-008-kotlin-scanner]] behind the contract of [[CC-002-extractor-contract]], so Java and Kotlin still link in one run, and prints the model it built in its own order, so the output did not change ([[QR-006-internal-refactors-do-not-change-the-output]]). Its sources stay in `src/depviewer/`. After [[FR-075-replace-the-java-core-with-the-binary]] they are all that is left there. Later uses the Kotlin compiler for exact Kotlin ([[FR-052-analyse-kotlin-with-the-kotlin-compiler]]). With the [[BB-016-go-scanner-core]] it ships as a jar compiled for Java 17, embedded in the binary and run with the chosen JDK. The name-based Kotlin parser stays in it ([[DR-002-the-scanner-core-is-a-static-go-binary]]).
+Extractor for Java and Kotlin, written in Java, needing only the JDK: `JvmExtractor`, run by [[BB-016-go-scanner-core]] in its own process with the JDK chosen like any toolchain: `DEPVIEWER_JAVA` (`source: override`), else `java` on the `PATH`, else `$JAVA_HOME/bin/java` (both `source: path`), with the options of `DEPVIEWER_JAVA_OPTS` ([[FR-072-scan-with-the-go-core]]). Its classes are compiled for Java 17. Unlike the other extractors it is required: when it cannot run or fails, the scan stops ([[CC-002-extractor-contract]]). It runs [[BB-007-java-scanner]] and [[BB-008-kotlin-scanner]] behind the contract of [[CC-002-extractor-contract]], so Java and Kotlin still link in one run, and prints the model it built ([[BB-004-model-and-json-writer]]) in its own order, so the output did not change ([[QR-006-internal-refactors-do-not-change-the-output]]). Its sources are all that is in `src/depviewer/` since [[FR-075-replace-the-java-core-with-the-binary]]. A clone compiles them to classes ([[BB-001-depviewer-wrapper-script]]), and a release binary embeds them as a jar compiled for Java 17 ([[FR-076-build-release-binaries-for-six-platforms]]). Later uses the Kotlin compiler for exact Kotlin ([[FR-052-analyse-kotlin-with-the-kotlin-compiler]]). The name-based Kotlin parser stays in it ([[DR-002-the-scanner-core-is-a-static-go-binary]]).
 
 ## Interfaces
 

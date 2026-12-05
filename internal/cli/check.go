@@ -470,7 +470,7 @@ func (r *checkRun) writeViewer(m *checkModel, f *checkFound) error {
 func (r *checkRun) ours(fp string) bool {
 	view, _, found := strings.Cut(fp, "|")
 	if !found {
-		view = "" // as in the Java core: an entry without "|" names the view ""
+		view = "" // as in the former Java core: an entry without "|" names the view ""
 	}
 	for v := range r.checked {
 		if id, _ := v.Get("id").(string); id == view {
