@@ -45,4 +45,5 @@ contributions are welcome under the same rules as any other:
 
 ## License
 
-By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).
+By contributing you agree that your contribution is licensed under the
+[GNU Affero General Public License, version 3 or later](LICENSE) (AGPL-3.0-or-later).

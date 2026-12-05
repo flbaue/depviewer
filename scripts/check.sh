@@ -576,6 +576,9 @@ step "generated html"
 grep -q '/\*DEPS_DATA\*/null' "$OUT/fixture.html" && fail "data was not embedded"
 grep -q '/\*DEPS_VIEWS\*/null' "$OUT/fixture.html" && fail "views were not embedded"
 grep -q '"name": "Layers"' "$OUT/fixture.html" || fail "views file content missing"
+# CON-008: every generated file names the viewer's license and says it does not cover the data.
+grep -q 'AGPL-3.0-or-later' "$OUT/fixture.html" || fail "license notice missing"
+grep -q 'the AGPL does not apply to them' "$OUT/fixture.html" || fail "notice does not exempt the data"
 echo ok
 
 step "architecture file (spec/wiki/functional-requirements/FR-026-read-the-architecture-file.md)"

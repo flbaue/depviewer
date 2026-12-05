@@ -27,7 +27,7 @@ class Depviewer < Formula
   desc "Shows the dependencies of a code base as arcs next to a collapsible tree"
   homepage "https://github.com/flbaue/depviewer"
   version "${tag#v}"
-  license "MIT"
+  license "AGPL-3.0-or-later"
 
   on_macos do
 $mac_arm
