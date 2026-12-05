@@ -2,7 +2,7 @@
 id: BB-015
 type: building-block
 title: MCP server
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-05
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]

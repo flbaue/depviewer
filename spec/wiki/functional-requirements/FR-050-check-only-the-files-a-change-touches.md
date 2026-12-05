@@ -4,14 +4,14 @@ type: functional-requirement
 title: Check only the files a change touches
 status: draft
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-048-review-only-what-a-change-touches]]"]
-building-blocks: ["[[BB-012-architecture-checker]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
 release: unscheduled
 lane: backbone

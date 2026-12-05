@@ -4,21 +4,21 @@ type: functional-requirement
 title: Find modules by their build markers
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-008-usage-reference]]", "[[SRC-011-spec-multi-language-architecture]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
-building-blocks: ["[[BB-003-cli-and-orchestration]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Must
 release: delivered
 lane: backbone
 order: 1
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery-checked: "2026-12-05T10:23:01Z"
 ---
 
 # Find modules by their build markers

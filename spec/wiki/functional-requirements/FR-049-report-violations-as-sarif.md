@@ -4,14 +4,14 @@ type: functional-requirement
 title: Report violations as SARIF
 status: draft
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-05
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-048-review-only-what-a-change-touches]]"]
-building-blocks: ["[[BB-012-architecture-checker]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
 release: unscheduled
 lane: backbone

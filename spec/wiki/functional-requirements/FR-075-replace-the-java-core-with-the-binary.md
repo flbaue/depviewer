@@ -2,7 +2,7 @@
 id: FR-075
 type: functional-requirement
 title: "Replace the Java core with the binary"
-status: draft
+status: accepted
 created: 2026-11-28
 updated: 2026-12-05
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]"]
@@ -18,7 +18,7 @@ lane: backbone
 order: 20
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-05T10:08:56Z"
+delivery-checked: "2026-12-05T10:23:01Z"
 ---
 
 # Replace the Java core with the binary

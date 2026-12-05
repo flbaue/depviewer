@@ -4,14 +4,14 @@ type: functional-requirement
 title: "Give native platform modules of Flutter apps useful names"
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-019-github-issue-3-flutter-projects-native-platform-code-shows-up-as-an-unhelpful-app]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
-building-blocks: ["[[BB-003-cli-and-orchestration]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
 release: unscheduled
 lane: backbone

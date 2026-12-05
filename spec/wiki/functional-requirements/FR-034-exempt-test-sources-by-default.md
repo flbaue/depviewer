@@ -4,21 +4,21 @@ type: functional-requirement
 title: Exempt test sources by default
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-029-check-the-code-against-architecture-rules]]"]
-building-blocks: ["[[BB-012-architecture-checker]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Must
 release: delivered
 lane: backbone
 order: 5
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T20:24:47Z"
+delivery-checked: "2026-12-05T10:23:01Z"
 ---
 
 # Exempt test sources by default

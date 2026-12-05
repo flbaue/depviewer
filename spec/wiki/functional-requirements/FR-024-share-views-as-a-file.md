@@ -4,21 +4,21 @@ type: functional-requirement
 title: Share views as a file
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-034-quick-start-guide]]", "[[SRC-010-viewer-reference]]", "[[SRC-008-usage-reference]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-021-draw-the-architecture-as-views-and-groups]]"]
-building-blocks: ["[[BB-013-viewer]]", "[[BB-003-cli-and-orchestration]]"]
+building-blocks: ["[[BB-013-viewer]]", "[[BB-016-go-scanner-core]]"]
 priority: Must
 release: delivered
 lane: backbone
 order: 3
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T20:32:06Z"
+delivery-checked: "2026-12-05T10:23:01Z"
 ---
 
 # Share views as a file

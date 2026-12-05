@@ -134,12 +134,12 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-068-show-the-kind-and-language-of-every-row]] Show the kind and language of every row (requirement, Should, delivered, accepted)
 - [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, unscheduled, accepted)
 - [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, unscheduled, draft)
-- [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, delivered, draft)
-- [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, delivered, review)
-- [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, delivered, review)
-- [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, delivered, draft)
-- [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, delivered, draft)
-- [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, delivered, draft)
+- [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, delivered, accepted)
+- [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, delivered, accepted)
+- [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, delivered, accepted)
+- [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, delivered, accepted)
+- [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, delivered, accepted)
+- [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, delivered, accepted)
 
 ## Quality requirements
 
@@ -181,22 +181,22 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Building blocks
 
-- [[BB-001-depviewer-wrapper-script]] depviewer wrapper script (current, review)
-- [[BB-002-scanner-core]] Scanner core (outdated, superseded by BB-016, review)
-- [[BB-003-cli-and-orchestration]] CLI and orchestration (outdated, superseded by BB-016, review)
-- [[BB-004-model-and-json-writer]] Model and JSON writer (current, review)
-- [[BB-005-json-reader]] JSON reader (current, review)
-- [[BB-006-toolchain-runner]] Toolchain runner (outdated, superseded by BB-016, review)
+- [[BB-001-depviewer-wrapper-script]] depviewer wrapper script (current, accepted)
+- [[BB-002-scanner-core]] Scanner core (outdated, superseded by BB-016, accepted)
+- [[BB-003-cli-and-orchestration]] CLI and orchestration (outdated, superseded by BB-016, accepted)
+- [[BB-004-model-and-json-writer]] Model and JSON writer (current, accepted)
+- [[BB-005-json-reader]] JSON reader (current, accepted)
+- [[BB-006-toolchain-runner]] Toolchain runner (outdated, superseded by BB-016, accepted)
 - [[BB-007-java-scanner]] Java scanner (current, accepted)
-- [[BB-008-kotlin-scanner]] Kotlin scanner (current, review)
+- [[BB-008-kotlin-scanner]] Kotlin scanner (current, accepted)
 - [[BB-009-typescript-extractor]] TypeScript extractor (current, accepted)
 - [[BB-010-dart-extractor]] Dart extractor (current, accepted)
-- [[BB-011-jvm-extractor]] jvm extractor (current, review)
-- [[BB-012-architecture-checker]] Architecture checker (outdated, superseded by BB-016, review)
+- [[BB-011-jvm-extractor]] jvm extractor (current, accepted)
+- [[BB-012-architecture-checker]] Architecture checker (outdated, superseded by BB-016, accepted)
 - [[BB-013-viewer]] Viewer (current, accepted)
-- [[BB-014-query-commands]] Query commands (planned, review)
-- [[BB-015-mcp-server]] MCP server (planned, review)
-- [[BB-016-go-scanner-core]] Go scanner core (current, review)
+- [[BB-014-query-commands]] Query commands (planned, accepted)
+- [[BB-015-mcp-server]] MCP server (planned, accepted)
+- [[BB-016-go-scanner-core]] Go scanner core (current, accepted)
 
 ## Runtime scenarios
 
