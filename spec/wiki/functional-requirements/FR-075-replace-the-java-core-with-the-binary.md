@@ -17,8 +17,8 @@ release: unscheduled
 lane: backbone
 order: 20
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-05T09:22:14Z"
 ---
 
 # Replace the Java core with the binary
