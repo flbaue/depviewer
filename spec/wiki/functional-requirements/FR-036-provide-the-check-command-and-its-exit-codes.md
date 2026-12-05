@@ -2,7 +2,7 @@
 id: FR-036
 type: functional-requirement
 title: Provide the check command and its exit codes
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-045-chat-decisions-on-the-plan-and-the-reviews-of-fr-074]]"]
@@ -18,7 +18,7 @@ lane: backbone
 order: 1
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-05T10:23:01Z"
+delivery-checked: "2026-12-05T10:26:24Z"
 ---
 
 # Provide the check command and its exit codes
