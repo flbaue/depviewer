@@ -18,7 +18,10 @@ Java and Kotlin are read together by the jvm extractor, a second Java process. I
 depviewer; it needs 17 or later. A JDK that cannot run the extractor is reported with its reason and
 the next one is tried. If the extractor fails, the scan and `check` stop with an error instead of
 writing a model without Java and Kotlin. The heap options you start depviewer with (`-Xmx`, `-Xms`,
-`-Xss`, e.g. through `JAVA_TOOL_OPTIONS` or a direct `java` call) are passed on to it.
+`-Xss`, e.g. through `JAVA_TOOL_OPTIONS` or a direct `java` call) are passed on to it. The
+[release binary](usage.md#the-release-binary) has no JDK of its own: it tries `DEPVIEWER_JAVA`, the
+`java` on the `PATH`, then `$JAVA_HOME/bin/java`, and takes the extractor's options from
+`DEPVIEWER_JAVA_OPTS`.
 Library types resolve when their jars are on the classpath; see [usage](usage.md#libraries-and-the-classpath-java-kotlin).
 
 ## Kotlin
@@ -51,7 +54,8 @@ The `typescript` package is chosen per module, in this order
 1. `DEPVIEWER_TYPESCRIPT`, the folder of a `typescript` package;
 2. the project's own, in `node_modules/typescript` of the module or a parent folder;
 3. the package of the `tsc` on the `PATH`;
-4. a pinned copy that `npm ci` installs into `extractors/typescript/` on first use.
+4. a pinned copy that `npm ci` installs into `extractors/typescript/` on first use (for the
+   [release binary](usage.md#the-release-binary), into its cache folder).
 
 Only TypeScript 5 and 6 are used (7 has no JavaScript compiler API). An unsupported version is
 reported and the next one is tried. The scan prints which one it chose, for example

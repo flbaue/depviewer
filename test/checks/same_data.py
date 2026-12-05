@@ -1,6 +1,7 @@
 """Tells whether the Java and the Go core wrote the same data (spec FR-071), for test/checks/dv.sh.
 
 Usage: same_data.py json <java file> <go file>
+       same_data.py json-unordered <file> <file>   # across platforms: nodes and edges as data, not in scan order
        same_data.py html <template> <java file> <go file>
 
 A JSON file is compared as parsed data: key order, white space and number format (1.0E7 and
@@ -59,6 +60,44 @@ def html_parts(template, html):
     return list(m.groups()) if m else None
 
 
+def unordered(value):
+    """A model as data, without the scan order: nodes keyed by their tree path and sorted, edges
+    keyed by their endpoints and sorted. Two scans of the same project on different file systems
+    walk the files in different order (the cores walk in the file system's order), so only this
+    form is comparable across platforms."""
+    if not isinstance(value, dict) or not isinstance(value.get("nodes"), list) or not isinstance(value.get("edges"), list):
+        return value
+    value = json.loads(json.dumps(value))
+    nodes = value["nodes"]
+    keys = [None] * len(nodes)
+
+    def key(i):
+        if keys[i] is None:
+            n = nodes[i]
+            p = n.get("p")
+            own = json.dumps([n.get("q") or n.get("path") or n["n"], n.get("k")])
+            keys[i] = (key(p) if p is not None else "") + "/" + own
+        return keys[i]
+
+    for i in range(len(nodes)):
+        key(i)
+    if len(set(keys)) != len(keys):  # two nodes with one key would be interchangeable
+        dup = next(k for k in keys if keys.count(k) > 1)
+        raise ValueError("json-unordered: two nodes have the key %s" % dup)
+    canon = dict(value)
+    canon["nodes"] = [dict(n, p=keys[n["p"]] if n.get("p") is not None else None) for _, n in
+                      sorted(enumerate(nodes), key=lambda t: keys[t[0]])]
+    kinds = value.get("edgeKinds") or []
+    canon["edges"] = sorted([keys[f], keys[t], kinds[k] if k < len(kinds) else k, c, lines]
+                            for f, t, k, c, lines in value["edges"])
+    for a in canon.get("analysis") or []:
+        if isinstance(a.get("modules"), list):
+            a["modules"] = sorted(a["modules"])
+    if isinstance(canon.get("analysis"), list):
+        canon["analysis"] = sorted(canon["analysis"], key=lambda a: json.dumps(a, sort_keys=True))
+    return canon
+
+
 def compare_html(template, java, go):
     a, b = html_parts(template, java), html_parts(template, go)
     if a is None or b is None:
@@ -77,6 +116,11 @@ def main(args):
     read = lambda p: open(p, encoding="utf-8", newline="").read()  # keeps \r\n, which the text outside the markers must match
     if args[0] == "json":
         d = diff(data(read(args[1])), data(read(args[2])))
+    elif args[0] == "json-unordered":
+        try:
+            d = diff(unordered(data(read(args[1]))), unordered(data(read(args[2]))))
+        except ValueError as e:
+            d = str(e)
     else:
         d = compare_html(read(args[1]), read(args[2]), read(args[3]))
     if d:

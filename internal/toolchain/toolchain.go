@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/flbaue/depviewer/internal/discover"
@@ -25,9 +26,12 @@ type Failed struct{ Msg string }
 func (f *Failed) Error() string { return f.Msg }
 
 // Resources is where the extractors are: the depviewer home (DEPVIEWER_HOME, "" when unset) and
-// the jvm extractor's jar or classes folder (DEPVIEWER_JVM_EXTRACTOR, else in the home).
+// the jvm extractor's jar or classes folder (DEPVIEWER_JVM_EXTRACTOR, else in the home). Bundle,
+// nil in a plain build, is the last fallback: it unpacks the embedded files and returns their folder,
+// laid out as the home with the jar in build/depviewer.jar (FR-076).
 type Resources struct {
 	Home, JVMExtractor string
+	Bundle             func() (string, error)
 }
 
 // NoHome is the error for a resource that has no source: there is no default home, and a plain
@@ -47,6 +51,9 @@ type Toolchain struct {
 	Errors  int
 
 	res         Resources
+	dir         string // the extractors' home: DEPVIEWER_HOME or the unpacked embedded files
+	bundled     bool   // dir holds the embedded files, so one-time setup leaves a done marker
+	jvm         string // the jvm extractor's jar or classes folder
 	model       *model.Model
 	log         io.Writer
 	node        string             // TypeScript: the Node.js that runs the extractor
@@ -63,6 +70,7 @@ type Toolchain struct {
 // prints its notes to log.
 func New(language, label string, res Resources, m *model.Model, log io.Writer) *Toolchain {
 	return &Toolchain{Language: language, Label: label, Options: jsonv.NewObject(), res: res, model: m, log: log,
+		dir: res.Home, jvm: res.JVMExtractor,
 		described: map[string]*choice{}, reported: map[string]bool{}, pubGet: map[string]bool{}}
 }
 
@@ -167,17 +175,26 @@ func (t *Toolchain) runs(modules []discover.Module) ([]*run, error) {
 	return runs, nil
 }
 
-// checkResources stops a scan that needs an extractor this core cannot find.
+// checkResources finds the extractor, resource by resource: DEPVIEWER_JVM_EXTRACTOR or the home
+// first, the embedded files last. It stops a scan that needs an extractor this core cannot find.
 func (t *Toolchain) checkResources() error {
-	if t.Language == "jvm" {
-		if t.res.JVMExtractor == "" {
-			return NoHome("jvm extractor (or set DEPVIEWER_JVM_EXTRACTOR)")
-		}
-		return missingExtractor(t.res.JVMExtractor)
-	}
-	if t.res.Home == "" {
+	switch {
+	case t.Language == "jvm" && t.res.JVMExtractor != "":
+		t.jvm = t.res.JVMExtractor
+		return missingExtractor(t.jvm)
+	case t.Language != "jvm" && t.res.Home != "":
+		t.dir = t.res.Home
+		return nil
+	case t.res.Bundle == nil && t.Language == "jvm":
+		return NoHome("jvm extractor (or set DEPVIEWER_JVM_EXTRACTOR)")
+	case t.res.Bundle == nil:
 		return NoHome(t.Label + " extractor")
 	}
+	dir, err := t.res.Bundle()
+	if err != nil {
+		return &Failed{"could not unpack the embedded extractors: " + err.Error()}
+	}
+	t.dir, t.bundled, t.jvm = dir, true, filepath.Join(dir, "build", "depviewer.jar")
 	return nil
 }
 
@@ -193,7 +210,7 @@ func missingExtractor(cp string) error {
 }
 
 func (t *Toolchain) home(parts ...string) string {
-	return filepath.Join(append([]string{t.res.Home}, parts...)...)
+	return filepath.Join(append([]string{t.dir}, parts...)...)
 }
 
 // skip reports a run or module that cannot be analysed; for a required language it stops the scan
@@ -367,6 +384,9 @@ func jvmCandidates() []candidate {
 	}
 	if h := os.Getenv("JAVA_HOME"); h != "" {
 		home := filepath.Join(h, "bin", "java")
+		if p := program(home); p != "" {
+			home = p // java.exe on Windows
+		}
 		if java == "" || !sameFile(java, home) {
 			list = append(list, candidate{"path", home})
 		}
@@ -394,12 +414,24 @@ func (t *Toolchain) tsCandidates(m *discover.Module) ([]candidate, error) {
 		if err != nil {
 			return nil, err
 		}
-		pkg := filepath.Dir(filepath.Dir(real)) // <package>/bin/tsc
-		if isRegular(filepath.Join(pkg, "package.json")) {
+		if pkg := tscPackage(real); pkg != "" {
 			list = append(list, candidate{"path", pkg})
 		}
 	}
 	return append(list, candidate{"pinned", t.home("extractors", "typescript", "node_modules", "typescript")}), nil // npm ci when reached
+}
+
+// tscPackage is the TypeScript package of a tsc: <package>/bin/tsc, or on Windows npm's tsc.cmd
+// next to node_modules/typescript. "" if there is none.
+func tscPackage(tsc string) string {
+	pkg := filepath.Dir(filepath.Dir(tsc))
+	if !isRegular(filepath.Join(pkg, "package.json")) && windows {
+		pkg = filepath.Join(filepath.Dir(tsc), "node_modules", "typescript")
+	}
+	if isRegular(filepath.Join(pkg, "package.json")) {
+		return pkg
+	}
+	return ""
 }
 
 func projectTypeScript(dir string) string {
@@ -435,9 +467,33 @@ func isRegular(path string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
+// windows is a variable so that the tests cover Windows on any system.
+var windows = runtime.GOOS == "windows"
+
+// isExecutable tells whether path is a file that runs: on Windows any file, as its extension decides.
 func isExecutable(path string) bool {
 	info, err := os.Stat(path)
-	return err == nil && !info.IsDir() && info.Mode().Perm()&0o111 != 0
+	return err == nil && info.Mode().IsRegular() && (windows || info.Mode().Perm()&0o111 != 0)
+}
+
+// program is the executable at path, "" if there is none. On Windows it is path with one of the
+// extensions of PATHEXT, such as java.exe or npm.cmd.
+func program(path string) string {
+	if !windows {
+		if isExecutable(path) {
+			return path
+		}
+		return ""
+	}
+	for _, ext := range strings.Split(Env("PATHEXT", ".com;.exe;.bat;.cmd"), ";") {
+		if ext == "" {
+			continue
+		}
+		if p := path + strings.ToLower(ext); isExecutable(p) {
+			return p
+		}
+	}
+	return ""
 }
 
 // onPath returns the first executable of that name on the PATH, or "". A relative entry counts
@@ -447,8 +503,7 @@ func onPath(name string) string {
 		if dir == "" {
 			continue
 		}
-		p := filepath.Join(dir, name)
-		if isRegular(p) && isExecutable(p) {
+		if p := program(filepath.Join(dir, name)); p != "" {
 			return absolute(p)
 		}
 	}
@@ -462,7 +517,7 @@ func (t *Toolchain) describe(c candidate) any {
 	var cmd []string
 	switch t.Language {
 	case "jvm":
-		cmd = []string{c.location, "-cp", t.res.JVMExtractor, "depviewer.JvmExtractor", "--describe"}
+		cmd = []string{c.location, "-cp", t.jvm, "depviewer.JvmExtractor", "--describe"}
 	case "typescript":
 		cmd = []string{t.node, t.home("extractors", "typescript", "extract.mjs"), "--describe", c.location}
 	default:

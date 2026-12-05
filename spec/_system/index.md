@@ -298,3 +298,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]] Chat: the Go core writes the same data, not the same bytes (ingested)
 - [[SRC-044-chat-decisions-on-removing-the-jdk-copies-of-fr-072]] Chat: decisions on removing the JDK copies of FR-072 (ingested)
 - [[SRC-045-chat-decisions-on-the-plan-and-the-reviews-of-fr-074]] Chat: decisions on the plan and the reviews of FR-074 (ingested)
+- [[SRC-046-chat-decisions-on-the-plan-of-fr-076]] Chat: decisions on the plan of FR-076 (ingested)

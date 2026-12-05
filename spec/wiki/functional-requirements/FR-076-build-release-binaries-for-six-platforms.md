@@ -4,8 +4,8 @@ type: functional-requirement
 title: "Build release binaries for six platforms"
 status: draft
 created: 2026-11-28
-updated: 2026-11-28
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]"]
+updated: 2026-12-04
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-046-chat-decisions-on-the-plan-of-fr-076]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
@@ -48,7 +48,7 @@ The release workflow also updates a Homebrew formula in a tap repository for mac
 - [ ] A cache folder without a done marker for `npm ci` or `dart pub get` gets it run again on the next scan.
 - [ ] Two scans started at once on an empty cache both succeed.
 - [ ] After a release, `brew install` from the tap installs that version, and the formula's sums match `SHA256SUMS`.
-- [ ] With the same pinned JDK and TypeScript in both jobs, the Windows job's JSON for `test/fixture` and `test/fixture-ts` equals the Linux amd64 binary's, ignoring only `generated`.
+- [ ] With the same pinned JDK and TypeScript in both jobs, the Windows job's JSON for `test/fixture` and `test/fixture-ts` holds the same data as the Linux amd64 binary's, ignoring `generated` and the order of nodes and edges, which follows each file system's listing order.
 - [ ] Pushing a tag `vX.Y.Z` publishes a GitHub Release with the six binaries and `SHA256SUMS`, and the Linux amd64 binary prints `vX.Y.Z` for `--version`.
 
 ## Hierarchy

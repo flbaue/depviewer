@@ -5,17 +5,28 @@ From zero to "where are the cycles in my code?" in about five minutes. The refer
 
 ## 1. What you need
 
-- **JDK 17 or newer** (`java -version`). That is all for Java and Kotlin projects.
-- **Node.js 18+** for TypeScript/JavaScript, **Dart SDK 3.11+** (or Flutter) for Dart. Languages
-  whose toolchain is missing are skipped with a note, so a mixed repository still works.
+- **The toolchain of your project's language**: a JDK 17 or newer for Java and Kotlin, Node.js
+  18+ for TypeScript/JavaScript, the Dart SDK 3.11+ (or Flutter) for Dart. Languages whose
+  toolchain is missing are skipped with a note, so a mixed repository still works.
+- **depviewer** itself, one of:
+  - **The binary.** Download `depviewer-<os>-<arch>` for your system from the
+    [latest release](https://github.com/flbaue/depviewer/releases/latest), rename it to
+    `depviewer` (`depviewer.exe` on Windows) and put it on your `PATH`. On macOS and Linux,
+    `brew install flbaue/depviewer/depviewer` does all of that. The binaries are not signed:
+    - macOS blocks a download from a browser. Run `xattr -d com.apple.quarantine depviewer` once,
+      or open it once from Finder with right-click > Open. The Homebrew install needs neither.
+    - Windows SmartScreen warns about an unknown publisher: choose *More info* > *Run anyway*.
+    - On macOS and Linux, make a download executable: `chmod +x depviewer`.
+  - **A clone**, which always needs a JDK 17+, also for TypeScript and Dart. The `depviewer`
+    script compiles the scanner on first use, so there is nothing to build:
+    ```sh
+    git clone https://github.com/flbaue/depviewer.git
+    cd depviewer
+    ```
 - A browser. The viewer is a single HTML file that works offline.
 
-```sh
-git clone https://github.com/flbaue/depviewer.git
-cd depviewer
-```
-
-There is nothing to build: the `depviewer` script compiles the scanner on first use.
+The examples below run `./depviewer` in a clone. With the binary, write `depviewer` and the full
+path of the example, `test/fixture` in a clone, or scan your own project right away.
 
 ## 2. Try it on the example
 
