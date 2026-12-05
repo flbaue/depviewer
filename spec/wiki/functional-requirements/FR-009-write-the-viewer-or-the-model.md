@@ -4,21 +4,21 @@ type: functional-requirement
 title: Write the viewer or the model
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-008-usage-reference]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
-building-blocks: ["[[BB-003-cli-and-orchestration]]", "[[BB-004-model-and-json-writer]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Must
 release: delivered
 lane: backbone
 order: 8
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery-checked: "2026-12-05T10:08:56Z"
 ---
 
 # Write the viewer or the model

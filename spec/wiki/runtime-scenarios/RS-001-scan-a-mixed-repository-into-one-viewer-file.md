@@ -30,4 +30,4 @@ superseded-by:
 
 ## Notes
 
-Extractors answer with a fragment on stdout and diagnostics on stderr. A missing toolchain skips its step with a note ([[FR-007-skip-a-language-whose-toolchain-is-missing]]). Kotlin declarations are collected before Java is attributed, so javac's errors for Kotlin names can be matched.
+Extractors answer with a fragment on stdout and diagnostics on stderr. A missing toolchain skips its step with a note, except a missing JDK, which stops the scan ([[FR-007-skip-a-language-whose-toolchain-is-missing]]). Kotlin declarations are collected before Java is attributed, so javac's errors for Kotlin names can be matched.

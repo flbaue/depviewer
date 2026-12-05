@@ -4,21 +4,21 @@ type: functional-requirement
 title: Record the provenance of every language and module
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-028-github-issue-12-toolchain-selection-user-s-first-pinned-fallback-and-analysis-prov]]"]
 related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-007-should-the-provenance-record-the-extractors-own-version]]", "[[ISS-009-results-can-differ-between-machines]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
-building-blocks: ["[[BB-004-model-and-json-writer]]", "[[BB-013-viewer]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
 priority: Must
 release: delivered
 lane: backbone
 order: 10
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T20:24:47Z"
+delivery-checked: "2026-12-05T10:08:56Z"
 ---
 
 # Record the provenance of every language and module

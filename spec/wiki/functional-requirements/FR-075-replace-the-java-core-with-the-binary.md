@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-001-depviewer-wrapper-script]]", "[[BB-002-scanner-core]]", "[[BB-011-jvm-extractor]]"]
 priority: Should
-release: unscheduled
+release: delivered
 lane: backbone
 order: 20
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-05T09:22:14Z"
+delivery-checked: "2026-12-05T10:08:56Z"
 ---
 
 # Replace the Java core with the binary
