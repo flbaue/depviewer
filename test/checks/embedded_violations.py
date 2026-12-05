@@ -3,8 +3,9 @@
 Usage: embedded_violations.py <viewer.html> <report.json>
 
 The report is `check --format json` with the same --rules file on the same project. Each embedded
-violation is compared by rule, severity, kind and exactness, and by the from and to of its first
-edge (an edge violation) or its keys (no-ungrouped). Exits 1 and prints both lists when they differ.
+violation is compared by rule, severity, kind and exactness, and by its edges as the qualified
+names of their ends (the report's refs) or its keys (no-ungrouped). Exits 1 and prints both lists
+when they differ.
 """
 import json
 import sys
@@ -26,8 +27,7 @@ def from_viewer(path):
             if "keys" in v:
                 found.append(head + sorted(v["keys"]))
             else:
-                f, t = v["edges"][0]
-                found.append(head + [nodes[f].get("q"), nodes[t].get("q")])
+                found.append(head + sorted([nodes[f].get("q"), nodes[t].get("q")] for f, t in v["edges"]))
     return sorted(map(json.dumps, found))
 
 
@@ -38,7 +38,9 @@ def from_report(path):
         if v["kind"] == "no-ungrouped":
             found.append(head + [v["from"]["key"]])
         else:
-            found.append(head + [v["from"].get("q"), v["to"].get("q")])
+            # A ref of an edge violation leaves out an end that is the violation's own.
+            ends = [v.get("from", {}).get("q"), v.get("to", {}).get("q")]
+            found.append(head + sorted([r.get("from", ends[0]), r.get("to", ends[1])] for r in v["refs"]))
     return sorted(map(json.dumps, found))
 
 

@@ -23,7 +23,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-POSIX shell script for contributors working in a clone ([[FR-075-replace-the-java-core-with-the-binary]]). It compiles [[BB-011-jvm-extractor]] (`src/depviewer/`) into `build/depviewer-classes` and builds the binary of [[BB-016-go-scanner-core]] into `build/depviewer-go` with `go build`, each on first use and whenever one of its sources or folders changed, and runs the binary with `DEPVIEWER_HOME` set to the clone, so it uses the working tree's classes, `viewer.html` and `extractors/`. Users download the binary instead.
+POSIX shell script for contributors working in a clone ([[FR-075-replace-the-java-core-with-the-binary]]). It compiles [[BB-011-jvm-extractor]] (`src/depviewer/`) into `build/depviewer-classes` and builds the binary of [[BB-016-go-scanner-core]] into `build/depviewer-go` with `go build`, each on first use and whenever one of its sources or folders changed, and runs the binary with `DEPVIEWER_HOME` set to the clone, so it uses the working tree's classes, `viewer.html` and `extractors/`. It unsets `DEPVIEWER_JVM_EXTRACTOR`, which would take the jvm extractor from elsewhere. Users download the binary instead.
 
 ## Interfaces
 

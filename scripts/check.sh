@@ -603,9 +603,10 @@ locked=; if [ "$(id -u)" != 0 ]; then printf '{"views": []}' > "$A/locked.json" 
 for f in rule-kind no-kind no-level null-kind latin1 folder missing broken empty-group $locked; do
   rm -f "$A/$f.html"
   set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
+  [ "$f" != locked ] || chmod 644 "$A/locked.json"   # an unreadable file in build/ stops tools that copy the tree, such as gremlins
   [ "$got" = 1 ] && [ ! -e "$A/$f.html" ] || { cat "$OUT/check.log"; fail "--views $f.json: exit $got, expected 1 and no viewer"; }
 done
-[ -z "$locked" ] || chmod 644 "$A/locked.json"   # an unreadable file in build/ stops tools that copy the tree, such as gremlins
+[ -n "$locked" ] || echo "unreadable --views file skipped: root reads it anyway"
 dv -o "$A/globs.html" --views "$A/globs.json" test/fixture > "$OUT/check.log" 2>&1 || { cat "$OUT/check.log"; fail "--views globs.json failed"; }
 grep -q '"matched":{[^}]*Main.java":"main"' "$A/globs.html" || fail "--views: path:**/Main.java selected nothing"
 echo ok
@@ -721,22 +722,24 @@ expect 2 'must not contain "|"' --rules "$R/pipe.json" test/fixture
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"].append(a["views"][0]); json.dump(a,open(sys.argv[1],"w"))' "$R/dupview.json"
 expect 2 'view id "layers" is used twice' --rules "$R/dupview.json" test/fixture
 
-# --views embeds the violations check reports, for every rule option (FR-073): strict, tests,
-# edgeKinds, severity, a no-ungrouped scope, and no-cycles at each level and within a group. The
-# fixture has no file or type cycle, so the variant cycles adds one in domain.
-for f in strict unused tests kinds warn ungrouped-scope; do
-  dv -o "$R/$f.html" --views "$R/$f.json" test/fixture 2>/dev/null
-  set +e; dv check --format json --rules "$R/$f.json" test/fixture > "$R/$f-report.json" 2>/dev/null; set -e
-  python3 -I test/checks/embedded_violations.py "$R/$f.html" "$R/$f-report.json" || fail "--views $f.json embeds other violations than check reports"
-done
+# --views embeds the violations check reports, for every rule option (FR-073): strict, tests (on
+# the variant with a violating test), edgeKinds, severity, a no-ungrouped scope, and no-cycles at
+# each level and within a group. The fixture has no file or type cycle, so the variant cycles adds
+# one in domain.
 variant cycles
 printf 'package com.example.domain;\n\nclass CycA {\n    CycB b;\n}\n' > "$R/cycles/src/main/java/com/example/domain/CycA.java"
 printf 'package com.example.domain;\n\nclass CycB {\n    CycA a;\n}\n' > "$R/cycles/src/main/java/com/example/domain/CycB.java"
 rules "$R/options.json" '[{"id": "files", "kind": "no-cycles", "level": "file"}, {"id": "types", "kind": "no-cycles", "level": "type", "tests": true}, {"id": "in-dom", "kind": "no-cycles", "level": "type", "within": "dom"}, {"id": "calls", "kind": "forbid", "from": "dom", "to": "svc", "edgeKinds": ["call"], "severity": "warning"}]'
-dv -o "$R/options.html" --views "$R/options.json" "$R/cycles" 2>/dev/null
+for c in strict:test/fixture unused:test/fixture tests:"$R/tests" kinds:test/fixture warn:test/fixture ungrouped-scope:test/fixture options:"$R/cycles"; do
+  f=${c%%:*}; p=${c#*:}
+  dv -o "$R/$f.html" --views "$R/$f.json" "$p" 2>/dev/null
+  set +e; dv check --format json --rules "$R/$f.json" "$p" > "$R/$f-report.json" 2>/dev/null; set -e
+  python3 -I test/checks/embedded_violations.py "$R/$f.html" "$R/$f-report.json" || fail "--views $f.json embeds other violations than check reports"
+done
 for r in files types in-dom calls; do
   grep -q "\"rule\":\"$r\"" "$R/options.html" || fail "--views: no violation of $r embedded"
 done
+grep -q 'PriceTest' "$R/tests-report.json" || fail "--views tests.json: the case has no violation in a test"
 echo ok
 
 step "check command (spec/wiki/functional-requirements/FR-035-run-the-check-from-the-command-line-and-in-ci.md)"

@@ -12,7 +12,8 @@ command line and the files it writes.
 `depviewer` is the [release binary](#the-release-binary). `./depviewer` is the script of a clone,
 which takes the same options. The script compiles the jvm extractor (`src/depviewer/`) with `javac`
 and builds the scanner core (`cmd/`, `internal/`) with `go build`, each on first use and whenever its
-sources change, and runs the core on the clone's viewer and extractors. A clone needs Go and a
+sources change, and runs the core on the clone's viewer and extractors. It ignores
+`DEPVIEWER_JVM_EXTRACTOR`, so a clone always runs its own jvm extractor. A clone needs Go and a
 JDK 17+. Each language needs its toolchain (see [languages](languages.md)).
 
 | Option | Meaning |
