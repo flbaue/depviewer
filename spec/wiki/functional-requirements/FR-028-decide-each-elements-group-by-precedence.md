@@ -11,14 +11,14 @@ tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-025-declare-the-architecture-in-a-file]]"]
-building-blocks: ["[[BB-016-go-scanner-core]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
 priority: Must
 release: delivered
 lane: backbone
 order: 3
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-05T10:23:01Z"
+delivery-checked: "2026-12-05T10:25:32Z"
 ---
 
 # Decide each element's group by precedence
