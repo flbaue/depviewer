@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Replace the Java core with the binary"
 status: draft
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]"]
 related: []
 tags: [functional-requirement]
@@ -17,8 +17,8 @@ release: unscheduled
 lane: backbone
 order: 20
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-05T09:22:14Z"
 ---
 
 # Replace the Java core with the binary
@@ -33,9 +33,9 @@ The Java core ([[BB-002-scanner-core]]) is deleted. The code the jvm extractor s
 
 ## Acceptance criteria
 
-- [ ] `src/depviewer/` holds only the jvm extractor, no step of `scripts/check.sh` runs a Java core, and `scripts/check.sh` passes.
-- [ ] After a change to a Go file, `./depviewer` runs the rebuilt binary.
-- [ ] After a change to `viewer.html`, `extractors/` or a file in `src/depviewer/`, `./depviewer` uses the changed file.
+- [x] `src/depviewer/` holds only the jvm extractor, no step of `scripts/check.sh` runs a Java core, and `scripts/check.sh` passes.
+- [x] After a change to a Go file, `./depviewer` runs the rebuilt binary.
+- [x] After a change to `viewer.html`, `extractors/` or a file in `src/depviewer/`, `./depviewer` uses the changed file.
 
 ## Hierarchy
 

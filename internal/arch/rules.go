@@ -419,7 +419,7 @@ func (g *Graph) Name(i int) string {
 // Path is the path of the element's file, "" for externals and containers.
 func (g *Graph) Path(i int) string {
 	f := g.File[i]
-	if f < 0 || !g.Nodes[f].(*jsonv.Object).Has("path") { // a file without a path is named by its name, as in the Java core
+	if f < 0 || !g.Nodes[f].(*jsonv.Object).Has("path") { // a file without a path is named by its name, as in the former Java core
 		return ""
 	}
 	return pathOf(g.Nodes[f].(*jsonv.Object))

@@ -297,7 +297,7 @@ func TestViews(t *testing.T) {
 	if code != 1 || !strings.HasSuffix(errOut, want) {
 		t.Errorf("v2: %d %q, want suffix %q", code, errOut, want)
 	}
-	// A .json output ignores --views, as the Java core does.
+	// A .json output ignores --views, as the former Java core did.
 	if code, _, errOut := scanWith("--views", filepath.Join(e.dir, "raw.json"), "-o", filepath.Join(e.dir, "x.json"), p); code != 0 {
 		t.Errorf("--views with .json: %d %s", code, errOut)
 	}

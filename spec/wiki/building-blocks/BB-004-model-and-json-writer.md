@@ -2,14 +2,14 @@
 id: BB-004
 type: building-block
 title: Model and JSON writer
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]"]
 related: []
 tags: [building-block]
-parent: "[[BB-002-scanner-core]]"
-drivers: ["[[FR-009-write-the-viewer-or-the-model]]", "[[GOAL-004-one-answer-in-every-interface]]"]
+parent: "[[BB-011-jvm-extractor]]"
+drivers: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 decisions: []
 uses: []
 location: src/depviewer/Model.java
@@ -23,13 +23,9 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-`Model`: nodes, edges, packages and externals shared by all languages, and the compact JSON writer. Its output is the contract of [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]].
+`Model`: the nodes, edges, packages and externals that the Java and Kotlin scanners build in [[BB-011-jvm-extractor]], which prints them as a fragment ([[CC-009-fragment-format]]). Until [[FR-075-replace-the-java-core-with-the-binary]] it was also the Java core's model and JSON writer. [[BB-016-go-scanner-core]] now writes the model of [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]].
 
 ## Interfaces
 
-- **Provides:** add nodes and edges, merge fragments, `js()` escaping, JSON output.
+- **Provides:** add nodes and edges, `js()` escaping for [[BB-005-json-reader]].
 - **Needs:** nothing.
-
-## Quality / Performance
-
-Keeps the JSON compact: real projects have hundreds of thousands of edges, optional fields are omitted when empty.

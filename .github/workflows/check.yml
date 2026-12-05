@@ -122,7 +122,7 @@ jobs:
           path: ${{ runner.temp }}/linux/*.json
 
   # The Windows amd64 binary scans test/fixture and test/fixture-ts (FR-076) and writes the data the
-  # Linux amd64 binary writes, ignoring only "generated" and the scan order (the cores walk the files
+  # Linux amd64 binary writes, ignoring only "generated" and the scan order (the core walks the files
   # in the file system's order, which differs between Linux and Windows).
   windows:
     needs: binaries

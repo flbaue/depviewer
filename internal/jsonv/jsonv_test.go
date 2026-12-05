@@ -38,7 +38,7 @@ func TestParseEmptyContainers(t *testing.T) {
 	}
 }
 
-// TestParseErrors also holds the JSON only the Java core's own reader accepts, an intended
+// TestParseErrors also holds the JSON only the former Java core's own reader accepted, an intended
 // difference of FR-072: +1, 01, unknown escapes, raw tabs in strings, .5, 1. and a number beyond
 // float64. Malformed UTF-8 outside a string is an error for both cores.
 func TestParseErrors(t *testing.T) {
@@ -62,7 +62,7 @@ func TestParseNumbers(t *testing.T) {
 }
 
 // TestParseMalformedUTF8: encoding/json turns each malformed byte in a string into one U+FFFD,
-// where the Java core's decoder gives one per broken sequence (FR-072).
+// where the former Java core's decoder gave one per broken sequence (FR-072).
 func TestParseMalformedUTF8(t *testing.T) {
 	r := "\uFFFD"
 	v, err := Parse("[\"Gr\xf6\xdfe\", \"\xe2\x82A\", \"\xed\xa0\x80\", \"ok \u00fc\U0001F600\"]")
@@ -96,7 +96,7 @@ func TestWritePanicsOnOtherTypes(t *testing.T) {
 	Write(struct{}{})
 }
 
-// TestNumber: numbers are written as encoding/json writes them, where the Java core writes
+// TestNumber: numbers are written as encoding/json writes them, where the former Java core wrote
 // 1.0E15 or 1.0E7 (FR-071: the number format may differ).
 func TestNumber(t *testing.T) {
 	cases := map[float64]string{
@@ -145,7 +145,7 @@ func TestStr(t *testing.T) {
 	}
 }
 
-// TestShow: a string as itself, any other value as its JSON, where the Java core writes Java's
+// TestShow: a string as itself, any other value as its JSON, where the former Java core wrote Java's
 // text, such as 1.0 or {a=1.0} (FR-072).
 func TestShow(t *testing.T) {
 	o := NewObject().Set("a", 1.0).Set("b", []any{"x", nil, false})

@@ -1,8 +1,9 @@
 #!/bin/sh
 # Checks for depviewer. Run from anywhere: scripts/check.sh
 #
-#  1. the scanner (src/depviewer) compiles warning-free (javac -Xlint:all -Werror)
-#  2. scanning test/fixture produces the expected model (test/check_model.py)
+#  1. the jvm extractor (src/depviewer) compiles warning-free (javac -Xlint:all -Werror), and the
+#     Go core vets, builds, tests and lints
+#  2. scanning test/fixture produces the expected model (test/checks/jvm.py)
 #  3. the generated HTML has its data and views embedded
 #  4. the viewer script parses (node --check), if node is installed
 #  5. the generated viewer runs in headless Chrome and renders rows, arcs and the
@@ -17,46 +18,42 @@ cd "$(dirname "$0")/.."
 OUT=build
 mkdir -p "$OUT"
 fail() { echo "FAIL: $*" >&2; exit 1; }
-# Differences between the Java and the Go core that test/checks/dv.sh found (FR-071). It records them
-# and returns the Java core's exit code, so a case that expects a failing scan cannot hide them.
-parity() { [ ! -s "$OUT/parity-failures.log" ] || { cat "$OUT/parity-failures.log" >&2; fail "the Java and the Go core differ"; }; }
-step() { parity; printf '\n== %s\n' "$*"; }
-rm -f "$OUT/parity-failures.log"
+step() { printf '\n== %s\n' "$*"; }
 
-step "compile scanner"
+step "compile the jvm extractor"
 javac -Xlint:all -Werror --release 17 -d "$OUT/classes" src/depviewer/*.java
 echo ok
 
-step "Go core (spec/wiki/functional-requirements/FR-071-ship-the-scanner-core-as-one-go-binary.md)"
-# The Go core grows beside the Java core. Every scan below runs through test/checks/dv.sh, which runs
-# it with both cores when the Go core is built. Without Go these steps are skipped until the Java core
-# is gone (FR-075); CI never skips them.
+step "Go core (spec/wiki/building-blocks/BB-016-go-scanner-core.md)"
+# A clone needs Go (spec/wiki/functional-requirements/FR-075-replace-the-java-core-with-the-binary.md).
 GOLANGCI_VERSION=2.15.0   # QR-011; the same version as in .github/workflows/check.yml
-DV_GO=
-if command -v go >/dev/null 2>&1; then
-  go vet ./...
-  go build -o "$OUT/depviewer-go" ./cmd/depviewer
-  go test ./...
-  # The linter reads the export data of the Go that runs the build, so it must be built with a Go of
-  # the same minor version or a newer one: install it with
-  # `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v$GOLANGCI_VERSION`.
-  # Its release binaries are built with an older Go than go.mod names.
-  minor() { sed -n 's/^go\([0-9]*\.[0-9]*\).*/\1/p'; }
-  built=$(golangci-lint version 2>/dev/null | sed -n "s/.*version $GOLANGCI_VERSION built with \(go[0-9.]*\).*/\1/p" | minor)
-  need=$(go env GOVERSION | minor)
-  if [ -n "$built" ] && [ "$(printf '%s\n%s\n' "$need" "$built" | sort -V | head -1)" = "$need" ]; then
-    golangci-lint run ./...
-  else
-    echo "lint skipped: golangci-lint $GOLANGCI_VERSION built with $(go env GOVERSION) or newer not installed (spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)"
-  fi
-  DV_GO="$(pwd -P)/$OUT/depviewer-go"
+command -v go >/dev/null 2>&1 || fail "go not installed: the scanner core is Go (see docs/quick-start.md)"
+go vet ./...
+go build -o "$OUT/depviewer-go" ./cmd/depviewer
+go test ./...
+# The linter reads the export data of the Go that runs the build, so it must be built with a Go of
+# the same minor version or a newer one: install it with
+# `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v$GOLANGCI_VERSION`.
+# Its release binaries are built with an older Go than go.mod names.
+minor() { sed -n 's/^go\([0-9]*\.[0-9]*\).*/\1/p'; }
+built=$(golangci-lint version 2>/dev/null | sed -n "s/.*version $GOLANGCI_VERSION built with \(go[0-9.]*\).*/\1/p" | minor)
+need=$(go env GOVERSION | minor)
+if [ -n "$built" ] && [ "$(printf '%s\n%s\n' "$need" "$built" | sort -V | head -1)" = "$need" ]; then
+  golangci-lint run ./...
 else
-  echo "skipped: go not installed; the scans below run the Java core only"
+  echo "lint skipped: golangci-lint $GOLANGCI_VERSION built with $(go env GOVERSION) or newer not installed (spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)"
 fi
-export DV_GO
+DV_GO="$(pwd -P)/$OUT/depviewer-go"
 DV_JAVA="$(cd "$(dirname "$(command -v java)")" && pwd -P)/java"
-export DV_JAVA
-dv() { test/checks/dv.sh "$@"; }
+# dvenv [VAR=value...] <command...>: runs a command in the environment of a scan in this clone, as the
+# wrapper sets it, but with the classes of the first step, or DV_JVM, as the jvm extractor. JAVA_HOME
+# is the JDK of the java on the PATH, the last JDK candidate
+# (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md). dv <arguments...> runs the core.
+dvenv() {
+  env DEPVIEWER_HOME="${DEPVIEWER_HOME:-$(pwd -P)}" DEPVIEWER_JVM_EXTRACTOR="${DV_JVM:-$(pwd -P)/$OUT/classes}" \
+    JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$DV_JAVA")")")" "$@"
+}
+dv() { dvenv "$DV_GO" "$@"; }
 # goport <test> [VAR=value...]: runs the Go port of a fixture check in internal/arch (FR-073). It fails
 # when the test skips, as it does when one of its environment variables is missing or misspelled.
 goport() {
@@ -88,36 +85,25 @@ case $(python3 -I test/checks/wiki_ids.py "$OUT/wiki-ids" || true) in
 esac
 python3 -I test/checks/wiki_ids.py spec
 
-step "data comparison of the two cores (spec/wiki/functional-requirements/FR-071-ship-the-scanner-core-as-one-go-binary.md)"
-# dv.sh trusts test/checks/same_data.py: it must pass the same data in another format and catch a change.
-S="$OUT/same-data"
-rm -rf "$S" && mkdir -p "$S"
+step "comparison of two models (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)"
+# Rule 3 of AGENTS.md and the CI job on Windows compare models through test/checks/same_data.py: it
+# must pass the same data in another format or order and catch a change.
+S="$OUT/same-data"; rm -rf "$S"; mkdir -p "$S"
 samedata() { python3 -I test/checks/same_data.py "$@" > "$S/out" 2>&1; }
-printf '{"generated": "a", "n": [1.0, true, "x"], "o": {"a": 1, "b": null}}' > "$S/java.json"
-printf '{"o":{"b":null,"a":1E0},"n":[1,true,"x"],"generated":"b"}' > "$S/go.json"
-samedata json "$S/java.json" "$S/go.json" || fail "same_data.py: the same data in another format differs: $(cat "$S/out")"
-printf '{"format": 1, "model": {"title": "t", "generated": "a"}}' > "$S/java.json"
-printf '{"format": 1, "model": {"title": "t", "generated": "b"}}' > "$S/go.json"
-samedata json "$S/java.json" "$S/go.json" || fail "same_data.py: a report differs in model.generated: $(cat "$S/out")"
-printf '{"format": 1, "model": {"title": "u", "generated": "b"}}' > "$S/go.json"
-! samedata json "$S/java.json" "$S/go.json" || fail "same_data.py missed a change in a report's model"
-printf '{"generated": "a", "n": [1.0, true, "x"], "o": {"a": 1, "b": null}}' > "$S/java.json"
+printf '{"generated": "a", "n": [1.0, true, "x"], "o": {"a": 1, "b": null}}' > "$S/first.json"
+printf '{"o":{"b":null,"a":1E0},"n":[1,true,"x"],"generated":"b"}' > "$S/second.json"
+samedata json "$S/first.json" "$S/second.json" || fail "same_data.py: the same data in another format differs: $(cat "$S/out")"
+printf '{"format": 1, "model": {"title": "t", "generated": "a"}}' > "$S/first.json"
+printf '{"format": 1, "model": {"title": "t", "generated": "b"}}' > "$S/second.json"
+samedata json "$S/first.json" "$S/second.json" || fail "same_data.py: a report differs in model.generated: $(cat "$S/out")"
+printf '{"format": 1, "model": {"title": "u", "generated": "b"}}' > "$S/second.json"
+! samedata json "$S/first.json" "$S/second.json" || fail "same_data.py missed a change in a report's model"
+printf '{"generated": "a", "n": [1.0, true, "x"], "o": {"a": 1, "b": null}}' > "$S/first.json"
 for changed in '{"n": [1, 1, "x"], "o": {"a": 1, "b": null}}' '{"n": [2, true, "x"], "o": {"a": 1, "b": null}}' \
   '{"n": [1, true, "y"], "o": {"a": 1, "b": null}}' '{"n": [1, true], "o": {"a": 1, "b": null}}' '{"n": [1, true, "x"], "o": {"a": 1}}'; do
-  printf '%s' "$changed" > "$S/go.json"
-  ! samedata json "$S/java.json" "$S/go.json" || fail "same_data.py missed a change: $changed"
+  printf '%s' "$changed" > "$S/second.json"
+  ! samedata json "$S/first.json" "$S/second.json" || fail "same_data.py missed a change: $changed"
 done
-printf '<p>\n<script>const d = /*DEPS_DATA*/null, v = /*DEPS_VIEWS*/null;</script>\n' > "$S/template.html"
-printf '<p>\n<script>const d = {"a": 1.0}, v = [];</script>\n' > "$S/java.html"
-printf '<p>\n<script>const d = {"a":1}, v = [];</script>\n' > "$S/go.html"
-samedata html "$S/template.html" "$S/java.html" "$S/go.html" || fail "same_data.py: the same HTML data in another format differs: $(cat "$S/out")"
-for changed in '<p>\n<script>const d = {"a":2}, v = [];</script>\n' '<p>\n<script>const d = {"a":1}, v = [1];</script>\n' \
-  '<p>\r\n<script>const d = {"a":1}, v = [];</script>\r\n' '<b>\n<script>const d = {"a":1}, v = [];</script>\n'; do
-  printf "$changed" > "$S/go.html"
-  ! samedata html "$S/template.html" "$S/java.html" "$S/go.html" || fail "same_data.py missed a change in the HTML: $changed"
-done
-# json-unordered compares the Windows and the Linux binary (FR-076): the same model in another scan
-# order passes, any change to a node, a parent, an edge or its lines does not, nor do two nodes with one key.
 m() { printf '{"generated": "%s", "edgeKinds": ["uses", "call"], "nodes": [%s], "edges": [%s]}' "$1" "$2" "$3"; }
 N='{"n": "m", "k": "module"}, {"n": "A", "k": "class", "p": 0, "q": "A"}, {"n": "B", "k": "class", "p": 0, "q": "B"}, {"n": "C", "k": "class", "p": 0, "q": "C"}'
 m a "$N" '[1, 2, 0, 1, [3]], [2, 3, 1, 2, [4, 5]]' > "$S/linux.json"
@@ -154,7 +140,7 @@ grep -q "^Java/Kotlin: java [0-9.]* (override: .*) for fixture$" "$OUT/fixture-j
   || { cat "$OUT/fixture-java-override.log"; fail "DEPVIEWER_JAVA was not used"; }
 python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1]))["analysis"]; sys.exit(not [x for x in a if x["language"] == "java" and x["source"] == "override"])' \
   "$OUT/fixture-java-override.json" || fail "DEPVIEWER_JAVA is not recorded as source override"
-# A java on the PATH that cannot run the extractor: reported with its reason, then the JDK that runs depviewer.
+# A java on the PATH that cannot run the extractor: reported with its reason, then the JDK in JAVA_HOME.
 mkdir -p "$OUT/badjava" && printf '#!/bin/sh\necho "this java is broken" >&2\nexit 1\n' > "$OUT/badjava/java" && chmod +x "$OUT/badjava/java"
 PATH="$(pwd -P)/$OUT/badjava:$PATH" dv -o "$OUT/fixture-badjava.json" test/fixture > "$OUT/fixture-badjava.log" 2>&1 \
   || { cat "$OUT/fixture-badjava.log"; fail "a broken java on the PATH stopped the scan"; }
@@ -169,7 +155,7 @@ grep -q "^depviewer: Java/Kotlin: extractor failed for fixture (exit code [0-9]*
 [ ! -e "$OUT/fixture-badkt.json" ] || fail "a model was written although the jvm extractor failed"
 set +e; dv check --rules test/fixture-architecture.json "$OUT/fixture-badkt" > "$OUT/fixture-badkt-check.log" 2>&1; got=$?; set -e
 [ "$got" = 2 ] || { cat "$OUT/fixture-badkt-check.log"; fail "check with a failed jvm extractor: exit $got, expected 2"; }
-# Every other way the jvm extractor can fail stops the scan too: a stand-in first on the classpath.
+# Every other way the jvm extractor can fail stops the scan too: a stand-in as the jvm extractor.
 javac -Xlint:all -Werror --release 17 -d "$OUT/fakejvm" test/checks/fakejvm/JvmExtractor.java
 for c in "unsupported:no supported JDK found for fixture" "describe2:the extractor speaks another contract" \
          "contract2:the extractor printed contract 2, this depviewer reads contract 1; fixture" \
@@ -177,19 +163,15 @@ for c in "unsupported:no supported JDK found for fixture" "describe2:the extract
   mode=${c%%:*} text=${c#*:}
   rm -f "$OUT/fakejvm.json"
   set +e
-  FAKE_JVM=$mode DV_JAVA_CP="$OUT/fakejvm:$OUT/classes" DV_JVM="$(pwd -P)/$OUT/fakejvm" dv -o "$OUT/fakejvm.json" test/fixture > "$OUT/fakejvm.log" 2>&1; scan=$?
-  FAKE_JVM=$mode DV_JAVA_CP="$OUT/fakejvm:$OUT/classes" DV_JVM="$(pwd -P)/$OUT/fakejvm" dv check --rules test/fixture-architecture.json test/fixture > "$OUT/fakejvm-check.log" 2>&1; chk=$?
+  FAKE_JVM=$mode DV_JVM="$(pwd -P)/$OUT/fakejvm" dv -o "$OUT/fakejvm.json" test/fixture > "$OUT/fakejvm.log" 2>&1; scan=$?
+  FAKE_JVM=$mode DV_JVM="$(pwd -P)/$OUT/fakejvm" dv check --rules test/fixture-architecture.json test/fixture > "$OUT/fakejvm-check.log" 2>&1; chk=$?
   set -e
   [ "$scan" = 1 ] && [ "$chk" = 2 ] && [ ! -e "$OUT/fakejvm.json" ] || { cat "$OUT/fakejvm.log" "$OUT/fakejvm-check.log"; fail "jvm $mode: scan exit $scan, check exit $chk, expected 1 and 2 with no model"; }
   grep -qF "Java/Kotlin: $text" "$OUT/fakejvm.log" && grep -qF "Java/Kotlin: $text" "$OUT/fakejvm-check.log" \
     || { cat "$OUT/fakejvm.log" "$OUT/fakejvm-check.log"; fail "jvm $mode: scan or check log lacks '$text'"; }
 done
-# The heap and stack options of depviewer's JVM reach the jvm extractor: a DEPVIEWER_JAVA that logs its arguments.
+# A DEPVIEWER_JAVA that logs its arguments, for the step on the JDK the core finds.
 printf '#!/bin/sh\necho "$@" >> "%s"\nexec "%s" "$@"\n' "$(pwd -P)/$OUT/java-args.log" "$J" > "$OUT/logjava" && chmod +x "$OUT/logjava"
-rm -f "$OUT/java-args.log"
-DEPVIEWER_JAVA="$(pwd -P)/$OUT/logjava" "$J" -Xmx300m -Xss4m -cp "$OUT/classes" depviewer.DepScan --template viewer.html -o "$OUT/fixture-heap.json" test/fixture > "$OUT/fixture-heap.log" 2>&1 \
-  || { cat "$OUT/fixture-heap.log"; fail "scan with heap options failed"; }
-grep -q -- "-Xmx300m -Xss4m -cp .* depviewer.JvmExtractor [^-]" "$OUT/java-args.log" || { cat "$OUT/java-args.log"; fail "heap options did not reach the jvm extractor"; }
 # A JRE cannot compile Java: it is reported as not supported and the next JDK is used.
 if command -v jlink >/dev/null 2>&1 && [ -d "$(dirname "$(dirname "$(readlink -f "$J")")")/jmods" ]; then
   [ -x "$OUT/jre/bin/java" ] || { rm -rf "$OUT/jre"; jlink --add-modules java.se --output "$OUT/jre" >/dev/null; }
@@ -260,7 +242,7 @@ if [ -n "$HAVE_TS" ]; then
   # tc <copy> <text in the log> [VAR=value...]: scan a copy of the TypeScript fixture, check its model and log
   tc() {
     name=$1 want=$2; shift 2
-    env "$@" test/checks/dv.sh -o "$T/$name.json" "$T/$name" > "$T/$name.log" 2>&1 || { cat "$T/$name.log"; fail "scan of $name failed"; }
+    dvenv "$@" "$DV_GO" -o "$T/$name.json" "$T/$name" > "$T/$name.log" 2>&1 || { cat "$T/$name.log"; fail "scan of $name failed"; }
     grep -qF -- "$want" "$T/$name.log" || { cat "$T/$name.log"; fail "$name: log lacks '$want'"; }
     python3 -I test/checks/typescript.py "$T/$name.json" >/dev/null
   }
@@ -346,19 +328,6 @@ for r in "$C"/frag/*.request.json; do
 done
 want=1; [ -n "$HAVE_TS" ] && want=$((want + 1)); [ -n "$HAVE_DART" ] && want=$((want + 1))
 [ "$runs" -ge "$want" ] || fail "expected $want extractor runs in $C/frag, found $runs"
-# The same for every extractor run of the Go core (FR-072).
-if [ -n "$DV_GO" ]; then
-  mkdir -p "$C/frag-go"
-  DEPVIEWER_FRAGMENTS="$C/frag-go" DEPVIEWER_HOME="$(pwd -P)" DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" -o "$C/all-go.json" \
-    test/fixture ${HAVE_TS:+test/fixture-ts} ${HAVE_DART:+test/fixture-dart} > "$C/scan-go.log" 2>&1 || { cat "$C/scan-go.log"; fail "Go core: scan with DEPVIEWER_FRAGMENTS failed"; }
-  runs=0
-  for r in "$C"/frag-go/*.request.json; do
-    [ -e "$r" ] || break
-    python3 -I test/checks/contract.py "$r" "${r%.request.json}.fragment.json"
-    runs=$((runs + 1))
-  done
-  [ "$runs" -ge "$want" ] || fail "Go core: expected $want extractor runs in $C/frag-go, found $runs"
-fi
 # The checker must catch a broken fragment before it vouches for the real ones.
 if [ "$runs" -gt 0 ]; then
   for R in "$C"/frag/jvm-1.request.json $(ls "$C"/frag/*.request.json | grep -v /jvm- | head -1); do   # jvm and one other
@@ -401,7 +370,7 @@ JS
   printf '{"name": "fake", "version": "0"}' > "$H/extractors/typescript/package.json"
   # DEPVIEWER_TYPESCRIPT gives the fake a candidate on every machine; without it, a machine with no
   # tsc on the PATH would try the pinned copy, which the fake home lacks, and never reach the fake.
-  fake() { rm -f "$C/fake.json"; env DEPVIEWER_HOME="$H" DEPVIEWER_TYPESCRIPT="$H/extractors/typescript" "$@" test/checks/dv.sh -o "$C/fake.json" test/fixture-ts > "$C/fake.log" 2>&1 || true; }
+  fake() { rm -f "$C/fake.json"; dvenv DEPVIEWER_HOME="$H" DEPVIEWER_TYPESCRIPT="$H/extractors/typescript" "$@" "$DV_GO" -o "$C/fake.json" test/fixture-ts > "$C/fake.log" 2>&1 || true; }
   fake FAKE_CONTRACT=2
   grep -q "^TypeScript/JavaScript: the extractor printed contract 2, this depviewer reads contract 1; shop-web, skipped$" "$C/fake.log" \
     || { cat "$C/fake.log"; fail "a fragment of contract 2 was not rejected"; }
@@ -421,156 +390,163 @@ JS
 fi
 echo ok
 
-step "Go core: the same model and viewer as the Java core (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md)"
-if [ -n "$DV_GO" ]; then
-  P="$OUT/parity"; rm -rf "$P"; mkdir -p "$P"
-  # The projects of FR-071's parity check; dv.sh compares both cores' data and exit codes.
-  for p in test/fixture ${HAVE_TS:+test/fixture-ts $OUT/fixture-ts-mono} ${HAVE_DART:+test/fixture-dart} src; do
-    for ext in json html; do
-      dv -o "$P/$(basename "$p").$ext" "$p" > "$P/scan.log" 2>&1 || { cat "$P/scan.log"; fail "scan of $p failed"; }
-    done
-  done
-  parity
-  echo ok
-else
-  echo "skipped: go not installed"
-fi
+step "the JDK and the resources the core finds (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md)"
+G="$(pwd -P)/$OUT/go"; rm -rf "$G"; mkdir -p "$G/empty"
+JH=$(dirname "$(dirname "$(readlink -f "$DV_JAVA")")")
+# goenv [VAR=value...] <command>: the Go core's environment in a clone, with no JDK chosen yet
+goenv() { env -u DEPVIEWER_JAVA -u JAVA_HOME -u DEPVIEWER_JAVA_OPTS DEPVIEWER_HOME="$(pwd -P)" DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$@"; }
+# a java that logs its name and runs the real one: logjdk <folder> <name>
+logjdk() { mkdir -p "$1/bin" && printf '#!/bin/sh\necho %s >> "%s"\nexec "%s" "$@"\n' "$2" "$G/which-java.log" "$DV_JAVA" > "$1/bin/java" && chmod +x "$1/bin/java"; }
+# With no java on the PATH, the JDK in JAVA_HOME is used, recorded as source path.
+goenv PATH="$G/empty" JAVA_HOME="$JH" "$DV_GO" -o "$G/java-home.json" test/fixture > "$G/java-home.log" 2>&1 \
+  || { cat "$G/java-home.log"; fail "Go core: no scan with the JDK in JAVA_HOME"; }
+python3 -I test/checks/jvm.py "$G/java-home.json" >/dev/null
+python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1]))["analysis"]; sys.exit(not [x for x in a if x["language"] == "java" and x["source"] == "path"])' \
+  "$G/java-home.json" || fail "Go core: the JDK in JAVA_HOME is not recorded as source path"
+# A JDK on the PATH comes before the one in JAVA_HOME.
+logjdk "$G/path-jdk" path-jdk && logjdk "$G/home-jdk" home-jdk && rm -f "$G/which-java.log"
+goenv PATH="$G/path-jdk/bin" JAVA_HOME="$G/home-jdk" "$DV_GO" -o "$G/both.json" test/fixture > "$G/both.log" 2>&1 \
+  || { cat "$G/both.log"; fail "Go core: scan with a JDK on the PATH and in JAVA_HOME failed"; }
+[ "$(sort -u "$G/which-java.log")" = path-jdk ] || { cat "$G/which-java.log"; fail "Go core: the JDK in JAVA_HOME was used before the one on the PATH"; }
+# A broken JDK reached both ways is reported once.
+mkdir -p "$G/broken-home" && ln -s "$(pwd -P)/$OUT/badjava" "$G/broken-home/bin"
+set +e; goenv PATH="$(pwd -P)/$OUT/badjava" JAVA_HOME="$G/broken-home" "$DV_GO" -o "$G/broken.json" test/fixture > "$G/broken.log" 2>&1; got=$?; set -e
+[ "$got" = 1 ] && [ "$(grep -c "could not be run" "$G/broken.log")" = 1 ] || { cat "$G/broken.log"; fail "Go core: a broken JDK reached both ways: exit $got, expected 1 and one report"; }
+# A broken java on the PATH and no other JDK: reported, then no JDK, exit 1 and no model.
+set +e; goenv PATH="$(pwd -P)/$OUT/badjava" "$DV_GO" -o "$G/none.json" test/fixture > "$G/none.log" 2>&1; got=$?; set -e
+[ "$got" = 1 ] && [ ! -e "$G/none.json" ] || { cat "$G/none.log"; fail "Go core: no JDK: exit $got, expected 1 and no model"; }
+grep -qF "could not be run: this java is broken, trying the next one" "$G/none.log" && grep -qF "Java/Kotlin: no supported JDK found for fixture" "$G/none.log" \
+  || { cat "$G/none.log"; fail "Go core: no JDK: the broken java or the missing JDK is not reported"; }
+# DEPVIEWER_JAVA_OPTS goes, word by word, before -cp on the jvm extractor's command line.
+rm -f "$OUT/java-args.log"
+goenv DEPVIEWER_JAVA="$(pwd -P)/$OUT/logjava" DEPVIEWER_JAVA_OPTS="-Xmx300m -Xss4m -XX:+UseSerialGC" "$DV_GO" -o "$G/opts.json" test/fixture > "$G/opts.log" 2>&1 \
+  || { cat "$G/opts.log"; fail "Go core: scan with DEPVIEWER_JAVA_OPTS failed"; }
+grep -q -- "^-Xmx300m -Xss4m -XX:+UseSerialGC -cp .* depviewer.JvmExtractor [^-]" "$OUT/java-args.log" || { cat "$OUT/java-args.log"; fail "Go core: DEPVIEWER_JAVA_OPTS did not reach the jvm extractor"; }
+# There is no default home: a plain build names DEPVIEWER_HOME when a scan needs a resource.
+for o in json html; do
+  set +e; env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR "$DV_GO" -o "$G/no-home.$o" test/fixture > "$G/no-home.log" 2>&1; got=$?; set -e
+  [ "$got" = 1 ] && [ ! -e "$G/no-home.$o" ] && grep -q DEPVIEWER_HOME "$G/no-home.log" || { cat "$G/no-home.log"; fail "Go core: no home, -o x.$o: exit $got, expected 1, no output and a note on DEPVIEWER_HOME"; }
+done
+set +e; env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" -o "$G/no-home.html" test/fixture > "$G/no-home.log" 2>&1; got=$?; set -e
+[ "$got" = 1 ] && grep -q DEPVIEWER_HOME "$G/no-home.log" || { cat "$G/no-home.log"; fail "Go core: no home and no --template: exit $got, expected 1 and a note on DEPVIEWER_HOME"; }
+env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" -o "$G/jvm-only.json" test/fixture 2>/dev/null || fail "Go core: no home, but DEPVIEWER_JVM_EXTRACTOR: the scan failed"
+env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" --template viewer.html -o "$G/jvm-only.html" test/fixture 2>/dev/null || fail "Go core: no home, but --template: the scan failed"
+v=$(env -u DEPVIEWER_HOME "$DV_GO" --version) || fail "Go core: --version failed without a home"
+# check --model needs no home and no language toolchain (FR-072, FR-074, CON-007): an empty environment.
+set +e; env -i "$DV_GO" check --model "$OUT/fixture.json" --rules test/fixture-architecture.json > "$G/no-env.log" 2>&1; got=$?; set -e
+[ "$got" = 1 ] && grep -q '  error  layering  dom -> svc' "$G/no-env.log" || { cat "$G/no-env.log"; fail "Go core: check --model in an empty environment: exit $got, expected 1 and the layering violation"; }
+case $v in dev*) ;; *) fail "Go core: --version of a plain build printed '$v', expected dev" ;; esac
+echo ok
 
-step "Go core: the JDK and the resources it finds (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md)"
-if [ -n "$DV_GO" ]; then
-  G="$(pwd -P)/$OUT/go"; rm -rf "$G"; mkdir -p "$G/empty"
-  JH=$(dirname "$(dirname "$(readlink -f "$DV_JAVA")")")
-  # goenv [VAR=value...] <command>: the Go core's environment in a clone, with no JDK chosen yet
-  goenv() { env -u DEPVIEWER_JAVA -u JAVA_HOME -u DEPVIEWER_JAVA_OPTS DEPVIEWER_HOME="$(pwd -P)" DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$@"; }
-  # a java that logs its name and runs the real one: logjdk <folder> <name>
-  logjdk() { mkdir -p "$1/bin" && printf '#!/bin/sh\necho %s >> "%s"\nexec "%s" "$@"\n' "$2" "$G/which-java.log" "$DV_JAVA" > "$1/bin/java" && chmod +x "$1/bin/java"; }
-  # With no java on the PATH, the JDK in JAVA_HOME is used, recorded as source path.
-  goenv PATH="$G/empty" JAVA_HOME="$JH" "$DV_GO" -o "$G/java-home.json" test/fixture > "$G/java-home.log" 2>&1 \
-    || { cat "$G/java-home.log"; fail "Go core: no scan with the JDK in JAVA_HOME"; }
-  python3 -I test/checks/jvm.py "$G/java-home.json" >/dev/null
-  python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1]))["analysis"]; sys.exit(not [x for x in a if x["language"] == "java" and x["source"] == "path"])' \
-    "$G/java-home.json" || fail "Go core: the JDK in JAVA_HOME is not recorded as source path"
-  # A JDK on the PATH comes before the one in JAVA_HOME.
-  logjdk "$G/path-jdk" path-jdk && logjdk "$G/home-jdk" home-jdk && rm -f "$G/which-java.log"
-  goenv PATH="$G/path-jdk/bin" JAVA_HOME="$G/home-jdk" "$DV_GO" -o "$G/both.json" test/fixture > "$G/both.log" 2>&1 \
-    || { cat "$G/both.log"; fail "Go core: scan with a JDK on the PATH and in JAVA_HOME failed"; }
-  [ "$(sort -u "$G/which-java.log")" = path-jdk ] || { cat "$G/which-java.log"; fail "Go core: the JDK in JAVA_HOME was used before the one on the PATH"; }
-  # A broken JDK reached both ways is reported once.
-  mkdir -p "$G/broken-home" && ln -s "$(pwd -P)/$OUT/badjava" "$G/broken-home/bin"
-  set +e; goenv PATH="$(pwd -P)/$OUT/badjava" JAVA_HOME="$G/broken-home" "$DV_GO" -o "$G/broken.json" test/fixture > "$G/broken.log" 2>&1; got=$?; set -e
-  [ "$got" = 1 ] && [ "$(grep -c "could not be run" "$G/broken.log")" = 1 ] || { cat "$G/broken.log"; fail "Go core: a broken JDK reached both ways: exit $got, expected 1 and one report"; }
-  # A broken java on the PATH and no other JDK: reported, then no JDK, exit 1 and no model.
-  set +e; goenv PATH="$(pwd -P)/$OUT/badjava" "$DV_GO" -o "$G/none.json" test/fixture > "$G/none.log" 2>&1; got=$?; set -e
-  [ "$got" = 1 ] && [ ! -e "$G/none.json" ] || { cat "$G/none.log"; fail "Go core: no JDK: exit $got, expected 1 and no model"; }
-  grep -qF "could not be run: this java is broken, trying the next one" "$G/none.log" && grep -qF "Java/Kotlin: no supported JDK found for fixture" "$G/none.log" \
-    || { cat "$G/none.log"; fail "Go core: no JDK: the broken java or the missing JDK is not reported"; }
-  # DEPVIEWER_JAVA_OPTS goes, word by word, before -cp on the jvm extractor's command line.
-  rm -f "$OUT/java-args.log"
-  goenv DEPVIEWER_JAVA="$(pwd -P)/$OUT/logjava" DEPVIEWER_JAVA_OPTS="-Xmx300m -Xss4m -XX:+UseSerialGC" "$DV_GO" -o "$G/opts.json" test/fixture > "$G/opts.log" 2>&1 \
-    || { cat "$G/opts.log"; fail "Go core: scan with DEPVIEWER_JAVA_OPTS failed"; }
-  grep -q -- "^-Xmx300m -Xss4m -XX:+UseSerialGC -cp .* depviewer.JvmExtractor [^-]" "$OUT/java-args.log" || { cat "$OUT/java-args.log"; fail "Go core: DEPVIEWER_JAVA_OPTS did not reach the jvm extractor"; }
-  # There is no default home: a plain build names DEPVIEWER_HOME when a scan needs a resource.
-  for o in json html; do
-    set +e; env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR "$DV_GO" -o "$G/no-home.$o" test/fixture > "$G/no-home.log" 2>&1; got=$?; set -e
-    [ "$got" = 1 ] && [ ! -e "$G/no-home.$o" ] && grep -q DEPVIEWER_HOME "$G/no-home.log" || { cat "$G/no-home.log"; fail "Go core: no home, -o x.$o: exit $got, expected 1, no output and a note on DEPVIEWER_HOME"; }
-  done
-  set +e; env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" -o "$G/no-home.html" test/fixture > "$G/no-home.log" 2>&1; got=$?; set -e
-  [ "$got" = 1 ] && grep -q DEPVIEWER_HOME "$G/no-home.log" || { cat "$G/no-home.log"; fail "Go core: no home and no --template: exit $got, expected 1 and a note on DEPVIEWER_HOME"; }
-  env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" -o "$G/jvm-only.json" test/fixture 2>/dev/null || fail "Go core: no home, but DEPVIEWER_JVM_EXTRACTOR: the scan failed"
-  env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" --template viewer.html -o "$G/jvm-only.html" test/fixture 2>/dev/null || fail "Go core: no home, but --template: the scan failed"
-  v=$(env -u DEPVIEWER_HOME "$DV_GO" --version) || fail "Go core: --version failed without a home"
-  # check --model needs no home and no language toolchain (FR-072, FR-074, CON-007): an empty environment.
-  set +e; env -i "$DV_GO" check --model "$OUT/fixture.json" --rules test/fixture-architecture.json > "$G/no-env.log" 2>&1; got=$?; set -e
-  [ "$got" = 1 ] && grep -q '  error  layering  dom -> svc' "$G/no-env.log" || { cat "$G/no-env.log"; fail "Go core: check --model in an empty environment: exit $got, expected 1 and the layering violation"; }
-  case $v in dev*) ;; *) fail "Go core: --version of a plain build printed '$v', expected dev" ;; esac
-  echo ok
+step "the wrapper in a clone (spec/wiki/functional-requirements/FR-075-replace-the-java-core-with-the-binary.md)"
+# A copy of the files the wrapper builds from, so a change to them stays out of the clone.
+W="$(pwd -P)/$OUT/wrapper"; rm -rf "$W"; mkdir -p "$W/extractors/typescript"
+cp -R depviewer go.mod files.go embed.go cmd internal src viewer.html "$W/"
+cp extractors/typescript/extract.mjs extractors/typescript/package.json extractors/typescript/package-lock.json "$W/extractors/typescript/"
+[ ! -d extractors/typescript/node_modules ] || ln -s "$(pwd -P)/extractors/typescript/node_modules" "$W/extractors/typescript/node_modules"
+"$W/depviewer" -o "$W/before.json" test/fixture > "$W/before.log" 2>&1 || { cat "$W/before.log"; fail "wrapper: the scan in the copy failed"; }
+python3 -I test/checks/jvm.py "$W/before.json" > /dev/null
+# A Go file that changes the command line: the wrapper builds the binary again and runs it.
+printf 'package main\n\nimport (\n\t"fmt"\n\t"os"\n)\n\nfunc init() {\n\tif len(os.Args) > 1 && os.Args[1] == "--wrapper-check" {\n\t\tfmt.Println("rebuilt")\n\t\tos.Exit(0)\n\t}\n}\n' > "$W/cmd/depviewer/wrapper_check.go"
+[ "$("$W/depviewer" --wrapper-check 2>&1)" = rebuilt ] || fail "wrapper: a changed Go file did not rebuild the binary"
+rm "$W/cmd/depviewer/wrapper_check.go"
+[ "$("$W/depviewer" --wrapper-check 2>&1)" != rebuilt ] || fail "wrapper: a deleted Go file did not rebuild the binary"
+# viewer.html, the jvm extractor and the TypeScript extractor are read from the clone, changed or not.
+echo '<!-- wrapper-check -->' >> "$W/viewer.html"
+awk '{ print } /public static void main\(String\[\] args\)/ { print "        System.err.println(\"wrapper-check: jvm\");" }' src/depviewer/JvmExtractor.java > "$W/src/depviewer/JvmExtractor.java"
+grep -q 'wrapper-check: jvm' "$W/src/depviewer/JvmExtractor.java" || fail "wrapper: could not change JvmExtractor.java"
+# DEPVIEWER_JVM_EXTRACTOR names the unchanged classes: the wrapper must drop it.
+DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$W/depviewer" -o "$W/after.html" test/fixture > "$W/after.log" 2>&1 || { cat "$W/after.log"; fail "wrapper: the scan after the changes failed"; }
+grep -q '<!-- wrapper-check -->' "$W/after.html" || fail "wrapper: the changed viewer.html was not used"
+grep -q '^wrapper-check: jvm' "$W/after.log" || { cat "$W/after.log"; fail "wrapper: the changed jvm extractor was not used"; }
+if [ -n "${HAVE_TS:-}" ]; then
+  { printf 'process.stderr.write("wrapper-check: typescript\\n");\n'; cat extractors/typescript/extract.mjs; } > "$W/extractors/typescript/extract.mjs"
+  "$W/depviewer" -o "$W/ts.json" test/fixture-ts > "$W/ts.log" 2>&1 || { cat "$W/ts.log"; fail "wrapper: the TypeScript scan in the copy failed"; }
+  grep -q 'wrapper-check: typescript' "$W/ts.log" || { cat "$W/ts.log"; fail "wrapper: the changed TypeScript extractor was not used"; }
 else
-  echo "skipped: go not installed"
+  echo "TypeScript case skipped: node not installed"
 fi
+echo ok
 
 step "release binary (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)"
-if [ -n "$DV_GO" ]; then
-  # The release binary for this machine, copied outside the clone and run there with no
-  # DEPVIEWER_HOME: it finds the viewer and the extractors only in its embedded files.
-  X=$(mktemp -d "${TMPDIR:-/tmp}/depviewer-release.XXXXXX")
-  REL_VERSION=v0.0.0-check
-  scripts/build-binaries.sh "$X/bin" "$REL_VERSION" "$(go env GOOS)/$(go env GOARCH)" > "$OUT/release-build.log" 2>&1 \
-    || { cat "$OUT/release-build.log"; fail "release build failed"; }
-  REL="$X/depviewer"; mv "$X/bin/depviewer-$(go env GOOS)-$(go env GOARCH)" "$REL"
-  [ "$("$REL" --version)" = "$REL_VERSION" ] || fail "the release binary prints '$("$REL" --version)' for --version, expected $REL_VERSION"
-  # Only the toolchains on the PATH, no tsc, so the pinned TypeScript is installed in the cache.
-  mkdir -p "$X/tools"
-  ln -s "$DV_JAVA" "$X/tools/java"
-  REL_TS=
-  if [ -n "$HAVE_TS" ] && command -v npm >/dev/null 2>&1; then
-    if PATH=/usr/bin:/bin sh -c 'command -v tsc' >/dev/null; then
-      echo "TypeScript cases skipped: /usr/bin or /bin has a tsc, so the pinned TypeScript is never reached"
-    else
-      REL_TS=1
-      ln -s "$(command -v "$NODE_BIN")" "$X/tools/node" && ln -s "$(command -v npm)" "$X/tools/npm"
-    fi
+# The release binary for this machine, copied outside the clone and run there with no
+# DEPVIEWER_HOME: it finds the viewer and the extractors only in its embedded files.
+X=$(mktemp -d "${TMPDIR:-/tmp}/depviewer-release.XXXXXX")
+REL_VERSION=v0.0.0-check
+scripts/build-binaries.sh "$X/bin" "$REL_VERSION" "$(go env GOOS)/$(go env GOARCH)" > "$OUT/release-build.log" 2>&1 \
+  || { cat "$OUT/release-build.log"; fail "release build failed"; }
+REL="$X/depviewer"; mv "$X/bin/depviewer-$(go env GOOS)-$(go env GOARCH)" "$REL"
+[ "$("$REL" --version)" = "$REL_VERSION" ] || fail "the release binary prints '$("$REL" --version)' for --version, expected $REL_VERSION"
+# Only the toolchains on the PATH, no tsc, so the pinned TypeScript is installed in the cache.
+mkdir -p "$X/tools"
+ln -s "$DV_JAVA" "$X/tools/java"
+REL_TS=
+if [ -n "$HAVE_TS" ] && command -v npm >/dev/null 2>&1; then
+  if PATH=/usr/bin:/bin sh -c 'command -v tsc' >/dev/null; then
+    echo "TypeScript cases skipped: /usr/bin or /bin has a tsc, so the pinned TypeScript is never reached"
+  else
+    REL_TS=1
+    ln -s "$(command -v "$NODE_BIN")" "$X/tools/node" && ln -s "$(command -v npm)" "$X/tools/npm"
   fi
-  [ -z "$HAVE_DART" ] || ln -s "$(command -v "$DART_BIN")" "$X/tools/dart"
-  # The user's npm and pub caches, so that npm ci and dart pub get need the network only the first time.
-  NPMC=$( [ -z "$REL_TS" ] || npm config get cache 2>/dev/null || true)
-  PUBC=${PUB_CACHE:-$HOME/.pub-cache}
-  # rel <cache> <folder> <args...>: the release binary in <folder> with an empty user cache in <cache>
-  # (macOS has it below HOME, so HOME moves there and the npm and pub caches are named)
-  rel() {
-    c=$1 d=$2; shift 2
-    set -- PATH="$X/tools:/usr/bin:/bin" "$REL" "$@"
-    if [ "$(uname)" = Darwin ]; then set -- HOME="$c" npm_config_cache="$NPMC" PUB_CACHE="$PUBC" "$@"; else set -- XDG_CACHE_HOME="$c" "$@"; fi
-    (cd "$d" && env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR -u DEPVIEWER_TYPESCRIPT -u DEPVIEWER_DART -u DEPVIEWER_NODE "$@")
-  }
-  root=$(pwd -P)
-  for p in fixture ${REL_TS:+fixture-ts} ${HAVE_DART:+fixture-dart}; do
-    rel "$X/cache" "$X" -o "$X/$p.json" "$root/test/$p" > "$X/$p.log" 2>&1 || { cat "$X/$p.log"; fail "release binary: scan of test/$p failed"; }
-  done
-  python3 -I test/checks/jvm.py "$X/fixture.json" >/dev/null
-  [ -z "$REL_TS" ] || python3 -I test/checks/typescript.py "$X/fixture-ts.json" >/dev/null
-  [ -z "$REL_TS" ] || grep -qF "(pinned: " "$X/fixture-ts.log" || { cat "$X/fixture-ts.log"; fail "release binary: the pinned TypeScript was not used"; }
-  [ -z "$HAVE_DART" ] || python3 -I test/checks/dart.py "$X/fixture-dart.json" >/dev/null
-  # One folder in the cache, named by the hash of the embedded files, with no temporary folder left.
-  cdir="$X/cache/depviewer"; [ "$(uname)" != Darwin ] || cdir="$X/cache/Library/Caches/depviewer"
-  [ "$(ls -A "$cdir" | grep -c '^[0-9a-f]\{12\}$')" = 1 ] && [ "$(ls -A "$cdir" | wc -l)" -eq 1 ] \
-    || { find "$X/cache" -maxdepth 3; fail "release binary: expected one unpacked folder and no temporary folder in $cdir"; }
-  # Started in a clone, it uses its embedded files, not the clone's: a viewer.html with a marker and
-  # a TypeScript extractor that fails.
-  mkdir -p "$X/clone/extractors/typescript"
-  sed 's#</body>#<!--the clone viewer--></body>#' viewer.html > "$X/clone/viewer.html"
-  grep -q 'the clone viewer' "$X/clone/viewer.html" || fail "release binary: could not mark the clone's viewer"
-  echo 'process.exit(3)' > "$X/clone/extractors/typescript/extract.mjs"
-  rel "$X/cache" "$X/clone" -o "$X/clone.html" "$root/test/fixture${REL_TS:+-ts}" > "$X/clone.log" 2>&1 || { cat "$X/clone.log"; fail "release binary: scan in a clone failed"; }
-  grep -q 'the clone viewer' "$X/clone.html" && fail "release binary: a scan in a clone used the clone's viewer"
-  # Two scans started at once on an empty cache both succeed, also when both install the pinned TypeScript.
-  rel "$X/cache2" "$X" -o "$X/once1.json" "$root/test/fixture${REL_TS:+-ts}" > "$X/once1.log" 2>&1 & p1=$!
-  rel "$X/cache2" "$X" -o "$X/once2.json" "$root/test/fixture${REL_TS:+-ts}" > "$X/once2.log" 2>&1 & p2=$!
-  wait "$p1" || { cat "$X/once1.log"; fail "release binary: the first of two scans at once failed"; }
-  wait "$p2" || { cat "$X/once2.log"; fail "release binary: the second of two scans at once failed"; }
-  [ "$(cat "$X/once1.log" "$X/once2.log" | grep -c "npm ci, one time")" -le 1 ] || fail "release binary: npm ci ran twice"
-  # The Homebrew formula takes its sums from SHA256SUMS and stops when a binary is missing there.
-  for f in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64 windows-amd64.exe windows-arm64.exe; do
-    printf '%064d  depviewer-%s\n' "$(printf %s "$f" | cksum | cut -d' ' -f1)" "$f"
-  done > "$X/SHA256SUMS"
-  scripts/formula.sh v1.2.3 "$X/SHA256SUMS" > "$X/depviewer.rb" || fail "formula.sh failed"
-  for f in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64; do
-    s=$(awk -v f="depviewer-$f" '$2 == f { print $1 }' "$X/SHA256SUMS")
-    grep -A1 "download/v1.2.3/depviewer-$f\"" "$X/depviewer.rb" | grep -q "sha256 \"$s\"" || fail "formula: no sum of $f from SHA256SUMS"
-  done
-  grep -qx '  version "1.2.3"' "$X/depviewer.rb" || fail "formula: no version 1.2.3"
-  ! command -v ruby >/dev/null || ruby -c "$X/depviewer.rb" >/dev/null || fail "formula: not valid Ruby"
-  grep -v linux-arm64 "$X/SHA256SUMS" > "$X/SUMS-1"
-  scripts/formula.sh v1.2.3 "$X/SUMS-1" > /dev/null 2>&1 && fail "formula.sh: a binary missing from SHA256SUMS was not reported"
-  scripts/formula.sh 1.2.3 "$X/SHA256SUMS" > /dev/null 2>&1 && fail "formula.sh: a tag without v was accepted"
-  rm -rf "$X"
-  # A plain build prints dev and the commit it was built from.
-  if commit=$(git rev-parse --short=7 HEAD 2>/dev/null); then
-    [ "$("$DV_GO" --version)" = "dev ($commit)" ] || fail "a plain build prints '$("$DV_GO" --version)' for --version, expected 'dev ($commit)'"
-  fi
-  echo ok
-else
-  echo "skipped: go not installed"
 fi
+[ -z "$HAVE_DART" ] || ln -s "$(command -v "$DART_BIN")" "$X/tools/dart"
+# The user's npm and pub caches, so that npm ci and dart pub get need the network only the first time.
+NPMC=$( [ -z "$REL_TS" ] || npm config get cache 2>/dev/null || true)
+PUBC=${PUB_CACHE:-$HOME/.pub-cache}
+# rel <cache> <folder> <args...>: the release binary in <folder> with an empty user cache in <cache>
+# (macOS has it below HOME, so HOME moves there and the npm and pub caches are named)
+rel() {
+  c=$1 d=$2; shift 2
+  set -- PATH="$X/tools:/usr/bin:/bin" "$REL" "$@"
+  if [ "$(uname)" = Darwin ]; then set -- HOME="$c" npm_config_cache="$NPMC" PUB_CACHE="$PUBC" "$@"; else set -- XDG_CACHE_HOME="$c" "$@"; fi
+  (cd "$d" && env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR -u DEPVIEWER_TYPESCRIPT -u DEPVIEWER_DART -u DEPVIEWER_NODE "$@")
+}
+root=$(pwd -P)
+for p in fixture ${REL_TS:+fixture-ts} ${HAVE_DART:+fixture-dart}; do
+  rel "$X/cache" "$X" -o "$X/$p.json" "$root/test/$p" > "$X/$p.log" 2>&1 || { cat "$X/$p.log"; fail "release binary: scan of test/$p failed"; }
+done
+python3 -I test/checks/jvm.py "$X/fixture.json" >/dev/null
+[ -z "$REL_TS" ] || python3 -I test/checks/typescript.py "$X/fixture-ts.json" >/dev/null
+[ -z "$REL_TS" ] || grep -qF "(pinned: " "$X/fixture-ts.log" || { cat "$X/fixture-ts.log"; fail "release binary: the pinned TypeScript was not used"; }
+[ -z "$HAVE_DART" ] || python3 -I test/checks/dart.py "$X/fixture-dart.json" >/dev/null
+# One folder in the cache, named by the hash of the embedded files, with no temporary folder left.
+cdir="$X/cache/depviewer"; [ "$(uname)" != Darwin ] || cdir="$X/cache/Library/Caches/depviewer"
+[ "$(ls -A "$cdir" | grep -c '^[0-9a-f]\{12\}$')" = 1 ] && [ "$(ls -A "$cdir" | wc -l)" -eq 1 ] \
+  || { find "$X/cache" -maxdepth 3; fail "release binary: expected one unpacked folder and no temporary folder in $cdir"; }
+# Started in a clone, it uses its embedded files, not the clone's: a viewer.html with a marker and
+# a TypeScript extractor that fails.
+mkdir -p "$X/clone/extractors/typescript"
+sed 's#</body>#<!--the clone viewer--></body>#' viewer.html > "$X/clone/viewer.html"
+grep -q 'the clone viewer' "$X/clone/viewer.html" || fail "release binary: could not mark the clone's viewer"
+echo 'process.exit(3)' > "$X/clone/extractors/typescript/extract.mjs"
+rel "$X/cache" "$X/clone" -o "$X/clone.html" "$root/test/fixture${REL_TS:+-ts}" > "$X/clone.log" 2>&1 || { cat "$X/clone.log"; fail "release binary: scan in a clone failed"; }
+grep -q 'the clone viewer' "$X/clone.html" && fail "release binary: a scan in a clone used the clone's viewer"
+# Two scans started at once on an empty cache both succeed, also when both install the pinned TypeScript.
+rel "$X/cache2" "$X" -o "$X/once1.json" "$root/test/fixture${REL_TS:+-ts}" > "$X/once1.log" 2>&1 & p1=$!
+rel "$X/cache2" "$X" -o "$X/once2.json" "$root/test/fixture${REL_TS:+-ts}" > "$X/once2.log" 2>&1 & p2=$!
+wait "$p1" || { cat "$X/once1.log"; fail "release binary: the first of two scans at once failed"; }
+wait "$p2" || { cat "$X/once2.log"; fail "release binary: the second of two scans at once failed"; }
+[ "$(cat "$X/once1.log" "$X/once2.log" | grep -c "npm ci, one time")" -le 1 ] || fail "release binary: npm ci ran twice"
+# The Homebrew formula takes its sums from SHA256SUMS and stops when a binary is missing there.
+for f in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64 windows-amd64.exe windows-arm64.exe; do
+  printf '%064d  depviewer-%s\n' "$(printf %s "$f" | cksum | cut -d' ' -f1)" "$f"
+done > "$X/SHA256SUMS"
+scripts/formula.sh v1.2.3 "$X/SHA256SUMS" > "$X/depviewer.rb" || fail "formula.sh failed"
+for f in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64; do
+  s=$(awk -v f="depviewer-$f" '$2 == f { print $1 }' "$X/SHA256SUMS")
+  grep -A1 "download/v1.2.3/depviewer-$f\"" "$X/depviewer.rb" | grep -q "sha256 \"$s\"" || fail "formula: no sum of $f from SHA256SUMS"
+done
+grep -qx '  version "1.2.3"' "$X/depviewer.rb" || fail "formula: no version 1.2.3"
+! command -v ruby >/dev/null || ruby -c "$X/depviewer.rb" >/dev/null || fail "formula: not valid Ruby"
+grep -v linux-arm64 "$X/SHA256SUMS" > "$X/SUMS-1"
+scripts/formula.sh v1.2.3 "$X/SUMS-1" > /dev/null 2>&1 && fail "formula.sh: a binary missing from SHA256SUMS was not reported"
+scripts/formula.sh 1.2.3 "$X/SHA256SUMS" > /dev/null 2>&1 && fail "formula.sh: a tag without v was accepted"
+rm -rf "$X"
+# A plain build prints dev and the commit it was built from.
+if commit=$(git rev-parse --short=7 HEAD 2>/dev/null); then
+  [ "$("$DV_GO" --version)" = "dev ($commit)" ] || fail "a plain build prints '$("$DV_GO" --version)' for --version, expected 'dev ($commit)'"
+fi
+echo ok
 
 step "generated html"
 grep -q '/\*DEPS_DATA\*/null' "$OUT/fixture.html" && fail "data was not embedded"
@@ -584,7 +560,7 @@ done
 echo ok
 
 step "architecture file (spec/wiki/functional-requirements/FR-026-read-the-architecture-file.md)"
-# expect <exit code> <text in output> <check arguments...>: through dv.sh, which runs both cores (FR-074).
+# expect <exit code> <text in output> <check arguments...>
 expect() {
   want=$1 text=$2; shift 2
   set +e; dv check "$@" > "$OUT/check.log" 2>&1; got=$?; set -e
@@ -610,8 +586,7 @@ printf '{"views": ' > "$A/broken.json"
 expect 2 'invalid JSON' --rules "$A/broken.json" test/fixture
 set +e; dv -o "$A/v2.html" --views "$A/v2.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
 [ "$got" = 1 ] && grep -q 'version 2 is not supported' "$OUT/check.log" || { cat "$OUT/check.log"; fail "--views accepted version 2"; }
-# Both cores accept or reject the same architecture files, with the same exit code, and write the same
-# data (FR-071, FR-073). dv.sh records any difference, and the next step fails on it.
+# --views rejects an invalid architecture file as check does: exit 1 and no viewer (FR-073).
 printf '{"views": [{"id": "v", "rules": [{"id": "r", "kind": "layer", "severity": "high"}]}]}' > "$A/rule-kind.json"
 # A missing kind or level and a null in edgeKinds are reported like any wrong value.
 printf '{"views": [{"id": "v", "rules": [{"id": "r"}]}]}' > "$A/no-kind.json"
@@ -622,30 +597,29 @@ expect 2 'rule "r": "level" must be package, file or type' --rules "$A/no-level.
 expect 2 'rule "r": unknown dependency kind "null" in "edgeKinds"' --rules "$A/null-kind.json" test/fixture
 printf '{"views": [{"id": "L\366sung", "groups": []}]}' > "$A/latin1.json"
 mkdir -p "$A/folder.json"
-printf '{"views": []}' > "$A/locked.json" && chmod 000 "$A/locked.json"   # readable anyway when run as root
 printf '{"views": [{"id": "v", "groups": [{"id": "one", "match": ["path:src/*/com/**", "path:*.java"]}, {"id": "main", "match": ["path:**/Main.java"]}]}]}' > "$A/globs.json"
-for f in rule-kind no-kind no-level null-kind latin1 folder missing locked broken globs empty-group; do
-  set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; set -e
+# An unreadable file, unless run as root, which reads it anyway.
+locked=; if [ "$(id -u)" != 0 ]; then printf '{"views": []}' > "$A/locked.json" && chmod 000 "$A/locked.json" && locked=locked; fi
+for f in rule-kind no-kind no-level null-kind latin1 folder missing broken empty-group $locked; do
+  rm -f "$A/$f.html"
+  set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
+  [ "$f" != locked ] || chmod 644 "$A/locked.json"   # an unreadable file in build/ stops tools that copy the tree, such as gremlins
+  [ "$got" = 1 ] && [ ! -e "$A/$f.html" ] || { cat "$OUT/check.log"; fail "--views $f.json: exit $got, expected 1 and no viewer"; }
 done
-chmod 644 "$A/locked.json"   # an unreadable file in build/ stops tools that copy the tree, such as gremlins
+[ -n "$locked" ] || echo "unreadable --views file skipped: root reads it anyway"
+dv -o "$A/globs.html" --views "$A/globs.json" test/fixture > "$OUT/check.log" 2>&1 || { cat "$OUT/check.log"; fail "--views globs.json failed"; }
 grep -q '"matched":{[^}]*Main.java":"main"' "$A/globs.html" || fail "--views: path:**/Main.java selected nothing"
 echo ok
 
 step "selectors (spec/wiki/functional-requirements/FR-027-select-code-by-patterns.md)"
-javac -Xlint:all -Werror -cp "$OUT/classes" -d "$OUT/test-classes" test/checks/SelectorCheck.java
-java -cp "$OUT/classes:$OUT/test-classes" depviewer.SelectorCheck "$OUT/fixture.json" ${HAVE_TS:+"$OUT/fixture-ts.json"}
-[ -n "$HAVE_TS" ] || echo "folder-based packages skipped: node not installed"
-# The Go port of SelectorCheck (spec FR-073), on the same models. go test runs in internal/arch, so the
-# paths it gets are absolute.
-if [ -n "${DV_GO:-}" ]; then
-  if [ -n "$HAVE_TS" ]; then
-    goport TestSelectorCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_MODEL_TS="$(pwd -P)/$OUT/fixture-ts.json" \
-      || fail "the Go port of SelectorCheck failed"
-  else
-    goport TestSelectorCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" || fail "the Go port of SelectorCheck failed"
-  fi
+# The selectors on the scanned fixture models (TestSelectorCheckFixture). go test runs in
+# internal/arch, so the paths it gets are absolute.
+if [ -n "$HAVE_TS" ]; then
+  goport TestSelectorCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_MODEL_TS="$(pwd -P)/$OUT/fixture-ts.json" \
+    || fail "the selectors on the fixture models failed"
 else
-  echo "skipped: the Go port of SelectorCheck (go not installed)"
+  goport TestSelectorCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" || fail "the selectors on the fixture model failed"
+  echo "folder-based packages skipped: node not installed"
 fi
 printf '{"views": [{"id": "a", "groups": [{"id": "g", "match": ["package:com.**", "klass:Foo"]}]}]}' > "$A/badsel.json"
 expect 2 'group "g": unknown selector kind "klass"' --rules "$A/badsel.json" test/fixture
@@ -656,39 +630,19 @@ expect 0 'no rules' --rules "$A/goodsel.json" test/fixture
 echo ok
 
 step "assignment precedence (spec/wiki/functional-requirements/FR-028-decide-each-elements-group-by-precedence.md)"
-javac -Xlint:all -Werror -cp "$OUT/classes:$OUT/test-classes" -d "$OUT/test-classes" test/checks/AssignCheck.java
-java -cp "$OUT/classes:$OUT/test-classes" depviewer.AssignCheck "$OUT/fixture.json" test/fixture-architecture.json
-# The Go port of AssignCheck (spec FR-073), on the same model and architecture file.
-if [ -n "${DV_GO:-}" ]; then
-  goport TestAssignCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_ARCH="$(pwd -P)/test/fixture-architecture.json" \
-    || fail "the Go port of AssignCheck failed"
-else
-  echo "skipped: the Go port of AssignCheck (go not installed)"
-fi
+# Precedence and overlaps on the scanned fixture with its architecture file (TestAssignCheckFixture).
+goport TestAssignCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_ARCH="$(pwd -P)/test/fixture-architecture.json" \
+  || fail "the assignment precedence on the fixture failed"
 expect 1 'layering' --rules test/fixture-architecture.json test/fixture
 grep -q "warning  overlap" "$OUT/check.log" && { cat "$OUT/check.log"; fail "overlap reported for test/fixture-architecture.json"; }
-# The viewer places every element where check does (FR-041): random views, decide() against resolve().
-javac -Xlint:all -Werror -cp "$OUT/classes:$OUT/test-classes" -d "$OUT/test-classes" test/checks/DecideCheck.java
-java -cp "$OUT/classes:$OUT/test-classes" depviewer.DecideCheck "$OUT/fixture.json" 300 1 "$OUT/decide-cases.json"
+# The viewer places every element where check does (FR-041): TestDecideCases writes 300 random views
+# with the groups the core gives each element, and the viewer's decide() must agree.
+goport TestDecideCases DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_DECIDE_OUT="$(pwd -P)/$OUT/decide-cases.json" \
+  || fail "TestDecideCases failed"
 if command -v node >/dev/null 2>&1; then
   node test/checks/viewer_decide.mjs viewer.html "$OUT/fixture.json" "$OUT/decide-cases.json"
 else
   echo "viewer comparison skipped: node not installed"
-fi
-# The Go core puts every element of these views where the Java core does (spec FR-073). The Go port of
-# DecideCheck writes 300 random views of its own, and the viewer agrees on them.
-if [ -n "${DV_GO:-}" ]; then
-  goport TestJavaDecideCases DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_DECIDE_JAVA="$(pwd -P)/$OUT/decide-cases.json" \
-    || fail "the Go core resolves the views of DecideCheck differently"
-  goport TestDecideCases DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_DECIDE_OUT="$(pwd -P)/$OUT/decide-cases-go.json" \
-    || fail "the Go port of DecideCheck failed"
-  if command -v node >/dev/null 2>&1; then
-    node test/checks/viewer_decide.mjs viewer.html "$OUT/fixture.json" "$OUT/decide-cases-go.json"
-  else
-    echo "viewer comparison of the Go views skipped: node not installed"
-  fi
-else
-  echo "skipped: the Go port of DecideCheck (go not installed)"
 fi
 sed 's/@interface//' test/fixture-architecture.json > "$A/overlap.json"
 expect 1 'warning  overlap  T:fixture:com.example.infra.InMemoryOrderRepository  selected by dom and by infra through F:fixture:src/main/java/com/example/infra/InMemoryOrderRepository.java, goes to dom (view layers)' --rules "$A/overlap.json" test/fixture
@@ -768,66 +722,27 @@ expect 2 'must not contain "|"' --rules "$R/pipe.json" test/fixture
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"].append(a["views"][0]); json.dump(a,open(sys.argv[1],"w"))' "$R/dupview.json"
 expect 2 'view id "layers" is used twice' --rules "$R/dupview.json" test/fixture
 
-# Both cores embed the same violations for every rule option with --views (FR-073): strict, tests,
-# edgeKinds, severity, a no-ungrouped scope, and no-cycles at each level and within a group. The
-# fixture has no file or type cycle, so the variant cycles adds one in domain.
-for f in strict unused tests kinds warn ungrouped-scope; do
-  dv -o "$R/$f.html" --views "$R/$f.json" test/fixture 2>/dev/null
-done
+# --views embeds the violations check reports, for every rule option (FR-073): strict, tests (on
+# the variant with a violating test), edgeKinds, severity, a no-ungrouped scope, and no-cycles at
+# each level and within a group. The fixture has no file or type cycle, so the variant cycles adds
+# one in domain.
 variant cycles
 printf 'package com.example.domain;\n\nclass CycA {\n    CycB b;\n}\n' > "$R/cycles/src/main/java/com/example/domain/CycA.java"
 printf 'package com.example.domain;\n\nclass CycB {\n    CycA a;\n}\n' > "$R/cycles/src/main/java/com/example/domain/CycB.java"
 rules "$R/options.json" '[{"id": "files", "kind": "no-cycles", "level": "file"}, {"id": "types", "kind": "no-cycles", "level": "type", "tests": true}, {"id": "in-dom", "kind": "no-cycles", "level": "type", "within": "dom"}, {"id": "calls", "kind": "forbid", "from": "dom", "to": "svc", "edgeKinds": ["call"], "severity": "warning"}]'
-dv -o "$R/options.html" --views "$R/options.json" "$R/cycles" 2>/dev/null
+for c in strict:test/fixture unused:test/fixture tests:"$R/tests" kinds:test/fixture warn:test/fixture ungrouped-scope:test/fixture options:"$R/cycles"; do
+  f=${c%%:*}; p=${c#*:}
+  dv -o "$R/$f.html" --views "$R/$f.json" "$p" 2>/dev/null
+  set +e; dv check --format json --rules "$R/$f.json" "$p" > "$R/$f-report.json" 2>/dev/null; set -e
+  python3 -I test/checks/embedded_violations.py "$R/$f.html" "$R/$f-report.json" || fail "--views $f.json embeds other violations than check reports"
+done
 for r in files types in-dom calls; do
   grep -q "\"rule\":\"$r\"" "$R/options.html" || fail "--views: no violation of $r embedded"
 done
+grep -q 'PriceTest' "$R/tests-report.json" || fail "--views tests.json: the case has no violation in a test"
 echo ok
 
 step "check command (spec/wiki/functional-requirements/FR-035-run-the-check-from-the-command-line-and-in-ci.md)"
-# dv.sh must catch a difference in each part of check it compares (FR-074), and only there: stand-ins
-# for the Go core that run it and change one thing. A changed summary line is wording, not a violation.
-if [ -n "$DV_GO" ]; then
-  W="$OUT/dv-check"; rm -rf "$W" && mkdir -p "$W"
-  # stand-in <name> <command run on the Go core's stdout> <sed script for the file after the option> <option>
-  stand_in() {
-    printf '#!/bin/sh\nfile= prev=\nfor a; do [ "$prev" = "%s" ] && file=$a; prev=$a; done\n"%s" "$@" > "%s/stdout"; code=$?\n' "$4" "$DV_GO" "$W" > "$W/$1"
-    printf '%s < "%s/stdout"\n[ -z "$file" ] || [ ! -e "$file" ] || sed -i.bak '"'"'%s'"'"' "$file"\nexit $code\n' "$2" "$W" "$3" >> "$W/$1"
-    chmod +x "$W/$1"
-  }
-  stand_in text "sed 's/  error  layering  /  error  layering2  /'" '' -
-  stand_in json "sed 's/\"baselined\":false/\"baselined\":true/'" '' -
-  stand_in summary "sed 's/^errors: /Errors: /'" '' -
-  stand_in resolved "sed 's/^resolved  /resolved  x/'" '' -
-  stand_in baseline cat 's/layering/layer1ng/' --baseline
-  stand_in out cat 's/"rule":"layering"/"rule":"x"/' --out
-  printf '["layers|layering|gone"]' > "$W/gone.json"
-  # json without --format json: dv.sh runs a text check again with it and compares the data.
-  for c in "text:1:" "json:1:--format json" "json:1:" "summary:0:" "resolved:1:--baseline $W/gone.json" "baseline:1:--baseline $W/b.json --update-baseline" "out:1:--out $W/x.html"; do
-    name=${c%%:*} rest=${c#*:}; want=${rest%%:*} opts=${rest#*:}
-    rm -f "$OUT/parity-failures.log" "$W/b.json"
-    # shellcheck disable=SC2086 # opts are words
-    DV_GO="$(pwd -P)/$W/$name" dv check --rules test/fixture-architecture.json --model "$OUT/fixture.json" $opts > /dev/null 2>&1 || true
-    got=0; [ -s "$OUT/parity-failures.log" ] && got=1
-    [ "$got" = "$want" ] || { cat "$OUT/parity-failures.log" 2>/dev/null || true; fail "dv.sh check comparison: the stand-in that changes the $name gave $got differences, expected $want"; }
-  done
-  rm -f "$OUT/parity-failures.log"
-fi
-# Edge input on which the cores once differed (FR-074): --view of a view without rules or patterns
-# beside one with patterns, a baseline entry without "|", empty option values and --view "".
-printf '{"views": [{"id": "a", "groups": [{"id": "g", "match": ["package:**"]}]}, {"id": "b", "groups": []}]}' > "$R/two-views.json"
-printf '{broken' > "$R/broken-model.json"
-printf '["layers"]' > "$R/no-pipe.json"
-printf '{"views": [{"name": "N", "groups": []}]}' > "$R/no-id.json"
-for c in "--rules $R/two-views.json --model $R/broken-model.json --view b" "--rules $R/two-views.json --model $OUT/fixture.json --view b" \
-         "--rules test/fixture-architecture.json --model $OUT/fixture.json --baseline $R/no-pipe.json" \
-         "--rules test/fixture-architecture.json --model $OUT/fixture.json --baseline $R/no-pipe.json --update-baseline" \
-         "--rules $R/no-id.json --model $OUT/fixture.json --view b"; do
-  # shellcheck disable=SC2086 # c is words
-  dv check $c > /dev/null 2>&1 || true
-done
-for o in --baseline --out --model; do dv check --rules test/fixture-architecture.json --model "$OUT/fixture.json" "$o" "" > /dev/null 2>&1 || true; done
-dv check --rules "$R/no-id.json" --model "$OUT/fixture.json" --view "" > /dev/null 2>&1 || true
 # FR-036: exit 1 on the fixture; architecture.json found in the project root; --view; invalid arguments.
 expect 1 'layering' --rules test/fixture-architecture.json test/fixture
 variant root
@@ -992,5 +907,4 @@ else
   echo "skipped: Playwright Test not installed (run 'npm ci' in test/ui)"
 fi
 
-parity
 printf '\nAll checks passed.\n'

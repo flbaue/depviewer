@@ -29,7 +29,7 @@ func TestPathSelectorsUseSlash(t *testing.T) {
 }
 
 // TestCompile: what a glob matches, also for the odd ones the spec does not name (FR-071: the Go
-// core gives Go's result there, not the Java core's).
+// core gives Go's result there, not the former Java core's).
 func TestCompile(t *testing.T) {
 	cases := []struct {
 		glob    string
@@ -157,7 +157,7 @@ func TestLoadReadErrors(t *testing.T) {
 	}
 }
 
-// TestFingerprints: the fingerprints of the Java core on the mini model, since a baseline written by
+// TestFingerprints: the fingerprints of the former Java core on the mini model, since a baseline written by
 // one core must work with the other (FR-074). A violation without a target or without both ends has
 // them at -1.
 func TestFingerprints(t *testing.T) {

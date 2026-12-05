@@ -1,4 +1,4 @@
-// Package cli is the command line of the Go core: the scan options and messages of the Java core
+// Package cli is the command line of the scanner core: the scan options and messages
 // (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md).
 package cli
 
@@ -33,7 +33,7 @@ Options:
   --no-tests           skip test source folders
   --title <text>       title shown in the viewer
   --views <file>       embed group views exported from the viewer (⋯ > Export views)
-  --template <file>    viewer template (default: viewer.html next to the script)
+  --template <file>    viewer template (default: viewer.html in DEPVIEWER_HOME, else the built-in one)
 
 check: checks the code against the rules of an architecture file (default:
   architecture.json in the first project directory). Exit 0: no failing violations,
@@ -100,7 +100,7 @@ func parse(args []string) (*options, error) {
 			return nil, err
 		}
 		i += n
-		if o.help { // as in the Java core, --help ends the command line
+		if o.help { // as in the former Java core, --help ends the command line
 			return o, nil
 		}
 	}

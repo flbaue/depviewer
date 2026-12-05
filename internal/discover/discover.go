@@ -1,7 +1,7 @@
 // Package discover finds the modules and source files of a scan by their build markers
 // (spec/wiki/functional-requirements/FR-002-find-modules-by-their-build-markers.md).
 //
-// Folders are walked in the order the file system lists them, depth first, as the Java core walks
+// Folders are walked in the order the file system lists them, depth first, as the former Java core walked
 // them, because that order is the order of modules and files in the model. A symbolic link is never
 // followed, also not as the start of a walk.
 package discover
@@ -146,7 +146,7 @@ var (
 
 // ModuleName is the artifactId of the project's pom.xml (not its parent's), else the folder's name.
 func ModuleName(project string) string {
-	// A pom.xml that is not UTF-8 is not read, as in the Java core: the module name is part of the
+	// A pom.xml that is not UTF-8 is not read, as in the former Java core: the module name is part of the
 	// keys of saved views (FR-072).
 	if data, err := os.ReadFile(filepath.Join(project, "pom.xml")); err == nil && utf8.Valid(data) {
 		xml := xmlParent.ReplaceAllString(xmlComment.ReplaceAllString(string(data), ""), "")

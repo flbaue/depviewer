@@ -103,7 +103,7 @@ func (t *Toolchain) fragment(r *run, request string) (*jsonv.Object, error) {
 	if err != nil {
 		return nil, t.skip(fmt.Sprintf("extractor failed for %s (%v)", r.names(), err))
 	}
-	if err := t.keep(request, out); err != nil { // as in the Java core, a run that cannot be kept is skipped
+	if err := t.keep(request, out); err != nil { // as in the former Java core, a run that cannot be kept is skipped
 		return nil, t.skip(fmt.Sprintf("extractor failed for %s (%v)", r.names(), err))
 	}
 	if code != 0 {

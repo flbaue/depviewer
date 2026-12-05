@@ -24,7 +24,8 @@ arc that goes against the order you defined stands out.
 - **Agree on the architecture:** draw it as views and groups in the browser, export them, commit
   them next to the code, and everyone opens the same picture.
 - **Share without setup:** the result is one self-contained HTML file that works offline. No
-  server, no account, no plugin; scanning needs only a JDK.
+  server, no account, no plugin. Scanning needs only the depviewer binary and your project's
+  toolchain.
 
 ## Try it
 
@@ -37,7 +38,7 @@ depviewer -o myproject.html path/to/your/project
 open myproject.html
 ```
 
-Or from a clone, which needs a JDK: `./depviewer -o myproject.html path/to/your/project`.
+Or from a clone, which needs Go and a JDK: `./depviewer -o myproject.html path/to/your/project`.
 
 The **[quick start](docs/quick-start.md)** walks you through the example project, reading the arcs,
 finding cycles and drawing your architecture as groups.

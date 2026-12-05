@@ -4,14 +4,14 @@ type: functional-requirement
 title: Scan a code base into one model
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-008-usage-reference]]", "[[SRC-011-spec-multi-language-architecture]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: feature
 parent: []
-building-blocks: ["[[BB-002-scanner-core]]", "[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]"]
 priority: Must
 release: delivered
 lane: backbone

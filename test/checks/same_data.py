@@ -1,20 +1,15 @@
-"""Tells whether the Java and the Go core wrote the same data (spec FR-071), for test/checks/dv.sh.
+"""Tells whether two scans wrote the same data: the model, or the JSON report of check.
 
-Usage: same_data.py json <java file> <go file>
+Usage: same_data.py json <file> <file>
        same_data.py json-unordered <file> <file>   # across platforms: nodes and edges as data, not in scan order
-       same_data.py html <template> <java file> <go file>
 
 A JSON file is compared as parsed data: key order, white space and number format (1.0E7 and
-10000000) do not count, and "generated" is left out, also the model's in a report of check. In an HTML file, the JSON the cores put in place
-of the template's markers is compared the same way, and the rest of the file as text. Exits 1 and
-prints where the files first differ.
+10000000) do not count, and "generated" is left out, also the model's in a report of check. The CI
+job on Windows uses json-unordered (spec FR-076); json compares a scan before and after a change
+(AGENTS.md, rule 3). Exits 1 and prints where the files first differ.
 """
 import json
-import re
 import sys
-
-MARKERS = r"(/\*DEPS_DATA\*/null|/\*DEPS_VIEWS\*/null)"
-
 
 def diff(a, b, at="$"):
     """The first place where a and b differ, or None."""
@@ -25,14 +20,14 @@ def diff(a, b, at="$"):
     elif isinstance(a, dict) and isinstance(b, dict):
         for k in sorted(set(a) | set(b)):
             if k not in a or k not in b:
-                return "%s: key %r only in the %s core" % (at, k, "Java" if k in a else "Go")
+                return "%s: key %r only in the %s file" % (at, k, "first" if k in a else "second")
             d = diff(a[k], b[k], "%s.%s" % (at, k))
             if d:
                 return d
         return None
     elif isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):
-            return "%s: %d items (Java) and %d (Go)" % (at, len(a), len(b))
+            return "%s: %d items (first) and %d (second)" % (at, len(a), len(b))
         for i, (x, y) in enumerate(zip(a, b)):
             d = diff(x, y, "%s[%d]" % (at, i))
             if d:
@@ -40,30 +35,22 @@ def diff(a, b, at="$"):
         return None
     else:
         same = type(a) is type(b) and a == b
-    return None if same else "%s: %s (Java) and %s (Go)" % (at, json.dumps(a)[:200], json.dumps(b)[:200])
+    return None if same else "%s: %s (first) and %s (second)" % (at, json.dumps(a)[:200], json.dumps(b)[:200])
 
 
 def data(text):
     value = json.loads(text)
     if isinstance(value, dict):
         value.pop("generated", None)
-        if isinstance(value.get("model"), dict):  # the JSON report of check (FR-074)
+        if isinstance(value.get("model"), dict):  # the JSON report of check (FR-038)
             value["model"].pop("generated", None)
     return value
-
-
-def html_parts(template, html):
-    """The texts the cores put in place of the template's markers, or None if html does not fit."""
-    pieces = re.split(MARKERS, template)
-    pattern = "".join("(.*?)" if i % 2 else re.escape(p) for i, p in enumerate(pieces))
-    m = re.fullmatch(pattern, html, re.S)
-    return list(m.groups()) if m else None
 
 
 def unordered(value):
     """A model as data, without the scan order: nodes keyed by their tree path and sorted, edges
     keyed by their endpoints and sorted. Two scans of the same project on different file systems
-    walk the files in different order (the cores walk in the file system's order), so only this
+    walk the files in different order (the core walks in the file system's order), so only this
     form is comparable across platforms."""
     if not isinstance(value, dict) or not isinstance(value.get("nodes"), list) or not isinstance(value.get("edges"), list):
         return value
@@ -98,22 +85,8 @@ def unordered(value):
     return canon
 
 
-def compare_html(template, java, go):
-    a, b = html_parts(template, java), html_parts(template, go)
-    if a is None or b is None:
-        return "the %s core's HTML does not fit the template" % ("Java" if a is None else "Go")
-    for x, y in zip(a, b):
-        try:
-            d = diff(data(x), data(y))
-        except ValueError:
-            d = None if x == y else "the text in place of a marker differs"
-        if d:
-            return d
-    return None
-
-
 def main(args):
-    read = lambda p: open(p, encoding="utf-8", newline="").read()  # keeps \r\n, which the text outside the markers must match
+    read = lambda p: open(p, encoding="utf-8").read()
     if args[0] == "json":
         d = diff(data(read(args[1])), data(read(args[2])))
     elif args[0] == "json-unordered":
@@ -122,7 +95,7 @@ def main(args):
         except ValueError as e:
             d = str(e)
     else:
-        d = compare_html(read(args[1]), read(args[2]), read(args[3]))
+        sys.exit(__doc__)
     if d:
         print(d)
         return 1

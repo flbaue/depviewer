@@ -4,12 +4,12 @@ type: crosscutting-concept
 title: Exactness before completeness
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-012-spec-kotlin-support]]"]
 related: []
 tags: [crosscutting-concept]
 category: under-the-hood
-applies-to: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]", "[[BB-012-architecture-checker]]"]
+applies-to: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]", "[[BB-016-go-scanner-core]]"]
 drivers: ["[[QR-004-no-dependency-is-invented]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]"]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
 state: current

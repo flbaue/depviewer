@@ -9,7 +9,7 @@ import (
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
-// The reports of the Java core for rulesArchJSON on miniModel, which internal/cli/testdata/check
+// The reports of the former Java core for rulesArchJSON on miniModel, which internal/cli/testdata/check
 // holds as model.json and rules.json (spec/wiki/functional-requirements/FR-074-run-check-in-the-go-core.md).
 func javaReport(t *testing.T, name string) string {
 	t.Helper()

@@ -33,6 +33,25 @@ final class JvmExtractor {
 
     static final String NAME = "depviewer-jvm-extractor", VERSION = "1.0.0";
     static final int MIN_JAVA = 17;
+    /** The version of the extractor contract this extractor speaks (spec CC-002). */
+    static final int CONTRACT = 1;
+
+    /** A source root the core found: its folder, the project it belongs to, its module and whether it holds tests. */
+    static final class Root {
+        final Path dir, projectDir;
+        final String module;
+        final boolean test;
+
+        Root(Path dir, Path projectDir, String module, boolean test) {
+            this.dir = dir; this.projectDir = projectDir; this.module = module; this.test = test;
+        }
+    }
+
+    /** A run that cannot go on; the message is meant for the user. */
+    static final class Failed extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        Failed(String msg) { super(msg); }
+    }
 
     public static void main(String[] args) throws Exception {
         if (args.length > 0 && args[0].equals("--describe")) {
@@ -46,7 +65,7 @@ final class JvmExtractor {
         String fragment;
         try {
             fragment = run((Map<?, ?>) Json.parse(Files.readString(Path.of(args[0]))));
-        } catch (DepScan.Failed e) {   // e.g. no Java compiler: a note for the core's log, not a stack trace
+        } catch (Failed e) {   // e.g. no Java compiler: a note for the core's log, not a stack trace
             System.err.println("java: " + e.getMessage());
             System.exit(1);
             return;
@@ -72,32 +91,32 @@ final class JvmExtractor {
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("name", NAME);
         d.put("version", VERSION);
-        d.put("contract", Toolchain.CONTRACT);
+        d.put("contract", CONTRACT);
         d.put("languages", List.of("java", "kotlin"));
         d.put("exact", true);
         d.put("toolchain", t);
         return d;
     }
 
-    /** Scans the request's files as DepScan did in process, and returns the fragment. */
+    /** Scans the request's files and returns the fragment. */
     static String run(Map<?, ?> request) throws IOException {
         Map<?, ?> options = request.get("options") instanceof Map ? (Map<?, ?>) request.get("options") : Map.of();
-        List<DepScan.Root> roots = new ArrayList<>();
+        List<Root> roots = new ArrayList<>();
         if (options.get("sourceRoots") instanceof List) {
             for (Object o : (List<?>) options.get("sourceRoots")) {
                 Map<?, ?> r = (Map<?, ?>) o;
-                roots.add(new DepScan.Root(Path.of((String) r.get("dir")), Path.of((String) r.get("project")),
+                roots.add(new Root(Path.of((String) r.get("dir")), Path.of((String) r.get("project")),
                         (String) r.get("module"), Boolean.TRUE.equals(r.get("test"))));
             }
         }
         String cp = options.get("classpath") instanceof String ? (String) options.get("classpath") : null;
-        Map<Path, DepScan.Root> rootOfFile = new LinkedHashMap<>(), rootOfKt = new LinkedHashMap<>();
+        Map<Path, Root> rootOfFile = new LinkedHashMap<>(), rootOfKt = new LinkedHashMap<>();
         List<Map<?, ?>> files = new ArrayList<>();
         for (Object o : (List<?>) request.get("files")) files.add((Map<?, ?>) o);
         // The files in the order the core found them (`order`), which the model's order follows.
         files.sort(java.util.Comparator.comparingLong(f -> f.get("order") == null ? Long.MAX_VALUE : Long.parseLong(String.valueOf(f.get("order")))));
         for (Map<?, ?> f : files) {
-            DepScan.Root root = roots.get(Integer.parseInt(String.valueOf(f.get("sourceRoot"))));
+            Root root = roots.get(Integer.parseInt(String.valueOf(f.get("sourceRoot"))));
             Path file = Path.of((String) f.get("root")).resolve((String) f.get("path")).normalize();
             (file.toString().endsWith(".kt") ? rootOfKt : rootOfFile).put(file, root);
         }
@@ -105,7 +124,7 @@ final class JvmExtractor {
         // Kotlin declarations first, so that Java references to Kotlin types (unresolvable for
         // javac) can be matched by name when the Java references are resolved.
         KotlinScanner kotlin = new KotlinScanner();
-        for (Map.Entry<Path, DepScan.Root> e : rootOfKt.entrySet()) kotlin.declare(e.getKey(), e.getValue());
+        for (Map.Entry<Path, Root> e : rootOfKt.entrySet()) kotlin.declare(e.getKey(), e.getValue());
         int[] errors = {0};
         List<String> firstErrors = new ArrayList<>();
         JavaScanner java = new JavaScanner();
@@ -121,7 +140,7 @@ final class JvmExtractor {
 
         List<Object> languages = new ArrayList<>();
         Set<String> javaModules = new LinkedHashSet<>(), ktModules = new LinkedHashSet<>();
-        for (DepScan.Root r : roots) {
+        for (Root r : roots) {
             if (rootOfFile.containsValue(r)) javaModules.add(r.module);
             if (rootOfKt.containsValue(r)) ktModules.add(r.module);
         }
@@ -144,7 +163,7 @@ final class JvmExtractor {
     /** The model of this process as a fragment, in an order the core's merge rebuilds exactly. */
     static String fragment(int errors, List<Object> languages) {
         Map<String, Object> f = new LinkedHashMap<>();
-        f.put("contract", Toolchain.CONTRACT);
+        f.put("contract", CONTRACT);
         f.put("language", "java");
         f.put("errors", errors);
         f.put("packageSep", ".");

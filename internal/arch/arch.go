@@ -1,7 +1,7 @@
 // Package arch reads the architecture file (spec FR-026), matches selectors (FR-027), decides each
 // element's group (FR-028), checks the rules of a view (FR-029 to FR-034) and embeds the resolved
-// views in the viewer (FR-041, FR-042), with the same results as the Java core's Architecture, Rules
-// and Report (spec FR-071, FR-073).
+// views in the viewer (FR-041, FR-042), with the results the former Java core gave (spec FR-071,
+// FR-073).
 package arch
 
 import (

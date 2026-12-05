@@ -13,15 +13,12 @@ tooling allows; the [requirements wiki](../spec/) has the details and known limi
 ## Java
 
 Parsed and attributed by the JDK's own compiler, so references resolve the way `javac` sees them.
-Java and Kotlin are read together by the jvm extractor, a second Java process. Its JDK is
-`DEPVIEWER_JAVA` (a `java` executable) if set, else the `java` on the `PATH`, else the JDK that runs
-depviewer; it needs 17 or later. A JDK that cannot run the extractor is reported with its reason and
-the next one is tried. If the extractor fails, the scan and `check` stop with an error instead of
-writing a model without Java and Kotlin. The heap options you start depviewer with (`-Xmx`, `-Xms`,
-`-Xss`, e.g. through `JAVA_TOOL_OPTIONS` or a direct `java` call) are passed on to it. The
-[release binary](usage.md#the-release-binary) has no JDK of its own: it tries `DEPVIEWER_JAVA`, the
-`java` on the `PATH`, then `$JAVA_HOME/bin/java`, and takes the extractor's options from
-`DEPVIEWER_JAVA_OPTS`.
+Java and Kotlin are read together by the jvm extractor, a Java process that depviewer starts. Its JDK
+is `DEPVIEWER_JAVA` (a `java` executable) if set, else the `java` on the `PATH`, else
+`$JAVA_HOME/bin/java`. It needs 17 or later. A JDK that cannot run the extractor is reported with its
+reason and the next one is tried. If the extractor fails, the scan and `check` stop with an error
+instead of writing a model without Java and Kotlin. `DEPVIEWER_JAVA_OPTS` passes options such as
+`-Xmx4g` to it.
 Library types resolve when their jars are on the classpath; see [usage](usage.md#libraries-and-the-classpath-java-kotlin).
 
 ## Kotlin

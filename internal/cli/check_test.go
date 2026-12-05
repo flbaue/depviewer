@@ -9,7 +9,7 @@ import (
 )
 
 // The files in testdata/check: a model with the structure of test/fixture's (the miniModel of
-// internal/arch), an architecture file with three rules, and what the Java core's check wrote for
+// internal/arch), an architecture file with three rules, and what the former Java core's check wrote for
 // them (report.*), with the baseline of baselined.json (report-baselined.*) and after
 // --update-baseline from ["other|x|y", "layers|layering|gone"] (baseline-updated.json), and for a
 // model whose file nodes have no path, its rules and the two reports (nopath-*)
@@ -34,7 +34,7 @@ func wantRun(t *testing.T, what string, code int, out string, wantCode int, want
 	}
 }
 
-// TestCheckReports: the text and JSON reports of the Java core, byte for byte (FR-037, FR-038).
+// TestCheckReports: the text and JSON reports of the former Java core, byte for byte (FR-037, FR-038).
 func TestCheckReports(t *testing.T) {
 	code, out, _ := checkWith(t)
 	wantRun(t, "text", code, out, 1, read(t, testdata(t, "report.txt")))
@@ -302,7 +302,7 @@ func TestCheckScan(t *testing.T) {
 	}
 }
 
-// TestCheckReviewCases: input on which the Java core's results were not matched at first.
+// TestCheckReviewCases: input on which the former Java core's results were not matched at first.
 func TestCheckReviewCases(t *testing.T) {
 	dir := t.TempDir()
 	broken := filepath.Join(dir, "broken.json")
@@ -349,7 +349,7 @@ func TestCheckEmptyValues(t *testing.T) {
 	}
 }
 
-// TestCheckFileWithoutPath: a file node without "path" is named by its name, as in the Java core,
+// TestCheckFileWithoutPath: a file node without "path" is named by its name, as in the former Java core,
 // whose reports for it are in testdata/check/nopath-*.
 func TestCheckFileWithoutPath(t *testing.T) {
 	args := []string{"check", "--model", testdata(t, "nopath-model.json"), "--rules", testdata(t, "nopath-rules.json")}
@@ -359,7 +359,7 @@ func TestCheckFileWithoutPath(t *testing.T) {
 	wantRun(t, "json", code, out, 1, read(t, testdata(t, "nopath-report.json")))
 }
 
-// TestCheckGoResults pins the Go core's results that FR-074 lists where the Java core's differ.
+// TestCheckGoResults pins the Go core's results that FR-074 lists where the former Java core's differed.
 func TestCheckGoResults(t *testing.T) {
 	m := testdata(t, "model.json")
 	// The groups of a checked view with the id "null", beside a view without an id.

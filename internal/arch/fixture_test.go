@@ -11,9 +11,8 @@ import (
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
-// The fixture ports of test/checks/SelectorCheck.java, AssignCheck.java and DecideCheck.java
-// (spec FR-073). scripts/check.sh runs them with the scanned fixture models in the environment;
-// without it they skip, so a plain `go test ./...` stays hermetic.
+// Checks on the scanned fixture models (spec FR-027, FR-028, FR-041). scripts/check.sh runs them with
+// the models in the environment; without them they skip, so a plain `go test ./...` stays hermetic.
 
 func nodesFromFile(t *testing.T, path string) []any {
 	t.Helper()
@@ -42,7 +41,7 @@ func readFile(t *testing.T, path string) string {
 	return string(data)
 }
 
-// TestSelectorCheckFixture is the Go port of SelectorCheck: Usage DEPVIEWER_MODEL=<fixture.json>
+// TestSelectorCheckFixture checks the selectors on the fixture models. Usage: DEPVIEWER_MODEL=<fixture.json>
 // [DEPVIEWER_MODEL_TS=<fixture-ts.json>] go test -run TestSelectorCheckFixture.
 func TestSelectorCheckFixture(t *testing.T) {
 	model, tsModel := os.Getenv("DEPVIEWER_MODEL"), os.Getenv("DEPVIEWER_MODEL_TS")
@@ -78,7 +77,7 @@ func TestSelectorCheckFixture(t *testing.T) {
 	}
 }
 
-// TestAssignCheckFixture is the Go port of AssignCheck: Usage DEPVIEWER_MODEL=<fixture.json>
+// TestAssignCheckFixture checks the groups of the fixture's architecture file. Usage: DEPVIEWER_MODEL=<fixture.json>
 // DEPVIEWER_ARCH=<fixture-architecture.json> go test -run TestAssignCheckFixture.
 func TestAssignCheckFixture(t *testing.T) {
 	model, archPath := os.Getenv("DEPVIEWER_MODEL"), os.Getenv("DEPVIEWER_ARCH")
@@ -109,9 +108,9 @@ func TestAssignCheckFixture(t *testing.T) {
 	}
 }
 
-// TestAssignCheckFixturePrecedence ports the rest of AssignCheck, lines 43 to 92: the precedence of
-// assignments, patterns and inheritance, "" on an ancestor, T: assignments, ! exclusions, nested
-// groups and externals, on the scanned fixture. Usage as TestAssignCheckFixture.
+// TestAssignCheckFixturePrecedence checks the precedence of assignments, patterns and inheritance, ""
+// on an ancestor, T: assignments, ! exclusions, nested groups and externals, on the scanned fixture.
+// Usage as TestAssignCheckFixture.
 func TestAssignCheckFixturePrecedence(t *testing.T) {
 	model := os.Getenv("DEPVIEWER_MODEL")
 	if model == "" || os.Getenv("DEPVIEWER_ARCH") == "" {
@@ -139,7 +138,7 @@ func TestAssignCheckFixturePrecedence(t *testing.T) {
 	assignExclusions(t, nodes)
 }
 
-// assignExclusions is the rest of AssignCheck: ! exclusions, nested groups and externals.
+// assignExclusions checks ! exclusions, nested groups and externals.
 func assignExclusions(t *testing.T, nodes []any) {
 	t.Helper()
 	// Two groups select the same element: the first listed wins, one warning. An element a group
@@ -169,10 +168,10 @@ func assignExclusions(t *testing.T, nodes []any) {
 
 var lastSlash = regexp.MustCompile(`.*/`)
 
-// TestDecideCases is the Go port of DecideCheck: it writes the random views that
-// test/checks/viewer_decide.mjs reads. Usage: DEPVIEWER_DECIDE_MODEL=<model.json>
+// TestDecideCases writes random views, each with the group Resolve gives every element, which
+// test/checks/viewer_decide.mjs checks the viewer against. Usage: DEPVIEWER_DECIDE_MODEL=<model.json>
 // DEPVIEWER_DECIDE_OUT=<cases.json> [DEPVIEWER_DECIDE_CASES=300] [DEPVIEWER_DECIDE_SEED=1]
-// go test -run TestDecideCases. Its views are its own: the Java DecideCheck draws others.
+// go test -run TestDecideCases.
 func TestDecideCases(t *testing.T) {
 	modelPath, out := os.Getenv("DEPVIEWER_DECIDE_MODEL"), os.Getenv("DEPVIEWER_DECIDE_OUT")
 	if modelPath == "" || out == "" {
@@ -199,54 +198,6 @@ func TestDecideCases(t *testing.T) {
 	if err := os.WriteFile(out, []byte(jsonv.Write(all)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-}
-
-// TestJavaDecideCases resolves the random views the Java DecideCheck wrote and expects the view and the
-// groups the Java core gave, as data (spec FR-073): their selectors hold no odd input. Usage:
-// DEPVIEWER_DECIDE_MODEL=<model.json> DEPVIEWER_DECIDE_JAVA=<cases.json> go test -run TestJavaDecideCases.
-func TestJavaDecideCases(t *testing.T) {
-	modelPath, in := os.Getenv("DEPVIEWER_DECIDE_MODEL"), os.Getenv("DEPVIEWER_DECIDE_JAVA")
-	if modelPath == "" || in == "" {
-		t.Skip("DEPVIEWER_DECIDE_MODEL/DEPVIEWER_DECIDE_JAVA not set")
-	}
-	model := modelObjectFromFile(t, modelPath)
-	nodes, _ := model.Get("nodes").([]any)
-	g := NewGraph(model)
-	parsed, err := jsonv.Parse(readFile(t, in))
-	if err != nil {
-		t.Fatal(err)
-	}
-	cases, _ := parsed.([]any)
-	if len(cases) == 0 {
-		t.Fatalf("%s holds no cases", in)
-	}
-	for i, c := range cases {
-		java := c.(*jsonv.Object)
-		view, expected := goDecide(t, g, nodes, java.Get("view"))
-		if valueKey(view) != valueKey(java.Get("view")) || valueKey(expected) != valueKey(java.Get("expected")) {
-			t.Fatalf("case %d: Go\n%s\n%s\nJava\n%s\n%s", i, jsonv.Write(view), jsonv.Write(expected),
-				jsonv.Write(java.Get("view")), jsonv.Write(java.Get("expected")))
-		}
-	}
-}
-
-// goDecide is the embedded view and the groups the Go core gives for a view the Java core embedded.
-func goDecide(t *testing.T, g *Graph, nodes []any, javaView any) (any, *jsonv.Object) {
-	t.Helper()
-	parsed, err := jsonv.Parse(jsonv.Write(javaView))
-	if err != nil {
-		t.Fatal(err)
-	}
-	view := parsed.(*jsonv.Object)
-	view.Remove("matched")
-	view.Remove("excluded")
-	root := jsonv.NewObject()
-	root.Set("views", []any{view})
-	embedded, err := jsonv.Parse(Embed(root, nodes, map[string][]*Violation{}, g))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return embedded.(*jsonv.Object).Get("views").([]any)[0], expectedGroups(g, Resolve(view, nodes).Group)
 }
 
 var viewerKinds = map[string]bool{"module": true, "package": true, "file": true, "ext-root": true, "ext-package": true, "ext-type": true}

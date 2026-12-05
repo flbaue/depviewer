@@ -2,18 +2,18 @@
 id: DN-006
 type: deployment-node
 title: CI runner
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]"]
 related: []
 tags: [deployment-node]
 stereotype: environment
 parent:
-hosts: ["[[BB-001-depviewer-wrapper-script]]", "[[BB-002-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]"]
+hosts: ["[[BB-001-depviewer-wrapper-script]]", "[[BB-016-go-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]"]
 connects:
   - {to: "[[EIF-005-ci-pipeline]]", protocol: "exit code, reports"}
-technology: "depviewer's own CI: GitHub Actions ubuntu-latest with Temurin 17, Node 22, Dart 3.12.0 and Chrome"
+technology: "depviewer's own CI: GitHub Actions ubuntu-latest with Go, Temurin 17, Node 22, Dart 3.12.0 and Chrome, and windows-latest for the release binary"
 drivers: []
 decisions: []
 state: current

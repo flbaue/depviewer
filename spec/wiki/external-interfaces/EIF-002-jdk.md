@@ -2,9 +2,9 @@
 id: EIF-002
 type: external-interface
 title: JDK
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-009-supported-languages]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
 related: ["[[CTX-001-depviewer-context]]"]
 tags: [external-interface]
@@ -18,10 +18,10 @@ flows:
 
 # JDK
 
-**Purpose.** Runs the scanner core and resolves Java references exactly with javac's Trees API.
+**Purpose.** Runs the [[BB-011-jvm-extractor]] and resolves Java references exactly with javac's Trees API.
 
-**Flows.** The scanner passes Java sources and the classpath to javac inside its own process and
-reads the parsed and attributed syntax trees back. The JDK is the one toolchain every user needs
-([[CON-001-the-scanner-core-needs-only-a-jdk-17]]). With the Go core only Java and Kotlin projects need it ([[DR-002-the-scanner-core-is-a-static-go-binary]]).
+**Flows.** The jvm extractor passes Java sources and the classpath to javac inside its own process
+and reads the parsed and attributed syntax trees back. Only Java and Kotlin projects need a JDK
+([[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]), and a clone, which compiles the jvm extractor ([[FR-075-replace-the-java-core-with-the-binary]]).
 
 **Belongs to.** [[CTX-001-depviewer-context]]

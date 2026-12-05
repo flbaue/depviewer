@@ -36,8 +36,8 @@ func TestPackageNodeDefaultPackage(t *testing.T) {
 	}
 }
 
-// TestPackageNodeSkipsEmptyParts: an empty part makes no package, as in FolderPackage, where the
-// Java core makes one with an empty name inside or at the start (FR-072).
+// TestPackageNodeSkipsEmptyParts: an empty part makes no package, as in FolderPackage, where the former
+// Java core made one with an empty name inside or at the start (FR-072).
 func TestPackageNodeSkipsEmptyParts(t *testing.T) {
 	m := New()
 	if got := m.PackageNode("app", "."); got != 0 {

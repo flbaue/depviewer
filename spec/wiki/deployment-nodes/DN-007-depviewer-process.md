@@ -2,9 +2,9 @@
 id: DN-007
 type: deployment-node
 title: depviewer process
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
 related: []
 tags: [deployment-node]
@@ -18,7 +18,7 @@ connects:
 technology: static Go binary
 drivers: ["[[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]"]
 decisions: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]"]
-state: target
+state: current
 superseded-by:
 ---
 

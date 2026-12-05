@@ -1,5 +1,5 @@
-// Compares the viewer's decide() with the scanner core's resolve on the random views that DecideCheck.java or its
-// Go port TestDecideCases wrote (spec/wiki/functional-requirements/FR-041-show-pattern-assignments-as-by-pattern.md):
+// Compares the viewer's decide() with the scanner core's resolve on the random views that the Go test
+// TestDecideCases wrote (spec/wiki/functional-requirements/FR-041-show-pattern-assignments-as-by-pattern.md):
 // for every module, package, file and external, the group the viewer shows must be the group check uses.
 // Usage: node viewer_decide.mjs <viewer.html> <model.json> <cases.json>
 import { readFileSync } from 'node:fs';

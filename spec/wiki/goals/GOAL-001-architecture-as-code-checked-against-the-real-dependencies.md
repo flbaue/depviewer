@@ -2,9 +2,9 @@
 id: GOAL-001
 type: goal
 title: "Architecture as code, checked against the real dependencies"
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-005-readme-of-depviewer]]"]
 related: ["[[ISS-015-the-vision-and-the-architecture-rules-spec-are-not-in-the-repository]]"]
 tags: [goal]
@@ -29,7 +29,7 @@ compiler-exact dependency structure, holds the intended architecture in one comm
 reports every place where the code goes against it: in the browser, on the command line, in CI and
 for agents.
 
-Unlike commercial architecture tools, it is free, needs only a JDK for the core and works offline.
+Unlike commercial architecture tools, it is free, needs only the depviewer binary and the toolchain of the scanned code, and works offline.
 
 **Objectives.** see `parent:` backlinks.
 
