@@ -245,7 +245,8 @@ errors. Dependencies between your own classes are still found.
 
 - **`.html`**: one self-contained file with the viewer, the data and (with `--views`) your views.
   It works offline from `file://` and can be shared, attached to tickets or published as a CI
-  artifact. It contains your class and member names, so share it like source code.
+  artifact. It contains your class and member names, so share it like source code. The viewer code in it is licensed under the AGPL-3.0-or-later; keep the notice at its top. The
+  license does not cover your data in it.
 - **`.json`**: the data only. Open it in `viewer.html` with *Open…*, by dragging the file onto the
   page, or with `viewer.html?data=deps.json` when the viewer is served over HTTP. The format is
   described in [AGENTS.md](../AGENTS.md#data-model-scanner--viewer-contract).

@@ -4,7 +4,7 @@ type: source
 title: Vision and goal of depviewer
 status: ingested
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-05
 tags: [source]
 source-type: document
 origin: "raw/ingested/claude-project-vision.md"
