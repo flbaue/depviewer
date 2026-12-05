@@ -17,8 +17,8 @@ release: delivered
 lane: backbone
 order: 6
 goal: []
-delivery: outdated
-delivery-checked: "2026-11-28T19:36:40Z"
+delivery: implemented
+delivery-checked: "2026-12-05T09:41:58Z"
 ---
 
 # Skip a language whose toolchain is missing
