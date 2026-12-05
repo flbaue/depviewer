@@ -4,12 +4,12 @@ type: crosscutting-concept
 title: Persisted view keys
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [crosscutting-concept]
 category: domain
-applies-to: ["[[BB-013-viewer]]", "[[BB-012-architecture-checker]]"]
+applies-to: ["[[BB-013-viewer]]", "[[BB-016-go-scanner-core]]"]
 drivers: ["[[CON-006-persisted-view-keys-keep-their-meaning]]"]
 decisions: []
 state: current

@@ -85,11 +85,25 @@ case $(python3 -I test/checks/wiki_ids.py "$OUT/wiki-ids" || true) in
 esac
 python3 -I test/checks/wiki_ids.py spec
 
-step "order-free comparison of two models (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)"
-# The CI job on Windows compares its models with Linux ones through test/checks/same_data.py: it must
-# pass the same model in another order and catch a change.
+step "comparison of two models (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)"
+# Rule 3 of AGENTS.md and the CI job on Windows compare models through test/checks/same_data.py: it
+# must pass the same data in another format or order and catch a change.
 S="$OUT/same-data"; rm -rf "$S"; mkdir -p "$S"
 samedata() { python3 -I test/checks/same_data.py "$@" > "$S/out" 2>&1; }
+printf '{"generated": "a", "n": [1.0, true, "x"], "o": {"a": 1, "b": null}}' > "$S/first.json"
+printf '{"o":{"b":null,"a":1E0},"n":[1,true,"x"],"generated":"b"}' > "$S/second.json"
+samedata json "$S/first.json" "$S/second.json" || fail "same_data.py: the same data in another format differs: $(cat "$S/out")"
+printf '{"format": 1, "model": {"title": "t", "generated": "a"}}' > "$S/first.json"
+printf '{"format": 1, "model": {"title": "t", "generated": "b"}}' > "$S/second.json"
+samedata json "$S/first.json" "$S/second.json" || fail "same_data.py: a report differs in model.generated: $(cat "$S/out")"
+printf '{"format": 1, "model": {"title": "u", "generated": "b"}}' > "$S/second.json"
+! samedata json "$S/first.json" "$S/second.json" || fail "same_data.py missed a change in a report's model"
+printf '{"generated": "a", "n": [1.0, true, "x"], "o": {"a": 1, "b": null}}' > "$S/first.json"
+for changed in '{"n": [1, 1, "x"], "o": {"a": 1, "b": null}}' '{"n": [2, true, "x"], "o": {"a": 1, "b": null}}' \
+  '{"n": [1, true, "y"], "o": {"a": 1, "b": null}}' '{"n": [1, true], "o": {"a": 1, "b": null}}' '{"n": [1, true, "x"], "o": {"a": 1}}'; do
+  printf '%s' "$changed" > "$S/second.json"
+  ! samedata json "$S/first.json" "$S/second.json" || fail "same_data.py missed a change: $changed"
+done
 m() { printf '{"generated": "%s", "edgeKinds": ["uses", "call"], "nodes": [%s], "edges": [%s]}' "$1" "$2" "$3"; }
 N='{"n": "m", "k": "module"}, {"n": "A", "k": "class", "p": 0, "q": "A"}, {"n": "B", "k": "class", "p": 0, "q": "B"}, {"n": "C", "k": "class", "p": 0, "q": "C"}'
 m a "$N" '[1, 2, 0, 1, [3]], [2, 3, 1, 2, [4, 5]]' > "$S/linux.json"
@@ -441,7 +455,8 @@ rm "$W/cmd/depviewer/wrapper_check.go"
 echo '<!-- wrapper-check -->' >> "$W/viewer.html"
 awk '{ print } /public static void main\(String\[\] args\)/ { print "        System.err.println(\"wrapper-check: jvm\");" }' src/depviewer/JvmExtractor.java > "$W/src/depviewer/JvmExtractor.java"
 grep -q 'wrapper-check: jvm' "$W/src/depviewer/JvmExtractor.java" || fail "wrapper: could not change JvmExtractor.java"
-"$W/depviewer" -o "$W/after.html" test/fixture > "$W/after.log" 2>&1 || { cat "$W/after.log"; fail "wrapper: the scan after the changes failed"; }
+# DEPVIEWER_JVM_EXTRACTOR names the unchanged classes: the wrapper must drop it.
+DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$W/depviewer" -o "$W/after.html" test/fixture > "$W/after.log" 2>&1 || { cat "$W/after.log"; fail "wrapper: the scan after the changes failed"; }
 grep -q '<!-- wrapper-check -->' "$W/after.html" || fail "wrapper: the changed viewer.html was not used"
 grep -q '^wrapper-check: jvm' "$W/after.log" || { cat "$W/after.log"; fail "wrapper: the changed jvm extractor was not used"; }
 if [ -n "${HAVE_TS:-}" ]; then
@@ -583,11 +598,14 @@ expect 2 'rule "r": unknown dependency kind "null" in "edgeKinds"' --rules "$A/n
 printf '{"views": [{"id": "L\366sung", "groups": []}]}' > "$A/latin1.json"
 mkdir -p "$A/folder.json"
 printf '{"views": [{"id": "v", "groups": [{"id": "one", "match": ["path:src/*/com/**", "path:*.java"]}, {"id": "main", "match": ["path:**/Main.java"]}]}]}' > "$A/globs.json"
-for f in rule-kind no-kind no-level null-kind latin1 folder missing broken empty-group; do
+# An unreadable file, unless run as root, which reads it anyway.
+locked=; if [ "$(id -u)" != 0 ]; then printf '{"views": []}' > "$A/locked.json" && chmod 000 "$A/locked.json" && locked=locked; fi
+for f in rule-kind no-kind no-level null-kind latin1 folder missing broken empty-group $locked; do
   rm -f "$A/$f.html"
   set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
   [ "$got" = 1 ] && [ ! -e "$A/$f.html" ] || { cat "$OUT/check.log"; fail "--views $f.json: exit $got, expected 1 and no viewer"; }
 done
+[ -z "$locked" ] || chmod 644 "$A/locked.json"   # an unreadable file in build/ stops tools that copy the tree, such as gremlins
 dv -o "$A/globs.html" --views "$A/globs.json" test/fixture > "$OUT/check.log" 2>&1 || { cat "$OUT/check.log"; fail "--views globs.json failed"; }
 grep -q '"matched":{[^}]*Main.java":"main"' "$A/globs.html" || fail "--views: path:**/Main.java selected nothing"
 echo ok
@@ -703,11 +721,13 @@ expect 2 'must not contain "|"' --rules "$R/pipe.json" test/fixture
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"].append(a["views"][0]); json.dump(a,open(sys.argv[1],"w"))' "$R/dupview.json"
 expect 2 'view id "layers" is used twice' --rules "$R/dupview.json" test/fixture
 
-# Both cores embed the same violations for every rule option with --views (FR-073): strict, tests,
+# --views embeds the violations check reports, for every rule option (FR-073): strict, tests,
 # edgeKinds, severity, a no-ungrouped scope, and no-cycles at each level and within a group. The
 # fixture has no file or type cycle, so the variant cycles adds one in domain.
 for f in strict unused tests kinds warn ungrouped-scope; do
   dv -o "$R/$f.html" --views "$R/$f.json" test/fixture 2>/dev/null
+  set +e; dv check --format json --rules "$R/$f.json" test/fixture > "$R/$f-report.json" 2>/dev/null; set -e
+  python3 -I test/checks/embedded_violations.py "$R/$f.html" "$R/$f-report.json" || fail "--views $f.json embeds other violations than check reports"
 done
 variant cycles
 printf 'package com.example.domain;\n\nclass CycA {\n    CycB b;\n}\n' > "$R/cycles/src/main/java/com/example/domain/CycA.java"

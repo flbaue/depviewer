@@ -33,7 +33,7 @@ Options:
   --no-tests           skip test source folders
   --title <text>       title shown in the viewer
   --views <file>       embed group views exported from the viewer (⋯ > Export views)
-  --template <file>    viewer template (default: viewer.html next to the script)
+  --template <file>    viewer template (default: viewer.html in DEPVIEWER_HOME, else the built-in one)
 
 check: checks the code against the rules of an architecture file (default:
   architecture.json in the first project directory). Exit 0: no failing violations,
