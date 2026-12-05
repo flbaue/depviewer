@@ -9,7 +9,7 @@ sources: ["[[SRC-011-spec-multi-language-architecture]]", "[[SRC-026-github-issu
 related: ["[[DT-020-fragment]]"]
 tags: [crosscutting-concept]
 category: patterns
-applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]"]
+applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]"]
 drivers: ["[[FR-012-link-the-modules-of-a-monorepo]]", "[[FR-007-skip-a-language-whose-toolchain-is-missing]]"]
 decisions: []
 state: current

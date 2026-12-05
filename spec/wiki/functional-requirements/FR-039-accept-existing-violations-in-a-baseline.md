@@ -4,21 +4,21 @@ type: functional-requirement
 title: Accept existing violations in a baseline
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-035-run-the-check-from-the-command-line-and-in-ci]]"]
-building-blocks: ["[[BB-012-architecture-checker]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Must
 release: delivered
 lane: backbone
 order: 4
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T20:24:47Z"
+delivery-checked: "2026-12-05T10:23:01Z"
 ---
 
 # Accept existing violations in a baseline

@@ -11,14 +11,14 @@ tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
-building-blocks: ["[[BB-006-toolchain-runner]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]"]
 priority: Must
 release: delivered
 lane: backbone
 order: 9
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-05T09:41:58Z"
+delivery-checked: "2026-12-05T10:25:32Z"
 ---
 
 # Choose the toolchain in a fixed order

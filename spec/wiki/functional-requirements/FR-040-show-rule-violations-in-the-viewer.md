@@ -4,14 +4,14 @@ type: functional-requirement
 title: Show rule violations in the viewer
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-022-github-issue-6-architecture-checks-for-ai-agents-rules-for-forbidden-layer-module]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: feature
 parent: []
-building-blocks: ["[[BB-013-viewer]]", "[[BB-012-architecture-checker]]"]
+building-blocks: ["[[BB-013-viewer]]", "[[BB-016-go-scanner-core]]"]
 priority: Should
 release: delivered
 lane: backbone

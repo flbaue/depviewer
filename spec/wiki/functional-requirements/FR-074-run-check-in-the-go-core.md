@@ -2,7 +2,7 @@
 id: FR-074
 type: functional-requirement
 title: "Run check in the Go core"
-status: draft
+status: accepted
 created: 2026-11-28
 updated: 2026-12-05
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-045-chat-decisions-on-the-plan-and-the-reviews-of-fr-074]]"]
@@ -18,7 +18,7 @@ lane: backbone
 order: 18
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-05T10:08:56Z"
+delivery-checked: "2026-12-05T10:23:01Z"
 ---
 
 # Run check in the Go core

@@ -2,7 +2,7 @@
 id: BB-012
 type: building-block
 title: Architecture checker
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]

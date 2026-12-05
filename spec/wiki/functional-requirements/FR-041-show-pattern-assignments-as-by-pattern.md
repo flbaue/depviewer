@@ -4,21 +4,21 @@ type: functional-requirement
 title: Show pattern assignments as by pattern
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-040-show-rule-violations-in-the-viewer]]"]
-building-blocks: ["[[BB-013-viewer]]", "[[BB-003-cli-and-orchestration]]"]
+building-blocks: ["[[BB-013-viewer]]", "[[BB-016-go-scanner-core]]"]
 priority: Should
 release: delivered
 lane: backbone
 order: 1
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T20:24:47Z"
+delivery-checked: "2026-12-05T10:23:01Z"
 ---
 
 # Show pattern assignments as by pattern

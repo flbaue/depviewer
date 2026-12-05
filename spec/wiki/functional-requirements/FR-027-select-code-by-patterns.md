@@ -4,21 +4,21 @@ type: functional-requirement
 title: Select code by patterns
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-025-declare-the-architecture-in-a-file]]"]
-building-blocks: ["[[BB-012-architecture-checker]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Must
 release: delivered
 lane: backbone
 order: 2
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T20:24:47Z"
+delivery-checked: "2026-12-05T10:23:01Z"
 ---
 
 # Select code by patterns

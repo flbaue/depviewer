@@ -4,21 +4,21 @@ type: functional-requirement
 title: "Decide each element's group by precedence"
 status: accepted
 created: 2026-11-27
-updated: 2026-12-03
+updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: ["[[ISS-016-may-a-group-have-the-empty-id]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-025-declare-the-architecture-in-a-file]]"]
-building-blocks: ["[[BB-012-architecture-checker]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
 priority: Must
 release: delivered
 lane: backbone
 order: 3
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-03T14:49:12Z"
+delivery-checked: "2026-12-05T10:25:32Z"
 ---
 
 # Decide each element's group by precedence
