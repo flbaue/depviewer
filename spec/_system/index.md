@@ -64,7 +64,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Functional requirements
 
-- [[FR-001-scan-a-code-base-into-one-model]] Scan a code base into one model (feature, Must, delivered, review)
+- [[FR-001-scan-a-code-base-into-one-model]] Scan a code base into one model (feature, Must, delivered, accepted)
 - [[FR-002-find-modules-by-their-build-markers]] Find modules by their build markers (requirement, Must, delivered, accepted)
 - [[FR-003-analyse-java-with-the-jdk-compiler]] Analyse Java with the JDK compiler (requirement, Must, delivered, accepted)
 - [[FR-004-analyse-kotlin-by-name]] Analyse Kotlin by name (requirement, Must, delivered, review)
