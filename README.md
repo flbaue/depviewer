@@ -64,4 +64,6 @@ Issues and pull requests are welcome, from humans and AI-assisted alike. See
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+Copyright (C) 2026 Florian Bauer. Licensed under the GNU Affero General Public License, version 3
+or later (AGPL-3.0-or-later), see [LICENSE](LICENSE). The license covers depviewer's code, not the
+dependency data of your project that a generated viewer contains.

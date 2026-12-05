@@ -576,6 +576,11 @@ step "generated html"
 grep -q '/\*DEPS_DATA\*/null' "$OUT/fixture.html" && fail "data was not embedded"
 grep -q '/\*DEPS_VIEWS\*/null' "$OUT/fixture.html" && fail "views were not embedded"
 grep -q '"name": "Layers"' "$OUT/fixture.html" || fail "views file content missing"
+# CON-008: the first lines of every generated file name the license, the copyright holder and the
+# repository, and say that the license does not cover the data.
+for want in 'AGPL-3.0-or-later' 'Copyright (C) 2026 Florian Bauer' 'https://github.com/flbaue/depviewer' 'the AGPL does not apply to them'; do
+  head -15 "$OUT/fixture.html" | grep -qF "$want" || fail "license notice: \"$want\" missing from the first lines"
+done
 echo ok
 
 step "architecture file (spec/wiki/functional-requirements/FR-026-read-the-architecture-file.md)"

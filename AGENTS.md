@@ -183,6 +183,9 @@ changes between major versions.
   entry wins over a `matched` entry on the same element (`decide()`, which mirrors
   `Architecture.resolve()`).
 - The two template markers must stay in `viewer.html` exactly once each (`check.sh` enforces it).
+- The license notice at the top of `viewer.html` must stay in the first lines: the license, the
+  copyright holder, the repository and that the license does not cover the embedded data
+  ([CON-008](spec/wiki/constraints/CON-008-depviewer-is-open-source-under-the-agpl.md); `check.sh` enforces it).
 - Everything inserted with `innerHTML` goes through `esc()`. Names come from scanned code and
   user input — never interpolate them raw. The scanner's `js()` escapes `<`, `>` and `&` so the
   data cannot close the `<script>` element.
