@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Build release binaries for six platforms"
 status: draft
 created: 2026-11-28
-updated: 2026-12-04
+updated: 2026-12-05
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-046-chat-decisions-on-the-plan-of-fr-076]]"]
 related: []
 tags: [functional-requirement]
@@ -17,8 +17,8 @@ release: unscheduled
 lane: backbone
 order: 19
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-05T08:49:13Z"
 ---
 
 # Build release binaries for six platforms
@@ -39,17 +39,17 @@ The release workflow also updates a Homebrew formula in a tap repository for mac
 
 ## Acceptance criteria
 
-- [ ] CI produces six binaries, and the Linux amd64 one scans `test/fixture-dart` with no JDK on the `PATH`.
-- [ ] The Linux amd64 binary, copied outside a clone with no `DEPVIEWER_HOME`, scans `test/fixture` with a JDK 17, and `test/fixture-ts` and `test/fixture-dart` with Node and the Dart SDK.
-- [ ] Started in a depviewer clone with no `DEPVIEWER_HOME`, the release binary uses its embedded files, not the clone's.
-- [ ] A build without a tag prints `dev` for `--version`, followed by the commit in parentheses when built from a Git checkout.
-- [ ] A change to any embedded file, the jar included, unpacks into a new cache folder.
-- [ ] A scan killed during the unpack leaves no folder at the final path, and the next scan unpacks again and removes the temporary folder.
-- [ ] A cache folder without a done marker for `npm ci` or `dart pub get` gets it run again on the next scan.
-- [ ] Two scans started at once on an empty cache both succeed.
-- [ ] After a release, `brew install` from the tap installs that version, and the formula's sums match `SHA256SUMS`.
-- [ ] With the same pinned JDK and TypeScript in both jobs, the Windows job's JSON for `test/fixture` and `test/fixture-ts` holds the same data as the Linux amd64 binary's, ignoring `generated` and the order of nodes and edges, which follows each file system's listing order.
-- [ ] Pushing a tag `vX.Y.Z` publishes a GitHub Release with the six binaries and `SHA256SUMS`, and the Linux amd64 binary prints `vX.Y.Z` for `--version`.
+- [x] CI produces six binaries, and the Linux amd64 one scans `test/fixture-dart` with no JDK on the `PATH`.
+- [x] The Linux amd64 binary, copied outside a clone with no `DEPVIEWER_HOME`, scans `test/fixture` with a JDK 17, and `test/fixture-ts` and `test/fixture-dart` with Node and the Dart SDK.
+- [x] Started in a depviewer clone with no `DEPVIEWER_HOME`, the release binary uses its embedded files, not the clone's.
+- [x] A build without a tag prints `dev` for `--version`, followed by the commit in parentheses when built from a Git checkout.
+- [x] A change to any embedded file, the jar included, unpacks into a new cache folder.
+- [x] A scan killed during the unpack leaves no folder at the final path, and the next scan unpacks again and removes the temporary folder.
+- [x] A cache folder without a done marker for `npm ci` or `dart pub get` gets it run again on the next scan.
+- [x] Two scans started at once on an empty cache both succeed.
+- [x] After a release, `brew install` from the tap installs that version, and the formula's sums match `SHA256SUMS`.
+- [x] With the same pinned JDK and TypeScript in both jobs, the Windows job's JSON for `test/fixture` and `test/fixture-ts` holds the same data as the Linux amd64 binary's, ignoring `generated` and the order of nodes and edges, which follows each file system's listing order.
+- [x] Pushing a tag `vX.Y.Z` publishes a GitHub Release with the six binaries and `SHA256SUMS`, and the Linux amd64 binary prints `vX.Y.Z` for `--version`.
 
 ## Hierarchy
 
