@@ -48,7 +48,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Context
 
-- [[CTX-001-depviewer-context]] depviewer context (accepted)
+- [[CTX-001-depviewer-context]] depviewer context (review)
 
 ## External interfaces
 
@@ -57,7 +57,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[EIF-003-node-js-with-the-typescript-compiler]] Node.js with the TypeScript compiler (accepted)
 - [[EIF-004-dart-sdk-with-the-dart-analyzer]] Dart SDK with the Dart analyzer (accepted)
 - [[EIF-005-ci-pipeline]] CI pipeline (accepted)
-- [[EIF-006-package-registries]] Package registries (accepted)
+- [[EIF-006-package-registries]] Package registries (review)
 
 ## Activity models
 
@@ -87,7 +87,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-021-draw-the-architecture-as-views-and-groups]] Draw the architecture as views and groups (feature, Must, delivered, accepted)
 - [[FR-022-create-views-and-nested-groups]] Create views and nested groups (requirement, Must, delivered, accepted)
 - [[FR-023-assign-code-to-groups]] Assign code to groups (requirement, Must, delivered, accepted)
-- [[FR-024-share-views-as-a-file]] Share views as a file (requirement, Must, delivered, accepted)
+- [[FR-024-share-views-as-a-file]] Share views as a file (requirement, Must, delivered, review)
 - [[FR-025-declare-the-architecture-in-a-file]] Declare the architecture in a file (feature, Must, delivered, accepted)
 - [[FR-026-read-the-architecture-file]] Read the architecture file (requirement, Must, delivered, accepted)
 - [[FR-027-select-code-by-patterns]] Select code by patterns (requirement, Must, delivered, accepted)
@@ -106,7 +106,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-040-show-rule-violations-in-the-viewer]] Show rule violations in the viewer (feature, Should, delivered, accepted)
 - [[FR-041-show-pattern-assignments-as-by-pattern]] Show pattern assignments as by pattern (requirement, Should, delivered, accepted)
 - [[FR-042-mark-arcs-that-violate-a-rule]] Mark arcs that violate a rule (requirement, Should, delivered, accepted)
-- [[FR-043-keep-rules-and-patterns-on-export]] Keep rules and patterns on export (requirement, Should, delivered, accepted)
+- [[FR-043-keep-rules-and-patterns-on-export]] Keep rules and patterns on export (requirement, Should, delivered, review)
 - [[FR-044-let-ai-agents-query-and-check-the-architecture]] Let AI agents query and check the architecture (feature, Should, m3-agent-interface, accepted)
 - [[FR-045-query-dependents-dependencies-paths-and-cycles]] Query dependents, dependencies, paths and cycles (requirement, Should, delivered, accepted)
 - [[FR-046-document-depviewer-for-ai-agents]] Document depviewer for AI agents (requirement, Should, delivered, accepted)
@@ -139,9 +139,37 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, delivered, accepted)
 - [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, delivered, accepted)
 - [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, delivered, accepted)
-- [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, delivered, accepted)
+- [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, delivered, review)
 - [[FR-077-explain-each-command-in-its-help]] Explain each command in its help (requirement, Should, delivered, accepted)
 - [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] Reject misuse of the command line with exit code 2 (requirement, Should, delivered, accepted)
+- [[FR-079-run-the-check-in-a-github-action]] Run the check in a GitHub Action (requirement, Could, unscheduled, draft)
+- [[FR-080-mark-the-new-dependencies-of-a-grown-cycle]] Mark the new dependencies of a grown cycle (requirement, Could, unscheduled, draft)
+- [[FR-081-ask-whether-a-dependency-is-allowed]] Ask whether a dependency is allowed (requirement, Could, unscheduled, draft)
+- [[FR-082-describe-the-architecture-in-a-few-lines]] Describe the architecture in a few lines (requirement, Could, unscheduled, draft)
+- [[FR-083-document-agent-hooks-and-a-skill]] Document agent hooks and a skill (requirement, Could, unscheduled, draft)
+- [[FR-084-start-and-maintain-the-architecture-file-easily]] Start and maintain the architecture file easily (feature, Could, unscheduled, draft)
+- [[FR-085-propose-a-draft-architecture-file]] Propose a draft architecture file (requirement, Could, unscheduled, draft)
+- [[FR-086-validate-the-architecture-file-with-a-json-schema]] Validate the architecture file with a JSON Schema (requirement, Could, unscheduled, draft)
+- [[FR-087-edit-patterns-and-rules-in-the-viewer]] Edit patterns and rules in the viewer (requirement, Could, unscheduled, draft)
+- [[FR-088-explore-and-share-the-picture-beyond-the-tree]] Explore and share the picture beyond the tree (feature, Could, unscheduled, draft)
+- [[FR-089-show-an-overview-of-the-whole-structure]] Show an overview of the whole structure (requirement, Could, unscheduled, draft)
+- [[FR-090-share-the-viewers-state-as-a-link]] Share the viewer's state as a link (requirement, Could, unscheduled, draft)
+- [[FR-091-export-the-picture-as-an-image]] Export the picture as an image (requirement, Could, unscheduled, draft)
+- [[FR-092-open-a-reference-in-the-ide]] Open a reference in the IDE (requirement, Could, unscheduled, draft)
+- [[FR-093-try-moving-an-element-and-see-the-effect]] Try moving an element and see the effect (requirement, Could, unscheduled, draft)
+- [[FR-094-guide-first-time-users-in-the-viewer]] Guide first-time users in the viewer (requirement, Could, unscheduled, draft)
+- [[FR-095-keep-the-scan-loop-short]] Keep the scan loop short (feature, Could, unscheduled, draft)
+- [[FR-096-reuse-the-results-of-unchanged-files]] Reuse the results of unchanged files (requirement, Could, unscheduled, draft)
+- [[FR-097-rescan-when-files-change]] Rescan when files change (requirement, Could, unscheduled, draft)
+- [[FR-098-remove-old-cache-folders]] Remove old cache folders (requirement, Could, unscheduled, draft)
+- [[FR-099-keep-classes-with-the-same-name-in-different-modules]] Keep classes with the same name in different modules (requirement, Should, unscheduled, draft)
+- [[FR-100-compare-declared-and-used-module-dependencies]] Compare declared and used module dependencies (feature, Could, unscheduled, draft)
+- [[FR-101-read-declared-module-dependencies-from-build-files]] Read declared module dependencies from build files (requirement, Could, unscheduled, draft)
+- [[FR-102-show-undeclared-and-unused-module-dependencies]] Show undeclared and unused module dependencies (requirement, Could, unscheduled, draft)
+- [[FR-103-check-module-dependencies-against-the-build-files]] Check module dependencies against the build files (requirement, Could, unscheduled, draft)
+- [[FR-104-follow-calls-on-interfaces-to-their-implementations]] Follow calls on interfaces to their implementations (requirement, Could, unscheduled, draft)
+- [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, unscheduled, draft)
+- [[FR-106-read-what-an-existing-build-wrote]] Read what an existing build wrote (requirement, Could, unscheduled, draft)
 
 ## Quality requirements
 
@@ -163,9 +191,9 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 - [[CON-001-the-scanner-core-needs-only-a-jdk-17]] The scanner core needs only a JDK 17 (deprecated)
 - [[CON-002-the-viewer-is-one-self-contained-html-file]] The viewer is one self-contained HTML file (accepted)
-- [[CON-003-no-network-access-during-a-scan]] No network access during a scan (accepted)
+- [[CON-003-no-network-access-during-a-scan]] No network access during a scan (review)
 - [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]] The architecture file is JSON and a superset of the views format (review)
-- [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] Selectors are resolved only in the scanner core (accepted)
+- [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] Selectors are resolved only in the scanner core (review)
 - [[CON-006-persisted-view-keys-keep-their-meaning]] Persisted view keys keep their meaning (accepted)
 - [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (accepted)
 - [[CON-008-depviewer-is-open-source-under-the-agpl]] depviewer is open source under the AGPL (review)
@@ -174,6 +202,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
 - [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (review)
+- [[CON-014-a-scan-runs-no-code-of-the-scanned-project]] A scan runs no code of the scanned project (draft)
 
 ## Solution strategy
 
@@ -232,7 +261,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Decisions
 
-- [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
+- [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (review)
 - [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
 
 ## Issues
@@ -306,3 +335,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-047-chat-decisions-on-relicensing-under-the-agpl]] Chat: decisions on relicensing under the AGPL (ingested)
 - [[SRC-048-chat-the-cli-help-and-misuse-for-agents]] Chat: the CLI's help and misuse for agents (ingested)
 - [[SRC-049-chat-keep-files-small-enough-for-agents]] Chat: keep files small enough for agents (ingested)
+- [[SRC-050-chat-strategic-product-review]] Chat: strategic product review (ingested)
+- [[SRC-051-chat-dependencies-between-maven-modules]] Chat: dependencies between Maven modules (ingested)
+- [[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]] Chat: a safe scan by default and a trusted build on request (ingested)
+- [[SRC-053-chat-ci-runs-what-a-change-can-affect]] Chat: CI runs what a change can affect (ingested)

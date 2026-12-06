@@ -9,7 +9,54 @@ permissions:
   contents: read
 
 jobs:
+  # Which jobs a change needs. If this job fails, the others run as if every job were needed.
+  # A push to main runs every job. A pull request runs the full check only
+  # if it changes a file outside spec/, the mutation tests only if it changes the Go core, and the
+  # release binaries only if it changes a file outside spec/, docs/, test/ui/ and the top-level
+  # Markdown files. A change only to spec/ runs the wiki checks instead of the full check.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+      go: ${{ steps.classify.outputs.go }}
+      binaries: ${{ steps.classify.outputs.binaries }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # the merge commit of a pull request and its first parent, the base
+      - id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo ALL | scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
+          else
+            scripts/ci-changes.sh --diff HEAD^1 HEAD >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+  # A change only to spec/: the steps of scripts/check.sh that read spec/.
+  wiki:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Fail instead of skipping
+        run: python3 -I -c 'import yaml'
+      - run: scripts/check.sh wiki sizes
+
   check:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,11 +93,14 @@ jobs:
           command -v dart
           command -v google-chrome
           test -d test/ui/node_modules/@playwright/test
+          python3 -I -c 'import yaml'   # else check.sh skips the wiki scripts
       - run: scripts/check.sh
 
   # Mutation testing of the Go core (spec/wiki/quality-requirements/QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants.md),
   # in a job of its own because it is slow. gremlins is pinned here and in scripts/mutation.sh.
   mutation:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.go != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,6 +116,8 @@ jobs:
   # six platforms, built as the release workflow builds them. The Linux amd64 one scans test/fixture-dart
   # with no JDK on the PATH, and test/fixture and test/fixture-ts for the comparison with Windows.
   binaries:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.binaries != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -126,6 +178,8 @@ jobs:
   # in the file system's order, which differs between Linux and Windows).
   windows:
     needs: binaries
+    # Without it, a failed changes job would skip this job even when binaries ran and passed.
+    if: ${{ !cancelled() && needs.binaries.result == 'success' }}
     runs-on: windows-latest
     defaults:
       run:

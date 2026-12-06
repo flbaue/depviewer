@@ -4,9 +4,9 @@ type: decision-record
 title: Every language is analysed by an extractor behind one versioned contract
 status: accepted
 created: 2026-11-27
-updated: 2026-11-27
-sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-025-github-issue-9-evaluate-the-architecture-for-adding-new-languages]]"]
-related: ["[[CC-002-extractor-contract]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[FR-051-analyse-more-languages]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]", "[[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]]", "[[SOL-002-each-language-is-analysed-by-its-own-toolchain]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]"]
+updated: 2026-12-06
+sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-025-github-issue-9-evaluate-the-architecture-for-adding-new-languages]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
+related: ["[[CC-002-extractor-contract]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[FR-051-analyse-more-languages]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]", "[[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]]", "[[SOL-002-each-language-is-analysed-by-its-own-toolchain]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]"]
 tags: [decision-record]
 aliases: [ADR-0001]
 kind: architecture
@@ -49,7 +49,7 @@ Chosen option: **1**, because it gives one contract for everything and a languag
 
 1. Extractors are grouped by ecosystem: `jvm` (Java, Kotlin, written in Java, JDK only), `typescript`, `dart`, later `swift`, `python`, `go`, `dotnet`.
 2. The core starts each extractor once per scan with all its modules.
-3. Toolchains: override, project version, `PATH`, pinned download, else skip. Only versions in the extractor's supported range are used ([[FR-010-choose-the-toolchain-in-a-fixed-order]]).
+3. Toolchains: override, project version, `PATH`, pinned download, else skip. The project version needs `--trust-project` once [[FR-105-run-the-projects-build-only-when-trusted]] is built. Only versions in the extractor's supported range are used ([[FR-010-choose-the-toolchain-in-a-fixed-order]]).
 4. Provenance per language and module, not per dependency ([[FR-011-record-the-provenance-of-every-language-and-module]]).
 5. A versioned contract with a conformance test ([[CC-002-extractor-contract]]).
 6. References between ecosystems are not linked, except by identical qualified name and language family as a fallback.

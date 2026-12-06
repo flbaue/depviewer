@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Read dependencies from compiled classes"
 status: draft
 created: 2026-11-27
-updated: 2026-11-27
-sources: ["[[SRC-021-github-issue-5-idea-exact-mode-from-compiled-classes-classes-for-java-and-kotlin]]"]
-related: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
+updated: 2026-12-06
+sources: ["[[SRC-021-github-issue-5-idea-exact-mode-from-compiled-classes-classes-for-java-and-kotlin]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
+related: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-106-read-what-an-existing-build-wrote]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement

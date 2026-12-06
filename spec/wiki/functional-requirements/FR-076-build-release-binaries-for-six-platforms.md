@@ -5,8 +5,8 @@ title: "Build release binaries for six platforms"
 status: accepted
 created: 2026-11-28
 updated: 2026-12-06
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-046-chat-decisions-on-the-plan-of-fr-076]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
-related: []
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-046-chat-decisions-on-the-plan-of-fr-076]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]", "[[SRC-050-chat-strategic-product-review]]"]
+related: ["[[FR-098-remove-old-cache-folders]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -18,7 +18,7 @@ lane: backbone
 order: 19
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-06T13:08:41Z"
+delivery-checked: 2026-12-06T18:19:47+01:00
 ---
 
 # Build release binaries for six platforms
@@ -31,7 +31,7 @@ Slice 4 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: downloading the bi
 
 A build with the tag `release`, which only CI uses, embeds these files through one `embed.go` at the repository root: `viewer/`; `build/depviewer.jar`, the jar of [[BB-011-jvm-extractor]] compiled for Java 17, which CI builds first; `extractors/typescript/extract.mjs`, `package.json` and `package-lock.json`; `extractors/dart/bin/`, `describe_packages.json`, `pubspec.yaml` and `pubspec.lock`. Only that file is behind the tag: an untagged file at the root declares the `fs.FS`, empty in a plain build, and `embed.go` fills it. The code that hashes and unpacks works on an `fs.FS` and is untagged, so [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] and [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] cover it.
 
-On first use the binary unpacks the jar and the extractors into `<user cache>/depviewer/<first 12 hex digits of the sha256 of all embedded files>/`, through a temporary folder next to it in `<user cache>/depviewer/`, which is then renamed. If another scan renamed its folder first, the binary uses that one and removes its own. On Windows the rename is retried a few times. An interrupted unpack leaves no folder at the final path, and leftover temporary folders are removed. It runs `npm ci` there when the pinned TypeScript candidate is reached ([[FR-010-choose-the-toolchain-in-a-fixed-order]]), and `dart pub get` with the first Dart SDK that passes `--describe`. If `dart pub get` fails, the next Dart SDK is tried in the same scan. Each runs again until it has written a done marker. Old folders are left alone. The lookup of [[FR-072-scan-with-the-go-core]] comes first, resource by resource, and the embedded file is the last fallback.
+On first use the binary unpacks the jar and the extractors into `<user cache>/depviewer/<first 12 hex digits of the sha256 of all embedded files>/`, through a temporary folder next to it in `<user cache>/depviewer/`, which is then renamed. If another scan renamed its folder first, the binary uses that one and removes its own. On Windows the rename is retried a few times. An interrupted unpack leaves no folder at the final path, and leftover temporary folders are removed. It runs `npm ci` there when the pinned TypeScript candidate is reached ([[FR-010-choose-the-toolchain-in-a-fixed-order]]), and `dart pub get` with the first Dart SDK that passes `--describe`. If `dart pub get` fails, the next Dart SDK is tried in the same scan. Each runs again until it has written a done marker. Old folders are left alone, until [[FR-098-remove-old-cache-folders]]. The lookup of [[FR-072-scan-with-the-go-core]] comes first, resource by resource, and the embedded file is the last fallback.
 
 CI builds the binary for macOS, Linux and Windows on amd64 and arm64 ([[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]). A pushed tag `vX.Y.Z` publishes them as a GitHub Release with a `SHA256SUMS` file. `depviewer --version` prints the tag, and `dev` plus the commit if known (e.g. `dev (aa655d9)`) for a build without one.
 

@@ -4,9 +4,9 @@ type: functional-requirement
 title: Report violations as SARIF
 status: draft
 created: 2026-11-27
-updated: 2026-12-05
-sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
-related: []
+updated: 2026-12-06
+sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-050-chat-strategic-product-review]]"]
+related: ["[[FR-079-run-the-check-in-a-github-action]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement

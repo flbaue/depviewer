@@ -4,9 +4,9 @@ type: functional-requirement
 title: Keep rules and patterns on export
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
-sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: []
+updated: 2026-12-06
+sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-050-chat-strategic-product-review]]"]
+related: ["[[FR-087-edit-patterns-and-rules-in-the-viewer]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -18,14 +18,14 @@ lane: backbone
 order: 3
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T20:24:47Z"
+delivery-checked: 2026-12-06T18:19:47+01:00
 ---
 
 # Keep rules and patterns on export
 
 ## Rationale
 
-The viewer may edit only manual assignments, but must not lose what it cannot edit.
+The viewer may edit only manual assignments, until [[FR-087-edit-patterns-and-rules-in-the-viewer]] lets it edit patterns and rules, but must not lose what it cannot edit.
 
 ## Requirement
 
