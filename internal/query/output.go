@@ -163,7 +163,7 @@ func (q *Query) cyclesJSON(cycles []Cycle) []any {
 
 // elementJSON is an element: its view key, qualified name, file, kind and whether it is test code.
 func (q *Query) elementJSON(i int, test bool) *jsonv.Object {
-	o := jsonv.NewObject().Set("key", q.G.Key[i]).Set("q", q.G.Q[i])
+	o := jsonv.NewObject().Set("key", q.G.Key[i]).Set("q", q.G.Name(i)) // a file by its path, as in the report of check
 	if p := q.G.Path(i); p != "" {
 		o.Set("path", p)
 	}
@@ -186,7 +186,7 @@ func (q *Query) depsJSON(deps []int) []any {
 
 // end is one end of a dependency: its qualified name and file.
 func (q *Query) end(i int) *jsonv.Object {
-	o := jsonv.NewObject().Set("q", q.G.Q[i])
+	o := jsonv.NewObject().Set("q", q.G.Name(i))
 	if p := q.G.Path(i); p != "" {
 		o.Set("path", p)
 	}

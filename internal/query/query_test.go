@@ -525,3 +525,12 @@ func TestPathTestElementTwice(t *testing.T) {
 		}
 	}
 }
+
+// A file is named by its path, as in the report of check.
+func TestJSONFileName(t *testing.T) {
+	q := load(t, testModel, false)
+	a := &Answer{Command: "dependencies", Selectors: []string{"type:a.A"}, Level: "file", Elements: q.Dependencies(sel(t, q, "type:a.A"), "file")}
+	if got := jsonv.Write(q.JSON(nil, a)); !strings.Contains(got, `{"key":"F:m:src/b/B.java","q":"src/b/B.java","path":"src/b/B.java","kind":"file"`) {
+		t.Errorf("file element: %s", got)
+	}
+}

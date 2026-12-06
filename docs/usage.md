@@ -217,7 +217,8 @@ file can hold all views: with `--view`, entries of the other views are kept and 
 saved model, where `--no-tests` leaves out what only test code makes (test files, packages of
 them, externals only tests use) and `--cp` or `--title` exits 2. Elements are named by
 [selectors](#selectors) (no `!`). A selected package stands for its own files: `package:a.b.**`
-takes in its subpackages.
+takes in its subpackages. So a package with only subpackages, such as `package:com.example`, has no
+dependents or dependencies of its own.
 
 - `dependents`: the elements that depend on the selected ones.
 - `dependencies`: the elements the selected ones depend on, externals and `(unresolved)` included.
@@ -225,7 +226,8 @@ takes in its subpackages.
   selects. The same input always gives the same chain. The chain may pass back through the element `<a>` is in, at a coarser
   level. When everything `<b>` selects is in the element `<a>` is in, there is no path.
 - `cycles`: one cycle per set of elements that depend on each other, as the `no-cycles` rule finds
-  them, at `--level package` (default), `file` or `type`. Test code is included and marked `test`.
+  them, at `--level package` (default), `file` or `type`. Test code is included unless `--no-tests`,
+  and marked `test`.
 
 The answer is at the selector's level: `module:` at module level, `package:` and `ext:` at package
 level, `path:` at file level, `type:` at type level. `path` takes the finer of its two levels.
@@ -247,7 +249,8 @@ com.example.domain -> com.example.service
 `--format json` prints `format: 1`, the model's `title`, `generated` and `analysis`, the `command`,
 its `selectors` and `level`, and the answer: `elements` for `dependents` and `dependencies`, `path`
 (the hops in order, each with `from`, `to` and `dependencies`) or `cycles` (each with `members` and
-`dependencies`). An element has `key` (its view key, `T:<module>:<qualified name>` for a type), `q`, `path`, `kind`, `test` and, in
+`dependencies`). An element has `key` (its view key, `T:<module>:<qualified name>` for a type), `q` (a file's path,
+as in the report of `check`), `path`, `kind`, `test` and, in
 `elements`, its `dependencies`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`,
 `count`, `exact` and `test`.
 

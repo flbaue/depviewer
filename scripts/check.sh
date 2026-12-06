@@ -831,10 +831,16 @@ grep -qx 'no path from package:com.example.service to package:com.example.app' "
 qx 2 nothing.txt dependents package:com.example.nothing --model "$FM"
 grep -q 'selects nothing' "$Q/nothing.txt.err" || { cat "$Q/nothing.txt.err"; fail "query: a selector that selects nothing"; }
 qx 2 cp.txt dependents $D --cp x.jar --model "$FM"
+grep -q -- '--cp only applies when query scans project directories' "$Q/cp.txt.err" || { cat "$Q/cp.txt.err"; fail "query: --cp with --model"; }
 # --no-tests on a model drops what only test code makes, as a scan with --no-tests does.
-qx 2 junit-model.txt dependents ext:org.junit.jupiter.api --no-tests --model "$FM"
-qx 2 junit-scan.txt dependents ext:org.junit.jupiter.api --no-tests test/fixture
+qx 0 junit.txt dependents ext:org.junit.jupiter.api --model "$FM"
+for w in model scan; do
+  if [ $w = model ]; then qx 2 junit-$w.txt dependents ext:org.junit.jupiter.api --no-tests --model "$FM"
+  else qx 2 junit-$w.txt dependents ext:org.junit.jupiter.api --no-tests test/fixture; fi
+  grep -q '"ext:org.junit.jupiter.api" selects nothing' "$Q/junit-$w.txt.err" || { cat "$Q/junit-$w.txt.err"; fail "query --no-tests on a $w: JUnit still selectable"; }
+done
 qx 2 broken.txt cycles --model "$Q/nothing.txt.err"
+grep -q 'not a depviewer model\|cannot read\|invalid' "$Q/broken.txt.err" || { cat "$Q/broken.txt.err"; fail "query: a broken model"; }
 echo ok
 
 step "viewer script syntax"
