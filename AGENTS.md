@@ -109,7 +109,7 @@ headless Chrome to confirm it renders rows, arcs and the embedded view (if Chrom
 everything on every push and pull request (`.github/workflows/check.yml`), with nothing skipped,
 and in two more jobs builds the six release binaries and compares a Windows scan with a Linux one.
 
-The automated checks do not click anything. **For any change to the viewer's behaviour or looks,
+The UI scenarios in `test/ui/` click through the viewer, but they cannot judge how it looks. **For any change to the viewer's behaviour or looks,
 also open `build/fixture.html` in a browser and try the feature yourself** — if you can drive a
 browser, do it; otherwise say plainly in your summary that the UI was not tried. Check both light
 and dark mode and a narrow (phone) width if you touched layout or CSS.
