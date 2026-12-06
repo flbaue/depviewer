@@ -14,7 +14,7 @@ steps:
   - {from: "[[BB-016-go-scanner-core]]", to: "[[EIF-005-ci-pipeline]]", message: "violations as text or JSON, exit code 0, 1 or 2"}
 realizes: ["[[FR-035-run-the-check-from-the-command-line-and-in-ci]]", "[[FR-039-accept-existing-violations-in-a-baseline]]"]
 decisions: []
-state: planned
+state: current
 superseded-by:
 ---
 

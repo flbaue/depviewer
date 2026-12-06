@@ -15,6 +15,7 @@ connects:
   - {to: "[[DN-002-jvm-process]]", protocol: "child process, JSON on stdout"}
   - {to: "[[DN-003-node-js-process]]", protocol: "child process, JSON on stdout"}
   - {to: "[[DN-004-dart-process]]", protocol: "child process, JSON on stdout"}
+  - {to: "[[EIF-006-package-registries]]", protocol: HTTPS, note: "npm ci, dart pub get on first use"}
 technology: static Go binary
 drivers: ["[[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]"]
 decisions: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]"]

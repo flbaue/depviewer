@@ -13,7 +13,7 @@ category: technical
 
 # No network access during a scan
 
-**Constraint.** A scan does not use the network. The only exceptions are the one-time install of an extractor's pinned dependencies and, once [[FR-010-choose-the-toolchain-in-a-fixed-order]] is built, a pinned toolchain download. Both are announced on stderr and can be done ahead of time. Once [[FR-105-run-the-projects-build-only-when-trusted]] is built, the build tools that `--trust-project` allows may use the network too, announced on stderr.
+**Constraint.** A scan does not use the network. The only exceptions are the one-time install of an extractor's pinned dependencies and a pinned toolchain download ([[FR-010-choose-the-toolchain-in-a-fixed-order]]). Both are announced on stderr and can be done ahead of time. Once [[FR-105-run-the-projects-build-only-when-trusted]] is built, the build tools that `--trust-project` allows may use the network too, announced on stderr.
 
 **Rationale / origin.** The code being scanned may be confidential, and depviewer must work offline.
 

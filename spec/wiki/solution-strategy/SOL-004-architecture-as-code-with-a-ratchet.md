@@ -4,13 +4,13 @@ type: solution-strategy
 title: Architecture as code with a ratchet
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-06
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-001-vision-and-goal-of-depviewer]]"]
 related: []
 tags: [solution-strategy]
 drivers: ["[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]", "[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]", "[[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]]"]
 decisions: []
-state: planned
+state: current
 superseded-by:
 ---
 

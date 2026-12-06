@@ -209,7 +209,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SOL-001-one-model-three-interfaces]] One model, three interfaces (current, accepted)
 - [[SOL-002-each-language-is-analysed-by-its-own-toolchain]] Each language is analysed by its own toolchain (target, accepted)
 - [[SOL-003-zero-setup-and-small-enough-to-inspect]] Zero setup and small enough to inspect (current, accepted)
-- [[SOL-004-architecture-as-code-with-a-ratchet]] Architecture as code with a ratchet (planned, accepted)
+- [[SOL-004-architecture-as-code-with-a-ratchet]] Architecture as code with a ratchet (current, accepted)
 
 ## Building blocks
 
@@ -233,7 +233,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 ## Runtime scenarios
 
 - [[RS-001-scan-a-mixed-repository-into-one-viewer-file]] Scan a mixed repository into one viewer file (current, accepted)
-- [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (planned, accepted)
+- [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (current, accepted)
 - [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (current, accepted)
 - [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, accepted)
 

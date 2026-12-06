@@ -11,10 +11,7 @@ tags: [deployment-node]
 stereotype: container
 parent: "[[DN-001-developer-machine]]"
 hosts: ["[[BB-011-jvm-extractor]]"]
-connects:
-  - {to: "[[DN-003-node-js-process]]", protocol: "child process, JSON on stdout"}
-  - {to: "[[DN-004-dart-process]]", protocol: "child process, JSON on stdout"}
-  - {to: "[[EIF-006-package-registries]]", protocol: HTTPS, note: "npm ci, dart pub get on first use"}
+connects: []
 technology: JDK 17+
 drivers: ["[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]"]
 decisions: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]"]
