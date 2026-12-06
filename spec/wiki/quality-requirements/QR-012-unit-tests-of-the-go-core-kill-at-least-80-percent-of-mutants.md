@@ -2,7 +2,7 @@
 id: QR-012
 type: quality-requirement
 title: Unit tests of the Go core kill at least 80 % of mutants
-status: review
+status: accepted
 created: 2026-11-28
 updated: 2026-12-06
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-053-chat-ci-runs-what-a-change-can-affect]]", "[[SRC-004-guide-for-ai-coding-agents]]"]
