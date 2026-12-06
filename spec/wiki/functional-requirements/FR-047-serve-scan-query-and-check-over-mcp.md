@@ -5,7 +5,7 @@ title: "Serve scan, query and check over MCP"
 status: draft
 created: 2026-11-27
 updated: 2026-12-06
-sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
+sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]"]
 related: []
 tags: [functional-requirement]
 notation: prose

@@ -34,7 +34,7 @@ An agent learns a CLI from its help, usually right after an error ([[STK-003-ai-
 ## Acceptance criteria
 
 - [ ] `check --help` names `--rules`, `--view`, `--model`, `--format`, `--out`, `--baseline`, `--update-baseline`, `--fail-on`, `--cp`, `--no-tests` and `--title`, and exits 0.
-- [ ] `query --help` and `query path --help` print the same page, which names the four query commands, `--model`, `--level`, `--format`, `--no-tests`, `*`, `**` and the selector for a `T:` key.
+- [ ] `query --help` and `query path --help` print the same page, which names the four query commands, `--model`, `--level`, `--format`, `--no-tests`, `--cp`, `--title`, `*`, `**` and the selector for a `T:` key.
 - [ ] `--help` of a release build `v1.2.3` links `https://github.com/flbaue/depviewer/blob/v1.2.3/docs/usage.md` and `…/docs/agents.md`, and names no path of a clone.
 - [ ] `--help` of a build from a clone names `docs/usage.md` and `docs/agents.md`.
 
