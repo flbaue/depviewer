@@ -2,10 +2,10 @@
 id: BB-016
 type: building-block
 title: Go scanner core
-status: accepted
+status: review
 created: 2026-11-27
 updated: 2026-12-06
-sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]"]
+sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
 related: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 tags: [building-block]
 parent: "[[CTX-001-depviewer-context]]"
@@ -28,7 +28,7 @@ The static `depviewer` binary that replaced [[BB-002-scanner-core]] ([[FR-075-re
 ## Interfaces
 
 - **Provides:** the command line of [[FR-009-write-the-viewer-or-the-model]], [[FR-036-provide-the-check-command-and-its-exit-codes]] and [[FR-045-query-dependents-dependencies-paths-and-cycles]] (through [[BB-014-query-commands]]).
-- **Needs:** the extractors, started as child processes. Embeds `viewer.html`, the jar of [[BB-011-jvm-extractor]], which it runs with the chosen JDK, and the TypeScript and Dart extractors ([[FR-076-build-release-binaries-for-six-platforms]]). Each resource is looked up as [[FR-072-scan-with-the-go-core]] says, and an embedded file is the last fallback.
+- **Needs:** the extractors, started as child processes. Embeds `viewer/`, the jar of [[BB-011-jvm-extractor]], which it runs with the chosen JDK, and the TypeScript and Dart extractors ([[FR-076-build-release-binaries-for-six-platforms]]). Each resource is looked up as [[FR-072-scan-with-the-go-core]] says, and an embedded file is the last fallback.
 
 ## Quality / Performance
 
