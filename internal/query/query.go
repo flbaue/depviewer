@@ -17,6 +17,7 @@ type Query struct {
 	G       *arch.Graph
 	noTests bool
 	keep    []bool           // the edges the answers use: all, or those outside test code with --no-tests
+	alive   []bool           // the nodes a scan with --no-tests would make too
 	units   map[string][]int // the unit of each node, by level
 }
 
@@ -26,7 +27,32 @@ func New(g *arch.Graph, noTests bool) *Query {
 	for e, a := range g.Edges {
 		keep[e] = !noTests || !g.Test[a[0]] && !g.Test[a[1]]
 	}
-	return &Query{G: g, noTests: noTests, keep: keep, units: map[string][]int{}}
+	return &Query{G: g, noTests: noTests, keep: keep, alive: alive(g, keep), units: map[string][]int{}}
+}
+
+// isCode tells whether node i is a file, type or member outside test code.
+func isCode(g *arch.Graph, i int) bool {
+	return !g.Test[i] && !g.Ext[i] && g.Kind[i] != "package" && g.Kind[i] != "module"
+}
+
+// alive are the nodes that are there without test code: code that is not test code, a package or
+// module with such code below it, an external that a dependency outside test code uses.
+func alive(g *arch.Graph, keep []bool) []bool {
+	a := make([]bool, g.N)
+	for i := range a {
+		a[i] = isCode(g, i)
+	}
+	for e, k := range keep {
+		if t := g.Edges[e][1]; k && g.Ext[t] {
+			a[t] = true
+		}
+	}
+	for i := g.N - 1; i >= 0; i-- { // children come after their parents
+		if p := g.Parent[i]; a[i] && p >= 0 {
+			a[p] = true
+		}
+	}
+	return a
 }
 
 // Selection is what a selector selects.
@@ -67,7 +93,7 @@ func (q *Query) Select(text string) (*Selection, error) {
 // selectedBy is the selected node that node i belongs to, -1 for none; parents come before children.
 func (q *Query) selectedBy(s *arch.Selector, in []int, i int) int {
 	g := q.G
-	if q.noTests && g.Test[i] {
+	if q.noTests && !q.alive[i] {
 		return -1
 	}
 	if node, ok := g.Nodes[i].(*jsonv.Object); ok && s.Selects(node) {
@@ -191,6 +217,9 @@ type Hop struct {
 	From, To int
 	Deps     []int
 	Test     bool // all its dependencies come from or go to test code
+	// FromTest and ToTest mark an element that is test code, or all of whose dependencies in the
+	// path are test code.
+	FromTest, ToTest bool
 }
 
 var levelRank = map[string]int{"module": 0, "package": 1, "file": 2, "type": 3}
@@ -321,7 +350,17 @@ func (p *pathSearch) hops(last, d int) []Hop {
 			}
 		}
 	}
+	p.markTests(hops)
 	return hops
+}
+
+// markTests marks the elements of the chain that are there only through test code.
+func (p *pathSearch) markTests(hops []Hop) {
+	g := p.q.G
+	for i := range hops {
+		hops[i].FromTest = g.Test[hops[i].From] || hops[i].Test && (i == 0 || hops[i-1].Test)
+		hops[i].ToTest = g.Test[hops[i].To] || hops[i].Test && (i == len(hops)-1 || hops[i+1].Test)
+	}
 }
 
 // inHop tells whether dependency e belongs to hop i of n, which ends in unit to.

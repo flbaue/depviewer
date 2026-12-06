@@ -41,8 +41,8 @@ func (q *Query) Text(a *Answer) string {
 	switch a.Command {
 	case "path":
 		for _, h := range a.Path {
-			sb.WriteString(q.G.Name(h.From) + mark(q.G.Test[h.From] || h.Test, " (test)") + " -> " +
-				q.G.Name(h.To) + mark(q.G.Test[h.To] || h.Test, " (test)") + "\n")
+			sb.WriteString(q.G.Name(h.From) + mark(h.FromTest, " (test)") + " -> " +
+				q.G.Name(h.To) + mark(h.ToTest, " (test)") + "\n")
 			q.depsText(&sb, h.Deps)
 		}
 	case "cycles":
@@ -143,8 +143,8 @@ func (q *Query) JSON(model *jsonv.Object, a *Answer) *jsonv.Object {
 func (q *Query) hopsJSON(hops []Hop) []any {
 	out := []any{}
 	for _, h := range hops {
-		out = append(out, jsonv.NewObject().Set("from", q.elementJSON(h.From, q.G.Test[h.From] || h.Test)).
-			Set("to", q.elementJSON(h.To, q.G.Test[h.To] || h.Test)).Set("dependencies", q.depsJSON(h.Deps)))
+		out = append(out, jsonv.NewObject().Set("from", q.elementJSON(h.From, h.FromTest)).
+			Set("to", q.elementJSON(h.To, h.ToTest)).Set("dependencies", q.depsJSON(h.Deps)))
 	}
 	return out
 }

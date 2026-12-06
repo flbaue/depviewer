@@ -214,7 +214,8 @@ file can hold all views: with `--view`, entries of the other views are kept and 
 ```
 
 `query` answers from a scan, with the scan options `--cp`, `--no-tests` and `--title`, or from a
-saved model, where `--no-tests` leaves out the model's test code and `--cp` or `--title` exits 2. Elements are named by
+saved model, where `--no-tests` leaves out what only test code makes (test files, packages of
+them, externals only tests use) and `--cp` or `--title` exits 2. Elements are named by
 [selectors](#selectors) (no `!`). A selected package stands for its own files: `package:a.b.**`
 takes in its subpackages.
 
@@ -232,7 +233,8 @@ level, `path:` at file level, `type:` at type level. `path` takes the finer of i
 level only groups the answer: dependencies still start or end in the selected elements. A file in
 the default package counts as its module, a top-level function as its file. An external stays at
 package level, at type level it is its type. Dependencies inside the selection are left out. An
-element or dependency that comes only from test code is marked `test`, also in a path or a cycle, a dependency from Kotlin
+element or dependency that comes only from test code is marked `test`, also in a path or a cycle,
+where an element is `test` when it is test code or all its dependencies there are, a dependency from Kotlin
 code `by name`. In the text of `path` and `cycles`, a test element is followed by `(test)`.
 
 ```

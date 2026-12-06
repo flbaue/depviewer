@@ -445,3 +445,50 @@ func TestTestElementsInPathAndCycles(t *testing.T) {
 		}
 	}
 }
+
+// With --no-tests, a model loses what only test code makes: a package of test files, an external
+// only tests use. A scan with --no-tests has neither.
+func TestNoTestsDropsTestOnlyElements(t *testing.T) {
+	const m = `{"edgeKinds": ["uses"], "nodes": [{"n": "m", "k": "module"},
+ {"n": "a", "k": "package", "p": 0, "q": "a"}, {"n": "A.java", "k": "file", "p": 1, "path": "src/a/A.java"},
+ {"n": "A", "k": "class", "p": 2, "q": "a.A"},
+ {"n": "t", "k": "package", "p": 0, "q": "t"}, {"n": "T.java", "k": "file", "p": 4, "t": 1, "path": "test/t/T.java"},
+ {"n": "T", "k": "class", "p": 5, "q": "t.T"},
+ {"n": "External", "k": "ext-root"}, {"n": "junit", "k": "ext-package", "p": 7},
+ {"n": "util", "k": "ext-package", "p": 7}],
+"edges": [[6, 3, 0], [6, 8, 0], [3, 9, 0]]}`
+	all := load(t, m, false)
+	for _, s := range []string{"package:t", "ext:junit", "module:m", "ext:util"} {
+		sel(t, all, s)
+	}
+	nt := load(t, m, true)
+	for _, s := range []string{"package:t", "ext:junit", "type:t.T"} {
+		if _, err := nt.Select(s); err == nil || !strings.Contains(err.Error(), "selects nothing") {
+			t.Errorf("%s with --no-tests: %v", s, err)
+		}
+	}
+	for _, s := range []string{"package:a", "ext:util", "module:m"} {
+		sel(t, nt, s)
+	}
+}
+
+// An element in a path is test only when every dependency of its hops is.
+func TestPathTestElementOverTwoHops(t *testing.T) {
+	const m = `{"edgeKinds": ["uses"], "nodes": [{"n": "m", "k": "module"},
+ {"n": "a", "k": "package", "p": 0, "q": "a"}, {"n": "b", "k": "package", "p": 0, "q": "b"},
+ {"n": "c", "k": "package", "p": 0, "q": "c"},
+ {"n": "ATest.java", "k": "file", "p": 1, "t": 1, "path": "test/a/ATest.java"}, {"n": "ATest", "k": "class", "p": 4, "q": "a.ATest"},
+ {"n": "B.java", "k": "file", "p": 2, "path": "src/b/B.java"}, {"n": "B", "k": "class", "p": 6, "q": "b.B"},
+ {"n": "C.java", "k": "file", "p": 3, "path": "src/c/C.java"}, {"n": "C", "k": "class", "p": 8, "q": "c.C"}],
+"edges": [[5, 7, 0], [7, 9, 0]]}`
+	q := load(t, m, false)
+	a := &Answer{Command: "path", Selectors: []string{"package:a", "package:c"}, Level: "package",
+		Path: q.Path(sel(t, q, "package:a"), sel(t, q, "package:c"), "")}
+	if got := q.Text(a); !strings.HasPrefix(got, "a (test) -> b\n") || !strings.Contains(got, "\nb -> c\n") {
+		t.Errorf("text: %s", got)
+	}
+	got := jsonv.Write(q.JSON(nil, a))
+	if strings.Count(got, `"kind":"package","test":true}`) != 1 || strings.Count(got, `"key":"P:m:b","q":"b","kind":"package","test":false`) != 2 {
+		t.Errorf("json: %s", got)
+	}
+}

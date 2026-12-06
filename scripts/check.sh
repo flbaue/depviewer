@@ -831,6 +831,9 @@ grep -qx 'no path from package:com.example.service to package:com.example.app' "
 qx 2 nothing.txt dependents package:com.example.nothing --model "$FM"
 grep -q 'selects nothing' "$Q/nothing.txt.err" || { cat "$Q/nothing.txt.err"; fail "query: a selector that selects nothing"; }
 qx 2 cp.txt dependents $D --cp x.jar --model "$FM"
+# --no-tests on a model drops what only test code makes, as a scan with --no-tests does.
+qx 2 junit-model.txt dependents ext:org.junit.jupiter.api --no-tests --model "$FM"
+qx 2 junit-scan.txt dependents ext:org.junit.jupiter.api --no-tests test/fixture
 qx 2 broken.txt cycles --model "$Q/nothing.txt.err"
 echo ok
 
