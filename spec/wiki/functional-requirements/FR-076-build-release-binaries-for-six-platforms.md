@@ -17,8 +17,8 @@ release: delivered
 lane: backbone
 order: 19
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-05T10:23:01Z"
+delivery: implemented
+delivery-checked: "2026-12-06T13:05:53Z"
 ---
 
 # Build release binaries for six platforms
