@@ -193,9 +193,9 @@ func TestPath(t *testing.T) {
 		{"package:a", "ext:java.util", "", []string{"a>java.util 4"}},
 		{"type:a.A", "package:b", "", []string{"a.A>b.B 0"}},
 		{"type:a.A", "type:c.C", "package", []string{"a>b 0", "b>c 1"}},
-		{"type:a.A", "type:c.C", "module", nil}, // a and b fall in the same module
-		{"package:a", "module:m", "", nil},
-		{"package:a", "type:b.BTest", "", nil}, // nothing depends on BTest
+		{"type:a.A", "type:c.C", "module", nil},          // a and b fall in the same module
+		{"package:a", "module:m", "", []string{"a>b 0"}}, // m also has b and c outside a
+		{"package:a", "type:b.BTest", "", nil},           // nothing depends on BTest
 		{"ext:java.util", "package:a", "", nil},
 		{"package:b", "package:b", "", nil}, // not b -> a -> b
 		{"package:a", "package:c", "file", []string{"src/a/A.java>src/b/B.java 0", "src/b/B.java>src/c/C.java 1"}},
@@ -490,5 +490,38 @@ func TestPathTestElementOverTwoHops(t *testing.T) {
 	got := jsonv.Write(q.JSON(nil, a))
 	if strings.Count(got, `"kind":"package","test":true}`) != 1 || strings.Count(got, `"key":"P:m:b","q":"b","kind":"package","test":false`) != 2 {
 		t.Errorf("json: %s", got)
+	}
+}
+
+// Elements of b inside a's element do not hide a path to the others.
+func TestPathPartlyInsideA(t *testing.T) {
+	q := load(t, testModel, false)
+	if got, want := hops(q, q.Path(sel(t, q, "package:a"), sel(t, q, "type:**"), "package")), []string{"a>b 0"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if got := hops(q, q.Path(sel(t, q, "package:a"), sel(t, q, "type:a.A"), "package")); got != nil {
+		t.Errorf("b all inside a: got %q", got)
+	}
+}
+
+// An element that is twice in a path is test only when all its dependencies there are.
+func TestPathTestElementTwice(t *testing.T) {
+	const m = `{"edgeKinds": ["uses"], "nodes": [{"n": "m", "k": "module"},
+ {"n": "p", "k": "package", "p": 0, "q": "p"}, {"n": "PTest.java", "k": "file", "p": 1, "t": 1, "path": "test/p/PTest.java"},
+ {"n": "XTest", "k": "class", "p": 2, "q": "p.XTest"}, {"n": "P.java", "k": "file", "p": 1, "path": "src/p/P.java"},
+ {"n": "Z", "k": "class", "p": 4, "q": "p.Z"},
+ {"n": "q", "k": "package", "p": 0, "q": "q"}, {"n": "Q.java", "k": "file", "p": 6, "path": "src/q/Q.java"},
+ {"n": "Q", "k": "class", "p": 7, "q": "q.Q"},
+ {"n": "r", "k": "package", "p": 0, "q": "r"}, {"n": "R.java", "k": "file", "p": 9, "path": "src/r/R.java"},
+ {"n": "Y", "k": "class", "p": 10, "q": "r.Y"}],
+"edges": [[3, 8, 0], [8, 5, 0], [5, 11, 0]]}`
+	q := load(t, m, false)
+	a := &Answer{Command: "path", Selectors: []string{"type:p.XTest", "type:r.Y"}, Level: "package",
+		Path: q.Path(sel(t, q, "type:p.XTest"), sel(t, q, "type:r.Y"), "package")}
+	got := q.Text(a)
+	for _, want := range []string{"p -> q\n", "\nq -> p\n", "\np -> r\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("text lacks %q:\n%s", want, got)
+		}
 	}
 }

@@ -21,6 +21,6 @@ superseded-by:
 ## Strategy
 
 
-- **Same answer everywhere** ([[GOAL-004-one-answer-in-every-interface]]) → the scanner writes one [[DT-001-model]] whose format is the contract for every reader ([[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]). The viewer, `depviewer check` ([[BB-016-go-scanner-core]]) the query commands ([[BB-014-query-commands]]) and later the MCP server ([[BB-015-mcp-server]]) read that model and the same architecture file.
+- **Same answer everywhere** ([[GOAL-004-one-answer-in-every-interface]]) → the scanner writes one [[DT-001-model]] whose format is the contract for every reader ([[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]). The viewer, `depviewer check` ([[BB-016-go-scanner-core]]), the query commands ([[BB-014-query-commands]]) and later the MCP server ([[BB-015-mcp-server]]) read that model and the same architecture file.
 - **One place for logic that could diverge** ([[CON-005-selectors-are-resolved-only-in-the-scanner-core]]) → selectors and rules are evaluated only in the scanner core. The viewer receives resolved assignments and violations and draws them.
 - **Check without rescanning** ([[CON-007-checking-a-saved-model-needs-no-language-toolchain]]) → `check --model` reads a saved model, so CI and agents can reuse one scan.

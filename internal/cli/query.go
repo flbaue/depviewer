@@ -121,7 +121,7 @@ func (o *queryOptions) validate() error {
 		msg string
 	}{
 		{o.format != "text" && o.format != "json", "--format must be text or json"},
-		{o.command == "cycles" && o.level == "module", "--level must be package, file or type for cycles"},
+		{o.command == "cycles" && (o.level == "module" || !levels[o.level]), "--level must be package, file or type for cycles"},
 		{!levels[o.level], "--level must be module, package, file or type"},
 		{o.hasModel && len(o.inputs) > 0, "query takes either project directories or --model, not both"},
 		{o.hasModel && o.scanOption != "", o.scanOption + " only applies when query scans project directories"},

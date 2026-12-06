@@ -264,6 +264,7 @@ type pathSearch struct {
 	a, b  *Selection
 	level string
 	units []int
+	inA   map[int]bool  // the units of a
 	out   map[int][]int // per unit the dependencies to other units, in model order
 	prev  map[int]int   // per unit reached the dependency it was first reached by
 	depth map[int]int   // per unit reached the number of hops to it
@@ -298,19 +299,22 @@ func (p *pathSearch) counts(i int) bool {
 	return k != "module" && k != "package" || levelRank[k] >= levelRank[p.level]
 }
 
-// overlap tells whether an element of b is in a unit of a.
+// overlap tells whether every element of b is in a unit of a: a and b fall in the same element.
 func (p *pathSearch) overlap(start []int) bool {
-	in := map[int]bool{}
+	p.inA = map[int]bool{}
 	for _, u := range start {
-		in[u] = true
+		p.inA[u] = true
 	}
-	for i, u := range p.units {
-		if p.b.has(i) && p.counts(i) && in[u] {
-			return true
+	for i := range p.units {
+		if p.goal(i) && p.counts(i) {
+			return false
 		}
 	}
-	return false
+	return true
 }
+
+// goal tells whether node i is an element of b that a path can end in: one outside the units of a.
+func (p *pathSearch) goal(i int) bool { return p.b.has(i) && !p.inA[p.units[i]] }
 
 // expand follows the dependencies of unit u, reached in d hops; found with the last one when one
 // ends in b. The first hop starts in a and leaves it.
@@ -320,7 +324,7 @@ func (p *pathSearch) expand(u, d int, next *[]int) (int, bool) {
 		if d == 0 && (!p.a.has(f) || p.a.has(t)) {
 			continue
 		}
-		if p.b.has(t) && !p.b.has(f) {
+		if p.goal(t) && !p.goal(f) {
 			return e, true
 		}
 		if _, seen := p.prev[p.units[t]]; !seen {
@@ -354,19 +358,26 @@ func (p *pathSearch) hops(last, d int) []Hop {
 	return hops
 }
 
-// markTests marks the elements of the chain that are there only through test code.
+// markTests marks the elements of the chain that are there only through test code: test code
+// itself, or an element all of whose dependencies in the chain are test code.
 func (p *pathSearch) markTests(hops []Hop) {
 	g := p.q.G
+	main := map[int]bool{}
+	for _, h := range hops {
+		if !h.Test {
+			main[h.From], main[h.To] = true, true
+		}
+	}
 	for i := range hops {
-		hops[i].FromTest = g.Test[hops[i].From] || hops[i].Test && (i == 0 || hops[i-1].Test)
-		hops[i].ToTest = g.Test[hops[i].To] || hops[i].Test && (i == len(hops)-1 || hops[i+1].Test)
+		hops[i].FromTest = g.Test[hops[i].From] || !main[hops[i].From]
+		hops[i].ToTest = g.Test[hops[i].To] || !main[hops[i].To]
 	}
 }
 
 // inHop tells whether dependency e belongs to hop i of n, which ends in unit to.
 func (p *pathSearch) inHop(e, i, n, to int) bool {
 	f, t := p.q.G.Edges[e][0], p.q.G.Edges[e][1]
-	return p.units[t] == to && (i > 0 || p.a.has(f) && !p.a.has(t)) && (i < n-1 || p.b.has(t) && !p.b.has(f))
+	return p.units[t] == to && (i > 0 || p.a.has(f) && !p.a.has(t)) && (i < n-1 || p.goal(t) && !p.goal(f))
 }
 
 // Cycle is one set of elements that depend on each other, with the dependencies that close it.
@@ -383,24 +394,23 @@ func (q *Query) Cycles(level string) []Cycle {
 		for _, r := range v.Refs {
 			c.Deps = append(c.Deps, r.Edge)
 		}
+		main := q.mainUnits(c.Deps, level)
 		for _, m := range c.Members {
-			c.Test = append(c.Test, q.memberTest(m, c.Deps, level))
+			c.Test = append(c.Test, q.G.Test[m] || !main[m])
 		}
 		out = append(out, c)
 	}
 	return out
 }
 
-// memberTest tells whether a cycle member is test code, or all its dependencies in the cycle are.
-func (q *Query) memberTest(m int, deps []int, level string) bool {
-	if q.G.Test[m] {
-		return true
-	}
+// mainUnits are the units at the level that a dependency outside test code starts or ends in.
+func (q *Query) mainUnits(deps []int, level string) map[int]bool {
+	units := q.unitsAt(level)
+	main := map[int]bool{}
 	for _, e := range deps {
-		f, t := q.G.Edges[e][0], q.G.Edges[e][1]
-		if (q.Unit(f, level) == m || q.Unit(t, level) == m) && !q.DepTest(e) {
-			return false
+		if !q.DepTest(e) {
+			main[units[q.G.Edges[e][0]]], main[units[q.G.Edges[e][1]]] = true, true
 		}
 	}
-	return true
+	return main
 }

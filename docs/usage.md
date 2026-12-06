@@ -223,7 +223,7 @@ takes in its subpackages.
 - `dependencies`: the elements the selected ones depend on, externals and `(unresolved)` included.
 - `path`: one shortest chain of dependencies from any element `<a>` selects to any element `<b>`
   selects. The same input always gives the same chain. The chain may pass back through the element `<a>` is in, at a coarser
-  level. When `<a>` and `<b>` fall in the same element, there is no path.
+  level. When everything `<b>` selects is in the element `<a>` is in, there is no path.
 - `cycles`: one cycle per set of elements that depend on each other, as the `no-cycles` rule finds
   them, at `--level package` (default), `file` or `type`. Test code is included and marked `test`.
 
@@ -252,7 +252,7 @@ its `selectors` and `level`, and the answer: `elements` for `dependents` and `de
 `count`, `exact` and `test`.
 
 Exit codes: 0 when there is an answer, 1 when it is empty (no dependent, no dependency, no path, no
-cycle), 2 on invalid arguments or model, or a selector that selects nothing.
+cycle), 2 on invalid arguments or model, a failed scan or a selector that selects nothing.
 
 ## What gets scanned
 

@@ -48,7 +48,7 @@ query: answers from a scan or a saved model, as text or with --format json:
   Selectors as in an architecture file: module:, package:, path:, type:, ext:. --level module,
   package, file or type sets the level of the answer. --no-tests also leaves test code out of a
   saved model. Exit 0: an answer, 1: an empty answer,
-  2: invalid arguments or model, or a selector that selects nothing.
+  2: invalid arguments or model, a failed scan or a selector that selects nothing.
 
 Docs: docs/quick-start.md, docs/usage.md, docs/languages.md
 `

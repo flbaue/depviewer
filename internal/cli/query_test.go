@@ -71,6 +71,7 @@ func TestQueryArguments(t *testing.T) {
 		{[]string{"query", "path", "package:a", "--model", m}, "path needs two selectors"},
 		{[]string{"query", "dependents", "package:a", "--level", "nope", "--model", m}, "--level must be module, package, file or type"},
 		{[]string{"query", "cycles", "--level", "module", "--model", m}, "--level must be package, file or type for cycles"},
+		{[]string{"query", "cycles", "--level", "nope", "--model", m}, "--level must be package, file or type for cycles"},
 		{[]string{"query", "dependents", "package:a", "--format", "xml", "--model", m}, "--format must be text or json"},
 		{[]string{"query", "dependents", "package:a", "--model", m, "--cp", "x"}, "--cp only applies when query scans project directories"},
 		{[]string{"query", "dependents", "package:a", "--model", m, "--title", "x"}, "--title only applies when query scans project directories"},
