@@ -162,6 +162,12 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-096-reuse-the-results-of-unchanged-files]] Reuse the results of unchanged files (requirement, Could, unscheduled, draft)
 - [[FR-097-rescan-when-files-change]] Rescan when files change (requirement, Could, unscheduled, draft)
 - [[FR-098-remove-old-cache-folders]] Remove old cache folders (requirement, Could, unscheduled, draft)
+- [[FR-099-keep-classes-with-the-same-name-in-different-modules]] Keep classes with the same name in different modules (requirement, Should, unscheduled, draft)
+- [[FR-100-compare-declared-and-used-module-dependencies]] Compare declared and used module dependencies (feature, Could, unscheduled, draft)
+- [[FR-101-read-declared-module-dependencies-from-build-files]] Read declared module dependencies from build files (requirement, Could, unscheduled, draft)
+- [[FR-102-show-undeclared-and-unused-module-dependencies]] Show undeclared and unused module dependencies (requirement, Could, unscheduled, draft)
+- [[FR-103-check-module-dependencies-against-the-build-files]] Check module dependencies against the build files (requirement, Could, unscheduled, draft)
+- [[FR-104-follow-calls-on-interfaces-to-their-implementations]] Follow calls on interfaces to their implementations (requirement, Could, unscheduled, draft)
 
 ## Quality requirements
 
@@ -327,3 +333,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-048-chat-the-cli-help-and-misuse-for-agents]] Chat: the CLI's help and misuse for agents (ingested)
 - [[SRC-049-chat-keep-files-small-enough-for-agents]] Chat: keep files small enough for agents (ingested)
 - [[SRC-050-chat-strategic-product-review]] Chat: strategic product review (ingested)
+- [[SRC-051-chat-dependencies-between-maven-modules]] Chat: dependencies between Maven modules (ingested)

@@ -568,3 +568,10 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Updated: [[FR-059-diff-two-scans-or-branches]] gets a command, the viewer's colours and a criterion. [[FR-047-serve-scan-query-and-check-over-mcp]] names the proposed tools. [[FR-049-report-violations-as-sarif]] links FR-079. `related:` links only draft pages, so no delivered requirement changes.
 - Not captured as new pages, already in the wiki: SARIF ([[FR-049-report-violations-as-sarif]]), changed files ([[FR-050-check-only-the-files-a-change-touches]]), metrics ([[FR-058-compute-structure-metrics-and-trends]]), exact Kotlin ([[FR-052-analyse-kotlin-with-the-kotlin-compiler]], [[FR-070-read-dependencies-from-compiled-classes]]).
 - No Issues: the maintainer answered every question.
+
+## [2026-12-06] capture | Chat: dependencies between Maven modules
+- Source [[SRC-051-chat-dependencies-between-maven-modules]]: the agent tested a Maven project with three modules. References between modules resolve exactly. It found three gaps, and the maintainer asked to capture all of them.
+- Decided by the maintainer in the grilling: duplicate classes are a `Should` requirement and `docs/languages.md` names the limit until then. Declared dependencies come from the build files of every ecosystem. The viewer shows mismatches and a new rule kind checks them. The runtime view is a viewer toggle and a `query` option that `check` never uses. Everything else is `draft`, `Could` and `unscheduled`, as in the review.
+- Created: [[FR-099-keep-classes-with-the-same-name-in-different-modules]] under [[FR-001-scan-a-code-base-into-one-model]], the feature [[FR-100-compare-declared-and-used-module-dependencies]] with [[FR-101-read-declared-module-dependencies-from-build-files]], [[FR-102-show-undeclared-and-unused-module-dependencies]] and [[FR-103-check-module-dependencies-against-the-build-files]], and [[FR-104-follow-calls-on-interfaces-to-their-implementations]] under [[FR-088-explore-and-share-the-picture-beyond-the-tree]].
+- The criteria need a Maven fixture with several modules, which `test/` does not have yet.
+- No Issues: the maintainer answered every question.
