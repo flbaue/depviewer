@@ -2,7 +2,7 @@
 id: QR-013
 type: quality-requirement
 title: Hand-written files have at most 500 lines
-status: review
+status: accepted
 created: 2026-12-06
 updated: 2026-12-06
 sources: ["[[SRC-049-chat-keep-files-small-enough-for-agents]]"]

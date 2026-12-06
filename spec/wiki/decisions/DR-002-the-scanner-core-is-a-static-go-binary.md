@@ -2,7 +2,7 @@
 id: DR-002
 type: decision-record
 title: The scanner core is a static Go binary
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-06
 sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]

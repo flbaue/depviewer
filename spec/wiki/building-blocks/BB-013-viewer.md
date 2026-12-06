@@ -2,7 +2,7 @@
 id: BB-013
 type: building-block
 title: Viewer
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-06
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-010-viewer-reference]]", "[[SRC-016-spec-viewer-performance-on-large-projects]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]

@@ -135,11 +135,11 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, unscheduled, accepted)
 - [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, unscheduled, draft)
 - [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, delivered, accepted)
-- [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, delivered, review)
+- [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, delivered, accepted)
 - [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, delivered, accepted)
 - [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, delivered, accepted)
-- [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, delivered, review)
-- [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, delivered, review)
+- [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, delivered, accepted)
+- [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, delivered, accepted)
 - [[FR-077-explain-each-command-in-its-help]] Explain each command in its help (requirement, Should, m3-agent-interface, accepted)
 - [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] Reject misuse of the command line with exit code 2 (requirement, Should, m3-agent-interface, accepted)
 
@@ -154,10 +154,10 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, accepted)
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
 - [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, review)
-- [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, review)
+- [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, accepted)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, draft)
-- [[QR-013-hand-written-files-have-at-most-500-lines]] Hand-written files have at most 500 lines (should, review)
+- [[QR-013-hand-written-files-have-at-most-500-lines]] Hand-written files have at most 500 lines (should, accepted)
 
 ## Constraints
 
@@ -184,22 +184,22 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Building blocks
 
-- [[BB-001-depviewer-wrapper-script]] depviewer wrapper script (current, review)
+- [[BB-001-depviewer-wrapper-script]] depviewer wrapper script (current, accepted)
 - [[BB-002-scanner-core]] Scanner core (outdated, superseded by BB-016, accepted)
 - [[BB-003-cli-and-orchestration]] CLI and orchestration (outdated, superseded by BB-016, accepted)
 - [[BB-004-model-and-json-writer]] Model and JSON writer (current, accepted)
 - [[BB-005-json-reader]] JSON reader (current, accepted)
 - [[BB-006-toolchain-runner]] Toolchain runner (outdated, superseded by BB-016, accepted)
 - [[BB-007-java-scanner]] Java scanner (current, accepted)
-- [[BB-008-kotlin-scanner]] Kotlin scanner (current, review)
+- [[BB-008-kotlin-scanner]] Kotlin scanner (current, accepted)
 - [[BB-009-typescript-extractor]] TypeScript extractor (current, accepted)
 - [[BB-010-dart-extractor]] Dart extractor (current, accepted)
 - [[BB-011-jvm-extractor]] jvm extractor (current, accepted)
 - [[BB-012-architecture-checker]] Architecture checker (outdated, superseded by BB-016, accepted)
-- [[BB-013-viewer]] Viewer (current, review)
+- [[BB-013-viewer]] Viewer (current, accepted)
 - [[BB-014-query-commands]] Query commands (current, accepted)
 - [[BB-015-mcp-server]] MCP server (planned, accepted)
-- [[BB-016-go-scanner-core]] Go scanner core (current, review)
+- [[BB-016-go-scanner-core]] Go scanner core (current, accepted)
 
 ## Runtime scenarios
 
@@ -220,7 +220,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Crosscutting concepts
 
-- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, review)
+- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, accepted)
 - [[CC-002-extractor-contract]] Extractor contract (current, review)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, accepted)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
@@ -233,7 +233,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 ## Decisions
 
 - [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
-- [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (review)
+- [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
 
 ## Issues
 

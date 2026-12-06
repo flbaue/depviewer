@@ -2,7 +2,7 @@
 id: BB-008
 type: building-block
 title: Kotlin scanner
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-06
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-012-spec-kotlin-support]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
