@@ -489,4 +489,4 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Source: [[SRC-048-chat-the-cli-help-and-misuse-for-agents]], a note the agent drafted at the maintainer's request from their chat during [[FR-046-document-depviewer-for-ai-agents]], with the 11 answers of the grilling added.
 - Created: [[FR-077-explain-each-command-in-its-help]] under [[FR-044-let-ai-agents-query-and-check-the-architecture]], and [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] under [[FR-001-scan-a-code-base-into-one-model]], both Should on `m3-agent-interface`, `draft`.
 - Updated: [[FR-047-serve-scan-query-and-check-over-mcp]] moves to order 5, after the two new pages.
-- Closing round asked: how FR-078 relates to [[FR-009-write-the-viewer-or-the-model]], the order on the release, and whether [[STK-003-ai-coding-agents]] names the new pages.
+- Closing round, all answered by the maintainer, each the recommended option: [[FR-009-write-the-viewer-or-the-model]] stays as it is until FR-078 is built, the order is FR-077, FR-078, then FR-047, and [[STK-003-ai-coding-agents]] stays as it is. No Issues raised.
