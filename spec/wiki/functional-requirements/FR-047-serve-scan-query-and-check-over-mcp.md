@@ -4,8 +4,8 @@ type: functional-requirement
 title: "Serve scan, query and check over MCP"
 status: draft
 created: 2026-11-27
-updated: 2026-11-27
-sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
+updated: 2026-12-06
+sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
@@ -15,7 +15,7 @@ building-blocks: ["[[BB-015-mcp-server]]"]
 priority: Could
 release: m3-agent-interface
 lane: backbone
-order: 3
+order: 5
 goal: []
 delivery:
 delivery-checked:

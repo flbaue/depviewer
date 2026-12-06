@@ -140,6 +140,8 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, delivered, accepted)
 - [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, delivered, accepted)
 - [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, delivered, accepted)
+- [[FR-077-explain-each-command-in-its-help]] Explain each command in its help (requirement, Should, m3-agent-interface, accepted)
+- [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] Reject misuse of the command line with exit code 2 (requirement, Should, m3-agent-interface, accepted)
 
 ## Quality requirements
 
@@ -300,3 +302,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-045-chat-decisions-on-the-plan-and-the-reviews-of-fr-074]] Chat: decisions on the plan and the reviews of FR-074 (ingested)
 - [[SRC-046-chat-decisions-on-the-plan-of-fr-076]] Chat: decisions on the plan of FR-076 (ingested)
 - [[SRC-047-chat-decisions-on-relicensing-under-the-agpl]] Chat: decisions on relicensing under the AGPL (ingested)
+- [[SRC-048-chat-the-cli-help-and-misuse-for-agents]] Chat: the CLI's help and misuse for agents (ingested)
