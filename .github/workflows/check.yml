@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  # Which jobs a change needs. A push to main runs every job. A pull request runs the full check only
+  # Which jobs a change needs. If this job fails, the others run as if every job were needed.
+  # A push to main runs every job. A pull request runs the full check only
   # if it changes a file outside spec/, the mutation tests only if it changes the Go core, and the
   # release binaries only if it changes a file outside spec/, docs/, test/ui/ and the top-level
   # Markdown files. A change only to spec/ runs the wiki checks instead of the full check.
@@ -28,17 +29,16 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           if [ "$EVENT" != pull_request ]; then
-            files=ALL
+            echo ALL | scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
           else
-            files=$(git -c core.quotePath=false diff --no-renames --name-only HEAD^1 HEAD)
+            scripts/ci-changes.sh --diff HEAD^1 HEAD >> "$GITHUB_OUTPUT"
           fi
-          printf '%s\n' "$files" | scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
   # A change only to spec/: the steps of scripts/check.sh that read spec/.
   wiki:
     needs: changes
-    if: needs.changes.outputs.code == 'false'
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +58,7 @@ jobs:
 
   check:
     needs: changes
-    if: needs.changes.outputs.code != 'false'
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -104,7 +104,7 @@ jobs:
   # in a job of its own because it is slow. gremlins is pinned here and in scripts/mutation.sh.
   mutation:
     needs: changes
-    if: needs.changes.outputs.go != 'false'
+    if: ${{ !cancelled() && needs.changes.outputs.go != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -121,7 +121,7 @@ jobs:
   # with no JDK on the PATH, and test/fixture and test/fixture-ts for the comparison with Windows.
   binaries:
     needs: changes
-    if: needs.changes.outputs.binaries != 'false'
+    if: ${{ !cancelled() && needs.changes.outputs.binaries != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -112,9 +112,9 @@ pull request, `scripts/ci-changes.sh` picks the jobs from the changed files: a c
 runs just the steps `wiki` and `sizes`, the mutation tests run only for a change to the Go module or
 its lint and mutation settings, and the binaries only for a change outside `spec/`, `docs/`,
 `test/ui/` and the top-level Markdown files. A change to the workflows or to that script runs every
-job. The step `wiki` also runs the deterministic checks of the wiki's inspect workflow
-(`test/checks/wiki_links.py`, the scripts in `spec/_system/scripts/`, `delivery.py --dry-run`) and
-the classifier's self-test.
+job. The step `wiki` also runs `test/checks/wiki_links.py`, the tests of `spec/_system/scripts/`,
+`metamodel-lint.py` and `delivery.py --dry-run` (these three need PyYAML, and the last one a clone
+with full history: it fails only on drift it would newly mark), and the classifier's self-test.
 
 The UI scenarios in `test/ui/` click through the viewer, but they cannot judge how it looks. **For any change to the viewer's behaviour or looks,
 also open `build/fixture.html` in a browser and try the feature yourself** — if you can drive a

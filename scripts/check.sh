@@ -9,7 +9,8 @@
 # core and joins the viewer from viewer/. A step builds the rest it needs itself, such as the
 # fixture models, but runs no other step's checks: `scripts/check.sh ui` scans the fixture and runs
 # the UI scenarios. Steps whose tool is missing (node, dart, Chrome, Playwright Test, the pinned
-# golangci-lint) are skipped with a note; CI has all of them.
+# golangci-lint, PyYAML for the wiki scripts, a clone with full history for delivery.py) are
+# skipped with a note; CI has all of them.
 # Outputs go to build/ (git-ignored): build/fixture.html is handy for a manual look.
 # The steps live in scripts/check/*.sh as functions step_<name> (a "-" in the name becomes "_"); they
 # share the helpers defined here (QR-013 keeps each file at most 500 lines).

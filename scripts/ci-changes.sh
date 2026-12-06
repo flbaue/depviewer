@@ -1,8 +1,10 @@
 #!/bin/sh
-# Reads changed paths, one per line, on stdin and prints which CI jobs they need, as lines for
-# $GITHUB_OUTPUT (.github/workflows/check.yml): code, go and binaries, each true or false.
-# The single line ALL (a push to main) or no line at all needs every job.
-# scripts/ci-changes.sh --self-test checks the rules on known cases.
+# Prints which CI jobs a change needs, as lines for $GITHUB_OUTPUT (.github/workflows/check.yml):
+# code, go and binaries, each true or false.
+#   scripts/ci-changes.sh --diff <base> <head>   the files changed between two commits
+#   scripts/ci-changes.sh < paths                 changed paths, one per line; the single line ALL
+#                                                 (a push to main) or no line at all needs every job
+#   scripts/ci-changes.sh --self-test             the rules on known cases and on a Git repository
 set -eu
 
 classify() {
@@ -22,6 +24,9 @@ classify() {
   echo "binaries=$(anyoutside '^(spec/|docs/|test/ui/|[^/]+\.md$)')"
 }
 any() { printf '%s\n' "$files" | grep -Eq "$1" && echo true || echo false; }
+# Both paths of a rename, unquoted, also with a quote or a backslash in the name.
+changed() { git -c core.quotePath=false diff --no-renames --name-only -z "$1" "$2" | tr '\000' '\n'; }
+
 anyoutside() { printf '%s\n' "$files" | grep -Evq "$1" && echo true || echo false; }
 
 self_test() {
@@ -39,7 +44,26 @@ self_test() {
   expect '.github/workflows/check.yml\n' 'true true true'
   expect 'ALL' 'true true true'
   expect '' 'true true true'
+  repo=$(mktemp -d)
+  trap 'rm -rf "$repo"' EXIT
+  (
+    cd "$repo"
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+    git init -q && git config user.name t && git config user.email t@localhost
+    mkdir -p docs internal spec/raw && echo a >docs/agents.md && echo b >'internal/a"b.go'
+    git add -A && git commit -qm base
+    git mv docs/agents.md spec/raw/agents.md && git commit -qm move
+    [ "$(changed HEAD^ HEAD | classify | tr '\n' ' ')" = "code=true go=false binaries=false " ] ||
+      { echo "FAIL: ci-changes.sh misses the old path of a rename" >&2; exit 1; }
+    echo c >>'internal/a"b.go' && git commit -qam edit
+    changed HEAD^ HEAD | classify | grep -qx go=true ||
+      { echo "FAIL: ci-changes.sh misses a Go file with a quote in its name" >&2; exit 1; }
+  )
   echo "ok (self-test)"
 }
 
-if [ "${1:-}" = --self-test ]; then self_test; else classify; fi
+case "${1:-}" in
+  --self-test) self_test ;;
+  --diff) changed "$2" "$3" | classify ;;
+  *) classify ;;
+esac

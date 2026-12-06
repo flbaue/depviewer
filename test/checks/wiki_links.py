@@ -3,7 +3,12 @@
 - Broken links: every [[link]] on a wiki page or source record names a page, a source record or
   another Markdown file of the vault, by its filename or one of its `aliases:`.
 - Reciprocal `related:`: when page A lists B, B lists A.
-- Source drift: the sha256 of each source record matches the file at its `origin:`, which exists.
+- Source drift: the file at each source record's `origin:` (a path in the vault, such as
+  `raw/ingested/x.md` or `../AGENTS.md`) exists, and its sha256 matches the record. A URL or a
+  verbal origin is skipped.
+
+Links may carry an alias (`[[X|a]]`, `[[X\\|a]]` in a table), a heading (`[[X#h]]`), a path or the
+`.md` suffix, and may name any file of the vault. `_system/index.md` is checked too.
 
 Usage: python3 -I test/checks/wiki_links.py [spec-dir]   (default: spec)
        python3 -I test/checks/wiki_links.py --self-test   (it must catch planted errors)
@@ -16,6 +21,7 @@ import tempfile
 from pathlib import Path
 
 LINK = re.compile(r"\[\[([^\]|#]+)")
+URL = re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
 FRONT = re.compile(r"---[ \t]*\n(.*?)\n---[ \t]*(?:\n|\Z)", re.S)
 
 
@@ -24,23 +30,42 @@ def read(path):
 
 
 def field(front, name):
+    """A scalar, or a list in flow (`[a, b]`, also over several lines) or block (`- a`) style, as text."""
     found = re.search(rf"^{name}:[ \t]*(.*)$", front, re.M)
-    return found[1].strip().strip("\"'") if found else ""
+    if not found:
+        return ""
+    value, rest = found[1].strip(), front[found.end():]
+    if value.startswith("[") and "]" not in value:
+        value += rest.split("]", 1)[0] + "]"
+    elif not value:
+        value = "\n".join(re.findall(r"^[ \t]*-[ \t]+(.*)$", re.match(r"(?:\n[ \t]*-[^\n]*)*", rest)[0], re.M))
+    return value.strip().strip("\"'")
+
+
+def items(value):
+    return [i.strip().strip("\"'") for i in re.split(r"[,\n]", value.strip("[]")) if i.strip().strip("\"'")]
+
+
+def name_of(target):
+    name = target.rstrip("\\").split("/")[-1].strip()
+    return name[:-3] if name.endswith(".md") else name
 
 
 def targets(text):
-    return [t.split("/")[-1].strip() for t in LINK.findall(text)]
+    return [name_of(t) for t in LINK.findall(text)]
 
 
 def known_names(root):
-    """Filenames and aliases of every Markdown file in the vault."""
-    names = set()
+    """Every file name of the vault, and each Markdown file's stem and aliases, mapped to its stem."""
+    names = {}
+    for path in root.rglob("*"):
+        if path.is_file():
+            names.setdefault(path.name, path.stem)
     for path in root.rglob("*.md"):
-        names.add(path.stem)
+        names[path.stem] = path.stem
         front = FRONT.match(read(path))
-        if front:
-            aliases = field(front[1], "aliases").strip("[]")
-            names.update(a.strip().strip("\"'") for a in aliases.split(",") if a.strip())
+        for alias in items(field(front[1], "aliases")) if front else []:
+            names.setdefault(alias, path.stem)
     return names
 
 
@@ -48,12 +73,12 @@ def check(root):
     """The errors of the wiki under root, and the number of pages checked."""
     pages = sorted(root.glob("wiki/**/*.md")) + sorted(root.glob("raw/sources/*.md"))
     names, related, errors = known_names(root), {}, []
-    for page in pages:
+    for page in pages + [p for p in [root / "_system" / "index.md"] if p.is_file()]:
         text = read(page)
         errors += [f"{page.relative_to(root)}: broken link [[{t}]]" for t in targets(text) if t not in names]
         front = FRONT.match(text)
-        if front:
-            related[page.stem] = set(targets(field(front[1], "related")))
+        if front and page in pages:
+            related[page.stem] = {names.get(t, t) for t in targets(field(front[1], "related"))}
     for page, others in sorted(related.items()):
         for other in sorted(others):
             if other in related and page not in related[other]:
@@ -65,12 +90,14 @@ def check(root):
 
 def drift(root, record):
     front = FRONT.match(read(record))
-    origin, sha = (field(front[1], "origin"), field(front[1], "sha256")) if front else ("", "")
-    if not origin.startswith("raw/") or not re.fullmatch(r"[0-9a-f]{64}", sha):
-        return []  # a verbal source or a URL has no file to hash
+    origin, sha = (field(front[1], "origin"), field(front[1], "sha256").lower()) if front else ("", "")
+    if URL.match(origin) or not re.match(r"(raw/|\.\./)", origin):
+        return []  # a URL or a verbal source has no file in the vault
     path = root / origin
     if not path.is_file():
         return [f"{record.relative_to(root)}: origin {origin} does not exist"]
+    if not re.fullmatch(r"[0-9a-f]{64}", sha):
+        return [f"{record.relative_to(root)}: no sha256 for {origin}"]
     if hashlib.sha256(path.read_bytes()).hexdigest() != sha:
         return [f"{record.relative_to(root)}: sha256 does not match {origin}"]
     return []
@@ -87,15 +114,21 @@ def self_test():
         (root / "raw" / "s.md").write_text("source\n")
         sha = hashlib.sha256(b"source\n").hexdigest()
         (root / "raw" / "sources" / "SRC-001-s.md").write_text(f"---\norigin: raw/s.md\nsha256: {sha}\n---\n")
+        (root / "raw" / "sources" / "SRC-002-u.md").write_text("---\norigin: https://example.org/x\nsha256: n/a\n---\n")
+        (root / "raw" / "sources" / "SRC-003-v.md").write_text("---\norigin: the maintainer, in a call\n---\n")
+        (root / "raw" / "d.png").write_bytes(b"png")
         a = root / "wiki" / "x" / "FR-001-a.md"
-        a.write_text('---\nrelated: ["[[FR-002-b]]"]\n---\n[[Q42]] [[SRC-001-s]]\n')
-        (root / "wiki" / "x" / "FR-002-b.md").write_text('---\nrelated: ["[[FR-001-a]]"]\n---\n')
+        a.write_text('---\nrelated:\n  - "[[FR-002-b]]"\n---\n[[Q42]] [[SRC-001-s|s]] | [[FR-002-b\\|b]] |'
+                     ' [[FR-002-b#Rationale]] [[wiki/x/FR-002-b.md]] ![[d.png]]\n')
+        (root / "wiki" / "x" / "FR-002-b.md").write_text('---\nrelated: ["[[FR-001-a]]",\n  "[[Q42]]"]\n---\n')
         if check(root)[0]:
             sys.exit(f"FAIL: wiki_links.py rejects a clean vault: {check(root)[0]}")
         a.write_text('---\nrelated: []\n---\n[[FR-404-gone]]\n')
         (root / "raw" / "s.md").write_text("changed\n")
+        (root / "raw" / "sources" / "SRC-004-w.md").write_text("---\norigin: ../gone.md\nsha256: n/a\n---\n")
         errors = "\n".join(check(root)[0])
-        for wanted in ("broken link [[FR-404-gone]]", "does not list it back", "sha256 does not match"):
+        for wanted in ("broken link [[FR-404-gone]]", "does not list it back", "sha256 does not match",
+                       "origin ../gone.md does not exist"):
             if wanted not in errors:
                 sys.exit(f"FAIL: wiki_links.py missed a planted error: {wanted}")
         run = subprocess.run([sys.executable, "-I", __file__, tmp], capture_output=True, text=True)
