@@ -1,7 +1,6 @@
 # Files above 500 lines on 2026-12-06 (QR-013). A listed file may not grow. Take it off once
 # it has at most 500 lines.
 internal/arch/rules.go 1114
-internal/bundle/bundle_test.go 503
 internal/cli/check.go 575
 internal/cli/cli_test.go 514
 internal/query/query_test.go 536
