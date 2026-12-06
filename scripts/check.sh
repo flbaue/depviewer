@@ -436,6 +436,7 @@ v=$(env -u DEPVIEWER_HOME "$DV_GO" --version) || fail "Go core: --version failed
 set +e; env -i "$DV_GO" check --model "$OUT/fixture.json" --rules test/fixture-architecture.json > "$G/no-env.log" 2>&1; got=$?; set -e
 [ "$got" = 1 ] && grep -q '  error  layering  dom -> svc' "$G/no-env.log" || { cat "$G/no-env.log"; fail "Go core: check --model in an empty environment: exit $got, expected 1 and the layering violation"; }
 case $v in dev*) ;; *) fail "Go core: --version of a plain build printed '$v', expected dev" ;; esac
+"$DV_GO" --help | grep -q '^Docs: docs/quick-start.md' || fail "Go core: --help of a plain build does not name docs/quick-start.md (FR-077)"
 echo ok
 
 step "the wrapper in a clone (spec/wiki/functional-requirements/FR-075-replace-the-java-core-with-the-binary.md)"
@@ -477,6 +478,12 @@ scripts/build-binaries.sh "$X/bin" "$REL_VERSION" "$(go env GOOS)/$(go env GOARC
   || { cat "$OUT/release-build.log"; fail "release build failed"; }
 REL="$X/depviewer"; mv "$X/bin/depviewer-$(go env GOOS)-$(go env GOARCH)" "$REL"
 [ "$("$REL" --version)" = "$REL_VERSION" ] || fail "the release binary prints '$("$REL" --version)' for --version, expected $REL_VERSION"
+# Its help links the docs at its own tag and names no file of a clone (FR-077).
+"$REL" --help > "$X/help.txt" || fail "release binary: --help failed"
+for d in usage.md agents.md; do
+  grep -qF "https://github.com/flbaue/depviewer/blob/$REL_VERSION/docs/$d" "$X/help.txt" || { cat "$X/help.txt"; fail "release binary: --help does not link $d at $REL_VERSION"; }
+done
+sed "s|https://github.com/flbaue/depviewer/blob/$REL_VERSION/docs/||g" "$X/help.txt" | grep -q 'docs/' && { cat "$X/help.txt"; fail "release binary: --help names a file of a clone"; }
 # Only the toolchains on the PATH, no tsc, so the pinned TypeScript is installed in the cache.
 mkdir -p "$X/tools"
 ln -s "$DV_JAVA" "$X/tools/java"

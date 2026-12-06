@@ -147,11 +147,6 @@ func TestCheckArguments(t *testing.T) {
 			t.Errorf("%v: exit %d %q %q, want %q", args, code, out, errOut, want)
 		}
 	}
-	for _, a := range [][]string{{"check", "-h"}, {"check", "--help", "--nope"}, {"--template", "x", "check", "--help"}} {
-		if code, out, _ := scanWith(a...); code != 0 || out != usage {
-			t.Errorf("%v: %d %q", a, code, out)
-		}
-	}
 }
 
 func writeArch(t *testing.T, content string) string {

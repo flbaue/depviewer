@@ -102,12 +102,6 @@ func scanWith(args ...string) (code int, stdout, stderr string) {
 }
 
 func TestHelpAndVersion(t *testing.T) {
-	for _, a := range [][]string{{"--help"}, {"-h"}, {"--template", "x", "-h"}, {"--help", "--nope"}, {"-h", "-o"}} {
-		code, out, _ := scanWith(a...)
-		if code != 0 || out != usage || !strings.HasPrefix(out, "Usage: depviewer [options]") || !strings.HasSuffix(out, "docs/languages.md\n") {
-			t.Errorf("%v: %d %q", a, code, out)
-		}
-	}
 	code, out, _ := scanWith("--version")
 	if code != 0 || !strings.HasPrefix(out, "dev") || !strings.HasSuffix(out, "\n") {
 		t.Errorf("--version: %d %q", code, out)

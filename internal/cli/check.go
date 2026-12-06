@@ -51,7 +51,7 @@ func checkCommand(args []string) ([]string, string, bool) {
 func check(args []string, template string, stdout, stderr io.Writer) int {
 	c, err := parseCheck(args)
 	if err == nil && c.help {
-		_, _ = io.WriteString(stdout, usage)
+		_, _ = io.WriteString(stdout, help(checkHelp))
 		return 0
 	}
 	code := 2

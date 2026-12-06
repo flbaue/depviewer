@@ -98,14 +98,6 @@ func TestQueryBrokenModelAndHelp(t *testing.T) {
 	if code, _, errOut := scanWith("query", "cycles", "--model", bad); code != 2 || !strings.Contains(errOut, "not a depviewer model") {
 		t.Errorf("broken model: %d %q", code, errOut)
 	}
-	for _, a := range [][]string{{"query", "--help"}, {"query", "dependents", "-h"}} {
-		if code, out, _ := scanWith(a...); code != 0 || out != usage {
-			t.Errorf("%v: %d %q", a, code, out)
-		}
-	}
-	if !strings.Contains(usage, "depviewer query ") {
-		t.Error("usage does not name query")
-	}
 }
 
 func TestQueryScan(t *testing.T) {

@@ -24,7 +24,7 @@ JDK 17+. Each language needs its toolchain (see [languages](languages.md)).
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--template <file>` | Viewer template (default: the clone's `viewer.html`, or the binary's own). |
-| `-h`, `--help` | Show the options. |
+| `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help` and `query --help` show the page of that command. |
 
 Without the script, in a clone: `javac --release 17 -d build/depviewer-classes src/depviewer/*.java`,
 `go build -o build/depviewer-go ./cmd/depviewer`, then `DEPVIEWER_HOME=. build/depviewer-go …`.
