@@ -34,7 +34,7 @@ func TestQueryAnswers(t *testing.T) {
 	code, out, _ = queryWith(t, "dependencies", "type:b.BTest", "--level", "file")
 	wantRun(t, "dependencies --level file", code, out, 0, "src/a/A.java  file  test\n  b.BTest -> a.A  uses  test/b/BTest.java:5  test\n")
 	code, out, _ = queryWith(t, "path", "type:b.BTest", "type:a.A")
-	wantRun(t, "path", code, out, 0, "b.BTest -> a.A\n  b.BTest -> a.A  uses  test/b/BTest.java:5  test\n")
+	wantRun(t, "path", code, out, 0, "b.BTest (test) -> a.A (test)\n  b.BTest -> a.A  uses  test/b/BTest.java:5  test\n")
 	code, out, _ = queryWith(t, "cycles", "--level", "type")
 	wantRun(t, "cycles", code, out, 0, "cycle: a.A, b.B\n  a.A -> b.B  uses  src/a/A.java:3\n  b.B -> a.A  call  src/b/B.java:4\n")
 	code, out, _ = queryWith(t, "cycles", "--format", "json")

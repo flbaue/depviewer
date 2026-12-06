@@ -211,7 +211,7 @@ func (q *Query) Path(a, b *Selection, level string) []Hop {
 	if level == "" {
 		level = PathLevel(a, b)
 	}
-	p := &pathSearch{q: q, a: a, b: b, units: q.unitsAt(level), prev: map[int]int{}, depth: map[int]int{}}
+	p := &pathSearch{q: q, a: a, b: b, level: level, units: q.unitsAt(level), prev: map[int]int{}, depth: map[int]int{}}
 	p.index()
 	start := p.start()
 	if p.overlap(start) {
@@ -233,6 +233,7 @@ func (q *Query) Path(a, b *Selection, level string) []Hop {
 type pathSearch struct {
 	q     *Query
 	a, b  *Selection
+	level string
 	units []int
 	out   map[int][]int // per unit the dependencies to other units, in model order
 	prev  map[int]int   // per unit reached the dependency it was first reached by
@@ -253,12 +254,19 @@ func (p *pathSearch) start() []int {
 	seen := map[int]bool{}
 	var units []int
 	for i, u := range p.units {
-		if p.a.has(i) && !seen[u] {
+		if p.a.has(i) && p.counts(i) && !seen[u] {
 			seen[u] = true
 			units = append(units, u)
 		}
 	}
 	return p.q.sorted(units)
+}
+
+// counts tells whether node i stands for its unit: a module or package node is in no unit at a
+// finer level, where it would fall back to its module.
+func (p *pathSearch) counts(i int) bool {
+	k := p.q.G.Kind[i]
+	return k != "module" && k != "package" || levelRank[k] >= levelRank[p.level]
 }
 
 // overlap tells whether an element of b is in a unit of a.
@@ -268,7 +276,7 @@ func (p *pathSearch) overlap(start []int) bool {
 		in[u] = true
 	}
 	for i, u := range p.units {
-		if p.b.has(i) && in[u] {
+		if p.b.has(i) && p.counts(i) && in[u] {
 			return true
 		}
 	}

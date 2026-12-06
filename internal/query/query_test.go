@@ -197,7 +197,9 @@ func TestPath(t *testing.T) {
 		{"package:a", "module:m", "", nil},
 		{"package:a", "type:b.BTest", "", nil}, // nothing depends on BTest
 		{"ext:java.util", "package:a", "", nil},
-		{"package:b", "package:b", "", nil},                     // not b -> a -> b
+		{"package:b", "package:b", "", nil}, // not b -> a -> b
+		{"package:a", "package:c", "file", []string{"src/a/A.java>src/b/B.java 0", "src/b/B.java>src/c/C.java 1"}},
+		{"package:a", "package:c", "type", []string{"a.A>b.B 0", "b.B>c.C 1"}},
 		{"type:c.C", "package:a", "package", []string{"c>a 2"}}, // the first hop starts in type:c.C, not in top()
 		{"package:b", "type:a.sub.S", "package", []string{"b>a 6", "a>a.sub 7"}},
 		{"type:b.B", "type:b.BTest", "file", nil},
@@ -395,7 +397,7 @@ func TestPathBackThroughStart(t *testing.T) {
 	}
 }
 
-// Of two shortest chains, the one through the element first by name.
+// Of two shortest chains, always the same: each step tries the elements in order of name.
 func TestPathTie(t *testing.T) {
 	const m = `{"edgeKinds": ["uses"], "nodes": [{"n": "m", "k": "module"},
  {"n": "a", "k": "package", "p": 0, "q": "a"}, {"n": "b", "k": "package", "p": 0, "q": "b"},
@@ -422,7 +424,15 @@ func TestTestElementsInPathAndCycles(t *testing.T) {
  {"n": "C", "k": "class", "p": 8, "q": "c.C"}],
 "edges": [[5, 7, 0], [7, 5, 0], [7, 9, 0]]}`
 	q := load(t, m, false)
-	got := jsonv.Write(q.JSON(nil, &Answer{Command: "cycles", Level: "package", Cycles: q.Cycles("package")}))
+	cs := &Answer{Command: "cycles", Level: "package", Cycles: q.Cycles("package")}
+	if got := q.Text(cs); !strings.HasPrefix(got, "cycle: a (test), b (test)\n") {
+		t.Errorf("cycle text: %s", got)
+	}
+	ps := &Answer{Command: "path", Selectors: []string{"package:a", "package:c"}, Level: "package", Path: q.Path(sel(t, q, "package:a"), sel(t, q, "package:c"), "")}
+	if got := q.Text(ps); !strings.HasPrefix(got, "a (test) -> b (test)\n") || !strings.Contains(got, "\nb (test) -> c (test)\n") {
+		t.Errorf("path text: %s", got)
+	}
+	got := jsonv.Write(q.JSON(nil, cs))
 	if strings.Count(got, `"kind":"package","test":true`) != 2 {
 		t.Errorf("cycle of test packages: %s", got)
 	}

@@ -214,15 +214,14 @@ file can hold all views: with `--view`, entries of the other views are kept and 
 ```
 
 `query` answers from a scan, with the scan options `--cp`, `--no-tests` and `--title`, or from a
-saved model, where `--no-tests` leaves out the model's test code. Elements are named by
+saved model, where `--no-tests` leaves out the model's test code and `--cp` or `--title` exits 2. Elements are named by
 [selectors](#selectors) (no `!`). A selected package stands for its own files: `package:a.b.**`
 takes in its subpackages.
 
 - `dependents`: the elements that depend on the selected ones.
 - `dependencies`: the elements the selected ones depend on, externals and `(unresolved)` included.
 - `path`: one shortest chain of dependencies from any element `<a>` selects to any element `<b>`
-  selects. The same input always gives the same chain: of two equally short ones, the one through
-  the element first by name. The chain may pass back through the element `<a>` is in, at a coarser
+  selects. The same input always gives the same chain. The chain may pass back through the element `<a>` is in, at a coarser
   level. When `<a>` and `<b>` fall in the same element, there is no path.
 - `cycles`: one cycle per set of elements that depend on each other, as the `no-cycles` rule finds
   them, at `--level package` (default), `file` or `type`. Test code is included and marked `test`.
@@ -234,7 +233,7 @@ level only groups the answer: dependencies still start or end in the selected el
 the default package counts as its module, a top-level function as its file. An external stays at
 package level, at type level it is its type. Dependencies inside the selection are left out. An
 element or dependency that comes only from test code is marked `test`, also in a path or a cycle, a dependency from Kotlin
-code `by name`.
+code `by name`. In the text of `path` and `cycles`, a test element is followed by `(test)`.
 
 ```
 $ ./depviewer query path package:com.example.domain package:com.example.service --model deps.json
@@ -246,7 +245,7 @@ com.example.domain -> com.example.service
 `--format json` prints `format: 1`, the model's `title`, `generated` and `analysis`, the `command`,
 its `selectors` and `level`, and the answer: `elements` for `dependents` and `dependencies`, `path`
 (the hops in order, each with `from`, `to` and `dependencies`) or `cycles` (each with `members` and
-`dependencies`). An element has `key` (its view key), `q`, `path`, `kind`, `test` and, in
+`dependencies`). An element has `key` (its view key, `T:<module>:<qualified name>` for a type), `q`, `path`, `kind`, `test` and, in
 `elements`, its `dependencies`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`,
 `count`, `exact` and `test`.
 

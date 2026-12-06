@@ -46,7 +46,8 @@ query: answers from a scan or a saved model, as text or with --format json:
   path <a> <b>              one shortest chain of dependencies from a to b
   cycles                    the cycles, at --level package (default), file or type
   Selectors as in an architecture file: module:, package:, path:, type:, ext:. --level module,
-  package, file or type sets the level of the answer. Exit 0: an answer, 1: an empty answer,
+  package, file or type sets the level of the answer. --no-tests also leaves test code out of a
+  saved model. Exit 0: an answer, 1: an empty answer,
   2: invalid arguments or model, or a selector that selects nothing.
 
 Docs: docs/quick-start.md, docs/usage.md, docs/languages.md

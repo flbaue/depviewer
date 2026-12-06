@@ -41,14 +41,15 @@ func (q *Query) Text(a *Answer) string {
 	switch a.Command {
 	case "path":
 		for _, h := range a.Path {
-			sb.WriteString(q.G.Name(h.From) + " -> " + q.G.Name(h.To) + "\n")
+			sb.WriteString(q.G.Name(h.From) + mark(q.G.Test[h.From] || h.Test, " (test)") + " -> " +
+				q.G.Name(h.To) + mark(q.G.Test[h.To] || h.Test, " (test)") + "\n")
 			q.depsText(&sb, h.Deps)
 		}
 	case "cycles":
 		for _, c := range a.Cycles {
 			var ms []string
-			for _, m := range c.Members {
-				ms = append(ms, q.G.Name(m))
+			for i, m := range c.Members {
+				ms = append(ms, q.G.Name(m)+mark(c.Test[i], " (test)"))
 			}
 			sb.WriteString("cycle: " + strings.Join(ms, ", ") + "\n")
 			q.depsText(&sb, c.Deps)
