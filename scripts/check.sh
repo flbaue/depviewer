@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 # name|what it checks, in the order a run takes them
 STEPS='go|vet, test and lint of the Go core
 template|template markers, contrast and syntax of the viewer source
-wiki|wiki IDs
+wiki|wiki IDs, links, sources, the wiki scripts and the CI classifier
 sizes|file sizes (QR-013)
 same-data|test/checks/same_data.py on planted models
 jvm|scan of the Java/Kotlin fixture, its model and the choice of the JDK

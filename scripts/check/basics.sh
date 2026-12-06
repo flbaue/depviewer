@@ -45,6 +45,20 @@ step_wiki() {
 step "wiki IDs (spec/AGENTS.md, Commit policy)"
 python3 -I test/checks/wiki_ids.py --self-test
 python3 -I test/checks/wiki_ids.py spec
+# The deterministic steps of spec/_system/workflows/inspect.md: links, related, source drift, the
+# metamodel and delivery drift (dry run: it reports, never marks).
+python3 -I test/checks/wiki_links.py --self-test
+python3 -I test/checks/wiki_links.py spec
+if python3 -I -c 'import yaml' 2>/dev/null; then
+  (cd spec && for t in _system/scripts/tests/test_*.py; do python3 "$t" >/dev/null || fail "$t"; done
+    python3 _system/scripts/metamodel-lint.py && python3 _system/scripts/delivery.py --dry-run >/dev/null) ||
+    fail "wiki scripts: run them in spec/ to see the findings"
+  echo "ok (script tests, metamodel-lint, delivery --dry-run)"
+else
+  echo "wiki scripts skipped: PyYAML not installed"
+fi
+# The rules of CI's change classifier (.github/workflows/check.yml).
+scripts/ci-changes.sh --self-test
 }
 
 step_sizes() {

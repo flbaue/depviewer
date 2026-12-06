@@ -616,7 +616,10 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 
 ## [2026-12-06] promote | Delivery of FR-010 confirmed
 - The maintainer confirmed in chat that the edit for [[FR-105-run-the-projects-build-only-when-trusted]] only names a future exception. [[FR-010-choose-the-toolchain-in-a-fixed-order]] is `implemented` again with a new `delivery-checked`.
+
 ## [2026-12-06] capture | Chat: CI runs what a change can affect
 - Source [[SRC-053-chat-ci-runs-what-a-change-can-affect]]: at the maintainer's request, CI on a pull request runs only the jobs its changed files can affect. A change only to `spec/` runs the steps `wiki` and `sizes`. Every push to `main` still runs every job.
 - Updated: [[CC-005-spec-first-then-test-driven]] says "nothing skipped" for `main` only.
 - A tooling change: no requirement, as `AGENTS.md` says for CI.
+- Fresh-session review of the CI change. Fixed: a renamed file hid its old path, and a path with non-ASCII characters did not match, so a job could be skipped that the change needs. The mutation rule missed the Go files at the root. A missing output skipped the jobs instead of running them. The classifier has a self-test in the step `wiki`. `CONTRIBUTING.md` and [[CC-005-spec-first-then-test-driven]] no longer say CI always runs every check.
+- At the maintainer's request, the step `wiki` runs the deterministic checks of the inspect workflow: broken links, reciprocal `related:` and source drift (`test/checks/wiki_links.py`), the script tests, `metamodel-lint.py` and `delivery.py --dry-run`. The wiki passes all of them.
