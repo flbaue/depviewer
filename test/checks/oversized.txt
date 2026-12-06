@@ -3,7 +3,6 @@
 internal/arch/rules.go 1114
 internal/cli/check.go 575
 internal/toolchain/toolchain.go 566
-internal/toolchain/toolchain_test.go 862
 scripts/check.sh 1059
 src/depviewer/KotlinScanner.java 1086
 viewer.html 1241

@@ -1,0 +1,104 @@
+package toolchain
+
+import (
+	"github.com/flbaue/depviewer/internal/discover"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestDart(t *testing.T) {
+	r := newRig(t, "dart", "Dart")
+	dart := fake(t, r.dir, "dart")
+	t.Setenv("DEPVIEWER_DART", dart)
+	write(t, filepath.Join(r.dir, "describe.json"), `{"name": "dx", "version": "1", "contract": 1, "toolchain": {"tool": "dart", "version": "3.11.0", "source": "override", "path": "`+dart+`", "supported": true}}`)
+	write(t, filepath.Join(r.dir, "fragment.json"), `{"contract": 1}`)
+	dir := filepath.Join(r.dir, "home", "extractors", "dart")
+	write(t, filepath.Join(dir, ".dart_tool", "package_config.json"), "{}")
+	must(t, r.tc.Scan([]discover.Module{module("app", "/a")}, true))
+	if got := read(t, filepath.Join(r.dir, "describe-args")); got != "--packages="+filepath.Join(dir, "describe_packages.json")+" "+filepath.Join(dir, "bin", "describe.dart")+" override\n" {
+		t.Errorf("describe arguments = %s", got)
+	}
+	if got := read(t, filepath.Join(r.dir, "args")); !strings.HasPrefix(got, "--packages="+filepath.Join(dir, ".dart_tool", "package_config.json")+" "+filepath.Join(dir, "bin", "extract.dart")+" /") {
+		t.Errorf("run arguments = %s", got)
+	}
+}
+
+func TestDartThatDoesNotRun(t *testing.T) {
+	r := newRig(t, "dart", "Dart")
+	t.Setenv("DEPVIEWER_DART", script(t, filepath.Join(r.dir, "dart"), "exit 1"))
+	if d := r.tc.describe(candidate{"override", filepath.Join(r.dir, "dart")}); d != nil || r.tc.why != "" {
+		t.Errorf("describe = %v, why %q", d, r.tc.why)
+	}
+}
+
+func TestDartPubGet(t *testing.T) {
+	r := newRig(t, "dart", "Dart")
+	dir := filepath.Join(r.dir, "home", "extractors", "dart")
+	must(t, os.MkdirAll(dir, 0o755))
+	bad := script(t, filepath.Join(r.dir, "bad"), `echo "$@" >> "`+r.dir+`/pub"; exit 1`)
+	first := r.tc.dartCommand(bad)
+	if first != nil || r.tc.dartCommand(bad) != nil {
+		t.Error("a failed dart pub get gives no command, also when asked again")
+	}
+	want := "Dart: installing the extractor's dependencies (dart pub get, one time)...\nDart: 'dart pub get' failed in " + dir + ", trying the next Dart SDK\n"
+	if got := r.log.String(); got != want {
+		t.Errorf("log =\n%s", got)
+	}
+	if got := read(t, filepath.Join(r.dir, "pub")); got != "pub get\n" {
+		t.Errorf("pub get runs once per SDK: %q", got)
+	}
+	good := script(t, filepath.Join(r.dir, "good"), "exit 0")
+	if cmd := r.tc.dartCommand(good); len(cmd) != 3 || cmd[0] != good {
+		t.Errorf("command = %v", cmd)
+	}
+}
+
+func TestDartCandidates(t *testing.T) {
+	r := newRig(t, "dart", "Dart")
+	path := script(t, filepath.Join(r.dir, "path", "dart"), "")
+	t.Setenv("DEPVIEWER_DART", "/o/dart")
+	fvm := script(t, filepath.Join(r.dir, "p", ".fvm", "flutter_sdk", "bin", "dart"), "")
+	got := dartCandidates(&discover.Module{Dir: filepath.Join(r.dir, "p", "sub")})
+	want := []candidate{{"override", "/o/dart"}, {"project", fvm}, {"path", path}}
+	if len(got) != 3 || got[0] != want[0] || got[1] != want[1] || got[2] != want[2] {
+		t.Errorf("candidates = %v", got)
+	}
+}
+
+func TestProjectDart(t *testing.T) {
+	dir := t.TempDir()
+	sdk := filepath.Join(dir, "flutter")
+	dart := script(t, filepath.Join(sdk, "bin", "dart"), "")
+	config := func(p, content string) string {
+		write(t, filepath.Join(dir, p, ".dart_tool", "package_config.json"), content)
+		return filepath.Join(dir, p)
+	}
+	cases := map[string]string{
+		config("ok", `{"flutterRoot": "file://`+sdk+`"}`):        dart,
+		config("slash", `{"flutterRoot": "file://`+sdk+`/"}`):    dart,
+		config("none", `{"configVersion": 2}`):                   "",
+		config("relative", `{"flutterRoot": "flutter"}`):         "",
+		config("host", `{"flutterRoot": "file://host`+sdk+`"}`):  "",
+		config("http", `{"flutterRoot": "http://x`+sdk+`"}`):     "",
+		config("query", `{"flutterRoot": "file://`+sdk+`?a=1"}`): "",
+		config("frag", `{"flutterRoot": "file://`+sdk+`#a"}`):    "",
+		config("opaque", `{"flutterRoot": "file:x"}`):            "",
+		config("bad", `{"flutterRoot": "%zz"}`):                  "",
+		config("nodart", `{"flutterRoot": "file://`+dir+`/ok"}`): "",
+		config("list", `[1]`):                                    "",
+		config("broken", `{`):                                    "",
+		filepath.Join(dir, "plain"):                              "",
+	}
+	for p, want := range cases {
+		if got := projectDart(filepath.Join(p, "lib")); got != want {
+			t.Errorf("projectDart(%s) = %q, want %q", filepath.Base(p), got, want)
+		}
+	}
+	unreadable := filepath.Join(dir, "dirconfig", ".dart_tool", "package_config.json")
+	must(t, os.MkdirAll(unreadable, 0o755))
+	if flutterDart(unreadable) != "" {
+		t.Error("an unreadable config names no SDK")
+	}
+}
