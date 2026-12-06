@@ -17,8 +17,8 @@ release: delivered
 lane: backbone
 order: 8
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-05T10:08:56Z"
+delivery: implemented
+delivery-checked: "2026-12-06T09:43:02Z"
 ---
 
 # Write the viewer or the model

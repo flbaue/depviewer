@@ -502,3 +502,14 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Fresh-session review. Fixed: [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] read as if `depviewer -o out.html test/fixture` were an unknown command (now the first argument after the options), as if every failed extractor stopped the scan (now the jvm extractor, as [[CC-002-extractor-contract]] says) and as if `check --out` exited 1 on an unwritable file (it keeps exit 2). [[FR-077-explain-each-command-in-its-help]] names `--cp` and `--title` for `query`. [[FR-047-serve-scan-query-and-check-over-mcp]] links SRC-048 in `sources:`.
 - Second closing round, both answered by the maintainer, each the recommended option: a `--views` or `--template` file and a later folder that do not exist are invalid arguments, exit 2 ([[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]). A release build without a version names the local docs, and `--help` names the scan's exit codes ([[FR-077-explain-each-command-in-its-help]]).
 - The maintainer accepted [[FR-077-explain-each-command-in-its-help]] and [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] in chat. Both are `accepted`.
+
+## [2026-12-06] implement | FR-077 Explain each command in its help
+- Built with [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] in one PR, as the maintainer chose, because the help names the scan's exit 2 that FR-078 brings.
+- `internal/cli/help.go` holds three pages: the overview for `--help`, and one each for `check --help` and `query --help` (also after a query command). A release build links the docs at its tag, a build from a clone and a release without a version name `docs/`. Checks: `internal/cli/help_test.go`, and in `check.sh` the `--help` of the release binary and of a plain build.
+- All five criteria pass. [[FR-077-explain-each-command-in-its-help]] is `implemented`, release `delivered`.
+
+## [2026-12-06] implement | FR-078 Reject misuse of the command line with exit code 2
+- Invalid arguments exit 2 before anything is scanned or written; `-o` takes `.html`, `.htm` and `.json` in any case; an unwritable `-o` file says `cannot write <file>: <reason>`; `check` and `query` no longer name their temporary model. Checks: `internal/cli/misuse_test.go`, updated old tests that expected exit 1, and a `check.sh` step that runs every criterion's command.
+- All eight criteria pass. [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] is `implemented`, release `delivered`.
+- At the maintainer's request, [[FR-009-write-the-viewer-or-the-model]] now names `.htm` and names in any case, with a criterion for it. Rechecked: `implemented`.
+- Fresh-session review: no bug. Fixed: the delivery fields and this entry were missing, and the `check.sh` check for temporary-file names passed when `query` failed; it now needs exit 0 and the scan summary.

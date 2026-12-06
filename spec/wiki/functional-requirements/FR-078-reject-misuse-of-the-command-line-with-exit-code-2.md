@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: m3-agent-interface
+release: delivered
 lane: backbone
 order: 4
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-06T09:43:02Z"
 ---
 
 # Reject misuse of the command line with exit code 2

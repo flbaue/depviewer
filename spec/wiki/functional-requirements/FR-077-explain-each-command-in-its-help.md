@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: m3-agent-interface
+release: delivered
 lane: backbone
 order: 3
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-06T09:43:02Z"
 ---
 
 # Explain each command in its help
