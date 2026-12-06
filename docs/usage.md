@@ -1,7 +1,7 @@
 # Usage
 
 New to depviewer? Start with the [quick start](quick-start.md). This page is the reference for the
-command line and the files it writes.
+command line and the files it writes. AI agents: [using depviewer from an AI agent](agents.md).
 
 ## Command line
 

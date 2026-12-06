@@ -109,7 +109,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-043-keep-rules-and-patterns-on-export]] Keep rules and patterns on export (requirement, Should, delivered, accepted)
 - [[FR-044-let-ai-agents-query-and-check-the-architecture]] Let AI agents query and check the architecture (feature, Should, m3-agent-interface, accepted)
 - [[FR-045-query-dependents-dependencies-paths-and-cycles]] Query dependents, dependencies, paths and cycles (requirement, Should, delivered, accepted)
-- [[FR-046-document-depviewer-for-ai-agents]] Document depviewer for AI agents (requirement, Should, m3-agent-interface, accepted)
+- [[FR-046-document-depviewer-for-ai-agents]] Document depviewer for AI agents (requirement, Should, delivered, accepted)
 - [[FR-047-serve-scan-query-and-check-over-mcp]] Serve scan, query and check over MCP (requirement, Could, m3-agent-interface, draft)
 - [[FR-048-review-only-what-a-change-touches]] Review only what a change touches (feature, Should, unscheduled, accepted)
 - [[FR-049-report-violations-as-sarif]] Report violations as SARIF (requirement, Should, unscheduled, draft)
@@ -202,7 +202,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 - [[RS-001-scan-a-mixed-repository-into-one-viewer-file]] Scan a mixed repository into one viewer file (current, review)
 - [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (planned, review)
-- [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (planned, review)
+- [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (current, review)
 - [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, accepted)
 
 ## Deployment nodes

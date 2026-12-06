@@ -4,7 +4,7 @@ type: functional-requirement
 title: Document depviewer for AI agents
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-06
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-001-vision-and-goal-of-depviewer]]"]
 related: []
 tags: [functional-requirement]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: []
 priority: Should
-release: m3-agent-interface
+release: delivered
 lane: backbone
 order: 2
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-06T08:35:38Z"
 ---
 
 # Document depviewer for AI agents
@@ -33,7 +33,7 @@ A page "Using depviewer from an AI agent" explains how to scan, check, query and
 
 ## Acceptance criteria
 
-- [ ] An agent given only the CLI and that page finds the violation its change added to a copy of the fixture and names the dependency path.
+- [x] An agent given only the CLI and that page finds the violation its change added to a copy of the fixture and names the dependency path.
 
 ## Hierarchy
 
