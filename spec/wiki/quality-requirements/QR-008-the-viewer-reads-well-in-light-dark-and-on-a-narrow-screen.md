@@ -4,9 +4,9 @@ type: quality-requirement
 title: "The viewer reads well in light, dark and on a narrow screen"
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-06
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]"]
-related: ["[[ISS-012-what-makes-the-viewer-readable-on-a-narrow-screen]]"]
+related: ["[[ISS-012-what-makes-the-viewer-readable-on-a-narrow-screen]]", "[[ISS-017-which-delivered-viewer-requirements-still-lack-a-ui-scenario]]"]
 tags: [quality-requirement]
 dimensions: [usable]
 priority: should
