@@ -4,7 +4,7 @@ type: crosscutting-concept
 title: "Spec first, then test-driven"
 status: review
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-06
 sources: ["[[SRC-035-how-depviewer-was-built]]", "[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-006-contributing-guide]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
 related: ["[[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]]", "[[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]]", "[[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]]"]
 tags: [crosscutting-concept]
@@ -35,4 +35,4 @@ For a feature or behaviour change, an outside contributor opens a GitHub issue f
 
 Each language has a fixture with a deliberate cycle and some unresolvable or external references. CI runs every check with every toolchain, nothing skipped. A test that was wrong is fixed and the commit says so. A test is never weakened to make an implementation pass.
 
-This wiki replaced `docs/specs/` and `docs/adr/` ([[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]]). The viewer's interactive parts were tried by hand, not by automated UI tests ([[SRC-035-how-depviewer-was-built]]). Target: UI scenarios for every delivered viewer requirement ([[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]]), written with Playwright Test, pinned in `test/ui/` with its own `package.json` and `package-lock.json`. They use the installed Chrome (`channel: 'chrome'`) and download no browser. `check.sh` runs them when Node and Chrome exist and says so when it skips them. CI never skips them. How things look is still tried by hand in light, dark and at phone width.
+This wiki replaced `docs/specs/` and `docs/adr/` ([[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]]). The viewer's interactive parts were first tried by hand, not by automated UI tests ([[SRC-035-how-depviewer-was-built]]). Now every delivered viewer requirement has a UI scenario ([[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]]), written with Playwright Test, pinned in `test/ui/` with its own `package.json` and `package-lock.json`. They run in Chromium, which CI installs with Playwright. `check.sh` runs them when Node and Chrome exist and says so when it skips them. CI never skips them. How things look is still tried by hand in light, dark and at phone width.

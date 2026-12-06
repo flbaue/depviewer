@@ -28,4 +28,4 @@ resolved: 2026-12-06
 1. Write the missing scenarios and run them in light, dark and at 320 pixels, in one `implement` run or several. QR-010 stays as it is.
 2. Narrow the measure to requirements delivered after QR-010, and treat the older ones as covered by the `browser` step until they change.
 
-**Resolution.** Option 1, chosen by the maintainer on 2026-12-06. `test/ui/explore.spec.js` and `test/ui/open.spec.js` check the criteria of FR-014 to FR-020, FR-022 and FR-068, and `test/ui/narrow.spec.js` runs the measure of [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] in light and dark at 320 CSS pixels.
+**Resolution.** Option 1, chosen by the maintainer on 2026-12-06. `test/ui/explore.spec.js` and `test/ui/open.spec.js` check the criteria of FR-014 to FR-020, FR-022 and FR-068. The feature FR-021 counts through its children FR-022 to FR-024. And `test/ui/narrow.spec.js` runs the measure of [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] in light and dark at 320 CSS pixels.

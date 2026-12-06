@@ -41,9 +41,14 @@ test('FR-016: the domain/service cycle shows red arcs and red bars on both packa
   const arcs = (await arcList(page)).filter(a => [a.from, a.to].sort().join() === 'domain,service');
   expect(arcs.find(a => a.from === 'service' && a.to === 'domain').cls).toBe('cyc');
   expect(arcs.find(a => a.from === 'domain' && a.to === 'service').cls).toBe('down');
-  const red = await page.locator('#arcs path.arc.cyc').first().evaluate(e => getComputedStyle(e).stroke);
-  const bar = await row(page, 'domain').evaluate(e => getComputedStyle(e, '::before').backgroundColor);
-  expect(red).toBe(bar);
+  // Red is the colour of --cyc, which is distinct from the blue of other upward arcs (--up).
+  const [cyc, up] = await page.evaluate(() => ['--cyc', '--up'].map(v => {
+    const e = document.body.appendChild(document.createElement('i')); e.style.color = `var(${v})`;
+    const c = getComputedStyle(e).color; e.remove(); return c;
+  }));
+  expect(cyc).not.toBe(up);
+  expect(await page.locator('#arcs path.arc.cyc').first().evaluate(e => getComputedStyle(e).stroke)).toBe(cyc);
+  for (const name of ['domain', 'service']) expect(await row(page, name).evaluate(e => getComputedStyle(e, '::before').backgroundColor)).toBe(cyc);
 });
 
 test('FR-017: clicking the arc from Order to PriceCalculator lists the call at Order.java:25', async ({ page }) => {
@@ -60,8 +65,12 @@ test('FR-017: clicking the arc from Order to PriceCalculator lists the call at O
 });
 
 test('FR-018: Find expands the tree to the first match and scrolls to it', async ({ page }) => {
+  // A tree area of a few rows, so the match starts below the visible part and Find must scroll to it.
+  await page.setViewportSize({ width: 1400, height: 260 });
   await openPhysical(page, 'fixture.html', '?level=1');
   await expect(row(page, 'InMemoryOrderRepository.java')).toHaveCount(0);
+  await page.evaluate(() => { const v = document.getElementById('view'); v.scrollTop = v.scrollHeight; });
+  await expect(row(page, 'infra')).not.toBeInViewport();
   await page.fill('#find', 'Repository');
   await page.press('#find', 'Enter');
   const hit = row(page, 'InMemoryOrderRepository.java');
@@ -80,6 +89,7 @@ test('FR-018: Find expands the tree to the first match and scrolls to it', async
 
 test('FR-019: turning Tests off removes the rows of src/test/ and their arcs', async ({ page }) => {
   await openPhysical(page, 'fixture.html', '?level=2');
+  const without = await page.evaluate(() => document.body.dataset.arcs);
   await page.check('#optTests');
   await expect(row(page, 'OrderTest.java')).toHaveCount(1);
   const withTests = (await arcList(page)).filter(a => a.from === 'OrderTest.java' || a.to === 'OrderTest.java').length;
@@ -90,7 +100,8 @@ test('FR-019: turning Tests off removes the rows of src/test/ and their arcs', a
   await expect(page.locator('#rows .nm.test')).toHaveCount(0);
   await expect(row(page, 'OrderTest.java')).toHaveCount(0);
   await expect(row(page, 'FormatTest.kt')).toHaveCount(0);
-  expect(+await page.evaluate(() => document.body.dataset.arcs)).toBeLessThan(arcs);
+  expect(+without).toBeLessThan(arcs);
+  expect(await page.evaluate(() => document.body.dataset.arcs)).toBe(without);
 });
 
 test('FR-068: file rows show their language, and folder packages join with a slash', async ({ page }) => {
