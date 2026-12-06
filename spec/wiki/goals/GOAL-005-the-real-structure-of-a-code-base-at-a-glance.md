@@ -26,7 +26,7 @@ tile_claim:
 - **Purpose.** Anyone can open one file and see how a code base is really structured: cycles and
   layer violations at package, file, type or member level, down to the exact `file:line`.
 - **Advantage.** [[STK-001-software-architects|Architects]] find where the design erodes, and a team agrees on its
-  architecture looking at the same picture, without installing anything.
+  architecture looking at the same picture, without installing anything but the depviewer binary.
 - **Metric.** Steps from a checkout to a viewer that marks every package cycle. Target: one `depviewer` command with only the depviewer binary and the project's own toolchain ([[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]), and the cycles are marked on first open without a click ([[ISS-013-how-is-structure-at-a-glance-measured]]).
 
 **Parent.** see `parent:`.

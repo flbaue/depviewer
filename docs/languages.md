@@ -76,6 +76,8 @@ is no pinned SDK. Dart 3.11 or later before 4 is used, as the pinned analyzer ne
 is tried. The extractor's dependencies are installed with
 `dart pub get` on first use. Run `dart pub get` / `flutter pub get` in your project first so imports
 of other packages resolve. Details: [spec](../spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md).
+In a Flutter app, the Swift and Objective-C code in `ios/` is not scanned: depviewer has no extractor
+for those languages ([spec](../spec/wiki/functional-requirements/FR-069-give-native-platform-modules-of-flutter-apps-useful-names.md)).
 
 ## How the languages fit together
 
