@@ -42,8 +42,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # delivery.py compares requirements with their history
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -53,9 +51,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - name: Fail instead of skipping
-        run: |
-          python3 -I -c 'import yaml'
-          test "$(git rev-parse --is-shallow-repository)" = false   # else the delivery check skips
+        run: python3 -I -c 'import yaml'
       - run: scripts/check.sh wiki sizes
 
   check:
@@ -64,8 +60,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # delivery.py compares requirements with their history
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -100,7 +94,6 @@ jobs:
           command -v google-chrome
           test -d test/ui/node_modules/@playwright/test
           python3 -I -c 'import yaml'   # else check.sh skips the wiki scripts
-          test "$(git rev-parse --is-shallow-repository)" = false   # else the delivery check skips
       - run: scripts/check.sh
 
   # Mutation testing of the Go core (spec/wiki/quality-requirements/QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants.md),

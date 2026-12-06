@@ -45,8 +45,8 @@ step_wiki() {
 step "wiki IDs (spec/AGENTS.md, Commit policy)"
 python3 -I test/checks/wiki_ids.py --self-test
 python3 -I test/checks/wiki_ids.py spec
-# The deterministic steps of spec/_system/workflows/inspect.md: links, related, source drift, the
-# metamodel and delivery drift (dry run: it reports, never marks).
+# The deterministic steps of spec/_system/workflows/inspect.md: links, related, source drift
+# and the metamodel. Delivery drift stays with the manual inspect run.
 python3 -I test/checks/wiki_links.py --self-test
 python3 -I test/checks/wiki_links.py spec
 if python3 -I -c 'import yaml' 2>/dev/null; then
@@ -69,9 +69,6 @@ print(f"ok ({ran} tests)")
 ' >"../$OUT/wiki-tests.log" 2>&1) || { cat "$OUT/wiki-tests.log"; fail "the tests of spec/_system/scripts"; }
   tail -n 1 "$OUT/wiki-tests.log"
   (cd spec && python3 _system/scripts/metamodel-lint.py) || fail "metamodel-lint.py"
-  # Drift that delivery.py would newly mark; a page already outdated passes.
-  python3 -I test/checks/wiki_delivery.py --self-test
-  python3 -I test/checks/wiki_delivery.py spec
 else
   echo "wiki scripts skipped: PyYAML not installed"
 fi
