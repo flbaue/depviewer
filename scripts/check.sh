@@ -843,6 +843,53 @@ qx 2 broken.txt cycles --model "$Q/nothing.txt.err"
 grep -q 'not a depviewer model\|cannot read\|invalid' "$Q/broken.txt.err" || { cat "$Q/broken.txt.err"; fail "query: a broken model"; }
 echo ok
 
+step "agent docs (spec/wiki/functional-requirements/FR-046-document-depviewer-for-ai-agents.md)"
+# The workflow of docs/agents.md on a copy of the fixture: a baseline before the change, a change
+# that adds a dependency from service to infra, then check and query as the page shows them. Each
+# command runs word for word as the page has it, with `depviewer` replaced by the core under test.
+AG="$OUT/agents"; rm -rf "$AG"; mkdir -p "$AG"
+cp -R test/fixture "$AG/shop"; cp test/fixture-architecture.json "$AG/shop/architecture.json"
+# page <want exit> <command>: fails unless docs/agents.md has the command on a line of its own, then
+# runs it in the copy and checks its exit code.
+page() {
+  want=$1 cmd=$2
+  grep -qxF "$cmd" docs/agents.md || fail "docs/agents.md does not show: $cmd"
+  case $cmd in depviewer\ *) run="dv ${cmd#depviewer }" ;; *) run=$cmd ;; esac
+  # dvenv finds the clone from the current folder, so fix its paths before the cd.
+  set +e; (DEPVIEWER_HOME="$(pwd -P)" DV_JVM="${DV_JVM:-$(pwd -P)/$OUT/classes}"; cd "$AG/shop" && eval "$run") > "$AG/out.txt" 2> "$AG/err.txt"; got=$?; set -e
+  [ "$got" = "$want" ] || { cat "$AG/out.txt" "$AG/err.txt"; fail "docs/agents.md: $cmd: exit $got, expected $want"; }
+}
+page 0 'depviewer check --baseline baseline.json --update-baseline .'
+page 0 'depviewer -o deps.json .'
+page 1 'depviewer query path package:com.example.service package:com.example.infra --model deps.json'
+python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        repository.save(order);\n", "        repository.save(order);\n        new com.example.infra.InMemoryOrderRepository().save(order);\n"))' "$AG/shop/src/main/java/com/example/service/OrderService.java"
+page 0 'depviewer -o deps.json .'
+page 1 'depviewer check --model deps.json --rules architecture.json --baseline baseline.json --format json > report.json'
+python3 -I -c '
+import json, sys
+r = json.load(open(sys.argv[1]))
+new = sorted((v["rule"], v.get("from", {}).get("key", "")) for v in r["violations"] if not v["baselined"])
+want = [("layering", "T:fixture:com.example.service.OrderService"), ("no-pkg-cycles", "")]
+assert new == want, new
+assert r["summary"]["resolved"] == 1, r["summary"]
+' "$AG/shop/report.json" || fail "docs/agents.md: the report does not show the added violations"
+if command -v jq > /dev/null; then
+  page 0 "jq '.violations[] | select(.baselined | not) | {rule, from: .from.q, to: .to.q, members: [.members[]?.q], path: .from.path, lines}' report.json"
+  grep -q '"from": "com.example.service.OrderService.place(String)"' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: jq filter"; }
+else
+  echo "jq not installed: the jq line of docs/agents.md is not run"
+fi
+page 0 'depviewer query path type:com.example.service.OrderService type:com.example.infra.InMemoryOrderRepository --model deps.json'
+grep -qx '  com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository.save(Order)  call  src/main/java/com/example/service/OrderService.java:21' "$AG/out.txt" \
+  || { cat "$AG/out.txt"; fail "docs/agents.md: query path does not name the added dependency"; }
+page 0 'depviewer query path package:com.example.domain package:com.example.infra --model deps.json'
+grep -qx 'com.example.service -> com.example.infra' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: the cycle's path"; }
+page 0 'depviewer query cycles --no-tests --model deps.json'
+grep -qx 'cycle: com.example.domain, com.example.infra, com.example.service' "$AG/out.txt" \
+  && grep -q '^  com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository  new  src/main/java/com/example/service/OrderService.java:21$' "$AG/out.txt" \
+  || { cat "$AG/out.txt"; fail "docs/agents.md: query cycles"; }
+echo ok
+
 step "viewer script syntax"
 if command -v node >/dev/null 2>&1; then
   python3 -I -c 'import sys; s=open(sys.argv[1]).read(); a=s.index("<script>")+8; print(s[a:s.index("</script>")])' viewer.html > "$OUT/viewer.js"

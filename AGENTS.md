@@ -72,7 +72,7 @@ Inside that loop, depviewer adds these rules:
    ([QR-006](spec/wiki/quality-requirements/QR-006-internal-refactors-do-not-change-the-output.md)).
    Differences must be intended. `test/checks/same_data.py json` shows the first place where the
    data differs.
-4. **Update the docs and the wiki**: `docs/usage.md`, `languages.md`, `viewer.md`,
+4. **Update the docs and the wiki**: `docs/usage.md`, `languages.md`, `viewer.md`, `agents.md`,
    `quick-start.md` (the README only for the overview), this file if behaviour or invariants
    changed, and on the requirement pages `release` (e.g. `delivered`) and affected child
    requirements, which `implement.md` does not cover.
