@@ -233,9 +233,9 @@ level, `path:` at file level, `type:` at type level. `path` takes the finer of i
 level only groups the answer: dependencies still start or end in the selected elements. A file in
 the default package counts as its module, a top-level function as its file. An external stays at
 package level, at type level it is its type. Dependencies inside the selection are left out. An
-element or dependency that comes only from test code is marked `test`, also in a path or a cycle,
-where an element is `test` when it is test code or all its dependencies there are, a dependency from Kotlin
-code `by name`. In the text of `path` and `cycles`, a test element is followed by `(test)`.
+element or dependency that comes only from test code is marked `test`: in a path or a cycle, an
+element is `test` when it is test code or all its dependencies there are. A dependency from Kotlin
+code is marked `by name`. In the text of `path` and `cycles`, a test element is followed by `(test)`.
 
 ```
 $ ./depviewer query path package:com.example.domain package:com.example.service --model deps.json
