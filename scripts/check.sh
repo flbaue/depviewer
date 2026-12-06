@@ -73,10 +73,12 @@ step "viewer contrast (spec/wiki/quality-requirements/QR-008-the-viewer-reads-we
 python3 -I test/checks/viewer_contrast.py viewer.html
 
 step "wiki IDs (spec/AGENTS.md, Commit policy)"
-python3 -I test/checks/wiki_ids.py --self-test && python3 -I test/checks/wiki_ids.py spec
+python3 -I test/checks/wiki_ids.py --self-test
+python3 -I test/checks/wiki_ids.py spec
 
 step "file sizes (spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)"
-python3 -I test/checks/file_sizes.py --self-test && python3 -I test/checks/file_sizes.py .
+python3 -I test/checks/file_sizes.py --self-test
+python3 -I test/checks/file_sizes.py .
 
 step "comparison of two models (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)"
 # Rule 3 of AGENTS.md and the CI job on Windows compare models through test/checks/same_data.py: it

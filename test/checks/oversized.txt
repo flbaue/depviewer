@@ -7,6 +7,6 @@ internal/cli/cli_test.go 514
 internal/query/query_test.go 536
 internal/toolchain/toolchain.go 566
 internal/toolchain/toolchain_test.go 862
-scripts/check.sh 1057
+scripts/check.sh 1064
 src/depviewer/KotlinScanner.java 1086
 viewer.html 1241

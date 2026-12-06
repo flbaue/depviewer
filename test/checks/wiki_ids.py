@@ -8,6 +8,7 @@ Usage: python3 -I test/checks/wiki_ids.py [spec-dir]   (default: spec)
        python3 -I test/checks/wiki_ids.py --self-test   (it must catch a planted duplicate)
 """
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -48,6 +49,9 @@ def self_test():
         (folder / "FR-001-b.md").write_text("---\nid: FR-001\n---\n")
         if not any("duplicate id FR-001" in e for e in check(Path(tmp))[0]):
             sys.exit("FAIL: wiki_ids.py missed a planted duplicate ID")
+        run = subprocess.run([sys.executable, "-I", __file__, tmp], capture_output=True, text=True)
+        if run.returncode != 1 or "duplicate id FR-001" not in run.stdout:
+            sys.exit("FAIL: wiki_ids.py does not exit 1 on a duplicate ID")
     print("ok (self-test)")
 
 

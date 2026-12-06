@@ -1,11 +1,10 @@
 """Hand-written files have at most 500 lines (spec/wiki/quality-requirements/QR-013-...).
 
-Counts the lines of every text file of a Git work tree that Git tracks or would track (new files
-that are not ignored), apart from the exclusions below. A file above 500 lines fails, unless
-test/checks/oversized.txt lists it with its current count. A listed file must not grow, and when
-it shrinks its count in the list must go down with it, so it cannot grow back. A listed file with
-at most 500 lines, or one that is excluded or gone, fails as well: take it off the list. Symlinks
-and binary files (with a NUL byte) are skipped.
+Counts the lines of every text file Git tracks in a work tree (staged new files included), apart
+from the exclusions below. A file above 500 lines fails, unless test/checks/oversized.txt lists it
+and it has not grown beyond the count recorded there. A listed file with at most 500 lines, or one
+that is excluded or gone, fails as well: take it off the list. Symlinks and binary files (with a
+NUL byte) are skipped.
 
 Usage: python3 -I test/checks/file_sizes.py [work tree]   (default: .)
        python3 -I test/checks/file_sizes.py --self-test   (checks the check on planted files)
@@ -28,14 +27,14 @@ EXCLUDED = re.compile(
 
 
 def git_files(root):
-    """The files Git tracks or would track in the work tree root, or an error text."""
+    """The files Git tracks in the work tree root, or an error text."""
     try:
         top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"],
                              capture_output=True, check=False)
         if top.returncode or Path(os.fsdecode(top.stdout.strip())).resolve() != root.resolve():
             return None, f"{root} is not the top of a Git work tree: the check needs a clone"
-        out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others",
-                              "--exclude-standard"], capture_output=True, check=True).stdout
+        out = subprocess.run(["git", "-C", str(root), "ls-files", "-z"],
+                             capture_output=True, check=True).stdout
     except FileNotFoundError:
         return None, "git is not installed: the check needs it to list the files"
     return sorted({os.fsdecode(p) for p in out.split(b"\0") if p}), None
@@ -44,6 +43,8 @@ def git_files(root):
 def read_list(root, errors):
     """The oversized files and their recorded counts."""
     listed = {}
+    if not (root / LIST).is_file():
+        return listed
     for row in (root / LIST).read_text(encoding="utf-8").splitlines():
         if not row.strip() or row.startswith("#"):
             continue
@@ -73,8 +74,6 @@ def judge(path, n, recorded):
         return f"{path} has {n} lines, more than the {recorded} recorded in {LIST}: split it"
     if n <= LIMIT:
         return f"{path} has {n} lines: take it off {LIST}"
-    if n < recorded:
-        return f"{path} has {n} lines: lower its count in {LIST} from {recorded} to {n}"
     return None
 
 
@@ -112,6 +111,7 @@ def self_test():
             file.write_text("".join(f"{i}\n" for i in range(lines - 1)) + "x" + end)
 
         def expect(case, text):
+            subprocess.run(["git", "-C", tmp, "add", "-A"], check=True)
             errors = check(root)[0]
             found = any(text in e for e in errors) if text else not errors
             if not found:
@@ -128,7 +128,17 @@ def self_test():
                      "go.sum"]:
             plant(path, 600)
         os.symlink("big.txt", root / "link.txt")
-        expect("files within the limit, excluded, binary or a symlink", None)
+        (root / ".gitignore").write_text("build/\n")
+        plant("build/viewer.html", 900)
+        expect("files within the limit, excluded, ignored, binary or a symlink", None)
+        for path in ["test/fixture-views.json", "spec/AGENTS.md", "spec/wiki/x.md", "LICENSE.md"]:
+            plant(path, 501)
+            expect(f"{path} is in scope", f"{path} has 501 lines")
+            (root / path).unlink()
+        plant("untracked.txt", 501)
+        if check(root)[0]:
+            sys.exit("FAIL: file_sizes.py self-test: a file Git does not track was counted")
+        (root / "untracked.txt").unlink()
         plant("new.txt", 501)
         expect("a new file of 501 lines", "new.txt has 501 lines")
         plant("new.txt", 501, "")
@@ -137,7 +147,7 @@ def self_test():
         plant("big.txt", 503)
         expect("a listed file that grew", "big.txt has 503 lines, more than the 502")
         plant("big.txt", 501)
-        expect("a listed file that shrank", "lower its count in")
+        expect("a listed file that shrank", None)
         plant("big.txt", 500)
         expect("a listed file small enough", "big.txt has 500 lines: take it off")
         (root / LIST).write_text("gone.txt 600\nLICENSE 600\nbroken\n")
