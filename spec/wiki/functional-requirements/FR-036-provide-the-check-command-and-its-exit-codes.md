@@ -4,9 +4,9 @@ type: functional-requirement
 title: Provide the check command and its exit codes
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-06
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-045-chat-decisions-on-the-plan-and-the-reviews-of-fr-074]]"]
-related: ["[[ISS-001-should-check-find-architecture-json-on-its-own]]", "[[ISS-004-should-name-based-violations-fail-the-build-by-default]]"]
+related: ["[[ISS-001-should-check-find-architecture-json-on-its-own]]", "[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -17,7 +17,7 @@ release: delivered
 lane: backbone
 order: 1
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-05T10:26:24Z"
 ---
 

@@ -140,8 +140,8 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, delivered, accepted)
 - [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, delivered, accepted)
 - [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, delivered, accepted)
-- [[FR-077-explain-each-command-in-its-help]] Explain each command in its help (requirement, Should, m3-agent-interface, accepted)
-- [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] Reject misuse of the command line with exit code 2 (requirement, Should, m3-agent-interface, accepted)
+- [[FR-077-explain-each-command-in-its-help]] Explain each command in its help (requirement, Should, delivered, accepted)
+- [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] Reject misuse of the command line with exit code 2 (requirement, Should, delivered, accepted)
 
 ## Quality requirements
 

@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-06
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-001-vision-and-goal-of-depviewer]]"]
-related: []
+related: ["[[FR-077-explain-each-command-in-its-help]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -17,7 +17,7 @@ release: delivered
 lane: backbone
 order: 2
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-06T08:35:38Z"
 ---
 
