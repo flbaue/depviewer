@@ -1,0 +1,41 @@
+---
+id: FR-081
+type: functional-requirement
+title: "Ask whether a dependency is allowed"
+status: draft
+created: 2026-12-06
+updated: 2026-12-06
+sources: ["[[SRC-050-chat-strategic-product-review]]"]
+related: ["[[FR-047-serve-scan-query-and-check-over-mcp]]"]
+tags: [functional-requirement]
+notation: prose
+level: requirement
+parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
+building-blocks: ["[[BB-014-query-commands]]", "[[BB-016-go-scanner-core]]"]
+priority: Could
+release: unscheduled
+lane: backbone
+order: 2
+goal: []
+delivery:
+delivery-checked:
+---
+
+# Ask whether a dependency is allowed
+
+## Rationale
+
+An agent should know before it writes a dependency whether the rules allow it. Today it has to read the rules or make the change and run `check`.
+
+## Requirement
+
+`query allowed <a> <b>` answers whether a dependency from what `<a>` selects to what `<b>` selects would break a rule, and names the rule and the groups. It reads the architecture file and needs no change to the code.
+
+## Acceptance criteria
+
+- [ ] On the fixture, `query allowed package:com.example.service package:com.example.infra` answers not allowed, names `layering` and exits 1.
+
+## Hierarchy
+
+- **Parent:** [[FR-044-let-ai-agents-query-and-check-the-architecture]]
+- **Children:** none.

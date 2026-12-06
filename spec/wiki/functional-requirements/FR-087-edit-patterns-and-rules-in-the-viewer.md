@@ -1,0 +1,41 @@
+---
+id: FR-087
+type: functional-requirement
+title: "Edit patterns and rules in the viewer"
+status: draft
+created: 2026-12-06
+updated: 2026-12-06
+sources: ["[[SRC-050-chat-strategic-product-review]]"]
+related: []
+tags: [functional-requirement]
+notation: prose
+level: requirement
+parent: ["[[FR-084-start-and-maintain-the-architecture-file-easily]]"]
+building-blocks: ["[[BB-013-viewer]]"]
+priority: Could
+release: unscheduled
+lane: backbone
+order: 3
+goal: []
+delivery:
+delivery-checked:
+---
+
+# Edit patterns and rules in the viewer
+
+## Rationale
+
+Views made by drag and drop and `match`/`rules` in the file are two worlds. Views stored in the browser win over the file, so a changed file needs a deleted view to show.
+
+## Requirement
+
+The viewer edits the patterns and rules of a group and exports them as an architecture file. The core resolves the patterns at the next scan, as [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] requires. The viewer makes clear when the file and the browser's copy differ.
+
+## Acceptance criteria
+
+- [ ] A pattern added in the viewer, exported and scanned with `--views`, places the elements it selects in that group.
+
+## Hierarchy
+
+- **Parent:** [[FR-084-start-and-maintain-the-architecture-file-easily]]
+- **Children:** none.

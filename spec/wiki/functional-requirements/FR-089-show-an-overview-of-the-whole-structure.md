@@ -1,0 +1,41 @@
+---
+id: FR-089
+type: functional-requirement
+title: "Show an overview of the whole structure"
+status: draft
+created: 2026-12-06
+updated: 2026-12-06
+sources: ["[[SRC-050-chat-strategic-product-review]]"]
+related: []
+tags: [functional-requirement]
+notation: prose
+level: requirement
+parent: ["[[FR-088-explore-and-share-the-picture-beyond-the-tree]]"]
+building-blocks: ["[[BB-013-viewer]]"]
+priority: Could
+release: unscheduled
+lane: backbone
+order: 1
+goal: []
+delivery:
+delivery-checked:
+---
+
+# Show an overview of the whole structure
+
+## Rationale
+
+In a large project the cycles are hidden until the tree is expanded.
+
+## Requirement
+
+The viewer shows a dependency matrix (DSM) of the visible rows, with cycles marked, next to or instead of the arcs.
+
+## Acceptance criteria
+
+- [ ] On the fixture at package level, the matrix marks the cycle of `com.example.domain` and `com.example.service`.
+
+## Hierarchy
+
+- **Parent:** [[FR-088-explore-and-share-the-picture-beyond-the-tree]]
+- **Children:** none.

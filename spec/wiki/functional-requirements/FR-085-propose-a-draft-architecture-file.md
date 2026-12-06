@@ -1,0 +1,41 @@
+---
+id: FR-085
+type: functional-requirement
+title: "Propose a draft architecture file"
+status: draft
+created: 2026-12-06
+updated: 2026-12-06
+sources: ["[[SRC-050-chat-strategic-product-review]]"]
+related: []
+tags: [functional-requirement]
+notation: prose
+level: requirement
+parent: ["[[FR-084-start-and-maintain-the-architecture-file-easily]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
+priority: Could
+release: unscheduled
+lane: backbone
+order: 1
+goal: []
+delivery:
+delivery-checked:
+---
+
+# Propose a draft architecture file
+
+## Rationale
+
+An empty file is the hardest start. The levelization already shows an order the code follows.
+
+## Requirement
+
+`depviewer init` scans the project and writes a draft `architecture.json`: one group per top-level package or module in levelized order, a `layers` rule over them and `no-cycles`. It never overwrites an existing file.
+
+## Acceptance criteria
+
+- [ ] On the fixture, `init` writes a file that `check` reads without error.
+
+## Hierarchy
+
+- **Parent:** [[FR-084-start-and-maintain-the-architecture-file-easily]]
+- **Children:** none.
