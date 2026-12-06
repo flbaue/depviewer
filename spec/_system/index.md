@@ -53,7 +53,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 ## External interfaces
 
 - [[EIF-001-scanned-code-base]] Scanned code base (accepted)
-- [[EIF-002-jdk]] JDK (review)
+- [[EIF-002-jdk]] JDK (accepted)
 - [[EIF-003-node-js-with-the-typescript-compiler]] Node.js with the TypeScript compiler (accepted)
 - [[EIF-004-dart-sdk-with-the-dart-analyzer]] Dart SDK with the Dart analyzer (accepted)
 - [[EIF-005-ci-pipeline]] CI pipeline (accepted)
@@ -181,7 +181,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-006-internal-refactors-do-not-change-the-output]] Internal refactors do not change the output (must, accepted)
 - [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, accepted)
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
-- [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, review)
+- [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, accepted)
 - [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, review)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, review)
@@ -201,7 +201,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
-- [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (review)
+- [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
 - [[CON-014-a-scan-runs-no-code-of-the-scanned-project]] A scan runs no code of the scanned project (draft)
 
 ## Solution strategy
@@ -239,18 +239,18 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Deployment nodes
 
-- [[DN-001-developer-machine]] Developer machine (current, review)
-- [[DN-002-jvm-process]] JVM process (current, review)
+- [[DN-001-developer-machine]] Developer machine (current, accepted)
+- [[DN-002-jvm-process]] JVM process (current, accepted)
 - [[DN-003-node-js-process]] Node.js process (current, accepted)
 - [[DN-004-dart-process]] Dart process (current, accepted)
 - [[DN-005-web-browser]] Web browser (current, accepted)
-- [[DN-006-ci-runner]] CI runner (current, review)
-- [[DN-007-depviewer-process]] depviewer process (current, review)
+- [[DN-006-ci-runner]] CI runner (current, accepted)
+- [[DN-007-depviewer-process]] depviewer process (current, accepted)
 
 ## Crosscutting concepts
 
 - [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, accepted)
-- [[CC-002-extractor-contract]] Extractor contract (current, review)
+- [[CC-002-extractor-contract]] Extractor contract (current, accepted)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, accepted)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
 - [[CC-005-spec-first-then-test-driven]] Spec first, then test-driven (current, review)

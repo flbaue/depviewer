@@ -651,3 +651,4 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 
 ## [2026-12-06] promote | Delivered requirements accepted
 - The maintainer accepted [[FR-004-analyse-kotlin-by-name]], [[FR-007-skip-a-language-whose-toolchain-is-missing]] and [[FR-010-choose-the-toolchain-in-a-fixed-order]]: `review` to `accepted`. The promotion changes only their status, so `delivery-checked` is renewed and `delivery` stays `implemented`.
+- The maintainer accepted, in the grilling, the pages the Go core changed: [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]], [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]], [[EIF-002-jdk]], [[CC-002-extractor-contract]], [[DN-001-developer-machine]], [[DN-002-jvm-process]], [[DN-006-ci-runner]] and [[DN-007-depviewer-process]]: `review` to `accepted`.
