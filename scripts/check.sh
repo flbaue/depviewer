@@ -611,7 +611,8 @@ for f in rule-kind no-kind no-level null-kind latin1 folder missing broken empty
   rm -f "$A/$f.html"
   set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
   [ "$f" != locked ] || chmod 644 "$A/locked.json"   # an unreadable file in build/ stops tools that copy the tree, such as gremlins
-  [ "$got" = 1 ] && [ ! -e "$A/$f.html" ] || { cat "$OUT/check.log"; fail "--views $f.json: exit $got, expected 1 and no viewer"; }
+  want=1; [ "$f" != missing ] || want=2   # a file that does not exist is an invalid argument (FR-078)
+  [ "$got" = "$want" ] && [ ! -e "$A/$f.html" ] || { cat "$OUT/check.log"; fail "--views $f.json: exit $got, expected $want and no viewer"; }
 done
 [ -n "$locked" ] || echo "unreadable --views file skipped: root reads it anyway"
 dv -o "$A/globs.html" --views "$A/globs.json" test/fixture > "$OUT/check.log" 2>&1 || { cat "$OUT/check.log"; fail "--views globs.json failed"; }
@@ -848,6 +849,35 @@ for w in model scan; do
 done
 qx 2 broken.txt cycles --model "$Q/nothing.txt.err"
 grep -q 'not a depviewer model\|cannot read\|invalid' "$Q/broken.txt.err" || { cat "$Q/broken.txt.err"; fail "query: a broken model"; }
+echo ok
+
+step "misuse of the command line (spec/wiki/functional-requirements/FR-078-reject-misuse-of-the-command-line-with-exit-code-2.md)"
+M="$OUT/misuse"; rm -rf "$M"; mkdir -p "$M/run" "$M/empty"; touch "$M/empty/README.md"
+fx="$(pwd -P)/test/fixture"
+# mx <exit code> <text> <arguments...>: runs the core in $M/run, which must stay empty unless it exits 0.
+mx() {
+  want=$1 text=$2; shift 2
+  set +e; (cd "$M/run" && dv "$@") > "$M/out.log" 2>&1; got=$?; set -e
+  [ "$got" = "$want" ] && grep -qF -- "$text" "$M/out.log" || { cat "$M/out.log"; fail "depviewer $*: exit $got, expected $want and '$text'"; }
+  [ "$want" = 0 ] || [ -z "$(ls -A "$M/run")" ] || { ls -A "$M/run"; fail "depviewer $*: wrote a file"; }
+}
+mx 2 'unknown option --bogus' --bogus "$fx"
+mx 2 '-o needs a value' -o
+mx 2 'unknown command "helpp" (check, query, or a folder to scan)' helpp
+mx 2 'the output file must end in .html, .htm or .json' -o x.txt --no-tests "$fx"
+mx 2 'not a directory: /nonexistent' "$fx" /nonexistent
+mx 2 '--views /nonexistent.json: no such file' --views /nonexistent.json "$fx"
+mx 2 '--template /nonexistent.html: no such file' --template /nonexistent.html "$fx"
+mx 2 'the viewer file must end in .html or .htm' check --out report.json --rules "$(pwd -P)/test/fixture-architecture.json" "$fx"
+mx 1 'no source files found' "$M/empty"
+mx 1 'cannot write /nonexistent/x.html: ' -o /nonexistent/x.html --no-tests "$fx"
+mx 0 '-> ' -o deps.JSON --no-tests "$fx"
+head -c1 "$M/run/deps.JSON" | grep -q '{' || fail "-o deps.JSON did not write the model"
+mx 0 '-> ' -o deps.htm --no-tests "$fx"
+grep -q '<html' "$M/run/deps.htm" || fail "-o deps.htm did not write the viewer"
+mx 0 '-> ' -o out.html --no-tests "$fx"
+set +e; dv query dependents package:com.example.domain test/fixture > "$M/query.log" 2>&1; set -e
+grep -q 'depviewer-check\| -> /' "$M/query.log" && { cat "$M/query.log"; fail "query names its temporary model"; }
 echo ok
 
 step "agent docs (spec/wiki/functional-requirements/FR-046-document-depviewer-for-ai-agents.md)"

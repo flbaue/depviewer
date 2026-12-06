@@ -26,7 +26,7 @@ type found struct {
 
 func scan(o *options, log io.Writer) error {
 	res := resources()
-	if !strings.HasSuffix(o.out, ".json") {
+	if !isJSON(o.out) {
 		if _, err := o.templatePath(res); err != nil {
 			return err // before the scan, which would be for nothing
 		}
@@ -50,14 +50,23 @@ func scan(o *options, log io.Writer) error {
 	if err := write(o, res, m.JSON(title, now(), errs)); err != nil {
 		return err
 	}
-	summary(log, m, o.out, tcs)
+	if o.internal {
+		summary(log, m, "", tcs)
+	} else {
+		summary(log, m, absolute(o.out), tcs)
+	}
 	return nil
 }
 
-// summary prints the size of the model and the errors the toolchains other than the jvm one reported.
+// summary prints the size of the model, the file it went to unless that is temporary (spec FR-078),
+// and the errors the toolchains other than the jvm one reported.
 func summary(log io.Writer, m *model.Model, out string, tcs []*toolchain.Toolchain) {
 	types, members, deps := m.Counts()
-	_, _ = fmt.Fprintf(log, "%d types, %d members, %d dependencies (%d distinct) -> %s\n", types, members, deps, len(m.Edges), absolute(out))
+	to := ""
+	if out != "" {
+		to = " -> " + out
+	}
+	_, _ = fmt.Fprintf(log, "%d types, %d members, %d dependencies (%d distinct)%s\n", types, members, deps, len(m.Edges), to)
 	for _, tc := range tcs[1:] {
 		if tc.Errors == 0 {
 			continue
@@ -207,8 +216,8 @@ func extract(o *options, f *found, res toolchain.Resources, m *model.Model, log 
 // write writes the model as JSON or embedded in the viewer, with the views of --views resolved
 // against it when they carry patterns or rules (spec FR-073).
 func write(o *options, res toolchain.Resources, json string) error {
-	if strings.HasSuffix(o.out, ".json") {
-		return os.WriteFile(o.out, []byte(json), 0o644)
+	if isJSON(o.out) {
+		return writeOut(o.out, []byte(json))
 	}
 	template, err := o.templatePath(res)
 	if err != nil {
@@ -222,7 +231,7 @@ func write(o *options, res toolchain.Resources, json string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(o.out, []byte(html), 0o644)
+	return writeOut(o.out, []byte(html))
 }
 
 // viewsJSON is the views text to embed with --views: the file as it is, or resolved against the model.

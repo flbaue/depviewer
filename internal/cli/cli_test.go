@@ -132,20 +132,23 @@ func TestDevVersion(t *testing.T) {
 func TestBadArguments(t *testing.T) {
 	newEnv(t)
 	cases := map[string][]string{
-		"depviewer: unknown option --nope\n":      {"--nope"},
-		"depviewer: unknown option -\n":           {"-"},
-		"depviewer: -o needs a value\n":           {"x", "-o"},
-		"depviewer: --views needs a value\n":      {"--views"},
-		"depviewer: not a directory: no//such/\n": {"no//such/"},
+		"depviewer: unknown option --nope\n":                                             {"--nope"},
+		"depviewer: unknown option -\n":                                                  {"-"},
+		"depviewer: -o needs a value\n":                                                  {"x", "-o"},
+		"depviewer: --views needs a value\n":                                             {"--views"},
+		"depviewer: unknown command \"no//such/\" (check, query, or a folder to scan)\n": {"no//such/"},
+		// Too short to be a check: a scan with a template that does not exist (FR-078).
+		"depviewer: --template x: no such file\n": {"--template", "x"},
 	}
-	// Too short to be a check: a scan of the current folder, which holds no sources.
-	cases["depviewer: no source files found (.java, .kt, .ts/.js, .dart)\n"] = []string{"--template", "x"}
-	cases["depviewer: no source files found (.java, .kt, .ts/.js, .dart)\n "] = []string{}
 	for want, args := range cases {
 		code, _, errOut := scanWith(args...)
-		if code != 1 || errOut != strings.TrimSuffix(want, " ") {
+		if code != 2 || errOut != want {
 			t.Errorf("%v: %d %q, want %q", args, code, errOut, want)
 		}
+	}
+	// Without arguments: a scan of the current folder, which holds no sources (FR-078).
+	if code, _, errOut := scanWith(); code != 1 || errOut != "depviewer: no source files found (.java, .kt, .ts/.js, .dart)\n" {
+		t.Errorf("no arguments: %d %q", code, errOut)
 	}
 }
 
@@ -243,18 +246,19 @@ func TestHTML(t *testing.T) {
 	}
 	tpl := filepath.Join(e.dir, "t.html")
 	writeFile(t, tpl, "no marker", 0o644)
+	// A template without a marker fails the scan; a file that does not exist is an invalid argument (FR-078).
 	for args, want := range map[string]string{
-		"--template " + tpl:                   "depviewer: template has no data marker: " + tpl + "\n",
-		"--template " + e.dir + "//none.html": "depviewer: viewer template not found: " + e.dir + "//none.html (use --template, or -o file.json)\n",
-		"--views v.json":                      "depviewer: --views v.json: cannot read (no such file or directory)\n",
+		"--template " + tpl:                   "1 depviewer: template has no data marker: " + tpl + "\n",
+		"--template " + e.dir + "//none.html": "2 depviewer: --template " + e.dir + "//none.html: no such file\n",
+		"--views v.json":                      "2 depviewer: --views v.json: no such file\n",
 	} {
 		code, _, errOut := scanWith(append(strings.Fields(args), "-o", "x.html", p)...)
-		if code != 1 || !strings.HasSuffix(errOut, want) {
-			t.Errorf("%s: %d %q", args, code, errOut)
+		if got := fmt.Sprint(code, " ", errOut[strings.LastIndex(strings.TrimSuffix(errOut, "\n"), "\n")+1:]); got != want {
+			t.Errorf("%s: %q, want %q", args, got, want)
 		}
 	}
-	if code, _, errOut := scanWith("--views", "v.json", "-o", "x.json", p); code != 0 {
-		t.Errorf("--views is ignored for JSON: %s", errOut)
+	if code, _, errOut := scanWith("--views", "v.json", "-o", "x.json", p); code != 2 {
+		t.Errorf("a --views that does not exist, with .json: %d %s", code, errOut)
 	}
 }
 
@@ -310,7 +314,7 @@ func TestViewsNamesTheFile(t *testing.T) {
 	}
 	// An empty name is a name too, not a missing --views.
 	code, _, errOut = scanWith("--views", "", "-o", filepath.Join(e.dir, "x.html"), p)
-	if want := "depviewer: --views : cannot read (no such file or directory)\n"; code != 1 || !strings.HasSuffix(errOut, want) {
+	if want := "depviewer: --views : no such file\n"; code != 2 || errOut != want {
 		t.Errorf("--views \"\": %d %q, want suffix %q", code, errOut, want)
 	}
 }
@@ -456,13 +460,11 @@ func TestScanStopsOnAFailedExtractor(t *testing.T) {
 func TestUnwritableOutput(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "shop", "A.java")
-	code, _, errOut := scanWith("-o", filepath.Join(e.dir, "no", "dir", "o.json"), p)
-	if code != 1 || !strings.HasPrefix(errOut[strings.LastIndex(strings.TrimSuffix(errOut, "\n"), "\n")+1:], "depviewer: open ") {
-		t.Errorf("%d %s", code, errOut)
-	}
-	code, _, errOut = scanWith("-o", filepath.Join(e.dir, "no", "dir", "o.html"), p)
-	if code != 1 || !strings.Contains(errOut, "depviewer: open ") {
-		t.Errorf("%d %s", code, errOut)
+	// A folder in the way: the reason is the system's (FR-078; the other cases are in TestScanFailureExits1).
+	must(t, os.MkdirAll(filepath.Join(e.dir, "o.json"), 0o755))
+	code, _, errOut := scanWith("-o", filepath.Join(e.dir, "o.json"), p)
+	if want := "depviewer: cannot write " + filepath.Join(e.dir, "o.json") + ": is a directory\n"; code != 1 || !strings.HasSuffix(errOut, want) {
+		t.Errorf("%d %q, want suffix %q", code, errOut, want)
 	}
 }
 
@@ -477,8 +479,8 @@ func TestMessagesNameThePathAsGiven(t *testing.T) {
 	if _, err := viewerHTML(dir+"//empty.html", "{}", "", false); err == nil || err.Error() != "template has no data marker: "+dir+"//empty.html" {
 		t.Errorf("template without marker: %v", err)
 	}
-	code, _, errOut := scanWith("-o", filepath.Join(dir, "x.json"), dir+"//empty.html/")
-	if code != 1 || !strings.Contains(errOut, "not a directory: "+dir+"//empty.html/") {
+	code, _, errOut := scanWith("-o", filepath.Join(dir, "x.json"), dir, dir+"//empty.html/")
+	if code != 2 || errOut != "depviewer: not a directory: "+dir+"//empty.html/\n" {
 		t.Errorf("%d %s", code, errOut)
 	}
 }
@@ -492,6 +494,9 @@ func TestParseDefaults(t *testing.T) {
 	if got := show(o); got != `["."] out=deps.html cp=false: title=false noTests=false` {
 		t.Errorf("defaults = %s", got)
 	}
+	chdir(t, t.TempDir())
+	must(t, os.MkdirAll("a", 0o755))
+	must(t, os.MkdirAll("b", 0o755))
 	o, err = parse([]string{"--classpath", "c", "-cp", "d", "--out", "o.json", "a", "b"})
 	must(t, err)
 	if got := show(o); got != `["a" "b"] out=o.json cp=true:d title=false noTests=false` {
