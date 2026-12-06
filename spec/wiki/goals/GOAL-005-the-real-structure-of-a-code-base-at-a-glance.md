@@ -2,10 +2,10 @@
 id: GOAL-005
 type: goal
 title: The real structure of a code base at a glance
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
-sources: ["[[SRC-005-readme-of-depviewer]]"]
+updated: 2026-12-06
+sources: ["[[SRC-005-readme-of-depviewer]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
 related: ["[[ISS-013-how-is-structure-at-a-glance-measured]]"]
 tags: [goal]
 stereotype: objective
@@ -13,7 +13,7 @@ parent: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]
 beneficiary: ["[[STK-001-software-architects]]", "[[STK-002-developers]]"]
 metric: steps from a checkout to a viewer that marks every package cycle
 baseline: one command with only a JDK, cycles marked on first open (2026-11-27)
-target: one depviewer command with only a JDK, every package cycle marked on first open without a click
+target: one depviewer command with only the depviewer binary and the project's own toolchain, every package cycle marked on first open without a click
 horizon: "release delivered"
 short_title: Structure at a glance
 tile_claim:
@@ -27,7 +27,7 @@ tile_claim:
   layer violations at package, file, type or member level, down to the exact `file:line`.
 - **Advantage.** [[STK-001-software-architects|Architects]] find where the design erodes, and a team agrees on its
   architecture looking at the same picture, without installing anything.
-- **Metric.** Steps from a checkout to a viewer that marks every package cycle. Target: one `depviewer` command with only a JDK, and the cycles are marked on first open without a click ([[ISS-013-how-is-structure-at-a-glance-measured]]).
+- **Metric.** Steps from a checkout to a viewer that marks every package cycle. Target: one `depviewer` command with only the depviewer binary and the project's own toolchain ([[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]), and the cycles are marked on first open without a click ([[ISS-013-how-is-structure-at-a-glance-measured]]).
 
 **Parent.** see `parent:`.
 

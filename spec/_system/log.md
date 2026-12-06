@@ -635,3 +635,14 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 
 ## [2026-12-06] capture | CI leaves delivery drift to the inspect run
 - Follows [[SRC-053-chat-ci-runs-what-a-change-can-affect]]. `delivery.py` counts every frontmatter change except `delivery` and `delivery-checked` as drift, so a new `related:` link or a promotion to `accepted` failed the pull request. At the maintainer's decision, CI no longer checks delivery drift: it stays with the manual inspect run. `test/checks/wiki_delivery.py` and the full-history checkout it needed are removed. Links, reciprocal `related:`, the sources in `raw/`, the metamodel and the script tests stay in the step `wiki`.
+
+## [2026-12-06] inspect | Whole wiki
+- Clean: links, IDs, the index, reciprocal `related:`, the metamodel, the script tests, orphans, sources and testable quality requirements. `delivery.py` finds no drift. No open Issues.
+- Six findings. Decided by the maintainer in chat ("apply the recommendations"), each the recommended option:
+  - Source drift of the living docs [[SRC-004-guide-for-ai-coding-agents]], [[SRC-006-contributing-guide]] and [[SRC-009-supported-languages]]: the changes (CI from [[SRC-053-chat-ci-runs-what-a-change-can-affect]], duplicate classes from [[FR-099-keep-classes-with-the-same-name-in-different-modules]]) are already in the wiki, so only the hashes are updated.
+  - [[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]] targeted "only a JDK", which [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] replaced. The target now names the depviewer binary and the project's own toolchain. The dated baseline stays. Back to `review`.
+  - Delivered requirements tick their criteria in some pages and not in others. The pages stay as they are. The prose notation now says that a checkbox's state means nothing and `delivery` says whether a requirement is built.
+  - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] is enforced in CI but was `draft`, and its stimulus "opens a PR" no longer held after SRC-053. The stimulus names a PR that changes the Go module or its lint or mutation settings. Now `review`.
+  - [[FR-072-scan-with-the-go-core]] still compares "both cores" in its criteria. Not changed: the page records what was delivered.
+  - "Trusted project" (`--trust-project`, 8 pages) has no domain term. Added when [[FR-105-run-the-projects-build-only-when-trusted]] is selected.
+- Waiting for the maintainer: 24 pages at `review`, among them the delivered [[FR-004-analyse-kotlin-by-name]], [[FR-007-skip-a-language-whose-toolchain-is-missing]] and [[FR-010-choose-the-toolchain-in-a-fixed-order]].
