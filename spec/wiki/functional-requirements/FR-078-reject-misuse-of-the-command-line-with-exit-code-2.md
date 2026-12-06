@@ -1,0 +1,47 @@
+---
+id: FR-078
+type: functional-requirement
+title: Reject misuse of the command line with exit code 2
+status: draft
+created: 2026-12-06
+updated: 2026-12-06
+sources: ["[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]"]
+related: ["[[FR-009-write-the-viewer-or-the-model]]", "[[FR-036-provide-the-check-command-and-its-exit-codes]]", "[[FR-077-explain-each-command-in-its-help]]"]
+tags: [functional-requirement]
+notation: prose
+level: requirement
+parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
+priority: Should
+release: m3-agent-interface
+lane: backbone
+order: 4
+goal: []
+delivery:
+delivery-checked:
+---
+
+# Reject misuse of the command line with exit code 2
+
+## Rationale
+
+Scripts and agents decide by exit code ([[STK-003-ai-coding-agents]]). `check` and `query` exit 2 when they are called wrongly, the scan exits 1 for a wrong call and a failed scan alike, so the caller cannot tell whether to fix the command or the project.
+
+## Requirement
+
+The scan exits 0 when it wrote its file, 1 when the scan failed (a failed extractor, no JDK for Java or Kotlin, no source files, an output file that cannot be written) and 2 on invalid arguments. Invalid are: an unknown option, an option without its value, an output name whose extension is not `.html`, `.htm` or `.json` in any case, and a first argument that is not `check`, `query` or an existing folder. The last exits 2 with `unknown command "<argument>" (check, query, or a folder to scan)`. `.json` in any case writes the model, `.html` and `.htm` the viewer ([[FR-009-write-the-viewer-or-the-model]]). `check --out` takes `.html` and `.htm` in any case and exits 2 for any other name ([[FR-036-provide-the-check-command-and-its-exit-codes]]). An output file that cannot be written exits 1 with `cannot write <file>: <reason>`. The progress lines of `check` and `query` name no temporary file. Without arguments, the scan still reads the current folder.
+
+## Acceptance criteria
+
+- [ ] `depviewer --bogus test/fixture` and `depviewer -o` exit 2 and write nothing.
+- [ ] `depviewer helpp` exits 2 with `unknown command "helpp" (check, query, or a folder to scan)`.
+- [ ] `-o x.txt` exits 2 and writes nothing. `-o deps.JSON` writes the model, `-o deps.htm` the viewer.
+- [ ] `check --out report.json` exits 2 and writes nothing.
+- [ ] A scan of a folder without sources exits 1.
+- [ ] `-o /nonexistent/x.html` exits 1 with `cannot write /nonexistent/x.html:` and the reason.
+- [ ] The output of `query dependents package:com.example.domain test/fixture` names no file in the temporary folder.
+
+## Hierarchy
+
+- **Parent:** [[FR-001-scan-a-code-base-into-one-model]]
+- **Children:** none.

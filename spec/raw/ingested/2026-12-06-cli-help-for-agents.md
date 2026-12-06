@@ -71,3 +71,25 @@ such as:
 
 The maintainer chose to keep FR-046 as a documentation page and to capture the CLI help as a
 separate requirement.
+
+## Decisions in the grilling
+
+The maintainer's answers, each to the agent's question:
+
+1. Two requirements: the help under FR-044, the handling of misuse under FR-001.
+2. The scan exits 0 when it wrote its file, 1 when the scan failed (no source files included), 2 on
+   invalid arguments.
+3. `-o` takes `.html`, `.htm` and `.json` in any case. Any other name exits 2.
+4. An unknown command exits 2 with `unknown command "<argument>" (check, query, or a folder to
+   scan)`, without a suggestion.
+5. `check --out` takes `.html` and `.htm` in any case. Any other name exits 2.
+6. The progress lines of `check` and `query` name no temporary file. An output file that cannot be
+   written exits 1 with `cannot write <file>: <reason>`. Without arguments the scan still reads the
+   current folder.
+7. `--help` is a short overview. `check --help` and `query --help` list every option of their
+   command. There is no `help` command.
+8. A release build links the docs at its own tag, a build from a clone names the local files.
+9. `query --help` explains `*`, `**` and how a view key becomes a selector. The JSON fields stay in
+   the docs.
+10. The overview links `docs/agents.md`.
+11. Both requirements are Should, on `m3-agent-interface`, before the MCP server.
