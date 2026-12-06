@@ -852,7 +852,7 @@ grep -q 'not a depviewer model\|cannot read\|invalid' "$Q/broken.txt.err" || { c
 echo ok
 
 step "misuse of the command line (spec/wiki/functional-requirements/FR-078-reject-misuse-of-the-command-line-with-exit-code-2.md)"
-M="$OUT/misuse"; rm -rf "$M"; mkdir -p "$M/run" "$M/empty"; touch "$M/empty/README.md"
+M="$(pwd -P)/$OUT/misuse"; rm -rf "$M"; mkdir -p "$M/run" "$M/empty"; touch "$M/empty/README.md"
 fx="$(pwd -P)/test/fixture"
 # mx <exit code> <text> <arguments...>: runs the core in $M/run, which must stay empty unless it exits 0.
 mx() {
