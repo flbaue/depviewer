@@ -42,6 +42,10 @@ self_test() {
   expect 'embed.go\n' 'true true true'
   expect 'docs/agents.md\nspec/raw/ingested/agents.md\n' 'true false false'
   expect '.github/workflows/check.yml\n' 'true true true'
+  expect 'scripts/ci-changes.sh\n' 'true true true'
+  for f in cmd/depviewer/main.go go.mod go.sum .golangci.yml .gremlins.yaml scripts/mutation.sh; do
+    expect "$f\n" 'true true true'
+  done
   expect 'ALL' 'true true true'
   expect '' 'true true true'
   self=$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")

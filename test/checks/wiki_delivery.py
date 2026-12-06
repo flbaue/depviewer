@@ -32,7 +32,8 @@ def findings(vault):
                          env=CLEAN, capture_output=True, text=True)
     lines = run.stdout.splitlines()
     bad = [l for l in lines if NEW_DRIFT.match(l) or l.startswith("ERROR")]
-    if run.returncode not in (0, 1) or (run.returncode == 1 and not any(KNOWN.match(l) for l in lines)):
+    crashed = run.returncode not in (0, 1) or "Traceback" in run.stderr
+    if crashed or (run.returncode == 1 and not any(KNOWN.match(l) for l in lines)):
         bad.append(f"delivery.py exited {run.returncode}: {run.stderr.strip() or run.stdout.strip()}")
     if bad:
         bad += ["", run.stdout]  # the diffs, for the log
@@ -84,9 +85,19 @@ def self_test(spec):
         (wiki / "FR-003-c.md").write_text(PAGE.format(id="FR-003", state="implemented", body="X."))
         if not any("FR-003" in l and l.startswith("ERROR") for l in findings(vault)):
             sys.exit("FAIL: wiki_delivery.py misses a delivery record that is not committed")
-        (vault / "_system" / "scripts" / "delivery.py").write_text("raise SystemExit('broken')\n")
-        if not any("exited" in l for l in findings(vault)):
-            sys.exit("FAIL: wiki_delivery.py passes a crash of delivery.py")
+        git("add", "-A")
+        git("commit", "-qm", "all delivered")
+        shallow = vault.parent / (vault.name + "-shallow")
+        git("clone", "-q", "--depth", "1", vault.as_uri(), str(shallow))
+        skipped = findings(shallow)
+        shutil.rmtree(shallow)
+        if skipped is not None:
+            sys.exit("FAIL: wiki_delivery.py does not skip a shallow clone")
+        script = vault / "_system" / "scripts" / "delivery.py"
+        for broken in ("raise SystemExit('broken')\n", "print('OK FR-001: fine')\nraise NameError('boom')\n"):
+            script.write_text(broken)
+            if not any("exited" in l for l in findings(vault)):
+                sys.exit(f"FAIL: wiki_delivery.py passes a crash of delivery.py: {broken!r}")
     print("ok (self-test)")
 
 

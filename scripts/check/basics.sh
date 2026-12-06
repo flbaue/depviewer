@@ -55,13 +55,19 @@ if python3 -I -c 'import yaml' 2>/dev/null; then
 import importlib.util, sys
 from pathlib import Path
 sys.path.insert(0, "_system/scripts")
+ran = 0
 for path in sorted(Path("_system/scripts/tests").glob("test_*.py")):
     spec = importlib.util.spec_from_file_location(path.stem, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     for name in sorted(n for n in vars(module) if n.startswith("test_")):
         getattr(module, name)()
+        ran += 1
+if ran == 0:
+    sys.exit("no test_ function found in _system/scripts/tests")
+print(f"ok ({ran} tests)")
 ' >"../$OUT/wiki-tests.log" 2>&1) || { cat "$OUT/wiki-tests.log"; fail "the tests of spec/_system/scripts"; }
+  tail -n 1 "$OUT/wiki-tests.log"
   (cd spec && python3 _system/scripts/metamodel-lint.py) || fail "metamodel-lint.py"
   # Drift that delivery.py would newly mark; a page already outdated passes.
   python3 -I test/checks/wiki_delivery.py --self-test
