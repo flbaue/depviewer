@@ -13,7 +13,7 @@ level: feature
 parent: []
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: unscheduled
+release: m9-build-and-speed
 lane: backbone
 order: 18
 goal: ["[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]

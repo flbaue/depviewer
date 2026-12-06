@@ -4,7 +4,7 @@ type: functional-requirement
 title: Analyse Kotlin with the Kotlin compiler
 status: draft
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-06
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv]]"]
 related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[FR-070-read-dependencies-from-compiled-classes]]"]
 tags: [functional-requirement]
@@ -13,7 +13,7 @@ level: requirement
 parent: ["[[FR-051-analyse-more-languages]]"]
 building-blocks: ["[[BB-011-jvm-extractor]]"]
 priority: Should
-release: m4-more-languages
+release: m7-more-languages
 lane: backbone
 order: 1
 goal: []

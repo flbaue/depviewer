@@ -13,7 +13,7 @@ level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: unscheduled
+release: m5-scan-precision
 lane: backbone
 order: 13
 goal: []

@@ -13,7 +13,7 @@ level: requirement
 parent: ["[[FR-084-start-and-maintain-the-architecture-file-easily]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Could
-release: unscheduled
+release: m6-easy-start
 lane: backbone
 order: 3
 goal: []

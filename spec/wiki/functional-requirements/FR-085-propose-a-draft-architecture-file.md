@@ -13,7 +13,7 @@ level: requirement
 parent: ["[[FR-084-start-and-maintain-the-architecture-file-easily]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: unscheduled
+release: m6-easy-start
 lane: backbone
 order: 1
 goal: []
