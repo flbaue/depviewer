@@ -182,6 +182,8 @@ jobs:
   # in the file system's order, which differs between Linux and Windows).
   windows:
     needs: binaries
+    # Without it, a failed changes job would skip this job even when binaries ran and passed.
+    if: ${{ !cancelled() && needs.binaries.result == 'success' }}
     runs-on: windows-latest
     defaults:
       run:

@@ -44,10 +44,13 @@ self_test() {
   expect '.github/workflows/check.yml\n' 'true true true'
   expect 'ALL' 'true true true'
   expect '' 'true true true'
+  self=$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")
   repo=$(mktemp -d)
   trap 'rm -rf "$repo"' EXIT
   (
     cd "$repo"
+    # A hook's Git variables would point git at another repository.
+    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
     export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
     git init -q && git config user.name t && git config user.email t@localhost
     mkdir -p docs internal spec/raw && echo a >docs/agents.md && echo b >'internal/a"b.go'
@@ -58,6 +61,8 @@ self_test() {
     echo c >>'internal/a"b.go' && git commit -qam edit
     changed HEAD^ HEAD | classify | grep -qx go=true ||
       { echo "FAIL: ci-changes.sh misses a Go file with a quote in its name" >&2; exit 1; }
+    [ "$(sh "$self" --diff HEAD~2 HEAD | tr '\n' ' ')" = "code=true go=true binaries=true " ] ||
+      { echo "FAIL: ci-changes.sh --diff does not compare its two commits" >&2; exit 1; }
   )
   echo "ok (self-test)"
 }

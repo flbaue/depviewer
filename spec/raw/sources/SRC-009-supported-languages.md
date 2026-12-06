@@ -4,12 +4,12 @@ type: source
 title: Supported languages
 status: ingested
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-05
 tags: [source]
 source-type: document
 origin: "../docs/languages.md"
 captured: "2026-11-27"
-sha256: e2f1ebea8b9d1a227434fd22a4a05287097a506b38910cca4daddfe470214705
+sha256: 1e799d073beaefb3332fef40e64ea02c04fa1de1196ae7e6efd85466072c2297
 ingested-pages: ["[[BB-007-java-scanner]]", "[[DN-001-developer-machine]]", "[[DT-024-exact]]", "[[EIF-002-jdk]]", "[[EIF-003-node-js-with-the-typescript-compiler]]", "[[EIF-004-dart-sdk-with-the-dart-analyzer]]", "[[EIF-006-package-registries]]", "[[FR-003-analyse-java-with-the-jdk-compiler]]", "[[FR-004-analyse-kotlin-by-name]]", "[[FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler]]", "[[FR-006-analyse-dart-with-the-dart-analyzer]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]"]
 ---
 

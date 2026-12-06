@@ -51,7 +51,7 @@ python3 -I test/checks/wiki_links.py --self-test
 python3 -I test/checks/wiki_links.py spec
 if python3 -I -c 'import yaml' 2>/dev/null; then
   # Every test_ function of the script tests, not only those their __main__ calls.
-  (cd spec && python3 -I -c '
+  (cd spec && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY python3 -I -c '
 import importlib.util, sys
 from pathlib import Path
 sys.path.insert(0, "_system/scripts")
@@ -63,18 +63,9 @@ for path in sorted(Path("_system/scripts/tests").glob("test_*.py")):
         getattr(module, name)()
 ' >"../$OUT/wiki-tests.log" 2>&1) || { cat "$OUT/wiki-tests.log"; fail "the tests of spec/_system/scripts"; }
   (cd spec && python3 _system/scripts/metamodel-lint.py) || fail "metamodel-lint.py"
-  # Drift that delivery.py would newly mark. A page already outdated, or a use case to recheck, is
-  # the documented state until the requirement is rechecked, not a failure.
-  if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
-    echo "delivery check skipped: a shallow clone has no history to compare with"
-  else
-    (cd spec && python3 _system/scripts/delivery.py --dry-run) >"$OUT/delivery.log" 2>&1 || true
-    if grep -Eq '^(ERROR|DRIFT .*\(dry run; not changed\))' "$OUT/delivery.log"; then
-      grep -E -A30 '^(ERROR|DRIFT .*\(dry run)' "$OUT/delivery.log"
-      fail "delivery.py: a delivered requirement changed; recheck it or run delivery.py in spec/ to mark it outdated"
-    fi
-    echo "ok (delivery.py --dry-run: no new drift)"
-  fi
+  # Drift that delivery.py would newly mark; a page already outdated passes.
+  python3 -I test/checks/wiki_delivery.py --self-test
+  python3 -I test/checks/wiki_delivery.py spec
 else
   echo "wiki scripts skipped: PyYAML not installed"
 fi
