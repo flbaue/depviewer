@@ -4,7 +4,7 @@ type: runtime-scenario
 title: An agent checks its own change and explains a violation
 status: review
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-06
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [runtime-scenario]
@@ -14,7 +14,7 @@ steps:
   - {from: "[[BB-016-go-scanner-core]]", to: "[[BB-014-query-commands]]", message: find the dependency path in the model}
 realizes: ["[[FR-045-query-dependents-dependencies-paths-and-cycles]]", "[[FR-038-report-violations-as-versioned-json]]", "[[FR-046-document-depviewer-for-ai-agents]]"]
 decisions: []
-state: planned
+state: current
 superseded-by:
 ---
 

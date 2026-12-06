@@ -846,11 +846,12 @@ echo ok
 step "agent docs (spec/wiki/functional-requirements/FR-046-document-depviewer-for-ai-agents.md)"
 # The workflow of docs/agents.md on a copy of the fixture: a baseline before the change, a change
 # that adds a dependency from service to infra, then check and query as the page shows them. Each
-# command runs word for word as the page has it, with `depviewer` replaced by the core under test.
+# command runs word for word as the page has it, with `depviewer` replaced by the core under test, and
+# the output the page shows for it must match (test/checks/agent_doc.py).
 AG="$OUT/agents"; rm -rf "$AG"; mkdir -p "$AG"
 cp -R test/fixture "$AG/shop"; cp test/fixture-architecture.json "$AG/shop/architecture.json"
 # page <want exit> <command>: fails unless docs/agents.md has the command on a line of its own, then
-# runs it in the copy and checks its exit code.
+# runs it in the copy and checks its exit code and the page's sample of its output.
 page() {
   want=$1 cmd=$2
   grep -qxF "$cmd" docs/agents.md || fail "docs/agents.md does not show: $cmd"
@@ -858,13 +859,16 @@ page() {
   # dvenv finds the clone from the current folder, so fix its paths before the cd.
   set +e; (DEPVIEWER_HOME="$(pwd -P)" DV_JVM="${DV_JVM:-$(pwd -P)/$OUT/classes}"; cd "$AG/shop" && eval "$run") > "$AG/out.txt" 2> "$AG/err.txt"; got=$?; set -e
   [ "$got" = "$want" ] || { cat "$AG/out.txt" "$AG/err.txt"; fail "docs/agents.md: $cmd: exit $got, expected $want"; }
+  python3 -I test/checks/agent_doc.py docs/agents.md "$cmd" "$AG/out.txt" || fail "docs/agents.md: the output of $cmd"
 }
-page 0 'depviewer check --baseline baseline.json --update-baseline .'
+page 0 'depviewer check --baseline before.json --update-baseline .'
 page 0 'depviewer -o deps.json .'
+page 0 'cp deps.json deps-before.json'
 page 1 'depviewer query path package:com.example.service package:com.example.infra --model deps.json'
+grep -qx 'no path from package:com.example.service to package:com.example.infra' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: no path"; }
 python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        repository.save(order);\n", "        repository.save(order);\n        new com.example.infra.InMemoryOrderRepository().save(order);\n"))' "$AG/shop/src/main/java/com/example/service/OrderService.java"
 page 0 'depviewer -o deps.json .'
-page 1 'depviewer check --model deps.json --rules architecture.json --baseline baseline.json --format json > report.json'
+page 1 'depviewer check --model deps.json --rules architecture.json --baseline before.json --format json > report.json'
 python3 -I -c '
 import json, sys
 r = json.load(open(sys.argv[1]))
@@ -888,6 +892,9 @@ page 0 'depviewer query cycles --no-tests --model deps.json'
 grep -qx 'cycle: com.example.domain, com.example.infra, com.example.service' "$AG/out.txt" \
   && grep -q '^  com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository  new  src/main/java/com/example/service/OrderService.java:21$' "$AG/out.txt" \
   || { cat "$AG/out.txt"; fail "docs/agents.md: query cycles"; }
+page 0 'depviewer query cycles --no-tests --model deps-before.json'
+grep -qx 'cycle: com.example.domain, com.example.service' "$AG/out.txt" && ! grep -q 'InMemoryOrderRepository' "$AG/out.txt" \
+  || { cat "$AG/out.txt"; fail "docs/agents.md: query cycles before the change"; }
 echo ok
 
 step "viewer script syntax"

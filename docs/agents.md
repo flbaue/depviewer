@@ -7,22 +7,24 @@ alone. The full reference is [usage](usage.md). The examples run on a copy of th
 
 ## What you need
 
-- `depviewer` on the `PATH` (a [release binary](usage.md#the-release-binary)), or `./depviewer`
-  in a clone, which takes the same arguments.
+- `depviewer` on the `PATH` (a [release binary](usage.md#the-release-binary)), or the `depviewer`
+  script of a clone, called by its path. Both take the same arguments.
 - The toolchain of the scanned language: a JDK 17+ for Java and Kotlin, Node.js for TypeScript, the
   Dart SDK for Dart ([languages](languages.md)). Commands that read a saved model with `--model`
   need none.
 - An architecture file with rules, usually `architecture.json` in the project root
   ([checking the architecture](usage.md#checking-the-architecture)). Without rules, `check` prints
   `no rules` and exits 0.
+- `jq` to filter the JSON report, or any other JSON tool.
 
 Progress and compiler notes go to stderr. Reports and answers go to stdout, so redirect only stdout
 into a file you parse. A Java scan often prints compile errors, for example for missing libraries or
 for Java code that uses Kotlin code. They do not stop the scan: what cannot be resolved ends up as
 an external `(unresolved)` reference.
 
-The commands below write `baseline.json`, `deps.json` and `report.json` into the project folder.
-Do not commit them, unless the project already commits its baseline.
+The commands below write `before.json`, `deps.json`, `deps-before.json` and `report.json` into the
+project folder.
+Do not commit any of them.
 
 ## The loop
 
@@ -32,13 +34,14 @@ Existing violations are not yours. Record them first, so the check later reports
 change adds:
 
 ```sh
-depviewer check --baseline baseline.json --update-baseline .
+depviewer check --baseline before.json --update-baseline .
 ```
 
 Without `--rules` and `--model`, `check` scans the project and reads `architecture.json` from its
-root. It exits 0 and writes the fingerprints of all current violations. If the project already commits a
-`baseline.json`, use that one and skip this step. Do not overwrite a committed baseline: it would
-hide your violations from the review.
+root. It exits 0 and writes the fingerprints of all current violations to `before.json`. Record
+your own file even when the project commits a baseline: a committed baseline can miss violations
+that are already on your branch, and they would then look like yours. Never overwrite a committed
+baseline.
 
 ### 2. Scan once into a model
 
@@ -47,7 +50,12 @@ depviewer -o deps.json .
 ```
 
 `check` and `query` both take `--model deps.json` and then answer without scanning again or needing
-the toolchain. Scan again after every code change, or the answers describe old code.
+the toolchain. Scan again after every code change, or the answers describe old code. Before you
+change code, keep this model for comparison:
+
+```sh
+cp deps.json deps-before.json
+```
 
 ### 3. Before you write the dependency: look at what exists
 
@@ -62,11 +70,11 @@ rules in `architecture.json`: read them there, or make the change and let step 4
 
 ### 4. After the change: check against the baseline
 
-Scan again (step 2), then:
+Scan again, then check:
 
 ```sh
 depviewer -o deps.json .
-depviewer check --model deps.json --rules architecture.json --baseline baseline.json --format json > report.json
+depviewer check --model deps.json --rules architecture.json --baseline before.json --format json > report.json
 ```
 
 Exit 0 means your change added no failing violation, 1 that it did. 2 means the command itself
@@ -98,13 +106,16 @@ The fields you need:
 | `lines`, `refs`, `count` | Where in `from.path` the dependency is, each reference with its kind (`call`, `new`, `uses`, …), and the number of references. |
 | `members` | Only for `no-cycles`, instead of `from` and `to`: the elements of the cycle. Its `refs` name `from`, `to` and `path` each. |
 | `exact` | `false` for Kotlin code, which is resolved by name: the violation can be wrong. |
-| `resolved` | Fingerprints of baselined violations that are gone. `summary.resolved` counts them. |
+| `resolved` | Fingerprints of baselined violations that are gone. |
+| `summary` | Counts: `error` and `warning` count the violations that are not baselined, then `baselined`, `resolved` and `overlaps` ([reports](usage.md#reports)). |
 
 A change can also grow an existing cycle. The cycle then has other members, so it gets a new
 fingerprint: it shows as one new `no-cycles` violation and the old one as `resolved`. Its `refs`
-hold every dependency of the cycle, old and new: yours are the ones in the files you changed. In the
-example, the new dependency adds `com.example.infra` to the cycle of `com.example.domain` and
-`com.example.service`. One dependency can pull in several packages at once.
+hold every dependency of the cycle, old and new, and nothing marks which are new. Here yours is
+`OrderService.java:21`, the line of the `layering` violation. When your change also edited or
+moved lines, compare with the model from before the change (step 5). In the example, the new
+dependency adds `com.example.infra` to the cycle of `com.example.domain` and `com.example.service`.
+One dependency can pull in several packages at once.
 
 ### 5. Explain the violation: ask for the path
 
@@ -122,8 +133,9 @@ com.example.service.OrderService -> com.example.infra.InMemoryOrderRepository
 ```
 
 Each hop line names two elements, and the indented lines below it are the references that make the
-dependency, with kind, file and line. For a cycle, ask for the path between two of its members. It
-shows how the new member closes the loop:
+dependency, with kind, file and line. For a cycle, ask for the path between two of its members. The
+shortest path need not pass your dependency. Here it does, from the domain through the service to
+infra:
 
 ```sh
 depviewer query path package:com.example.domain package:com.example.infra --model deps.json
@@ -145,7 +157,12 @@ depviewer query cycles --no-tests --model deps.json
 ```
 
 `check` leaves test code out by default, `query` does not. Add `--no-tests` to a query to see what
-`check` sees.
+`check` sees. The same query on the model from before the change shows the cycle as it was. A
+dependency that is only in the new answer is yours:
+
+```sh
+depviewer query cycles --no-tests --model deps-before.json
+```
 
 Add `--format json` for the same answer as JSON: `path` holds the hops, each with `from`, `to` and
 `dependencies`. For `cycles`, `cycles` holds each cycle with `members` and `dependencies`
@@ -161,21 +178,17 @@ A `key` from the report becomes a selector like this:
 | `T:<module>:<qualified name>` | `type:<qualified name>` |
 | `XP:<package>`, `XT:<type>` | `ext:<package>`, `ext:<type>` |
 
-A TypeScript or Dart type is named `<path>#<Name>`: select it with `type:**Name`.
+For TypeScript and Dart types, see [selectors](usage.md#selectors).
 
 ### 6. Fix or report
 
-Remove the dependency and run steps 2 and 4 again until no violation has `"baselined": false`.
+Remove the dependency and run step 4 again until `check` exits 0.
 If the dependency is intended, say so to the human with the rule and the path from step 5. Changing
 the rules or the baseline is the human's decision, not yours.
 
-## Exit codes
+## When a query fails
 
-| Command | 0 | 1 | 2 |
-|---|---|---|---|
-| `check` | no failing violation | failing violations | the scan failed, invalid arguments, architecture file or model |
-| `query` | an answer | an empty answer (no path, no dependents …) | invalid arguments or model, a failed scan, a selector that selects nothing |
-
-A selector that selects nothing is exit 2 with `"<selector>" selects nothing` on stderr: check the
-spelling and the level (a `package:` selector takes the package's own files, `package:a.b.**` its
-subpackages too).
+`query` exits 1 for an empty answer and 2 for an error
+([exit codes](usage.md#querying-dependencies)). A selector that selects nothing is exit 2 with
+`"<selector>" selects nothing` on stderr: check the spelling and the level (a `package:` selector
+takes the package's own files, `package:a.b.**` its subpackages too).
