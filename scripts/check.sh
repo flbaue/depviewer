@@ -876,7 +876,8 @@ head -c1 "$M/run/deps.JSON" | grep -q '{' || fail "-o deps.JSON did not write th
 mx 0 '-> ' -o deps.htm --no-tests "$fx"
 grep -q '<html' "$M/run/deps.htm" || fail "-o deps.htm did not write the viewer"
 mx 0 '-> ' -o out.html --no-tests "$fx"
-set +e; dv query dependents package:com.example.domain test/fixture > "$M/query.log" 2>&1; set -e
+dv query dependents package:com.example.domain test/fixture > "$M/query.log" 2>&1 || { cat "$M/query.log"; fail "query on a scan failed"; }
+grep -q '^[0-9]* types, [0-9]* members' "$M/query.log" || { cat "$M/query.log"; fail "query printed no summary of its scan"; }
 grep -q 'depviewer-check\| -> /' "$M/query.log" && { cat "$M/query.log"; fail "query names its temporary model"; }
 echo ok
 
