@@ -17,8 +17,8 @@ release: delivered
 lane: backbone
 order: 3
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-05T10:23:01Z"
+delivery: implemented
+delivery-checked: "2026-12-06T16:20:44Z"
 ---
 
 # Share views as a file

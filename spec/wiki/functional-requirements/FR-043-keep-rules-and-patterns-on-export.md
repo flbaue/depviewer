@@ -17,8 +17,8 @@ release: delivered
 lane: backbone
 order: 3
 goal: []
-delivery: outdated
-delivery-checked: "2026-11-28T20:24:47Z"
+delivery: implemented
+delivery-checked: "2026-12-06T16:20:44Z"
 ---
 
 # Keep rules and patterns on export
