@@ -23,7 +23,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-`viewer.html`: one self-contained HTML file with inline CSS and vanilla JS that renders the model as tree and arcs, levelizes, highlights cycles and edits views and groups. The scanner replaces `/*DEPS_DATA*/null` and `/*DEPS_VIEWS*/null`. Planned: the source is split into parts of at most 500 lines, which the core assembles into this one file ([[QR-013-hand-written-files-have-at-most-500-lines]]).
+`viewer.html`: one self-contained HTML file with inline CSS and vanilla JS that renders the model as tree and arcs, levelizes, highlights cycles and edits views and groups. The scanner replaces `/*DEPS_DATA*/null` and `/*DEPS_VIEWS*/null`. Planned: its source is split into parts ([[QR-013-hand-written-files-have-at-most-500-lines]]).
 
 ## Interfaces
 

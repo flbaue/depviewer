@@ -13,7 +13,7 @@ category: technical
 
 # The viewer is one self-contained HTML file
 
-**Constraint.** The viewer the core writes is a single HTML file with inline CSS and vanilla JavaScript in one IIFE. No external scripts, fonts or CDNs. It works offline from `file://`. Its source may be split into parts that the core assembles when it writes a viewer ([[QR-013-hand-written-files-have-at-most-500-lines]]).
+**Constraint.** The viewer the core writes is a single HTML file with inline CSS and vanilla JavaScript in one IIFE. No external scripts, fonts or CDNs. It works offline from `file://`. Its source may be split into parts ([[QR-013-hand-written-files-have-at-most-500-lines]]).
 
 **Rationale / origin.** The result must be shareable without setup: attached to a ticket, published as a CI artifact, opened offline ([[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]]).
 

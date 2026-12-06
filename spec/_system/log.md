@@ -516,6 +516,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 
 ## [2026-12-06] capture | Keep files small enough for agents
 - Source: [[SRC-049-chat-keep-files-small-enough-for-agents]], a note the agent drafted at the maintainer's request from their chat request, with the seven answers of the grilling.
-- Created: [[QR-013-hand-written-files-have-at-most-500-lines]], should, planned for `m3-agent-interface`, `draft`. `check.sh` enforces 500 lines per hand-written file, with a list of today's ten oversized files that may only shrink.
+- Created: [[QR-013-hand-written-files-have-at-most-500-lines]], should, planned for `m3-agent-interface`, `draft`. `check.sh` enforces 500 lines per hand-written file, with a list of today's ten oversized files that may not grow.
 - Updated: [[CON-002-the-viewer-is-one-self-contained-html-file]] now constrains the viewer the core writes, not its source. [[BB-013-viewer]] names the planned split. Both go back to `review`.
-- The maintainer answered every grilling question, each with the recommended option except the log and index question, where they chose to leave both out of scope without raising it with systems42. No Issues raised.
+- The maintainer answered every grilling question.
+- Fresh-session review. Fixed: the scenario's response now spares listed files that do not grow, the scope keeps "files taken over from elsewhere", the purpose no longer claims every file, the list of oversized files moved into the measure, and the split is stated once, on [[QR-013-hand-written-files-have-at-most-500-lines]], which names the pages that mention `viewer.html`.
