@@ -158,8 +158,10 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript and Dar
    into child requirements for toolchain, sources, model mapping, dependency rules and fixture
    expectations, as [FR-006](spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md) does for Dart.
 2. Fixture `test/fixture-<language>/` and `test/checks/<language>.py`; add both to
-   `scripts/check.sh` (skip with a note when the toolchain is missing) and the toolchain to the CI
-   workflow. Watch the checks fail.
+   `scripts/check.sh` as a step: an entry in its `STEPS`, a function `step_<language>` in
+   `scripts/check/` (skip with a note when the toolchain is missing) and a `need_<language>` in
+   `needs.sh` for the scan that other steps (`contract`, `release`, `browser`) use. Add the
+   toolchain to the CI workflow. Watch the checks fail.
 3. Extractor in `extractors/<language>/`, written against the language's official tooling, with
    pinned dependencies, speaking the contract: `--describe`, the request file, the fragment with
    `contract: 1`. Discovery, toolchain candidates and the extractor command go into the core

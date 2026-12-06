@@ -18,10 +18,18 @@ need_ts() {
   HAVE_TS_MODEL=1
 }
 
+# need_pub: dart pub get in test/fixture-dart, if dart is installed. Without it the extractor cannot
+# resolve the imports between the fixture's packages, so every scan of test/fixture-dart needs it.
+need_pub() {
+  [ -n "$HAVE_DART" ] && [ -z "${HAVE_PUB:-}" ] || return 0
+  (cd test/fixture-dart && "$DART_BIN" pub get --offline >/dev/null)   # no dependencies: works offline
+  HAVE_PUB=1
+}
+
 # need_dart: build/fixture-dart.json, its log build/fixture-dart.log and build/fixture-dart.html, if dart is installed.
 need_dart() {
   [ -n "$HAVE_DART" ] && [ -z "${HAVE_DART_MODEL:-}" ] || return 0
-  (cd test/fixture-dart && "$DART_BIN" pub get --offline >/dev/null)   # no dependencies: works offline
+  need_pub
   dv -o "$OUT/fixture-dart.json" test/fixture-dart 2> "$OUT/fixture-dart.log" || { cat "$OUT/fixture-dart.log"; fail "Dart scan failed"; }
   dv -o "$OUT/fixture-dart.html" test/fixture-dart 2>/dev/null
   HAVE_DART_MODEL=1

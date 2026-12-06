@@ -46,7 +46,7 @@ case "${1:-}" in
   -h|--help) usage; printf '\nSteps:\n'; printf '%s\n' "$STEPS" | sed 's/^/  /; s/|/	/'; exit 0 ;;
 esac
 for a in "$@"; do
-  printf '%s\n' "$names" | grep -qx -- "$a" || { usage >&2; echo "check.sh: unknown step '$a'; scripts/check.sh --list shows the steps" >&2; exit 2; }
+  printf '%s\n' "$names" | grep -qxF -- "$a" || { usage >&2; echo "check.sh: unknown step '$a'; scripts/check.sh --list shows the steps" >&2; exit 2; }
 done
 ALL=; [ $# -gt 0 ] || ALL=1
 WANT=$(if [ -n "$ALL" ]; then printf '%s\n' "$names"; else printf '%s\n' "$@"; fi)
@@ -115,11 +115,18 @@ for n in $names; do
   f=step_$(printf %s "$n" | tr - _)
   command -v "$f" >/dev/null 2>&1 || fail "check.sh lists the step $n, but scripts/check/ defines no $f"
   # Not in an && list: there sh ignores set -e in the step's commands.
-  if printf '%s\n' "$WANT" | grep -qx -- "$n"; then "$f"; fi
+  if printf '%s\n' "$WANT" | grep -qxF -- "$n"; then "$f"; fi
 done
 if [ -n "$ALL" ]; then
   step "check.sh itself"
   [ "$(scripts/check.sh --list | cut -f1)" = "$names" ] || fail "check.sh --list does not show the steps"
+  # A step function that STEPS does not list would never run.
+  defined=$(sed -n 's/^step_\([a-z0-9_]*\)() {$/\1/p' scripts/check/*.sh | sort)
+  [ "$defined" = "$(printf '%s\n' "$names" | tr - _ | sort)" ] || fail "the step functions in scripts/check/ and STEPS in check.sh differ: $(echo $defined)"
+  for bad in 'j.m' '.*'; do   # a name is a name, not a pattern
+    set +e; scripts/check.sh "$bad" > "$OUT/steps.log" 2>&1; got=$?; set -e
+    [ "$got" = 2 ] || { cat "$OUT/steps.log"; fail "check.sh '$bad': exit $got, expected 2"; }
+  done
   set +e; scripts/check.sh no-such-step > "$OUT/steps.log" 2>&1; got=$?; set -e
   [ "$got" = 2 ] && grep -q "unknown step 'no-such-step'" "$OUT/steps.log" || { cat "$OUT/steps.log"; fail "check.sh with an unknown step: exit $got, expected 2"; }
   echo ok

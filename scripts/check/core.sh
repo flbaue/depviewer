@@ -2,6 +2,7 @@
 # Each step is a function step_<name>; its body is not indented.
 
 step_contract() {
+need_pub
 step "extractor contract (spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md)"
 # Every extractor run of a scan, checked as DEPVIEWER_FRAGMENTS keeps it: request and raw fragment.
 C="$OUT/contract"; rm -rf "$C"; mkdir -p "$C/frag"
@@ -167,6 +168,7 @@ echo ok
 }
 
 step_release() {
+need_pub
 step "release binary (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)"
 # The release binary for this machine, copied outside the clone and run there with no
 # DEPVIEWER_HOME: it finds the viewer and the extractors only in its embedded files.
