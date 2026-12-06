@@ -857,7 +857,7 @@ fx="$(pwd -P)/test/fixture"
 # mx <exit code> <text> <arguments...>: runs the core in $M/run, which must stay empty unless it exits 0.
 mx() {
   want=$1 text=$2; shift 2
-  set +e; (cd "$M/run" && dv "$@") > "$M/out.log" 2>&1; got=$?; set -e
+  set +e; (DEPVIEWER_HOME="$(pwd -P)" DV_JVM="$(pwd -P)/$OUT/classes"; cd "$M/run" && dv "$@") > "$M/out.log" 2>&1; got=$?; set -e
   [ "$got" = "$want" ] && grep -qF -- "$text" "$M/out.log" || { cat "$M/out.log"; fail "depviewer $*: exit $got, expected $want and '$text'"; }
   [ "$want" = 0 ] || [ -z "$(ls -A "$M/run")" ] || { ls -A "$M/run"; fail "depviewer $*: wrote a file"; }
 }
