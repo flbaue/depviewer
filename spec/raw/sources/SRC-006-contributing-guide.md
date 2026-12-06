@@ -9,7 +9,7 @@ tags: [source]
 source-type: document
 origin: "../CONTRIBUTING.md"
 captured: "2026-11-27"
-sha256: 1e0f67c8e09c6c04f58b63dff7f3f23f9496961297b74cc0a0dd1674b5cc5f2c
+sha256: 97ce33e646ea3714f406e04847ed118459381526e872e061d32b28cf86fc2d9c
 ingested-pages: ["[[CC-005-spec-first-then-test-driven]]", "[[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]]", "[[STK-005-contributors]]"]
 ---
 

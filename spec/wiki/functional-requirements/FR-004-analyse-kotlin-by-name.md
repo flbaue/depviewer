@@ -2,7 +2,7 @@
 id: FR-004
 type: functional-requirement
 title: Analyse Kotlin by name
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-05
 sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-009-supported-languages]]"]
@@ -18,7 +18,7 @@ lane: backbone
 order: 3
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-05T09:41:58Z"
+delivery-checked: "2026-12-06T17:42:54Z"
 ---
 
 # Analyse Kotlin by name

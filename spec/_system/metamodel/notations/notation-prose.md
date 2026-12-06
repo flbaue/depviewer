@@ -17,7 +17,9 @@ anchors:
 <!-- Capture: this file is the page template for `notation: prose`. Keep only the
      blocks whose `levels:` marker names the page's level, and drop the markers.
      Acceptance criteria are a checklist or Given/When/Then scenarios with
-     concrete example data (FR-026). Prefer EARS where a rule fits one sentence. -->
+     concrete example data (FR-026). Prefer EARS where a rule fits one sentence.
+     A checkbox's state means nothing: `delivery` says whether a requirement is
+     built, and its evidence is in the delivery PR. -->
 
 # {{title}}
 

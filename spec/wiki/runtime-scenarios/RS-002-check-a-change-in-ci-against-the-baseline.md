@@ -2,9 +2,9 @@
 id: RS-002
 type: runtime-scenario
 title: Check a change in CI against the baseline
-status: review
+status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-06
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [runtime-scenario]
@@ -14,7 +14,7 @@ steps:
   - {from: "[[BB-016-go-scanner-core]]", to: "[[EIF-005-ci-pipeline]]", message: "violations as text or JSON, exit code 0, 1 or 2"}
 realizes: ["[[FR-035-run-the-check-from-the-command-line-and-in-ci]]", "[[FR-039-accept-existing-violations-in-a-baseline]]"]
 decisions: []
-state: planned
+state: current
 superseded-by:
 ---
 

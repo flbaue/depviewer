@@ -2,10 +2,10 @@
 id: QR-012
 type: quality-requirement
 title: Unit tests of the Go core kill at least 80 % of mutants
-status: draft
+status: accepted
 created: 2026-11-28
-updated: 2026-11-28
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]"]
+updated: 2026-12-06
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-053-chat-ci-runs-what-a-change-can-affect]]", "[[SRC-004-guide-for-ai-coding-agents]]"]
 related: ["[[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]]", "[[CC-005-spec-first-then-test-driven]]"]
 tags: [quality-requirement]
 dimensions: [maintainable, reliable]
@@ -21,7 +21,7 @@ The unit tests of the Go core fail when its logic changes, not only when it stop
 
 **Scenario (Q42 quality scenario).**  <!-- follows [[Q42]], https://quality.arc42.org -->
 - **Source.** A [[STK-005-contributors|contributor]] or an [[STK-003-ai-coding-agents|AI coding agent]].
-- **Stimulus.** Opens a PR.
+- **Stimulus.** Opens a PR that changes the Go module or its lint or mutation settings.
 - **Environment.** CI, in a job separate from `scripts/check.sh`. Locally with `scripts/mutation.sh`.
 - **Response.** gremlins, at an exact version pinned in the CI workflow and `scripts/mutation.sh` and never in the core's `go.mod`, mutates the whole Go module and runs its unit tests (`go test`, standard library `testing` only, no assertion library) against each mutant. `scripts/check.sh` and CI also run `go test ./...` once.
 - **Measure.** Test efficacy (killed ÷ (killed + lived)) is at least 80 % and mutant coverage (mutants in code the tests run ÷ all mutants) is at least 80 %, or the job fails (`--threshold-efficacy 80 --threshold-mcover 80`).

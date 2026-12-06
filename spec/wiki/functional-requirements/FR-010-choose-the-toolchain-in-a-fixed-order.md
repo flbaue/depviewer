@@ -2,7 +2,7 @@
 id: FR-010
 type: functional-requirement
 title: Choose the toolchain in a fixed order
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-06
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-028-github-issue-12-toolchain-selection-user-s-first-pinned-fallback-and-analysis-prov]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
@@ -18,7 +18,7 @@ lane: backbone
 order: 9
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-06T16:32:50Z"
+delivery-checked: "2026-12-06T17:42:54Z"
 ---
 
 # Choose the toolchain in a fixed order

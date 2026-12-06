@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Give native platform modules of Flutter apps useful names"
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-06
 sources: ["[[SRC-019-github-issue-3-flutter-projects-native-platform-code-shows-up-as-an-unhelpful-app]]"]
 related: []
 tags: [functional-requirement]
@@ -29,7 +29,7 @@ In a Flutter app the Android code under `android/` is found as a JVM module name
 
 ## Requirement
 
-A JVM module inside the `android/` folder of a Flutter app is named `android (<app>)`, where `<app>` is the `name` from the app's `pubspec.yaml`. `GeneratedPluginRegistrant.java` is not scanned. There is no option to leave native code out. References between Dart and native code are not guessed ([[CTX-001-depviewer-context]]).
+A JVM module inside the `android/` folder of a Flutter app is named `android (<app>)`, where `<app>` is the `name` from the app's `pubspec.yaml`. `GeneratedPluginRegistrant.java` is not scanned. There is no option to leave native code out. References between Dart and native code are not guessed ([[CTX-001-depviewer-context]]). `ios/` (Swift, Objective-C) is not scanned, and the docs say so.
 
 ## Acceptance criteria
 
@@ -42,4 +42,4 @@ A JVM module inside the `android/` folder of a Flutter app is named `android (<a
 - **Children:** none.
 
 > [!note] Open points
-> Chosen by the [[STK-004-maintainer]] on 2026-11-27: rename and skip, no `--no-native` option. `ios/` (Swift, Objective-C) is not scanned today, and the behaviour there should be documented.
+> Chosen by the [[STK-004-maintainer]] on 2026-11-27: rename and skip, no `--no-native` option.

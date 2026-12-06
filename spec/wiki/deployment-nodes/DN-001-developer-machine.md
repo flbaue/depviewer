@@ -2,9 +2,9 @@
 id: DN-001
 type: deployment-node
 title: Developer machine
-status: review
+status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-06
 sources: ["[[SRC-005-readme-of-depviewer]]", "[[SRC-009-supported-languages]]"]
 related: []
 tags: [deployment-node]

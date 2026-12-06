@@ -2,9 +2,9 @@
 id: STK-004
 type: stakeholder
 title: Maintainer
-status: review
+status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-06
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-005-readme-of-depviewer]]", "[[SRC-007-license]]"]
 related: []
 tags: [stakeholder]
