@@ -36,7 +36,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]] Teams hold new code to their architecture in CI (objective, accepted)
 - [[GOAL-003-ai-agents-check-and-explain-their-own-changes]] AI agents check and explain their own changes (objective, accepted)
 - [[GOAL-004-one-answer-in-every-interface]] One answer in every interface (objective, accepted)
-- [[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]] The real structure of a code base at a glance (objective, accepted)
+- [[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]] The real structure of a code base at a glance (objective, review)
 
 ## Stakeholders
 
@@ -48,7 +48,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Context
 
-- [[CTX-001-depviewer-context]] depviewer context (review)
+- [[CTX-001-depviewer-context]] depviewer context (accepted)
 
 ## External interfaces
 
@@ -57,7 +57,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[EIF-003-node-js-with-the-typescript-compiler]] Node.js with the TypeScript compiler (accepted)
 - [[EIF-004-dart-sdk-with-the-dart-analyzer]] Dart SDK with the Dart analyzer (accepted)
 - [[EIF-005-ci-pipeline]] CI pipeline (accepted)
-- [[EIF-006-package-registries]] Package registries (review)
+- [[EIF-006-package-registries]] Package registries (accepted)
 
 ## Activity models
 
@@ -87,7 +87,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-021-draw-the-architecture-as-views-and-groups]] Draw the architecture as views and groups (feature, Must, delivered, accepted)
 - [[FR-022-create-views-and-nested-groups]] Create views and nested groups (requirement, Must, delivered, accepted)
 - [[FR-023-assign-code-to-groups]] Assign code to groups (requirement, Must, delivered, accepted)
-- [[FR-024-share-views-as-a-file]] Share views as a file (requirement, Must, delivered, review)
+- [[FR-024-share-views-as-a-file]] Share views as a file (requirement, Must, delivered, accepted)
 - [[FR-025-declare-the-architecture-in-a-file]] Declare the architecture in a file (feature, Must, delivered, accepted)
 - [[FR-026-read-the-architecture-file]] Read the architecture file (requirement, Must, delivered, accepted)
 - [[FR-027-select-code-by-patterns]] Select code by patterns (requirement, Must, delivered, accepted)
@@ -106,7 +106,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-040-show-rule-violations-in-the-viewer]] Show rule violations in the viewer (feature, Should, delivered, accepted)
 - [[FR-041-show-pattern-assignments-as-by-pattern]] Show pattern assignments as by pattern (requirement, Should, delivered, accepted)
 - [[FR-042-mark-arcs-that-violate-a-rule]] Mark arcs that violate a rule (requirement, Should, delivered, accepted)
-- [[FR-043-keep-rules-and-patterns-on-export]] Keep rules and patterns on export (requirement, Should, delivered, review)
+- [[FR-043-keep-rules-and-patterns-on-export]] Keep rules and patterns on export (requirement, Should, delivered, accepted)
 - [[FR-044-let-ai-agents-query-and-check-the-architecture]] Let AI agents query and check the architecture (feature, Should, m3-agent-interface, accepted)
 - [[FR-045-query-dependents-dependencies-paths-and-cycles]] Query dependents, dependencies, paths and cycles (requirement, Should, delivered, accepted)
 - [[FR-046-document-depviewer-for-ai-agents]] Document depviewer for AI agents (requirement, Should, delivered, accepted)
@@ -139,7 +139,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, delivered, accepted)
 - [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, delivered, accepted)
 - [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, delivered, accepted)
-- [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, delivered, review)
+- [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, delivered, accepted)
 - [[FR-077-explain-each-command-in-its-help]] Explain each command in its help (requirement, Should, delivered, accepted)
 - [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] Reject misuse of the command line with exit code 2 (requirement, Should, delivered, accepted)
 - [[FR-079-run-the-check-in-a-github-action]] Run the check in a GitHub Action (requirement, Could, unscheduled, draft)
@@ -184,16 +184,16 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, review)
 - [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, review)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
-- [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, draft)
+- [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, review)
 - [[QR-013-hand-written-files-have-at-most-500-lines]] Hand-written files have at most 500 lines (should, accepted)
 
 ## Constraints
 
 - [[CON-001-the-scanner-core-needs-only-a-jdk-17]] The scanner core needs only a JDK 17 (deprecated)
 - [[CON-002-the-viewer-is-one-self-contained-html-file]] The viewer is one self-contained HTML file (accepted)
-- [[CON-003-no-network-access-during-a-scan]] No network access during a scan (review)
+- [[CON-003-no-network-access-during-a-scan]] No network access during a scan (accepted)
 - [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]] The architecture file is JSON and a superset of the views format (review)
-- [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] Selectors are resolved only in the scanner core (review)
+- [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] Selectors are resolved only in the scanner core (accepted)
 - [[CON-006-persisted-view-keys-keep-their-meaning]] Persisted view keys keep their meaning (accepted)
 - [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (accepted)
 - [[CON-008-depviewer-is-open-source-under-the-agpl]] depviewer is open source under the AGPL (review)
@@ -261,7 +261,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Decisions
 
-- [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (review)
+- [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
 - [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
 
 ## Issues

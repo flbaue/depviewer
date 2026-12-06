@@ -5,7 +5,7 @@ title: Unit tests of the Go core kill at least 80 % of mutants
 status: review
 created: 2026-11-28
 updated: 2026-12-06
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-053-chat-ci-runs-what-a-change-can-affect]]"]
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-053-chat-ci-runs-what-a-change-can-affect]]", "[[SRC-004-guide-for-ai-coding-agents]]"]
 related: ["[[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]]", "[[CC-005-spec-first-then-test-driven]]"]
 tags: [quality-requirement]
 dimensions: [maintainable, reliable]
