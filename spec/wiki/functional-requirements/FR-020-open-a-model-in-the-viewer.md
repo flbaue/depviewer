@@ -2,10 +2,10 @@
 id: FR-020
 type: functional-requirement
 title: Open a model in the viewer
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
-sources: ["[[SRC-034-quick-start-guide]]", "[[SRC-008-usage-reference]]"]
+updated: 2026-12-06
+sources: ["[[SRC-034-quick-start-guide]]", "[[SRC-008-usage-reference]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
@@ -29,11 +29,11 @@ A model written as JSON in CI should open without rescanning.
 
 ## Requirement
 
-`viewer.html` opens a `.json` model with *Open…*, by drag and drop, or with `?data=<url>` over HTTP. `?level=1` to `4` opens the tree at Packages, Files, Types or Members.
+A viewer written by depviewer opens a `.json` model with *Open…*, by drag and drop, or with `?data=<url>` over HTTP. `?level=1` to `4` opens the tree at Packages, Files, Types or Members.
 
 ## Acceptance criteria
 
-- [ ] Dropping `deps.json` on `viewer.html` shows the same tree as the HTML written by the same scan.
+- [ ] Dropping `deps.json` on a viewer written by another scan shows the same tree as the HTML written by the same scan.
 
 ## Hierarchy
 
