@@ -1,5 +1,8 @@
 # Part of scripts/check.sh, which sources it with the clone as working folder: The extractor contract, the JDK and resources the core finds, the wrapper and the release binary.
+# Each step is a function step_<name>; its body is not indented.
 
+step_contract() {
+need_pub
 step "extractor contract (spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md)"
 # Every extractor run of a scan, checked as DEPVIEWER_FRAGMENTS keeps it: request and raw fragment.
 C="$OUT/contract"; rm -rf "$C"; mkdir -p "$C/frag"
@@ -74,7 +77,11 @@ JS
   grep -q "npm ci\|for shop-web" "$C/fake.log" && { cat "$C/fake.log"; fail "after a contract mismatch no other toolchain may be tried"; }
 fi
 echo ok
+}
 
+step_jdk() {
+need_model
+need_javas
 step "the JDK and the resources the core finds (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md)"
 G="$(pwd -P)/$OUT/go"; rm -rf "$G"; mkdir -p "$G/empty"
 JH=$(dirname "$(dirname "$(readlink -f "$DV_JAVA")")")
@@ -126,7 +133,9 @@ set +e; env -i "$DV_GO" check --model "$OUT/fixture.json" --rules test/fixture-a
 case $v in dev*) ;; *) fail "Go core: --version of a plain build printed '$v', expected dev" ;; esac
 "$DV_GO" --help | grep -q '^Docs: docs/quick-start.md' || fail "Go core: --help of a plain build does not name docs/quick-start.md (FR-077)"
 echo ok
+}
 
+step_wrapper() {
 step "the wrapper in a clone (spec/wiki/functional-requirements/FR-075-replace-the-java-core-with-the-binary.md)"
 # A copy of the files the wrapper builds from, so a change to them stays out of the clone.
 W="$(pwd -P)/$OUT/wrapper"; rm -rf "$W"; mkdir -p "$W/extractors/typescript"
@@ -156,7 +165,10 @@ else
   echo "TypeScript case skipped: node not installed"
 fi
 echo ok
+}
 
+step_release() {
+need_pub
 step "release binary (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)"
 # The release binary for this machine, copied outside the clone and run there with no
 # DEPVIEWER_HOME: it finds the viewer and the extractors only in its embedded files.
@@ -242,3 +254,4 @@ if commit=$(git rev-parse --short=7 HEAD 2>/dev/null); then
   [ "$("$DV_GO" --version)" = "dev ($commit)" ] || fail "a plain build prints '$("$DV_GO" --version)' for --version, expected 'dev ($commit)'"
 fi
 echo ok
+}

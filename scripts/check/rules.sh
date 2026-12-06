@@ -1,5 +1,8 @@
 # Part of scripts/check.sh, which sources it with the clone as working folder: The generated HTML, the architecture file, selectors, precedence, rules and the check command.
+# Each step is a function step_<name>; its body is not indented.
 
+step_html() {
+need_model
 step "generated html"
 grep -q '/\*DEPS_DATA\*/null' "$OUT/fixture.html" && fail "data was not embedded"
 grep -q '/\*DEPS_VIEWS\*/null' "$OUT/fixture.html" && fail "views were not embedded"
@@ -10,15 +13,12 @@ for want in 'AGPL-3.0-or-later' 'Copyright (C) 2026 Florian Bauer' 'https://gith
   head -15 "$OUT/fixture.html" | grep -qF "$want" || fail "license notice: \"$want\" missing from the first lines"
 done
 echo ok
-
-step "architecture file (spec/wiki/functional-requirements/FR-026-read-the-architecture-file.md)"
-# expect <exit code> <text in output> <check arguments...>
-expect() {
-  want=$1 text=$2; shift 2
-  set +e; dv check "$@" > "$OUT/check.log" 2>&1; got=$?; set -e
-  [ "$got" = "$want" ] || { cat "$OUT/check.log"; fail "check $*: exit $got, expected $want"; }
-  grep -q -- "$text" "$OUT/check.log" || { cat "$OUT/check.log"; fail "check $*: output lacks '$text'"; }
 }
+
+step_arch() {
+need_model
+need_ts
+step "architecture file (spec/wiki/functional-requirements/FR-026-read-the-architecture-file.md)"
 A="$OUT/arch"; rm -rf "$A"; mkdir -p "$A/project"
 expect 0 'no rules' --rules test/fixture-views.json test/fixture
 cp test/fixture-views.json "$A/project/architecture.json"
@@ -102,13 +102,15 @@ expect 1 'warning  overlap  T:fixture:com.example.infra.InMemoryOrderRepository 
 [ "$(grep -c "warning  overlap" "$OUT/check.log")" = 1 ] || { cat "$OUT/check.log"; fail "expected exactly one overlap warning"; }
 expect 1 'goes to dom' --rules "$A/overlap.json" --model "$OUT/fixture.json"
 echo ok
+}
 
+step_rules() {
+need_model
+need_views
 step "architecture rules (spec/wiki/functional-requirements/FR-029-check-the-code-against-architecture-rules.md)"
 # variant <name>: a fresh copy of the fixture in $R/<name>, to add or change code for one case.
 R="$OUT/rules"; rm -rf "$R"; mkdir -p "$R"
 variant() { cp -R test/fixture "$R/$1"; }
-# rules <file> <rules JSON>: test/fixture-architecture.json with its rules replaced.
-rules() { python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"][0]["rules"]=json.loads(sys.argv[2]); json.dump(a,open(sys.argv[1],"w"),indent=1)' "$1" "$2"; }
 count() { grep -c -- "$1" "$OUT/check.log" || true; }
 LAYER_LINE='src/main/java/com/example/domain/Order.java:25  error  layering  dom -> svc'
 
@@ -130,8 +132,7 @@ variant ext
 printf 'package com.example.domain;\n\nclass Xml {\n    String ns() {\n        return javax.xml.XMLConstants.XML_NS_URI;\n    }\n}\n' > "$R/ext/src/main/java/com/example/domain/Xml.java"
 expect 1 'Xml.java:5  error  domain-pure  dom -> (external)' --rules test/fixture-architecture.json "$R/ext"
 [ "$(count '  domain-pure  dom -> (external)')" = 1 ] || { cat "$OUT/check.log"; fail "FR-031: expected one domain-pure violation for javax.xml"; }
-rules "$R/forbid.json" '[{"id": "no-app-infra", "kind": "forbid", "from": "app", "to": "infra"}, {"id": "split", "kind": "independent", "groups": ["app", "infra"]}]'
-expect 1 'Main.java:14  error  no-app-infra  app -> infra' --rules "$R/forbid.json" test/fixture
+expect 1 'Main.java:14  error  no-app-infra  app -> infra' --rules "$V/forbid.json" test/fixture
 grep -q 'Main.java:14  error  split  app -> infra' "$OUT/check.log" || { cat "$OUT/check.log"; fail "FR-031: independent missed app -> infra"; }
 
 # FR-032: exactly one package cycle, domain and service.
@@ -143,8 +144,7 @@ grep -q '  error  no-pkg-cycles  cycle com.example.domain, com.example.service$'
 variant misc
 mkdir -p "$R/misc/src/main/java/com/example/misc"
 printf 'package com.example.misc;\n\npublic class Util {\n}\n' > "$R/misc/src/main/java/com/example/misc/Util.java"
-rules "$R/ungrouped.json" '[{"id": "all-grouped", "kind": "no-ungrouped"}]'
-expect 1 'error  all-grouped  package com.example.misc is in no group' --rules "$R/ungrouped.json" "$R/misc"
+expect 1 'error  all-grouped  package com.example.misc is in no group' --rules "$V/ungrouped.json" "$R/misc"
 rules "$R/ungrouped-scope.json" '[{"id": "all-grouped", "kind": "no-ungrouped", "scope": "package:com.example.notify.**"}]'
 expect 1 'all-grouped  package com.example.notify is in no group' --rules "$R/ungrouped-scope.json" "$R/misc"
 grep -q 'com.example.misc' "$OUT/check.log" && { cat "$OUT/check.log"; fail "FR-033: scope ignored"; }
@@ -253,4 +253,10 @@ done
 expect 1 'layering' --rules test/fixture-architecture.json --out "$R/check.html" test/fixture
 grep -q '"violations":\[{"rule":"layering"' "$R/check.html" || fail "--out: violations not embedded"
 grep -q '"matched":{' "$R/check.html" || fail "--out: pattern assignments not embedded"
+
+# An element a group excludes with "!" does not inherit that group from a manually assigned ancestor,
+# in check and in the viewer (the scanner embeds the exclusion; exclude.json in need_views).
+expect 1 'svc-dom' --rules "$V/exclude.json" test/fixture
+grep -q 'com.example.domain.Status\b' "$OUT/check.log" && { cat "$OUT/check.log"; fail "an excluded Status.java was checked as part of dom"; }
 echo ok
+}

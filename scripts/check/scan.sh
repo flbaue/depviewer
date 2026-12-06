@@ -1,9 +1,9 @@
 # Part of scripts/check.sh, which sources it with the clone as working folder: Scans of the fixtures per language, the model checks and the toolchain choice.
+# Each step is a function step_<name>; its body is not indented.
 
-step "scan fixture"
-./depviewer -o "$OUT/fixture.json" test/fixture
-dv -o "$OUT/fixture.html" --views test/fixture-views.json test/fixture 2>/dev/null
-
+step_jvm() {
+need_model
+need_javas
 step "model"
 python3 -I test/checks/jvm.py "$OUT/fixture.json"
 # Java and Kotlin run in the jvm extractor (spec/wiki/building-blocks/BB-011-jvm-extractor.md), whose JDK is chosen
@@ -13,14 +13,12 @@ grep -q "^Java/Kotlin: JDK (override: $OUT/no-such-java) could not be run: .*, t
   || { cat "$OUT/fixture-java-next.log"; fail "a broken DEPVIEWER_JAVA is not reported"; }
 python3 -I test/checks/jvm.py "$OUT/fixture-java-next.json" >/dev/null
 # A working override is used and recorded as such.
-J="$(cd "$(dirname "$(command -v java)")" && pwd -P)/java"
 DEPVIEWER_JAVA="$J" dv -o "$OUT/fixture-java-override.json" test/fixture > "$OUT/fixture-java-override.log" 2>&1
 grep -q "^Java/Kotlin: java [0-9.]* (override: .*) for fixture$" "$OUT/fixture-java-override.log" \
   || { cat "$OUT/fixture-java-override.log"; fail "DEPVIEWER_JAVA was not used"; }
 python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1]))["analysis"]; sys.exit(not [x for x in a if x["language"] == "java" and x["source"] == "override"])' \
   "$OUT/fixture-java-override.json" || fail "DEPVIEWER_JAVA is not recorded as source override"
-# A java on the PATH that cannot run the extractor: reported with its reason, then the JDK in JAVA_HOME.
-mkdir -p "$OUT/badjava" && printf '#!/bin/sh\necho "this java is broken" >&2\nexit 1\n' > "$OUT/badjava/java" && chmod +x "$OUT/badjava/java"
+# A java on the PATH that cannot run the extractor (need_javas): reported with its reason, then the JDK in JAVA_HOME.
 PATH="$(pwd -P)/$OUT/badjava:$PATH" dv -o "$OUT/fixture-badjava.json" test/fixture > "$OUT/fixture-badjava.log" 2>&1 \
   || { cat "$OUT/fixture-badjava.log"; fail "a broken java on the PATH stopped the scan"; }
 grep -qF "could not be run: this java is broken, trying the next one" "$OUT/fixture-badjava.log" || { cat "$OUT/fixture-badjava.log"; fail "the broken java on the PATH is not reported"; }
@@ -49,8 +47,6 @@ for c in "unsupported:no supported JDK found for fixture" "describe2:the extract
   grep -qF "Java/Kotlin: $text" "$OUT/fakejvm.log" && grep -qF "Java/Kotlin: $text" "$OUT/fakejvm-check.log" \
     || { cat "$OUT/fakejvm.log" "$OUT/fakejvm-check.log"; fail "jvm $mode: scan or check log lacks '$text'"; }
 done
-# A DEPVIEWER_JAVA that logs its arguments, for the step on the JDK the core finds.
-printf '#!/bin/sh\necho "$@" >> "%s"\nexec "%s" "$@"\n' "$(pwd -P)/$OUT/java-args.log" "$J" > "$OUT/logjava" && chmod +x "$OUT/logjava"
 # A JRE cannot compile Java: it is reported as not supported and the next JDK is used.
 if command -v jlink >/dev/null 2>&1 && [ -d "$(dirname "$(dirname "$(readlink -f "$J")")")/jmods" ]; then
   [ -x "$OUT/jre/bin/java" ] || { rm -rf "$OUT/jre"; jlink --add-modules java.se --output "$OUT/jre" >/dev/null; }
@@ -61,17 +57,15 @@ if command -v jlink >/dev/null 2>&1 && [ -d "$(dirname "$(dirname "$(readlink -f
 else
   echo "JRE case skipped: no jlink or jmods"
 fi
+}
 
+step_ts() {
 step "TypeScript/JavaScript (spec/wiki/functional-requirements/FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler.md)"
-NODE_BIN=${DEPVIEWER_NODE:-node}
-if command -v "$NODE_BIN" >/dev/null 2>&1; then
-  dv -o "$OUT/fixture-ts.json" test/fixture-ts
+if [ -n "$HAVE_TS" ]; then
+  need_ts
   python3 -I test/checks/typescript.py "$OUT/fixture-ts.json"
-  dv -o "$OUT/fixture-ts.html" test/fixture-ts 2>/dev/null
-  HAVE_TS=1
 else
   echo "skipped: node not installed (set DEPVIEWER_NODE)"
-  HAVE_TS=
 fi
 
 step "TypeScript monorepo (spec/wiki/functional-requirements/FR-012-link-the-modules-of-a-monorepo.md)"
@@ -164,12 +158,12 @@ if [ -n "$HAVE_TS" ]; then
 else
   echo "skipped: node not installed (set DEPVIEWER_NODE)"
 fi
+}
 
+step_dart() {
 step "Dart (spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md)"
-DART_BIN=${DEPVIEWER_DART:-dart}
-if command -v "$DART_BIN" >/dev/null 2>&1; then
-  (cd test/fixture-dart && "$DART_BIN" pub get --offline >/dev/null)   # no dependencies: works offline
-  dv -o "$OUT/fixture-dart.json" test/fixture-dart 2> "$OUT/fixture-dart.log" || { cat "$OUT/fixture-dart.log"; fail "Dart scan failed"; }
+if [ -n "$HAVE_DART" ]; then
+  need_dart
   cat "$OUT/fixture-dart.log"
   python3 -I test/checks/dart.py "$OUT/fixture-dart.json"
   grep -q "^Dart: dart [0-9.]* (\(override\|path\): .*) for shop_app, shop_core" "$OUT/fixture-dart.log" || fail "the chosen Dart SDK is not reported"
@@ -187,9 +181,7 @@ if command -v "$DART_BIN" >/dev/null 2>&1; then
   for m in shop_app shop_core; do
     [ "$(grep -c "^dart: $m: 1 file(s) skipped - excluded" "$OUT/fixture-dart.log")" = 1 ] || fail "no exclude note for module $m"
   done
-  dv -o "$OUT/fixture-dart.html" test/fixture-dart 2>/dev/null
-  HAVE_DART=1
 else
   echo "skipped: dart not installed (set DEPVIEWER_DART)"
-  HAVE_DART=
 fi
+}

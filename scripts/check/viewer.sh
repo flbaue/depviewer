@@ -1,14 +1,10 @@
-# Part of scripts/check.sh, which sources it with the clone as working folder: The viewer script, the headless browser smoke test and the UI scenarios.
+# Part of scripts/check.sh, which sources it with the clone as working folder: The headless browser smoke test and the UI scenarios.
+# Each step is a function step_<name>; its body is not indented.
 
-step "viewer script syntax"
-if command -v node >/dev/null 2>&1; then
-  python3 -I -c 'import sys; s=open(sys.argv[1]).read(); a=s.index("<script>")+8; print(s[a:s.index("</script>")])' "$VIEWER" > "$OUT/viewer.js"
-  node --check "$OUT/viewer.js"
-  echo ok
-else
-  echo "skipped: node not installed"
-fi
-
+step_browser() {
+need_model
+need_ts
+need_dart
 step "viewer smoke test (headless browser)"
 CHROME=""
 for c in "${CHROME_BIN:-}" google-chrome google-chrome-stable chromium chromium-browser \
@@ -70,23 +66,21 @@ if [ -n "$CHROME" ]; then
 else
   echo "skipped: no Chrome/Chromium found (set CHROME_BIN)"
 fi
+}
 
-# An element a group excludes with "!" does not inherit that group from a manually assigned ancestor,
-# in check and in the viewer (the scanner embeds the exclusion).
-python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; d=[g for g in v["groups"] if g["id"]=="dom"][0]; d["match"]=["!path:**/Status.java"]; v["assign"]["P:fixture:com.example.domain"]="dom"; v["rules"]=[{"id": "svc-dom", "kind": "forbid", "from": "svc", "to": "dom"}]; json.dump(a,open(sys.argv[1],"w"))' "$R/exclude.json"
-expect 1 'svc-dom' --rules "$R/exclude.json" test/fixture
-grep -q 'com.example.domain.Status\b' "$OUT/check.log" && { cat "$OUT/check.log"; fail "an excluded Status.java was checked as part of dom"; }
-
+step_ui() {
+need_model
+need_ts
+need_views
 step "UI scenarios (spec/wiki/quality-requirements/QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario.md)"
 dv -o "$OUT/fixture-arch.html" --views test/fixture-architecture.json test/fixture 2>/dev/null
-dv -o "$OUT/fixture-forbid.html" --views "$R/forbid.json" test/fixture 2>/dev/null
-dv -o "$OUT/fixture-exclude.html" --views "$R/exclude.json" test/fixture 2>/dev/null
-dv -o "$OUT/fixture-ungrouped.html" --views "$R/ungrouped.json" test/fixture 2>/dev/null
-# levels.html: com.example.domain assigned to svc by hand. Its subpackage event is still selected by dom's
-# pattern, and Status.java, which dom excludes, inherits svc (FR-028), in check and in the viewer.
-python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; d=[g for g in v["groups"] if g["id"]=="dom"][0]; d["match"]=["package:com.example.domain.**", "!path:**/Status.java"]; v["assign"]["P:fixture:com.example.domain"]="svc"; v["rules"].append({"id": "app-svc", "kind": "forbid", "from": "app", "to": "svc"}); json.dump(a,open(sys.argv[1],"w"))' "$R/levels.json"
-dv -o "$OUT/fixture-levels.html" --views "$R/levels.json" test/fixture 2>/dev/null
-dv check --rules "$R/levels.json" --format json test/fixture > "$R/levels-report.json" 2>/dev/null || true
+dv -o "$OUT/fixture-forbid.html" --views "$V/forbid.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-exclude.html" --views "$V/exclude.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-ungrouped.html" --views "$V/ungrouped.json" test/fixture 2>/dev/null
+# levels.json (need_views): Status.java, which dom excludes, inherits svc from its package, and the
+# subpackage event stays in dom (FR-028), in check and in the viewer.
+dv -o "$OUT/fixture-levels.html" --views "$V/levels.json" test/fixture 2>/dev/null
+dv check --rules "$V/levels.json" --format json test/fixture > "$V/levels-report.json" 2>/dev/null || true
 python3 -I -c '
 import json,sys
 r=json.load(open(sys.argv[1])); g={}
@@ -95,7 +89,7 @@ for v in r["violations"]:
         if e and "path" in e: g.setdefault(e["path"].rsplit("/",1)[-1], e.get("group"))
 want={"OrderPlaced.java":"dom","Status.java":"svc"}
 bad={k:(g.get(k),w) for k,w in want.items() if g.get(k)!=w}
-sys.exit("check groups differ: %s" % bad if bad else 0)' "$R/levels-report.json"
+sys.exit("check groups differ: %s" % bad if bad else 0)' "$V/levels-report.json"
 grep -q '"matched":{' "$OUT/fixture-arch.html" || fail "--views: pattern assignments not embedded"
 grep -q '"violations":\[{"rule":"layering"' "$OUT/fixture-arch.html" || fail "--views: violations not embedded"
 if command -v node >/dev/null 2>&1 && [ -d test/ui/node_modules/@playwright/test ]; then
@@ -104,3 +98,4 @@ if command -v node >/dev/null 2>&1 && [ -d test/ui/node_modules/@playwright/test
 else
   echo "skipped: Playwright Test not installed (run 'npm ci' in test/ui)"
 fi
+}

@@ -24,7 +24,8 @@ the backlog, and the issue is closed with a link to its requirement.
    Make a focused change, and add no new dependencies or build tooling without discussing it
    first.
 4. Run `scripts/check.sh`. It needs a Git clone, Go 1.27.4+, a JDK 17+ and python3. Node.js, the Dart SDK and
-   Chrome enable the TypeScript, Dart and browser checks, which CI always runs. For a change to
+   Chrome enable the TypeScript, Dart and browser checks, which CI always runs. While you work,
+   `scripts/check.sh <step>...` runs single steps (`--list` shows them). For a change to
    the Go core, also run `scripts/mutation.sh`.
    For scanner fixes, add a case to the matching fixture (`test/fixture*/`) and a check to
    `test/checks/`.

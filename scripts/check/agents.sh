@@ -1,5 +1,8 @@
 # Part of scripts/check.sh, which sources it with the clone as working folder: query, misuse of the command line and the agent docs.
+# Each step is a function step_<name>; its body is not indented.
 
+step_query() {
+need_model
 step "query (spec/wiki/functional-requirements/FR-045-query-dependents-dependencies-paths-and-cycles.md)"
 Q="$OUT/query"; rm -rf "$Q"; mkdir -p "$Q"
 # qx <exit code> <file> <query arguments...>: runs a query, keeps its output in $Q/<file> and checks the exit code.
@@ -40,7 +43,9 @@ done
 qx 2 broken.txt cycles --model "$Q/nothing.txt.err"
 grep -q 'not a depviewer model\|cannot read\|invalid' "$Q/broken.txt.err" || { cat "$Q/broken.txt.err"; fail "query: a broken model"; }
 echo ok
+}
 
+step_misuse() {
 step "misuse of the command line (spec/wiki/functional-requirements/FR-078-reject-misuse-of-the-command-line-with-exit-code-2.md)"
 M="$(pwd -P)/$OUT/misuse"; rm -rf "$M"; mkdir -p "$M/run" "$M/empty"; touch "$M/empty/README.md"
 fx="$(pwd -P)/test/fixture"
@@ -70,7 +75,9 @@ dv query dependents package:com.example.domain test/fixture > "$M/query.log" 2>&
 grep -q '^[0-9]* types, [0-9]* members' "$M/query.log" || { cat "$M/query.log"; fail "query printed no summary of its scan"; }
 grep -q 'depviewer-check\| -> /' "$M/query.log" && { cat "$M/query.log"; fail "query names its temporary model"; }
 echo ok
+}
 
+step_agents() {
 step "agent docs (spec/wiki/functional-requirements/FR-046-document-depviewer-for-ai-agents.md)"
 # The workflow of docs/agents.md on a copy of the fixture: a baseline before the change, a change
 # that adds a dependency from service to infra, then check and query as the page shows them. Each
@@ -145,3 +152,4 @@ for f, t, k in old:
 ' "$AG/cycles-deps.json" "$AG/cycles-deps-before.json" "$AG/out.txt" || fail "docs/agents.md: comparing the cycles"
 python3 -I test/checks/agent_doc.py docs/agents.md --all-run "$AG/ran.txt" || fail "docs/agents.md: a command the check does not run"
 echo ok
+}
