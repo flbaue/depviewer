@@ -253,7 +253,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]] Does this wiki replace docs/specs and docs/adr? (question, major, resolved)
 - [[ISS-015-the-vision-and-the-architecture-rules-spec-are-not-in-the-repository]] The vision and the architecture-rules spec are not in the repository (gap, minor, resolved)
 - [[ISS-016-may-a-group-have-the-empty-id]] May a group have the empty id? (ambiguity, minor, resolved)
-- [[ISS-017-which-delivered-viewer-requirements-still-lack-a-ui-scenario]] Which delivered viewer requirements still lack a UI scenario? (gap, major, open)
+- [[ISS-017-which-delivered-viewer-requirements-still-lack-a-ui-scenario]] Which delivered viewer requirements still lack a UI scenario? (gap, major, resolved)
 
 ## Sources
 
