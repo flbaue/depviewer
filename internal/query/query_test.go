@@ -197,7 +197,7 @@ func TestPath(t *testing.T) {
 		{"package:a", "module:m", "", nil},
 		{"package:a", "type:b.BTest", "", nil}, // nothing depends on BTest
 		{"ext:java.util", "package:a", "", nil},
-		{"package:b", "package:b", "", nil}, // not b -> a -> b
+		{"package:b", "package:b", "", nil},                     // not b -> a -> b
 		{"type:c.C", "package:a", "package", []string{"c>a 2"}}, // the first hop starts in type:c.C, not in top()
 		{"package:b", "type:a.sub.S", "package", []string{"b>a 6", "a>a.sub 7"}},
 		{"type:b.B", "type:b.BTest", "file", nil},
@@ -359,7 +359,7 @@ func TestJSON(t *testing.T) {
 		}
 	}
 	p := &Answer{Command: "path", Selectors: []string{"package:b", "package:a"}, Level: "package", Path: q.Path(sel(t, q, "package:b"), sel(t, q, "package:a"), "")}
-	if got := jsonv.Write(q.JSON(model, p)); !strings.Contains(got, `"path":[{"from":{"key":"P:m:b","q":"b","kind":"package","test":false},"to":{"key":"P:m:a","q":"a","kind":"package","test":false},"dependencies":[{"from":{"q":"b.BTest","path":"test/b/BTest.java"},"to":{"q":"a.A","path":"src/a/A.java"},"kind":"call","lines":[5],"count":1,"exact":true,"test":true}]}]`) {
+	if got := jsonv.Write(q.JSON(model, p)); !strings.Contains(got, `"path":[{"from":{"key":"P:m:b","q":"b","kind":"package","test":true},"to":{"key":"P:m:a","q":"a","kind":"package","test":true},"dependencies":[{"from":{"q":"b.BTest","path":"test/b/BTest.java"},"to":{"q":"a.A","path":"src/a/A.java"},"kind":"call","lines":[5],"count":1,"exact":true,"test":true}]}]`) {
 		t.Errorf("path JSON: %s", got)
 	}
 	c := &Answer{Command: "cycles", Level: "package", Cycles: q.Cycles("package")}
@@ -370,5 +370,68 @@ func TestJSON(t *testing.T) {
 	empty := &Answer{Command: "dependents", Selectors: []string{"module:m"}, Level: "module"}
 	if got := jsonv.Write(q.JSON(nil, empty)); got != `{"format":1,"title":null,"generated":null,"analysis":null,"command":"dependents","selectors":["module:m"],"level":"module","elements":[]}` {
 		t.Errorf("empty JSON: %s", got)
+	}
+}
+
+// A chain may pass back through the element a is in, at a coarser level than a's.
+func TestPathBackThroughStart(t *testing.T) {
+	const m = `{"edgeKinds": ["uses"], "nodes": [{"n": "m", "k": "module"},
+ {"n": "p", "k": "package", "p": 0, "q": "p"}, {"n": "P.java", "k": "file", "p": 1, "path": "src/p/P.java"},
+ {"n": "X", "k": "class", "p": 2, "q": "p.X"}, {"n": "Z", "k": "class", "p": 2, "q": "p.Z"},
+ {"n": "q", "k": "package", "p": 0, "q": "q"}, {"n": "Q.java", "k": "file", "p": 5, "path": "src/q/Q.java"},
+ {"n": "Q", "k": "class", "p": 6, "q": "q.Q"},
+ {"n": "r", "k": "package", "p": 0, "q": "r"}, {"n": "R.java", "k": "file", "p": 8, "path": "src/r/R.java"},
+ {"n": "Y", "k": "class", "p": 9, "q": "r.Y"}],
+"edges": [[3, 7, 0, 1, [1]], [7, 4, 0, 1, [2]], [4, 10, 0, 1, [3]]]}`
+	q := load(t, m, false)
+	for level, want := range map[string][]string{
+		"":        {"p.X>q.Q 0", "q.Q>p.Z 1", "p.Z>r.Y 2"},
+		"file":    {"src/p/P.java>src/q/Q.java 0", "src/q/Q.java>src/p/P.java 1", "src/p/P.java>src/r/R.java 2"},
+		"package": {"p>q 0", "q>p 1", "p>r 2"},
+	} {
+		if got := hops(q, q.Path(sel(t, q, "type:p.X"), sel(t, q, "type:r.Y"), level)); !reflect.DeepEqual(got, want) {
+			t.Errorf("--level %q: got %q, want %q", level, got, want)
+		}
+	}
+}
+
+// Of two shortest chains, the one through the element first by name.
+func TestPathTie(t *testing.T) {
+	const m = `{"edgeKinds": ["uses"], "nodes": [{"n": "m", "k": "module"},
+ {"n": "a", "k": "package", "p": 0, "q": "a"}, {"n": "b", "k": "package", "p": 0, "q": "b"},
+ {"n": "c", "k": "package", "p": 0, "q": "c"}, {"n": "d", "k": "package", "p": 0, "q": "d"},
+ {"n": "A", "k": "class", "p": 1, "q": "a.A"}, {"n": "B", "k": "class", "p": 2, "q": "b.B"},
+ {"n": "C", "k": "class", "p": 3, "q": "c.C"}, {"n": "D", "k": "class", "p": 4, "q": "d.D"}],
+"edges": [[5, 7, 0], [7, 8, 0], [5, 6, 0], [6, 8, 0]]}`
+	q := load(t, m, false)
+	if got, want := hops(q, q.Path(sel(t, q, "package:a"), sel(t, q, "package:d"), "")), []string{"a>b 2", "b>d 3"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+// An element that is in a path or a cycle only through test code is marked test.
+func TestTestElementsInPathAndCycles(t *testing.T) {
+	const m = `{"edgeKinds": ["uses"], "nodes": [{"n": "m", "k": "module"},
+ {"n": "a", "k": "package", "p": 0, "q": "a"}, {"n": "b", "k": "package", "p": 0, "q": "b"},
+ {"n": "c", "k": "package", "p": 0, "q": "c"},
+ {"n": "ATest.java", "k": "file", "p": 1, "t": 1, "path": "test/a/ATest.java"},
+ {"n": "ATest", "k": "class", "p": 4, "q": "a.ATest"},
+ {"n": "BTest.java", "k": "file", "p": 2, "t": 1, "path": "test/b/BTest.java"},
+ {"n": "BTest", "k": "class", "p": 6, "q": "b.BTest"},
+ {"n": "C.java", "k": "file", "p": 3, "path": "src/c/C.java"},
+ {"n": "C", "k": "class", "p": 8, "q": "c.C"}],
+"edges": [[5, 7, 0], [7, 5, 0], [7, 9, 0]]}`
+	q := load(t, m, false)
+	got := jsonv.Write(q.JSON(nil, &Answer{Command: "cycles", Level: "package", Cycles: q.Cycles("package")}))
+	if strings.Count(got, `"kind":"package","test":true`) != 2 {
+		t.Errorf("cycle of test packages: %s", got)
+	}
+	got = jsonv.Write(q.JSON(nil, &Answer{Command: "path", Selectors: []string{"package:a", "package:c"}, Level: "package",
+		Path: q.Path(sel(t, q, "package:a"), sel(t, q, "package:c"), "")}))
+	for _, want := range []string{`{"from":{"key":"P:m:a","q":"a","kind":"package","test":true},"to":{"key":"P:m:b","q":"b","kind":"package","test":true}`,
+		`{"from":{"key":"P:m:b","q":"b","kind":"package","test":true},"to":{"key":"P:m:c","q":"c","kind":"package","test":true}`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("path lacks %s in %s", want, got)
+		}
 	}
 }

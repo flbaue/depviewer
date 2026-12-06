@@ -221,8 +221,9 @@ takes in its subpackages.
 - `dependents`: the elements that depend on the selected ones.
 - `dependencies`: the elements the selected ones depend on, externals and `(unresolved)` included.
 - `path`: one shortest chain of dependencies from any element `<a>` selects to any element `<b>`
-  selects. The same input always gives the same chain. When `<a>` and `<b>` fall in the same
-  element, there is no path.
+  selects. The same input always gives the same chain: of two equally short ones, the one through
+  the element first by name. The chain may pass back through the element `<a>` is in, at a coarser
+  level. When `<a>` and `<b>` fall in the same element, there is no path.
 - `cycles`: one cycle per set of elements that depend on each other, as the `no-cycles` rule finds
   them, at `--level package` (default), `file` or `type`. Test code is included and marked `test`.
 
@@ -232,7 +233,7 @@ level, `path:` at file level, `type:` at type level. `path` takes the finer of i
 level only groups the answer: dependencies still start or end in the selected elements. A file in
 the default package counts as its module, a top-level function as its file. An external stays at
 package level, at type level it is its type. Dependencies inside the selection are left out. An
-element or dependency that comes only from test code is marked `test`, a dependency from Kotlin
+element or dependency that comes only from test code is marked `test`, also in a path or a cycle, a dependency from Kotlin
 code `by name`.
 
 ```

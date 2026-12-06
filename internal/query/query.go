@@ -190,6 +190,7 @@ func (q *Query) sorted(nodes []int) []int {
 type Hop struct {
 	From, To int
 	Deps     []int
+	Test     bool // all its dependencies come from or go to test code
 }
 
 var levelRank = map[string]int{"module": 0, "package": 1, "file": 2, "type": 3}
@@ -203,23 +204,25 @@ func PathLevel(a, b *Selection) string {
 }
 
 // Path is one shortest chain of dependencies from the selection a to the selection b, at the level
-// ("" for the finer of the two), nil when there is none. The first hop starts in a, the last one
-// ends in b; elements are visited by name, so the same input gives the same chain.
+// ("" for the finer of the two), nil when there is none or a and b fall in the same element. The
+// first hop starts in a, the last one ends in b, and the chain may pass back through the element a
+// is in. Elements are visited by name, so the same input gives the same chain.
 func (q *Query) Path(a, b *Selection, level string) []Hop {
 	if level == "" {
 		level = PathLevel(a, b)
 	}
-	p := &pathSearch{q: q, a: a, b: b, units: q.unitsAt(level), prev: map[int]int{}}
+	p := &pathSearch{q: q, a: a, b: b, units: q.unitsAt(level), prev: map[int]int{}, depth: map[int]int{}}
 	p.index()
-	frontier := p.start()
-	if p.overlap() {
-		return nil // a and b fall in the same element
+	start := p.start()
+	if p.overlap(start) {
+		return nil
 	}
-	for len(frontier) > 0 {
+	frontier := start
+	for d := 0; len(frontier) > 0; d++ {
 		var next []int
 		for _, u := range frontier {
-			if e, found := p.expand(u, &next); found {
-				return p.hops(e)
+			if e, found := p.expand(u, d, &next); found {
+				return p.hops(e, d)
 			}
 		}
 		frontier = q.sorted(next)
@@ -232,7 +235,8 @@ type pathSearch struct {
 	a, b  *Selection
 	units []int
 	out   map[int][]int // per unit the dependencies to other units, in model order
-	prev  map[int]int   // per unit reached the dependency it was reached by, -1 for a start
+	prev  map[int]int   // per unit reached the dependency it was first reached by
+	depth map[int]int   // per unit reached the number of hops to it
 }
 
 func (p *pathSearch) index() {
@@ -246,10 +250,11 @@ func (p *pathSearch) index() {
 
 // start are the units of the selection a.
 func (p *pathSearch) start() []int {
+	seen := map[int]bool{}
 	var units []int
 	for i, u := range p.units {
-		if _, seen := p.prev[u]; p.a.has(i) && !seen {
-			p.prev[u] = -1
+		if p.a.has(i) && !seen[u] {
+			seen[u] = true
 			units = append(units, u)
 		}
 	}
@@ -257,48 +262,54 @@ func (p *pathSearch) start() []int {
 }
 
 // overlap tells whether an element of b is in a unit of a.
-func (p *pathSearch) overlap() bool {
+func (p *pathSearch) overlap(start []int) bool {
+	in := map[int]bool{}
+	for _, u := range start {
+		in[u] = true
+	}
 	for i, u := range p.units {
-		if p.b.has(i) && p.prev[u] == -1 {
+		if p.b.has(i) && in[u] {
 			return true
 		}
 	}
 	return false
 }
 
-// expand follows the dependencies of unit u; found with the last one when one ends in b.
-func (p *pathSearch) expand(u int, next *[]int) (int, bool) {
+// expand follows the dependencies of unit u, reached in d hops; found with the last one when one
+// ends in b. The first hop starts in a and leaves it.
+func (p *pathSearch) expand(u, d int, next *[]int) (int, bool) {
 	for _, e := range p.out[u] {
 		f, t := p.q.G.Edges[e][0], p.q.G.Edges[e][1]
-		if p.prev[u] == -1 && !p.a.has(f) {
-			continue // the first hop starts in a
+		if d == 0 && (!p.a.has(f) || p.a.has(t)) {
+			continue
 		}
 		if p.b.has(t) && !p.b.has(f) {
 			return e, true
 		}
 		if _, seen := p.prev[p.units[t]]; !seen {
-			p.prev[p.units[t]] = e
+			p.prev[p.units[t]], p.depth[p.units[t]] = e, d+1
 			*next = append(*next, p.units[t])
 		}
 	}
 	return 0, false
 }
 
-// hops is the chain that ends with dependency last.
-func (p *pathSearch) hops(last int) []Hop {
+// hops is the chain of d+1 hops that ends with dependency last.
+func (p *pathSearch) hops(last, d int) []Hop {
 	chain := []int{p.units[p.q.G.Edges[last][1]]}
-	for u := p.units[p.q.G.Edges[last][0]]; ; u = p.units[p.q.G.Edges[p.prev[u]][0]] {
+	u := p.units[p.q.G.Edges[last][0]]
+	for k := d; k > 0; k-- {
 		chain = append([]int{u}, chain...)
-		if p.prev[u] == -1 {
-			break
-		}
+		u = p.units[p.q.G.Edges[p.prev[u]][0]]
 	}
+	chain = append([]int{u}, chain...)
 	hops := make([]Hop, len(chain)-1)
 	for i := range hops {
-		hops[i] = Hop{From: chain[i], To: chain[i+1]}
+		hops[i] = Hop{From: chain[i], To: chain[i+1], Test: true}
 		for _, e := range p.out[chain[i]] {
 			if p.inHop(e, i, len(hops), chain[i+1]) {
 				hops[i].Deps = append(hops[i].Deps, e)
+				hops[i].Test = hops[i].Test && p.q.DepTest(e)
 			}
 		}
 	}
@@ -308,11 +319,14 @@ func (p *pathSearch) hops(last int) []Hop {
 // inHop tells whether dependency e belongs to hop i of n, which ends in unit to.
 func (p *pathSearch) inHop(e, i, n, to int) bool {
 	f, t := p.q.G.Edges[e][0], p.q.G.Edges[e][1]
-	return p.units[t] == to && (i > 0 || p.a.has(f)) && (i < n-1 || p.b.has(t) && !p.b.has(f))
+	return p.units[t] == to && (i > 0 || p.a.has(f) && !p.a.has(t)) && (i < n-1 || p.b.has(t) && !p.b.has(f))
 }
 
 // Cycle is one set of elements that depend on each other, with the dependencies that close it.
-type Cycle struct{ Members, Deps []int }
+type Cycle struct {
+	Members, Deps []int
+	Test          []bool // per member: it is test code, or all its dependencies in the cycle are
+}
 
 // Cycles are the cycles at package, file or type level, as the no-cycles rule finds them.
 func (q *Query) Cycles(level string) []Cycle {
@@ -322,7 +336,24 @@ func (q *Query) Cycles(level string) []Cycle {
 		for _, r := range v.Refs {
 			c.Deps = append(c.Deps, r.Edge)
 		}
+		for _, m := range c.Members {
+			c.Test = append(c.Test, q.memberTest(m, c.Deps, level))
+		}
 		out = append(out, c)
 	}
 	return out
+}
+
+// memberTest tells whether a cycle member is test code, or all its dependencies in the cycle are.
+func (q *Query) memberTest(m int, deps []int, level string) bool {
+	if q.G.Test[m] {
+		return true
+	}
+	for _, e := range deps {
+		f, t := q.G.Edges[e][0], q.G.Edges[e][1]
+		if (q.Unit(f, level) == m || q.Unit(t, level) == m) && !q.DepTest(e) {
+			return false
+		}
+	}
+	return true
 }

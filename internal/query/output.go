@@ -142,8 +142,8 @@ func (q *Query) JSON(model *jsonv.Object, a *Answer) *jsonv.Object {
 func (q *Query) hopsJSON(hops []Hop) []any {
 	out := []any{}
 	for _, h := range hops {
-		out = append(out, jsonv.NewObject().Set("from", q.elementJSON(h.From, q.G.Test[h.From])).
-			Set("to", q.elementJSON(h.To, q.G.Test[h.To])).Set("dependencies", q.depsJSON(h.Deps)))
+		out = append(out, jsonv.NewObject().Set("from", q.elementJSON(h.From, q.G.Test[h.From] || h.Test)).
+			Set("to", q.elementJSON(h.To, q.G.Test[h.To] || h.Test)).Set("dependencies", q.depsJSON(h.Deps)))
 	}
 	return out
 }
@@ -152,8 +152,8 @@ func (q *Query) cyclesJSON(cycles []Cycle) []any {
 	out := []any{}
 	for _, c := range cycles {
 		ms := []any{}
-		for _, m := range c.Members {
-			ms = append(ms, q.elementJSON(m, q.G.Test[m]))
+		for i, m := range c.Members {
+			ms = append(ms, q.elementJSON(m, c.Test[i]))
 		}
 		out = append(out, jsonv.NewObject().Set("members", ms).Set("dependencies", q.depsJSON(c.Deps)))
 	}
