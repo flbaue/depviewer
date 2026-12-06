@@ -73,30 +73,10 @@ step "viewer contrast (spec/wiki/quality-requirements/QR-008-the-viewer-reads-we
 python3 -I test/checks/viewer_contrast.py viewer.html
 
 step "wiki IDs (spec/AGENTS.md, Commit policy)"
-# The check must catch a planted duplicate before it vouches for the real wiki.
-D="$OUT/wiki-ids/wiki/functional-requirements"
-rm -rf "$OUT/wiki-ids" && mkdir -p "$D"
-printf -- '---\nid: FR-001\n---\n' > "$D/FR-001-a.md"
-python3 -I test/checks/wiki_ids.py "$OUT/wiki-ids" >/dev/null || fail "wiki_ids.py rejects a single valid page"
-printf -- '---\nid: FR-001\n---\n' > "$D/FR-001-b.md"
-case $(python3 -I test/checks/wiki_ids.py "$OUT/wiki-ids" || true) in
-  *"duplicate id FR-001"*) ;;
-  *) fail "wiki_ids.py missed a planted duplicate ID" ;;
-esac
-python3 -I test/checks/wiki_ids.py spec
+python3 -I test/checks/wiki_ids.py --self-test && python3 -I test/checks/wiki_ids.py spec
 
 step "file sizes (spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)"
-# The check must catch planted files in a repository of its own before it vouches for this one.
-F="$OUT/file-sizes"; rm -rf "$F"; mkdir -p "$F/test/checks" "$F/test/fixture"
-lines() { seq "$1" > "$F/$2"; }
-sizes() { git -C "$F" add -A && python3 -I test/checks/file_sizes.py "$F" 2>&1 || true; }
-git -C "$F" init -q; printf 'big.txt 502\n' > "$F/test/checks/oversized.txt"
-lines 500 ok.txt; lines 502 big.txt; lines 600 test/fixture/A.java; lines 600 LICENSE
-case $(sizes) in ok*) ;; *) fail "file_sizes.py rejects files within the limit or excluded: $(sizes)" ;; esac
-lines 501 new.txt; case $(sizes) in *"new.txt has 501 lines"*) ;; *) fail "file_sizes.py missed a new file of 501 lines" ;; esac
-rm "$F/new.txt"; lines 503 big.txt; case $(sizes) in *"big.txt has 503 lines"*) ;; *) fail "file_sizes.py missed a listed file that grew" ;; esac
-lines 500 big.txt; case $(sizes) in *"big.txt has 500 lines"*) ;; *) fail "file_sizes.py kept a listed file that is small enough" ;; esac
-python3 -I test/checks/file_sizes.py .
+python3 -I test/checks/file_sizes.py --self-test && python3 -I test/checks/file_sizes.py .
 
 step "comparison of two models (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)"
 # Rule 3 of AGENTS.md and the CI job on Windows compare models through test/checks/same_data.py: it
