@@ -32,18 +32,18 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Goals
 
-- [[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]] Architecture as code, checked against the real dependencies (vision, review)
+- [[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]] Architecture as code, checked against the real dependencies (vision, accepted)
 - [[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]] Teams hold new code to their architecture in CI (objective, accepted)
 - [[GOAL-003-ai-agents-check-and-explain-their-own-changes]] AI agents check and explain their own changes (objective, accepted)
 - [[GOAL-004-one-answer-in-every-interface]] One answer in every interface (objective, accepted)
-- [[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]] The real structure of a code base at a glance (objective, review)
+- [[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]] The real structure of a code base at a glance (objective, accepted)
 
 ## Stakeholders
 
 - [[STK-001-software-architects]] Software architects (accepted)
 - [[STK-002-developers]] Developers (accepted)
 - [[STK-003-ai-coding-agents]] AI coding agents (accepted)
-- [[STK-004-maintainer]] Maintainer (review)
+- [[STK-004-maintainer]] Maintainer (accepted)
 - [[STK-005-contributors]] Contributors (accepted)
 
 ## Context
@@ -182,7 +182,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, accepted)
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
 - [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, accepted)
-- [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, review)
+- [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, accepted)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, review)
 - [[QR-013-hand-written-files-have-at-most-500-lines]] Hand-written files have at most 500 lines (should, accepted)
@@ -192,12 +192,12 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CON-001-the-scanner-core-needs-only-a-jdk-17]] The scanner core needs only a JDK 17 (deprecated)
 - [[CON-002-the-viewer-is-one-self-contained-html-file]] The viewer is one self-contained HTML file (accepted)
 - [[CON-003-no-network-access-during-a-scan]] No network access during a scan (accepted)
-- [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]] The architecture file is JSON and a superset of the views format (review)
+- [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]] The architecture file is JSON and a superset of the views format (accepted)
 - [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] Selectors are resolved only in the scanner core (accepted)
 - [[CON-006-persisted-view-keys-keep-their-meaning]] Persisted view keys keep their meaning (accepted)
 - [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (accepted)
 - [[CON-008-depviewer-is-open-source-under-the-agpl]] depviewer is open source under the AGPL (review)
-- [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (review)
+- [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (accepted)
 - [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
@@ -208,7 +208,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 - [[SOL-001-one-model-three-interfaces]] One model, three interfaces (current, accepted)
 - [[SOL-002-each-language-is-analysed-by-its-own-toolchain]] Each language is analysed by its own toolchain (target, accepted)
-- [[SOL-003-zero-setup-and-small-enough-to-inspect]] Zero setup and small enough to inspect (current, review)
+- [[SOL-003-zero-setup-and-small-enough-to-inspect]] Zero setup and small enough to inspect (current, accepted)
 - [[SOL-004-architecture-as-code-with-a-ratchet]] Architecture as code with a ratchet (planned, accepted)
 
 ## Building blocks
@@ -253,7 +253,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CC-002-extractor-contract]] Extractor contract (current, accepted)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, accepted)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
-- [[CC-005-spec-first-then-test-driven]] Spec first, then test-driven (current, review)
+- [[CC-005-spec-first-then-test-driven]] Spec first, then test-driven (current, accepted)
 - [[CC-006-exactness-before-completeness]] Exactness before completeness (current, accepted)
 - [[CC-007-virtualised-rendering-of-rows-and-arcs]] Virtualised rendering of rows and arcs (current, accepted)
 - [[CC-008-themes-and-browser-storage-in-the-viewer]] Themes and browser storage in the viewer (current, accepted)

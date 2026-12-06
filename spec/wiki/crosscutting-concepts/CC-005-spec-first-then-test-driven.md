@@ -2,7 +2,7 @@
 id: CC-005
 type: crosscutting-concept
 title: "Spec first, then test-driven"
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-06
 sources: ["[[SRC-035-how-depviewer-was-built]]", "[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-006-contributing-guide]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-053-chat-ci-runs-what-a-change-can-affect]]"]
