@@ -587,3 +587,10 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 
 ## [2026-12-06] promote | Delivery of FR-024, FR-043 and FR-076 confirmed
 - The maintainer confirmed in chat that the edits for [[FR-087-edit-patterns-and-rules-in-the-viewer]] and [[FR-098-remove-old-cache-folders]] only name a future exception. [[FR-024-share-views-as-a-file]], [[FR-043-keep-rules-and-patterns-on-export]] and [[FR-076-build-release-binaries-for-six-platforms]] are `implemented` again with a new `delivery-checked`.
+
+## [2026-12-06] capture | Chat: a safe scan by default and a trusted build on request
+- Source [[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]: the maintainer asked about a sandbox and a full mode. The agent found that a scan runs no project code today (javac with `-proc:none`) and recommended keeping that as the default, with an opt-in for builds.
+- Decided by the maintainer, each the recommended option: the opt-in is `--trust-project`. It lets build tools run and use the network and lets javac run annotation processors. [[FR-101-read-declared-module-dependencies-from-build-files]] reads build files as text and runs the build tool only with the opt-in, which closes its open point.
+- Created: [[CON-014-a-scan-runs-no-code-of-the-scanned-project]], [[FR-105-run-the-projects-build-only-when-trusted]] and [[FR-106-read-what-an-existing-build-wrote]] under [[FR-001-scan-a-code-base-into-one-model]].
+- Updated: [[CON-003-no-network-access-during-a-scan]] names the opt-in as a coming exception and is back to `review`. [[FR-070-read-dependencies-from-compiled-classes]] links FR-106.
+- No Issues: the maintainer answered every question.

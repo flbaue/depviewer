@@ -5,8 +5,8 @@ title: "Read declared module dependencies from build files"
 status: draft
 created: 2026-12-06
 updated: 2026-12-06
-sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]"]
-related: ["[[FR-099-keep-classes-with-the-same-name-in-different-modules]]"]
+sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
+related: ["[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[FR-105-run-the-projects-build-only-when-trusted]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -29,7 +29,7 @@ Comparing needs the declared dependencies between the modules of a scan in the m
 
 ## Requirement
 
-The core reads, between modules of the scan, the dependencies that `pom.xml`, `build.gradle(.kts)`, `package.json` and `pubspec.yaml` declare, and records them in the model. It may run the build tool where one is installed.
+The core reads, between modules of the scan, the dependencies that `pom.xml`, `build.gradle(.kts)`, `package.json` and `pubspec.yaml` declare, and records them in the model. It reads the build files as text, and runs the build tool only with `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]).
 
 ## Acceptance criteria
 
@@ -39,6 +39,3 @@ The core reads, between modules of the scan, the dependencies that `pom.xml`, `b
 
 - **Parent:** [[FR-100-compare-declared-and-used-module-dependencies]]
 - **Children:** none.
-
-> [!note] Open points
-> A build tool can reach the network, which a scan must not ([[CON-003-no-network-access-during-a-scan]]).
