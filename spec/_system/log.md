@@ -521,3 +521,8 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - The maintainer answered every grilling question.
 - Closing round, answered by the maintainer: [[FR-020-open-a-model-in-the-viewer]] now names a viewer written by depviewer instead of `viewer.html` (back to `review`, its implementation claim is subject to a drift check). The maintainer accepted [[QR-013-hand-written-files-have-at-most-500-lines]], [[CON-002-the-viewer-is-one-self-contained-html-file]] and [[BB-013-viewer]] in chat. No Issues raised.
 - Fresh-session review. Fixed: the scenario's response now spares listed files that do not grow, the scope keeps "files taken over from elsewhere", the purpose no longer claims every file, the list of oversized files moved into the measure, and the split is stated once, on [[QR-013-hand-written-files-have-at-most-500-lines]], which names the pages that mention `viewer.html`.
+
+## [2026-12-06] implement | QR-013 Hand-written files have at most 500 lines
+- First slice: `test/checks/file_sizes.py` fails on a tracked text file above 500 lines, on a file in `test/checks/oversized.txt` that grew beyond its recorded count, and on a listed file that has at most 500 lines or is no longer tracked. The exclusions are one pattern in the script, with `spec/_system/`, `spec/_templates/`, `spec/.agents/` and `spec/dashboard.sh` as the systems42 parts, as the maintainer approved.
+- `check.sh` tests the script on planted files in a repository of its own, then runs it on this one. The list holds the ten files [[QR-013-hand-written-files-have-at-most-500-lines]] names, `scripts/check.sh` at its new count of 1077 lines.
+- [[QR-013-hand-written-files-have-at-most-500-lines]] is met once the list is empty. The splits follow in their own PRs.
