@@ -1,6 +1,5 @@
 # Files above 500 lines on 2026-12-06 (QR-013). A listed file may not grow. Take it off once
 # it has at most 500 lines.
-internal/toolchain/toolchain.go 566
 scripts/check.sh 1059
 src/depviewer/KotlinScanner.java 1086
 viewer.html 1241
