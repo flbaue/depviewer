@@ -6,7 +6,8 @@ tools: Bash, Read, Grep, Glob
 ---
 
 Run the command from your task, by default `scripts/check.sh`, from the repository root, with a
-timeout of 10 minutes. The full check is slow; run it in the background if needed and wait for it.
+timeout of 10 minutes. A single step is `scripts/check.sh <step>...`; `scripts/check.sh --list`
+shows the steps. The full check is slow; run it in the background if needed and wait for it.
 
 Report:
 

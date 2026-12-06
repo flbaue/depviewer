@@ -1,0 +1,54 @@
+# Part of scripts/check.sh, which sources it with the clone as working folder: what several steps
+# need, built once per run by the first step that asks for it, so that every step also runs alone.
+
+# need_model: build/fixture.json and build/fixture.html, the Java/Kotlin fixture with its "Layers" view.
+need_model() {
+  [ -z "${HAVE_MODEL:-}" ] || return 0
+  step "scan fixture"
+  ./depviewer -o "$OUT/fixture.json" test/fixture
+  dv -o "$OUT/fixture.html" --views test/fixture-views.json test/fixture 2>/dev/null
+  HAVE_MODEL=1
+}
+
+# need_ts: build/fixture-ts.json and build/fixture-ts.html, if node is installed.
+need_ts() {
+  [ -n "$HAVE_TS" ] && [ -z "${HAVE_TS_MODEL:-}" ] || return 0
+  dv -o "$OUT/fixture-ts.json" test/fixture-ts
+  dv -o "$OUT/fixture-ts.html" test/fixture-ts 2>/dev/null
+  HAVE_TS_MODEL=1
+}
+
+# need_dart: build/fixture-dart.json, its log build/fixture-dart.log and build/fixture-dart.html, if dart is installed.
+need_dart() {
+  [ -n "$HAVE_DART" ] && [ -z "${HAVE_DART_MODEL:-}" ] || return 0
+  (cd test/fixture-dart && "$DART_BIN" pub get --offline >/dev/null)   # no dependencies: works offline
+  dv -o "$OUT/fixture-dart.json" test/fixture-dart 2> "$OUT/fixture-dart.log" || { cat "$OUT/fixture-dart.log"; fail "Dart scan failed"; }
+  dv -o "$OUT/fixture-dart.html" test/fixture-dart 2>/dev/null
+  HAVE_DART_MODEL=1
+}
+
+# need_javas: build/badjava/java, a java that cannot run, and build/logjava, the real java logging
+# its arguments to build/java-args.log; J is the real java.
+need_javas() {
+  J="$(cd "$(dirname "$(command -v java)")" && pwd -P)/java"
+  mkdir -p "$OUT/badjava" && printf '#!/bin/sh\necho "this java is broken" >&2\nexit 1\n' > "$OUT/badjava/java" && chmod +x "$OUT/badjava/java"
+  printf '#!/bin/sh\necho "$@" >> "%s"\nexec "%s" "$@"\n' "$(pwd -P)/$OUT/java-args.log" "$J" > "$OUT/logjava" && chmod +x "$OUT/logjava"
+}
+
+# rules <file> <rules JSON>: test/fixture-architecture.json with its rules replaced.
+rules() { python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"][0]["rules"]=json.loads(sys.argv[2]); json.dump(a,open(sys.argv[1],"w"),indent=1)' "$1" "$2"; }
+
+# need_views: the architecture files in V=build/views that the rules step checks and the UI scenarios open.
+need_views() {
+  V="$OUT/views"
+  [ -z "${HAVE_VIEWS:-}" ] || return 0
+  rm -rf "$V"; mkdir -p "$V"
+  rules "$V/forbid.json" '[{"id": "no-app-infra", "kind": "forbid", "from": "app", "to": "infra"}, {"id": "split", "kind": "independent", "groups": ["app", "infra"]}]'
+  rules "$V/ungrouped.json" '[{"id": "all-grouped", "kind": "no-ungrouped"}]'
+  # exclude.json: dom excludes Status.java with "!", and its package is assigned to dom by hand.
+  python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; d=[g for g in v["groups"] if g["id"]=="dom"][0]; d["match"]=["!path:**/Status.java"]; v["assign"]["P:fixture:com.example.domain"]="dom"; v["rules"]=[{"id": "svc-dom", "kind": "forbid", "from": "svc", "to": "dom"}]; json.dump(a,open(sys.argv[1],"w"))' "$V/exclude.json"
+  # levels.json: com.example.domain assigned to svc by hand. Its subpackage event is still selected by
+  # dom's pattern, and Status.java, which dom excludes, inherits svc (FR-028).
+  python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; d=[g for g in v["groups"] if g["id"]=="dom"][0]; d["match"]=["package:com.example.domain.**", "!path:**/Status.java"]; v["assign"]["P:fixture:com.example.domain"]="svc"; v["rules"].append({"id": "app-svc", "kind": "forbid", "from": "app", "to": "svc"}); json.dump(a,open(sys.argv[1],"w"))' "$V/levels.json"
+  HAVE_VIEWS=1
+}

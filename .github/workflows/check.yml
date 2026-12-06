@@ -24,7 +24,7 @@ jobs:
         with:
           sdk: "3.12.0"
       # The Go core (spec/wiki/functional-requirements/FR-071-ship-the-scanner-core-as-one-go-binary.md) on the Go
-      # version go.mod names, linted with the golangci-lint version scripts/check.sh pins (QR-011).
+      # version go.mod names, linted with the golangci-lint version scripts/check/basics.sh pins (QR-011).
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod

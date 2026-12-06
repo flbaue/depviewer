@@ -20,7 +20,7 @@ all a user needs. A clone needs Go and a JDK 17+.
 | `depviewer` | POSIX shell wrapper for a clone ([BB-001](spec/wiki/building-blocks/BB-001-depviewer-wrapper-script.md), [FR-075](spec/wiki/functional-requirements/FR-075-replace-the-java-core-with-the-binary.md)): compiles `src/depviewer/` into `build/depviewer-classes` and builds the core into `build/depviewer-go`, each when a source or folder changed, then runs the core with `DEPVIEWER_HOME` set to the clone and without `DEPVIEWER_JVM_EXTRACTOR`. Users download the binary instead. |
 | `extractors/typescript/` | TypeScript/JavaScript extractor: `extract.mjs` on the TypeScript compiler API (Node). Pinned in `package-lock.json`. |
 | `extractors/dart/` | Dart extractor: `bin/extract.dart` on `package:analyzer`. Pinned in `pubspec.yaml`/`pubspec.lock`. |
-| `scripts/check.sh` | **The** check. Run it before you say you are done. Its steps after the Go core live in `scripts/check/*.sh`, which it sources in order. |
+| `scripts/check.sh` | **The** check. Run it before you say you are done. `scripts/check.sh <step>...` runs only the named steps, `--list` shows them. Each step is a function `step_<name>` in `scripts/check/*.sh`; `needs.sh` builds what several steps need (the fixture models, the views of the UI scenarios) once per run, so that every step also runs alone. |
 | `.claude/agents/` | Claude Code subagents, each on the model its task needs: `reviewer` (Opus, high effort) for the fresh-session review of rule 5, `check-runner` (Sonnet) runs `check.sh` and reports failures, `code-search` (Haiku) answers read-only lookups. The main session keeps the model it was started with. |
 | `scripts/mutation.sh`, `.golangci.yml` | Mutation testing of the Go core with gremlins, pinned in the script and CI, at least 80 % efficacy and mutant coverage ([QR-012](spec/wiki/quality-requirements/QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants.md)); slow, so CI runs it in a job of its own. The golangci-lint configuration: default linters and `gocyclo` at most 10 ([QR-011](spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)), for tests too. |
 | `test/fixture/`, `test/fixture-ts/`, `test/fixture-dart/` | Small projects with known dependencies per language (Java + Kotlin, TypeScript/JavaScript, Dart), each with a deliberate cycle and some unresolvable or external references. `test/fixture-ts-mono/` is a TypeScript monorepo with two workspace packages; `check.sh` links them into `node_modules` in a copy. |
@@ -95,6 +95,10 @@ Inside that loop, depviewer adds these rules:
 ```sh
 scripts/check.sh
 ```
+
+While you work, run only the steps your change touches, e.g. `scripts/check.sh rules ui`
+(`scripts/check.sh --list` shows the steps). A step builds what it needs, but runs no other step's
+checks, so finish with the whole run.
 
 It fails without Go, or outside a Git clone. It compiles the jvm extractor with `-Xlint:all -Werror`, vets, builds, tests
 and lints the Go core (golangci-lint only at the pinned version), checks that the wrapper rebuilds

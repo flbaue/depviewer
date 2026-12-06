@@ -1,5 +1,26 @@
 # Part of scripts/check.sh, which sources it with the clone as working folder: Template markers, contrast, wiki IDs, file sizes and the model comparison.
+# Each step is a function step_<name>; its body is not indented.
 
+step_go() {
+step "vet, test and lint the Go core (spec/wiki/building-blocks/BB-016-go-scanner-core.md)"
+GOLANGCI_VERSION=2.15.0   # QR-011; the same version as in .github/workflows/check.yml
+go vet ./...
+go test ./...
+# The linter reads the export data of the Go that runs the build, so it must be built with a Go of
+# the same minor version or a newer one: install it with
+# `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v$GOLANGCI_VERSION`.
+# Its release binaries are built with an older Go than go.mod names.
+minor() { sed -n 's/^go\([0-9]*\.[0-9]*\).*/\1/p'; }
+built=$(golangci-lint version 2>/dev/null | sed -n "s/.*version $GOLANGCI_VERSION built with \(go[0-9.]*\).*/\1/p" | minor)
+need=$(go env GOVERSION | minor)
+if [ -n "$built" ] && [ "$(printf '%s\n%s\n' "$need" "$built" | sort -V | head -1)" = "$need" ]; then
+  golangci-lint run ./...
+else
+  echo "lint skipped: golangci-lint $GOLANGCI_VERSION built with $(go env GOVERSION) or newer not installed (spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)"
+fi
+}
+
+step_template() {
 step "template markers"
 for m in '/\*DEPS_DATA\*/null' '/\*DEPS_VIEWS\*/null'; do
   n=$(grep -c "$m" "$VIEWER" || true)
@@ -10,14 +31,30 @@ echo ok
 step "viewer contrast (spec/wiki/quality-requirements/QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen.md)"
 python3 -I test/checks/viewer_contrast.py "$VIEWER"
 
+step "viewer script syntax"
+if command -v node >/dev/null 2>&1; then
+  python3 -I -c 'import sys; s=open(sys.argv[1]).read(); a=s.index("<script>")+8; print(s[a:s.index("</script>")])' "$VIEWER" > "$OUT/viewer.js"
+  node --check "$OUT/viewer.js"
+  echo ok
+else
+  echo "skipped: node not installed"
+fi
+}
+
+
+step_wiki() {
 step "wiki IDs (spec/AGENTS.md, Commit policy)"
 python3 -I test/checks/wiki_ids.py --self-test
 python3 -I test/checks/wiki_ids.py spec
+}
 
+step_sizes() {
 step "file sizes (spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)"
 python3 -I test/checks/file_sizes.py --self-test
 python3 -I test/checks/file_sizes.py .
+}
 
+step_same_data() {
 step "comparison of two models (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)"
 # Rule 3 of AGENTS.md and the CI job on Windows compare models through test/checks/same_data.py: it
 # must pass the same data in another format or order and catch a change.
@@ -53,3 +90,4 @@ done
 m b "$N, {\"n\": \"C\", \"k\": \"class\", \"p\": 0, \"q\": \"C\"}" '[1, 2, 0, 1, [3]]' > "$S/windows.json"
 ! samedata json-unordered "$S/windows.json" "$S/windows.json" && grep -q "two nodes have the key" "$S/out" || fail "same_data.py json-unordered: no error on two nodes with one key"
 echo ok
+}

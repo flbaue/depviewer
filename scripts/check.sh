@@ -1,22 +1,56 @@
 #!/bin/sh
-# Checks for depviewer. Run from anywhere: scripts/check.sh
+# Checks for depviewer. Run from anywhere:
 #
-#  1. the jvm extractor (src/depviewer) compiles warning-free (javac -Xlint:all -Werror), and the
-#     Go core vets, builds, tests and lints
-#  2. scanning test/fixture produces the expected model (test/checks/jvm.py)
-#  3. the generated HTML has its data and views embedded
-#  4. the viewer script parses (node --check), if node is installed
-#  5. the generated viewer runs in headless Chrome and renders rows, arcs and the
-#     embedded "Layers" view, if Chrome/Chromium is installed
-#  6. the UI scenarios in test/ui click through the viewer, if Playwright Test is installed there
+#   scripts/check.sh               every step, as CI runs it
+#   scripts/check.sh <step>...     only the named steps, in the order of the list below
+#   scripts/check.sh --list        the steps
 #
-# Steps 4 to 6 are skipped with a note when the tool is missing; CI runs all of them.
+# Every run first compiles the jvm extractor (src/depviewer, javac -Xlint:all -Werror), builds the Go
+# core and joins the viewer from viewer/. A step builds the rest it needs itself, such as the
+# fixture models, but runs no other step's checks: `scripts/check.sh ui` scans the fixture and runs
+# the UI scenarios. Steps whose tool is missing (node, dart, Chrome, Playwright Test, the pinned
+# golangci-lint) are skipped with a note; CI has all of them.
 # Outputs go to build/ (git-ignored): build/fixture.html is handy for a manual look.
-# The steps after the Go core live in scripts/check/*.sh, sourced in the order below; they share the
-# helpers defined here (QR-013 keeps each file at most 500 lines).
+# The steps live in scripts/check/*.sh as functions step_<name> (a "-" in the name becomes "_"); they
+# share the helpers defined here (QR-013 keeps each file at most 500 lines).
 set -eu
 
 cd "$(dirname "$0")/.."
+
+# name|what it checks, in the order a run takes them
+STEPS='go|vet, test and lint of the Go core
+template|template markers, contrast and syntax of the viewer source
+wiki|wiki IDs
+sizes|file sizes (QR-013)
+same-data|test/checks/same_data.py on planted models
+jvm|scan of the Java/Kotlin fixture, its model and the choice of the JDK
+ts|scans of the TypeScript fixtures and the choice of TypeScript
+dart|scan of the Dart fixture and the choice of the Dart SDK
+contract|the extractor contract
+jdk|the JDK and the resources the core finds
+wrapper|the wrapper in a clone
+release|the release binary and the Homebrew formula
+html|the generated HTML
+arch|the architecture file, selectors and assignment precedence
+rules|architecture rules and the check command
+query|the query command
+misuse|misuse of the command line
+agents|the agent docs
+browser|the viewer in headless Chrome, with the performance check
+ui|the UI scenarios in test/ui'
+names=$(printf '%s\n' "$STEPS" | cut -d'|' -f1)
+
+usage() { printf 'usage: scripts/check.sh [--list] [step...]\n'; }
+case "${1:-}" in
+  --list) printf '%s\n' "$STEPS" | sed 's/|/	/'; exit 0 ;;
+  -h|--help) usage; printf '\nSteps:\n'; printf '%s\n' "$STEPS" | sed 's/^/  /; s/|/	/'; exit 0 ;;
+esac
+for a in "$@"; do
+  printf '%s\n' "$names" | grep -qx -- "$a" || { usage >&2; echo "check.sh: unknown step '$a'; scripts/check.sh --list shows the steps" >&2; exit 2; }
+done
+ALL=; [ $# -gt 0 ] || ALL=1
+WANT=$(if [ -n "$ALL" ]; then printf '%s\n' "$names"; else printf '%s\n' "$@"; fi)
+
 OUT=build
 mkdir -p "$OUT"
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -26,25 +60,11 @@ step "compile the jvm extractor"
 javac -Xlint:all -Werror --release 17 -d "$OUT/classes" src/depviewer/*.java
 echo ok
 
-step "Go core (spec/wiki/building-blocks/BB-016-go-scanner-core.md)"
+step "build the Go core (spec/wiki/building-blocks/BB-016-go-scanner-core.md)"
 # A clone needs Go (spec/wiki/functional-requirements/FR-075-replace-the-java-core-with-the-binary.md).
-GOLANGCI_VERSION=2.15.0   # QR-011; the same version as in .github/workflows/check.yml
 command -v go >/dev/null 2>&1 || fail "go not installed: the scanner core is Go (see docs/quick-start.md)"
-go vet ./...
 go build -o "$OUT/depviewer-go" ./cmd/depviewer
-go test ./...
-# The linter reads the export data of the Go that runs the build, so it must be built with a Go of
-# the same minor version or a newer one: install it with
-# `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v$GOLANGCI_VERSION`.
-# Its release binaries are built with an older Go than go.mod names.
-minor() { sed -n 's/^go\([0-9]*\.[0-9]*\).*/\1/p'; }
-built=$(golangci-lint version 2>/dev/null | sed -n "s/.*version $GOLANGCI_VERSION built with \(go[0-9.]*\).*/\1/p" | minor)
-need=$(go env GOVERSION | minor)
-if [ -n "$built" ] && [ "$(printf '%s\n%s\n' "$need" "$built" | sort -V | head -1)" = "$need" ]; then
-  golangci-lint run ./...
-else
-  echo "lint skipped: golangci-lint $GOLANGCI_VERSION built with $(go env GOVERSION) or newer not installed (spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)"
-fi
+echo ok
 DV_GO="$(pwd -P)/$OUT/depviewer-go"
 DV_JAVA="$(cd "$(dirname "$(command -v java)")" && pwd -P)/java"
 # dvenv [VAR=value...] <command...>: runs a command in the environment of a scan in this clone, as the
@@ -63,17 +83,45 @@ goport() {
   out=$(env "$@" go test ./internal/arch/ -run "$t" -count=1 -v 2>&1) && ! printf '%s\n' "$out" | grep -q -- '--- SKIP' \
     || { printf '%s\n' "$out"; return 1; }
 }
+# expect <exit code> <text in output> <check arguments...>: runs check and keeps its output in $OUT/check.log.
+expect() {
+  want=$1 text=$2; shift 2
+  set +e; dv check "$@" > "$OUT/check.log" 2>&1; got=$?; set -e
+  [ "$got" = "$want" ] || { cat "$OUT/check.log"; fail "check $*: exit $got, expected $want"; }
+  grep -q -- "$text" "$OUT/check.log" || { cat "$OUT/check.log"; fail "check $*: output lacks '$text'"; }
+}
 
 # The viewer as the core joins it from viewer/: the parts NN-name.html and NN-name.js, regular files,
 # in byte order of their names (QR-013, viewerPart in internal/cli/cli.go).
 VIEWER="$OUT/viewer.html"
 python3 -I -c 'import os, re, sys; d = sys.argv[1]; p = [os.path.join(d, f) for f in sorted(os.listdir(d)) if re.fullmatch(r"[0-9]{2}-[a-z0-9-]+\.(html|js)", f)]; sys.stdout.buffer.write(b"".join(open(f, "rb").read() for f in p if os.path.isfile(f) and not os.path.islink(f)))' viewer > "$VIEWER"
 
+# The optional toolchains. A step that needs one skips its cases without it.
+NODE_BIN=${DEPVIEWER_NODE:-node}
+HAVE_TS=; ! command -v "$NODE_BIN" >/dev/null 2>&1 || HAVE_TS=1
+DART_BIN=${DEPVIEWER_DART:-dart}
+HAVE_DART=; ! command -v "$DART_BIN" >/dev/null 2>&1 || HAVE_DART=1
+
+. scripts/check/needs.sh
 . scripts/check/basics.sh
 . scripts/check/scan.sh
 . scripts/check/core.sh
 . scripts/check/rules.sh
 . scripts/check/agents.sh
 . scripts/check/viewer.sh
+
+for n in $names; do
+  f=step_$(printf %s "$n" | tr - _)
+  command -v "$f" >/dev/null 2>&1 || fail "check.sh lists the step $n, but scripts/check/ defines no $f"
+  # Not in an && list: there sh ignores set -e in the step's commands.
+  if printf '%s\n' "$WANT" | grep -qx -- "$n"; then "$f"; fi
+done
+if [ -n "$ALL" ]; then
+  step "check.sh itself"
+  [ "$(scripts/check.sh --list | cut -f1)" = "$names" ] || fail "check.sh --list does not show the steps"
+  set +e; scripts/check.sh no-such-step > "$OUT/steps.log" 2>&1; got=$?; set -e
+  [ "$got" = 2 ] && grep -q "unknown step 'no-such-step'" "$OUT/steps.log" || { cat "$OUT/steps.log"; fail "check.sh with an unknown step: exit $got, expected 2"; }
+  echo ok
+fi
 
 printf '\nAll checks passed.\n'
