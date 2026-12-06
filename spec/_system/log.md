@@ -513,3 +513,11 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - All eight criteria pass. [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] is `implemented`, release `delivered`.
 - At the maintainer's request, [[FR-009-write-the-viewer-or-the-model]] now names `.htm` and names in any case, with a criterion for it. Rechecked: `implemented`.
 - Fresh-session review: no bug. Fixed: the delivery fields and this entry were missing, and the `check.sh` check for temporary-file names passed when `query` failed; it now needs exit 0 and the scan summary.
+
+## [2026-12-06] capture | Keep files small enough for agents
+- Source: [[SRC-049-chat-keep-files-small-enough-for-agents]], a note the agent drafted at the maintainer's request from their chat request, with the seven answers of the grilling.
+- Created: [[QR-013-hand-written-files-have-at-most-500-lines]], should, planned for `m3-agent-interface`, `draft`. `check.sh` enforces 500 lines per hand-written file, with a list of today's ten oversized files that may not grow.
+- Updated: [[CON-002-the-viewer-is-one-self-contained-html-file]] now constrains the viewer the core writes, not its source. [[BB-013-viewer]] names the planned split. Both go back to `review`.
+- The maintainer answered every grilling question.
+- Closing round, answered by the maintainer: [[FR-020-open-a-model-in-the-viewer]] now names a viewer written by depviewer instead of `viewer.html` (back to `review`, its implementation claim is subject to a drift check). The maintainer accepted [[QR-013-hand-written-files-have-at-most-500-lines]], [[CON-002-the-viewer-is-one-self-contained-html-file]] and [[BB-013-viewer]] in chat. No Issues raised.
+- Fresh-session review. Fixed: the scenario's response now spares listed files that do not grow, the scope keeps "files taken over from elsewhere", the purpose no longer claims every file, the list of oversized files moved into the measure, and the split is stated once, on [[QR-013-hand-written-files-have-at-most-500-lines]], which names the pages that mention `viewer.html`.

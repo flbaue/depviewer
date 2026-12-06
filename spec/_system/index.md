@@ -83,7 +83,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-017-show-details-and-jump-to-references]] Show details and jump to references (requirement, Must, delivered, accepted)
 - [[FR-018-find-elements-by-name]] Find elements by name (requirement, Should, delivered, accepted)
 - [[FR-019-show-or-hide-tests-externals-and-parent-dependencies]] Show or hide tests, externals and parent dependencies (requirement, Should, delivered, accepted)
-- [[FR-020-open-a-model-in-the-viewer]] Open a model in the viewer (requirement, Should, delivered, accepted)
+- [[FR-020-open-a-model-in-the-viewer]] Open a model in the viewer (requirement, Should, delivered, review)
 - [[FR-021-draw-the-architecture-as-views-and-groups]] Draw the architecture as views and groups (feature, Must, delivered, accepted)
 - [[FR-022-create-views-and-nested-groups]] Create views and nested groups (requirement, Must, delivered, accepted)
 - [[FR-023-assign-code-to-groups]] Assign code to groups (requirement, Must, delivered, accepted)
@@ -157,6 +157,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, accepted)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, draft)
+- [[QR-013-hand-written-files-have-at-most-500-lines]] Hand-written files have at most 500 lines (should, accepted)
 
 ## Constraints
 
@@ -303,3 +304,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-046-chat-decisions-on-the-plan-of-fr-076]] Chat: decisions on the plan of FR-076 (ingested)
 - [[SRC-047-chat-decisions-on-relicensing-under-the-agpl]] Chat: decisions on relicensing under the AGPL (ingested)
 - [[SRC-048-chat-the-cli-help-and-misuse-for-agents]] Chat: the CLI's help and misuse for agents (ingested)
+- [[SRC-049-chat-keep-files-small-enough-for-agents]] Chat: keep files small enough for agents (ingested)
