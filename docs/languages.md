@@ -21,10 +21,11 @@ instead of writing a model without Java and Kotlin. `DEPVIEWER_JAVA_OPTS` passes
 `-Xmx4g` to it.
 Library types resolve when their jars are on the classpath; see [usage](usage.md#libraries-and-the-classpath-java-kotlin).
 
-All Java and Kotlin modules of a scan are compiled together, so a reference into another module
-links to its real declaration, whether or not the module's build file declares that module as a
-dependency. A class with the same qualified name in two modules is a `duplicate class` compile
-error, and one of the two copies loses its dependencies
+All Java modules of a scan are compiled together, so a reference into another module links to its
+real declaration, whether or not the module's build file declares that module as a dependency. A
+class with the same qualified name in two modules is a `duplicate class` compile error: the copy in
+the module found later is missing from the model, and references to it link to the other copy, which
+can show a dependency between modules that the code does not have
 ([spec](../spec/wiki/functional-requirements/FR-099-keep-classes-with-the-same-name-in-different-modules.md)).
 
 ## Kotlin

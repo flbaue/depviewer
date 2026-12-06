@@ -6,16 +6,16 @@ status: draft
 created: 2026-12-06
 updated: 2026-12-06
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
-related: []
+related: ["[[FR-076-build-release-binaries-for-six-platforms]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
-parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
+parent: ["[[FR-076-build-release-binaries-for-six-platforms]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
 release: unscheduled
 lane: backbone
-order: 21
+order: 1
 goal: []
 delivery:
 delivery-checked:
@@ -37,5 +37,5 @@ The release binary removes the cache folders of other releases that no run has u
 
 ## Hierarchy
 
-- **Parent:** [[FR-071-ship-the-scanner-core-as-one-go-binary]]
+- **Parent:** [[FR-076-build-release-binaries-for-six-platforms]]
 - **Children:** none.

@@ -29,11 +29,11 @@ A new user opens a tree with arcs and no hint how to read it or how to draw a vi
 
 ## Requirement
 
-When no view exists, the viewer shows a short guide: how to read the arcs and how to create the first group. The user can close it for good.
+When no view exists, the viewer shows a short guide: how to read the arcs and how to create the first group. The user can close it.
 
 ## Acceptance criteria
 
-- [ ] The guide shows on the first open of a fixture viewer built without `--views`, and not after it was closed.
+- [ ] The guide shows in a fixture viewer built without `--views` and not in one built with `test/fixture-views.json`.
 
 ## Hierarchy
 

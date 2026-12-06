@@ -5,7 +5,7 @@ title: Share views as a file
 status: review
 created: 2026-11-27
 updated: 2026-12-06
-sources: ["[[SRC-034-quick-start-guide]]", "[[SRC-010-viewer-reference]]", "[[SRC-008-usage-reference]]"]
+sources: ["[[SRC-034-quick-start-guide]]", "[[SRC-010-viewer-reference]]", "[[SRC-008-usage-reference]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-087-edit-patterns-and-rules-in-the-viewer]]"]
 tags: [functional-requirement]
 notation: prose
@@ -31,7 +31,7 @@ One agreed architecture must be visible to the whole team, not only in one brows
 
 Views are stored in the browser per project title. *⋯ › Export views* writes them as JSON in the format of [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]], which can be imported again or embedded with `depviewer --views views.json …`.
 
-When the browser already stores a view of the embedded file, its stored groups and manual assignments win. Views and groups new in the file are added, and `match`, `rules` and what the scanner resolved always come from the file, until [[FR-087-edit-patterns-and-rules-in-the-viewer]] ([[FR-041-show-pattern-assignments-as-by-pattern]]).
+When the browser already stores a view of the embedded file, its stored groups and manual assignments win. Views and groups new in the file are added, and `match`, `rules` and what the scanner resolved always come from the file ([[FR-041-show-pattern-assignments-as-by-pattern]]), until [[FR-087-edit-patterns-and-rules-in-the-viewer]].
 
 ## Acceptance criteria
 

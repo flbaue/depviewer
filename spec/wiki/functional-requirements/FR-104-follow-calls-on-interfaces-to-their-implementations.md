@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-06
 updated: 2026-12-06
 sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]"]
-related: []
+related: ["[[CTX-001-depviewer-context]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -29,7 +29,7 @@ A call on an interface has no edge to its implementations, which is right for th
 
 ## Requirement
 
-A toggle in the viewer, off by default, adds a dashed arc from a call on an interface or abstract method to each implementation in the model. `query dependents` and `query path` take an option for the same. `check` never counts these arcs.
+A toggle in the viewer, off by default, adds a dashed arc from a call on an interface method to each implementation in the model. `query dependents` and `query path` take an option for the same. `check` never counts these arcs.
 
 ## Acceptance criteria
 

@@ -2,11 +2,11 @@
 id: CTX-001
 type: context
 title: depviewer context
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
-sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]"]
-related: ["[[EIF-001-scanned-code-base]]", "[[EIF-002-jdk]]", "[[EIF-003-node-js-with-the-typescript-compiler]]", "[[EIF-004-dart-sdk-with-the-dart-analyzer]]", "[[EIF-005-ci-pipeline]]", "[[EIF-006-package-registries]]", "[[STK-001-software-architects]]", "[[STK-002-developers]]", "[[STK-003-ai-coding-agents]]"]
+updated: 2026-12-06
+sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-051-chat-dependencies-between-maven-modules]]"]
+related: ["[[EIF-001-scanned-code-base]]", "[[EIF-002-jdk]]", "[[EIF-003-node-js-with-the-typescript-compiler]]", "[[EIF-004-dart-sdk-with-the-dart-analyzer]]", "[[EIF-005-ci-pipeline]]", "[[EIF-006-package-registries]]", "[[STK-001-software-architects]]", "[[STK-002-developers]]", "[[STK-003-ai-coding-agents]]", "[[FR-104-follow-calls-on-interfaces-to-their-implementations]]"]
 tags: [context]
 kind: business
 diagram: generated
@@ -27,7 +27,9 @@ AI agents.
 - Code quality, style or bug finding (SonarQube, linters). depviewer is only about structure and
   dependencies.
 - Runtime or service-level dependencies, such as HTTP calls between services or message topics.
-  Only language-level references count.
+  Only language-level references count in the model and in `check`. The viewer and `query` may
+  derive calls from an interface to its implementations on request
+  ([[FR-104-follow-calls-on-interfaces-to-their-implementations]]).
 - Guessing references between ecosystems, such as Flutter to native code or a TypeScript frontend to
   a Java backend ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]).
 - A hosted service or a multi-user server.

@@ -29,13 +29,16 @@ Comparing needs the declared dependencies between the modules of a scan in the m
 
 ## Requirement
 
-The core reads, between modules of the scan, the dependencies that `pom.xml`, `build.gradle(.kts)`, `package.json` and `pubspec.yaml` declare, without running a build tool, and records them in the model.
+The core reads, between modules of the scan, the dependencies that `pom.xml`, `build.gradle(.kts)`, `package.json` and `pubspec.yaml` declare, and records them in the model. It may run the build tool where one is installed.
 
 ## Acceptance criteria
 
-- [ ] In a Maven fixture where `app` declares `api`, the model records `app -> api` and nothing for `impl`.
+- [ ] In a Maven fixture where `impl` declares `api` and `app` declares nothing, the model records `impl -> api` and no dependency of `app`.
 
 ## Hierarchy
 
 - **Parent:** [[FR-100-compare-declared-and-used-module-dependencies]]
 - **Children:** none.
+
+> [!note] Open points
+> A build tool can reach the network, which a scan must not ([[CON-003-no-network-access-during-a-scan]]).

@@ -5,7 +5,7 @@ title: Keep rules and patterns on export
 status: review
 created: 2026-11-27
 updated: 2026-12-06
-sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
+sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-087-edit-patterns-and-rules-in-the-viewer]]"]
 tags: [functional-requirement]
 notation: prose

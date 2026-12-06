@@ -34,7 +34,7 @@ The skills in the repository serve depviewer's own development. Users who want a
 ## Acceptance criteria
 
 - [ ] The hook recipe in `docs/agents.md` runs on a copy of the fixture and reports the violation the example change adds.
-- [ ] An agent harness loads the skill from `docs/agents.md` and runs its check loop on a copy of the fixture.
+- [ ] Claude Code loads the skill from `docs/agents.md` and runs its check loop on a copy of the fixture.
 
 ## Hierarchy
 

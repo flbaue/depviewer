@@ -29,11 +29,11 @@ In a large project the cycles are hidden until the tree is expanded.
 
 ## Requirement
 
-The viewer shows a dependency matrix (DSM) of the visible rows, with cycles marked, next to or instead of the arcs.
+The viewer shows an overview of the whole structure, such as a dependency matrix (DSM) or a mini-map, with cycles marked.
 
 ## Acceptance criteria
 
-- [ ] On the fixture at package level, the matrix marks the cycle of `com.example.domain` and `com.example.service`.
+- [ ] On the fixture at package level, the overview marks the cycle of `com.example.domain` and `com.example.service`.
 
 ## Hierarchy
 

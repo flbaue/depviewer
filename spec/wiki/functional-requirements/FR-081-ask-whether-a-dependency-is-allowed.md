@@ -29,7 +29,7 @@ An agent should know before it writes a dependency whether the rules allow it. [
 
 ## Requirement
 
-`query allowed <a> <b>` answers whether a dependency from what `<a>` selects to what `<b>` selects would break a rule, and names the rule and the groups. A dependency that would close or grow a cycle breaks `no-cycles`, so the answer reads the model too. It exits 0 for either answer, as [[FR-045-query-dependents-dependencies-paths-and-cycles]] does for any answer. It needs no change to the code.
+`query allowed <a> <b>` answers whether a dependency from what `<a>` selects to what `<b>` selects would break a rule, and names the rule and the groups. A dependency that would close or grow a cycle breaks `no-cycles`, so the answer reads the model too. It exits 0 for either answer, since both are answers, unlike the empty answers for which [[FR-045-query-dependents-dependencies-paths-and-cycles]] exits 1. It needs no change to the code.
 
 ## Acceptance criteria
 

@@ -29,7 +29,7 @@ An empty file is the hardest start. The levelization already shows an order the 
 
 ## Requirement
 
-`depviewer init` scans the project and writes a draft `architecture.json`: one group per module, or per package below the packages all code shares, in levelized order, a `layers` rule over them and `no-cycles`.
+`depviewer init` scans the project and writes a draft `architecture.json`: one group per module when there are several, else one group per package one level below the longest package prefix all code shares, in levelized order, a `layers` rule over them and `no-cycles`.
 
 ## Acceptance criteria
 

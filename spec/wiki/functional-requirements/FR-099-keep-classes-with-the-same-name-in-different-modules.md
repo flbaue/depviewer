@@ -25,15 +25,15 @@ delivery-checked:
 
 ## Rationale
 
-The jvm extractor compiles all modules in one javac run. A class with the same qualified name in two modules is a `duplicate class` error, and one of the two loses its dependencies without notice.
+The jvm extractor compiles all modules in one javac run. A class with the same qualified name in two modules is a `duplicate class` error. The copy in the module found later is missing from the model, and references to it link to the other copy, which can show a dependency between modules that the code does not have.
 
 ## Requirement
 
-Both classes stay in the model, each in its module with its own dependencies. A reference links to the copy its module can see: its own, else one in a module it declares as a dependency ([[FR-101-read-declared-module-dependencies-from-build-files]]). Until this is delivered, `docs/languages.md` names the limit.
+Both classes stay in the model, each in its module with its own dependencies. A reference links to the copy in its own module. Otherwise it links to a copy in a module it declares as a dependency, once [[FR-101-read-declared-module-dependencies-from-build-files]] is delivered. Where neither decides, the reference is left out as ambiguous. Until this is delivered, `docs/languages.md` names the limit.
 
 ## Acceptance criteria
 
-- [ ] In a Maven fixture with `ex.util.Helper` in the modules `impl` and `app`, both types are in the model with their dependencies, and a call from `app` links to the copy in `app`.
+- [ ] In a Maven fixture with `ex.util.Helper` in the modules `impl` and `app`, both types are in the model with their dependencies, a call from `app` links to the copy in `app`, and a call from `impl` links to the copy in `impl`.
 
 ## Hierarchy
 

@@ -33,7 +33,7 @@ depviewer compares two models and shows added and removed dependencies and viola
 
 ## Acceptance criteria
 
-- [ ] On the fixture, after `OrderService.place` starts to call `InMemoryOrderRepository.save`, the diff lists the `call` and `new` dependencies at `OrderService.java:21` and the `layering` violation as added, and nothing as removed.
+- [ ] On the fixture, after `OrderService.place` starts to call `InMemoryOrderRepository.save`, the diff lists the `call`, `new` and `uses` dependencies at `OrderService.java:21`, the `layering` violation and the grown `no-pkg-cycles` cycle as added, and the former cycle as removed.
 
 ## Hierarchy
 
