@@ -2,7 +2,7 @@
 id: FR-077
 type: functional-requirement
 title: Explain each command in its help
-status: draft
+status: accepted
 created: 2026-12-06
 updated: 2026-12-06
 sources: ["[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]"]
