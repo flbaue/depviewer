@@ -228,7 +228,7 @@ func TestCheckWarnings(t *testing.T) {
 // TestCheckOut: --out writes the viewer with the model and the resolved views (FR-040).
 func TestCheckOut(t *testing.T) {
 	e := newEnv(t)
-	writeFile(t, filepath.Join(e.home, "viewer.html"), "<script>D = /*DEPS_DATA*/null; V = /*DEPS_VIEWS*/null;</script>", 0o644)
+	writeFile(t, filepath.Join(e.home, "viewer", "10-page.html"), "<script>D = /*DEPS_DATA*/null; V = /*DEPS_VIEWS*/null;</script>", 0o644)
 	html := filepath.Join(e.dir, "check.html")
 	code, _, _ := checkWith(t, "--out", html)
 	got := read(t, html)
@@ -241,7 +241,7 @@ func TestCheckOut(t *testing.T) {
 // TestCheckOutOptions: --out without rules, after --template, unwritable, and without a home.
 func TestCheckOutOptions(t *testing.T) {
 	e := newEnv(t)
-	writeFile(t, filepath.Join(e.home, "viewer.html"), "<script>D = /*DEPS_DATA*/null; V = /*DEPS_VIEWS*/null;</script>", 0o644)
+	writeFile(t, filepath.Join(e.home, "viewer", "10-page.html"), "<script>D = /*DEPS_DATA*/null; V = /*DEPS_VIEWS*/null;</script>", 0o644)
 	// Without violations or patterns, --out still writes the viewer.
 	r := writeArch(t, `{"views": [{"id": "v", "groups": []}]}`)
 	other := filepath.Join(e.dir, "plain.html")

@@ -64,6 +64,11 @@ goport() {
     || { printf '%s\n' "$out"; return 1; }
 }
 
+# The viewer as the core joins it from viewer/: the parts NN-name.html and NN-name.js, regular files,
+# in byte order of their names (QR-013, viewerPart in internal/cli/cli.go).
+VIEWER="$OUT/viewer.html"
+python3 -I -c 'import os, re, sys; d = sys.argv[1]; p = [os.path.join(d, f) for f in sorted(os.listdir(d)) if re.fullmatch(r"[0-9]{2}-[a-z0-9-]+\.(html|js)", f)]; sys.stdout.buffer.write(b"".join(open(f, "rb").read() for f in p if os.path.isfile(f) and not os.path.islink(f)))' viewer > "$VIEWER"
+
 . scripts/check/basics.sh
 . scripts/check/scan.sh
 . scripts/check/core.sh

@@ -2,13 +2,13 @@
 
 step "template markers"
 for m in '/\*DEPS_DATA\*/null' '/\*DEPS_VIEWS\*/null'; do
-  n=$(grep -c "$m" viewer.html || true)
-  [ "$n" = 1 ] || fail "viewer.html must contain $m exactly once (found $n)"
+  n=$(grep -c "$m" "$VIEWER" || true)
+  [ "$n" = 1 ] || fail "the viewer in viewer/ must contain $m exactly once (found $n)"
 done
 echo ok
 
 step "viewer contrast (spec/wiki/quality-requirements/QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen.md)"
-python3 -I test/checks/viewer_contrast.py viewer.html
+python3 -I test/checks/viewer_contrast.py "$VIEWER"
 
 step "wiki IDs (spec/AGENTS.md, Commit policy)"
 python3 -I test/checks/wiki_ids.py --self-test

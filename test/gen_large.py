@@ -1,6 +1,6 @@
 """Generate a large synthetic model and embed it into the viewer (spec/wiki/quality-requirements/QR-001-the-viewer-stays-responsive-on-large-projects.md).
 
-Usage: python3 -I test/gen_large.py viewer.html build/large.html
+Usage: python3 -I test/gen_large.py build/viewer.html build/large.html   (as scripts/check.sh joins viewer/)
 
 Sized like a real mid-sized project (about 650 files, 2,700 types, 8,300 members and 57,000
 distinct dependencies), with layered packages, some upward dependencies that close cycles, test

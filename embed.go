@@ -4,10 +4,10 @@ package depviewer
 
 import "embed"
 
-// The viewer, the jvm extractor's jar (CI builds it first) and the extractors with their pinned
+// The viewer's parts, the jvm extractor's jar (CI builds it first) and the extractors with their pinned
 // dependency lists. Unpacked on first use by internal/bundle.
 //
-//go:embed viewer.html build/depviewer.jar
+//go:embed viewer build/depviewer.jar
 //go:embed extractors/typescript/extract.mjs extractors/typescript/package.json extractors/typescript/package-lock.json
 //go:embed extractors/dart/bin extractors/dart/describe_packages.json extractors/dart/pubspec.yaml extractors/dart/pubspec.lock
 var embedded embed.FS

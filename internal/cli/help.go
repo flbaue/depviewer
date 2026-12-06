@@ -27,8 +27,8 @@ Options:
   --no-tests           skip test source folders
   --title <text>       title shown in the viewer
   --views <file>       embed group views exported from the viewer, or an architecture file
-  --template <file>    viewer template (default: viewer.html in DEPVIEWER_HOME, else the
-                       built-in one)
+  --template <file>    viewer template (default: the parts in viewer/ of DEPVIEWER_HOME, else
+                       the built-in one)
   --version            print the version
   -h, --help           print this help
 

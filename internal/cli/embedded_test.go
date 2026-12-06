@@ -23,7 +23,7 @@ func embedded(t *testing.T, files fstest.MapFS) string {
 
 // FR-076: the embedded files are the last fallback; the lookup of FR-072 comes first.
 func TestEmbeddedViewer(t *testing.T) {
-	embedded(t, fstest.MapFS{"viewer.html": {Data: []byte("<script>/*DEPS_DATA*/null /*DEPS_VIEWS*/null</script>")}})
+	embedded(t, fstest.MapFS{"viewer/10-page.html": {Data: []byte("<script>/*DEPS_DATA*/null /*DEPS_VIEWS*/null</script>")}})
 	t.Setenv("DEPVIEWER_HOME", "")
 	t.Setenv("DEPVIEWER_JVM_EXTRACTOR", "")
 	res := resources()
@@ -31,10 +31,10 @@ func TestEmbeddedViewer(t *testing.T) {
 		t.Fatalf("resources = %+v", res)
 	}
 	template, err := (&options{}).templatePath(res)
-	if err != nil || filepath.Base(template) != "viewer.html" {
+	if err != nil || filepath.Base(template) != "viewer" {
 		t.Fatalf("templatePath = %s, %v", template, err)
 	}
-	if data, err := os.ReadFile(template); err != nil || !strings.Contains(string(data), "DEPS_DATA") {
+	if data, err := readTemplate(template); err != nil || !strings.Contains(data, "DEPS_DATA") {
 		t.Errorf("the unpacked viewer: %q, %v", data, err)
 	}
 	if again, _ := res.Bundle(); filepath.Dir(template) != again {
@@ -43,9 +43,9 @@ func TestEmbeddedViewer(t *testing.T) {
 }
 
 func TestEmbeddedViewerComesLast(t *testing.T) {
-	embedded(t, fstest.MapFS{"viewer.html": {Data: []byte("x")}})
+	embedded(t, fstest.MapFS{"viewer/10-page.html": {Data: []byte("x")}})
 	t.Setenv("DEPVIEWER_HOME", "home")
-	if template, _ := (&options{}).templatePath(resources()); template != filepath.Join(absolute("home"), "viewer.html") {
+	if template, _ := (&options{}).templatePath(resources()); template != filepath.Join(absolute("home"), "viewer") {
 		t.Errorf("with a home: %s", template)
 	}
 	if template, _ := (&options{template: "t.html"}).templatePath(resources()); template != "t.html" {
@@ -54,7 +54,7 @@ func TestEmbeddedViewerComesLast(t *testing.T) {
 }
 
 func TestEmbeddedFilesThatCannotBeUnpacked(t *testing.T) {
-	cache := embedded(t, fstest.MapFS{"viewer.html": {Data: []byte("x")}})
+	cache := embedded(t, fstest.MapFS{"viewer/10-page.html": {Data: []byte("x")}})
 	t.Setenv("DEPVIEWER_HOME", "")
 	must(t, os.WriteFile(filepath.Join(cache, "depviewer"), nil, 0o644)) // a file where the folder goes
 	res := resources()

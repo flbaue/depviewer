@@ -64,7 +64,7 @@ func newEnv(t *testing.T) *env {
 	}
 	dir := t.TempDir()
 	e := &env{dir: dir, home: filepath.Join(dir, "home")}
-	writeFile(t, filepath.Join(e.home, "viewer.html"), "<script>const D = /*DEPS_DATA*/null; /*DEPS_DATA*/null;</script>", 0o644)
+	writeFile(t, filepath.Join(e.home, "viewer", "10-page.html"), "<script>const D = /*DEPS_DATA*/null; /*DEPS_DATA*/null;</script>", 0o644)
 	for _, v := range []string{"DEPVIEWER_JAVA", "DEPVIEWER_TYPESCRIPT", "DEPVIEWER_DART", "DEPVIEWER_NODE", "DEPVIEWER_FRAGMENTS", "DEPVIEWER_JAVA_OPTS", "JAVA_HOME", "DEPVIEWER_JVM_EXTRACTOR"} {
 		t.Setenv(v, "")
 	}
@@ -246,7 +246,8 @@ func TestNoHome(t *testing.T) {
 	if code, _, errOut := scanWith("-o", filepath.Join(e.dir, "x.json"), p); code != 0 {
 		t.Errorf("jvm extractor without a home: %s", errOut)
 	}
-	if code, _, errOut := scanWith("--template", filepath.Join(e.home, "viewer.html"), "-o", filepath.Join(e.dir, "x.html"), p); code != 0 {
+	writeFile(t, filepath.Join(e.dir, "t.html"), "/*DEPS_DATA*/null", 0o644)
+	if code, _, errOut := scanWith("--template", filepath.Join(e.dir, "t.html"), "-o", filepath.Join(e.dir, "x.html"), p); code != 0 {
 		t.Errorf("--template without a home: %s", errOut)
 	}
 }

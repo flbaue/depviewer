@@ -129,8 +129,8 @@ copy, rename or delete views; keep several, e.g. one for layers and one for feat
   publish it as a CI artifact. It contains your class and member names, so share it like source
   code. The viewer code in it is licensed under the AGPL-3.0-or-later; keep the notice at its top. The
   license does not cover your data in it.
-- `-o deps.json` writes only the data. Open it in `viewer.html` with **Open…** or by dragging the
-  file onto the page.
+- `-o deps.json` writes only the data. Open it in any viewer depviewer wrote, with **Open…** or by
+  dragging the file onto the page.
 
 ## Tips
 

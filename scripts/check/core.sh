@@ -115,7 +115,10 @@ done
 set +e; env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" -o "$G/no-home.html" test/fixture > "$G/no-home.log" 2>&1; got=$?; set -e
 [ "$got" = 1 ] && grep -q DEPVIEWER_HOME "$G/no-home.log" || { cat "$G/no-home.log"; fail "Go core: no home and no --template: exit $got, expected 1 and a note on DEPVIEWER_HOME"; }
 env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" -o "$G/jvm-only.json" test/fixture 2>/dev/null || fail "Go core: no home, but DEPVIEWER_JVM_EXTRACTOR: the scan failed"
-env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" --template viewer.html -o "$G/jvm-only.html" test/fixture 2>/dev/null || fail "Go core: no home, but --template: the scan failed"
+env -u DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" --template "$VIEWER" -o "$G/jvm-only.html" test/fixture 2>/dev/null || fail "Go core: no home, but --template: the scan failed"
+# The core joins viewer/ as check.sh does for $VIEWER (QR-013), or the checks test another viewer.
+env DEPVIEWER_HOME="$(pwd -P)" DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$DV_GO" -o "$G/joined.html" test/fixture 2>/dev/null || fail "Go core: the scan with viewer/ failed"
+[ "$(sed 's/"generated":"[^"]*"//' "$G/joined.html")" = "$(sed 's/"generated":"[^"]*"//' "$G/jvm-only.html")" ] || fail "the core joins viewer/ differently from check.sh"
 v=$(env -u DEPVIEWER_HOME "$DV_GO" --version) || fail "Go core: --version failed without a home"
 # check --model needs no home and no language toolchain (FR-072, FR-074, CON-007): an empty environment.
 set +e; env -i "$DV_GO" check --model "$OUT/fixture.json" --rules test/fixture-architecture.json > "$G/no-env.log" 2>&1; got=$?; set -e
@@ -127,7 +130,7 @@ echo ok
 step "the wrapper in a clone (spec/wiki/functional-requirements/FR-075-replace-the-java-core-with-the-binary.md)"
 # A copy of the files the wrapper builds from, so a change to them stays out of the clone.
 W="$(pwd -P)/$OUT/wrapper"; rm -rf "$W"; mkdir -p "$W/extractors/typescript"
-cp -R depviewer go.mod files.go embed.go cmd internal src viewer.html "$W/"
+cp -R depviewer go.mod files.go embed.go cmd internal src viewer "$W/"
 cp extractors/typescript/extract.mjs extractors/typescript/package.json extractors/typescript/package-lock.json "$W/extractors/typescript/"
 [ ! -d extractors/typescript/node_modules ] || ln -s "$(pwd -P)/extractors/typescript/node_modules" "$W/extractors/typescript/node_modules"
 "$W/depviewer" -o "$W/before.json" test/fixture > "$W/before.log" 2>&1 || { cat "$W/before.log"; fail "wrapper: the scan in the copy failed"; }
@@ -137,13 +140,13 @@ printf 'package main\n\nimport (\n\t"fmt"\n\t"os"\n)\n\nfunc init() {\n\tif len(
 [ "$("$W/depviewer" --wrapper-check 2>&1)" = rebuilt ] || fail "wrapper: a changed Go file did not rebuild the binary"
 rm "$W/cmd/depviewer/wrapper_check.go"
 [ "$("$W/depviewer" --wrapper-check 2>&1)" != rebuilt ] || fail "wrapper: a deleted Go file did not rebuild the binary"
-# viewer.html, the jvm extractor and the TypeScript extractor are read from the clone, changed or not.
-echo '<!-- wrapper-check -->' >> "$W/viewer.html"
+# The viewer, the jvm extractor and the TypeScript extractor are read from the clone, changed or not.
+echo '<!-- wrapper-check -->' >> "$W/viewer/50-end.html"
 awk '{ print } /public static void main\(String\[\] args\)/ { print "        System.err.println(\"wrapper-check: jvm\");" }' src/depviewer/JvmExtractor.java > "$W/src/depviewer/JvmExtractor.java"
 grep -q 'wrapper-check: jvm' "$W/src/depviewer/JvmExtractor.java" || fail "wrapper: could not change JvmExtractor.java"
 # DEPVIEWER_JVM_EXTRACTOR names the unchanged classes: the wrapper must drop it.
 DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$W/depviewer" -o "$W/after.html" test/fixture > "$W/after.log" 2>&1 || { cat "$W/after.log"; fail "wrapper: the scan after the changes failed"; }
-grep -q '<!-- wrapper-check -->' "$W/after.html" || fail "wrapper: the changed viewer.html was not used"
+grep -q '<!-- wrapper-check -->' "$W/after.html" || fail "wrapper: the changed viewer was not used"
 grep -q '^wrapper-check: jvm' "$W/after.log" || { cat "$W/after.log"; fail "wrapper: the changed jvm extractor was not used"; }
 if [ -n "${HAVE_TS:-}" ]; then
   { printf 'process.stderr.write("wrapper-check: typescript\\n");\n'; cat extractors/typescript/extract.mjs; } > "$W/extractors/typescript/extract.mjs"
@@ -205,11 +208,11 @@ python3 -I test/checks/jvm.py "$X/fixture.json" >/dev/null
 cdir="$X/cache/depviewer"; [ "$(uname)" != Darwin ] || cdir="$X/cache/Library/Caches/depviewer"
 [ "$(ls -A "$cdir" | grep -c '^[0-9a-f]\{12\}$')" = 1 ] && [ "$(ls -A "$cdir" | wc -l)" -eq 1 ] \
   || { find "$X/cache" -maxdepth 3; fail "release binary: expected one unpacked folder and no temporary folder in $cdir"; }
-# Started in a clone, it uses its embedded files, not the clone's: a viewer.html with a marker and
+# Started in a clone, it uses its embedded files, not the clone's: a viewer with a marker and
 # a TypeScript extractor that fails.
-mkdir -p "$X/clone/extractors/typescript"
-sed 's#</body>#<!--the clone viewer--></body>#' viewer.html > "$X/clone/viewer.html"
-grep -q 'the clone viewer' "$X/clone/viewer.html" || fail "release binary: could not mark the clone's viewer"
+mkdir -p "$X/clone/extractors/typescript" && cp -R viewer "$X/clone/"
+sed 's#</body>#<!--the clone viewer--></body>#' viewer/50-end.html > "$X/clone/viewer/50-end.html"
+grep -q 'the clone viewer' "$X/clone/viewer/50-end.html" || fail "release binary: could not mark the clone's viewer"
 echo 'process.exit(3)' > "$X/clone/extractors/typescript/extract.mjs"
 rel "$X/cache" "$X/clone" -o "$X/clone.html" "$root/test/fixture${REL_TS:+-ts}" > "$X/clone.log" 2>&1 || { cat "$X/clone.log"; fail "release binary: scan in a clone failed"; }
 grep -q 'the clone viewer' "$X/clone.html" && fail "release binary: a scan in a clone used the clone's viewer"

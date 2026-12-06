@@ -9,7 +9,7 @@ const [html, model, cases] = process.argv.slice(2).map(f => readFileSync(f, 'utf
 // decide() taken verbatim from the viewer, with the one helper it uses.
 const start = html.indexOf('function decide(');
 const end = html.indexOf('\n}\n', start);
-if (start < 0 || end < 0) { console.error('FAIL viewer_decide: no decide() in viewer.html'); process.exit(1); }
+if (start < 0 || end < 0) { console.error('FAIL viewer_decide: no decide() in the viewer'); process.exit(1); }
 const hasOwn = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k);
 const decide = new Function('hasOwn', html.slice(start, end + 2) + '\nreturn decide;')(hasOwn);
 

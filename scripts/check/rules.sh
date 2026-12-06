@@ -93,7 +93,7 @@ grep -q "warning  overlap" "$OUT/check.log" && { cat "$OUT/check.log"; fail "ove
 goport TestDecideCases DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPVIEWER_DECIDE_OUT="$(pwd -P)/$OUT/decide-cases.json" \
   || fail "TestDecideCases failed"
 if command -v node >/dev/null 2>&1; then
-  node test/checks/viewer_decide.mjs viewer.html "$OUT/fixture.json" "$OUT/decide-cases.json"
+  node test/checks/viewer_decide.mjs "$VIEWER" "$OUT/fixture.json" "$OUT/decide-cases.json"
 else
   echo "viewer comparison skipped: node not installed"
 fi

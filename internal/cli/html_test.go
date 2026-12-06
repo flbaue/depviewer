@@ -43,7 +43,7 @@ func TestHTML(t *testing.T) {
 func TestViews(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "shop", "src/main/java/A.java")
-	writeFile(t, filepath.Join(e.home, "viewer.html"), `<script>const D = /*DEPS_DATA*/null; const V = /*DEPS_VIEWS*/null;</script>`, 0o644)
+	writeFile(t, filepath.Join(e.home, "viewer", "10-page.html"), `<script>const D = /*DEPS_DATA*/null; const V = /*DEPS_VIEWS*/null;</script>`, 0o644)
 	// A views file without patterns or rules is embedded as it is, trimmed (FR-026).
 	raw := "{\n  \"views\": [ { \"id\": \"v\", \"name\": \"V\", \"groups\": [], \"assign\": {} } ]\n}\n"
 	writeFile(t, filepath.Join(e.dir, "raw.json"), raw, 0o644)
@@ -83,7 +83,7 @@ func TestViews(t *testing.T) {
 func TestViewsNamesTheFile(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "shop", "src/main/java/A.java")
-	writeFile(t, filepath.Join(e.home, "viewer.html"), `<script>const D = /*DEPS_DATA*/null; const V = /*DEPS_VIEWS*/null;</script>`, 0o644)
+	writeFile(t, filepath.Join(e.home, "viewer", "10-page.html"), `<script>const D = /*DEPS_DATA*/null; const V = /*DEPS_VIEWS*/null;</script>`, 0o644)
 	writeFile(t, filepath.Join(e.dir, "v2.json"), `{"version": 2, "views": []}`, 0o644)
 	code, _, errOut := scanWith("--views", e.dir+"//v2.json", "-o", filepath.Join(e.dir, "x.html"), p)
 	want := "depviewer: --views " + e.dir + "//v2.json: version 2 is not supported (this depviewer reads version 1)\n"
@@ -102,7 +102,7 @@ func TestViewsNamesTheFile(t *testing.T) {
 func TestViewsCannotCloseTheScript(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "shop", "src/main/java/A.java")
-	writeFile(t, filepath.Join(e.home, "viewer.html"), `<script>const D = /*DEPS_DATA*/null; const V = /*DEPS_VIEWS*/null;</script>`, 0o644)
+	writeFile(t, filepath.Join(e.home, "viewer", "10-page.html"), `<script>const D = /*DEPS_DATA*/null; const V = /*DEPS_VIEWS*/null;</script>`, 0o644)
 	writeFile(t, filepath.Join(e.dir, "x.json"), `{"views": [{"id": "v", "name": "</script><img src=x>", "groups": [], "assign": {}}]}`, 0o644)
 	out := filepath.Join(e.dir, "x.html")
 	if code, _, errOut := scanWith("--views", filepath.Join(e.dir, "x.json"), "-o", out, p); code != 0 {

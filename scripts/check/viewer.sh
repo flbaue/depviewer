@@ -2,7 +2,7 @@
 
 step "viewer script syntax"
 if command -v node >/dev/null 2>&1; then
-  python3 -I -c 'import sys; s=open(sys.argv[1]).read(); a=s.index("<script>")+8; print(s[a:s.index("</script>")])' viewer.html > "$OUT/viewer.js"
+  python3 -I -c 'import sys; s=open(sys.argv[1]).read(); a=s.index("<script>")+8; print(s[a:s.index("</script>")])' "$VIEWER" > "$OUT/viewer.js"
   node --check "$OUT/viewer.js"
   echo ok
 else
@@ -46,7 +46,7 @@ if [ -n "$CHROME" ]; then
   python3 -I test/checks/viewer_arcs.py "$OUT/fixture-members.dom.html"
   echo "ok ($rows rows, $arcs arcs, view '$view'; Kotlin rows render)"
   # Performance on a large synthetic model (spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md); real time, no virtual time.
-  python3 -I test/gen_large.py viewer.html "$OUT/large.html"
+  python3 -I test/gen_large.py "$VIEWER" "$OUT/large.html"
   "$CHROME" --headless=new --disable-gpu --no-sandbox --no-first-run --user-data-dir="$OUT/chrome-profile" \
     --window-size=1400,1000 --dump-dom "file://$(pwd)/$OUT/large.html?bench" > "$OUT/large.dom.html" 2>/dev/null
   python3 -I test/checks/viewer_perf.py "$OUT/large.dom.html"

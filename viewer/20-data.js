@@ -1,0 +1,332 @@
+(() => {
+'use strict';
+const EMBEDDED = /*DEPS_DATA*/null;
+const EMBEDDED_VIEWS = /*DEPS_VIEWS*/null;
+
+const H = 24, IND = 16;
+const LEVEL = { group: 0, module: 0, package: 1, file: 2, class: 3, interface: 3, enum: 3, record: 3, annotation: 3,
+  object: 3, typealias: 3, namespace: 3, mixin: 3, extension: 3, ctor: 4, method: 4, field: 4, enumconst: 4, 'ext-root': 0, 'ext-package': 2, 'ext-type': 3 };
+const KRANK = { group: -1, module: 0, package: 1, 'ext-package': 1, file: 2, 'ext-type': 2, class: 3, interface: 3, enum: 3,
+  record: 3, annotation: 3, object: 3, typealias: 3, namespace: 3, mixin: 3, extension: 3, enumconst: 4, ctor: 5, method: 6, field: 7, 'ext-root': 9 };
+const KIND_LABEL = { group: 'Group', module: 'Module', package: 'Package', file: 'Source file', class: 'Class', interface: 'Interface',
+  enum: 'Enum', record: 'Record', annotation: 'Annotation type', ctor: 'Constructor', method: 'Method', field: 'Field',
+  enumconst: 'Enum constant', object: 'Object', typealias: 'Type alias', namespace: 'Namespace', mixin: 'Mixin', extension: 'Extension', 'ext-root': 'External', 'ext-package': 'External package', 'ext-type': 'External type' };
+const VIS = { '+': 'public', '#': 'protected', '-': 'private', '~': 'package-private' };
+const CONTAINER = new Set(['module', 'package', 'ext-root', 'ext-package']);
+const UNIT = new Set(['file', 'ext-type']);
+const COLORS = ['#e07a2f', '#2a9d8f', '#8e5cd9', '#e05780', '#3a86ff', '#6a994e', '#c9a227', '#577590', '#d62828', '#4d908e'];
+
+const $ = s => document.querySelector(s);
+const view = $('#view'), rowsEl = $('#rows'), svg = $('#arcs'), pbody = $('#pbody');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hasOwn = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k);
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+let D = null;   // loaded data (original structure)
+let M = null;   // display tree for the current view
+let V = { views: [], current: null };
+let gen = 0, rows = [], arcs = [], active = [], rowArcs = new Map();
+let win = { lo: 0, hi: 0 }, geo = null;   // rows in the DOM (spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md), arc geometry
+const st = { sort: 'levelize', tests: false, ext: true, nest: false, only: false, level: 2, expanded: new Set(),
+  sel: null, selArc: null, hover: null, hoverArc: null, query: '', findPos: -1, editing: null };
+
+// ------------------------------------------------------------------ data
+
+function load(data) {
+  const kinds = data.edgeKinds || [];
+  const nodes = data.nodes.map((d, i) => ({ i, key: 'n' + i, n: d.n, k: d.k, line: d.l || 0, loc0: d.loc || 0, test0: !!d.t,
+    q: d.q || d.n, path: d.path || '', sep: d.sep || '', v: d.v || '', st: !!d.s, op: null, oc: [] }));
+  data.nodes.forEach((d, i) => { if (d.p != null) { nodes[i].op = nodes[d.p]; nodes[d.p].oc.push(nodes[i]); } });
+  const byOKey = new Map();
+  for (const n of nodes) { // parents come before children
+    n.mod = n.op ? n.op.mod : n.n;
+    n.okey = n.k === 'module' ? 'R:' + n.n : n.k === 'package' ? 'P:' + n.mod + ':' + n.q : n.k === 'file' ? 'F:' + n.mod + ':' + n.path
+      : n.k === 'ext-root' ? 'X' : n.k === 'ext-package' ? 'XP:' + n.q : n.k === 'ext-type' ? 'XT:' + n.q : null;
+    if (n.okey) { byOKey.set(n.okey, n); if (UNIT.has(n.k)) n.key = n.okey; }
+  }
+  const edges = data.edges.map(([f, t, k, c, l]) => ({ f: nodes[f], t: nodes[t], k: kinds[k] || 'uses', c: c || 1, lines: l || [] }));
+  const analysis = Array.isArray(data.analysis) ? data.analysis.filter(a => a && typeof a === 'object') : [];
+  D = { title: data.title || 'Dependencies', generated: data.generated || '', errors: data.errors || 0, nodes, edges, byOKey, analysis };
+  $('#title').textContent = D.title;
+  showLanguages();
+  document.title = D.title + ' – Dependencies';
+  $('#empty').hidden = true;
+  st.sel = st.selArc = st.hover = null;
+  loadViews();
+  build();
+  // ?level=1..4 opens the tree at Packages / Files / Types / Members (default: Files)
+  const lv = +new URLSearchParams(location.search).get('level');
+  expandTo(lv >= 1 && lv <= 4 ? lv : 2);
+  refresh();
+}
+
+// ------------------------------------------------------------------ provenance (spec FR-011)
+
+const LANG_LABEL = { java: 'Java', kotlin: 'Kotlin', typescript: 'TypeScript/JavaScript', dart: 'Dart' };
+const SOURCE_LABEL = { override: 'override', project: 'from the project', path: 'from the PATH', pinned: 'pinned' };
+const langLabel = l => LANG_LABEL[l] || String(l);
+
+// The header lists each language of the scan; a name-based one is marked as approximate.
+function showLanguages() {
+  const el = $('#langs'), langs = new Map();
+  for (const a of D.analysis) langs.set(a.language, (langs.get(a.language) ?? true) && a.exact !== false);
+  el.hidden = !langs.size;
+  el.innerHTML = [...langs].map(([l, exact]) => exact ? esc(langLabel(l)) : `<span class="approx">${esc(langLabel(l))} (approximate)</span>`).join(' · ');
+  const approx = [...langs].filter(([, exact]) => !exact).map(([l]) => langLabel(l));
+  el.title = 'Analysed languages' + (approx.length ? `. ${approx.join(', ')} ${approx.length > 1 ? 'are' : 'is'} resolved by name: a few references can be missing.` : ', all resolved exactly.');
+}
+
+// One details line per language of a module: tool, version, source and extractor.
+const provenanceOf = mod => D.analysis.filter(a => Array.isArray(a.modules) && a.modules.includes(mod)).map(a => [langLabel(a.language),
+  `${a.tool} ${a.version || '?'} · ${SOURCE_LABEL[a.source] || a.source} · extractor ${a.extractor ? `${a.extractor.name} ${a.extractor.version}` : '?'}${a.exact === false ? ' · by name' : ''}`]);
+
+// ------------------------------------------------------------------ views & groups
+
+const storeKey = () => 'depviewer:views:' + D.title;
+function loadViews() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(storeKey())); } catch (e) { s = null; }
+  const emb = EMBEDDED_VIEWS && Array.isArray(EMBEDDED_VIEWS.views) ? JSON.parse(JSON.stringify(EMBEDDED_VIEWS)) : null;
+  if (!(s && Array.isArray(s.views)) && emb) s = emb;
+  V = s && Array.isArray(s.views) ? s : { views: [], current: null };
+  // Patterns, rules and what the scanner resolved from them come from the architecture file, not from
+  // browser storage (spec/wiki/functional-requirements/FR-041-show-pattern-assignments-as-by-pattern.md).
+  // Views and groups new in the file are added; stored groups and manual assignments stay.
+  if (emb && s !== emb) {
+    if (emb.version != null) V.version = emb.version;
+    for (const e of emb.views) {
+      const v = V.views.find(x => x && x.id === e.id);
+      if (!v) { V.views.push(e); continue; }
+      for (const k of ['matched', 'excluded', 'violations', 'rules']) if (k in e) v[k] = e[k]; else delete v[k];
+      v.groups = v.groups || [];
+      for (const g of v.groups) {
+        const eg = (e.groups || []).find(x => x.id === g.id);
+        if (eg && 'match' in eg) g.match = eg.match; else delete g.match;
+      }
+      for (const eg of e.groups || []) if (!v.groups.some(g => g.id === eg.id)) v.groups.push(eg);
+    }
+  }
+  for (const v of V.views) { v.groups = v.groups || []; v.assign = v.assign || {}; v.matched = v.matched || {}; }
+  if (!V.views.some(v => v.id === V.current)) V.current = null;
+  renderViewSel();
+}
+// What the scanner resolved is tied to one scan (violations name edges by index), so it is not stored.
+const scanFree = x => { const c = Object.assign({}, x); delete c.matched; delete c.excluded; delete c.violations; return c; };
+function saveViews() { try { localStorage.setItem(storeKey(), JSON.stringify(Object.assign({}, V, { views: V.views.map(scanFree) }))); } catch (e) { /* storage unavailable */ } }
+const curView = () => V.views.find(v => v.id === V.current) || null;
+
+function renderViewSel() {
+  $('#viewSel').innerHTML = `<option value="">Physical structure</option>` +
+    V.views.map(v => `<option value="${esc(v.id)}"${v.id === V.current ? ' selected' : ''}>${esc(v.name)}</option>`).join('');
+  $('#optOnly').disabled = !curView();
+}
+
+function switchView(id) {
+  V.current = id || null; saveViews(); renderViewSel();
+  st.sel = st.selArc = null;
+  build(); expandTo(st.level || 2); refresh();
+}
+
+function newView(name) {
+  const v = { id: uid(), name, groups: [], assign: {}, matched: {} };
+  V.views.push(v); switchView(v.id);
+  return v;
+}
+
+function addGroup(parentId) {
+  if (!D) return;
+  let v = curView();
+  if (!v) v = newView('View ' + (V.views.length + 1));
+  const g = { id: uid(), name: (parentId ? 'Subgroup ' : 'Group ') + (v.groups.length + 1), color: COLORS[v.groups.length % COLORS.length] };
+  if (parentId) { g.parent = parentId; st.expanded.add('G:' + parentId); }
+  v.groups.push(g); saveViews();
+  st.editing = 'G:' + g.id;
+  build(); refresh();
+  if (!parentId) view.scrollTop = 0;
+}
+
+function renameGroup(gid, name) {
+  const v = curView(), g = v && v.groups.find(x => x.id === gid);
+  if (g && name.trim()) { g.name = name.trim(); saveViews(); }
+}
+
+// Is group `id` the same as, or nested (at any depth) inside, group `ancestorId`?
+function inGroup(v, id, ancestorId) {
+  const seen = new Set();
+  for (let g = v.groups.find(x => x.id === id); g && !seen.has(g.id); g = v.groups.find(x => x.id === g.parent)) {
+    if (g.id === ancestorId) return true;
+    seen.add(g.id);
+  }
+  return false;
+}
+const groupPath = (v, g) => {
+  const names = [], seen = new Set();
+  for (let x = g; x && !seen.has(x.id); x = v.groups.find(y => y.id === x.parent)) { names.unshift(x.name); seen.add(x.id); }
+  return names.join(' › ');
+};
+
+function moveGroup(gid, parentId) {
+  const v = curView(), g = v && v.groups.find(x => x.id === gid);
+  if (!g || (parentId && inGroup(v, parentId, gid))) return; // not into itself or its own subgroups
+  if ((g.parent || null) === (parentId || null)) return;
+  if (parentId) { g.parent = parentId; st.expanded.add('G:' + parentId); } else delete g.parent;
+  saveViews(); build(); refresh();
+}
+
+function deleteGroup(gid) {
+  const v = curView(); if (!v) return;
+  const g = v.groups.find(x => x.id === gid);
+  const n = Object.values(v.assign).filter(x => x === gid).length;
+  const subs = v.groups.filter(x => x.parent === gid);
+  const parts = [];
+  if (n) parts.push(`its ${n} assignment(s) are removed and the elements go back to where they were`);
+  if (subs.length) parts.push(`its ${subs.length} subgroup(s) move up one level`);
+  if (parts.length && !confirm(`Delete group "${g.name}"? ${parts.join('; ')}.`)) return;
+  for (const s of subs) { if (g.parent) s.parent = g.parent; else delete s.parent; }
+  v.groups = v.groups.filter(x => x.id !== gid);
+  for (const k of Object.keys(v.assign)) if (v.assign[k] === gid) delete v.assign[k];
+  saveViews(); build(); refresh();
+}
+
+const isOrigDesc = (d, o) => { for (let a = d; a; a = a.op) if (a === o) return true; return false; };
+// The group an element is in (null: ungrouped) and where that comes from: manual assignments win over
+// pattern assignments ("matched", resolved by the scanner) on the same element, the nearer element wins.
+// An element a group's "!" selector keeps out ("excluded") never inherits that group, as in the scanner.
+// Same order as arch.Resolve in the scanner core (internal/arch); `manual` false leaves out all manual assignments.
+function decide(v, o, ownManual = true, manual = true) {
+  if (manual && ownManual && hasOwn(v.assign, o.okey)) return { gid: v.assign[o.okey] || null, from: 'manual', at: o };
+  if (hasOwn(v.matched, o.okey)) return { gid: v.matched[o.okey] || null, from: 'match', at: o };
+  const ex = v.excluded && hasOwn(v.excluded, o.okey) ? v.excluded[o.okey] : null;
+  for (let p = o.op; p; p = p.op) {
+    const d = decide(v, p, true, manual);
+    if (!d.gid || !ex || !ex.includes(d.gid)) return d;
+  }
+  return { gid: null, from: null, at: null };
+}
+// The group of `o` without its own manual assignment.
+const inherited = (v, o) => decide(v, o, false).gid;
+// The group patterns alone give `o`, or undefined when no pattern decides it.
+function byPattern(v, o) {
+  const d = decide(v, o, true, false);
+  return d.from ? d.gid : undefined;
+}
+
+// The original element a display node stands for when it is assigned (types/members move with their file).
+function assignTarget(n) {
+  if (!n || n.k === 'group') return null;
+  if (n.clone) return n.origin;
+  if (UNIT.has(n.k)) return n;
+  return n.file || null;
+}
+
+function assign(okey, gid) {
+  const v = curView(), o = D.byOKey.get(okey);
+  if (!v || !o) return;
+  for (const k of Object.keys(v.assign)) { const d = D.byOKey.get(k); if (d && d !== o && isOrigDesc(d, o)) delete v.assign[k]; }
+  delete v.assign[okey];
+  if ((gid || null) !== inherited(v, o)) v.assign[okey] = gid || '';
+  saveViews();
+  rebuildAt(o);
+}
+
+// Drops the manual assignment of an element, so its pattern assignment (or its parent's group) applies again.
+function unassignManual(okey) {
+  const v = curView(), o = D.byOKey.get(okey);
+  if (!v || !o) return;
+  delete v.assign[okey];
+  saveViews();
+  rebuildAt(o);
+}
+
+function rebuildAt(o) {
+  build();
+  const d = findDisplay(o);
+  if (d) for (const a of d.anc.slice(0, -1)) st.expanded.add(a.key);
+  refresh();
+}
+
+function findDisplay(o) {
+  if (o.gen === gen && !CONTAINER.has(o.k)) return o;
+  return M.nodes.find(n => n.origins && n.origins.includes(o)) || M.nodes.find(n => UNIT.has(n.k) && isOrigDesc(n, o)) || null;
+}
+
+// Build the display tree: groups first (each with the module/package path of its elements),
+// then everything not assigned, in its physical structure.
+function build() {
+  gen++;
+  const v = curView();
+  const mk = o => Object.assign({ children: [], parent: null, line: 0, loc0: 0, test0: false, path: '', v: '', st: false, clone: true }, o);
+  const groups = v ? v.groups.map(g => mk({ key: 'G:' + g.id, n: g.name, k: 'group', q: g.name, gid: g.id, color: g.color, clone: false })) : [];
+  const gById = new Map(groups.map(g => [g.gid, g]));
+  const topGroups = [];
+  for (const g of groups) {
+    const pid = v.groups.find(x => x.id === g.gid).parent;
+    // A missing parent or a parent loop (e.g. from a hand-edited import) puts the group at the top.
+    if (pid && gById.has(pid) && !inGroup(v, pid, g.gid)) gById.get(pid).children.push(g);
+    else topGroups.push(g);
+  }
+  for (const g of groups) for (const c of g.children) c.parent = g;
+  const top = [], clones = new Map();
+  for (const n of D.nodes) if (!CONTAINER.has(n.k)) { n.parent = n.op; n.children = n.oc.slice(); }
+  const eff = n => {
+    const d = v ? decide(v, n).gid : null;
+    return d ? gById.get(d) || null : null;
+  };
+  const container = (o, G) => {
+    const key = (G ? G.key : '') + '/' + o.okey;
+    let c = clones.get(key);
+    if (c) return c;
+    c = mk({ key, n: o.n, k: o.k, q: o.q, origin: o, origins: [o], mod: o.mod });
+    clones.set(key, c);
+    const p = o.op ? container(o.op, G) : G;
+    if (p) { c.parent = p; p.children.push(c); } else top.push(c);
+    return c;
+  };
+  for (const u of D.nodes) if (UNIT.has(u.k)) { const p = container(u.op, eff(u)); u.parent = p; p.children.push(u); }
+
+  const roots = v && st.only ? topGroups : topGroups.concat(top);
+  const compact = n => {
+    while (n.k === 'package' && n.children.length === 1 && n.children[0].k === 'package') {
+      const c = n.children[0];
+      n.n += (c.origin.sep || '.') + c.n; n.q = c.q;   // folder packages (TS, Dart) join with '/'
+      n.origin = c.origin; n.origins.push(c.origin);
+      n.children = c.children; n.children.forEach(g => g.parent = n);
+    }
+    if (n.clone || n.k === 'group') n.children.forEach(compact);
+  };
+  roots.forEach(compact);
+
+  const list = [];
+  const walk = (n, anc) => {
+    n.gen = gen; list.push(n);
+    n.anc = anc.concat(n); n.depth = anc.length;
+    n.ext = n.k.startsWith('ext');
+    n.test = n.test0 || !!(n.parent && LEVEL[n.parent.k] >= 2 && n.parent.test);
+    n.file = n.k === 'file' ? n : n.parent ? n.parent.file : null;
+    n.type = LEVEL[n.k] === 3 && !n.ext ? n : n.parent ? n.parent.type : null;
+    n.group = n.k === 'group' ? n : n.parent ? n.parent.group : null;
+    n.loc = n.loc0;
+    n.children.forEach(c => walk(c, n.anc));
+    n.elems = n.children.reduce((s, c) => s + c.elems + (LEVEL[c.k] >= 3 && !c.ext ? 1 : 0), 0);
+    if (CONTAINER.has(n.k) || n.k === 'group') {
+      n.test = n.children.length > 0 && n.children.every(c => c.test);
+      n.loc = n.children.reduce((s, c) => s + c.loc, 0);
+    }
+  };
+  roots.forEach(r => walk(r, []));
+  M = { roots, groups, nodes: list, byKey: new Map(list.map(n => [n.key, n])) };
+  if (st.sel) st.sel = M.byKey.get(st.sel.key) || null;
+}
+
+function expandTo(L) {
+  st.level = L;
+  st.expanded.clear();
+  for (const n of M.nodes) {
+    if (!n.children.length) continue;
+    const lv = LEVEL[n.k];
+    if (L === 1 ? (n.k === 'group' || n.k === 'module' || n.k === 'ext-root' || (n.k === 'package' && n.children.some(c => c.k === 'package'))) : lv < L)
+      st.expanded.add(n.key);
+  }
+  document.querySelectorAll('#levels button').forEach(b => b.classList.toggle('on', +b.dataset.v === L));
+}
+
