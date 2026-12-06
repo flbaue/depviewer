@@ -157,11 +157,12 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, accepted)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, draft)
+- [[QR-013-hand-written-files-have-at-most-500-lines]] Hand-written files have at most 500 lines (should, draft)
 
 ## Constraints
 
 - [[CON-001-the-scanner-core-needs-only-a-jdk-17]] The scanner core needs only a JDK 17 (deprecated)
-- [[CON-002-the-viewer-is-one-self-contained-html-file]] The viewer is one self-contained HTML file (accepted)
+- [[CON-002-the-viewer-is-one-self-contained-html-file]] The viewer is one self-contained HTML file (review)
 - [[CON-003-no-network-access-during-a-scan]] No network access during a scan (accepted)
 - [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]] The architecture file is JSON and a superset of the views format (review)
 - [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] Selectors are resolved only in the scanner core (accepted)
@@ -195,7 +196,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[BB-010-dart-extractor]] Dart extractor (current, accepted)
 - [[BB-011-jvm-extractor]] jvm extractor (current, accepted)
 - [[BB-012-architecture-checker]] Architecture checker (outdated, superseded by BB-016, accepted)
-- [[BB-013-viewer]] Viewer (current, accepted)
+- [[BB-013-viewer]] Viewer (current, review)
 - [[BB-014-query-commands]] Query commands (current, accepted)
 - [[BB-015-mcp-server]] MCP server (planned, accepted)
 - [[BB-016-go-scanner-core]] Go scanner core (current, accepted)
@@ -303,3 +304,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-046-chat-decisions-on-the-plan-of-fr-076]] Chat: decisions on the plan of FR-076 (ingested)
 - [[SRC-047-chat-decisions-on-relicensing-under-the-agpl]] Chat: decisions on relicensing under the AGPL (ingested)
 - [[SRC-048-chat-the-cli-help-and-misuse-for-agents]] Chat: the CLI's help and misuse for agents (ingested)
+- [[SRC-049-chat-keep-files-small-enough-for-agents]] Chat: keep files small enough for agents (ingested)

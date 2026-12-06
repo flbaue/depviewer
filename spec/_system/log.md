@@ -513,3 +513,9 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - All eight criteria pass. [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] is `implemented`, release `delivered`.
 - At the maintainer's request, [[FR-009-write-the-viewer-or-the-model]] now names `.htm` and names in any case, with a criterion for it. Rechecked: `implemented`.
 - Fresh-session review: no bug. Fixed: the delivery fields and this entry were missing, and the `check.sh` check for temporary-file names passed when `query` failed; it now needs exit 0 and the scan summary.
+
+## [2026-12-06] capture | Keep files small enough for agents
+- Source: [[SRC-049-chat-keep-files-small-enough-for-agents]], a note the agent drafted at the maintainer's request from their chat request, with the seven answers of the grilling.
+- Created: [[QR-013-hand-written-files-have-at-most-500-lines]], should, planned for `m3-agent-interface`, `draft`. `check.sh` enforces 500 lines per hand-written file, with a list of today's ten oversized files that may only shrink.
+- Updated: [[CON-002-the-viewer-is-one-self-contained-html-file]] now constrains the viewer the core writes, not its source. [[BB-013-viewer]] names the planned split. Both go back to `review`.
+- The maintainer answered every grilling question, each with the recommended option except the log and index question, where they chose to leave both out of scope without raising it with systems42. No Issues raised.
