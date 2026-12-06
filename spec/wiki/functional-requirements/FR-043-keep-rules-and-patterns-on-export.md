@@ -2,7 +2,7 @@
 id: FR-043
 type: functional-requirement
 title: Keep rules and patterns on export
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-06
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-050-chat-strategic-product-review]]"]
@@ -18,7 +18,7 @@ lane: backbone
 order: 3
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-06T16:20:44Z"
+delivery-checked: 2026-12-06T18:19:47+01:00
 ---
 
 # Keep rules and patterns on export

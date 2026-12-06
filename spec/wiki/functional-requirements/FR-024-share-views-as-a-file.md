@@ -2,7 +2,7 @@
 id: FR-024
 type: functional-requirement
 title: Share views as a file
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-06
 sources: ["[[SRC-034-quick-start-guide]]", "[[SRC-010-viewer-reference]]", "[[SRC-008-usage-reference]]", "[[SRC-050-chat-strategic-product-review]]"]
@@ -18,7 +18,7 @@ lane: backbone
 order: 3
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-06T16:20:44Z"
+delivery-checked: 2026-12-06T18:19:47+01:00
 ---
 
 # Share views as a file

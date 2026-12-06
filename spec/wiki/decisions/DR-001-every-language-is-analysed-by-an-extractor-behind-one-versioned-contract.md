@@ -2,7 +2,7 @@
 id: DR-001
 type: decision-record
 title: Every language is analysed by an extractor behind one versioned contract
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-06
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-025-github-issue-9-evaluate-the-architecture-for-adding-new-languages]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]

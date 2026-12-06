@@ -2,7 +2,7 @@
 id: EIF-006
 type: external-interface
 title: Package registries
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-06
 sources: ["[[SRC-011-spec-multi-language-architecture]]", "[[SRC-009-supported-languages]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]

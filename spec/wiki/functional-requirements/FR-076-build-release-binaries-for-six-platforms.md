@@ -2,7 +2,7 @@
 id: FR-076
 type: functional-requirement
 title: "Build release binaries for six platforms"
-status: review
+status: accepted
 created: 2026-11-28
 updated: 2026-12-06
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-046-chat-decisions-on-the-plan-of-fr-076]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]", "[[SRC-050-chat-strategic-product-review]]"]
@@ -18,7 +18,7 @@ lane: backbone
 order: 19
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-06T16:20:44Z"
+delivery-checked: 2026-12-06T18:19:47+01:00
 ---
 
 # Build release binaries for six platforms
