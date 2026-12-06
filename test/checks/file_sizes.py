@@ -100,6 +100,9 @@ def check(root):
 
 def self_test():
     """Plants files in a repository of its own and expects each case to be caught or passed."""
+    # Without the GIT_* variables a hook may set, git acts on the planted repository only.
+    for key in [k for k in os.environ if k.startswith("GIT_")]:
+        del os.environ[key]
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         if subprocess.run(["git", "init", "-q", tmp], check=False).returncode:
@@ -146,6 +149,9 @@ def self_test():
         (root / "new.txt").unlink()
         plant("big.txt", 503)
         expect("a listed file that grew", "big.txt has 503 lines, more than the 502")
+        run = subprocess.run([sys.executable, "-I", __file__, tmp], capture_output=True, text=True)
+        if run.returncode != 1 or "FAIL: big.txt has 503 lines" not in run.stdout:
+            sys.exit("FAIL: file_sizes.py does not exit 1 on a file that grew")
         plant("big.txt", 501)
         expect("a listed file that shrank", None)
         plant("big.txt", 500)

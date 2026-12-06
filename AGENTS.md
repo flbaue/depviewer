@@ -9,7 +9,7 @@ depviewer shows the dependencies of a Java code base as arcs next to a collapsib
 module › package › file › type › member tree, levelizes siblings, highlights cycles and lets users
 define their own groupings (views). It is deliberately small: **no build tool, no dependencies,
 no frameworks** — the depviewer binary, the toolchain of the scanned language and a browser are
-all a user needs. A clone needs Git, Go and a JDK 17+.
+all a user needs. A clone needs Go and a JDK 17+.
 
 | File | Role |
 |---|---|
