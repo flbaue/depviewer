@@ -105,9 +105,13 @@ and lints the Go core (golangci-lint only at the pinned version), checks that th
 and uses what changed in a clone, builds the release binary for this machine and scans the fixtures
 with it outside the clone, scans the fixture, checks the model, checks the
 generated HTML, syntax-checks the viewer script (if `node` exists) and loads the generated viewer in
-headless Chrome to confirm it renders rows, arcs and the embedded view (if Chrome exists). CI runs
-everything on every push and pull request (`.github/workflows/check.yml`), with nothing skipped,
-and in two more jobs builds the six release binaries and compares a Windows scan with a Linux one.
+headless Chrome to confirm it renders rows, arcs and the embedded view (if Chrome exists). CI
+(`.github/workflows/check.yml`) runs everything on every push to `main`, with nothing skipped, and
+in two more jobs builds the six release binaries and compares a Windows scan with a Linux one. On a
+pull request, `scripts/ci-changes.sh` picks the jobs from the changed files: a change only to `spec/`
+runs just the steps `wiki` and `sizes`, the mutation tests run only for a change to the Go core, and
+the binaries only for a change outside `spec/`, `docs/`, `test/ui/` and the top-level Markdown
+files. A change to the workflows or to that script runs every job.
 
 The UI scenarios in `test/ui/` click through the viewer, but they cannot judge how it looks. **For any change to the viewer's behaviour or looks,
 also open `build/fixture.html` in a browser and try the feature yourself** — if you can drive a

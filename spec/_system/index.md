@@ -338,3 +338,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-050-chat-strategic-product-review]] Chat: strategic product review (ingested)
 - [[SRC-051-chat-dependencies-between-maven-modules]] Chat: dependencies between Maven modules (ingested)
 - [[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]] Chat: a safe scan by default and a trusted build on request (ingested)
+- [[SRC-053-chat-ci-runs-what-a-change-can-affect]] Chat: CI runs what a change can affect (ingested)
