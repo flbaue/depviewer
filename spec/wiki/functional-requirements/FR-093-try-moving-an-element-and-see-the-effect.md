@@ -39,3 +39,6 @@ The viewer moves a file or type to another package without changing code, and sh
 
 - **Parent:** [[FR-088-explore-and-share-the-picture-beyond-the-tree]]
 - **Children:** none.
+
+> [!note] Open points
+> The viewer does not resolve patterns ([[CON-005-selectors-are-resolved-only-in-the-scanner-core]]), so a moved element keeps the group its old place gave it.

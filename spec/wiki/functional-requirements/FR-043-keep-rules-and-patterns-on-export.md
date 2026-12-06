@@ -2,11 +2,11 @@
 id: FR-043
 type: functional-requirement
 title: Keep rules and patterns on export
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-06
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: []
+related: ["[[FR-087-edit-patterns-and-rules-in-the-viewer]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -17,7 +17,7 @@ release: delivered
 lane: backbone
 order: 3
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-11-28T20:24:47Z"
 ---
 
@@ -25,7 +25,7 @@ delivery-checked: "2026-11-28T20:24:47Z"
 
 ## Rationale
 
-The viewer may edit only manual assignments, but must not lose what it cannot edit.
+The viewer may edit only manual assignments, until [[FR-087-edit-patterns-and-rules-in-the-viewer]] lets it edit patterns and rules, but must not lose what it cannot edit.
 
 ## Requirement
 

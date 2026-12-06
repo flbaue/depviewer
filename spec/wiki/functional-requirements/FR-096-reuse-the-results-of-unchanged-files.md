@@ -29,7 +29,7 @@ Most changes touch a few files, but the scan reads them all.
 
 ## Requirement
 
-A scan reuses the results of a previous scan for files that did not change, and the model equals that of a full scan.
+A scan reuses the results of a previous scan for files that did not change and do not depend on a changed file, and the model equals that of a full scan.
 
 ## Acceptance criteria
 

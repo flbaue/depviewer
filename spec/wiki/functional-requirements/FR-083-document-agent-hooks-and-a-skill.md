@@ -15,7 +15,7 @@ building-blocks: []
 priority: Could
 release: unscheduled
 lane: backbone
-order: 4
+order: 9
 goal: []
 delivery:
 delivery-checked:
@@ -29,11 +29,12 @@ The skills in the repository serve depviewer's own development. Users who want a
 
 ## Requirement
 
-`docs/agents.md` shows how to run `check` with a baseline from a hook after an agent edits code, and gives a skill an agent harness can load. depviewer ships no plugin of its own.
+`docs/agents.md` shows how to run `check` with a baseline from a hook after an agent edits code and from a pre-commit hook, and gives a skill an agent harness can load. It extends [[FR-046-document-depviewer-for-ai-agents]]. depviewer ships no plugin of its own.
 
 ## Acceptance criteria
 
 - [ ] The hook recipe in `docs/agents.md` runs on a copy of the fixture and reports the violation the example change adds.
+- [ ] An agent harness loads the skill from `docs/agents.md` and runs its check loop on a copy of the fixture.
 
 ## Hierarchy
 

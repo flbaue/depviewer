@@ -15,7 +15,7 @@ building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
 release: unscheduled
 lane: backbone
-order: 1
+order: 6
 goal: []
 delivery:
 delivery-checked:
@@ -25,11 +25,11 @@ delivery-checked:
 
 ## Rationale
 
-A change that grows a cycle gives it a new fingerprint. The report lists every dependency of the cycle, and an agent cannot tell which ones its change added (`docs/agents.md`).
+A change that grows a cycle gives it a new fingerprint. The report lists every dependency of the cycle, and an agent cannot tell which ones its change added (`docs/agents.md`). A baseline holds only fingerprints, so it cannot tell.
 
 ## Requirement
 
-`check` with a baseline or an earlier model marks each dependency of a `no-cycles` violation that the earlier state did not have.
+`check` with an earlier model marks each dependency of a `no-cycles` violation that the earlier state did not have.
 
 ## Acceptance criteria
 

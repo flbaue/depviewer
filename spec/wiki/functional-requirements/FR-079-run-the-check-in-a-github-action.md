@@ -33,7 +33,7 @@ The repository ships a GitHub Action that installs the release binary, runs `che
 
 ## Acceptance criteria
 
-- [ ] A workflow on a copy of the fixture that adds a layer violation fails and shows an annotation at the offending line.
+- [ ] On a copy of the fixture with a committed baseline, the workflow passes without a change and fails with an annotation at `OrderService.java:21` after `OrderService.place` starts to call `InMemoryOrderRepository.save`.
 
 ## Hierarchy
 

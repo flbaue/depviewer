@@ -15,7 +15,7 @@ building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
 release: unscheduled
 lane: backbone
-order: 17
+order: 18
 goal: ["[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]
 delivery:
 delivery-checked:
@@ -29,7 +29,7 @@ Agents and developers scan again after every change, and every scan is a full sc
 
 ## Requirement
 
-depviewer reuses what did not change, rescans on its own when files change, and cleans up after itself.
+depviewer reuses what did not change and rescans on its own when files change.
 
 ## Hierarchy
 

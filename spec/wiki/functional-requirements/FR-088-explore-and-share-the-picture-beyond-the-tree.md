@@ -15,7 +15,7 @@ building-blocks: ["[[BB-013-viewer]]"]
 priority: Could
 release: unscheduled
 lane: backbone
-order: 16
+order: 17
 goal: ["[[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]]"]
 delivery:
 delivery-checked:

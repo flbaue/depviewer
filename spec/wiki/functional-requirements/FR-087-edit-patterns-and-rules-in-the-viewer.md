@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-06
 updated: 2026-12-06
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
-related: []
+related: ["[[CON-005-selectors-are-resolved-only-in-the-scanner-core]]", "[[FR-024-share-views-as-a-file]]", "[[FR-043-keep-rules-and-patterns-on-export]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -29,7 +29,7 @@ Views made by drag and drop and `match`/`rules` in the file are two worlds. View
 
 ## Requirement
 
-The viewer edits the patterns and rules of a group and exports them as an architecture file. The core resolves the patterns at the next scan, as [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] requires. The viewer makes clear when the file and the browser's copy differ.
+The viewer edits the patterns and rules of a group and exports them as an architecture file. The core resolves the patterns at the next scan, as [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] requires. The viewer makes clear when the file and the browser's copy differ. This changes what [[FR-024-share-views-as-a-file]] and [[FR-043-keep-rules-and-patterns-on-export]] allow today.
 
 ## Acceptance criteria
 

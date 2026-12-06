@@ -10,12 +10,12 @@ related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
-parent: ["[[FR-095-keep-the-scan-loop-short]]"]
+parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
 release: unscheduled
 lane: backbone
-order: 3
+order: 21
 goal: []
 delivery:
 delivery-checked:
@@ -29,13 +29,13 @@ Each release unpacks into its own cache folder, and old ones stay until removed 
 
 ## Requirement
 
-The release binary removes cache folders of other releases that it unpacked.
+The release binary removes the cache folders of other releases that no run has used for 30 days. Each run marks its folder as used.
 
 ## Acceptance criteria
 
-- [ ] After a run of a new release, the folder of the previous release is gone and the new one stays.
+- [ ] After a run of a new release, a folder of another release unused for 30 days is gone, and one used yesterday stays.
 
 ## Hierarchy
 
-- **Parent:** [[FR-095-keep-the-scan-loop-short]]
+- **Parent:** [[FR-071-ship-the-scanner-core-as-one-go-binary]]
 - **Children:** none.

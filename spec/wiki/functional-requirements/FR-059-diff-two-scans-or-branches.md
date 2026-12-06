@@ -29,11 +29,11 @@ Reviewers want to see what structure a branch changes.
 
 ## Requirement
 
-depviewer compares two models and shows added and removed dependencies and violations: `depviewer diff <before> <after>` as text or JSON, and the viewer colours added and removed arcs.
+depviewer compares two models and shows added and removed dependencies and violations: `depviewer diff <before> <after>`, and the viewer colours added and removed arcs.
 
 ## Acceptance criteria
 
-- [ ] On the fixture, the diff of the models before and after `OrderService.place` starts to call `InMemoryOrderRepository.save` lists that dependency as added and nothing else.
+- [ ] On the fixture, after `OrderService.place` starts to call `InMemoryOrderRepository.save`, the diff lists the `call` and `new` dependencies at `OrderService.java:21` and the `layering` violation as added, and nothing as removed.
 
 ## Hierarchy
 
@@ -41,4 +41,4 @@ depviewer compares two models and shows added and removed dependencies and viola
 - **Children:** none.
 
 > [!note] Open points
-> Whether `--since <git ref>` scans the other side itself is open.
+> Open: whether a dependency whose line only moved counts as changed, and whether `--since <git ref>` scans the other side itself.

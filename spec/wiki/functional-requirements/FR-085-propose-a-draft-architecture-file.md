@@ -29,13 +29,16 @@ An empty file is the hardest start. The levelization already shows an order the 
 
 ## Requirement
 
-`depviewer init` scans the project and writes a draft `architecture.json`: one group per top-level package or module in levelized order, a `layers` rule over them and `no-cycles`. It never overwrites an existing file.
+`depviewer init` scans the project and writes a draft `architecture.json`: one group per module, or per package below the packages all code shares, in levelized order, a `layers` rule over them and `no-cycles`.
 
 ## Acceptance criteria
 
-- [ ] On the fixture, `init` writes a file that `check` reads without error.
+- [ ] On the fixture, `init` writes groups for the packages below `com.example`, and `check` reads the file without exit code 2.
 
 ## Hierarchy
 
 - **Parent:** [[FR-084-start-and-maintain-the-architecture-file-easily]]
 - **Children:** none.
+
+> [!note] Open points
+> The order of packages that share a cycle, and whether `init` may overwrite an existing file.

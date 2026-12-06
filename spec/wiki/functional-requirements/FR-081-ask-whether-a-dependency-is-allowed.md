@@ -15,7 +15,7 @@ building-blocks: ["[[BB-014-query-commands]]", "[[BB-016-go-scanner-core]]"]
 priority: Could
 release: unscheduled
 lane: backbone
-order: 2
+order: 7
 goal: []
 delivery:
 delivery-checked:
@@ -25,15 +25,15 @@ delivery-checked:
 
 ## Rationale
 
-An agent should know before it writes a dependency whether the rules allow it. Today it has to read the rules or make the change and run `check`.
+An agent should know before it writes a dependency whether the rules allow it. [[FR-045-query-dependents-dependencies-paths-and-cycles]] answers what exists, not what may exist. Today it has to read the rules or make the change and run `check`.
 
 ## Requirement
 
-`query allowed <a> <b>` answers whether a dependency from what `<a>` selects to what `<b>` selects would break a rule, and names the rule and the groups. It reads the architecture file and needs no change to the code.
+`query allowed <a> <b>` answers whether a dependency from what `<a>` selects to what `<b>` selects would break a rule, and names the rule and the groups. A dependency that would close or grow a cycle breaks `no-cycles`, so the answer reads the model too. It exits 0 for either answer, as [[FR-045-query-dependents-dependencies-paths-and-cycles]] does for any answer. It needs no change to the code.
 
 ## Acceptance criteria
 
-- [ ] On the fixture, `query allowed package:com.example.service package:com.example.infra` answers not allowed, names `layering` and exits 1.
+- [ ] On the fixture, `query allowed package:com.example.service package:com.example.infra` answers not allowed, names `layering` and `no-pkg-cycles`, and exits 0.
 
 ## Hierarchy
 

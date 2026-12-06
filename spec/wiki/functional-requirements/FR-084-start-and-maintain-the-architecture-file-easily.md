@@ -15,7 +15,7 @@ building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
 priority: Could
 release: unscheduled
 lane: backbone
-order: 15
+order: 16
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]"]
 delivery:
 delivery-checked:

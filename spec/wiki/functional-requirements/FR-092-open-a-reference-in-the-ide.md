@@ -29,7 +29,7 @@ The viewer shows `file:line`, but the user has to find the place in the editor b
 
 ## Requirement
 
-A reference links to the file and line in an IDE the user chooses (for example VS Code or IntelliJ IDEA).
+A reference links to the file and line in an IDE the user chooses (for example VS Code or IntelliJ IDEA). The viewer asks once for the local project folder and stores it in the browser per title, so the model holds no local path.
 
 ## Acceptance criteria
 

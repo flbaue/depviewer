@@ -33,7 +33,7 @@ When no view exists, the viewer shows a short guide: how to read the arcs and ho
 
 ## Acceptance criteria
 
-- [ ] The guide shows on the first open of the fixture viewer and not after it was closed.
+- [ ] The guide shows on the first open of a fixture viewer built without `--views`, and not after it was closed.
 
 ## Hierarchy
 

@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-06
 updated: 2026-12-06
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
-related: ["[[FR-047-serve-scan-query-and-check-over-mcp]]"]
+related: []
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -15,7 +15,7 @@ building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
 release: unscheduled
 lane: backbone
-order: 3
+order: 8
 goal: []
 delivery:
 delivery-checked:
@@ -29,7 +29,7 @@ An agent needs the intended architecture in its context before it changes code. 
 
 ## Requirement
 
-`depviewer describe` prints the groups, their order and the rules of the architecture file as short text, and with `--format json` as data.
+`depviewer describe` prints the groups, their order and the rules of the architecture file as short text.
 
 ## Acceptance criteria
 
