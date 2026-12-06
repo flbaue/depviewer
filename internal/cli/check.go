@@ -368,9 +368,14 @@ type checkModel struct {
 
 // loadModel reads --model, or scans the project directories into a temporary model.
 func (r *checkRun) loadModel(stderr io.Writer) (*checkModel, error) {
-	file := r.model
-	if !r.given["model"] {
-		tmp, err := r.scanToJSON(stderr)
+	return loadModel(r.given["model"], r.model, r.scan, r.inputs, r.template, stderr)
+}
+
+// loadModel reads the model file when given, else scans the project directories with the scan
+// options into a temporary model; check and query share it.
+func loadModel(given bool, file string, o options, inputs []string, template string, stderr io.Writer) (*checkModel, error) {
+	if !given {
+		tmp, err := scanToJSON(o, inputs, template, stderr)
 		if err != nil {
 			return nil, err
 		}
@@ -394,14 +399,13 @@ func (r *checkRun) loadModel(stderr io.Writer) (*checkModel, error) {
 }
 
 // scanToJSON scans the project directories with the scan options into a temporary JSON model.
-func (r *checkRun) scanToJSON(stderr io.Writer) (string, error) {
+func scanToJSON(o options, inputs []string, template string, stderr io.Writer) (string, error) {
 	f, err := os.CreateTemp("", "depviewer-check*.json")
 	if err != nil {
 		return "", bad("scan failed: " + err.Error())
 	}
 	_ = f.Close()
-	o := r.scan
-	o.inputs, o.out, o.template = r.inputs, f.Name(), r.template
+	o.inputs, o.out, o.template = inputs, f.Name(), template
 	if len(o.inputs) == 0 {
 		o.inputs = []string{"."}
 	}

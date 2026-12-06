@@ -2,9 +2,9 @@
 id: BB-014
 type: building-block
 title: Query commands
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-06
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
 related: []
 tags: [building-block]
@@ -12,8 +12,8 @@ parent: "[[BB-016-go-scanner-core]]"
 drivers: ["[[FR-045-query-dependents-dependencies-paths-and-cycles]]", "[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]
 decisions: []
 uses: []
-location:
-state: planned
+location: internal/query/, internal/cli/query.go
+state: current
 superseded-by:
 ---
 
@@ -23,9 +23,9 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Planned CLI command `depviewer query` with `dependents`, `dependencies`, `path` and `cycles` on a scan or saved model, with JSON output for agents.
+CLI command `depviewer query` with `dependents`, `dependencies`, `path` and `cycles` on a scan or saved model, as text or JSON for agents. `internal/query` selects, groups by level, searches the path and writes the answer; `internal/cli/query.go` reads the command line and loads the model as `check` does.
 
 ## Interfaces
 
 - **Provides:** [[FR-045-query-dependents-dependencies-paths-and-cycles]].
-- **Needs:** the model and the selectors and cycles of its parent [[BB-016-go-scanner-core]] (`internal/model`, `internal/arch`).
+- **Needs:** the model and the selectors and cycles of its parent [[BB-016-go-scanner-core]] (`internal/arch`: `Parse`, `Graph` and the cycle search of the `no-cycles` rule).

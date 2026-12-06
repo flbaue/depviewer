@@ -487,6 +487,7 @@ func (g *Graph) IsAncestor(a, i int) bool {
 
 // Ref is one reference: an edge of the model, with its kind.
 type Ref struct {
+	Edge            int // the edge's index in the model
 	From, To, Count int
 	Kind            string
 	Lines           []int
@@ -586,6 +587,7 @@ type check struct {
 	group       []string
 	parentGroup map[string]string
 	tests       bool
+	keep        func(e int) bool // nil, or the edges the check may look at
 	kinds       map[int]bool
 	extHits     map[string][]bool
 }
@@ -610,7 +612,7 @@ func newCheck(viewID string, rule *jsonv.Object, g *Graph, group []string, paren
 // applies tells whether the rule looks at this edge: its dependency kinds, and test code only with tests: true.
 func (c *check) applies(e int) bool {
 	a := c.g.Edges[e]
-	if c.kinds != nil && !c.kinds[a[2]] {
+	if c.kinds != nil && !c.kinds[a[2]] || c.keep != nil && !c.keep(e) {
 		return false
 	}
 	return c.tests || !c.g.Test[a[0]] && !c.g.Test[a[1]]
@@ -715,7 +717,7 @@ func (c *check) violatingPair(e int, kind string) (uint64, bool) {
 }
 
 func (c *check) ref(e int) *Ref {
-	return &Ref{From: c.g.Edges[e][0], To: c.g.Edges[e][1], Kind: c.g.EdgeKind(e), Count: c.g.Edges[e][3], Lines: c.g.Lines[e]}
+	return &Ref{Edge: e, From: c.g.Edges[e][0], To: c.g.Edges[e][1], Kind: c.g.EdgeKind(e), Count: c.g.Edges[e][3], Lines: c.g.Lines[e]}
 }
 
 func ruleID(rule *jsonv.Object) string {
@@ -829,6 +831,17 @@ func (c *check) cycles(out *[]*Violation) {
 			*out = append(*out, v)
 		}
 	}
+}
+
+// Cycles are the cycles a no-cycles rule at the level finds, test code included, over the edges keep
+// lets through (spec FR-045).
+func Cycles(g *Graph, level string, keep func(e int) bool) []*Violation {
+	rule := jsonv.NewObject().Set("kind", "no-cycles").Set("level", level).Set("tests", true)
+	c := newCheck("", rule, g, make([]string, g.N), nil)
+	c.keep = keep
+	var out []*Violation
+	c.cycles(&out)
+	return out
 }
 
 // cycleAdj is the unit-level adjacency of the rule's edges.

@@ -802,6 +802,38 @@ grep -q '"violations":\[{"rule":"layering"' "$R/check.html" || fail "--out: viol
 grep -q '"matched":{' "$R/check.html" || fail "--out: pattern assignments not embedded"
 echo ok
 
+step "query (spec/wiki/functional-requirements/FR-045-query-dependents-dependencies-paths-and-cycles.md)"
+Q="$OUT/query"; rm -rf "$Q"; mkdir -p "$Q"
+# qx <exit code> <file> <query arguments...>: runs a query, keeps its output in $Q/<file> and checks the exit code.
+qx() {
+  want=$1 name=$2; shift 2
+  set +e; dv query "$@" > "$Q/$name" 2> "$Q/$name.err"; got=$?; set -e
+  [ "$got" = "$want" ] || { cat "$Q/$name" "$Q/$name.err"; fail "query $*: exit $got, expected $want"; }
+}
+FM="$OUT/fixture.json"
+D=package:com.example.domain
+qx 0 path.json path $D package:com.example.service --model "$FM" --format json
+qx 0 dependents.json dependents $D --model "$FM" --format json
+qx 0 deps-notests.json dependencies $D --no-tests --model "$FM" --format json
+qx 0 deps-scan-notests.json dependencies $D --no-tests --format json test/fixture
+qx 0 deps.json dependencies $D --model "$FM" --format json
+qx 0 deps-file.json dependencies $D --no-tests --level file --model "$FM" --format json
+qx 0 collection.json dependents ext:java.util.Collection --model "$FM" --format json
+qx 0 cycles.json cycles --level package --model "$FM" --format json
+qx 1 nopath.json path package:com.example.service package:com.example.app --model "$FM" --format json
+python3 -I test/checks/query.py "$Q"
+qx 0 path.txt path $D package:com.example.service --model "$FM"
+grep -qx 'com.example.domain -> com.example.service' "$Q/path.txt" \
+  && grep -qx '  com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double)  call  src/main/java/com/example/domain/Order.java:[0-9]*' "$Q/path.txt" \
+  || { cat "$Q/path.txt"; fail "query path: text output"; }
+qx 1 nopath.txt path package:com.example.service package:com.example.app --model "$FM"
+grep -qx 'no path from package:com.example.service to package:com.example.app' "$Q/nopath.txt" || { cat "$Q/nopath.txt"; fail "query path: no path text"; }
+qx 2 nothing.txt dependents package:com.example.nothing --model "$FM"
+grep -q 'selects nothing' "$Q/nothing.txt.err" || { cat "$Q/nothing.txt.err"; fail "query: a selector that selects nothing"; }
+qx 2 cp.txt dependents $D --cp x.jar --model "$FM"
+qx 2 broken.txt cycles --model "$Q/nothing.txt.err"
+echo ok
+
 step "viewer script syntax"
 if command -v node >/dev/null 2>&1; then
   python3 -I -c 'import sys; s=open(sys.argv[1]).read(); a=s.index("<script>")+8; print(s[a:s.index("</script>")])' viewer.html > "$OUT/viewer.js"

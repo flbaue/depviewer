@@ -204,6 +204,54 @@ reported as `baselined` and never fail the check. Entries that no longer occur a
 file can hold all views: with `--view`, entries of the other views are kept and never reported as
 `resolved`.
 
+## Querying dependencies
+
+```sh
+./depviewer query dependents <selector> (<project-dir>... | --model deps.json)
+./depviewer query dependencies <selector> ...
+./depviewer query path <a> <b> ...
+./depviewer query cycles [--level package|file|type] ...
+```
+
+`query` answers from a scan, with the scan options `--cp`, `--no-tests` and `--title`, or from a
+saved model, where `--no-tests` leaves out the model's test code. Elements are named by
+[selectors](#selectors) (no `!`). A selected package stands for its own files: `package:a.b.**`
+takes in its subpackages.
+
+- `dependents`: the elements that depend on the selected ones.
+- `dependencies`: the elements the selected ones depend on, externals and `(unresolved)` included.
+- `path`: one shortest chain of dependencies from any element `<a>` selects to any element `<b>`
+  selects. The same input always gives the same chain. When `<a>` and `<b>` fall in the same
+  element, there is no path.
+- `cycles`: one cycle per set of elements that depend on each other, as the `no-cycles` rule finds
+  them, at `--level package` (default), `file` or `type`. Test code is included and marked `test`.
+
+The answer is at the selector's level: `module:` at module level, `package:` and `ext:` at package
+level, `path:` at file level, `type:` at type level. `path` takes the finer of its two levels.
+`--level module|package|file|type` sets it for `dependents`, `dependencies` and `path`. A coarser
+level only groups the answer: dependencies still start or end in the selected elements. A file in
+the default package counts as its module, a top-level function as its file. An external stays at
+package level, at type level it is its type. Dependencies inside the selection are left out. An
+element or dependency that comes only from test code is marked `test`, a dependency from Kotlin
+code `by name`.
+
+```
+$ ./depviewer query path package:com.example.domain package:com.example.service --model deps.json
+com.example.domain -> com.example.service
+  com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double)  call  src/main/java/com/example/domain/Order.java:25
+  com.example.domain.Order.total() -> com.example.service.PriceCalculator  uses  src/main/java/com/example/domain/Order.java:25
+```
+
+`--format json` prints `format: 1`, the model's `title`, `generated` and `analysis`, the `command`,
+its `selectors` and `level`, and the answer: `elements` for `dependents` and `dependencies`, `path`
+(the hops in order, each with `from`, `to` and `dependencies`) or `cycles` (each with `members` and
+`dependencies`). An element has `key` (its view key), `q`, `path`, `kind`, `test` and, in
+`elements`, its `dependencies`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`,
+`count`, `exact` and `test`.
+
+Exit codes: 0 when there is an answer, 1 when it is empty (no dependent, no dependency, no path, no
+cycle), 2 on invalid arguments or model, or a selector that selects nothing.
+
 ## What gets scanned
 
 Each directory is searched for language markers, skipping `node_modules`, `.dart_tool`, build
