@@ -62,6 +62,7 @@ echo ok
 
 step "build the Go core (spec/wiki/building-blocks/BB-016-go-scanner-core.md)"
 # A clone needs Go (spec/wiki/functional-requirements/FR-075-replace-the-java-core-with-the-binary.md).
+GOLANGCI_VERSION=2.15.0   # for step go (QR-011); the same version as in .github/workflows/check.yml
 command -v go >/dev/null 2>&1 || fail "go not installed: the scanner core is Go (see docs/quick-start.md)"
 go build -o "$OUT/depviewer-go" ./cmd/depviewer
 echo ok

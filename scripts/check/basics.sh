@@ -3,7 +3,6 @@
 
 step_go() {
 step "vet, test and lint the Go core (spec/wiki/building-blocks/BB-016-go-scanner-core.md)"
-GOLANGCI_VERSION=2.15.0   # QR-011; the same version as in .github/workflows/check.yml
 go vet ./...
 go test ./...
 # The linter reads the export data of the Go that runs the build, so it must be built with a Go of
