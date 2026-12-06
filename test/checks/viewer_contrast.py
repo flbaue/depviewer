@@ -1,10 +1,10 @@
 """Text contrast of the viewer in light and dark (spec/wiki/quality-requirements/QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen.md).
 
-Reads the colour variables of viewer.html and checks every pair of text colour and background the
+Reads the colour variables of the viewer and checks every pair of text colour and background the
 viewer uses against WCAG AA (4.5:1). Also checks that the two dark blocks (prefers-color-scheme and
 data-theme="dark") define the same colours.
 
-Usage: python3 -I test/checks/viewer_contrast.py viewer.html
+Usage: python3 -I test/checks/viewer_contrast.py build/viewer.html   (as scripts/check.sh joins viewer/)
 """
 import re
 import sys

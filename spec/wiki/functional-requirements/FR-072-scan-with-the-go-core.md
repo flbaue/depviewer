@@ -4,8 +4,8 @@ type: functional-requirement
 title: "Scan with the Go core"
 status: accepted
 created: 2026-11-28
-updated: 2026-12-05
-sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-044-chat-decisions-on-removing-the-jdk-copies-of-fr-072]]"]
+updated: 2026-12-06
+sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-044-chat-decisions-on-removing-the-jdk-copies-of-fr-072]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
@@ -18,7 +18,7 @@ lane: backbone
 order: 16
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-05T10:23:01Z"
+delivery-checked: "2026-12-06T13:08:41Z"
 ---
 
 # Scan with the Go core
@@ -29,7 +29,7 @@ Slice 1 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]: scanning is most o
 
 ## Requirement
 
-The Go core discovers modules ([[FR-002-find-modules-by-their-build-markers]]), chooses toolchains ([[FR-010-choose-the-toolchain-in-a-fixed-order]]), runs the extractors over the contract ([[CC-002-extractor-contract]]), merges their fragments and writes the model or the viewer ([[FR-009-write-the-viewer-or-the-model]]). It looks up each resource on its own: the viewer from `--template`, else `DEPVIEWER_HOME/viewer.html`; each extractor from `DEPVIEWER_HOME/extractors/<language>`; [[BB-011-jvm-extractor]] from `DEPVIEWER_JVM_EXTRACTOR` (a jar or a classes folder), else `DEPVIEWER_HOME/build/depviewer-classes`. There is no default home. With `DEPVIEWER_HOME` unset, a plain `go build`, which embeds nothing, stops with an error that names `DEPVIEWER_HOME` when a scan needs a resource that has no other source. `--version`, `--help` and `check --model` work without one. It never looks in the current folder. [[FR-076-build-release-binaries-for-six-platforms]] adds the embedded files. It accepts the scan options of the Java core. Its messages may be worded differently ([[FR-071-ship-the-scanner-core-as-one-go-binary]]).
+The Go core discovers modules ([[FR-002-find-modules-by-their-build-markers]]), chooses toolchains ([[FR-010-choose-the-toolchain-in-a-fixed-order]]), runs the extractors over the contract ([[CC-002-extractor-contract]]), merges their fragments and writes the model or the viewer ([[FR-009-write-the-viewer-or-the-model]]). It looks up each resource on its own: the viewer from `--template`, else the parts in `DEPVIEWER_HOME/viewer/` joined in name order ([[QR-013-hand-written-files-have-at-most-500-lines]]); each extractor from `DEPVIEWER_HOME/extractors/<language>`; [[BB-011-jvm-extractor]] from `DEPVIEWER_JVM_EXTRACTOR` (a jar or a classes folder), else `DEPVIEWER_HOME/build/depviewer-classes`. There is no default home. With `DEPVIEWER_HOME` unset, a plain `go build`, which embeds nothing, stops with an error that names `DEPVIEWER_HOME` when a scan needs a resource that has no other source. `--version`, `--help` and `check --model` work without one. It never looks in the current folder. [[FR-076-build-release-binaries-for-six-platforms]] adds the embedded files. It accepts the scan options of the Java core. Its messages may be worded differently ([[FR-071-ship-the-scanner-core-as-one-go-binary]]).
 
 Four intended differences, because a Go binary has no JVM of its own:
 

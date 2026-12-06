@@ -4,15 +4,15 @@ type: building-block
 title: Kotlin scanner
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
-sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-012-spec-kotlin-support]]"]
+updated: 2026-12-06
+sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-012-spec-kotlin-support]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
 related: ["[[ISS-008-moving-java-and-kotlin-into-the-jvm-extractor-can-change-the-output]]"]
 tags: [building-block]
 parent: "[[BB-011-jvm-extractor]]"
 drivers: ["[[FR-004-analyse-kotlin-by-name]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]", "[[QR-004-no-dependency-is-invented]]"]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
 uses: ["[[BB-004-model-and-json-writer]]"]
-location: src/depviewer/KotlinScanner.java
+location: src/depviewer/KotlinScanner.java, KotlinDeclarations.java, KotlinTokens.java
 state: current
 superseded-by:
 ---

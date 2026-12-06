@@ -1,0 +1,195 @@
+# Part of scripts/check.sh, which sources it with the clone as working folder: Scans of the fixtures per language, the model checks and the toolchain choice.
+
+step "scan fixture"
+./depviewer -o "$OUT/fixture.json" test/fixture
+dv -o "$OUT/fixture.html" --views test/fixture-views.json test/fixture 2>/dev/null
+
+step "model"
+python3 -I test/checks/jvm.py "$OUT/fixture.json"
+# Java and Kotlin run in the jvm extractor (spec/wiki/building-blocks/BB-011-jvm-extractor.md), whose JDK is chosen
+# like any toolchain: a broken DEPVIEWER_JAVA is reported and the next candidate is used.
+DEPVIEWER_JAVA="$OUT/no-such-java" dv -o "$OUT/fixture-java-next.json" test/fixture > "$OUT/fixture-java-next.log" 2>&1
+grep -q "^Java/Kotlin: JDK (override: $OUT/no-such-java) could not be run: .*, trying the next one$" "$OUT/fixture-java-next.log" \
+  || { cat "$OUT/fixture-java-next.log"; fail "a broken DEPVIEWER_JAVA is not reported"; }
+python3 -I test/checks/jvm.py "$OUT/fixture-java-next.json" >/dev/null
+# A working override is used and recorded as such.
+J="$(cd "$(dirname "$(command -v java)")" && pwd -P)/java"
+DEPVIEWER_JAVA="$J" dv -o "$OUT/fixture-java-override.json" test/fixture > "$OUT/fixture-java-override.log" 2>&1
+grep -q "^Java/Kotlin: java [0-9.]* (override: .*) for fixture$" "$OUT/fixture-java-override.log" \
+  || { cat "$OUT/fixture-java-override.log"; fail "DEPVIEWER_JAVA was not used"; }
+python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1]))["analysis"]; sys.exit(not [x for x in a if x["language"] == "java" and x["source"] == "override"])' \
+  "$OUT/fixture-java-override.json" || fail "DEPVIEWER_JAVA is not recorded as source override"
+# A java on the PATH that cannot run the extractor: reported with its reason, then the JDK in JAVA_HOME.
+mkdir -p "$OUT/badjava" && printf '#!/bin/sh\necho "this java is broken" >&2\nexit 1\n' > "$OUT/badjava/java" && chmod +x "$OUT/badjava/java"
+PATH="$(pwd -P)/$OUT/badjava:$PATH" dv -o "$OUT/fixture-badjava.json" test/fixture > "$OUT/fixture-badjava.log" 2>&1 \
+  || { cat "$OUT/fixture-badjava.log"; fail "a broken java on the PATH stopped the scan"; }
+grep -qF "could not be run: this java is broken, trying the next one" "$OUT/fixture-badjava.log" || { cat "$OUT/fixture-badjava.log"; fail "the broken java on the PATH is not reported"; }
+python3 -I test/checks/jvm.py "$OUT/fixture-badjava.json" >/dev/null
+# If the jvm extractor fails, there is no model and check does not pass: Java and Kotlin are not optional.
+rm -rf "$OUT/fixture-badkt" && cp -R test/fixture "$OUT/fixture-badkt"
+printf 'package com.example.notify\n\377\376 broken\n' > "$OUT/fixture-badkt/src/main/kotlin/com/example/notify/Broken.kt"
+rm -f "$OUT/fixture-badkt.json"
+if dv -o "$OUT/fixture-badkt.json" "$OUT/fixture-badkt" > "$OUT/fixture-badkt.log" 2>&1; then cat "$OUT/fixture-badkt.log"; fail "a failed jvm extractor still exits 0"; fi
+grep -q "^depviewer: Java/Kotlin: extractor failed for fixture (exit code [0-9]*); no model written" "$OUT/fixture-badkt.log" || { cat "$OUT/fixture-badkt.log"; fail "a failed jvm extractor is not reported"; }
+[ ! -e "$OUT/fixture-badkt.json" ] || fail "a model was written although the jvm extractor failed"
+set +e; dv check --rules test/fixture-architecture.json "$OUT/fixture-badkt" > "$OUT/fixture-badkt-check.log" 2>&1; got=$?; set -e
+[ "$got" = 2 ] || { cat "$OUT/fixture-badkt-check.log"; fail "check with a failed jvm extractor: exit $got, expected 2"; }
+# Every other way the jvm extractor can fail stops the scan too: a stand-in as the jvm extractor.
+javac -Xlint:all -Werror --release 17 -d "$OUT/fakejvm" test/checks/fakejvm/JvmExtractor.java
+for c in "unsupported:no supported JDK found for fixture" "describe2:the extractor speaks another contract" \
+         "contract2:the extractor printed contract 2, this depviewer reads contract 1; fixture" \
+         "null:the extractor printed no fragment for fixture" "broken:the extractor printed a broken fragment for fixture (\"nodes\" is not a list)"; do
+  mode=${c%%:*} text=${c#*:}
+  rm -f "$OUT/fakejvm.json"
+  set +e
+  FAKE_JVM=$mode DV_JVM="$(pwd -P)/$OUT/fakejvm" dv -o "$OUT/fakejvm.json" test/fixture > "$OUT/fakejvm.log" 2>&1; scan=$?
+  FAKE_JVM=$mode DV_JVM="$(pwd -P)/$OUT/fakejvm" dv check --rules test/fixture-architecture.json test/fixture > "$OUT/fakejvm-check.log" 2>&1; chk=$?
+  set -e
+  [ "$scan" = 1 ] && [ "$chk" = 2 ] && [ ! -e "$OUT/fakejvm.json" ] || { cat "$OUT/fakejvm.log" "$OUT/fakejvm-check.log"; fail "jvm $mode: scan exit $scan, check exit $chk, expected 1 and 2 with no model"; }
+  grep -qF "Java/Kotlin: $text" "$OUT/fakejvm.log" && grep -qF "Java/Kotlin: $text" "$OUT/fakejvm-check.log" \
+    || { cat "$OUT/fakejvm.log" "$OUT/fakejvm-check.log"; fail "jvm $mode: scan or check log lacks '$text'"; }
+done
+# A DEPVIEWER_JAVA that logs its arguments, for the step on the JDK the core finds.
+printf '#!/bin/sh\necho "$@" >> "%s"\nexec "%s" "$@"\n' "$(pwd -P)/$OUT/java-args.log" "$J" > "$OUT/logjava" && chmod +x "$OUT/logjava"
+# A JRE cannot compile Java: it is reported as not supported and the next JDK is used.
+if command -v jlink >/dev/null 2>&1 && [ -d "$(dirname "$(dirname "$(readlink -f "$J")")")/jmods" ]; then
+  [ -x "$OUT/jre/bin/java" ] || { rm -rf "$OUT/jre"; jlink --add-modules java.se --output "$OUT/jre" >/dev/null; }
+  DEPVIEWER_JAVA="$(pwd -P)/$OUT/jre/bin/java" dv -o "$OUT/fixture-jre.json" test/fixture > "$OUT/fixture-jre.log" 2>&1 \
+    || { cat "$OUT/fixture-jre.log"; fail "a JRE in DEPVIEWER_JAVA stopped the scan"; }
+  grep -q "^Java/Kotlin: JDK [0-9.]* (override: .*) is not supported" "$OUT/fixture-jre.log" || { cat "$OUT/fixture-jre.log"; fail "the JRE is not reported"; }
+  python3 -I test/checks/jvm.py "$OUT/fixture-jre.json" >/dev/null
+else
+  echo "JRE case skipped: no jlink or jmods"
+fi
+
+step "TypeScript/JavaScript (spec/wiki/functional-requirements/FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler.md)"
+NODE_BIN=${DEPVIEWER_NODE:-node}
+if command -v "$NODE_BIN" >/dev/null 2>&1; then
+  dv -o "$OUT/fixture-ts.json" test/fixture-ts
+  python3 -I test/checks/typescript.py "$OUT/fixture-ts.json"
+  dv -o "$OUT/fixture-ts.html" test/fixture-ts 2>/dev/null
+  HAVE_TS=1
+else
+  echo "skipped: node not installed (set DEPVIEWER_NODE)"
+  HAVE_TS=
+fi
+
+step "TypeScript monorepo (spec/wiki/functional-requirements/FR-012-link-the-modules-of-a-monorepo.md)"
+if [ -n "$HAVE_TS" ]; then
+  # A copy with node_modules linking the workspace packages, as `npm install` would.
+  rm -rf "$OUT/fixture-ts-mono" && cp -R test/fixture-ts-mono "$OUT/fixture-ts-mono"
+  mkdir -p "$OUT/fixture-ts-mono/node_modules/@acme"
+  for p in core app; do ln -s "../../packages/$p" "$OUT/fixture-ts-mono/node_modules/@acme/$p"; done
+  dv -o "$OUT/fixture-ts-mono.json" "$OUT/fixture-ts-mono" 2> "$OUT/fixture-ts-mono.log" || { cat "$OUT/fixture-ts-mono.log"; fail "monorepo scan failed"; }
+  python3 -I test/checks/typescript_mono.py "$OUT/fixture-ts-mono.json"
+  [ "$(grep -c "^TypeScript/JavaScript: typescript .* for " "$OUT/fixture-ts-mono.log")" = 1 ] || { cat "$OUT/fixture-ts-mono.log"; fail "expected one extractor run for both packages"; }
+  # pnpm links typescript into each package's own node_modules: still one run for both.
+  M="$OUT/fixture-ts-pnpm"; rm -rf "$M" && cp -R "$OUT/fixture-ts-mono" "$M"
+  mkdir -p "$M/node_modules/.pnpm/typescript@5.9.3/node_modules"
+  ln -s "$(pwd -P)/extractors/typescript/node_modules/typescript" "$M/node_modules/.pnpm/typescript@5.9.3/node_modules/typescript"
+  for p in core app; do
+    mkdir -p "$M/packages/$p/node_modules"
+    ln -s "../../../node_modules/.pnpm/typescript@5.9.3/node_modules/typescript" "$M/packages/$p/node_modules/typescript"
+  done
+  dv -o "$M.json" "$M" 2> "$M.log" || { cat "$M.log"; fail "pnpm monorepo scan failed"; }
+  python3 -I test/checks/typescript_mono.py "$M.json"
+  # One run: typescript_mono.py found the links between the packages and one analysis entry for both.
+  for p in app core; do
+    grep -qxF "TypeScript/JavaScript: typescript 5.9.3 (project: $(pwd -P)/$M/packages/$p/node_modules/typescript) for @acme/$p" "$M.log" \
+      || { cat "$M.log"; fail "pnpm: the log does not name the TypeScript of @acme/$p"; }
+  done
+  # One package has its own TypeScript, the other finds the same one through the PATH: one run,
+  # and each package's source is recorded (spec/wiki/functional-requirements/FR-011-record-the-provenance-of-every-language-and-module.md).
+  M="$OUT/fixture-ts-mixed"; rm -rf "$M" "$M-bin" && cp -R "$OUT/fixture-ts-mono" "$M" && mkdir -p "$M/packages/core/node_modules" "$M-bin"
+  ln -s "$(pwd -P)/extractors/typescript/node_modules/typescript" "$M/packages/core/node_modules/typescript"
+  ln -s "$(pwd -P)/extractors/typescript/node_modules/typescript/bin/tsc" "$M-bin/tsc"
+  PATH="$(pwd -P)/$M-bin:$PATH" dv -o "$M.json" "$M" 2> "$M.log" || { cat "$M.log"; fail "mixed monorepo scan failed"; }
+  python3 -I test/checks/typescript_mono.py "$M.json" @acme/app=path @acme/core=project
+  for want in "typescript 5.9.3 (path: $(pwd -P)/extractors/typescript/node_modules/typescript) for @acme/app" \
+              "typescript 5.9.3 (project: $(pwd -P)/$M/packages/core/node_modules/typescript) for @acme/core"; do
+    grep -qxF "TypeScript/JavaScript: $want" "$M.log" || { cat "$M.log"; fail "mixed monorepo: log lacks '$want'"; }
+  done
+  [ "$(grep -c "^typescript\|^TypeScript/JavaScript: typescript" "$M.log")" = 2 ] || { cat "$M.log"; fail "mixed monorepo: expected two log lines"; }
+else
+  echo "skipped: node not installed (set DEPVIEWER_NODE)"
+fi
+
+step "toolchain choice (spec/wiki/functional-requirements/FR-010-choose-the-toolchain-in-a-fixed-order.md)"
+if [ -n "$HAVE_TS" ]; then
+  T="$(pwd -P)/$OUT/toolchain"; rm -rf "$T"; mkdir -p "$T"
+  PINNED="$(pwd -P)/extractors/typescript/node_modules/typescript"
+  # tc <copy> <text in the log> [VAR=value...]: scan a copy of the TypeScript fixture, check its model and log
+  tc() {
+    name=$1 want=$2; shift 2
+    dvenv "$@" "$DV_GO" -o "$T/$name.json" "$T/$name" > "$T/$name.log" 2>&1 || { cat "$T/$name.log"; fail "scan of $name failed"; }
+    grep -qF -- "$want" "$T/$name.log" || { cat "$T/$name.log"; fail "$name: log lacks '$want'"; }
+    python3 -I test/checks/typescript.py "$T/$name.json" >/dev/null
+  }
+  for c in plain project old; do cp -R test/fixture-ts "$T/$c"; done
+  ln -s "$PINNED" "$T/project/node_modules/typescript"
+  mkdir -p "$T/old/node_modules/typescript"
+  printf '{"name": "typescript", "version": "3.9.7"}' > "$T/old/node_modules/typescript/package.json"
+  # The project's own supported TypeScript is used.
+  tc project "typescript 5.9.3 (project: $T/project/node_modules/typescript) for shop-web"
+  # ... and recorded in the model (spec/wiki/functional-requirements/FR-011-record-the-provenance-of-every-language-and-module.md).
+  python3 -I -c 'import json, sys; a = json.load(open(sys.argv[1]))["analysis"]; sys.exit(not (len(a) == 1 and a[0]["source"] == "project" and a[0]["version"] == "5.9.3" and "path" not in a[0]))' \
+    "$T/project.json" || fail "the project's TypeScript is not recorded as source project"
+  # The pinned TypeScript is installed only when it is reached: with no pinned copy at all, the
+  # project's own TypeScript is used and npm ci never runs.
+  H="$T/no-pinned"; mkdir -p "$H/extractors/typescript"
+  cp extractors/typescript/extract.mjs extractors/typescript/package.json "$H/extractors/typescript/"
+  DEPVIEWER_HOME="$H" dv -o "$H.json" "$T/project" > "$H.log" 2>&1 \
+    || { cat "$H.log"; fail "scan without a pinned TypeScript failed"; }
+  grep -q "npm ci" "$H.log" && { cat "$H.log"; fail "npm ci ran although the project has a supported TypeScript"; }
+  grep -qF "typescript 5.9.3 (project: $T/project/node_modules/typescript) for shop-web" "$H.log" || { cat "$H.log"; fail "no-pinned: the project's TypeScript was not used"; }
+  [ ! -e "$H/extractors/typescript/node_modules" ] || fail "the pinned TypeScript was installed"
+  # An unsupported project version is reported and the next candidate is tried.
+  tc old "TypeScript 3.9.7 (project: $T/old/node_modules/typescript) is not supported (needs >=5.0.0 <7.0.0), trying the next one"
+  grep "for shop-web" "$T/old.log" | grep -q "(project:" && fail "the unsupported project TypeScript was used"
+  # The override comes first; an unsupported override is reported and the project's own is used.
+  tc project "typescript 5.9.3 (override: $PINNED) for shop-web" DEPVIEWER_TYPESCRIPT="$PINNED"
+  tc project "TypeScript 3.9.7 (override: $T/old/node_modules/typescript) is not supported" DEPVIEWER_TYPESCRIPT="$T/old/node_modules/typescript"
+  grep -qF "typescript 5.9.3 (project: $T/project/node_modules/typescript) for shop-web" "$T/project.log" || fail "no fallback to the project's TypeScript"
+  # Then the tsc on the PATH, then the extractor's pinned copy.
+  mkdir -p "$T/bin" "$T/nobin"
+  ln -s "$PINNED/bin/tsc" "$T/bin/tsc"
+  tc plain "typescript 5.9.3 (path: $PINNED) for shop-web" PATH="$T/bin:$PATH"
+  for tool in java javac node; do ln -s "$(command -v "$tool")" "$T/nobin/$tool"; done
+  if PATH="$T/nobin:/usr/bin:/bin" sh -c 'command -v tsc' >/dev/null; then
+    echo "pinned case skipped: /usr/bin or /bin has a tsc"
+  else
+    tc plain "typescript 5.9.3 (pinned: $PINNED) for shop-web" PATH="$T/nobin:/usr/bin:/bin"
+  fi
+  echo ok
+else
+  echo "skipped: node not installed (set DEPVIEWER_NODE)"
+fi
+
+step "Dart (spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md)"
+DART_BIN=${DEPVIEWER_DART:-dart}
+if command -v "$DART_BIN" >/dev/null 2>&1; then
+  (cd test/fixture-dart && "$DART_BIN" pub get --offline >/dev/null)   # no dependencies: works offline
+  dv -o "$OUT/fixture-dart.json" test/fixture-dart 2> "$OUT/fixture-dart.log" || { cat "$OUT/fixture-dart.log"; fail "Dart scan failed"; }
+  cat "$OUT/fixture-dart.log"
+  python3 -I test/checks/dart.py "$OUT/fixture-dart.json"
+  grep -q "^Dart: dart [0-9.]* (\(override\|path\): .*) for shop_app, shop_core" "$OUT/fixture-dart.log" || fail "the chosen Dart SDK is not reported"
+  # FR-010: a broken override is reported and the next candidate is tried.
+  DEPVIEWER_DART="$OUT/no-such-dart" dv -o "$OUT/fixture-dart-next.json" test/fixture-dart > "$OUT/fixture-dart-next.log" 2>&1
+  grep -qF "Dart: Dart SDK (override: $OUT/no-such-dart) could not be run, trying the next one" "$OUT/fixture-dart-next.log" \
+    || { cat "$OUT/fixture-dart-next.log"; fail "a broken DEPVIEWER_DART is not reported"; }
+  # An SDK below the analyzer's range, if one is given (CI has none): reported as not supported.
+  if [ -n "${DEPVIEWER_OLD_DART:-}" ]; then
+    DEPVIEWER_DART="$DEPVIEWER_OLD_DART" dv -o "$OUT/fixture-dart-old.json" test/fixture-dart > "$OUT/fixture-dart-old.log" 2>&1
+    grep -q "^Dart: Dart SDK [0-9.]* (override: .*) is not supported (needs >=3.11.0 <4.0.0), trying the next one" "$OUT/fixture-dart-old.log" \
+      || { cat "$OUT/fixture-dart-old.log"; fail "an unsupported DEPVIEWER_OLD_DART is not reported"; }
+  fi
+  # FR-067: one note per module for the files analysis_options.yaml excludes.
+  for m in shop_app shop_core; do
+    [ "$(grep -c "^dart: $m: 1 file(s) skipped - excluded" "$OUT/fixture-dart.log")" = 1 ] || fail "no exclude note for module $m"
+  done
+  dv -o "$OUT/fixture-dart.html" test/fixture-dart 2>/dev/null
+  HAVE_DART=1
+else
+  echo "skipped: dart not installed (set DEPVIEWER_DART)"
+  HAVE_DART=
+fi

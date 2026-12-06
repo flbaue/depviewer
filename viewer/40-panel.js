@@ -1,0 +1,355 @@
+// <option>s for all groups of a view as full paths ("Core › Domain"), optionally leaving out a subtree.
+function groupOptions(v, selected, exclude) {
+  return `<option value="">(none)</option>` + v.groups
+    .filter(g => !exclude || !inGroup(v, g.id, exclude))
+    .map(g => [groupPath(v, g), g]).sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([p, g]) => `<option value="${esc(g.id)}"${g.id === selected ? ' selected' : ''}>${esc(p)}</option>`).join('');
+}
+
+function showPanel() {
+  if (!M) { pbody.innerHTML = ''; return; }
+  if (st.selArc) {
+    const a = st.selArc;
+    pbody.innerHTML = `<h2>${icon(a.from)}${esc(a.from.n)}</h2><div class="sub" style="margin:2px 0 2px 22px">depends on</div><h2>${icon(a.to)}${esc(a.to.n)}</h2>` +
+      `<div class="kv"><span>References</span><span>${a.count}</span>${a.cyc ? '<span>Cycle</span><span style="color:var(--cyc)">yes — the two sides depend on each other</span>' : ''}</div>` +
+      (a.viol ? `<h3>Rule violations</h3><ul style="padding-left:0">${a.viol.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · ${x.exact === false ? 'by name' : 'exact'}</li>`).join('')}</ul>` : '') +
+      `<h3>Dependencies</h3><ul style="padding-left:0">${a.edges.slice(0, 500).map(edgeLi).join('')}</ul>`;
+    return;
+  }
+  const n = st.sel;
+  if (!n) {
+    const v = curView();
+    pbody.innerHTML = `<h3 style="margin-top:0">Legend</h3><div class="legend">
+      <i style="border-color:var(--down)"></i><span>Downward dependency (left side)</span>
+      <i style="border-color:var(--up)"></i><span>Upward dependency (right side)</span>
+      <i style="border-color:var(--cyc)"></i><span>Upward dependency that closes a cycle</span>
+      ${v && v.violations && v.violations.length ? '<i style="border-color:var(--up)"></i><span>Dependency that breaks a rule (also on the left side)</span>' : ''}
+      <i style="border-color:var(--nest);border-top-style:dashed"></i><span>Dependency on own parent (“Parent deps”)</span></div>
+      <div class="help"><h3>Groups &amp; views</h3>
+      ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
+      <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
+      <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
+        : `<p>Click <b>+ Group</b> to create a view with an empty group, then drag packages or files onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
+      <p>Views are saved in this browser. Use ⋯ › Export views to keep or share them.</p>
+      <h3>How to use</h3>
+      <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
+      <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; a red bar marks elements that are part of a cycle.</p>
+      <p>Hover a row or arc to highlight it, click to see the individual references with line numbers. Double-click a row (or click +/−) to expand it.</p>
+      ${D.errors ? `<p>The scan reported ${D.errors} compile errors; references that could not be resolved are listed under External › (unresolved).</p>` : ''}</div>`;
+    return;
+  }
+  const out = active.filter(e => within(e.f, n) && !within(e.t, n) && (!e.nest || st.nest));
+  const inc = active.filter(e => within(e.t, n) && !within(e.f, n) && (!e.nest || st.nest));
+  const sum = l => l.reduce((s, e) => s + e.c, 0);
+  const cycWith = n.cyc ? (n.parent ? n.parent.sorted : M.sorted).filter(x => x !== n && x.scc === n.scc) : [];
+  const kv = [['Kind', (KIND_LABEL[n.k] || n.k) + (n.v && VIS[n.v] && !n.ext ? ` · ${VIS[n.v]}` : '') + (n.st ? ' · static' : '')]];
+  if (n.file && LEVEL[n.k] >= 2 && !n.ext) kv.push(['Location', `${n.file.path || n.file.n}${n.line > 1 ? ':' + n.line : ''}`]);
+  if (n.loc) kv.push(['Lines', n.loc]);
+  if (n.elems) kv.push(['Elements', n.elems]);
+  if (st.sort === 'levelize') kv.push(['Level', n.level]);
+  if (n.k === 'module' && !n.ext) for (const [lang, what] of provenanceOf(n.mod)) kv.push([esc(lang), what]);
+  let extra = '';
+  if (n.k === 'group') {
+    const v = curView();
+    const items = Object.entries(v.assign).filter(([, g]) => g === n.gid).map(([k]) => D.byOKey.get(k)).filter(Boolean)
+      .sort((a, b) => origLabel(a).localeCompare(origLabel(b)));
+    extra = `<h3>Assigned (${items.length})</h3>` + (items.length
+      ? `<ul style="padding-left:0">${items.map(o => `<li data-o="${esc(o.okey)}"><button class="x" data-unassign="${esc(o.okey)}" title="Remove from group">✕</button>${icon(o)}${esc(origLabel(o))}</li>`).join('')}</ul>`
+      : `<p class="help">Nothing directly. Drag packages, files or modules onto the group row${n.children.some(c => c.k === 'group') ? ', or into one of its subgroups' : ''}.</p>`);
+  }
+  let gs = groupSelect(n);
+  if (n.k === 'group') {
+    const v = curView(), g = v.groups.find(x => x.id === n.gid);
+    gs = `<span>Parent</span><span><select data-parent="${esc(n.gid)}">${groupOptions(v, g.parent || null, n.gid)}</select></span>`;
+  }
+  // no-ungrouped violations name the element itself (spec/wiki/functional-requirements/FR-040-show-rule-violations-in-the-viewer.md).
+  const cv = curView(), okeys = (n.origins || [n]).map(o => o.okey).filter(Boolean);
+  const own = cv && Array.isArray(cv.violations) ? cv.violations.filter(x => Array.isArray(x.keys) && x.keys.some(k => okeys.includes(k))) : [];
+  pbody.innerHTML = `<h2>${icon(n)}${esc(n.n)}${n.cyc ? '<span class="badge">cycle</span>' : ''}</h2>` +
+    (n.q !== n.n ? `<div class="sub">${esc(n.q)}</div>` : '') +
+    `<div class="kv">${kv.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}${gs}</div>` + extra +
+    (own.length ? `<h3>Rule violations</h3><ul style="padding-left:0">${own.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · in no group</li>`).join('')}</ul>` : '') +
+    (cycWith.length ? `<h3 style="color:var(--cyc)">In a cycle with</h3><ul style="padding-left:0">${cycWith.map(x => `<li data-k="${esc(x.key)}">${icon(x)}${esc(x.n)}</li>`).join('')}</ul>` : '') +
+    `<h3>Depends on (${sum(out)})</h3>${groupList(out, 'out')}` +
+    `<h3>Used by (${sum(inc)})</h3>${groupList(inc, 'in')}`;
+}
+
+// ------------------------------------------------------------------ interaction
+
+const nodeAt = el => { const r = el.closest && el.closest('.row'); return r ? rows[+r.dataset.r] : null; };
+
+function reveal(n, select = true) {
+  if (n.hid) {
+    if (n.test) { st.tests = true; $('#optTests').checked = true; }
+    if (n.ext) { st.ext = true; $('#optExt').checked = true; }
+    analyze();
+  }
+  for (const a of n.anc.slice(0, -1)) st.expanded.add(a.key);
+  if (select) { st.sel = n; st.selArc = null; }
+  draw(); showPanel();
+  const y = n.row * H;
+  if (y < view.scrollTop || y > view.scrollTop + view.clientHeight - H) { view.scrollTop = y - view.clientHeight / 2; renderWindow(false); }
+}
+
+function toggle(n) {
+  if (!n.sorted.length) return;
+  st.expanded.has(n.key) ? st.expanded.delete(n.key) : st.expanded.add(n.key);
+  document.querySelectorAll('#levels button').forEach(b => b.classList.remove('on'));
+  draw();
+  if (st.sel) showPanel();
+}
+
+function select(n) {
+  st.sel = st.sel === n ? null : n; st.selArc = null;
+  rowsEl.querySelectorAll('.row.sel').forEach(r => r.classList.remove('sel'));
+  if (st.sel && rowEl(n.row)) rowEl(n.row).classList.add('sel');
+  focus(); showPanel();
+}
+
+function commitEdit(input, save) {
+  const n = M.byKey.get(st.editing);
+  st.editing = null;
+  if (save && n) renameGroup(n.gid, input.value);
+  build(); refresh();
+}
+
+rowsEl.addEventListener('click', ev => {
+  if (ev.target.classList.contains('gname')) return;
+  const n = nodeAt(ev.target); if (!n) return;
+  const act = ev.target.dataset && ev.target.dataset.act;
+  if (act === 'rename') { st.editing = n.key; draw(); return; }
+  if (act === 'delete') return deleteGroup(n.gid);
+  if (act === 'sub') return addGroup(n.gid);
+  if (ev.target.classList.contains('tog')) return toggle(n);
+  select(n);
+});
+rowsEl.addEventListener('dblclick', ev => {
+  const n = nodeAt(ev.target);
+  if (!n || ev.target.classList.contains('tog') || ev.target.closest('.gact') || ev.target.classList.contains('gname')) return;
+  if (n.k === 'group' && ev.target.classList.contains('nm')) { st.editing = n.key; draw(); return; }
+  toggle(n);
+});
+rowsEl.addEventListener('keydown', ev => {
+  if (!ev.target.classList.contains('gname')) return;
+  if (ev.key === 'Enter') commitEdit(ev.target, true);
+  else if (ev.key === 'Escape') commitEdit(ev.target, false);
+  ev.stopPropagation();
+});
+rowsEl.addEventListener('focusout', ev => { if (ev.target.classList.contains('gname') && st.editing) commitEdit(ev.target, true); });
+rowsEl.addEventListener('mousemove', ev => { const n = nodeAt(ev.target); if (n !== st.hover) { st.hover = n; focus(); } });
+rowsEl.addEventListener('mouseleave', () => { st.hover = null; focus(); });
+
+// Drag & drop: elements onto a group assign them; a group onto another group nests it.
+// Dropping onto an ungrouped row ungroups the element / moves the group to the top level.
+let dragKey = null, dragGroup = null, dropRow = null;
+const setDrop = el => { if (dropRow === el) return; if (dropRow) dropRow.classList.remove('drop'); dropRow = el; if (el) el.classList.add('drop'); };
+const endDrag = () => { dragKey = dragGroup = null; setDrop(null); document.body.classList.remove('dragging'); };
+rowsEl.addEventListener('dragstart', ev => {
+  const n = nodeAt(ev.target);
+  if (!curView() || !n) { ev.preventDefault(); return; }
+  if (n.k === 'group') { dragGroup = n.gid; ev.dataTransfer.setData('text/plain', n.n); }
+  else {
+    const o = assignTarget(n);
+    if (!o) { ev.preventDefault(); return; }
+    dragKey = o.okey;
+    ev.dataTransfer.setData('text/plain', origLabel(o));
+  }
+  ev.dataTransfer.effectAllowed = 'move';
+  document.body.classList.add('dragging');
+});
+rowsEl.addEventListener('dragover', ev => {
+  if (!dragKey && !dragGroup) return;
+  const n = nodeAt(ev.target);
+  const target = n && n.group;
+  if (dragGroup && target && inGroup(curView(), target.gid, dragGroup)) { setDrop(null); return; } // into itself: not allowed
+  ev.preventDefault();
+  setDrop(target ? rowEl(target.row) : null);
+  ev.dataTransfer.dropEffect = 'move';
+});
+rowsEl.addEventListener('drop', ev => {
+  if (!dragKey && !dragGroup) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const n = nodeAt(ev.target), key = dragKey, gid = dragGroup;
+  endDrag();
+  if (!n) return;
+  const target = n.group ? n.group.gid : null;
+  if (gid) moveGroup(gid, target);
+  else assign(key, target);
+});
+rowsEl.addEventListener('dragend', endDrag);
+
+svg.addEventListener('mouseover', ev => {
+  const t = ev.target;
+  if (!t.classList.contains('hit')) return;
+  const a = st.hoverArc = arcs[+t.dataset.a];
+  if (!t.firstChild) { // tooltip created on first hover: one element less per arc in the DOM
+    const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+    title.textContent = `${a.from.n} → ${a.to.n} (${a.count})`;
+    t.appendChild(title);
+  }
+  focus();
+});
+svg.addEventListener('mouseout', ev => { if (ev.target.classList.contains('hit')) { st.hoverArc = null; focus(); } });
+svg.addEventListener('click', ev => {
+  if (!ev.target.classList.contains('hit')) return;
+  const a = arcs[+ev.target.dataset.a];
+  st.selArc = st.selArc === a ? null : a; st.sel = null;
+  rowsEl.querySelectorAll('.row.sel').forEach(r => r.classList.remove('sel'));
+  focus(); showPanel();
+});
+
+pbody.addEventListener('click', ev => {
+  const x = ev.target.closest('[data-unassign]');
+  if (x) { assign(x.dataset.unassign, null); return; }
+  const u = ev.target.closest('[data-unmanual]');
+  if (u) { unassignManual(u.dataset.unmanual); return; }
+  const li = ev.target.closest('li'); if (!li) return;
+  let n = null;
+  if (li.dataset.k) n = M.byKey.get(li.dataset.k);
+  else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && findDisplay(o); }
+  if (n) reveal(n);
+});
+pbody.addEventListener('change', ev => {
+  if (ev.target.dataset.assign) assign(ev.target.dataset.assign, ev.target.value || null);
+  else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && !/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) { st.sel = st.selArc = null; draw(); showPanel(); }
+});
+
+$('#sort').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || !M) return;
+  st.sort = b.dataset.v;
+  document.querySelectorAll('#sort button').forEach(x => x.classList.toggle('on', x === b));
+  refresh();
+});
+$('#levels').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || !M) return;
+  expandTo(+b.dataset.v); draw(); showPanel();
+});
+const opt = (id, key, rebuild) => $(id).addEventListener('change', ev => {
+  st[key] = ev.target.checked;
+  if (!M) return;
+  if (rebuild) build();
+  analyze();
+  if (st.sel && (st.sel.hid || st.sel.gen !== gen)) st.sel = null;
+  st.selArc = null; draw(); showPanel();
+});
+opt('#optTests', 'tests'); opt('#optExt', 'ext'); opt('#optNest', 'nest'); opt('#optOnly', 'only', true);
+
+$('#viewSel').addEventListener('change', ev => D && switchView(ev.target.value));
+$('#addGroup').addEventListener('click', addGroup);
+$('#viewMenu').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-m]'); if (!b || !D) return;
+  $('#viewMenu').open = false;
+  const v = curView();
+  switch (b.dataset.m) {
+    case 'new': { const name = prompt('Name of the new view:', 'View ' + (V.views.length + 1)); if (name) newView(name.trim() || 'View'); break; }
+    case 'dup': {
+      if (!v) return alert('Select a view first.');
+      const c = JSON.parse(JSON.stringify(v)); c.id = uid(); c.name = v.name + ' (copy)';
+      V.views.push(c); switchView(c.id); break;
+    }
+    case 'rename': {
+      if (!v) return alert('Select a view first.');
+      const name = prompt('Rename view:', v.name);
+      if (name && name.trim()) { v.name = name.trim(); saveViews(); renderViewSel(); }
+      break;
+    }
+    case 'delete':
+      if (!v) return alert('Select a view first.');
+      if (confirm(`Delete view "${v.name}" with ${v.groups.length} group(s)?`)) { V.views = V.views.filter(x => x !== v); switchView(null); }
+      break;
+    case 'export': {
+      // Resolved pattern assignments and violations are the scanner's, not part of the file
+      // (spec/wiki/functional-requirements/FR-043-keep-rules-and-patterns-on-export.md).
+      const views = V.views.map(scanFree);
+      const blob = new Blob([JSON.stringify(V.version != null ? { version: V.version, views } : { views }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = D.title.replace(/[^\w.-]+/g, '_') + '-views.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      break;
+    }
+    case 'import': $('#viewFile').click(); break;
+  }
+});
+document.addEventListener('click', ev => { const m = $('#viewMenu'); if (m.open && !m.contains(ev.target)) m.open = false; });
+$('#viewFile').addEventListener('change', ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      const views = Array.isArray(data) ? data : data.views;
+      if (!Array.isArray(views)) throw new Error('no "views" array');
+      for (const v of views) {
+        v.groups = v.groups || []; v.assign = v.assign || {}; v.matched = v.matched || {};
+        V.views = V.views.filter(x => x.id !== v.id).concat(v);
+      }
+      if (views.length) switchView(views[0].id);
+    } catch (e) { alert('Could not import ' + f.name + ': ' + e.message); }
+    ev.target.value = '';
+  };
+  r.readAsText(f);
+});
+
+$('#find').addEventListener('input', ev => {
+  st.query = ev.target.value.trim().toLowerCase(); st.findPos = -1;
+  rowsEl.querySelectorAll('.row').forEach(r => r.classList.toggle('match', !!st.query && rows[+r.dataset.r].n.toLowerCase().includes(st.query)));
+});
+$('#find').addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' || !st.query || !M) return;
+  const order = [];
+  const walk = l => l.forEach(n => { order.push(n); walk(n.sorted); });
+  walk(M.sorted);
+  const hits = order.filter(n => n.n.toLowerCase().includes(st.query));
+  if (!hits.length) return;
+  st.findPos = (st.findPos + (ev.shiftKey ? -1 : 1) + hits.length) % hits.length;
+  reveal(hits[st.findPos]);
+});
+
+function readFile(f) {
+  const r = new FileReader();
+  r.onload = () => { try { load(JSON.parse(r.result)); } catch (e) { alert('Could not read ' + f.name + ': ' + e.message); } };
+  r.readAsText(f);
+}
+const isFileDrag = ev => ev.dataTransfer && [...ev.dataTransfer.types].includes('Files');
+$('#file').addEventListener('change', ev => ev.target.files[0] && readFile(ev.target.files[0]));
+window.addEventListener('dragover', ev => { if (isFileDrag(ev)) { ev.preventDefault(); document.body.classList.add('drag'); } });
+window.addEventListener('dragleave', () => document.body.classList.remove('drag'));
+window.addEventListener('drop', ev => {
+  if (!isFileDrag(ev)) return;
+  ev.preventDefault(); document.body.classList.remove('drag');
+  const f = ev.dataTransfer.files[0]; if (f) readFile(f);
+});
+
+let raf = 0, lastW = 0;
+new ResizeObserver(() => { if (view.clientWidth === lastW) return renderWindow(false); lastW = view.clientWidth; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }).observe(view);
+view.addEventListener('scroll', () => renderWindow(false), { passive: true });
+
+// ?bench: click through the expensive actions once and publish their times in ms, including
+// style and layout (read by scripts/check.sh, spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md).
+function bench() {
+  const time = f => { const t0 = performance.now(); f(); void view.scrollHeight; rowsEl.getBoundingClientRect(); return Math.round(performance.now() - t0); };
+  const click = s => () => $(s).click();
+  const r = {};
+  r.load = time(() => {}); // the initial render's pending style and layout, so it is not counted as Files
+  r.files = time(click('#levels button[data-v="2"]'));
+  r.types = time(click('#levels button[data-v="3"]'));
+  r.members = time(click('#levels button[data-v="4"]'));
+  r.sort = time(click('#sort button[data-v="alpha"]'));
+  r.levelize = time(click('#sort button[data-v="levelize"]'));
+  r.hover = time(() => { st.hover = rows[Math.floor(rows.length / 2)]; focus(); });
+  r.scroll = time(() => { view.scrollTop = view.scrollHeight / 2; view.dispatchEvent(new Event('scroll')); });
+  r.domRows = rowsEl.children.length;
+  r.domArcs = svg.querySelectorAll('path.arc').length;
+  document.body.dataset.bench = JSON.stringify(r);
+}
+
+const param = new URLSearchParams(location.search).get('data');
+if (EMBEDDED) { load(EMBEDDED); if (new URLSearchParams(location.search).has('bench')) bench(); }
+else if (param) fetch(param).then(r => r.json()).then(load).catch(e => { $('#empty').hidden = false; alert('Could not load ' + param + ': ' + e.message); });
+else { $('#empty').hidden = false; renderViewSel(); showPanel(); }
+})();

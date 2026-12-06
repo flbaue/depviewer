@@ -1,0 +1,147 @@
+# Part of scripts/check.sh, which sources it with the clone as working folder: query, misuse of the command line and the agent docs.
+
+step "query (spec/wiki/functional-requirements/FR-045-query-dependents-dependencies-paths-and-cycles.md)"
+Q="$OUT/query"; rm -rf "$Q"; mkdir -p "$Q"
+# qx <exit code> <file> <query arguments...>: runs a query, keeps its output in $Q/<file> and checks the exit code.
+qx() {
+  want=$1 name=$2; shift 2
+  set +e; dv query "$@" > "$Q/$name" 2> "$Q/$name.err"; got=$?; set -e
+  [ "$got" = "$want" ] || { cat "$Q/$name" "$Q/$name.err"; fail "query $*: exit $got, expected $want"; }
+}
+FM="$OUT/fixture.json"
+D=package:com.example.domain
+qx 0 path.json path $D package:com.example.service --model "$FM" --format json
+qx 0 dependents.json dependents $D --model "$FM" --format json
+qx 0 deps-notests.json dependencies $D --no-tests --model "$FM" --format json
+qx 0 deps-scan-notests.json dependencies $D --no-tests --format json test/fixture
+qx 0 deps.json dependencies $D --model "$FM" --format json
+qx 0 deps-file.json dependencies $D --no-tests --level file --model "$FM" --format json
+qx 0 collection.json dependents ext:java.util.Collection --model "$FM" --format json
+qx 0 cycles.json cycles --level package --model "$FM" --format json
+qx 1 nopath.json path package:com.example.service package:com.example.app --model "$FM" --format json
+python3 -I test/checks/query.py "$Q"
+qx 0 path.txt path $D package:com.example.service --model "$FM"
+grep -qx 'com.example.domain -> com.example.service' "$Q/path.txt" \
+  && grep -qx '  com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double)  call  src/main/java/com/example/domain/Order.java:[0-9]*' "$Q/path.txt" \
+  || { cat "$Q/path.txt"; fail "query path: text output"; }
+qx 1 nopath.txt path package:com.example.service package:com.example.app --model "$FM"
+grep -qx 'no path from package:com.example.service to package:com.example.app' "$Q/nopath.txt" || { cat "$Q/nopath.txt"; fail "query path: no path text"; }
+qx 2 nothing.txt dependents package:com.example.nothing --model "$FM"
+grep -q 'selects nothing' "$Q/nothing.txt.err" || { cat "$Q/nothing.txt.err"; fail "query: a selector that selects nothing"; }
+qx 2 cp.txt dependents $D --cp x.jar --model "$FM"
+grep -q -- '--cp only applies when query scans project directories' "$Q/cp.txt.err" || { cat "$Q/cp.txt.err"; fail "query: --cp with --model"; }
+# --no-tests on a model drops what only test code makes, as a scan with --no-tests does.
+qx 0 junit.txt dependents ext:org.junit.jupiter.api --model "$FM"
+for w in model scan; do
+  if [ $w = model ]; then qx 2 junit-$w.txt dependents ext:org.junit.jupiter.api --no-tests --model "$FM"
+  else qx 2 junit-$w.txt dependents ext:org.junit.jupiter.api --no-tests test/fixture; fi
+  grep -q '"ext:org.junit.jupiter.api" selects nothing' "$Q/junit-$w.txt.err" || { cat "$Q/junit-$w.txt.err"; fail "query --no-tests on a $w: JUnit still selectable"; }
+done
+qx 2 broken.txt cycles --model "$Q/nothing.txt.err"
+grep -q 'not a depviewer model\|cannot read\|invalid' "$Q/broken.txt.err" || { cat "$Q/broken.txt.err"; fail "query: a broken model"; }
+echo ok
+
+step "misuse of the command line (spec/wiki/functional-requirements/FR-078-reject-misuse-of-the-command-line-with-exit-code-2.md)"
+M="$(pwd -P)/$OUT/misuse"; rm -rf "$M"; mkdir -p "$M/run" "$M/empty"; touch "$M/empty/README.md"
+fx="$(pwd -P)/test/fixture"
+# mx <exit code> <text> <arguments...>: runs the core in $M/run, which must stay empty unless it exits 0.
+mx() {
+  want=$1 text=$2; shift 2
+  set +e; (DEPVIEWER_HOME="$(pwd -P)" DV_JVM="$(pwd -P)/$OUT/classes"; cd "$M/run" && dv "$@") > "$M/out.log" 2>&1; got=$?; set -e
+  [ "$got" = "$want" ] && grep -qF -- "$text" "$M/out.log" || { cat "$M/out.log"; fail "depviewer $*: exit $got, expected $want and '$text'"; }
+  [ "$want" = 0 ] || [ -z "$(ls -A "$M/run")" ] || { ls -A "$M/run"; fail "depviewer $*: wrote a file"; }
+}
+mx 2 'unknown option --bogus' --bogus "$fx"
+mx 2 '-o needs a value' -o
+mx 2 'unknown command "helpp" (check, query, or a folder to scan)' helpp
+mx 2 'the output file must end in .html, .htm or .json' -o x.txt --no-tests "$fx"
+mx 2 'not a directory: /nonexistent' "$fx" /nonexistent
+mx 2 '--views /nonexistent.json: no such file' --views /nonexistent.json "$fx"
+mx 2 '--template /nonexistent.html: no such file' --template /nonexistent.html "$fx"
+mx 2 'the viewer file must end in .html or .htm' check --out report.json --rules "$(pwd -P)/test/fixture-architecture.json" "$fx"
+mx 1 'no source files found' "$M/empty"
+mx 1 'cannot write /nonexistent/x.html: ' -o /nonexistent/x.html --no-tests "$fx"
+mx 0 '-> ' -o deps.JSON --no-tests "$fx"
+head -c1 "$M/run/deps.JSON" | grep -q '{' || fail "-o deps.JSON did not write the model"
+mx 0 '-> ' -o deps.htm --no-tests "$fx"
+grep -q '<html' "$M/run/deps.htm" || fail "-o deps.htm did not write the viewer"
+mx 0 '-> ' -o out.html --no-tests "$fx"
+dv query dependents package:com.example.domain test/fixture > "$M/query.log" 2>&1 || { cat "$M/query.log"; fail "query on a scan failed"; }
+grep -q '^[0-9]* types, [0-9]* members' "$M/query.log" || { cat "$M/query.log"; fail "query printed no summary of its scan"; }
+grep -q 'depviewer-check\| -> /' "$M/query.log" && { cat "$M/query.log"; fail "query names its temporary model"; }
+echo ok
+
+step "agent docs (spec/wiki/functional-requirements/FR-046-document-depviewer-for-ai-agents.md)"
+# The workflow of docs/agents.md on a copy of the fixture: a baseline before the change, a change
+# that adds a dependency from service to infra, then check and query as the page shows them. Each
+# command runs word for word as the page has it, with `depviewer` replaced by the core under test, and
+# the output the page shows for it must match (test/checks/agent_doc.py).
+AG="$OUT/agents"; rm -rf "$AG"; mkdir -p "$AG"
+cp -R test/fixture "$AG/shop"; cp test/fixture-architecture.json "$AG/shop/architecture.json"
+# page <want exit> <command>: fails unless docs/agents.md has the command on a line of its own, then
+# runs it in the copy and checks its exit code and the page's sample of its output.
+page() {
+  want=$1 cmd=$2
+  grep -qxF "$cmd" docs/agents.md || fail "docs/agents.md does not show: $cmd"
+  case $cmd in depviewer\ *) run="dv ${cmd#depviewer }" ;; *) run=$cmd ;; esac
+  # dvenv finds the clone from the current folder, so fix its paths before the cd.
+  set +e; (DEPVIEWER_HOME="$(pwd -P)" DV_JVM="${DV_JVM:-$(pwd -P)/$OUT/classes}"; cd "$AG/shop" && eval "$run") > "$AG/out.txt" 2> "$AG/err.txt"; got=$?; set -e
+  [ "$got" = "$want" ] || { cat "$AG/out.txt" "$AG/err.txt"; fail "docs/agents.md: $cmd: exit $got, expected $want"; }
+  python3 -I test/checks/agent_doc.py docs/agents.md "$cmd" "$AG/out.txt" || fail "docs/agents.md: the output of $cmd"
+  printf '%s\n' "$cmd" >> "$AG/ran.txt"
+}
+page 0 'depviewer check --baseline before.json --update-baseline .'
+page 0 'depviewer -o deps.json .'
+page 0 'cp deps.json deps-before.json'
+page 1 'depviewer query path package:com.example.service package:com.example.infra --model deps.json'
+grep -qx 'no path from package:com.example.service to package:com.example.infra' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: no path"; }
+python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        repository.save(order);\n", "        repository.save(order);\n        new com.example.infra.InMemoryOrderRepository().save(order);\n"))' "$AG/shop/src/main/java/com/example/service/OrderService.java"
+page 0 'depviewer -o deps.json .'
+page 1 'depviewer check --model deps.json --rules architecture.json --baseline before.json --format json > report.json'
+python3 -I -c '
+import json, sys
+r = json.load(open(sys.argv[1]))
+new = sorted((v["rule"], v.get("from", {}).get("key", "")) for v in r["violations"] if not v["baselined"])
+want = [("layering", "T:fixture:com.example.service.OrderService"), ("no-pkg-cycles", "")]
+assert new == want, new
+assert r["summary"]["resolved"] == 1, r["summary"]
+' "$AG/shop/report.json" || fail "docs/agents.md: the report does not show the added violations"
+if command -v jq > /dev/null; then
+  page 0 "jq '.violations[] | select(.baselined | not) | {rule, from: .from.q, to: .to.q, members: [.members[]?.q], path: .from.path, lines}' report.json"
+  grep -q '"from": "com.example.service.OrderService.place(String)"' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: jq filter"; }
+else
+  [ -z "${CI:-}" ] || fail "jq is not installed, CI must run the jq line of docs/agents.md"
+  echo "jq not installed: the jq line of docs/agents.md is not run"
+  printf '%s\n' "$(grep -x "jq .*report.json" docs/agents.md)" >> "$AG/ran.txt"
+fi
+page 0 'depviewer query path type:com.example.service.OrderService type:com.example.infra.InMemoryOrderRepository --model deps.json'
+grep -qx '  com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository.save(Order)  call  src/main/java/com/example/service/OrderService.java:21' "$AG/out.txt" \
+  || { cat "$AG/out.txt"; fail "docs/agents.md: query path does not name the added dependency"; }
+page 0 'depviewer query path package:com.example.domain package:com.example.infra --model deps.json'
+grep -qx 'com.example.service -> com.example.infra' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: the cycle's path"; }
+page 0 'depviewer query cycles --no-tests --model deps.json'
+grep -qx 'cycle: com.example.domain, com.example.infra, com.example.service' "$AG/out.txt" \
+  && grep -q '^  com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository  new  src/main/java/com/example/service/OrderService.java:21$' "$AG/out.txt" \
+  || { cat "$AG/out.txt"; fail "docs/agents.md: query cycles"; }
+page 0 'depviewer query cycles --no-tests --model deps-before.json'
+grep -qx 'cycle: com.example.domain, com.example.service' "$AG/out.txt" && ! grep -q 'InMemoryOrderRepository' "$AG/out.txt" \
+  || { cat "$AG/out.txt"; fail "docs/agents.md: query cycles before the change"; }
+page 0 'depviewer query dependencies type:com.example.infra.InMemoryOrderRepository --model deps-before.json'
+# The page's comparison: the dependencies only in the new cycle, without lines, are the added ones and
+# those of infra, which joined the cycle, and the old model shows the infra ones.
+for m in deps deps-before; do dv query cycles --no-tests --format json --model "$AG/shop/$m.json" > "$AG/cycles-$m.json"; done
+python3 -I -c '
+import json, sys
+def deps(f):
+    return {(d["from"]["q"], d["to"]["q"], d["kind"]) for c in json.load(open(f))["cycles"] for d in c["dependencies"]}
+new = deps(sys.argv[1]) - deps(sys.argv[2])
+mine = {d for d in new if d[0].startswith("com.example.service.OrderService.place")}
+assert len(mine) == 3, new
+old = new - mine
+assert old and all(d[0].startswith("com.example.infra.") for d in old), old
+before = open(sys.argv[3]).read()
+for f, t, k in old:
+    assert f"  {f} -> {t}  {k}  " in before, (f, t, k)
+' "$AG/cycles-deps.json" "$AG/cycles-deps-before.json" "$AG/out.txt" || fail "docs/agents.md: comparing the cycles"
+python3 -I test/checks/agent_doc.py docs/agents.md --all-run "$AG/ran.txt" || fail "docs/agents.md: a command the check does not run"
+echo ok

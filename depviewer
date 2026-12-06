@@ -6,7 +6,7 @@
 # Compiles the jvm extractor (src/) with javac into build/depviewer-classes and the Go core with
 # go build into build/depviewer-go, each on first use and whenever one of its sources changed. A
 # changed folder counts too, so an added or deleted file does. The binary runs with DEPVIEWER_HOME
-# set to the clone, so it uses the clone's viewer.html, extractors/ and compiled classes. It drops
+# set to the clone, so it uses the clone's viewer/, extractors/ and compiled classes. It drops
 # DEPVIEWER_JVM_EXTRACTOR, which would take the jvm extractor from elsewhere.
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"

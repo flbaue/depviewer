@@ -10,5 +10,5 @@ Answer the question in your task by searching the repository. Return the answer 
 not find. Do not edit files.
 
 Where things live: `cmd/depviewer/` and `internal/` (the scanner core, Go), `src/depviewer/` (jvm extractor),
-`extractors/` (TypeScript, Dart), `viewer.html` (viewer), `test/` (fixtures and checks),
+`extractors/` (TypeScript, Dart), `viewer/` (viewer, in parts), `test/` (fixtures and checks),
 `scripts/check.sh` (the check), `spec/wiki/` (requirements and architecture).

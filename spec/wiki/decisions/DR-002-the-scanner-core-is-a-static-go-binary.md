@@ -2,10 +2,10 @@
 id: DR-002
 type: decision-record
 title: The scanner core is a static Go binary
-status: review
+status: accepted
 created: 2026-11-27
-updated: 2026-12-03
-sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]"]
+updated: 2026-12-06
+sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
 related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[CON-001-the-scanner-core-needs-only-a-jdk-17]]", "[[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]", "[[BB-016-go-scanner-core]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 tags: [decision-record]
 aliases: []
@@ -46,7 +46,7 @@ The scanner core is Java ([[CON-001-the-scanner-core-needs-only-a-jdk-17]]), so 
 Chosen option: **2**, because a Go binary needs nothing installed, Go's standard library covers JSON, processes, files and embedded files, and agents change Go code reliably.
 
 1. The core is rewritten in Go after the jvm extractor exists (GitHub issue 13), never together with it.
-2. The binary embeds `viewer.html`, a prebuilt jar of [[BB-011-jvm-extractor]], compiled for Java 17 in CI, and the TypeScript and Dart extractors ([[FR-076-build-release-binaries-for-six-platforms]]). A scan of a Java or Kotlin project runs that jar with the JDK chosen as [[FR-072-scan-with-the-go-core]] says.
+2. The binary embeds the viewer (`viewer/`, [[QR-013-hand-written-files-have-at-most-500-lines]]), a prebuilt jar of [[BB-011-jvm-extractor]], compiled for Java 17 in CI, and the TypeScript and Dart extractors ([[FR-076-build-release-binaries-for-six-platforms]]). A scan of a Java or Kotlin project runs that jar with the JDK chosen as [[FR-072-scan-with-the-go-core]] says.
 3. The name-based Kotlin parser stays Java inside the jvm extractor.
 
 ### Consequences

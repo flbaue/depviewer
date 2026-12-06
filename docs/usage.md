@@ -23,7 +23,7 @@ JDK 17+. Each language needs its toolchain (see [languages](languages.md)).
 | `--title <text>` | Title shown in the viewer. Saved views are stored per title in the browser. |
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
-| `--template <file>` | Viewer template (default: the clone's `viewer.html`, or the binary's own). |
+| `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in the clone's `viewer/`, or the binary's own). |
 | `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help` and `query --help` show the page of that command. |
 
 Without a folder, the scan reads the current folder.
@@ -312,8 +312,8 @@ errors. Dependencies between your own classes are still found.
   It works offline from `file://` and can be shared, attached to tickets or published as a CI
   artifact. It contains your class and member names, so share it like source code. The viewer code in it is licensed under the AGPL-3.0-or-later; keep the notice at its top. The
   license does not cover your data in it.
-- **`.json`**: the data only. Open it in `viewer.html` with *Open…*, by dragging the file onto the
-  page, or with `viewer.html?data=deps.json` when the viewer is served over HTTP. The format is
+- **`.json`**: the data only. Open it in any viewer depviewer wrote, with *Open…*, by dragging the
+  file onto the page, or with `deps.html?data=deps.json` when the viewer is served over HTTP. The format is
   described in [AGENTS.md](../AGENTS.md#data-model-scanner--viewer-contract).
 
 ## URL parameters
@@ -321,4 +321,4 @@ errors. Dependencies between your own classes are still found.
 | Parameter | Meaning |
 |---|---|
 | `?level=1` … `4` | Open the tree at Packages, Files, Types or Members (default: Files). |
-| `?data=<url>` | Load a `.json` file into `viewer.html` (needs HTTP; browsers block it on `file://`). |
+| `?data=<url>` | Load a `.json` file into the viewer (needs HTTP; browsers block it on `file://`). |

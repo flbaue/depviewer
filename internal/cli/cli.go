@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -277,30 +278,30 @@ func unpacked(files fs.FS) func() (string, error) {
 	}
 }
 
-// template is the viewer template: --template, else viewer.html in the home, else the embedded one.
+// templatePath is the viewer template: --template (one file), else the parts in viewer/ of the home,
+// else the embedded parts (spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md).
 func (o *options) templatePath(res toolchain.Resources) (string, error) {
 	switch {
 	case o.template != "":
 		return o.template, nil
 	case res.Home != "":
-		return filepath.Join(res.Home, "viewer.html"), nil
+		return filepath.Join(res.Home, "viewer"), nil
 	case res.Bundle != nil:
 		dir, err := res.Bundle()
 		if err != nil {
 			return "", &toolchain.Failed{Msg: "could not unpack the embedded viewer: " + err.Error()}
 		}
-		return filepath.Join(dir, "viewer.html"), nil
+		return filepath.Join(dir, "viewer"), nil
 	}
 	return "", toolchain.NoHome("viewer template (or pass --template)")
 }
 
 // viewerHTML is the template with the model and, when embed is set, the views embedded.
 func viewerHTML(template, json, views string, embed bool) (string, error) {
-	data, err := os.ReadFile(template)
+	html, err := readTemplate(template)
 	if err != nil {
 		return "", fail("viewer template not found: " + template + " (use --template, or -o file.json)")
 	}
-	html := string(data)
 	const marker = "/*DEPS_DATA*/null"
 	if !strings.Contains(html, marker) {
 		return "", fail("template has no data marker: " + template)
@@ -311,6 +312,36 @@ func viewerHTML(template, json, views string, embed bool) (string, error) {
 		html = strings.ReplaceAll(html, "/*DEPS_VIEWS*/null", strings.ReplaceAll(views, "</", `<\/`))
 	}
 	return html, nil
+}
+
+// viewerPart is the name of a part of the viewer: two digits, a name, .html or .js. Other files,
+// such as .DS_Store or an editor's backup, are not parts.
+var viewerPart = regexp.MustCompile(`\A[0-9]{2}-[a-z0-9-]+\.(html|js)\z`)
+
+// readTemplate reads a template file, or joins the parts in a folder in name order.
+func readTemplate(path string) (string, error) {
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		data, err := os.ReadFile(path)
+		return string(data), err
+	}
+	var b strings.Builder
+	parts := 0
+	for _, e := range entries { // ReadDir sorts by name
+		if !e.Type().IsRegular() || !viewerPart.MatchString(e.Name()) {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(path, e.Name()))
+		if err != nil {
+			return "", err
+		}
+		b.Write(data)
+		parts++
+	}
+	if parts == 0 {
+		return "", fs.ErrNotExist
+	}
+	return b.String(), nil
 }
 
 func now() string { return time.Now().Format("2006-01-02 15:04") }
