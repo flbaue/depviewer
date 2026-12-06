@@ -13,7 +13,7 @@ level: requirement
 parent: ["[[FR-095-keep-the-scan-loop-short]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: unscheduled
+release: m9-build-and-speed
 lane: backbone
 order: 2
 goal: []

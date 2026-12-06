@@ -13,7 +13,7 @@ level: requirement
 parent: ["[[FR-048-review-only-what-a-change-touches]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: unscheduled
+release: m4-code-review
 lane: backbone
 order: 3
 goal: []

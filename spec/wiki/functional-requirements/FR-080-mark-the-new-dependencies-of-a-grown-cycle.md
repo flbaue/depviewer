@@ -13,7 +13,7 @@ level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: unscheduled
+release: m3-agent-interface
 lane: backbone
 order: 6
 goal: []

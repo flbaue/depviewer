@@ -4,7 +4,7 @@ type: functional-requirement
 title: Analyse Swift
 status: draft
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-06
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-033-github-issue-17-language-swift]]"]
 related: []
 tags: [functional-requirement]
@@ -13,7 +13,7 @@ level: requirement
 parent: ["[[FR-051-analyse-more-languages]]"]
 building-blocks: []
 priority: Could
-release: m4-more-languages
+release: m7-more-languages
 lane: backbone
 order: 5
 goal: []

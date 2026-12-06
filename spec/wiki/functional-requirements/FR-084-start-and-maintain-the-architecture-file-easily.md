@@ -13,7 +13,7 @@ level: feature
 parent: []
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
 priority: Could
-release: unscheduled
+release: m6-easy-start
 lane: backbone
 order: 16
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]"]
