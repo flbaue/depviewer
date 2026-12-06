@@ -30,6 +30,30 @@ What already works: one-line errors that name the command and what is missing (`
 two selectors`, `check: unknown option --bogus`, `check: no architecture.json in . (pass --rules
 <file>)`), fixed exit codes and versioned JSON.
 
+## Misuse
+
+The maintainer then asked how the CLI behaves on misuse. The agent tried about 30 wrong calls on a
+copy of the fixture. `check` and `query` reject each one with one line on stderr that names the
+problem, exit 2 and write nothing: unknown options and commands, missing values, invalid
+`--format` and `--level`, conflicting options, unknown selector kinds, `!` in a query selector, a
+selector that selects nothing, missing files, a file that is not a model, an unknown view.
+
+The scan command is weaker:
+
+1. It exits 1 on misuse (`depviewer --bogus`, `depviewer -o`), where `check` and `query` exit 2. An
+   agent cannot tell misuse from a failed scan by the exit code.
+2. A mistyped command is taken as a folder: `depviewer helpp` gives `not a directory: helpp`.
+3. Without arguments it scans the current folder and writes `deps.html` without asking.
+4. `query` without `--model` and without folders scans the current folder, and its progress line
+   names a temporary file `depviewer-check….json`.
+5. `-o` accepts any file name: only `.json` gives JSON, everything else, such as `x.txt` or
+   `deps.JSON`, gets the viewer HTML.
+6. An output folder that does not exist gives Go's message: `open /nonexistent/dir/x.html: no such
+   file or directory`.
+
+The maintainer approved points 1, 2 and 5 as proposed criteria. Point 3 is a design choice: a scan
+of `.` is convenient for people.
+
 ## Proposal
 
 A requirement such as "The CLI explains itself", a sibling of FR-046 under FR-044, with criteria
@@ -39,6 +63,9 @@ such as:
 - An unknown command exits 2 and names the valid ones.
 - The help points to documentation a user of the binary can open, for example the repository's
   URL.
+- Misuse of the scan command exits 2, as for `check` and `query`.
+- An unknown first argument that is not a folder is reported as an unknown command.
+- `-o` with an extension other than `.html` or `.json` exits 2.
 
 ## Decision
 
