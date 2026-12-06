@@ -17,4 +17,4 @@ category: technical
 
 **Rationale / origin.** The code being scanned may be confidential, and depviewer must work offline.
 
-**Impact.** Toolchains come from the user's machine first ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]). [[EIF-006-package-registries]] is the only network neighbour.
+**Impact.** Toolchains come from the user's machine first ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]). [[EIF-006-package-registries]] is the only network neighbour, until [[FR-105-run-the-projects-build-only-when-trusted]] lets build tools reach their repositories.

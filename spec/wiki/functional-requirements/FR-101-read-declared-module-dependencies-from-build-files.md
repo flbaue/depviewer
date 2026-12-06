@@ -29,7 +29,7 @@ Comparing needs the declared dependencies between the modules of a scan in the m
 
 ## Requirement
 
-The core reads, between modules of the scan, the dependencies that `pom.xml`, `build.gradle(.kts)`, `package.json` and `pubspec.yaml` declare, and records them in the model. It reads the build files as text, and runs the build tool only with `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]).
+The core reads, between modules of the scan, the dependencies that `pom.xml`, `build.gradle(.kts)`, `package.json` and `pubspec.yaml` declare, and records them in the model. It reads the build files as text and marks the Gradle part as approximate in the provenance, and runs the build tool only with `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]).
 
 ## Acceptance criteria
 

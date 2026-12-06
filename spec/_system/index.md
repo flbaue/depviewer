@@ -57,7 +57,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[EIF-003-node-js-with-the-typescript-compiler]] Node.js with the TypeScript compiler (accepted)
 - [[EIF-004-dart-sdk-with-the-dart-analyzer]] Dart SDK with the Dart analyzer (accepted)
 - [[EIF-005-ci-pipeline]] CI pipeline (accepted)
-- [[EIF-006-package-registries]] Package registries (accepted)
+- [[EIF-006-package-registries]] Package registries (review)
 
 ## Activity models
 
@@ -261,7 +261,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Decisions
 
-- [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
+- [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (review)
 - [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
 
 ## Issues
