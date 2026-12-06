@@ -63,6 +63,9 @@ func (e parseError) Error() string { return string(e) }
 
 func err(msg string) error { return parseError(msg) }
 
+// Selects tells whether this selector, ignoring !, selects the node (a model JSON node object).
+func (s *Selector) Selects(node *jsonv.Object) bool { return s.selects(node) }
+
 // selects tells whether this selector, ignoring !, selects the node (a model JSON node object).
 func (s *Selector) selects(node *jsonv.Object) bool {
 	k, _ := node.Get("k").(string)

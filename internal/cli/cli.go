@@ -19,6 +19,7 @@ import (
 
 const usage = `Usage: depviewer [options] <project-or-source-dir>...
        depviewer check [--rules <file>] (<project-dir>... | --model <deps.json>)
+       depviewer query <command> [options] (<project-dir>... | --model <deps.json>)
 
   Finds the modules below each directory: src/{main,test}/{java,kotlin} folders (Java,
   Kotlin), package.json (TypeScript/JavaScript, needs Node.js) and pubspec.yaml (Dart,
@@ -39,6 +40,16 @@ check: checks the code against the rules of an architecture file (default:
   architecture.json in the first project directory). Exit 0: no failing violations,
   1: failing violations, 2: invalid arguments, architecture file or model.
 
+query: answers from a scan or a saved model, as text or with --format json:
+  dependents <selector>     the elements that depend on the selected ones
+  dependencies <selector>   the elements the selected ones depend on
+  path <a> <b>              one shortest chain of dependencies from a to b
+  cycles                    the cycles, at --level package (default), file or type
+  Selectors as in an architecture file: module:, package:, path:, type:, ext:. --level module,
+  package, file or type sets the level of the answer. --no-tests also leaves test code out of a
+  saved model. Exit 0: an answer, 1: an empty answer,
+  2: invalid arguments or model, a failed scan or a selector that selects nothing.
+
 Docs: docs/quick-start.md, docs/usage.md, docs/languages.md
 `
 
@@ -50,6 +61,9 @@ var Version = ""
 
 // Main runs the command line and returns the exit code.
 func Main(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "query" {
+		return runQuery(args[1:], stdout, stderr)
+	}
 	if rest, template, ok := checkCommand(args); ok {
 		return check(rest, template, stdout, stderr)
 	}
