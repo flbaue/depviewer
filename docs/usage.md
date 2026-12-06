@@ -3,18 +3,29 @@
 New to depviewer? Start with the [quick start](quick-start.md). This page is the reference for the
 command line and the files it writes. AI agents: [using depviewer from an AI agent](agents.md).
 
-## Command line
+What do you want to do?
 
-```
-./depviewer [options] <project-or-source-dir>...
+- [Scan a project and open the viewer](#scan-a-project)
+- [Check the code against my architecture rules](#checking-the-architecture), also [in CI](#baseline)
+- [Ask a question about dependencies](#querying-dependencies)
+- [Know which folders and languages a scan covers](#what-gets-scanned)
+- [Resolve Java library types](#libraries-and-the-classpath-java-kotlin)
+
+## Scan a project
+
+```sh
+depviewer [options] <project-or-source-dir>...
 ```
 
-`depviewer` is the [release binary](#the-release-binary). `./depviewer` is the script of a clone,
-which takes the same options. The script compiles the jvm extractor (`src/depviewer/`) with `javac`
-and builds the scanner core (`cmd/`, `internal/`) with `go build`, each on first use and whenever its
-sources change, and runs the core on the clone's viewer and extractors. It ignores
-`DEPVIEWER_JVM_EXTRACTOR`, so a clone always runs its own jvm extractor. A clone needs Go and a
-JDK 17+. Each language needs its toolchain (see [languages](languages.md)).
+Two examples:
+
+```sh
+depviewer -o myproject.html path/to/project
+depviewer --no-tests --title "Shop backend" .
+```
+
+Without a folder, the scan reads the current folder. Each language needs its toolchain
+(see [languages](languages.md)); a language whose toolchain is missing is skipped with a note.
 
 | Option | Meaning |
 |---|---|
@@ -26,63 +37,80 @@ JDK 17+. Each language needs its toolchain (see [languages](languages.md)).
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in the clone's `viewer/`, or the binary's own). |
 | `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help` and `query --help` show the page of that command. |
 
-Without a folder, the scan reads the current folder.
-
 | Exit code | Meaning |
 |---|---|
 | 0 | The file was written. |
 | 1 | The scan failed: the jvm extractor failed or no JDK was found for Java and Kotlin, no source files were found, or the output file cannot be written (`cannot write <file>: <reason>`). |
 | 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query` or a folder (`unknown command "<argument>"`). |
 
-Without the script, in a clone: `javac --release 17 -d build/depviewer-classes src/depviewer/*.java`,
-`go build -o build/depviewer-go ./cmd/depviewer`, then `DEPVIEWER_HOME=. build/depviewer-go …`.
+### The release binary and a clone
 
-### The release binary
+`depviewer` means the binary from a [release](https://github.com/flbaue/depviewer/releases) (see the
+[quick start](quick-start.md#1-what-you-need)). It needs no JDK of its own. `depviewer --version`
+prints its release, e.g. `v1.2.3`, or `dev (<commit>)` for a build from a clone
+(`go build -o build/depviewer-go ./cmd/depviewer`).
 
-The binary from a [release](https://github.com/flbaue/depviewer/releases) (`depviewer`, see the
-[quick start](quick-start.md#1-what-you-need)) needs no JDK of its own.
-`depviewer --version` prints its release, e.g. `v1.2.3`, or `dev (<commit>)` for a build from a
-clone (`go build -o build/depviewer-go ./cmd/depviewer`).
-
-It carries the viewer and the extractors inside. On first use it unpacks them into
+The binary carries the viewer and the extractors inside. On first use it unpacks them into
 `depviewer/<hash>/` in the user cache folder (`~/.cache` or `$XDG_CACHE_HOME` on Linux,
-`~/Library/Caches` on macOS, `%LocalAppData%` on Windows), one folder per release. There it
-installs the pinned TypeScript with `npm ci` when no other TypeScript is found, and the Dart
-extractor's packages with `dart pub get`, once each, from the npm and pub registries. Old folders
-are not removed: delete them by hand after an update.
+`~/Library/Caches` on macOS, `%LocalAppData%` on Windows), one folder per release. There it installs
+the pinned TypeScript with `npm ci` when no other TypeScript is found, and the Dart extractor's
+packages with `dart pub get`, once each, from the npm and pub registries. Old folders are not
+removed: delete them by hand after an update.
 
-Each resource can come from elsewhere, and then the embedded one is not used: `--template` for the
-viewer, `DEPVIEWER_HOME` (a depviewer folder, e.g. a clone) for the viewer and the extractors,
-`DEPVIEWER_JVM_EXTRACTOR` (a jar or a classes folder) for the Java and Kotlin extractor. The JDK
-is chosen from `DEPVIEWER_JAVA`, the `java` on the `PATH` and `$JAVA_HOME/bin/java`, in this order
-([languages](languages.md)); `DEPVIEWER_JAVA_OPTS` passes options such as `-Xmx4g` to it.
+In a clone, `./depviewer` is a script that takes the same options. It compiles the jvm extractor
+(`src/depviewer/`) with `javac` and builds the scanner core (`cmd/`, `internal/`) with `go build`,
+each on first use and whenever its sources change, and runs the core on the clone's viewer and
+extractors. A clone needs Go and a JDK 17+. The script ignores `DEPVIEWER_JVM_EXTRACTOR`, so a clone
+always runs its own jvm extractor.
+
+Without the script, in a clone:
+
+```sh
+javac --release 17 -d build/depviewer-classes src/depviewer/*.java
+go build -o build/depviewer-go ./cmd/depviewer
+DEPVIEWER_HOME=. build/depviewer-go ...
+```
+
+### Environment variables
+
+Each resource can come from elsewhere, and then the embedded one is not used:
+
+| Variable | Meaning |
+|---|---|
+| `DEPVIEWER_HOME` | A depviewer folder, e.g. a clone: takes its viewer and extractors instead of the binary's. |
+| `DEPVIEWER_JVM_EXTRACTOR` | A jar or a classes folder: the Java and Kotlin extractor instead of the binary's. |
+| `DEPVIEWER_JAVA` | The `java` to use. Without it, the JDK is chosen from the `java` on the `PATH` and `$JAVA_HOME/bin/java`, in this order ([languages](languages.md)). |
+| `DEPVIEWER_JAVA_OPTS` | Options for that JDK, such as `-Xmx4g`. |
 
 ## Checking the architecture
 
-```
+```sh
 ./depviewer check [--rules <file>] [--view <id>] (<project-dir>... | --model deps.json)
                   [--format text|json] [--out <file>] [--baseline <file>] [--update-baseline]
                   [--fail-on error|warning|never] [--cp <classpath>] [--no-tests] [--title <text>]
 ```
 
 `check` reads an architecture file: the views file the viewer exports, with `match` patterns and
-`rules`. Without `--rules` it reads `architecture.json` from the first project directory. With
-`--model` you must pass `--rules`, and no language toolchain is needed. The file is plain JSON,
-without comments. `version` is optional (missing means 1). Fields depviewer does not know are
-ignored.
+`rules`. It scans the project directories first, then reports every rule violation. In CI, combine
+it with a [baseline](#baseline) so only new violations fail the build.
 
-Without `--model`, `check` scans the project directories first, with the scan options `--cp`,
-`--no-tests` and `--title`. Without `--view` it checks every view that has rules. A file without
-rules prints `no rules` and exits 0.
+Without `--rules` it reads `architecture.json` from the first project directory. With `--model` you
+must pass `--rules`, and no language toolchain is needed. The file is plain JSON, without comments.
+`version` is optional (missing means 1). Fields depviewer does not know are ignored.
+
+Without `--view` it checks every view that has rules. A file without rules prints `no rules` and
+exits 0. Without `--model`, `check` uses the scan options `--cp`, `--no-tests` and `--title`.
 
 | Option | Meaning |
 |---|---|
+| `--rules <file>` | The architecture file to check against. |
 | `--view <id>` | Check only this view. |
 | `--format json` | Print the JSON report instead of text. Overlap warnings then go to stderr. |
 | `--out <file>` | Also write the viewer (`.html` or `.htm`, in any case; any other name exits 2), with the view's pattern assignments and violations embedded. |
-| `--baseline <file>` | Accept the violations listed in this file (see below). |
+| `--baseline <file>` | Accept the violations listed in this file (see [below](#baseline)). |
 | `--update-baseline` | Write all current violations to the `--baseline` file and exit 0. |
 | `--fail-on <level>` | Which violations fail the check: `error` (default), `warning` (errors and warnings) or `never`. |
+| `--cp`, `--no-tests`, `--title` | The scan options, as above. |
 
 | Exit code | Meaning |
 |---|---|
@@ -116,15 +144,15 @@ an unknown `@<kind>` or `@` on any other kind than `type:` is rejected with exit
 
 ### Which group an element is in
 
-For each element, in this order:
+For each element, the group is decided in this order:
 
 1. its own entry in `assign`,
 2. the first group, in the order of `groups`, whose `match` selects it,
 3. the group of its nearest ancestor, decided the same way.
 
 An element that a group removes with `!` never gets that group from an ancestor either. It takes the
-group of the next ancestor above, or stays ungrouped. Members always go with their type. A type can be
-assigned on its own with a `type:` selector or the key `T:<module>:<qualified name>`. `check` uses
+group of the next ancestor above, or stays ungrouped. Members always go with their type. A type can
+be assigned on its own with a `type:` selector or the key `T:<module>:<qualified name>`. `check` uses
 these, but the viewer places types with their file.
 
 `check` warns when two groups' patterns select the same element, and when an element's pattern
@@ -172,8 +200,8 @@ dependency kinds the rule looks at, default all: `uses`, `extends`, `implements`
 
 The text report has one violation per rule and pair of innermost elements, sorted by file and line,
 with all its lines after the path, then one line per reference with its kind. Files are named by
-their path. A use of a type and a call of one of its members from
-the same element are one violation, at the member:
+their path. A use of a type and a call of one of its members from the same element are one
+violation, at the member:
 
 ```
 src/main/java/com/example/domain/Order.java:25  error  layering  dom -> svc
@@ -183,23 +211,25 @@ errors: 3, warnings: 0, baselined: 0, resolved: 0, overlaps: 0
 ```
 
 `--format json` prints `format: 1`, the model's `title`, `generated` and `analysis` (which tool
-analysed each language, see [What gets scanned](#what-gets-scanned)), a `summary` with the counts `error`, `warning`, `baselined`, `resolved` and
-`overlaps`, the `violations` and the `resolved` fingerprints. A violation has `rule`, `view`,
-`severity`, `kind` (the rule's kind), `from` and `to` (`key`, `q`, `path`, `group`), `lines`, `count`,
-`exact`, `baselined`, `fingerprint` and `refs` (one per reference: `kind`, `lines`, `count`, and `to`
-when it is not the violation's `to`). A `no-cycles` violation has `members` instead of `from` and
-`to`, and its `refs` name `from`, `to` and `path`. A `no-ungrouped` violation has only `from`.
+analysed each language, see [What gets scanned](#what-gets-scanned)), a `summary` with the counts
+`error`, `warning`, `baselined`, `resolved` and `overlaps`, the `violations` and the `resolved`
+fingerprints. A violation has `rule`, `view`, `severity`, `kind` (the rule's kind), `from` and `to`
+(`key`, `q`, `path`, `group`), `lines`, `count`, `exact`, `baselined`, `fingerprint` and `refs`
+(one per reference: `kind`, `lines`, `count`, and `to` when it is not the violation's `to`). A
+`no-cycles` violation has `members` instead of `from` and `to`, and its `refs` name `from`, `to` and
+`path`. A `no-ungrouped` violation has only `from`.
 
 `exact` comes from the `analysis` entry of the source's language and module. It is `false` for
-violations from Kotlin code, which is resolved by name: such a violation can be wrong. It still fails the check. Accept a wrong one into the baseline, or give the rule
-`"severity": "warning"`.
+violations from Kotlin code, which is resolved by name: such a violation can be wrong. It still
+fails the check. Accept a wrong one into the baseline, or give the rule `"severity": "warning"`.
 
 ### Baseline
 
-A fingerprint is the view, the rule and the two elements (or the cycle's members, or the ungrouped
-element), without lines or dependency kinds, so it stays the same when code moves within a file.
-An element is named by its view key, which includes the module, and a member by its type's key and
-its name:
+A baseline lets a project adopt `check` without fixing every old violation first: only new ones
+fail. A fingerprint is the view, the rule and the two elements (or the cycle's members, or the
+ungrouped element), without lines or dependency kinds, so it stays the same when code moves within a
+file. An element is named by its view key, which includes the module, and a member by its type's
+key and its name:
 
 ```
 layers|layering|T:fixture:com.example.domain.Order#total()|T:fixture:com.example.service.PriceCalculator#gross(double)
@@ -224,18 +254,23 @@ file can hold all views: with `--view`, entries of the other views are kept and 
 `query` answers from a scan, with the scan options `--cp`, `--no-tests` and `--title`, or from a
 saved model, where `--no-tests` leaves out what only test code makes (test files, packages of
 them, externals only tests use) and `--cp` or `--title` exits 2. Elements are named by
-[selectors](#selectors) (no `!`). A selected package stands for its own files: `package:a.b.**`
-takes in its subpackages. So a package with only subpackages, such as `package:com.example`, has no
-dependents or dependencies of its own.
+[selectors](#selectors) (no `!`).
+
+Four commands:
 
 - `dependents`: the elements that depend on the selected ones.
 - `dependencies`: the elements the selected ones depend on, externals and `(unresolved)` included.
 - `path`: one shortest chain of dependencies from any element `<a>` selects to any element `<b>`
-  selects. The same input always gives the same chain. The chain may pass back through the element `<a>` is in, at a coarser
-  level. When everything `<b>` selects is in the element `<a>` is in, there is no path.
+  selects. The same input always gives the same chain. The chain may pass back through the element
+  `<a>` is in, at a coarser level. When everything `<b>` selects is in the element `<a>` is in,
+  there is no path.
 - `cycles`: one cycle per set of elements that depend on each other, as the `no-cycles` rule finds
   them, at `--level package` (default), `file` or `type`. Test code is included unless `--no-tests`,
   and marked `test`.
+
+A selected package stands for its own files: `package:a.b.**` takes in its subpackages. So a
+package with only subpackages, such as `package:com.example`, has no dependents or dependencies of
+its own.
 
 The answer is at the selector's level: `module:` at module level, `package:` and `ext:` at package
 level, `path:` at file level, `type:` at type level. `path` takes the finer of its two levels.
@@ -245,7 +280,8 @@ the default package counts as its module, a top-level function as its file. An e
 package level, at type level it is its type. Dependencies inside the selection are left out. An
 element or dependency that comes only from test code is marked `test`: in a path or a cycle, an
 element is `test` when it is test code or all its dependencies there are. A dependency from Kotlin
-code is marked `by name`. In the text of `path` and `cycles`, a test element is followed by `(test)`.
+code is marked `by name`. In the text of `path` and `cycles`, a test element is followed by
+`(test)`.
 
 ```
 $ ./depviewer query path package:com.example.domain package:com.example.service --model deps.json
@@ -257,10 +293,10 @@ com.example.domain -> com.example.service
 `--format json` prints `format: 1`, the model's `title`, `generated` and `analysis`, the `command`,
 its `selectors` and `level`, and the answer: `elements` for `dependents` and `dependencies`, `path`
 (the hops in order, each with `from`, `to` and `dependencies`) or `cycles` (each with `members` and
-`dependencies`). An element has `key` (its view key, `T:<module>:<qualified name>` for a type), `q` (a file's path,
-as in the report of `check`), `path`, `kind`, `test` and, in
-`elements`, its `dependencies`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`,
-`count`, `exact` and `test`.
+`dependencies`). An element has `key` (its view key, `T:<module>:<qualified name>` for a type), `q`
+(a file's path, as in the report of `check`), `path`, `kind`, `test` and, in `elements`, its
+`dependencies`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`, `count`, `exact`
+and `test`.
 
 Exit codes: 0 when there is an answer, 1 when it is empty (no dependent, no dependency, no path, no
 cycle), 2 on invalid arguments or model, a failed scan or a selector that selects nothing.
@@ -294,13 +330,14 @@ The model records it in `analysis`, one entry per language and set of modules
 `source` is `override` (a `DEPVIEWER_<TOOL>` variable), `project` (the project's own), `path` or
 `pinned` (shipped with depviewer, like the Kotlin parser). Java is analysed by the JDK of the jvm
 extractor: `DEPVIEWER_JAVA` (`source: override`), else the `java` on the `PATH` or, failing that,
-`$JAVA_HOME/bin/java` (both `source: path`). `exact` is `false` for a language resolved by name (Kotlin).
+`$JAVA_HOME/bin/java` (both `source: path`). `exact` is `false` for a language resolved by name
+(Kotlin).
 
 ## Libraries and the classpath (Java, Kotlin)
 
-Java references to library types resolve when the jars are on the classpath. `target/dependency/*.jar`,
-`lib/` and `libs/` are picked up automatically, so for Maven projects running
-`mvn dependency:copy-dependencies` first is enough. Otherwise pass `--cp`.
+Java references to library types resolve when the jars are on the classpath.
+`target/dependency/*.jar`, `lib/` and `libs/` are picked up automatically, so for Maven projects
+running `mvn dependency:copy-dependencies` first is enough. Otherwise pass `--cp`.
 
 Without the jars the scan still works: references that cannot be resolved are listed under
 *External › (unresolved)* in the viewer, and the scan prints a note with the number of compile
@@ -310,11 +347,12 @@ errors. Dependencies between your own classes are still found.
 
 - **`.html`**: one self-contained file with the viewer, the data and (with `--views`) your views.
   It works offline from `file://` and can be shared, attached to tickets or published as a CI
-  artifact. It contains your class and member names, so share it like source code. The viewer code in it is licensed under the AGPL-3.0-or-later; keep the notice at its top. The
-  license does not cover your data in it.
+  artifact. It contains your class and member names, so share it like source code. The viewer code
+  in it is licensed under the AGPL-3.0-or-later; keep the notice at its top. The license does not
+  cover your data in it.
 - **`.json`**: the data only. Open it in any viewer depviewer wrote, with *Open…*, by dragging the
-  file onto the page, or with `deps.html?data=deps.json` when the viewer is served over HTTP. The format is
-  described in [AGENTS.md](../AGENTS.md#data-model-scanner--viewer-contract).
+  file onto the page, or with `deps.html?data=deps.json` when the viewer is served over HTTP. The
+  format is described in [AGENTS.md](../AGENTS.md#data-model-scanner--viewer-contract).
 
 ## URL parameters
 
