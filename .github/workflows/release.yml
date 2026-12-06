@@ -1,7 +1,7 @@
 name: release
 
-# A pushed tag vX.Y.Z publishes the release binaries as a GitHub Release with SHA256SUMS and updates
-# the Homebrew formula in the tap repository
+# A tag vX.Y.Z, pushed or created by publishing a release on GitHub, publishes the release binaries
+# as a GitHub Release with SHA256SUMS and updates the Homebrew formula in the tap repository
 # (spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md).
 on:
   push:
@@ -35,10 +35,29 @@ jobs:
           cat SHA256SUMS
       - name: The license goes with the binaries (CON-008)
         run: cp LICENSE build/release/LICENSE
+      # A release published on GitHub with a new tag starts this run too, with the release already
+      # there: the binaries are added to it, its notes are kept and get the install notes, and a
+      # draft is published, so the Homebrew formula below never points at a draft.
       - name: Publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/release/* --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md --generate-notes
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" build/release/* --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md --generate-notes
+            exit 0
+          fi
+          gh release upload "$GITHUB_REF_NAME" build/release/* --clobber
+          body=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)
+          if [ -z "$body" ]; then
+            body=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" --jq .body)
+          fi
+          if ! printf '%s' "$body" | grep -qF 'brew install flbaue/depviewer/depviewer'; then
+            body="$(cat .github/release-notes.md)
+
+          $body"
+          fi
+          printf '%s\n' "$body" > "$RUNNER_TEMP/notes.md"
+          gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --draft=false
       # The token is limited to the tap repository: a fine-grained token with write access to its contents.
       - name: Update the Homebrew formula
         env:
