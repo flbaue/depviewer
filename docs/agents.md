@@ -17,6 +17,9 @@ alone. The full reference is [usage](usage.md). The examples run on a copy of th
   `no rules` and exits 0.
 - `jq` to filter the JSON report, or any other JSON tool.
 
+Each command explains itself: `depviewer --help`, `depviewer check --help` and
+`depviewer query --help` print its options, exit codes and links to these docs.
+
 Progress and compiler notes go to stderr. Reports and answers go to stdout, so redirect only stdout
 into a file you parse. A Java scan often prints compile errors, for example for missing libraries or
 for Java code that uses Kotlin code. They do not stop the scan: what cannot be resolved ends up as

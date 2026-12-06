@@ -1,0 +1,134 @@
+package cli
+
+import "strings"
+
+// The help pages (spec/wiki/functional-requirements/FR-077-explain-each-command-in-its-help.md):
+// the overview for --help, a page each for check and query. {docs}/usage.md and the like name a doc.
+
+const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
+       depviewer check [options] (<project-dir>... | --model <deps.json>)
+       depviewer query <command> [options] (<project-dir>... | --model <deps.json>)
+
+  Scans the code below each folder into one model and writes the viewer or the model. Finds
+  src/{main,test}/{java,kotlin} folders (Java, Kotlin), package.json (TypeScript/JavaScript,
+  needs Node.js) and pubspec.yaml (Dart, needs the Dart SDK). A folder without any of them is
+  scanned as a plain Java/Kotlin source root. Languages whose toolchain is missing are skipped
+  with a note; if Java and Kotlin cannot be analysed, the scan fails. Without a folder, the scan
+  reads the current folder.
+
+Commands:
+  check                checks the code against the rules of an architecture file (check --help)
+  query                answers dependents, dependencies, path and cycles (query --help)
+
+Options:
+  -o, --out <file>     output file: .html or .htm (viewer, default deps.html) or .json (model)
+  --cp <classpath>     extra classpath for resolving Java/Kotlin libraries (jars in
+                       target/dependency, lib/ and libs/ are picked up automatically)
+  --no-tests           skip test source folders
+  --title <text>       title shown in the viewer
+  --views <file>       embed group views exported from the viewer, or an architecture file
+  --template <file>    viewer template (default: viewer.html in DEPVIEWER_HOME, else the
+                       built-in one)
+  --version            print the version
+  -h, --help           print this help
+
+Exit codes:
+  0  the file was written
+  1  the scan failed: a failed jvm extractor or no JDK for Java and Kotlin, no source files,
+     an output file that cannot be written
+  2  invalid arguments
+
+Docs: {docs}/quick-start.md
+      {docs}/usage.md
+      {docs}/languages.md
+      {docs}/agents.md (for AI agents)
+`
+
+const checkHelp = `Usage: depviewer check [options] (<project-dir>... | --model <deps.json>)
+
+  Checks the code against the rules of an architecture file. Without --model, scans the
+  project folders first (default: the current folder), with --cp, --no-tests and --title.
+
+Options:
+  --rules <file>               the architecture file (default: architecture.json in the
+                               first project folder; needed with --model)
+  --view <id>                  check only this view (default: every view with rules)
+  --model <file>               check a model written with -o <file>.json instead of scanning
+  --format text|json           the report as text (default) or JSON; with json, overlap
+                               warnings go to stderr
+  -o, --out <file>             also write the viewer (.html or .htm), with the view's groups
+                               and violations embedded
+  --baseline <file>            accept the violations listed in this file
+  --update-baseline            write all current violations to the --baseline file and exit 0
+  --fail-on error|warning|never
+                               which violations fail the check (default: error)
+  --cp <classpath>             scan option: extra classpath for Java/Kotlin libraries
+  --no-tests                   scan option: skip test source folders
+  --title <text>               scan option: the model's title
+  -h, --help                   print this help
+
+Exit codes:
+  0  no failing violations
+  1  failing violations
+  2  invalid arguments, architecture file or model, or a failed scan
+
+Docs: {docs}/usage.md#checking-the-architecture (rules, report fields)
+      {docs}/agents.md (the loop for AI agents)
+`
+
+const queryHelp = `Usage: depviewer query <command> [options] (<project-dir>... | --model <deps.json>)
+
+  Answers from a scan of the project folders (default: the current folder) or from a model
+  written with -o <file>.json.
+
+Commands:
+  dependents <selector>     the elements that depend on the selected ones
+  dependencies <selector>   the elements the selected ones depend on
+  path <a> <b>              one shortest chain of dependencies from a to b
+  cycles                    the cycles, at --level package (default), file or type
+
+Options:
+  --model <file>                  answer from this model instead of scanning
+  --level module|package|file|type
+                                  the level of the answer (default: the selector's level)
+  --format text|json              the answer as text (default) or JSON
+  --no-tests                      leave test code out, also of a model
+  --cp <classpath>                scan option: extra classpath for Java/Kotlin libraries
+  --title <text>                  scan option: the model's title
+  -h, --help                      print this help
+
+Selectors:
+  module:<name>          modules
+  package:<name>         packages (TypeScript, Dart: folders, separated by /)
+  path:<path>            files, by path inside their module
+  type:<qualified name>  types; a TypeScript or Dart type is <path>#<Name>: type:**Name
+  ext:<name>             external packages and types
+  * matches within one segment, ** matches across any number of segments, none included:
+  package:com.example.** selects com.example and every package below it.
+
+  A key from a report becomes a selector:
+  R:<module>                    module:<module>
+  P:<module>:<package>          package:<package>
+  F:<module>:<path>             path:<path>
+  T:<module>:<qualified name>   type:<qualified name>
+  XP:<package>, XT:<type>       ext:<package>, ext:<type>
+
+Exit codes:
+  0  an answer
+  1  an empty answer: no dependent, no dependency, no path, no cycle
+  2  invalid arguments or model, a failed scan, or a selector that selects nothing
+
+Docs: {docs}/usage.md#querying-dependencies (the JSON fields)
+      {docs}/agents.md (the loop for AI agents)
+`
+
+// docs is where the docs are: at the release's own tag, else in a clone (spec FR-077).
+func docs() string {
+	if Version == "" || Version == "dev" {
+		return "docs"
+	}
+	return "https://github.com/flbaue/depviewer/blob/" + Version + "/docs"
+}
+
+// help is the page with its docs named for this build.
+func help(page string) string { return strings.ReplaceAll(page, "{docs}", docs()) }

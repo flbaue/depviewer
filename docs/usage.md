@@ -18,13 +18,21 @@ JDK 17+. Each language needs its toolchain (see [languages](languages.md)).
 
 | Option | Meaning |
 |---|---|
-| `-o`, `--out <file>` | Output file. `.html` (default `deps.html`): the viewer with the data embedded. `.json`: the data only. |
+| `-o`, `--out <file>` | Output file. `.html` or `.htm` (default `deps.html`): the viewer with the data embedded. `.json`: the data only. The extension may be in any case; any other exits 2. |
 | `--no-tests` | Leave out test sources. |
 | `--title <text>` | Title shown in the viewer. Saved views are stored per title in the browser. |
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--template <file>` | Viewer template (default: the clone's `viewer.html`, or the binary's own). |
-| `-h`, `--help` | Show the options. |
+| `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help` and `query --help` show the page of that command. |
+
+Without a folder, the scan reads the current folder.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The file was written. |
+| 1 | The scan failed: the jvm extractor failed or no JDK was found for Java and Kotlin, no source files were found, or the output file cannot be written (`cannot write <file>: <reason>`). |
+| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query` or a folder (`unknown command "<argument>"`). |
 
 Without the script, in a clone: `javac --release 17 -d build/depviewer-classes src/depviewer/*.java`,
 `go build -o build/depviewer-go ./cmd/depviewer`, then `DEPVIEWER_HOME=. build/depviewer-go …`.
@@ -71,7 +79,7 @@ rules prints `no rules` and exits 0.
 |---|---|
 | `--view <id>` | Check only this view. |
 | `--format json` | Print the JSON report instead of text. Overlap warnings then go to stderr. |
-| `--out <file>` | Also write the viewer, with the view's pattern assignments and violations embedded. |
+| `--out <file>` | Also write the viewer (`.html` or `.htm`, in any case; any other name exits 2), with the view's pattern assignments and violations embedded. |
 | `--baseline <file>` | Accept the violations listed in this file (see below). |
 | `--update-baseline` | Write all current violations to the `--baseline` file and exit 0. |
 | `--fail-on <level>` | Which violations fail the check: `error` (default), `warning` (errors and warnings) or `never`. |

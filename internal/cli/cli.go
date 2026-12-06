@@ -17,42 +17,6 @@ import (
 	"github.com/flbaue/depviewer/internal/toolchain"
 )
 
-const usage = `Usage: depviewer [options] <project-or-source-dir>...
-       depviewer check [--rules <file>] (<project-dir>... | --model <deps.json>)
-       depviewer query <command> [options] (<project-dir>... | --model <deps.json>)
-
-  Finds the modules below each directory: src/{main,test}/{java,kotlin} folders (Java,
-  Kotlin), package.json (TypeScript/JavaScript, needs Node.js) and pubspec.yaml (Dart,
-  needs the Dart SDK). A directory without any of them is scanned as a plain Java/Kotlin
-  source root. Languages whose toolchain is missing are skipped with a note; if Java and
-  Kotlin cannot be analysed, the scan stops with an error.
-
-Options:
-  -o, --out <file>     output file: .html (viewer, default deps.html) or .json (data only)
-  --cp <classpath>     extra classpath for resolving Java/Kotlin libraries (jars in
-                       target/dependency, lib/ and libs/ are picked up automatically)
-  --no-tests           skip test source folders
-  --title <text>       title shown in the viewer
-  --views <file>       embed group views exported from the viewer (⋯ > Export views)
-  --template <file>    viewer template (default: viewer.html in DEPVIEWER_HOME, else the built-in one)
-
-check: checks the code against the rules of an architecture file (default:
-  architecture.json in the first project directory). Exit 0: no failing violations,
-  1: failing violations, 2: invalid arguments, architecture file or model.
-
-query: answers from a scan or a saved model, as text or with --format json:
-  dependents <selector>     the elements that depend on the selected ones
-  dependencies <selector>   the elements the selected ones depend on
-  path <a> <b>              one shortest chain of dependencies from a to b
-  cycles                    the cycles, at --level package (default), file or type
-  Selectors as in an architecture file: module:, package:, path:, type:, ext:. --level module,
-  package, file or type sets the level of the answer. --no-tests also leaves test code out of a
-  saved model. Exit 0: an answer, 1: an empty answer,
-  2: invalid arguments or model, a failed scan or a selector that selects nothing.
-
-Docs: docs/quick-start.md, docs/usage.md, docs/languages.md
-`
-
 // Embedded are the files a release build embeds (FR-076), nil in a plain build; main sets it.
 var Embedded fs.FS
 
@@ -69,9 +33,13 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	}
 	err := run(args, stdout, stderr)
 	var f *toolchain.Failed
+	var inv *invalid
 	switch {
 	case err == nil:
 		return 0
+	case errors.As(err, &inv): // invalid arguments: exit 2 (spec FR-078)
+		_, _ = fmt.Fprintln(stderr, "depviewer: "+inv.msg)
+		return 2
 	case errors.As(err, &f):
 		_, _ = fmt.Fprintln(stderr, "depviewer: "+f.Msg)
 	default:
@@ -87,6 +55,7 @@ type options struct {
 	views                              string
 	hasCP, hasTitle, hasViews, noTests bool
 	help, version                      bool
+	internal                           bool // a scan for check or query into a temporary model
 }
 
 func run(args []string, stdout, stderr io.Writer) error {
@@ -95,7 +64,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	case err != nil:
 		return err
 	case o.help:
-		_, err = io.WriteString(stdout, usage)
+		_, err = io.WriteString(stdout, help(scanHelp))
 		return err
 	case o.version:
 		_, err = fmt.Fprintln(stdout, version())
@@ -124,7 +93,77 @@ func parse(args []string) (*options, error) {
 	if o.out == "" {
 		o.out = "deps.html"
 	}
-	return o, nil
+	return o, o.validate()
+}
+
+// validate rejects what the scan cannot use before it scans (spec FR-078).
+func (o *options) validate() error {
+	if o.version {
+		return nil
+	}
+	if !isJSON(o.out) && !isViewer(o.out) {
+		return bad("-o " + o.out + ": the output file must end in .html, .htm or .json")
+	}
+	for _, f := range []struct {
+		given      bool
+		name, file string
+	}{{o.hasViews, "--views", o.views}, {o.template != "", "--template", o.template}} {
+		if f.given && !exists(f.file) {
+			return bad(f.name + " " + f.file + ": no such file")
+		}
+	}
+	return checkInputs(o.inputs)
+}
+
+// checkInputs: the first input is a folder, else a command in the wrong place or an unknown one;
+// every later input is a folder.
+func checkInputs(inputs []string) error {
+	first := inputs[0]
+	switch {
+	case isDir(first):
+	case first == "check" || first == "query":
+		return bad(first + " comes first, before the options (" + first + " --help)")
+	default:
+		return bad(fmt.Sprintf("unknown command %q (check, query, or a folder to scan)", first))
+	}
+	for _, in := range inputs[1:] {
+		if !isDir(in) {
+			return bad("not a directory: " + in)
+		}
+	}
+	return nil
+}
+
+func isDir(p string) bool {
+	info, err := os.Stat(absolute(p))
+	return err == nil && info.IsDir()
+}
+
+// exists is false only when the file is known not to exist; other errors show when it is read.
+func exists(p string) bool {
+	_, err := os.Stat(p)
+	return !errors.Is(err, fs.ErrNotExist)
+}
+
+// isJSON tells whether an output file is the model: .json in any case (spec FR-078).
+func isJSON(name string) bool { return strings.EqualFold(filepath.Ext(name), ".json") }
+
+// isViewer tells whether an output file is the viewer: .html or .htm in any case (spec FR-078).
+func isViewer(name string) bool {
+	ext := strings.ToLower(filepath.Ext(name))
+	return ext == ".html" || ext == ".htm"
+}
+
+// writeOut writes an output file, with a message that names it (spec FR-078).
+func writeOut(name string, data []byte) error {
+	if err := os.WriteFile(name, data, 0o644); err != nil {
+		var pe *fs.PathError
+		if errors.As(err, &pe) {
+			err = pe.Err
+		}
+		return fail("cannot write " + name + ": " + err.Error())
+	}
+	return nil
 }
 
 // option reads the argument at i and returns how many values it took.
@@ -132,7 +171,7 @@ func (o *options) option(args []string, i int) (int, error) {
 	a := args[i]
 	if v := o.valueOf(a); v != nil {
 		if i+1 >= len(args) {
-			return 0, fail(a + " needs a value")
+			return 0, bad(a + " needs a value")
 		}
 		*v = args[i+1]
 		o.hasCP = o.hasCP || v == &o.cp
@@ -149,7 +188,7 @@ func (o *options) option(args []string, i int) (int, error) {
 		o.version = true
 	default:
 		if strings.HasPrefix(a, "-") {
-			return 0, fail("unknown option " + a)
+			return 0, bad("unknown option " + a)
 		}
 		o.inputs = append(o.inputs, a)
 	}

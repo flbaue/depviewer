@@ -51,7 +51,7 @@ func checkCommand(args []string) ([]string, string, bool) {
 func check(args []string, template string, stdout, stderr io.Writer) int {
 	c, err := parseCheck(args)
 	if err == nil && c.help {
-		_, _ = io.WriteString(stdout, usage)
+		_, _ = io.WriteString(stdout, help(checkHelp))
 		return 0
 	}
 	code := 2
@@ -161,6 +161,7 @@ func (c *checkOptions) validate() error {
 		{c.format != "text" && c.format != "json", "--format must be text or json"},
 		{!failOns[c.failOn], "--fail-on must be error, warning or never"},
 		{c.update && !c.given["baseline"], "--update-baseline needs --baseline <file>"},
+		{c.given["out"] && !isViewer(c.out), "--out " + c.out + ": the viewer file must end in .html or .htm"},
 		{c.given["model"] && len(c.inputs) > 0, "check takes either project directories or --model, not both"},
 		{c.given["model"] && c.scanOption != "", c.scanOption + " only applies when check scans project directories"},
 	}
@@ -405,7 +406,7 @@ func scanToJSON(o options, inputs []string, template string, stderr io.Writer) (
 		return "", bad("scan failed: " + err.Error())
 	}
 	_ = f.Close()
-	o.inputs, o.out, o.template = inputs, f.Name(), template
+	o.inputs, o.out, o.template, o.internal = inputs, f.Name(), template, true
 	if len(o.inputs) == 0 {
 		o.inputs = []string{"."}
 	}

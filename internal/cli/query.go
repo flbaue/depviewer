@@ -30,7 +30,7 @@ var queryValues = map[string]string{"--model": "a file", "--format": "text or js
 func runQuery(args []string, stdout, stderr io.Writer) int {
 	o, err := parseQuery(args)
 	if err == nil && o.help {
-		_, _ = io.WriteString(stdout, usage)
+		_, _ = io.WriteString(stdout, help(queryHelp))
 		return 0
 	}
 	code := 2
