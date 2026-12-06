@@ -17,8 +17,8 @@ release: delivered
 lane: backbone
 order: 1
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-05T10:26:24Z"
+delivery: implemented
+delivery-checked: "2026-12-06T15:20:41Z"
 ---
 
 # Provide the check command and its exit codes

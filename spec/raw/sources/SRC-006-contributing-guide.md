@@ -4,12 +4,12 @@ type: source
 title: Contributing guide
 status: ingested
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-06
 tags: [source]
 source-type: document
 origin: "../CONTRIBUTING.md"
 captured: "2026-11-27"
-sha256: 7bc771d6b364362c52269673afc742bef9eb99e9e2b0c7ec841b36dd9f14a163
+sha256: 1e0f67c8e09c6c04f58b63dff7f3f23f9496961297b74cc0a0dd1674b5cc5f2c
 ingested-pages: ["[[CC-005-spec-first-then-test-driven]]", "[[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]]", "[[STK-005-contributors]]"]
 ---
 

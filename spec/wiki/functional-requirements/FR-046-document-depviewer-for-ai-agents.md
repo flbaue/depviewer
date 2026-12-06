@@ -17,8 +17,8 @@ release: delivered
 lane: backbone
 order: 2
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-06T08:35:38Z"
+delivery: implemented
+delivery-checked: "2026-12-06T15:20:41Z"
 ---
 
 # Document depviewer for AI agents

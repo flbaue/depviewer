@@ -83,7 +83,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-017-show-details-and-jump-to-references]] Show details and jump to references (requirement, Must, delivered, accepted)
 - [[FR-018-find-elements-by-name]] Find elements by name (requirement, Should, delivered, accepted)
 - [[FR-019-show-or-hide-tests-externals-and-parent-dependencies]] Show or hide tests, externals and parent dependencies (requirement, Should, delivered, accepted)
-- [[FR-020-open-a-model-in-the-viewer]] Open a model in the viewer (requirement, Should, delivered, review)
+- [[FR-020-open-a-model-in-the-viewer]] Open a model in the viewer (requirement, Should, delivered, accepted)
 - [[FR-021-draw-the-architecture-as-views-and-groups]] Draw the architecture as views and groups (feature, Must, delivered, accepted)
 - [[FR-022-create-views-and-nested-groups]] Create views and nested groups (requirement, Must, delivered, accepted)
 - [[FR-023-assign-code-to-groups]] Assign code to groups (requirement, Must, delivered, accepted)
@@ -154,7 +154,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, accepted)
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
 - [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, review)
-- [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, accepted)
+- [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, review)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, draft)
 - [[QR-013-hand-written-files-have-at-most-500-lines]] Hand-written files have at most 500 lines (should, accepted)
@@ -253,6 +253,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]] Does this wiki replace docs/specs and docs/adr? (question, major, resolved)
 - [[ISS-015-the-vision-and-the-architecture-rules-spec-are-not-in-the-repository]] The vision and the architecture-rules spec are not in the repository (gap, minor, resolved)
 - [[ISS-016-may-a-group-have-the-empty-id]] May a group have the empty id? (ambiguity, minor, resolved)
+- [[ISS-017-which-delivered-viewer-requirements-still-lack-a-ui-scenario]] Which delivered viewer requirements still lack a UI scenario? (gap, major, open)
 
 ## Sources
 
