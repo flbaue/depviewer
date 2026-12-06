@@ -860,6 +860,7 @@ page() {
   set +e; (DEPVIEWER_HOME="$(pwd -P)" DV_JVM="${DV_JVM:-$(pwd -P)/$OUT/classes}"; cd "$AG/shop" && eval "$run") > "$AG/out.txt" 2> "$AG/err.txt"; got=$?; set -e
   [ "$got" = "$want" ] || { cat "$AG/out.txt" "$AG/err.txt"; fail "docs/agents.md: $cmd: exit $got, expected $want"; }
   python3 -I test/checks/agent_doc.py docs/agents.md "$cmd" "$AG/out.txt" || fail "docs/agents.md: the output of $cmd"
+  printf '%s\n' "$cmd" >> "$AG/ran.txt"
 }
 page 0 'depviewer check --baseline before.json --update-baseline .'
 page 0 'depviewer -o deps.json .'
@@ -881,7 +882,9 @@ if command -v jq > /dev/null; then
   page 0 "jq '.violations[] | select(.baselined | not) | {rule, from: .from.q, to: .to.q, members: [.members[]?.q], path: .from.path, lines}' report.json"
   grep -q '"from": "com.example.service.OrderService.place(String)"' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: jq filter"; }
 else
+  [ -z "${CI:-}" ] || fail "jq is not installed, CI must run the jq line of docs/agents.md"
   echo "jq not installed: the jq line of docs/agents.md is not run"
+  printf '%s\n' "$(grep -x "jq .*report.json" docs/agents.md)" >> "$AG/ran.txt"
 fi
 page 0 'depviewer query path type:com.example.service.OrderService type:com.example.infra.InMemoryOrderRepository --model deps.json'
 grep -qx '  com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository.save(Order)  call  src/main/java/com/example/service/OrderService.java:21' "$AG/out.txt" \
@@ -895,6 +898,24 @@ grep -qx 'cycle: com.example.domain, com.example.infra, com.example.service' "$A
 page 0 'depviewer query cycles --no-tests --model deps-before.json'
 grep -qx 'cycle: com.example.domain, com.example.service' "$AG/out.txt" && ! grep -q 'InMemoryOrderRepository' "$AG/out.txt" \
   || { cat "$AG/out.txt"; fail "docs/agents.md: query cycles before the change"; }
+page 0 'depviewer query dependencies type:com.example.infra.InMemoryOrderRepository --model deps-before.json'
+# The page's comparison: the dependencies only in the new cycle, without lines, are the added ones and
+# those of infra, which joined the cycle, and the old model shows the infra ones.
+for m in deps deps-before; do dv query cycles --no-tests --format json --model "$AG/shop/$m.json" > "$AG/cycles-$m.json"; done
+python3 -I -c '
+import json, sys
+def deps(f):
+    return {(d["from"]["q"], d["to"]["q"], d["kind"]) for c in json.load(open(f))["cycles"] for d in c["dependencies"]}
+new = deps(sys.argv[1]) - deps(sys.argv[2])
+mine = {d for d in new if d[0].startswith("com.example.service.OrderService.place")}
+assert len(mine) == 3, new
+old = new - mine
+assert old and all(d[0].startswith("com.example.infra.") for d in old), old
+before = open(sys.argv[3]).read()
+for f, t, k in old:
+    assert f"  {f} -> {t}  {k}  " in before, (f, t, k)
+' "$AG/cycles-deps.json" "$AG/cycles-deps-before.json" "$AG/out.txt" || fail "docs/agents.md: comparing the cycles"
+python3 -I test/checks/agent_doc.py docs/agents.md --all-run "$AG/ran.txt" || fail "docs/agents.md: a command the check does not run"
 echo ok
 
 step "viewer script syntax"

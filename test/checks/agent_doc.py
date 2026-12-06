@@ -1,11 +1,13 @@
 """Checks that an output sample of docs/agents.md matches the real output of its command.
 
 Usage: agent_doc.py <page> <command> <output file>
+       agent_doc.py <page> --all-run <file with the commands run, one per line>
 
 The sample is the first fenced block after the block that holds the command, unless that block is
 another `sh` block (then the page shows no output for the command). A `json` sample must equal one
-of the JSON values in the output. Any other sample must have each of its lines, apart from `...`
-lines, as a line of the output.
+of the JSON values in the output. Any other sample must have its lines, apart from `...` lines, as
+lines of the output, in the same order. With --all-run, every line of every `sh` block of the page
+must be one of the commands run.
 """
 import json
 import sys
@@ -49,6 +51,9 @@ def values(text):
 
 
 def main():
+    if sys.argv[2] == "--all-run":
+        all_run(sys.argv[1], sys.argv[3])
+        return
     page, command, output = sys.argv[1:4]
     s = sample(open(page, encoding="utf-8").read(), command)
     if s is None:
@@ -60,10 +65,18 @@ def main():
         if want not in values(got):
             sys.exit(f"{command}: the page's JSON sample is not in the output:\n{got}")
         return
-    have = set(got.splitlines())
+    rest = iter(got.splitlines())
     for line in lines:
-        if line.strip() and line.strip() != "..." and line not in have:
-            sys.exit(f"{command}: the page shows a line the output does not have:\n{line}\noutput:\n{got}")
+        if line.strip() and line.strip() != "..." and line not in rest:
+            sys.exit(f"{command}: the page shows a line the output does not have, or not in this order:\n{line}\noutput:\n{got}")
+
+
+def all_run(page, ran_file):
+    ran = set(open(ran_file, encoding="utf-8").read().splitlines())
+    text = open(page, encoding="utf-8").read()
+    missing = [line for lang, lines in blocks(text) if lang == "sh" for line in lines if line.strip() and line not in ran]
+    if missing:
+        sys.exit("commands of the page that the check does not run:\n" + "\n".join(missing))
 
 
 if __name__ == "__main__":

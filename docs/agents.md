@@ -49,8 +49,8 @@ baseline.
 depviewer -o deps.json .
 ```
 
-`check` and `query` both take `--model deps.json` and then answer without scanning again or needing
-the toolchain. Scan again after every code change, or the answers describe old code. Before you
+`check` (with `--rules`) and `query` both take `--model deps.json` and then answer without scanning
+again or needing the toolchain. Scan again after every code change, or the answers describe old code. Before you
 change code, keep this model for comparison:
 
 ```sh
@@ -84,7 +84,8 @@ failed (unreadable file, bad arguments). The violations you added have `"baselin
 jq '.violations[] | select(.baselined | not) | {rule, from: .from.q, to: .to.q, members: [.members[]?.q], path: .from.path, lines}' report.json
 ```
 
-On the example, after `OrderService.place` started to call `InMemoryOrderRepository.save`:
+It prints one object per new violation. On the example, after `OrderService.place` started to call
+`InMemoryOrderRepository.save`, it prints the grown cycle (below) and then:
 
 ```json
 {
@@ -112,8 +113,8 @@ The fields you need:
 A change can also grow an existing cycle. The cycle then has other members, so it gets a new
 fingerprint: it shows as one new `no-cycles` violation and the old one as `resolved`. Its `refs`
 hold every dependency of the cycle, old and new, and nothing marks which are new. Here yours is
-`OrderService.java:21`, the line of the `layering` violation. When your change also edited or
-moved lines, compare with the model from before the change (step 5). In the example, the new
+`OrderService.java:21`, the line of the `layering` violation. Without such a violation, compare
+with the model from before the change (step 5). In the example, the new
 dependency adds `com.example.infra` to the cycle of `com.example.domain` and `com.example.service`.
 One dependency can pull in several packages at once.
 
@@ -157,12 +158,30 @@ depviewer query cycles --no-tests --model deps.json
 ```
 
 `check` leaves test code out by default, `query` does not. Add `--no-tests` to a query to see what
-`check` sees. The same query on the model from before the change shows the cycle as it was. A
-dependency that is only in the new answer is yours:
+`check` sees. The same query on the model from before the change shows the cycle as it was:
 
 ```sh
 depviewer query cycles --no-tests --model deps-before.json
 ```
+
+Compare the two answers without line numbers, since an inserted line moves the lines below it. A
+dependency that is only in the new answer is yours, or old code of an element that joined the cycle
+with your change. Ask the old model what such an element depended on before:
+
+```sh
+depviewer query dependencies type:com.example.infra.InMemoryOrderRepository --model deps-before.json
+```
+
+```
+com.example.domain.Order  class
+  com.example.infra.InMemoryOrderRepository.orders -> com.example.domain.Order  uses  src/main/java/com/example/infra/InMemoryOrderRepository.java:10
+  ...
+com.example.domain.OrderRepository  interface
+  com.example.infra.InMemoryOrderRepository -> com.example.domain.OrderRepository  implements  src/main/java/com/example/infra/InMemoryOrderRepository.java:9
+  ...
+```
+
+So the infra references of the new cycle are old. Only `OrderService.java:21` is new.
 
 Add `--format json` for the same answer as JSON: `path` holds the hops, each with `from`, `to` and
 `dependencies`. For `cycles`, `cycles` holds each cycle with `members` and `dependencies`
@@ -182,7 +201,13 @@ For TypeScript and Dart types, see [selectors](usage.md#selectors).
 
 ### 6. Fix or report
 
-Remove the dependency and run step 4 again until `check` exits 0.
+Remove the dependency and run step 4 again until no violation has `"baselined": false`. Exit 0 is
+not enough: a violation of a rule with `"severity": "warning"` does not fail the check.
+
+The check cannot see everything you add. A fingerprint names the rule and the two elements, without
+lines or kinds, so another reference between two elements that already have a baselined violation is
+not new to it, and neither is a new dependency inside a cycle that keeps its members. Look at your
+diff for those.
 If the dependency is intended, say so to the human with the rule and the path from step 5. Changing
 the rules or the baseline is the human's decision, not yours.
 
