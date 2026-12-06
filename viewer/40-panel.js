@@ -214,7 +214,8 @@ pbody.addEventListener('change', ev => {
   else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
 });
 document.addEventListener('keydown', ev => {
-  if (ev.key === 'Escape' && !/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) { st.sel = st.selArc = null; draw(); showPanel(); }
+  // Esc clears the selection, also in Find…, but not while a group name or another field is edited.
+  if (ev.key === 'Escape' && (ev.target.id === 'find' || !/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))) { st.sel = st.selArc = null; draw(); showPanel(); }
 });
 
 $('#sort').addEventListener('click', ev => {
