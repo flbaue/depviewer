@@ -4,12 +4,12 @@ type: source
 title: Quick-start guide
 status: ingested
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-06
 tags: [source]
 source-type: document
 origin: "../docs/quick-start.md"
 captured: "2026-11-27"
-sha256: 8e1a7203c931887609f5adc47615e9db27574845d40d6624d2ee17d84008fc1c
+sha256: 3773b8f1d691a0b680ae4504a96c6b29ff43184ec807fedaff4970ef481fe196
 ingested-pages: ["[[FR-020-open-a-model-in-the-viewer]]", "[[FR-024-share-views-as-a-file]]"]
 ---
 

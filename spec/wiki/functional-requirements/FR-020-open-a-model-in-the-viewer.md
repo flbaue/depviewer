@@ -2,7 +2,7 @@
 id: FR-020
 type: functional-requirement
 title: Open a model in the viewer
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-06
 sources: ["[[SRC-034-quick-start-guide]]", "[[SRC-008-usage-reference]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
@@ -18,7 +18,7 @@ lane: backbone
 order: 7
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery-checked: "2026-12-06T15:20:41Z"
 ---
 
 # Open a model in the viewer
