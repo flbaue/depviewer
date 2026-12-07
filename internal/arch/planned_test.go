@@ -333,3 +333,28 @@ func TestPlannedNestedIsFast(t *testing.T) {
 		t.Errorf("%d breaches", len(bs))
 	}
 }
+
+// TestPlannedAroundEnd: the dependency starts in the nested Inner. Its first two leading ends are
+// itself and A around it (A -> Z -> Inner), neither a partner; only X -> W1 -> W2 -> Inner closes the
+// cycle, so the search must note a type around the start as one it has no partner in.
+func TestPlannedAroundEnd(t *testing.T) {
+	file := func(name, parent string) string {
+		return `{"n":"` + name + `.java","k":"file","p":1,"path":"p/` + name + `.java"}, {"n":"` + name + `","k":"class","p":` + parent + `,"q":"p.` + name + `"}`
+	}
+	g := NewGraph(parseModelObject(t, `{"nodes":[{"n":"m","k":"module"}, {"n":"p","k":"package","p":0,"q":"p"}, `+file("A", "2")+`,
+	  {"n":"Inner","k":"class","p":3,"q":"p.A.Inner"}, `+file("X", "5")+`, `+file("Z", "7")+`, `+file("W1", "9")+`, `+file("W2", "11")+`],
+	  "edges":[[3,8,0,1],[8,4,0,1],[6,10,0,1],[10,12,0,1],[12,4,0,1]]}`))
+	v := loadView(t, `{"views": [{"id": "v", "rules": [{"id": "t", "kind": "no-cycles", "level": "type"}]}]}`)
+	from, to := make([]bool, g.N), make([]bool, g.N)
+	from[4] = true
+	to[3], to[4], to[6] = true, true, true
+	var got []string
+	for _, b := range Planned(v, g, Resolve(v, g.Nodes), from, to, nil) {
+		for _, u := range b.Members {
+			got = append(got, g.Name(u))
+		}
+	}
+	if !reflect.DeepEqual(got, []string{"p.A.Inner", "p.W1", "p.W2", "p.X"}) {
+		t.Errorf("members %q", got)
+	}
+}
