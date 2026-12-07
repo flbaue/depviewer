@@ -108,19 +108,19 @@ func (c *check) isEnd(i int, target bool) bool {
 
 // plannedCycle is the elements of the cycle the dependency would close or grow at the rule's level,
 // sorted as the rule sorts a cycle's members; nil when it closes none. A dependency closes a cycle
-// when an element it would reach already depends, directly or not, on one it starts in. The search
-// follows each edge a few times: forward once from all the elements it reaches, backward once from
-// the elements it starts in that close a cycle.
+// when an element it would reach, other than the one it starts in, already depends, directly or not,
+// on the one it starts in. The search follows each edge a few times: forward from all the elements it
+// reaches, noting up to two of them that lead to each element, and backward once from the elements it
+// starts in that close a cycle.
 func (c *check) plannedCycle(from, to []bool) []int {
 	level, _ := c.rule.Get("level").(string)
 	adj := c.cycleAdj(level)
 	back := reversed(adj)
 	ends := c.cycleUnits(to, level)
-	ahead := reachAll(adj, ends)
-	odd := c.oddPartners(ends, level)
+	origins := leadingTo(adj, ends)
 	var closing []int
 	for _, uf := range c.cycleUnits(from, level) {
-		if ahead[uf] && (!odd[uf] || c.closesWithoutItself(uf, ends, back, level)) {
+		if c.closes(uf, origins[uf], ends, back, level) {
 			closing = append(closing, uf)
 		}
 	}
@@ -129,7 +129,7 @@ func (c *check) plannedCycle(from, to []bool) []int {
 	}
 	behind := reachAll(back, closing)
 	var out []int
-	for u := range ahead {
+	for u := range origins {
 		if behind[u] {
 			out = append(out, u)
 		}
@@ -138,30 +138,51 @@ func (c *check) plannedCycle(from, to []bool) []int {
 	return out
 }
 
-// oddPartners are the units that are no partner of every end: an end itself, or at type level a type
-// nested in an end or around one. For them alone the search asks which end leads to them.
-func (c *check) oddPartners(ends []int, level string) map[int]bool {
-	odd := map[int]bool{}
-	for _, ut := range ends {
-		odd[ut] = true
-	}
-	if level != "type" {
-		return odd
-	}
-	below := make([]bool, c.g.N) // in an end; parents come before children
-	for i := 0; i < c.g.N; i++ {
-		p := c.g.Parent[i]
-		below[i] = p >= 0 && (below[p] || odd[p])
-	}
-	for _, ut := range ends {
-		for a := c.g.Parent[ut]; a >= 0; a = c.g.Parent[a] {
-			odd[a] = true // around an end
+// closes tells whether a dependency from uf closes a cycle, from the ends that lead to uf (up to two).
+// Only when both are no partner of uf may a third one be, and only then the search asks each end.
+func (c *check) closes(uf int, origins, ends []int, back map[int]map[int][]int, level string) bool {
+	for _, o := range origins {
+		if c.partner(uf, o, level) {
+			return true
 		}
 	}
-	for i, in := range below {
-		odd[i] = odd[i] || in
+	return len(origins) == 2 && c.closesWithoutItself(uf, ends, back, level)
+}
+
+// leadingTo is, for each unit adj leads to from ends (ends included), up to two of the ends that lead
+// to it. A unit is searched again only when it gets another end, so at most three times.
+func leadingTo(adj map[int]map[int][]int, ends []int) map[int][]int {
+	origins := map[int][]int{}
+	var queue []int
+	for _, e := range ends {
+		if addOrigin(origins, e, e) {
+			queue = append(queue, e)
+		}
 	}
-	return odd
+	for len(queue) > 0 {
+		u := queue[0]
+		queue = queue[1:]
+		for v := range adj[u] {
+			changed := false
+			for _, o := range origins[u] {
+				changed = addOrigin(origins, v, o) || changed
+			}
+			if changed {
+				queue = append(queue, v)
+			}
+		}
+	}
+	return origins
+}
+
+// addOrigin notes that end o leads to unit u, as one of at most two; it tells whether that is new.
+func addOrigin(origins map[int][]int, u, o int) bool {
+	have := origins[u]
+	if len(have) == 2 || len(have) == 1 && have[0] == o {
+		return false
+	}
+	origins[u] = append(have, o)
+	return true
 }
 
 // closesWithoutItself tells whether an end other than uf, and at type level not nested with it, leads to uf.

@@ -18,7 +18,7 @@ lane: backbone
 order: 9
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-07T11:28:58Z"
+delivery-checked: "2026-12-07T12:12:33Z"
 ---
 
 # Document agent hooks and a skill

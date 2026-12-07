@@ -18,7 +18,7 @@ lane: backbone
 order: 7
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-07T11:45:46Z"
+delivery-checked: "2026-12-07T12:12:33Z"
 ---
 
 # Ask whether a dependency is allowed

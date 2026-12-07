@@ -380,7 +380,7 @@ root.
 | `describe` | `describe` | `rules`, `view`, `folder` |
 | `scan` | `-o <out>` | `out` (required), `folders`, `noTests`, `classpath`, `title`, `views` |
 | `check` | `check --format json` | `folders` or `model`, `rules`, `view`, `baseline`, `before`, `failOn`, `noTests`, `classpath`, `title` |
-| `update_baseline` | `check --update-baseline` | `baseline` (required), `folders` or `model`, `rules`, `view`, `noTests` |
+| `update_baseline` | `check --update-baseline` | `baseline` (required), `folders` or `model`, `rules`, `view`, `noTests`, `classpath`, `title` |
 | `is_allowed` | `query allowed --format json` | `from`, `to` (required), `rules`, `view`, `folders` or `model`, `noTests` |
 | `query_dependents`, `query_dependencies` | `query dependents`, `query dependencies` | `selector` (required), `level`, `folders` or `model`, `noTests` |
 | `query_path` | `query path` | `from`, `to` (required), `level`, `folders` or `model`, `noTests` |

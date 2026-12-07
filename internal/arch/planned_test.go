@@ -196,3 +196,44 @@ func below(g *Graph, pkg string) []bool {
 	}
 	return sel
 }
+
+// TestPlannedOverlapIsFast: when both selections hold the same elements, the search still follows each
+// edge a few times instead of searching once per element.
+func TestPlannedOverlapIsFast(t *testing.T) {
+	const n = 4000
+	g := NewGraph(parseModelObject(t, ringModel(n)))
+	v := loadView(t, `{"views": [{"id": "v", "rules": [{"id": "c", "kind": "no-cycles", "level": "type"}]}]}`)
+	all := below(g, "m")
+	start := time.Now()
+	bs := Planned(v, g, Resolve(v, g.Nodes), all, all, nil)
+	if took := time.Since(start); took > time.Second {
+		t.Errorf("took %s", took)
+	}
+	if len(bs) != 1 || len(bs[0].Members) != 2*n {
+		t.Errorf("a cycle of all %d types: %d breaches", 2*n, len(bs))
+	}
+}
+
+// TestPlannedOverlap: an element that only leads to itself closes no cycle; two elements of both
+// selections that lead to each other do.
+func TestPlannedOverlap(t *testing.T) {
+	g := NewGraph(parseModelObject(t, plannedModel))
+	v := loadView(t, plannedView)
+	sel := func(qs ...string) []bool {
+		s := make([]bool, g.N)
+		for i := 0; i < g.N; i++ {
+			for _, q := range qs {
+				s[i] = s[i] || g.Q[i] == q || g.Parent[i] >= 0 && s[g.Parent[i]]
+			}
+		}
+		return s
+	}
+	res := Resolve(v, g.Nodes)
+	if got := breaches(t, Planned(v, g, res, sel("a"), sel("a"), nil)); got != nil {
+		t.Errorf("a -> a: %q", got)
+	}
+	want := []string{"layering:gc>gb", "apart:gb>gc,gc>gb", "no-pkg-cycles:b,c"} // b -> c exists, so c -> b closes a cycle
+	if got := breaches(t, Planned(v, g, res, sel("b", "c"), sel("b", "c"), nil)); !reflect.DeepEqual(got, want) {
+		t.Errorf("b, c -> b, c: %q", got)
+	}
+}

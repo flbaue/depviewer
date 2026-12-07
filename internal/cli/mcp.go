@@ -150,7 +150,7 @@ func callTool(params *jsonv.Object) (*jsonv.Object, int, string) {
 		return toolResult(err.Error(), true), 0, ""
 	}
 	stdout, stderr, code := runCLI(line)
-	if code >= t.failsAt {
+	if code < 0 || code >= t.failsAt { // -1: a signal ended the child
 		return toolResult(failure(stderr, code), true), 0, ""
 	}
 	if stdout == "" {

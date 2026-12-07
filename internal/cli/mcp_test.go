@@ -168,6 +168,9 @@ func TestMCPResults(t *testing.T) {
 		{"scan", `{"out": "d.json"}`, "", "Scanning 1 Java file...\n1 types -> /p/d.json\n", 0, "Scanning 1 Java file...\n1 types -> /p/d.json\n", false},
 		{"scan", `{"out": "d.json"}`, "", "depviewer: no source files found\n", 1, "depviewer: no source files found", true},
 		{"check", `{}`, "", "", 3, "depviewer exited 3", true},
+		// A child that a signal ends, as on an out-of-memory kill, exits -1: a failure, not an answer.
+		{"scan", `{"out": "d.json"}`, "", "Scanning 1 Java file...\n", -1, "Scanning 1 Java file...", true},
+		{"query_cycles", `{}`, `{"cycl`, "", -1, "depviewer exited -1", true},
 	} {
 		fakeCLI(t, c.out, c.errOut, c.code)
 		text, isError := resultText(t, serve(t, call(c.tool, c.args))[0])
