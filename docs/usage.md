@@ -37,13 +37,13 @@ Without a folder, the scan reads the current folder. Each language needs its too
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in the clone's `viewer/`, or the binary's own). |
-| `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help` and `query --help` show the page of that command. |
+| `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help` and `mcp --help` show the page of that command. |
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The file was written. |
 | 1 | The scan failed: the jvm extractor failed or no JDK was found for Java and Kotlin, no source files were found, or the output file cannot be written (`cannot write <file>: <reason>`). |
-| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query` or a folder (`unknown command "<argument>"`). |
+| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query`, `describe`, `mcp` or a folder (`unknown command "<argument>"`). |
 
 ### The release binary and a clone
 

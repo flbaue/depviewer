@@ -29,7 +29,7 @@ Agents write a growing share of code and should keep to the architecture without
 
 ## Requirement
 
-Agents get query commands with JSON output, documentation written for them and later an MCP server that exposes scan, query and check.
+Agents get query commands with JSON output, documentation written for them and an MCP server that exposes scan, query and check.
 
 ## Hierarchy
 

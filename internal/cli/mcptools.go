@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
@@ -146,6 +147,22 @@ func (t *mcpTool) checkArgs(args *jsonv.Object) error {
 	for _, w := range t.words {
 		if _, ok := args.Get(w).(string); !ok {
 			return fmt.Errorf("argument %s is required", w)
+		}
+	}
+	return t.checkWords(args)
+}
+
+// checkWords rejects a selector or folder that starts with "-": it would become an option of the
+// command line, such as --help or --out, and the answer would not be the one asked for.
+func (t *mcpTool) checkWords(args *jsonv.Object) error {
+	for _, k := range t.args() {
+		if mcpArgs[k].flag != "" {
+			continue // an option's value may start with "-"
+		}
+		for _, v := range folderWords(args.Get(k)) {
+			if strings.HasPrefix(v, "-") {
+				return fmt.Errorf("argument %s must not start with \"-\" (a folder: ./-x)", k)
+			}
 		}
 	}
 	return nil

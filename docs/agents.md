@@ -18,8 +18,8 @@ alone. The full reference is [usage](usage.md). The examples run on a copy of th
 - `jq` to filter the JSON report, or any other JSON tool.
 
 Each command explains itself: `depviewer --help`, `depviewer check --help`,
-`depviewer query --help` and `depviewer describe --help` print its options, exit codes and links to
-these docs.
+`depviewer query --help`, `depviewer describe --help` and `depviewer mcp --help` print its options,
+exit codes and links to these docs.
 
 Progress and compiler notes go to stderr. Reports and answers go to stdout, so redirect only stdout
 into a file you parse. A Java scan often prints compile errors, for example for missing libraries or
@@ -377,7 +377,8 @@ root.
 | `query_path` | `query path` | `from`, `to` (required), `level`, `folders` or `model`, `noTests` |
 | `query_cycles` | `query cycles` | `level`, `folders` or `model`, `noTests` |
 
-The queries also take `classpath` and `title`, which apply when they scan. A tool's text is the JSON
+The queries also take `classpath` and `title`, which apply when they scan. A selector or folder must
+not start with `-`, which the command line would read as an option: name such a folder `./-x`. A tool's text is the JSON
 the command prints, the text of `describe`, or the log of `scan`. When the command fails, as on a
 selector that selects nothing, the result is an error whose text is the command's message. An
 empty answer and a check with violations are no errors: read `path` or `summary`. The loop is the

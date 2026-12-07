@@ -1,6 +1,7 @@
 // Package query answers depviewer query: the dependents and dependencies of selected code, a
-// path between two selections and the cycles at a level
+// path between two selections, the cycles at a level and whether a planned dependency is allowed
 // (spec/wiki/functional-requirements/FR-045-query-dependents-dependencies-paths-and-cycles.md,
+// spec/wiki/functional-requirements/FR-081-ask-whether-a-dependency-is-allowed.md,
 // spec/wiki/building-blocks/BB-014-query-commands.md).
 package query
 

@@ -23,7 +23,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-`depviewer mcp` exposes scan, check, describe and the queries to agents over MCP on stdio. `mcp.go` reads one JSON-RPC message per line and answers `initialize`, `ping`, `tools/list` and `tools/call`; `mcptools.go` turns a tool's arguments into the command line of the same binary, which it runs as a child process without stdin, so the answers are the CLI's.
+`depviewer mcp` exposes scan, check, describe and the queries to agents over MCP on stdio. `mcp.go` reads one JSON-RPC message per line and answers `initialize`, `ping`, `tools/list` and `tools/call`. `mcptools.go` turns a tool's arguments into the command line of the same binary, which it runs as a child process without stdin, so the answers are the CLI's.
 
 ## Interfaces
 

@@ -2,10 +2,10 @@
 id: FR-077
 type: functional-requirement
 title: Explain each command in its help
-status: accepted
+status: review
 created: 2026-12-06
-updated: 2026-12-06
-sources: ["[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]"]
+updated: 2026-12-07
+sources: ["[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-046-document-depviewer-for-ai-agents]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]"]
 tags: [functional-requirement]
 notation: prose
@@ -17,7 +17,7 @@ release: delivered
 lane: backbone
 order: 3
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-06T09:43:02Z"
 ---
 
@@ -34,7 +34,7 @@ An agent learns a CLI from its help, usually right after an error ([[STK-003-ai-
 ## Acceptance criteria
 
 - [ ] `check --help` names `--rules`, `--view`, `--model`, `--format`, `--out`, `--baseline`, `--update-baseline`, `--fail-on`, `--cp`, `--no-tests` and `--title`, and exits 0.
-- [ ] `query --help` and `query path --help` print the same page, which names the four query commands, `--model`, `--level`, `--format`, `--no-tests`, `--cp`, `--title`, `*`, `**` and the selector for a `T:` key.
+- [ ] `query --help` and `query path --help` print the same page, which names the five query commands, `--model`, `--level`, `--format`, `--no-tests`, `--cp`, `--title`, `*`, `**` and the selector for a `T:` key.
 - [ ] `--help` of a release build `v1.2.3` links `https://github.com/flbaue/depviewer/blob/v1.2.3/docs/usage.md` and `…/docs/agents.md`, and names no path of a clone.
 - [ ] `--help` of a build from a clone, and of a release build without a version, names `docs/usage.md` and `docs/agents.md`.
 - [ ] `--help` names the scan's exit codes 0, 1 and 2.

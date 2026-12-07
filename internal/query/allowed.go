@@ -13,7 +13,7 @@ func (q *Query) Allowed(views []*jsonv.Object, a, b *Selection) []*arch.Breach {
 	from, to := q.marks(a), q.marks(b)
 	breaches := []*arch.Breach{}
 	for _, v := range views {
-		breaches = append(breaches, arch.Planned(v, q.G, arch.Resolve(v, q.G.Nodes), from, to)...)
+		breaches = append(breaches, arch.Planned(v, q.G, arch.Resolve(v, q.G.Nodes), from, to, func(e int) bool { return q.keep[e] })...)
 	}
 	return breaches
 }

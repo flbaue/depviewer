@@ -54,7 +54,7 @@ func planned(t *testing.T, view string, from, to []string) []*Breach {
 		}
 		return sel
 	}
-	return Planned(v, g, Resolve(v, g.Nodes), mark(from), mark(to))
+	return Planned(v, g, Resolve(v, g.Nodes), mark(from), mark(to), nil)
 }
 
 // breaches shows each breach as rule:pairs or rule:members.

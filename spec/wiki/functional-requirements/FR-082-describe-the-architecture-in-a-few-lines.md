@@ -18,7 +18,7 @@ lane: backbone
 order: 8
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-07T11:09:23Z"
+delivery-checked: "2026-12-07T11:45:46Z"
 ---
 
 # Describe the architecture in a few lines
@@ -29,7 +29,7 @@ An agent needs the intended architecture in its context before it changes code. 
 
 ## Requirement
 
-`depviewer describe [--rules <file>] [--view <id>] [<project-dir>]` prints the groups, their order and the rules of the architecture file as short text. It reads the file `check` reads without `--model` ([[FR-036-provide-the-check-command-and-its-exit-codes]]), needs no scan, and exits 2 on invalid input ([[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]).
+`depviewer describe [--rules <file>] [--view <id>] [<project-dir>]` prints the groups, their order and the rules of the architecture file as short text. It reads `--rules`, else `architecture.json` in the project folder, as `check` finds it without `--model` ([[FR-036-provide-the-check-command-and-its-exit-codes]]). A project folder and `--rules` together exit 2. It needs no scan and exits 2 on invalid input ([[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]).
 
 ## Acceptance criteria
 

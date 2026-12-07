@@ -18,7 +18,7 @@ lane: backbone
 order: 7
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-07T11:18:23Z"
+delivery-checked: "2026-12-07T11:45:46Z"
 ---
 
 # Ask whether a dependency is allowed
@@ -29,7 +29,7 @@ An agent should know before it writes a dependency whether the rules allow it. [
 
 ## Requirement
 
-`query allowed <a> <b>` answers whether a dependency from what `<a>` selects to what `<b>` selects would break a rule, and names the rule and the groups. A dependency that would close or grow a cycle breaks `no-cycles`, so the answer reads the model too. It exits 0 for either answer, since both are answers, unlike the empty answers for which [[FR-045-query-dependents-dependencies-paths-and-cycles]] exits 1. It needs no change to the code. It reads the architecture file as `check` does, `--rules` or `architecture.json` in the first project folder, `--rules` with `--model`, and the rules of every view or of the one `--view` names. A dependency not written yet has no kind, so a rule with `edgeKinds` counts too. `no-ungrouped` is about elements and never breaks.
+`query allowed <a> <b>` answers whether a dependency from what `<a>` selects to what `<b>` selects would break a rule, and names the rule and the groups. A dependency that would close or grow a cycle breaks `no-cycles`, so the answer reads the model too. It exits 0 for either answer, since both are answers, unlike the empty answers for which [[FR-045-query-dependents-dependencies-paths-and-cycles]] exits 1. It needs no change to the code. It reads the architecture file as `check` does, `--rules` or `architecture.json` in the first project folder, `--rules` with `--model`, and the rules of every view or of the one `--view` names, which must have rules. A dependency not written yet has no kind, so a rule with `edgeKinds` counts too. `no-ungrouped` is about elements and never breaks.
 
 ## Acceptance criteria
 

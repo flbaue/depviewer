@@ -18,14 +18,17 @@ type Breach struct {
 // Planned checks a planned dependency from the nodes in from to the nodes in to against the rules of
 // one view, and returns the rules it would break. A planned dependency has no kind yet, so a rule
 // with edgeKinds looks at it too. no-ungrouped is about elements, not dependencies: it never breaks.
-func Planned(view *jsonv.Object, g *Graph, res *Resolution, from, to []bool) []*Breach {
+// keep, if not nil, is the edges a cycle may run through (query --no-tests leaves out test code).
+func Planned(view *jsonv.Object, g *Graph, res *Resolution, from, to []bool, keep func(e int) bool) []*Breach {
 	viewID := Show(view.Get("id"))
 	parentGroup := parentGroups(view)
 	var out []*Breach
 	rs, _ := view.Get("rules").([]any)
 	for _, o := range rs {
 		rule, _ := o.(*jsonv.Object)
-		if b := newCheck(viewID, rule, g, res.Group, parentGroup).planned(from, to); b != nil {
+		c := newCheck(viewID, rule, g, res.Group, parentGroup)
+		c.keep = keep
+		if b := c.planned(from, to); b != nil {
 			out = append(out, b)
 		}
 	}

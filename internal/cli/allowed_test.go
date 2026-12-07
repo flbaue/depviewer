@@ -92,3 +92,24 @@ func TestQueryAllowedArguments(t *testing.T) {
 	}
 	mustName(t, helpOf(t, "query", "--help"), "query --help", "allowed <a> <b>", "--rules", "--view")
 }
+
+// TestQueryAllowedWithoutTests: with --no-tests, a dependency from test code closes no cycle, also
+// for a no-cycles rule with tests: true, as query cycles --no-tests finds none.
+func TestQueryAllowedWithoutTests(t *testing.T) {
+	dir := t.TempDir()
+	m, r := filepath.Join(dir, "m.json"), filepath.Join(dir, "r.json")
+	writeFile(t, m, `{"nodes": [{"n": "m", "k": "module"},
+	  {"n": "a", "k": "package", "p": 0, "q": "a"}, {"n": "A.java", "k": "file", "p": 1, "path": "src/a/A.java"}, {"n": "A", "k": "class", "p": 2, "q": "a.A"},
+	  {"n": "b", "k": "package", "p": 0, "q": "b"}, {"n": "B.java", "k": "file", "p": 4, "path": "src/b/B.java"}, {"n": "B", "k": "class", "p": 5, "q": "b.B"},
+	  {"n": "BTest.java", "k": "file", "p": 4, "t": 1, "path": "test/b/BTest.java"}, {"n": "BTest", "k": "class", "p": 7, "q": "b.BTest"}],
+	  "edges": [[8, 3, 0, 1, [5]]]}`, 0o644)
+	writeFile(t, r, `{"views": [{"id": "v", "rules": [{"id": "c", "kind": "no-cycles", "level": "package", "tests": true}]}]}`, 0o644)
+	code, out, _ := scanWith("query", "allowed", "package:a", "package:b", "--rules", r, "--model", m, "--no-tests")
+	if code != 0 || out != "allowed: package:a -> package:b breaks no rule\n" {
+		t.Errorf("--no-tests: %d %q", code, out)
+	}
+	code, out, _ = scanWith("query", "allowed", "package:a", "package:b", "--rules", r, "--model", m)
+	if code != 0 || !strings.Contains(out, "c (no-cycles, view v): closes a cycle of a, b") {
+		t.Errorf("with test code: %d %q", code, out)
+	}
+}

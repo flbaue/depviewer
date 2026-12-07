@@ -134,6 +134,7 @@ func TestMCPCommandLines(t *testing.T) {
 		{"check", `{"rules": "r.json", "view": "v", "baseline": "b.json", "before": "old.json", "failOn": "warning", "model": "m.json", "noTests": false}`,
 			[]string{"check", "--format", "json", "--rules", "r.json", "--view", "v", "--baseline", "b.json", "--before", "old.json", "--fail-on", "warning", "--model", "m.json"}},
 		{"check", `{}`, []string{"check", "--format", "json"}},
+		{"scan", `{"out": "-d.json", "title": "-T"}`, []string{"-o", "-d.json", "--title", "-T"}}, // an option's value may start with -
 		{"describe", `{"folder": "p", "view": "v"}`, []string{"describe", "--view", "v", "p"}},
 		{"query_dependents", `{"selector": "package:a", "level": "file", "folders": ["p"]}`, []string{"query", "dependents", "--format", "json", "package:a", "--level", "file", "p"}},
 		{"query_dependencies", `{"selector": "type:a.A", "model": "m.json", "noTests": true}`, []string{"query", "dependencies", "--format", "json", "type:a.A", "--model", "m.json", "--no-tests"}},
@@ -187,6 +188,11 @@ func TestMCPBadArguments(t *testing.T) {
 		{"query_path", `{"from": "package:a"}`, "argument to is required"},
 		{"scan", `{}`, "argument out is required"},
 		{"describe", `{"folders": ["p"]}`, `describe takes no argument "folders"`},
+		// A value that would become an option of the command line (FR-047: the answers are the CLI's).
+		{"is_allowed", `{"from": "package:a", "to": "--help"}`, `argument to must not start with "-" (a folder: ./-x)`},
+		{"describe", `{"folder": "--rules"}`, `argument folder must not start with "-" (a folder: ./-x)`},
+		{"check", `{"folders": ["p", "--out", "x.html"]}`, `argument folders must not start with "-" (a folder: ./-x)`},
+		{"query_dependents", `{"selector": "-x"}`, `argument selector must not start with "-" (a folder: ./-x)`},
 	} {
 		text, isError := resultText(t, serve(t, call(c.tool, c.args))[0])
 		if !isError || text != c.want {
