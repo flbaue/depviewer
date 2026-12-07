@@ -279,13 +279,15 @@ exit 2
 ```
 
 Claude Code runs it after each edit with this hook in `.claude/settings.json`. It shows the stderr
-of a `PostToolUse` hook that exits 2 to the agent, which then fixes the dependency or reports it:
+of a `PostToolUse` hook that exits 2 to the agent, which then fixes the dependency or reports it. The
+command names the script by `$CLAUDE_PROJECT_DIR`, the project root, because it runs in the agent's
+current folder, which may be a subfolder:
 
 ```json file=.claude/settings.json
 {
   "hooks": {
     "PostToolUse": [
-      { "matcher": "Edit|MultiEdit|Write", "hooks": [{ "type": "command", "command": "sh .claude/hooks/depviewer-check.sh" }] }
+      { "matcher": "Edit|MultiEdit|Write", "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/depviewer-check.sh\"" }] }
     ]
   }
 }

@@ -740,3 +740,8 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - The MCP server rejected a JSON-RPC batch, which the protocol version 2025-03-26 it accepts asks for. A batch now gets one array with the replies to its requests, and an empty batch an error.
 - Mutation testing on the commit before these fixes: 93.51 % efficacy, 92.23 % mutant coverage. The two mutants that live in the new code cannot change a result (`planned.go`: the empty-group test before `badEdge`, and `u >= 0` where node 0 is the module).
 - [[FR-047-serve-scan-query-and-check-over-mcp]] and [[FR-081-ask-whether-a-dependency-is-allowed]] passed their criteria again and have a new `delivery-checked`.
+
+## [2026-12-07] review | m3-agent-interface, sixth fresh session
+- A sixth fresh-session review found no correctness bug, no broken invariant, no unmet criterion and no weakened test. It checked the limit of noted ends by hand and found it exact, and timed a type with 500 nested types in a dense cycle at 0.76 s.
+- Fixed: the hook in `.claude/settings.json` of `docs/agents.md` named the script by a path relative to the agent's current folder, so after a `cd` into a subfolder it would not run and the agent would hear of no violation. It now names it by `$CLAUDE_PROJECT_DIR`, and the `agents` step runs the command of that file from a subfolder, which failed first. Also fixed: a stale comment in `internal/cli/check.go`. A `json.RawMessage`, which `internal/jsonv` writes unescaped, is now named as an exception in the invariant of `AGENTS.md` and in a comment.
+- These fixes change docs and comments, not the code's behaviour, so no further review round. [[FR-083-document-agent-hooks-and-a-skill]] passed its first criterion again and has a new `delivery-checked`.

@@ -178,7 +178,7 @@ done
 python3 -I -c '
 import json, sys
 h = json.load(open(sys.argv[1]))["hooks"]["PostToolUse"][0]
-assert "Edit" in h["matcher"].split("|") and "Write" in h["matcher"].split("|") and h["hooks"][0] == {"type": "command", "command": "sh .claude/hooks/depviewer-check.sh"}, h
+assert "Edit" in h["matcher"].split("|") and "Write" in h["matcher"].split("|") and h["hooks"][0]["type"] == "command" and h["hooks"][0]["command"].endswith("/.claude/hooks/depviewer-check.sh\""), h
 s = open(sys.argv[2]).read().split("---\n")
 assert s[0] == "" and "\nname: depviewer\n" in "\n" + s[1] and "\ndescription: " in "\n" + s[1], s[1]
 ' "$AG/shop/.claude/settings.json" "$AG/shop/.claude/skills/depviewer/SKILL.md" || fail "docs/agents.md: the Claude Code hook or the skill"
@@ -199,6 +199,11 @@ page 1 'depviewer query path package:com.example.service package:com.example.inf
 grep -qx 'no path from package:com.example.service to package:com.example.infra' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: no path"; }
 python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        repository.save(order);\n", "        repository.save(order);\n        new com.example.infra.InMemoryOrderRepository().save(order);\n"))' "$AG/shop/src/main/java/com/example/service/OrderService.java"
 hook 2 .claude/hooks/depviewer-check.sh
+# Claude Code runs the command of .claude/settings.json in the agent's current folder, which may be
+# a subfolder after a cd: the command must find the script there too.
+claude_cmd=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["hooks"]["PostToolUse"][0]["hooks"][0]["command"])' "$AG/shop/.claude/settings.json")
+set +e; (CLAUDE_PROJECT_DIR="$(pwd -P)/$AG/shop" PATH="$AGB:$PATH"; export CLAUDE_PROJECT_DIR PATH; cd "$AG/shop/src/main" && sh -c "$claude_cmd") > /dev/null 2> "$AG/hook-sub.err"; got=$?; set -e
+[ "$got" = 2 ] && cmp -s "$AG/hook.err" "$AG/hook-sub.err" || { cat "$AG/hook-sub.err"; fail "docs/agents.md: the Claude Code hook from a subfolder exits $got"; }
 grep -q '^src/main/java/com/example/service/OrderService.java:21  error  layering  svc -> infra$' "$AG/hook.err" \
   && grep -q '  error  no-pkg-cycles  cycle com.example.domain, com.example.infra, com.example.service$' "$AG/hook.err" \
   && ! grep -q 'baselined$\|domain-pure' "$AG/hook.err" || { cat "$AG/hook.err"; fail "docs/agents.md: the hook after the change"; }

@@ -18,7 +18,7 @@ type checkOptions struct {
 	before                                      string // the model from before the change (spec FR-080)
 	format, failOn                              string
 	hasView, update, help                       bool
-	given                                       map[string]bool // --rules, --model, --out and --baseline, also with an empty value
+	given                                       map[string]bool // --rules, --model, --out, --baseline and --before, also with an empty value
 	inputs                                      []string
 	scan                                        options // the scan options, which apply when check scans
 	scanOption                                  string  // the first scan option given, for the message
