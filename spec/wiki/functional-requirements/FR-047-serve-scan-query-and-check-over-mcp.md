@@ -18,7 +18,7 @@ lane: backbone
 order: 5
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-07T12:22:33Z"
+delivery-checked: "2026-12-07T12:34:08Z"
 ---
 
 # Serve scan, query and check over MCP

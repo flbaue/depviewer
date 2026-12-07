@@ -1,6 +1,7 @@
 package arch
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
@@ -108,20 +109,23 @@ func (c *check) isEnd(i int, target bool) bool {
 
 // plannedCycle is the elements of the cycle the dependency would close or grow at the rule's level,
 // sorted as the rule sorts a cycle's members; nil when it closes none. A dependency closes a cycle
-// when an element it would reach, other than the one it starts in, already depends, directly or not,
-// on the one it starts in. The search follows each edge a few times: forward from all the elements it
-// reaches, noting up to two of them that lead to each element, and backward once from the elements it
-// starts in that close a cycle.
+// when an element it would reach, and that is a partner of the element it starts in, already depends,
+// directly or not, on that element. The search goes forward once from the elements it reaches and
+// notes for each element a few of them that lead to it: one more than the most that any element it
+// starts in has no partner in, so one of those noted is a partner whenever any is. Then it goes
+// backward once from the elements that close a cycle.
 func (c *check) plannedCycle(from, to []bool) []int {
 	level, _ := c.rule.Get("level").(string)
 	adj := c.cycleAdj(level)
-	back := reversed(adj)
-	ends := c.cycleUnits(to, level)
-	origins := leadingTo(adj, ends)
+	ends, starts := c.cycleUnits(to, level), c.cycleUnits(from, level)
+	origins := leadingTo(adj, ends, c.noteLimit(starts, ends, level))
 	var closing []int
-	for _, uf := range c.cycleUnits(from, level) {
-		if c.closes(uf, origins[uf], ends, back, level) {
-			closing = append(closing, uf)
+	for _, uf := range starts {
+		for _, o := range origins[uf] {
+			if c.partner(uf, o, level) {
+				closing = append(closing, uf)
+				break
+			}
 		}
 	}
 	if len(closing) == 0 {
@@ -129,7 +133,7 @@ func (c *check) plannedCycle(from, to []bool) []int {
 	}
 	// The members lie on a way from an end that is a partner of a closing element to that element.
 	ahead := reachAll(adj, c.partnersOf(ends, closing, level))
-	behind := reachAll(back, closing)
+	behind := reachAll(reversed(adj), closing)
 	var out []int
 	for u := range ahead {
 		if behind[u] {
@@ -138,6 +142,37 @@ func (c *check) plannedCycle(from, to []bool) []int {
 	}
 	sort.Slice(out, func(i, j int) bool { return c.lessUnit(out[i], out[j]) })
 	return out
+}
+
+// noteLimit is one more than the most ends any start has no partner in: itself, and at type level the
+// types nested in it or around it.
+func (c *check) noteLimit(starts, ends []int, level string) int {
+	isEnd := map[int]bool{}
+	for _, e := range ends {
+		isEnd[e] = true
+	}
+	inside := map[int]int{} // per type, the ends nested in it
+	if level == "type" {
+		for _, e := range ends {
+			for a := c.g.Parent[e]; a >= 0; a = c.g.Parent[a] {
+				inside[a]++
+			}
+		}
+	}
+	most := 0
+	for _, uf := range starts {
+		n := inside[uf]
+		if isEnd[uf] {
+			n++
+		}
+		for a := c.g.Parent[uf]; level == "type" && a >= 0; a = c.g.Parent[a] {
+			if isEnd[a] {
+				n++ // a type around it
+			}
+		}
+		most = max(most, n)
+	}
+	return most + 1
 }
 
 // partnersOf are the ends that are a partner of at least one of the closing units.
@@ -154,24 +189,13 @@ func (c *check) partnersOf(ends, closing []int, level string) []int {
 	return out
 }
 
-// closes tells whether a dependency from uf closes a cycle, from the ends that lead to uf (up to two).
-// Only when both are no partner of uf may a third one be, and only then the search asks each end.
-func (c *check) closes(uf int, origins, ends []int, back map[int]map[int][]int, level string) bool {
-	for _, o := range origins {
-		if c.partner(uf, o, level) {
-			return true
-		}
-	}
-	return len(origins) == 2 && c.closesWithoutItself(uf, ends, back, level)
-}
-
-// leadingTo is, for each unit adj leads to from ends (ends included), up to two of the ends that lead
-// to it. A unit is searched again only when it gets another end, so at most three times.
-func leadingTo(adj map[int]map[int][]int, ends []int) map[int][]int {
+// leadingTo is, for each unit adj leads to from ends (ends included), up to limit of the ends that
+// lead to it. A unit is searched again only when it gets another end, so at most limit+1 times.
+func leadingTo(adj map[int]map[int][]int, ends []int, limit int) map[int][]int {
 	origins := map[int][]int{}
 	var queue []int
 	for _, e := range ends {
-		if addOrigin(origins, e, e) {
+		if addOrigin(origins, e, e, limit) {
 			queue = append(queue, e)
 		}
 	}
@@ -181,7 +205,7 @@ func leadingTo(adj map[int]map[int][]int, ends []int) map[int][]int {
 		for v := range adj[u] {
 			changed := false
 			for _, o := range origins[u] {
-				changed = addOrigin(origins, v, o) || changed
+				changed = addOrigin(origins, v, o, limit) || changed
 			}
 			if changed {
 				queue = append(queue, v)
@@ -191,25 +215,14 @@ func leadingTo(adj map[int]map[int][]int, ends []int) map[int][]int {
 	return origins
 }
 
-// addOrigin notes that end o leads to unit u, as one of at most two; it tells whether that is new.
-func addOrigin(origins map[int][]int, u, o int) bool {
+// addOrigin notes that end o leads to unit u, as one of at most limit; it tells whether that is new.
+func addOrigin(origins map[int][]int, u, o, limit int) bool {
 	have := origins[u]
-	if len(have) == 2 || len(have) == 1 && have[0] == o {
+	if len(have) >= limit || slices.Contains(have, o) {
 		return false
 	}
 	origins[u] = append(have, o)
 	return true
-}
-
-// closesWithoutItself tells whether an end other than uf, and at type level not nested with it, leads to uf.
-func (c *check) closesWithoutItself(uf int, ends []int, back map[int]map[int][]int, level string) bool {
-	led := reach(back, uf)
-	for _, ut := range ends {
-		if led[ut] && c.partner(uf, ut, level) {
-			return true
-		}
-	}
-	return false
 }
 
 // partner tells whether a dependency from unit uf to unit ut can close a cycle: they are not one unit
@@ -237,9 +250,6 @@ func (c *check) cycleUnits(sel []bool, level string) []int {
 	}
 	return out
 }
-
-// reach is the units adj leads to from start, start included.
-func reach(adj map[int]map[int][]int, start int) map[int]bool { return reachAll(adj, []int{start}) }
 
 // reachAll is the units adj leads to from any of starts, starts included.
 func reachAll(adj map[int]map[int][]int, starts []int) map[int]bool {

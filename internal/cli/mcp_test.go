@@ -82,7 +82,7 @@ func TestMCPInitialize(t *testing.T) {
 }
 
 func TestMCPErrors(t *testing.T) {
-	rs := serve(t, `{"jsonrpc": `, `[1, 2]`, `{"jsonrpc": "2.0", "id": 1}`, `{"jsonrpc": "2.0", "id": 2, "method": "resources/list"}`,
+	rs := serve(t, `{"jsonrpc": `, `"text"`, `{"jsonrpc": "2.0", "id": 1}`, `{"jsonrpc": "2.0", "id": 2, "method": "resources/list"}`,
 		call("nope", `{}`), `{"jsonrpc": "2.0", "method": "nope"}`)
 	want := []string{
 		`{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"parse error: `,
@@ -236,5 +236,21 @@ func TestMCPKeepsTheID(t *testing.T) {
 	}
 	if rs[1].Get("id") != "aé" || rs[2].Get("id") != -5.0 {
 		t.Errorf("ids: %v %v", rs[1].Get("id"), rs[2].Get("id"))
+	}
+}
+
+// TestMCPBatch: a JSON-RPC batch, which MCP 2025-03-26 asks for, gets one array with the replies to its
+// requests, none for its notifications; an element that is no request gets its error in the array.
+func TestMCPBatch(t *testing.T) {
+	var out bytes.Buffer
+	in := `[{"jsonrpc": "2.0", "id": 1, "method": "ping"}, {"jsonrpc": "2.0", "method": "notifications/initialized"}, 3, {"jsonrpc": "2.0", "id": "b", "method": "ping"}]
+[{"jsonrpc": "2.0", "method": "notifications/initialized"}]
+[]
+`
+	runMCP(nil, strings.NewReader(in), &out, &bytes.Buffer{})
+	want := `[{"jsonrpc":"2.0","id":1,"result":{}},{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"a message is a JSON object"}},{"jsonrpc":"2.0","id":"b","result":{}}]` + "\n" +
+		`{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"an empty batch"}}` + "\n"
+	if out.String() != want {
+		t.Errorf("got\n%s\nwant\n%s", out.String(), want)
 	}
 }

@@ -286,3 +286,50 @@ func TestPlannedThirdEnd(t *testing.T) {
 		t.Errorf("members %q", got)
 	}
 }
+
+// TestPlannedNestedIsFast: each type T_i is first reached from itself and its nested B (B -> H_i -> T_i),
+// and only through a long chain from another type (Z -> C_1 ... C_k -> T_i.B). The search must still
+// follow each edge a few times, not search again from every T_i.
+func TestPlannedNestedIsFast(t *testing.T) {
+	const n = 6000
+	nodes := []string{`{"n":"m","k":"module"}`, `{"n":"p","k":"package","p":0,"q":"p"}`, `{"n":"q","k":"package","p":0,"q":"q"}`}
+	add := func(pkg, parent, name, q string) int {
+		nodes = append(nodes, `{"n":"`+name+`","k":"class","p":`+parent+`,"q":"`+q+`"}`)
+		return len(nodes) - 1
+	}
+	file := func(pkg, name string) string {
+		nodes = append(nodes, `{"n":"`+name+`.java","k":"file","p":`+map[string]string{"p": "1", "q": "2"}[pkg]+`,"path":"`+pkg+`/`+name+`.java"}`)
+		return strconv.Itoa(len(nodes) - 1)
+	}
+	var edges []string
+	edge := func(a, b int) { edges = append(edges, "["+strconv.Itoa(a)+","+strconv.Itoa(b)+",0,1]") }
+	z := add("p", file("p", "Z"), "Z", "p.Z")
+	chain := make([]int, n)
+	for j := range chain {
+		chain[j] = add("q", file("q", "C"+strconv.Itoa(j)), "C"+strconv.Itoa(j), "q.C"+strconv.Itoa(j))
+		if j > 0 {
+			edge(chain[j-1], chain[j])
+		}
+	}
+	edge(z, chain[0])
+	for i := 0; i < n; i++ {
+		s := strconv.Itoa(i)
+		ti := add("p", file("p", "T"+s), "T"+s, "p.T"+s)
+		b := add("p", strconv.Itoa(ti), "B", "p.T"+s+".B")
+		h := add("q", file("q", "H"+s), "H"+s, "q.H"+s)
+		edge(b, h)
+		edge(h, ti)
+		edge(chain[n-1], b)
+	}
+	g := NewGraph(parseModelObject(t, `{"nodes":[`+strings.Join(nodes, ",")+`],"edges":[`+strings.Join(edges, ",")+`]}`))
+	v := loadView(t, `{"views": [{"id": "v", "rules": [{"id": "c", "kind": "no-cycles", "level": "type"}]}]}`)
+	p := below(g, "p")
+	start := time.Now()
+	bs := Planned(v, g, Resolve(v, g.Nodes), p, p, nil)
+	if took := time.Since(start); took > time.Second {
+		t.Errorf("took %s", took)
+	}
+	if len(bs) != 1 {
+		t.Errorf("%d breaches", len(bs))
+	}
+}

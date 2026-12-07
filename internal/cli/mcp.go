@@ -64,7 +64,7 @@ func runMCP(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	for {
 		line, err := in.ReadString('\n')
 		if strings.TrimSpace(line) != "" {
-			if reply := handleMCP(line); reply != nil {
+			if reply := handleLine(line); reply != nil {
 				_, _ = out.WriteString(jsonv.Write(reply) + "\n")
 				_ = out.Flush()
 			}
@@ -73,6 +73,31 @@ func runMCP(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			return 0 // the client closed stdin
 		}
 	}
+}
+
+// handleLine answers one line: a message, or a JSON-RPC batch of them (MCP 2025-03-26), whose replies
+// form one array. It is nil when nothing needs an answer.
+func handleLine(line string) any {
+	var batch []json.RawMessage
+	if !strings.HasPrefix(strings.TrimSpace(line), "[") || json.Unmarshal([]byte(line), &batch) != nil {
+		if reply := handleMCP(line); reply != nil {
+			return reply
+		}
+		return nil
+	}
+	if len(batch) == 0 {
+		return rpcError(nil, -32600, "an empty batch")
+	}
+	var replies []any
+	for _, m := range batch {
+		if reply := handleMCP(string(m)); reply != nil {
+			replies = append(replies, reply)
+		}
+	}
+	if len(replies) == 0 {
+		return nil
+	}
+	return replies
 }
 
 // handleMCP answers one message: a response to a request, nil for a notification.
