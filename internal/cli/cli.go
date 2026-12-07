@@ -26,11 +26,8 @@ var Version = ""
 
 // Main runs the command line and returns the exit code.
 func Main(args []string, stdout, stderr io.Writer) int {
-	if len(args) > 0 && args[0] == "query" {
-		return runQuery(args[1:], stdout, stderr)
-	}
-	if len(args) > 0 && args[0] == "describe" {
-		return runDescribe(args[1:], stdout, stderr)
+	if code, ok := runCommand(args, stdout, stderr); ok {
+		return code
 	}
 	if rest, template, ok := checkCommand(args); ok {
 		return check(rest, template, stdout, stderr)
@@ -50,6 +47,22 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "depviewer: "+err.Error())
 	}
 	return 1
+}
+
+// runCommand runs query, describe or mcp when the command line starts with it; ok is false otherwise.
+func runCommand(args []string, stdout, stderr io.Writer) (code int, ok bool) {
+	if len(args) == 0 {
+		return 0, false
+	}
+	switch args[0] {
+	case "query":
+		return runQuery(args[1:], stdout, stderr), true
+	case "describe":
+		return runDescribe(args[1:], stdout, stderr), true
+	case "mcp":
+		return runMCP(args[1:], os.Stdin, stdout, stderr), true
+	}
+	return 0, false
 }
 
 // options are the scan's command line.
@@ -125,10 +138,10 @@ func checkInputs(inputs []string) error {
 	first := inputs[0]
 	switch {
 	case isDir(first):
-	case first == "check" || first == "query" || first == "describe":
+	case first == "check" || first == "query" || first == "describe" || first == "mcp":
 		return bad(first + " comes first, before the options (" + first + " --help)")
 	default:
-		return bad(fmt.Sprintf("unknown command %q (check, query, describe, or a folder to scan)", first))
+		return bad(fmt.Sprintf("unknown command %q (check, query, describe, mcp, or a folder to scan)", first))
 	}
 	for _, in := range inputs[1:] {
 		if !isDir(in) {

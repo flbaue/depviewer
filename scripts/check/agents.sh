@@ -122,7 +122,7 @@ mx() {
 }
 mx 2 'unknown option --bogus' --bogus "$fx"
 mx 2 '-o needs a value' -o
-mx 2 'unknown command "helpp" (check, query, describe, or a folder to scan)' helpp
+mx 2 'unknown command "helpp" (check, query, describe, mcp, or a folder to scan)' helpp
 mx 2 'the output file must end in .html, .htm or .json' -o x.txt --no-tests "$fx"
 mx 2 'not a directory: /nonexistent' "$fx" /nonexistent
 mx 2 '--views /nonexistent.json: no such file' --views /nonexistent.json "$fx"
@@ -234,5 +234,22 @@ grep -qx 'cycle: com.example.domain, com.example.infra, com.example.service' "$A
   && grep -q '^  com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository  new  src/main/java/com/example/service/OrderService.java:21$' "$AG/out.txt" \
   || { cat "$AG/out.txt"; fail "docs/agents.md: query cycles"; }
 python3 -I test/checks/agent_doc.py docs/agents.md --all-run "$AG/ran.txt" || fail "docs/agents.md: a command the check does not run"
+echo ok
+}
+
+step_mcp() {
+need_model
+step "MCP server (spec/wiki/functional-requirements/FR-047-serve-scan-query-and-check-over-mcp.md)"
+# test/checks/mcp.py speaks MCP to depviewer mcp over stdio and compares its answers with the CLI's.
+MC="$OUT/mcp"; rm -rf "$MC"; mkdir -p "$MC"
+cp "$OUT/fixture.json" "$MC/model.json"
+set +e; dv check --rules test/fixture-architecture.json --format json test/fixture > "$MC/check.json" 2> "$MC/check.err"; got=$?; set -e
+[ "$got" = 1 ] || { cat "$MC/check.err"; fail "check --format json of the fixture: exit $got, expected 1"; }
+dv query dependents package:com.example.domain --format json --model "$MC/model.json" > "$MC/query.json" || fail "query dependents of the fixture"
+dvenv python3 -I test/checks/mcp.py "$MC" "$DV_GO" mcp
+# The client configuration of docs/agents.md starts this server.
+python3 -I test/checks/agent_doc.py docs/agents.md --file .mcp.json "$MC/mcp.json" || fail "docs/agents.md: the file .mcp.json"
+python3 -I -c 'import json,sys; s=json.load(open(sys.argv[1]))["mcpServers"]["depviewer"]; sys.exit(s != {"command": "depviewer", "args": ["mcp"]})' "$MC/mcp.json" \
+  || fail "docs/agents.md: .mcp.json does not start depviewer mcp"
 echo ok
 }

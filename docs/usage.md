@@ -7,7 +7,9 @@ What do you want to do?
 
 - [Scan a project and open the viewer](#scan-a-project)
 - [Check the code against my architecture rules](#checking-the-architecture), also [in CI](#baseline)
-- [Ask a question about dependencies](#querying-dependencies)
+- [Read the architecture rules in a few lines](#describing-the-architecture)
+- [Ask a question about dependencies](#querying-dependencies), also whether a new one is allowed
+- [Give an AI agent the check and the queries as MCP tools](agents.md#mcp)
 - [Know which folders and languages a scan covers](#what-gets-scanned)
 - [Resolve Java library types](#libraries-and-the-classpath-java-kotlin)
 

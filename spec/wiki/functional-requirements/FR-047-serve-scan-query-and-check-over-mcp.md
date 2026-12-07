@@ -2,9 +2,9 @@
 id: FR-047
 type: functional-requirement
 title: "Serve scan, query and check over MCP"
-status: draft
+status: review
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-07
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-081-ask-whether-a-dependency-is-allowed]]"]
 tags: [functional-requirement]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: ["[[BB-015-mcp-server]]"]
 priority: Could
-release: m3-agent-interface
+release: delivered
 lane: backbone
 order: 5
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-07T11:33:30Z"
 ---
 
 # Serve scan, query and check over MCP
@@ -29,7 +29,7 @@ Agents that speak MCP should not need to build command lines.
 
 ## Requirement
 
-An MCP server exposes scan, query and check with the same results as the CLI.
+An MCP server exposes scan, query and check with the same results as the CLI. `depviewer mcp` serves MCP over stdio, one JSON-RPC message per line, with the tools `scan`, `check`, `describe`, `query_dependents`, `query_dependencies`, `query_path`, `query_cycles` and `is_allowed` ([[FR-081-ask-whether-a-dependency-is-allowed]]). Each tool runs the matching command line of the binary and returns what it prints. A run that fails, with exit 2 or for `scan` 1, is a tool error with its message.
 
 ## Acceptance criteria
 
@@ -39,6 +39,3 @@ An MCP server exposes scan, query and check with the same results as the CLI.
 
 - **Parent:** [[FR-044-let-ai-agents-query-and-check-the-architecture]]
 - **Children:** none.
-
-> [!note] Open points
-> Transport, tools and packaging are not specified yet. The review in [[SRC-050-chat-strategic-product-review]] proposes `depviewer mcp` over stdio, with the tools `check`, `query_*` and `is_allowed` ([[FR-081-ask-whether-a-dependency-is-allowed]]).

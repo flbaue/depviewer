@@ -347,3 +347,39 @@ explains them, https://github.com/flbaue/depviewer/blob/main/docs/agents.md the 
 ([exit codes](usage.md#querying-dependencies)). A selector that selects nothing is exit 2 with
 `"<selector>" selects nothing` on stderr: check the spelling and the level (a `package:` selector
 takes the package's own files, `package:a.b.**` its subpackages too).
+
+## MCP
+
+An agent that speaks MCP (the Model Context Protocol) can call depviewer as tools instead of
+building command lines. `depviewer mcp` is the server: the agent's harness starts it and talks to it
+over stdin and stdout. Register it for one project with this `.mcp.json` in the project root, or for
+Claude Code with `claude mcp add depviewer -- depviewer mcp`:
+
+```json file=.mcp.json
+{
+  "mcpServers": {
+    "depviewer": { "command": "depviewer", "args": ["mcp"] }
+  }
+}
+```
+
+Each tool runs the matching command line of the same binary and returns what it prints, so its
+answers are the CLI's. Paths are relative to the folder the server runs in, usually the project
+root.
+
+| Tool | Runs | Arguments |
+|---|---|---|
+| `describe` | `describe` | `rules`, `view`, `folder` |
+| `scan` | `-o <out>` | `out` (required), `folders`, `noTests`, `classpath`, `title`, `views` |
+| `check` | `check --format json` | `folders` or `model`, `rules`, `view`, `baseline`, `before`, `failOn`, `noTests`, `classpath`, `title` |
+| `is_allowed` | `query allowed --format json` | `from`, `to` (required), `rules`, `view`, `folders` or `model`, `noTests` |
+| `query_dependents`, `query_dependencies` | `query dependents`, `query dependencies` | `selector` (required), `level`, `folders` or `model`, `noTests` |
+| `query_path` | `query path` | `from`, `to` (required), `level`, `folders` or `model`, `noTests` |
+| `query_cycles` | `query cycles` | `level`, `folders` or `model`, `noTests` |
+
+The queries also take `classpath` and `title`, which apply when they scan. A tool's text is the JSON
+the command prints, the text of `describe`, or the log of `scan`. When the command fails, as on a
+selector that selects nothing, the result is an error whose text is the command's message. An
+empty answer and a check with violations are no errors: read `path` or `summary`. The loop is the
+one above: `scan` the model once with `out: "deps.json"`, then pass `model: "deps.json"` to the
+others.

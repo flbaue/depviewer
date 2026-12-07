@@ -9,6 +9,7 @@ const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
        depviewer check [options] (<project-dir>... | --model <deps.json>)
        depviewer query <command> [options] (<project-dir>... | --model <deps.json>)
        depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
+       depviewer mcp
 
   Scans the code below each folder into one model and writes the viewer or the model. Finds
   src/{main,test}/{java,kotlin} folders (Java, Kotlin), package.json (TypeScript/JavaScript,
@@ -21,6 +22,7 @@ Commands:
   check                checks the code against the rules of an architecture file (check --help)
   query                answers dependents, dependencies, path, cycles and allowed (query --help)
   describe             prints the groups and rules of an architecture file (describe --help)
+  mcp                  serves scan, check, describe and the queries to AI agents over MCP (mcp --help)
 
 Options:
   -o, --out <file>     output file: .html or .htm (viewer, default deps.html) or .json (model)
@@ -150,6 +152,32 @@ Exit codes:
 
 Docs: {docs}/usage.md#describing-the-architecture
       {docs}/agents.md (the loop for AI agents)
+`
+
+const mcpHelp = `Usage: depviewer mcp
+
+  Serves depviewer to AI agents over MCP (the Model Context Protocol): reads JSON-RPC messages
+  on stdin, one per line, and answers on stdout. Each tool runs the command line of this binary
+  and returns what it prints, so its results are those of the CLI. Paths are relative to the
+  folder the server runs in.
+
+Tools:
+  scan                 scan project folders into a model (.json) or the viewer (.html)
+  check                check --format json: the violations of the architecture rules
+  describe             the groups and rules of the architecture file
+  query_dependents     query dependents --format json
+  query_dependencies   query dependencies --format json
+  query_path           query path --format json
+  query_cycles         query cycles --format json
+  is_allowed           query allowed --format json: may a planned dependency be written?
+
+  Register it with your agent, for Claude Code: claude mcp add depviewer -- depviewer mcp
+
+Exit codes:
+  0  the client closed stdin
+  2  invalid arguments
+
+Docs: {docs}/agents.md#mcp (the tools and their arguments)
 `
 
 // docs is where the docs are: at the release's own tag, else in a clone (spec FR-077).
