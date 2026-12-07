@@ -402,8 +402,5 @@ func TestParseDefaults(t *testing.T) {
 // chdir changes the current folder for one test (testing.T.Chdir needs Go 1.24).
 func chdir(t *testing.T, dir string) {
 	t.Helper()
-	old, err := os.Getwd()
-	must(t, err)
-	must(t, os.Chdir(dir))
-	t.Cleanup(func() { _ = os.Chdir(old) })
+	t.Chdir(dir) // also sets PWD, so os.Getwd keeps the path as given where it has a symlink (macOS: /var)
 }

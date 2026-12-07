@@ -37,10 +37,7 @@ func script(t *testing.T, path, body string) string {
 // chdir changes the current folder for one test (testing.T.Chdir needs Go 1.24).
 func chdir(t *testing.T, dir string) {
 	t.Helper()
-	old, err := os.Getwd()
-	must(t, err)
-	must(t, os.Chdir(dir))
-	t.Cleanup(func() { _ = os.Chdir(old) })
+	t.Chdir(dir) // also sets PWD, so os.Getwd keeps the path as given where it has a symlink (macOS: /var)
 }
 
 func write(t *testing.T, path, content string) {
@@ -92,7 +89,10 @@ type rig struct {
 
 // newRig is a toolchain of a language with a fake home and a clean environment.
 func newRig(t *testing.T, language, label string) *rig {
-	dir := t.TempDir()
+	// The real path: a toolchain found through a link on the PATH is named by its target, and macOS
+	// links /var, where the temporary folders are, to /private/var.
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	must(t, err)
 	for _, v := range []string{"DEPVIEWER_JAVA", "DEPVIEWER_TYPESCRIPT", "DEPVIEWER_DART", "DEPVIEWER_NODE", "DEPVIEWER_FRAGMENTS", "DEPVIEWER_JAVA_OPTS", "JAVA_HOME", "DESCRIBE_EXIT", "RUN_EXIT", "DESCRIBE_ERR"} {
 		t.Setenv(v, "")
 	}
