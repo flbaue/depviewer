@@ -165,10 +165,43 @@ page 0 'depviewer describe'
 page 0 'depviewer check --baseline before.json --update-baseline .'
 page 0 'depviewer -o deps.json .'
 page 0 'cp deps.json deps-before.json'
+# FR-083 (spec/wiki/functional-requirements/FR-083-document-agent-hooks-and-a-skill.md): the hooks and the
+# skill of the page, written into the copy as the page names them, with the core under test as depviewer.
+AGB="$(pwd -P)/$AG/bin"; mkdir -p "$AGB"
+printf '#!/bin/sh\nexec env DEPVIEWER_HOME="%s" DEPVIEWER_JVM_EXTRACTOR="%s" JAVA_HOME="%s" "%s" "$@"\n' "$(pwd -P)" \
+  "${DV_JVM:-$(pwd -P)/$OUT/classes}" "$(dirname "$(dirname "$(readlink -f "$DV_JAVA")")")" "$DV_GO" > "$AGB/depviewer"
+chmod +x "$AGB/depviewer"
+for f in .claude/hooks/depviewer-check.sh .claude/settings.json .git/hooks/pre-commit .claude/skills/depviewer/SKILL.md; do
+  mkdir -p "$AG/shop/${f%/*}"
+  python3 -I test/checks/agent_doc.py docs/agents.md --file "$f" "$AG/shop/$f" || fail "docs/agents.md: the file $f"
+done
+python3 -I -c '
+import json, sys
+h = json.load(open(sys.argv[1]))["hooks"]["PostToolUse"][0]
+assert "Edit" in h["matcher"].split("|") and "Write" in h["matcher"].split("|") and h["hooks"][0] == {"type": "command", "command": "sh .claude/hooks/depviewer-check.sh"}, h
+s = open(sys.argv[2]).read().split("---\n")
+assert s[0] == "" and "\nname: depviewer\n" in "\n" + s[1] and "\ndescription: " in "\n" + s[1], s[1]
+' "$AG/shop/.claude/settings.json" "$AG/shop/.claude/skills/depviewer/SKILL.md" || fail "docs/agents.md: the Claude Code hook or the skill"
+grep -qxF 'depviewer check --baseline architecture-baseline.json .' "$AG/shop/.git/hooks/pre-commit" || fail "docs/agents.md: the pre-commit hook"
+# hook <want exit> <file>: runs a hook of the page in the copy, as Claude Code or Git would run it there.
+hook() {
+  set +e; (CLAUDE_PROJECT_DIR="$(pwd -P)/$AG/shop" PATH="$AGB:$PATH"; export CLAUDE_PROJECT_DIR PATH; cd "$AG/shop" && sh "$2") > "$AG/hook.out" 2> "$AG/hook.err"; got=$?; set -e
+  [ "$got" = "$1" ] || { cat "$AG/hook.out" "$AG/hook.err"; fail "docs/agents.md: $2 exits $got, expected $1"; }
+}
+hook 0 .claude/hooks/depviewer-check.sh
+[ ! -s "$AG/hook.err" ] || { cat "$AG/hook.err"; fail "docs/agents.md: the hook reports a baselined violation"; }
+(cd "$AG/shop" && PATH="$AGB:$PATH" depviewer check --baseline architecture-baseline.json --update-baseline . > /dev/null 2>&1) || fail "docs/agents.md: the baseline of the pre-commit hook"
+hook 0 .git/hooks/pre-commit
 page 0 'depviewer query allowed package:com.example.service package:com.example.infra --model deps.json --rules architecture.json'
 page 1 'depviewer query path package:com.example.service package:com.example.infra --model deps.json'
 grep -qx 'no path from package:com.example.service to package:com.example.infra' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: no path"; }
 python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        repository.save(order);\n", "        repository.save(order);\n        new com.example.infra.InMemoryOrderRepository().save(order);\n"))' "$AG/shop/src/main/java/com/example/service/OrderService.java"
+hook 2 .claude/hooks/depviewer-check.sh
+grep -q '^src/main/java/com/example/service/OrderService.java:21  error  layering  svc -> infra$' "$AG/hook.err" \
+  && grep -q '  error  no-pkg-cycles  cycle com.example.domain, com.example.infra, com.example.service$' "$AG/hook.err" \
+  && ! grep -q 'baselined$\|domain-pure' "$AG/hook.err" || { cat "$AG/hook.err"; fail "docs/agents.md: the hook after the change"; }
+hook 1 .git/hooks/pre-commit
+grep -q 'layering  svc -> infra' "$AG/hook.out" || { cat "$AG/hook.out"; fail "docs/agents.md: the pre-commit hook after the change"; }
 page 0 'depviewer -o deps.json .'
 page 1 'depviewer check --model deps.json --rules architecture.json --baseline before.json --before deps-before.json --format json > report.json'
 python3 -I -c '

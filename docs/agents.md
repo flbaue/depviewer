@@ -246,6 +246,101 @@ diff for the first.
 If the dependency is intended, say so to the human with the rule and the path from step 5. Changing
 the rules or the baseline is the human's decision, not yours.
 
+## Hooks and a skill
+
+The loop works best when nobody has to remember step 4. A hook runs the check on its own: after
+each edit, so the agent learns of a violation at once, and before each commit, so none gets in.
+A skill teaches an agent harness the loop. depviewer ships no plugin: copy these files into the
+project and change them as you need.
+
+### After each edit
+
+This script checks the project against the baseline of step 1. It prints the violations that are
+not in the baseline to stderr and exits 2, and exits 0 when there are none, when no baseline is
+recorded yet, or when the check cannot run, so a broken setup never blocks the agent:
+
+```sh file=.claude/hooks/depviewer-check.sh
+#!/bin/sh
+# After an edit: the architecture violations that are not in before.json go to stderr, with exit 2.
+cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+[ -f before.json ] || exit 0
+report=$(depviewer check --baseline before.json . 2> /dev/null)
+case $? in
+  0) exit 0 ;;
+  1) printf '%s\n' "$report" | awk '/^[^ ]/ { keep = !/  baselined$/ } keep' >&2; exit 2 ;;
+  *) echo "depviewer check --baseline before.json . did not run" >&2; exit 0 ;;
+esac
+```
+
+Claude Code runs it after each edit with this hook in `.claude/settings.json`. It shows the stderr
+of a `PostToolUse` hook that exits 2 to the agent, which then fixes the dependency or reports it:
+
+```json file=.claude/settings.json
+{
+  "hooks": {
+    "PostToolUse": [
+      { "matcher": "Edit|MultiEdit|Write", "hooks": [{ "type": "command", "command": "sh .claude/hooks/depviewer-check.sh" }] }
+    ]
+  }
+}
+```
+
+Each run scans the project. On a large project, run the script from the `Stop` hook instead: once
+when the agent ends its turn, where exit 2 makes it go on with the violations. A harness that can
+run a command after an edit can call the same script; what it does with exit 2 differs.
+
+### Before each commit
+
+This Git hook refuses a commit that adds a violation. It checks against a baseline the team commits,
+`architecture-baseline.json`, which holds the violations the team accepts. It checks the files as
+they are on disk, changes that are not staged included:
+
+```sh file=.git/hooks/pre-commit
+#!/bin/sh
+# Refuses a commit that adds an architecture violation. Write or update the accepted ones with:
+# depviewer check --baseline architecture-baseline.json --update-baseline .
+depviewer check --baseline architecture-baseline.json .
+```
+
+Make it executable with `chmod +x .git/hooks/pre-commit`. An agent never skips it with
+`--no-verify`: a refused commit is a violation to fix or to report.
+
+### A skill
+
+Claude Code loads a skill from `.claude/skills/<name>/SKILL.md` and uses it when its description
+fits the task. This one holds the loop:
+
+```markdown file=.claude/skills/depviewer/SKILL.md
+---
+name: depviewer
+description: Keep code changes to the project's architecture rules with depviewer, and explain a violation by its dependency path. Use when you change code in a project that has an architecture.json.
+---
+
+# Keep to the architecture with depviewer
+
+Run every command in the project root. Never commit before.json, deps.json, deps-before.json or report.json.
+
+1. Read the architecture: `depviewer describe`.
+2. Before you change code, record the violations that are not yours and keep the model:
+   `depviewer check --baseline before.json --update-baseline .`, then
+   `depviewer -o deps.json .` and `cp deps.json deps-before.json`.
+3. Before you add a dependency, ask whether the rules allow it:
+   `depviewer query allowed <from> <to> --model deps.json --rules architecture.json`.
+   On `not allowed`, find another way or ask the human.
+4. After the change: `depviewer -o deps.json .`, then
+   `depviewer check --model deps.json --rules architecture.json --baseline before.json --before deps-before.json --format json > report.json`.
+   Exit 0: done. Exit 1: yours are the violations with `"baselined": false`, and in a `no-cycles`
+   violation the refs with `"new": true`.
+5. Explain each of them: `depviewer query path <from> <to> --model deps.json`. Then remove the
+   dependency and repeat step 4.
+6. If the dependency is intended, tell the human the rule and the path. Changing architecture.json
+   or a baseline is the human's decision, not yours.
+
+Selectors name elements: `module:<name>`, `package:com.example.service`, `path:src/a/B.java`,
+`type:com.example.Order`, `ext:java.util`; `**` takes in subpackages. `depviewer query --help`
+explains them, https://github.com/flbaue/depviewer/blob/main/docs/agents.md the whole loop.
+```
+
 ## When a query fails
 
 `query` exits 1 for an empty answer and 2 for an error

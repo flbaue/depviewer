@@ -146,7 +146,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-080-mark-the-new-dependencies-of-a-grown-cycle]] Mark the new dependencies of a grown cycle (requirement, Could, delivered, review)
 - [[FR-081-ask-whether-a-dependency-is-allowed]] Ask whether a dependency is allowed (requirement, Could, delivered, review)
 - [[FR-082-describe-the-architecture-in-a-few-lines]] Describe the architecture in a few lines (requirement, Could, delivered, review)
-- [[FR-083-document-agent-hooks-and-a-skill]] Document agent hooks and a skill (requirement, Could, m3-agent-interface, draft)
+- [[FR-083-document-agent-hooks-and-a-skill]] Document agent hooks and a skill (requirement, Could, delivered, review)
 - [[FR-084-start-and-maintain-the-architecture-file-easily]] Start and maintain the architecture file easily (feature, Could, m6-easy-start, draft)
 - [[FR-085-propose-a-draft-architecture-file]] Propose a draft architecture file (requirement, Could, m6-easy-start, draft)
 - [[FR-086-validate-the-architecture-file-with-a-json-schema]] Validate the architecture file with a JSON Schema (requirement, Could, m6-easy-start, draft)
