@@ -109,6 +109,7 @@ exits 0. Without `--model`, `check` uses the scan options `--cp`, `--no-tests` a
 | `--out <file>` | Also write the viewer (`.html` or `.htm`, in any case; any other name exits 2), with the view's pattern assignments and violations embedded. |
 | `--baseline <file>` | Accept the violations listed in this file (see [below](#baseline)). |
 | `--update-baseline` | Write all current violations to the `--baseline` file and exit 0. |
+| `--before <file>` | A model from before the change (`-o <file>.json`): each reference of a `no-cycles` violation says whether it is new (see [below](#a-grown-cycle)). |
 | `--fail-on <level>` | Which violations fail the check: `error` (default), `warning` (errors and warnings) or `never`. |
 | `--cp`, `--no-tests`, `--title` | The scan options, as above. |
 
@@ -222,6 +223,22 @@ fingerprints. A violation has `rule`, `view`, `severity`, `kind` (the rule's kin
 `exact` comes from the `analysis` entry of the source's language and module. It is `false` for
 violations from Kotlin code, which is resolved by name: such a violation can be wrong. It still
 fails the check. Accept a wrong one into the baseline, or give the rule `"severity": "warning"`.
+
+### A grown cycle
+
+A change that adds a dependency to an existing cycle can pull more elements into it. The cycle then
+gets a new fingerprint, and its `refs` list every dependency of the cycle, old and new. With
+`--before <file>`, a model written before the change, each reference of a `no-cycles` violation
+says whether it is new: in JSON `"new": true` or `false`, in text `new` at the end of its line. A
+reference is old when the earlier model has a dependency between the same two elements with the
+same kind; its lines do not count, because a change moves the lines below it. Without `--before`,
+references have no `new`.
+
+```
+src/main/java/com/example/domain/Order.java:25  error  no-pkg-cycles  cycle com.example.domain, com.example.infra, com.example.service
+    ...
+    com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository.save(Order) (call)  src/main/java/com/example/service/OrderService.java:21  new
+```
 
 ### Baseline
 

@@ -186,6 +186,9 @@ func Text(vs []*Violation, g *Graph, groups map[string][]string) string {
 					sb.WriteString(":" + joinLines(r.Lines))
 				}
 			}
+			if v.Marked && r.New {
+				sb.WriteString("  new")
+			}
 			sb.WriteByte('\n')
 		}
 	}
@@ -352,5 +355,9 @@ func refJSON(v *Violation, r *Ref, g *Graph) *jsonv.Object {
 	}
 	ls := append([]int(nil), r.Lines...)
 	sort.Ints(ls)
-	return x.Set("lines", ints(ls)).Set("count", r.Count)
+	x.Set("lines", ints(ls)).Set("count", r.Count)
+	if v.Marked {
+		x.Set("new", r.New)
+	}
+	return x
 }

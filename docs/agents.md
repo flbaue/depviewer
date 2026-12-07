@@ -115,7 +115,7 @@ Scan again, then check:
 
 ```sh
 depviewer -o deps.json .
-depviewer check --model deps.json --rules architecture.json --baseline before.json --format json > report.json
+depviewer check --model deps.json --rules architecture.json --baseline before.json --before deps-before.json --format json > report.json
 ```
 
 Exit 0 means your change added no failing violation, 1 that it did. 2 means the command itself
@@ -148,16 +148,32 @@ The fields you need:
 | `lines`, `refs`, `count` | Where in `from.path` the dependency is, each reference with its kind (`call`, `new`, `uses`, …), and the number of references. |
 | `members` | Only for `no-cycles`, instead of `from` and `to`: the elements of the cycle. Its `refs` name `from`, `to` and `path` each. |
 | `exact` | `false` for Kotlin code, which is resolved by name: the violation can be wrong. |
+| `new` | With `--before`, on each of a `no-cycles` violation's `refs`: `true` for a dependency the model from before the change lacks. |
 | `resolved` | Fingerprints of baselined violations that are gone. |
 | `summary` | Counts: `error` and `warning` count the violations that are not baselined, then `baselined`, `resolved` and `overlaps` ([reports](usage.md#reports)). |
 
 A change can also grow an existing cycle. The cycle then has other members, so it gets a new
-fingerprint: it shows as one new `no-cycles` violation and the old one as `resolved`. Its `refs`
-hold every dependency of the cycle, old and new, and nothing marks which are new. Here yours is
-`OrderService.java:21`, the line of the `layering` violation. Without such a violation, compare
-with the model from before the change (step 5). In the example, the new
-dependency adds `com.example.infra` to the cycle of `com.example.domain` and `com.example.service`.
-One dependency can pull in several packages at once.
+fingerprint: it shows as one new `no-cycles` violation and the old one as `resolved`. In the
+example, the new dependency adds `com.example.infra` to the cycle of `com.example.domain` and
+`com.example.service`; one dependency can pull in several packages at once. The cycle's `refs` hold
+every dependency of the cycle, old and new. `--before deps-before.json` marks the ones the earlier
+model lacks with `"new": true`:
+
+```sh
+jq '.violations[] | select(.kind == "no-cycles") | .refs[] | select(.new) | {from, to, kind, path, lines}' report.json
+```
+
+```json
+{
+  "from": "com.example.service.OrderService.place(String)",
+  "to": "com.example.infra.InMemoryOrderRepository.save(Order)",
+  "kind": "call",
+  "path": "src/main/java/com/example/service/OrderService.java",
+  "lines": [21]
+}
+```
+
+The infra references that the cycle now holds are old code: they are not new.
 
 ### 5. Explain the violation: ask for the path
 
@@ -199,30 +215,7 @@ depviewer query cycles --no-tests --model deps.json
 ```
 
 `check` leaves test code out by default, `query` does not. Add `--no-tests` to a query to see what
-`check` sees. The same query on the model from before the change shows the cycle as it was:
-
-```sh
-depviewer query cycles --no-tests --model deps-before.json
-```
-
-Compare the two answers without line numbers, since an inserted line moves the lines below it. A
-dependency that is only in the new answer is yours, or old code of an element that joined the cycle
-with your change. Ask the old model what such an element depended on before:
-
-```sh
-depviewer query dependencies type:com.example.infra.InMemoryOrderRepository --model deps-before.json
-```
-
-```
-com.example.domain.Order  class
-  com.example.infra.InMemoryOrderRepository.orders -> com.example.domain.Order  uses  src/main/java/com/example/infra/InMemoryOrderRepository.java:10
-  ...
-com.example.domain.OrderRepository  interface
-  com.example.infra.InMemoryOrderRepository -> com.example.domain.OrderRepository  implements  src/main/java/com/example/infra/InMemoryOrderRepository.java:9
-  ...
-```
-
-So the infra references of the new cycle are old. Only `OrderService.java:21` is new.
+`check` sees.
 
 Add `--format json` for the same answer as JSON: `path` holds the hops, each with `from`, `to` and
 `dependencies`. For `cycles`, `cycles` holds each cycle with `members` and `dependencies`
@@ -247,8 +240,9 @@ not enough: a violation of a rule with `"severity": "warning"` does not fail the
 
 The check cannot see everything you add. A fingerprint names the rule and the two elements, without
 lines or kinds, so another reference between two elements that already have a baselined violation is
-not new to it, and neither is a new dependency inside a cycle that keeps its members. Look at your
-diff for those.
+not new to it, and neither is a new dependency inside a cycle that keeps its members. The second
+shows with `--before`: the jq filter of step 4 lists new `refs` of baselined cycles too. Look at your
+diff for the first.
 If the dependency is intended, say so to the human with the rule and the path from step 5. Changing
 the rules or the baseline is the human's decision, not yours.
 

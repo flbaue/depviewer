@@ -253,6 +253,32 @@ done
 expect 1 'layering' --rules test/fixture-architecture.json --out "$R/check.html" test/fixture
 grep -q '"violations":\[{"rule":"layering"' "$R/check.html" || fail "--out: violations not embedded"
 grep -q '"matched":{' "$R/check.html" || fail "--out: pattern assignments not embedded"
+# FR-080 (spec/wiki/functional-requirements/FR-080-mark-the-new-dependencies-of-a-grown-cycle.md): with the
+# model from before the change, only the dependencies a grown cycle did not have are marked new.
+variant grown
+python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        repository.save(order);\n", "        repository.save(order);\n        new com.example.infra.InMemoryOrderRepository().save(order);\n"))' "$R/grown/src/main/java/com/example/service/OrderService.java"
+json "$R/grown.json" --rules test/fixture-architecture.json --before "$OUT/fixture.json" "$R/grown"
+json "$R/grown-plain.json" --rules test/fixture-architecture.json "$R/grown"
+python3 -I -c '
+import json, sys
+r = json.load(open(sys.argv[1]))
+cycles = [v for v in r["violations"] if v["kind"] == "no-cycles"]
+assert len(cycles) == 1 and [m["q"] for m in cycles[0]["members"]] == ["com.example.domain", "com.example.infra", "com.example.service"], cycles
+refs = cycles[0]["refs"]
+assert all(isinstance(x.get("new"), bool) for x in refs), refs
+at21 = lambda x: x["path"].endswith("/OrderService.java") and x["lines"] == [21]
+new = [x for x in refs if x["new"]]
+assert new and all(at21(x) for x in new) and all(x["new"] for x in refs if at21(x)), new
+assert any(not x["new"] and x["from"].startswith("com.example.infra.") for x in refs), "the old infra refs must not be new"
+assert not any("new" in x for v in r["violations"] if v["kind"] != "no-cycles" for x in v.get("refs", [])), "only no-cycles refs are marked"
+plain = json.load(open(sys.argv[2]))
+assert not any("new" in x for v in plain["violations"] for x in v.get("refs", [])), "without --before nothing is marked"
+' "$R/grown.json" "$R/grown-plain.json" || fail "FR-080: check --before marks the wrong dependencies as new"
+expect 1 '^    com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository.save(Order) (call)  src/main/java/com/example/service/OrderService.java:21  new$' \
+  --rules test/fixture-architecture.json --before "$OUT/fixture.json" "$R/grown"
+grep -q 'InMemoryOrderRepository -> com.example.domain.OrderRepository (implements)  .*:9$' "$OUT/check.log" || { cat "$OUT/check.log"; fail "FR-080: an old dependency of the grown cycle is marked new"; }
+expect 2 'cannot read' --rules test/fixture-architecture.json --before "$R/none.json" --model "$OUT/fixture.json"
+expect 2 'not a depviewer model' --rules test/fixture-architecture.json --before test/fixture-architecture.json --model "$OUT/fixture.json"
 
 # An element a group excludes with "!" does not inherit that group from a manually assigned ancestor,
 # in check and in the viewer (the scanner embeds the exclusion; exclude.json in need_views).

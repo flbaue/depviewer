@@ -62,6 +62,8 @@ Options:
                                and violations embedded
   --baseline <file>            accept the violations listed in this file
   --update-baseline            write all current violations to the --baseline file and exit 0
+  --before <file>              a model from before the change: each dependency of a cycle says
+                               whether it is new (default: not said)
   --fail-on error|warning|never
                                which violations fail the check (default: error)
   --cp <classpath>             scan option: extra classpath for Java/Kotlin libraries

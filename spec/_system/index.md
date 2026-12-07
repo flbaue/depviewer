@@ -143,7 +143,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-077-explain-each-command-in-its-help]] Explain each command in its help (requirement, Should, delivered, accepted)
 - [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] Reject misuse of the command line with exit code 2 (requirement, Should, delivered, review)
 - [[FR-079-run-the-check-in-a-github-action]] Run the check in a GitHub Action (requirement, Could, m4-code-review, draft)
-- [[FR-080-mark-the-new-dependencies-of-a-grown-cycle]] Mark the new dependencies of a grown cycle (requirement, Could, m3-agent-interface, draft)
+- [[FR-080-mark-the-new-dependencies-of-a-grown-cycle]] Mark the new dependencies of a grown cycle (requirement, Could, delivered, review)
 - [[FR-081-ask-whether-a-dependency-is-allowed]] Ask whether a dependency is allowed (requirement, Could, delivered, review)
 - [[FR-082-describe-the-architecture-in-a-few-lines]] Describe the architecture in a few lines (requirement, Could, delivered, review)
 - [[FR-083-document-agent-hooks-and-a-skill]] Document agent hooks and a skill (requirement, Could, m3-agent-interface, draft)
