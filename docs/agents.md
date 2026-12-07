@@ -17,8 +17,9 @@ alone. The full reference is [usage](usage.md). The examples run on a copy of th
   `no rules` and exits 0.
 - `jq` to filter the JSON report, or any other JSON tool.
 
-Each command explains itself: `depviewer --help`, `depviewer check --help` and
-`depviewer query --help` print its options, exit codes and links to these docs.
+Each command explains itself: `depviewer --help`, `depviewer check --help`,
+`depviewer query --help` and `depviewer describe --help` print its options, exit codes and links to
+these docs.
 
 Progress and compiler notes go to stderr. Reports and answers go to stdout, so redirect only stdout
 into a file you parse. A Java scan often prints compile errors, for example for missing libraries or
@@ -30,6 +31,23 @@ project folder.
 Do not commit any of them.
 
 ## The loop
+
+Start with the architecture. `describe` prints its groups and rules in a few lines, so you know
+them before you plan the change:
+
+```sh
+depviewer describe
+```
+
+```
+./architecture.json, view layers (Layers)
+Groups, with what puts code in them:
+  app (Application): package:com.example.app.**, 1 element by hand
+  ...
+Rules:
+  layering (layers): app > infra > svc > dom, no layer may depend on a layer above it
+  ...
+```
 
 ### 1. Before you change anything: record a baseline
 
@@ -69,7 +87,7 @@ depviewer query path package:com.example.service package:com.example.infra --mod
 Exit 1 with `no path from … to …` means the service does not depend on infra yet, directly or
 through other packages. `query dependencies <selector>` lists what an element uses today,
 `query dependents <selector>` who uses it. Whether a new dependency is allowed is decided by the
-rules in `architecture.json`: read them there, or make the change and let step 4 tell you.
+rules in `architecture.json`: read them with `describe`, or make the change and let step 4 tell you.
 
 ### 4. After the change: check against the baseline
 

@@ -45,6 +45,44 @@ grep -q 'not a depviewer model\|cannot read\|invalid' "$Q/broken.txt.err" || { c
 echo ok
 }
 
+step_describe() {
+step "describe (spec/wiki/functional-requirements/FR-082-describe-the-architecture-in-a-few-lines.md)"
+DS="$OUT/describe"; rm -rf "$DS"; mkdir -p "$DS"
+# dx <exit code> <file> <describe arguments...>: runs describe, keeps its output in $DS/<file> and checks the exit code.
+dx() {
+  want=$1 name=$2; shift 2
+  set +e; dv describe "$@" > "$DS/$name" 2> "$DS/$name.err"; got=$?; set -e
+  [ "$got" = "$want" ] || { cat "$DS/$name" "$DS/$name.err"; fail "describe $*: exit $got, expected $want"; }
+}
+dx 0 fixture.txt --rules test/fixture-architecture.json
+python3 -I test/checks/describe.py test/fixture-architecture.json "$DS/fixture.txt"
+# Without --rules, architecture.json in the project folder, as check finds it, by default the current one.
+cp -R test/fixture "$DS/shop"; cp test/fixture-architecture.json "$DS/shop/architecture.json"
+dx 0 shop.txt "$DS/shop"
+set +e; (cd "$DS/shop" && dv describe) > "$DS/here.txt" 2>&1; got=$?; set -e
+[ "$got" = 0 ] || { cat "$DS/here.txt"; fail "describe in the project folder: exit $got"; }
+# The same text, apart from the first line, which names the file.
+for f in shop here; do
+  [ "$(tail -n +2 "$DS/$f.txt")" = "$(tail -n +2 "$DS/fixture.txt")" ] && head -1 "$DS/$f.txt" | grep -q 'architecture.json' \
+    || { diff "$DS/fixture.txt" "$DS/$f.txt"; fail "describe of architecture.json in the project folder ($f)"; }
+done
+dx 0 view.txt --rules test/fixture-architecture.json --view layers
+cmp -s "$DS/view.txt" "$DS/fixture.txt" || { diff "$DS/fixture.txt" "$DS/view.txt"; fail "describe --view layers"; }
+# Invalid input exits 2 with its reason.
+dx 2 noarch.txt test/fixture
+grep -q 'no architecture.json in test/fixture (pass --rules <file>)' "$DS/noarch.txt.err" || { cat "$DS/noarch.txt.err"; fail "describe without an architecture file"; }
+dx 2 noview.txt --rules test/fixture-architecture.json --view nope
+grep -q 'no view "nope" in test/fixture-architecture.json' "$DS/noview.txt.err" || { cat "$DS/noview.txt.err"; fail "describe --view nope"; }
+printf '{"version": 2, "views": []}' > "$DS/v2.json"
+dx 2 v2.txt --rules "$DS/v2.json"
+grep -q 'version 2 is not supported' "$DS/v2.txt.err" || { cat "$DS/v2.txt.err"; fail "describe of a version 2 file"; }
+dx 2 option.txt --nope
+grep -q 'unknown option --nope' "$DS/option.txt.err" || { cat "$DS/option.txt.err"; fail "describe --nope"; }
+dx 0 help.txt --help
+grep -q '^Usage: depviewer describe' "$DS/help.txt" || { cat "$DS/help.txt"; fail "describe --help"; }
+echo ok
+}
+
 step_misuse() {
 step "misuse of the command line (spec/wiki/functional-requirements/FR-078-reject-misuse-of-the-command-line-with-exit-code-2.md)"
 M="$(pwd -P)/$OUT/misuse"; rm -rf "$M"; mkdir -p "$M/run" "$M/empty"; touch "$M/empty/README.md"
@@ -58,7 +96,7 @@ mx() {
 }
 mx 2 'unknown option --bogus' --bogus "$fx"
 mx 2 '-o needs a value' -o
-mx 2 'unknown command "helpp" (check, query, or a folder to scan)' helpp
+mx 2 'unknown command "helpp" (check, query, describe, or a folder to scan)' helpp
 mx 2 'the output file must end in .html, .htm or .json' -o x.txt --no-tests "$fx"
 mx 2 'not a directory: /nonexistent' "$fx" /nonexistent
 mx 2 '--views /nonexistent.json: no such file' --views /nonexistent.json "$fx"
@@ -97,6 +135,7 @@ page() {
   python3 -I test/checks/agent_doc.py docs/agents.md "$cmd" "$AG/out.txt" || fail "docs/agents.md: the output of $cmd"
   printf '%s\n' "$cmd" >> "$AG/ran.txt"
 }
+page 0 'depviewer describe'
 page 0 'depviewer check --baseline before.json --update-baseline .'
 page 0 'depviewer -o deps.json .'
 page 0 'cp deps.json deps-before.json'

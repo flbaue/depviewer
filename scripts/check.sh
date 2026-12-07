@@ -35,6 +35,7 @@ html|the generated HTML
 arch|the architecture file, selectors and assignment precedence
 rules|architecture rules and the check command
 query|the query command
+describe|the describe command
 misuse|misuse of the command line
 agents|the agent docs
 browser|the viewer in headless Chrome, with the performance check

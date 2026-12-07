@@ -8,6 +8,7 @@ import "strings"
 const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
        depviewer check [options] (<project-dir>... | --model <deps.json>)
        depviewer query <command> [options] (<project-dir>... | --model <deps.json>)
+       depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
 
   Scans the code below each folder into one model and writes the viewer or the model. Finds
   src/{main,test}/{java,kotlin} folders (Java, Kotlin), package.json (TypeScript/JavaScript,
@@ -19,6 +20,7 @@ const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
 Commands:
   check                checks the code against the rules of an architecture file (check --help)
   query                answers dependents, dependencies, path and cycles (query --help)
+  describe             prints the groups and rules of an architecture file (describe --help)
 
 Options:
   -o, --out <file>     output file: .html or .htm (viewer, default deps.html) or .json (model)
@@ -119,6 +121,26 @@ Exit codes:
   2  invalid arguments or model, a failed scan, or a selector that selects nothing
 
 Docs: {docs}/usage.md#querying-dependencies (the JSON fields)
+      {docs}/agents.md (the loop for AI agents)
+`
+
+const describeHelp = `Usage: depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
+
+  Prints the groups and the rules of an architecture file as short text: per view each group,
+  nested in its parent, with the patterns and the number of elements assigned by hand that put
+  code in it, then each rule in words. Needs no scan and no toolchain.
+
+Options:
+  --rules <file>    the architecture file (default: architecture.json in the project folder,
+                    else in the current folder)
+  --view <id>       describe only this view (default: every view)
+  -h, --help        print this help
+
+Exit codes:
+  0  the text was printed
+  2  invalid arguments or architecture file
+
+Docs: {docs}/usage.md#describing-the-architecture
       {docs}/agents.md (the loop for AI agents)
 `
 

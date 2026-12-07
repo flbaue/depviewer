@@ -29,6 +29,9 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	if len(args) > 0 && args[0] == "query" {
 		return runQuery(args[1:], stdout, stderr)
 	}
+	if len(args) > 0 && args[0] == "describe" {
+		return runDescribe(args[1:], stdout, stderr)
+	}
 	if rest, template, ok := checkCommand(args); ok {
 		return check(rest, template, stdout, stderr)
 	}
@@ -122,10 +125,10 @@ func checkInputs(inputs []string) error {
 	first := inputs[0]
 	switch {
 	case isDir(first):
-	case first == "check" || first == "query":
+	case first == "check" || first == "query" || first == "describe":
 		return bad(first + " comes first, before the options (" + first + " --help)")
 	default:
-		return bad(fmt.Sprintf("unknown command %q (check, query, or a folder to scan)", first))
+		return bad(fmt.Sprintf("unknown command %q (check, query, describe, or a folder to scan)", first))
 	}
 	for _, in := range inputs[1:] {
 		if !isDir(in) {

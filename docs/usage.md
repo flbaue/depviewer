@@ -242,6 +242,40 @@ reported as `baselined` and never fail the check. Entries that no longer occur a
 file can hold all views: with `--view`, entries of the other views are kept and never reported as
 `resolved`.
 
+## Describing the architecture
+
+```sh
+./depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
+```
+
+`describe` prints the groups and rules of an architecture file as short text, for a reader who
+needs the intended architecture without reading its JSON: an AI agent before it plans a change, or
+a reviewer. It reads `--rules`, else `architecture.json` in the project folder, else in the current
+folder, and needs no scan and no toolchain. `--view <id>` describes only that view.
+
+For each view it lists the groups, each below its parent, with the patterns and the number of
+elements assigned by hand that put code in it. Then each rule in words, with the settings that
+differ from the defaults (`warning`, `test code too`, `only <kinds>`) and its `description`:
+
+```
+$ ./depviewer describe --rules test/fixture-architecture.json
+test/fixture-architecture.json, view layers (Layers)
+Groups, with what puts code in them:
+  app (Application): package:com.example.app.**, 1 element by hand
+  core (Core)
+    svc (Service): package:com.example.service.**
+    dom (Domain): package:com.example.domain.**, type:**Repository@interface
+  infra (Infrastructure): path:**/infra/**
+Rules:
+  layering (layers): app > infra > svc > dom, no layer may depend on a layer above it
+  domain-pure (allow-only): dom may depend only on dom, ext:java.**. The domain only uses itself and the JDK.
+  no-pkg-cycles (no-cycles): no cycle between packages
+```
+
+A group's patterns are the selectors of its `match` ([selectors](#selectors)); which group an
+element ends up in follows [the precedence above](#which-group-an-element-is-in). Exit codes: 0
+when the text was printed, 2 on invalid arguments or an invalid architecture file.
+
 ## Querying dependencies
 
 ```sh
