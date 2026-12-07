@@ -164,6 +164,7 @@ const mcpHelp = `Usage: depviewer mcp
 Tools:
   scan                 scan project folders into a model (.json) or the viewer (.html)
   check                check --format json: the violations of the architecture rules
+  update_baseline      check --update-baseline: record the violations there are now
   describe             the groups and rules of the architecture file
   query_dependents     query dependents --format json
   query_dependencies   query dependencies --format json

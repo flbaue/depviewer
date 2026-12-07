@@ -108,10 +108,10 @@ func TestMCPToolList(t *testing.T) {
 	for _, x := range tools {
 		names = append(names, x.(*jsonv.Object).Get("name").(string))
 	}
-	if !reflect.DeepEqual(names, []string{"scan", "check", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed"}) {
+	if !reflect.DeepEqual(names, []string{"scan", "check", "update_baseline", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed"}) {
 		t.Errorf("tools: %v", names)
 	}
-	path := jsonv.Write(tools[5])
+	path := jsonv.Write(tools[6])
 	for _, s := range []string{`"required":["from","to"],"additionalProperties":false}`, `"folders":{"type":"array","description":"the project folders to scan`,
 		`"items":{"type":"string"}}`, `"noTests":{"type":"boolean",`, `"annotations":{"readOnlyHint":true}`} {
 		if !strings.Contains(path, s) {
@@ -134,6 +134,8 @@ func TestMCPCommandLines(t *testing.T) {
 		{"check", `{"rules": "r.json", "view": "v", "baseline": "b.json", "before": "old.json", "failOn": "warning", "model": "m.json", "noTests": false}`,
 			[]string{"check", "--format", "json", "--rules", "r.json", "--view", "v", "--baseline", "b.json", "--before", "old.json", "--fail-on", "warning", "--model", "m.json"}},
 		{"check", `{}`, []string{"check", "--format", "json"}},
+		{"update_baseline", `{"baseline": "b.json", "model": "m.json", "rules": "r.json", "view": "v"}`,
+			[]string{"check", "--update-baseline", "--baseline", "b.json", "--rules", "r.json", "--view", "v", "--model", "m.json"}},
 		{"scan", `{"out": "-d.json", "title": "-T"}`, []string{"-o", "-d.json", "--title", "-T"}}, // an option's value may start with -
 		{"describe", `{"folder": "p", "view": "v"}`, []string{"describe", "--view", "v", "p"}},
 		{"query_dependents", `{"selector": "package:a", "level": "file", "folders": ["p"]}`, []string{"query", "dependents", "--format", "json", "package:a", "--level", "file", "p"}},

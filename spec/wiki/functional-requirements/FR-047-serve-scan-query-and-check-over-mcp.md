@@ -18,7 +18,7 @@ lane: backbone
 order: 5
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-07T11:33:30Z"
+delivery-checked: "2026-12-07T12:02:04Z"
 ---
 
 # Serve scan, query and check over MCP
@@ -29,7 +29,7 @@ Agents that speak MCP should not need to build command lines.
 
 ## Requirement
 
-An MCP server exposes scan, query and check with the same results as the CLI. `depviewer mcp` serves MCP over stdio, one JSON-RPC message per line, with the tools `scan`, `check`, `describe`, `query_dependents`, `query_dependencies`, `query_path`, `query_cycles` and `is_allowed` ([[FR-081-ask-whether-a-dependency-is-allowed]]). Each tool runs the matching command line of the binary and returns what it prints. A run that fails, with exit 2 or for `scan` 1, is a tool error with its message.
+An MCP server exposes scan, query and check with the same results as the CLI. `depviewer mcp` serves MCP over stdio, one JSON-RPC message per line, with the tools `scan`, `check`, `update_baseline`, `describe`, `query_dependents`, `query_dependencies`, `query_path`, `query_cycles` and `is_allowed` ([[FR-081-ask-whether-a-dependency-is-allowed]]). Each tool runs the matching command line of the binary and returns what it prints. A run that fails, with exit 2 or for `scan` 1, is a tool error with its message.
 
 ## Acceptance criteria
 

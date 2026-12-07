@@ -2,7 +2,8 @@
 
 This page is for AI coding agents, and for the people who set them up. It shows how to check your
 own change against the project's architecture and how to explain a violation, with the command line
-alone. The full reference is [usage](usage.md). The examples run on a copy of the project in
+alone, and then how to run that check from hooks, a skill or MCP. The full reference is
+[usage](usage.md). The examples run on a copy of the project in
 `test/fixture/` with `test/fixture-architecture.json` as its `architecture.json`.
 
 ## What you need
@@ -255,21 +256,26 @@ project and change them as you need.
 
 ### After each edit
 
-This script checks the project against the baseline of step 1. It prints the violations that are
-not in the baseline to stderr and exits 2, and exits 0 when there are none, when no baseline is
-recorded yet, or when the check cannot run, so a broken setup never blocks the agent:
+This script checks the project against the baseline of step 1, and against the model of step 2 when
+there is one. It prints to stderr what the change added and exits 2: each violation that is not in
+the baseline, warnings included (`--fail-on warning`), and each new dependency of a cycle, also of a
+baselined cycle that kept its members (the lines that end in `new`). It exits 0 when there is
+nothing, when no baseline is recorded yet, or when the check cannot run, so a broken setup never
+blocks the agent:
 
 ```sh file=.claude/hooks/depviewer-check.sh
 #!/bin/sh
-# After an edit: the architecture violations that are not in before.json go to stderr, with exit 2.
+# After an edit: what the change added to the architecture violations goes to stderr, with exit 2.
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 [ -f before.json ] || exit 0
-report=$(depviewer check --baseline before.json . 2> /dev/null)
-case $? in
-  0) exit 0 ;;
-  1) printf '%s\n' "$report" | awk '/^[^ ]/ { keep = !/  baselined$/ } keep' >&2; exit 2 ;;
-  *) echo "depviewer check --baseline before.json . did not run" >&2; exit 0 ;;
-esac
+set -- --baseline before.json --fail-on warning
+[ ! -f deps-before.json ] || set -- "$@" --before deps-before.json
+report=$(depviewer check "$@" . 2> /dev/null)
+[ $? -le 1 ] || { echo "depviewer check did not run" >&2; exit 0; }
+added=$(printf '%s\n' "$report" | awk '/^[^ ]/ { keep = /  (error|warning)  / && !/  baselined$/ } keep || /^ .*  new$/')
+[ -n "$added" ] || exit 0
+printf '%s\n' "$added" >&2
+exit 2
 ```
 
 Claude Code runs it after each edit with this hook in `.claude/settings.json`. It shows the stderr
@@ -291,7 +297,8 @@ run a command after an edit can call the same script; what it does with exit 2 d
 
 ### Before each commit
 
-This Git hook refuses a commit that adds a violation. It checks against a baseline the team commits,
+This Git hook refuses a commit that adds a violation of a rule with severity `error`, as `check`
+fails on it; warnings pass. It checks against a baseline the team commits,
 `architecture-baseline.json`, which holds the violations the team accepts. It checks the files as
 they are on disk, changes that are not staged included:
 
@@ -329,8 +336,9 @@ Run every command in the project root. Never commit before.json, deps.json, deps
    On `not allowed`, find another way or ask the human.
 4. After the change: `depviewer -o deps.json .`, then
    `depviewer check --model deps.json --rules architecture.json --baseline before.json --before deps-before.json --format json > report.json`.
-   Exit 0: done. Exit 1: yours are the violations with `"baselined": false`, and in a `no-cycles`
-   violation the refs with `"new": true`.
+   Yours are the violations with `"baselined": false`, warnings included, and in every `no-cycles`
+   violation, baselined or not, the refs with `"new": true`. Exit 0 alone is not enough: a warning
+   exits 0, and so does a new dependency inside a baselined cycle.
 5. Explain each of them: `depviewer query path <from> <to> --model deps.json`. Then remove the
    dependency and repeat step 4.
 6. If the dependency is intended, tell the human the rule and the path. Changing architecture.json
@@ -372,6 +380,7 @@ root.
 | `describe` | `describe` | `rules`, `view`, `folder` |
 | `scan` | `-o <out>` | `out` (required), `folders`, `noTests`, `classpath`, `title`, `views` |
 | `check` | `check --format json` | `folders` or `model`, `rules`, `view`, `baseline`, `before`, `failOn`, `noTests`, `classpath`, `title` |
+| `update_baseline` | `check --update-baseline` | `baseline` (required), `folders` or `model`, `rules`, `view`, `noTests` |
 | `is_allowed` | `query allowed --format json` | `from`, `to` (required), `rules`, `view`, `folders` or `model`, `noTests` |
 | `query_dependents`, `query_dependencies` | `query dependents`, `query dependencies` | `selector` (required), `level`, `folders` or `model`, `noTests` |
 | `query_path` | `query path` | `from`, `to` (required), `level`, `folders` or `model`, `noTests` |
@@ -382,5 +391,6 @@ not start with `-`, which the command line would read as an option: name such a 
 the command prints, the text of `describe`, or the log of `scan`. When the command fails, as on a
 selector that selects nothing, the result is an error whose text is the command's message. An
 empty answer and a check with violations are no errors: read `path` or `summary`. The loop is the
-one above: `scan` the model once with `out: "deps.json"`, then pass `model: "deps.json"` to the
-others.
+one above: `update_baseline` records step 1, `scan` with `out: "deps.json"` writes the model of step
+2, which you pass as `model` to the others, and `check` with `baseline` and `before` is step 4. All
+tools but `scan` and `update_baseline` only read.

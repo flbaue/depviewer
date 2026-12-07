@@ -69,7 +69,7 @@ send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 check(request("ping").get("result") == {}, "ping")
 
 tools = {t["name"]: t for t in request("tools/list").get("result", {}).get("tools", [])}
-want = {"scan", "check", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed"}
+want = {"scan", "check", "update_baseline", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed"}
 check(set(tools) == want, f"tools: {sorted(tools)}")
 for name, t in tools.items():
     check(t.get("description") and t.get("inputSchema", {}).get("type") == "object", f"tool {name}: description and inputSchema")
@@ -80,6 +80,12 @@ check(r.get("isError") is False, f"check: isError {r.get('isError')}")
 got, cli = text_json(r, "check"), load("check.json")
 check(got.get("violations") == cli["violations"] and got.get("summary") == cli["summary"], "check: other violations than check --format json")
 check(len(cli["violations"]) == 3, f"check.json: {len(cli['violations'])} violations")
+# Step 1 of the loop over MCP: record the baseline, then the check reports the violations as baselined.
+model, baseline = os.path.join(DIR, "model.json"), os.path.join(DIR, "baseline.json")
+r = call("update_baseline", {"baseline": baseline, "model": model, "rules": "test/fixture-architecture.json"})
+check(r.get("isError") is False and "wrote 3 fingerprints" in r.get("content", [{}])[0].get("text", ""), f"update_baseline: {r}")
+r = call("check", {"model": model, "rules": "test/fixture-architecture.json", "baseline": baseline})
+check(text_json(r, "check with the baseline").get("summary", {}).get("baselined") == 3, "check with the baseline: not baselined")
 
 # A query gives the answer of the CLI, apart from when the model was made.
 r = call("query_dependents", {"selector": "package:com.example.domain", "model": os.path.join(DIR, "model.json")})

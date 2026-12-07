@@ -108,26 +108,29 @@ func (c *check) isEnd(i int, target bool) bool {
 
 // plannedCycle is the elements of the cycle the dependency would close or grow at the rule's level,
 // sorted as the rule sorts a cycle's members; nil when it closes none. A dependency closes a cycle
-// when the elements it would reach already depend, directly or not, on those it starts in.
+// when an element it would reach already depends, directly or not, on one it starts in. The search
+// follows each edge a few times: forward once from all the elements it reaches, backward once from
+// the elements it starts in that close a cycle.
 func (c *check) plannedCycle(from, to []bool) []int {
 	level, _ := c.rule.Get("level").(string)
 	adj := c.cycleAdj(level)
 	back := reversed(adj)
-	members := map[int]bool{}
-	starts := c.cycleUnits(from, level)
-	for _, ut := range c.cycleUnits(to, level) {
-		ahead := reach(adj, ut)
-		for _, uf := range starts {
-			if c.closes(uf, ut, ahead, level) {
-				for u := range reach(back, uf) { // on a way from ut to uf
-					members[u] = members[u] || ahead[u]
-				}
-			}
+	ends := c.cycleUnits(to, level)
+	ahead := reachAll(adj, ends)
+	odd := c.oddPartners(ends, level)
+	var closing []int
+	for _, uf := range c.cycleUnits(from, level) {
+		if ahead[uf] && (!odd[uf] || c.closesWithoutItself(uf, ends, back, level)) {
+			closing = append(closing, uf)
 		}
 	}
+	if len(closing) == 0 {
+		return nil
+	}
+	behind := reachAll(back, closing)
 	var out []int
-	for u, in := range members {
-		if in {
+	for u := range ahead {
+		if behind[u] {
 			out = append(out, u)
 		}
 	}
@@ -135,10 +138,47 @@ func (c *check) plannedCycle(from, to []bool) []int {
 	return out
 }
 
-// closes tells whether a dependency from unit uf to unit ut closes a cycle: ut already leads to uf,
-// and they are neither one unit nor, at type level, nested types.
-func (c *check) closes(uf, ut int, ahead map[int]bool, level string) bool {
-	if !ahead[uf] || uf == ut {
+// oddPartners are the units that are no partner of every end: an end itself, or at type level a type
+// nested in an end or around one. For them alone the search asks which end leads to them.
+func (c *check) oddPartners(ends []int, level string) map[int]bool {
+	odd := map[int]bool{}
+	for _, ut := range ends {
+		odd[ut] = true
+	}
+	if level != "type" {
+		return odd
+	}
+	below := make([]bool, c.g.N) // in an end; parents come before children
+	for i := 0; i < c.g.N; i++ {
+		p := c.g.Parent[i]
+		below[i] = p >= 0 && (below[p] || odd[p])
+	}
+	for _, ut := range ends {
+		for a := c.g.Parent[ut]; a >= 0; a = c.g.Parent[a] {
+			odd[a] = true // around an end
+		}
+	}
+	for i, in := range below {
+		odd[i] = odd[i] || in
+	}
+	return odd
+}
+
+// closesWithoutItself tells whether an end other than uf, and at type level not nested with it, leads to uf.
+func (c *check) closesWithoutItself(uf int, ends []int, back map[int]map[int][]int, level string) bool {
+	led := reach(back, uf)
+	for _, ut := range ends {
+		if led[ut] && c.partner(uf, ut, level) {
+			return true
+		}
+	}
+	return false
+}
+
+// partner tells whether a dependency from unit uf to unit ut can close a cycle: they are not one unit
+// and, at type level, not nested types.
+func (c *check) partner(uf, ut int, level string) bool {
+	if uf == ut {
 		return false
 	}
 	return level != "type" || !c.g.IsAncestor(uf, ut) && !c.g.IsAncestor(ut, uf)
@@ -162,9 +202,15 @@ func (c *check) cycleUnits(sel []bool, level string) []int {
 }
 
 // reach is the units adj leads to from start, start included.
-func reach(adj map[int]map[int][]int, start int) map[int]bool {
-	seen := map[int]bool{start: true}
-	queue := []int{start}
+func reach(adj map[int]map[int][]int, start int) map[int]bool { return reachAll(adj, []int{start}) }
+
+// reachAll is the units adj leads to from any of starts, starts included.
+func reachAll(adj map[int]map[int][]int, starts []int) map[int]bool {
+	seen := map[int]bool{}
+	for _, s := range starts {
+		seen[s] = true
+	}
+	queue := append([]int{}, starts...)
 	for len(queue) > 0 {
 		u := queue[0]
 		queue = queue[1:]

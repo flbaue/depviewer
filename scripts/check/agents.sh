@@ -183,9 +183,11 @@ s = open(sys.argv[2]).read().split("---\n")
 assert s[0] == "" and "\nname: depviewer\n" in "\n" + s[1] and "\ndescription: " in "\n" + s[1], s[1]
 ' "$AG/shop/.claude/settings.json" "$AG/shop/.claude/skills/depviewer/SKILL.md" || fail "docs/agents.md: the Claude Code hook or the skill"
 grep -qxF 'depviewer check --baseline architecture-baseline.json .' "$AG/shop/.git/hooks/pre-commit" || fail "docs/agents.md: the pre-commit hook"
-# hook <want exit> <file>: runs a hook of the page in the copy, as Claude Code or Git would run it there.
+# hook <want exit> <file> [<project>]: runs a hook of the page in a copy (default: shop), as Claude Code or
+# Git would run it there.
 hook() {
-  set +e; (CLAUDE_PROJECT_DIR="$(pwd -P)/$AG/shop" PATH="$AGB:$PATH"; export CLAUDE_PROJECT_DIR PATH; cd "$AG/shop" && sh "$2") > "$AG/hook.out" 2> "$AG/hook.err"; got=$?; set -e
+  hp="$(pwd -P)/$AG/${3:-shop}"
+  set +e; (CLAUDE_PROJECT_DIR="$hp" PATH="$AGB:$PATH"; export CLAUDE_PROJECT_DIR PATH; cd "$hp" && sh "$2") > "$AG/hook.out" 2> "$AG/hook.err"; got=$?; set -e
   [ "$got" = "$1" ] || { cat "$AG/hook.out" "$AG/hook.err"; fail "docs/agents.md: $2 exits $got, expected $1"; }
 }
 hook 0 .claude/hooks/depviewer-check.sh
@@ -200,6 +202,22 @@ hook 2 .claude/hooks/depviewer-check.sh
 grep -q '^src/main/java/com/example/service/OrderService.java:21  error  layering  svc -> infra$' "$AG/hook.err" \
   && grep -q '  error  no-pkg-cycles  cycle com.example.domain, com.example.infra, com.example.service$' "$AG/hook.err" \
   && ! grep -q 'baselined$\|domain-pure' "$AG/hook.err" || { cat "$AG/hook.err"; fail "docs/agents.md: the hook after the change"; }
+grep -q 'InMemoryOrderRepository.save(Order) (call)  src/main/java/com/example/service/OrderService.java:21  new$' "$AG/hook.err" \
+  || { cat "$AG/hook.err"; fail "docs/agents.md: the hook does not mark the new dependency of the grown cycle"; }
+# A warning that is not in the baseline counts too, though check exits 0 for it.
+cp "$AG/shop/architecture.json" "$AG/architecture.keep"
+python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1])); [r.update(severity="warning") for v in a["views"] for r in v.get("rules", [])]; json.dump(a, open(sys.argv[1], "w"))' "$AG/shop/architecture.json"
+hook 2 .claude/hooks/depviewer-check.sh
+grep -q '  warning  layering  svc -> infra$' "$AG/hook.err" || { cat "$AG/hook.err"; fail "docs/agents.md: the hook misses a new warning"; }
+cp "$AG/architecture.keep" "$AG/shop/architecture.json"
+# A new dependency inside a cycle that keeps its members: the cycle stays baselined, its new reference shows.
+cp -R test/fixture "$AG/kept"; cp test/fixture-architecture.json "$AG/kept/architecture.json"
+(cd "$AG/kept" && PATH="$AGB:$PATH" && depviewer check --baseline before.json --update-baseline . && depviewer -o deps-before.json .) > "$AG/kept.log" 2>&1 \
+  || { cat "$AG/kept.log"; fail "docs/agents.md: the baseline of the kept cycle"; }
+python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        order.setStatus(Status.PLACED);\n", "        order.setStatus(Status.PLACED);\n        order.total();\n"))' "$AG/kept/src/main/java/com/example/service/OrderService.java"
+hook 2 "$(pwd -P)/$AG/shop/.claude/hooks/depviewer-check.sh" kept
+grep -q '^    com.example.service.OrderService.place(String) -> com.example.domain.Order.total() (call)  src/main/java/com/example/service/OrderService.java:20  new$' "$AG/hook.err" \
+  || { cat "$AG/hook.err"; fail "docs/agents.md: the hook misses a new dependency inside a baselined cycle"; }
 hook 1 .git/hooks/pre-commit
 grep -q 'layering  svc -> infra' "$AG/hook.out" || { cat "$AG/hook.out"; fail "docs/agents.md: the pre-commit hook after the change"; }
 page 0 'depviewer -o deps.json .'

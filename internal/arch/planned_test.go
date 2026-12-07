@@ -2,8 +2,10 @@ package arch
 
 import (
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 // plannedModel has three packages with b -> c -> a, a test file in a, a nested type in a and two libraries.
@@ -131,4 +133,66 @@ func TestPlannedCycles(t *testing.T) {
 			t.Errorf("%v -> %v: %q, want %q", c.from, c.to, got, c.want)
 		}
 	}
+}
+
+// TestPlannedNestedPackages: at package level a package and its subpackage are two elements, so a
+// dependency between them can close a cycle; at type level a nested type and its outer type cannot.
+func TestPlannedNestedPackages(t *testing.T) {
+	m := parseModelObject(t, `{"nodes":[{"n":"m","k":"module"},
+	  {"n":"a","k":"package","p":0,"q":"a"}, {"n":"A.java","k":"file","p":1,"path":"a/A.java"}, {"n":"A","k":"class","p":2,"q":"a.A"},
+	  {"n":"sub","k":"package","p":1,"q":"a.sub"}, {"n":"S.java","k":"file","p":4,"path":"a/sub/S.java"}, {"n":"S","k":"class","p":5,"q":"a.sub.S"}],
+	  "edges":[[6,3,0,1,[1]]]}`)
+	g := NewGraph(m)
+	v := loadView(t, `{"views": [{"id": "v", "rules": [{"id": "p", "kind": "no-cycles", "level": "package"}]}]}`)
+	sel := func(i int) []bool { s := make([]bool, g.N); s[i] = true; return s }
+	bs := Planned(v, g, Resolve(v, g.Nodes), sel(3), sel(6), nil) // a.A -> a.sub.S, while a.sub.S -> a.A
+	if len(bs) != 1 || len(bs[0].Members) != 2 || g.Name(bs[0].Members[0]) != "a" || g.Name(bs[0].Members[1]) != "a.sub" {
+		t.Errorf("a package and its subpackage: %+v", bs)
+	}
+}
+
+// TestPlannedIsFastOnALargeModel: the cycle search of a planned dependency follows each edge a few
+// times, not once per pair of elements. Packages p and q hold n types each; the types of q form a
+// ring and each leads to its type in p, so every type of q leads to every type of p.
+func TestPlannedIsFastOnALargeModel(t *testing.T) {
+	const n = 600
+	g := NewGraph(parseModelObject(t, ringModel(n)))
+	v := loadView(t, `{"views": [{"id": "v", "rules": [{"id": "c", "kind": "no-cycles", "level": "type"}]}]}`)
+	start := time.Now()
+	bs := Planned(v, g, Resolve(v, g.Nodes), below(g, "p"), below(g, "q"), nil)
+	if took := time.Since(start); took > 2*time.Second {
+		t.Errorf("took %s", took)
+	}
+	if len(bs) != 1 || len(bs[0].Members) != 2*n {
+		t.Errorf("a cycle of all %d types: %d breaches", 2*n, len(bs))
+	}
+}
+
+// ringModel has packages p and q with n types each: the types of q form a ring, and each leads to its type in p.
+func ringModel(n int) string {
+	nodes := []string{`{"n":"m","k":"module"}`}
+	for _, pkg := range []string{"p", "q"} {
+		pi := strconv.Itoa(len(nodes))
+		nodes = append(nodes, `{"n":"`+pkg+`","k":"package","p":0,"q":"`+pkg+`"}`)
+		for i := 0; i < n; i++ {
+			f, name := strconv.Itoa(len(nodes)), pkg+"/T"+strconv.Itoa(i)
+			nodes = append(nodes, `{"n":"T.java","k":"file","p":`+pi+`,"path":"`+name+`.java"}`,
+				`{"n":"T","k":"class","p":`+f+`,"q":"`+strings.ReplaceAll(name, "/", ".")+`"}`)
+		}
+	}
+	typeOf := func(pkg, i int) string { return strconv.Itoa(2 + pkg*(2*n+1) + 2*i + 1) }
+	var edges []string
+	for i := 0; i < n; i++ {
+		edges = append(edges, "["+typeOf(1, i)+","+typeOf(1, (i+1)%n)+",0,1]", "["+typeOf(1, i)+","+typeOf(0, i)+",0,1]")
+	}
+	return `{"nodes":[` + strings.Join(nodes, ",") + `],"edges":[` + strings.Join(edges, ",") + `]}`
+}
+
+// below marks the package with this qualified name and everything below it.
+func below(g *Graph, pkg string) []bool {
+	sel := make([]bool, g.N)
+	for i := 0; i < g.N; i++ {
+		sel[i] = g.Q[i] == pkg || g.Parent[i] >= 0 && sel[g.Parent[i]]
+	}
+	return sel
 }

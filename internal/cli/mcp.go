@@ -24,7 +24,8 @@ var protocolVersions = []string{"2025-11-25", "2025-06-18", "2025-03-26", "2024-
 
 const mcpInstructions = "depviewer checks code against the rules of its architecture file (architecture.json) and " +
 	"answers questions about its dependencies. Paths are relative to the folder the server runs in. Before a change, " +
-	"call describe for the rules and is_allowed for a dependency you plan; after it, call check with a baseline."
+	"call describe for the rules, update_baseline to record the violations that are not yours, scan with out " +
+	"deps-before.json, and is_allowed for a dependency you plan. After it, call check with that baseline and before."
 
 // runCLI runs depviewer with the arguments and returns what it printed and its exit code. Tests
 // replace it with Main in this process.

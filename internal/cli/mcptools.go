@@ -52,6 +52,10 @@ var mcpTools = []*mcpTool{
 		"check --format json. Violations with baselined false are not in the baseline.",
 		command: []string{"check", "--format", "json"}, options: []string{"rules", "view", "baseline", "before", "failOn", "model", "noTests", "classpath", "title"},
 		folders: "folders", failsAt: 2, readOnly: true},
+	{name: "update_baseline", description: "Records the violations there are now in a baseline file, so that check later " +
+		"reports only the new ones as not baselined (check --update-baseline). Call it before you change code.",
+		command: []string{"check", "--update-baseline"}, words: []string{"baseline"}, options: []string{"rules", "view", "model", "noTests", "classpath", "title"},
+		folders: "folders", failsAt: 2},
 	{name: "describe", description: "Describes the architecture file in a few lines: its groups, what puts code in them, and its rules.",
 		command: []string{"describe"}, options: []string{"rules", "view"}, folders: "folder", failsAt: 2, readOnly: true},
 	{name: "query_dependents", description: "The elements that depend on the selected ones, with their dependencies, as JSON.",
