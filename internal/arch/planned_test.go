@@ -261,3 +261,28 @@ func TestPlannedNestedEnd(t *testing.T) {
 		t.Errorf("%d breaches, members %q", len(bs), got)
 	}
 }
+
+// TestPlannedThirdEnd: A's first two ends are A itself and its nested Inner (Inner -> Z -> A), neither a
+// partner; only the longer way X -> W1 -> W2 -> A closes the cycle, which the search must still find.
+func TestPlannedThirdEnd(t *testing.T) {
+	file := func(name, parent string) string {
+		return `{"n":"` + name + `.java","k":"file","p":1,"path":"p/` + name + `.java"}, {"n":"` + name + `","k":"class","p":` + parent + `,"q":"p.` + name + `"}`
+	}
+	// 0 m, 1 p, 2 A.java, 3 A, 4 Inner, then file and type of X (5, 6), Z (7, 8), W1 (9, 10), W2 (11, 12).
+	g := NewGraph(parseModelObject(t, `{"nodes":[{"n":"m","k":"module"}, {"n":"p","k":"package","p":0,"q":"p"}, `+file("A", "2")+`,
+	  {"n":"Inner","k":"class","p":3,"q":"p.A.Inner"}, `+file("X", "5")+`, `+file("Z", "7")+`, `+file("W1", "9")+`, `+file("W2", "11")+`],
+	  "edges":[[4,8,0,1],[8,3,0,1],[6,10,0,1],[10,12,0,1],[12,3,0,1]]}`))
+	v := loadView(t, `{"views": [{"id": "v", "rules": [{"id": "t", "kind": "no-cycles", "level": "type"}]}]}`)
+	from, to := make([]bool, g.N), make([]bool, g.N)
+	from[3] = true
+	to[3], to[4], to[6] = true, true, true
+	var got []string
+	for _, b := range Planned(v, g, Resolve(v, g.Nodes), from, to, nil) {
+		for _, u := range b.Members {
+			got = append(got, g.Name(u))
+		}
+	}
+	if !reflect.DeepEqual(got, []string{"p.A", "p.W1", "p.W2", "p.X"}) {
+		t.Errorf("members %q", got)
+	}
+}
