@@ -223,3 +223,18 @@ func TestMCPCommandLine(t *testing.T) {
 	}
 	mustName(t, helpOf(t, "--help"), "--help", "depviewer mcp", "mcp --help")
 }
+
+// TestMCPKeepsTheID: a reply carries the request's id as the client wrote it, also a number that a
+// float64 cannot hold, so the client can match it.
+func TestMCPKeepsTheID(t *testing.T) {
+	rs := serve(t, `{"jsonrpc": "2.0", "id": 12345678901234567890, "method": "ping"}`, `{"jsonrpc": "2.0", "id": "aé", "method": "nope"}`,
+		`{"jsonrpc": "2.0", "id": -0.5e1, "method": "ping"}`)
+	var out bytes.Buffer
+	runMCP(nil, strings.NewReader(`{"jsonrpc": "2.0", "id": 12345678901234567890, "method": "ping"}`), &out, &bytes.Buffer{})
+	if got := out.String(); got != `{"jsonrpc":"2.0","id":12345678901234567890,"result":{}}`+"\n" {
+		t.Errorf("a large id: %s", got)
+	}
+	if rs[1].Get("id") != "aé" || rs[2].Get("id") != -5.0 {
+		t.Errorf("ids: %v %v", rs[1].Get("id"), rs[2].Get("id"))
+	}
+}

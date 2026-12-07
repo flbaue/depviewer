@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -89,7 +90,7 @@ func handleMCP(line string) *jsonv.Object {
 	case !msg.Has("id"):
 		return nil // a notification: notifications/initialized, notifications/cancelled
 	case !okMethod:
-		return rpcError(msg.Get("id"), -32600, "a request needs a method")
+		return rpcError(rawID(line), -32600, "a request needs a method")
 	}
 	params, _ := msg.Get("params").(*jsonv.Object)
 	if params == nil {
@@ -97,9 +98,21 @@ func handleMCP(line string) *jsonv.Object {
 	}
 	result, code, text := answerMCP(method, params)
 	if code != 0 {
-		return rpcError(msg.Get("id"), code, text)
+		return rpcError(rawID(line), code, text)
 	}
-	return jsonv.NewObject().Set("jsonrpc", "2.0").Set("id", msg.Get("id")).Set("result", result)
+	return jsonv.NewObject().Set("jsonrpc", "2.0").Set("id", rawID(line)).Set("result", result)
+}
+
+// rawID is the request's id as the client wrote it: as a float64, a large number would change.
+func rawID(line string) any {
+	var head struct {
+		ID json.RawMessage `json:"id"`
+	}
+	var b bytes.Buffer
+	if json.Unmarshal([]byte(line), &head) != nil || json.Compact(&b, head.ID) != nil {
+		return nil
+	}
+	return json.RawMessage(b.Bytes())
 }
 
 // answerMCP is the result of a request, or a JSON-RPC error code and message.

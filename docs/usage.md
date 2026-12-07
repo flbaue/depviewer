@@ -43,7 +43,7 @@ Without a folder, the scan reads the current folder. Each language needs its too
 |---|---|
 | 0 | The file was written. |
 | 1 | The scan failed: the jvm extractor failed or no JDK was found for Java and Kotlin, no source files were found, or the output file cannot be written (`cannot write <file>: <reason>`). |
-| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query`, `describe`, `mcp` or a folder (`unknown command "<argument>"`). |
+| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query`, `describe`, `mcp` or a folder (`unknown command "<argument>"`). A command wins over a folder of the same name: scan such a folder as `./mcp`. |
 
 ### The release binary and a clone
 
@@ -218,7 +218,8 @@ analysed each language, see [What gets scanned](#what-gets-scanned)), a `summary
 `error`, `warning`, `baselined`, `resolved` and `overlaps`, the `violations` and the `resolved`
 fingerprints. A violation has `rule`, `view`, `severity`, `kind` (the rule's kind), `from` and `to`
 (`key`, `q`, `path`, `group`), `lines`, `count`, `exact`, `baselined`, `fingerprint` and `refs`
-(one per reference: `kind`, `lines`, `count`, and `to` when it is not the violation's `to`). A
+(one per reference: `kind`, `lines`, `count`, `to` when it is not the violation's `to`, and with
+`--before` `new`, see [a grown cycle](#a-grown-cycle)). A
 `no-cycles` violation has `members` instead of `from` and `to`, and its `refs` name `from`, `to` and
 `path`. A `no-ungrouped` violation has only `from`.
 

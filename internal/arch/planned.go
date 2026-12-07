@@ -127,14 +127,30 @@ func (c *check) plannedCycle(from, to []bool) []int {
 	if len(closing) == 0 {
 		return nil
 	}
+	// The members lie on a way from an end that is a partner of a closing element to that element.
+	ahead := reachAll(adj, c.partnersOf(ends, closing, level))
 	behind := reachAll(back, closing)
 	var out []int
-	for u := range origins {
+	for u := range ahead {
 		if behind[u] {
 			out = append(out, u)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return c.lessUnit(out[i], out[j]) })
+	return out
+}
+
+// partnersOf are the ends that are a partner of at least one of the closing units.
+func (c *check) partnersOf(ends, closing []int, level string) []int {
+	var out []int
+	for _, ut := range ends {
+		for _, uf := range closing {
+			if c.partner(uf, ut, level) {
+				out = append(out, ut)
+				break
+			}
+		}
+	}
 	return out
 }
 

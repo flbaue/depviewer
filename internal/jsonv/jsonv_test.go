@@ -1,6 +1,7 @@
 package jsonv
 
 import (
+	"encoding/json"
 	"math"
 	"strings"
 	"testing"
@@ -182,5 +183,13 @@ func TestIsNumberAndKey(t *testing.T) {
 	}
 	if Key(nil) == Key("") || Key("a") == Key("b") || Key("n") == Key(nil) {
 		t.Error("Key keeps nil apart from every string")
+	}
+}
+
+// TestWriteRaw: JSON text read as json.RawMessage is written as it is.
+func TestWriteRaw(t *testing.T) {
+	o := NewObject().Set("id", json.RawMessage(`12345678901234567890`)).Set("s", json.RawMessage(`"x"`))
+	if got := Write(o); got != `{"id":12345678901234567890,"s":"x"}` {
+		t.Errorf("%s", got)
 	}
 }

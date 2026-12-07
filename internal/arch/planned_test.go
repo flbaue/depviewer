@@ -237,3 +237,27 @@ func TestPlannedOverlap(t *testing.T) {
 		t.Errorf("b, c -> b, c: %q", got)
 	}
 }
+
+// TestPlannedNestedEnd: at type level an end nested in the type the dependency starts in is no partner
+// of it, so it is no member of the cycle either: Inner -> X -> A, and A -> {Inner, X} closes only A, X.
+func TestPlannedNestedEnd(t *testing.T) {
+	g := NewGraph(parseModelObject(t, `{"nodes":[{"n":"m","k":"module"},
+	  {"n":"p","k":"package","p":0,"q":"p"}, {"n":"A.java","k":"file","p":1,"path":"p/A.java"},
+	  {"n":"A","k":"class","p":2,"q":"p.A"}, {"n":"Inner","k":"class","p":3,"q":"p.A.Inner"},
+	  {"n":"X.java","k":"file","p":1,"path":"p/X.java"}, {"n":"X","k":"class","p":5,"q":"p.X"}],
+	  "edges":[[4,6,0,1,[1]],[6,3,0,1,[2]]]}`))
+	v := loadView(t, `{"views": [{"id": "v", "rules": [{"id": "t", "kind": "no-cycles", "level": "type"}]}]}`)
+	from, to := make([]bool, g.N), make([]bool, g.N)
+	from[3] = true
+	to[4], to[6] = true, true
+	bs := Planned(v, g, Resolve(v, g.Nodes), from, to, nil)
+	var got []string
+	for _, b := range bs {
+		for _, u := range b.Members {
+			got = append(got, g.Name(u))
+		}
+	}
+	if len(bs) != 1 || !reflect.DeepEqual(got, []string{"p.A", "p.X"}) {
+		t.Errorf("%d breaches, members %q", len(bs), got)
+	}
+}
