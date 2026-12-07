@@ -3,8 +3,11 @@ package cli
 import (
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 
+	"github.com/flbaue/depviewer/internal/arch"
 	"github.com/flbaue/depviewer/internal/jsonv"
 	"github.com/flbaue/depviewer/internal/query"
 )
@@ -13,17 +16,20 @@ import (
 // (spec/wiki/functional-requirements/FR-045-query-dependents-dependencies-paths-and-cycles.md).
 type queryOptions struct {
 	command, model, format, level string
+	rules, view                   string // allowed: the architecture file and the view (spec FR-081)
 	selectors, inputs             []string
-	hasModel, help                bool
+	hasModel, hasRules, hasView   bool
+	help                          bool
 	scan                          options // the scan options, which apply when query scans
 	scanOption                    string  // the first of --cp and --title given, for the message
 }
 
 // selectorCount is the number of selectors each command takes.
-var selectorCount = map[string]int{"dependents": 1, "dependencies": 1, "path": 2, "cycles": 0}
+var selectorCount = map[string]int{"dependents": 1, "dependencies": 1, "path": 2, "cycles": 0, "allowed": 2}
 
 // queryValues are the options of query that take a value, with what the value is.
 var queryValues = map[string]string{"--model": "a file", "--format": "text or json", "--level": "a level",
+	"--rules": "a file", "--view": "a view id",
 	"--cp": "a value", "-cp": "a value", "--classpath": "a value", "--title": "a value"}
 
 // runQuery runs depviewer query and returns its exit code: 0 an answer, 1 an empty answer, 2 invalid input.
@@ -80,6 +86,10 @@ func (o *queryOptions) set(a, v string) {
 		o.format = v
 	case "--level":
 		o.level = v
+	case "--rules":
+		o.rules, o.hasRules = v, true
+	case "--view":
+		o.view, o.hasView = v, true
 	case "--title":
 		o.scan.title, o.scan.hasTitle = v, true
 		o.scanOptionSeen(a)
@@ -98,7 +108,7 @@ func (o *queryOptions) scanOptionSeen(a string) {
 // words takes the command, its selectors and the project directories.
 func (o *queryOptions) words(words []string) error {
 	if len(words) == 0 {
-		return bad("query needs a command: dependents, dependencies, path or cycles")
+		return bad("query needs a command: dependents, dependencies, path, cycles or allowed")
 	}
 	o.command = words[0]
 	n, ok := selectorCount[o.command]
@@ -106,7 +116,7 @@ func (o *queryOptions) words(words []string) error {
 	case !ok:
 		return bad(fmt.Sprintf("unknown query command %q", o.command))
 	case len(words) <= n && n == 2:
-		return bad("path needs two selectors")
+		return bad(o.command + " needs two selectors")
 	case len(words) <= n:
 		return bad(o.command + " needs a selector")
 	}
@@ -131,16 +141,33 @@ func (o *queryOptions) validate() error {
 			return bad(p.msg)
 		}
 	}
+	return o.validateAllowed()
+}
+
+// validateAllowed: --rules and --view belong to allowed, --level does not (spec FR-081).
+func (o *queryOptions) validateAllowed() error {
+	switch allowed := o.command == "allowed"; {
+	case o.hasRules && !allowed:
+		return bad("--rules only applies to query allowed")
+	case o.hasView && !allowed:
+		return bad("--view only applies to query allowed")
+	case o.level != "" && allowed:
+		return bad("--level does not apply to query allowed")
+	}
 	return nil
 }
 
 func (o *queryOptions) run(stdout, stderr io.Writer) (int, error) {
+	views, err := o.views()
+	if err != nil {
+		return 0, err
+	}
 	m, err := loadModel(o.hasModel, o.model, o.scan, o.inputs, "", stderr)
 	if err != nil {
 		return 0, err
 	}
 	q := query.New(m.graph, o.scan.noTests)
-	a, err := o.answer(q)
+	a, err := o.answer(q, views)
 	if err != nil {
 		return 0, err
 	}
@@ -157,8 +184,60 @@ func (o *queryOptions) run(stdout, stderr io.Writer) (int, error) {
 	return 0, nil
 }
 
+// views are the views whose rules allowed applies: those with rules in the architecture file, or the
+// one --view names. Read before a scan, which would be for nothing with a bad file.
+func (o *queryOptions) views() ([]*jsonv.Object, error) {
+	if o.command != "allowed" {
+		return nil, nil
+	}
+	file, err := o.rulesFile()
+	if err != nil {
+		return nil, err
+	}
+	a, err := arch.Load(file)
+	if err != nil {
+		return nil, bad(err.Error())
+	}
+	views := o.withRules(a.Views)
+	if o.hasView && len(views) == 0 {
+		return nil, bad(`no view "` + o.view + `" with rules in ` + file)
+	}
+	return views, nil
+}
+
+// withRules are the views with rules, only the one --view names if given.
+func (o *queryOptions) withRules(all []*jsonv.Object) []*jsonv.Object {
+	var views []*jsonv.Object
+	for _, v := range all {
+		id, ok := v.Get("id").(string)
+		if rs, _ := v.Get("rules").([]any); len(rs) > 0 && (!o.hasView || ok && id == o.view) {
+			views = append(views, v)
+		}
+	}
+	return views
+}
+
+// rulesFile is --rules, else architecture.json in the first project folder, as for check.
+func (o *queryOptions) rulesFile() (string, error) {
+	switch {
+	case o.hasRules:
+		return o.rules, nil
+	case o.hasModel:
+		return "", bad("query allowed --model needs --rules")
+	}
+	dir := "."
+	if len(o.inputs) > 0 {
+		dir = o.inputs[0]
+	}
+	f := dir + string(filepath.Separator) + "architecture.json"
+	if _, err := os.Stat(f); err != nil {
+		return "", bad("no architecture.json in " + dir + " (pass --rules <file>)")
+	}
+	return f, nil
+}
+
 // answer runs the command on the model.
-func (o *queryOptions) answer(q *query.Query) (*query.Answer, error) {
+func (o *queryOptions) answer(q *query.Query, views []*jsonv.Object) (*query.Answer, error) {
 	a := &query.Answer{Command: o.command, Selectors: o.selectors, Level: o.level}
 	var sel []*query.Selection
 	for _, text := range o.selectors {
@@ -169,6 +248,9 @@ func (o *queryOptions) answer(q *query.Query) (*query.Answer, error) {
 		sel = append(sel, s)
 	}
 	switch o.command {
+	case "allowed":
+		a.Level = query.PathLevel(sel[0], sel[1])
+		a.Breaches = q.Allowed(views, sel[0], sel[1])
 	case "cycles":
 		a.Level = or(a.Level, "package")
 		a.Cycles = q.Cycles(a.Level)

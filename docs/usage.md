@@ -283,6 +283,7 @@ when the text was printed, 2 on invalid arguments or an invalid architecture fil
 ./depviewer query dependencies <selector> ...
 ./depviewer query path <a> <b> ...
 ./depviewer query cycles [--level package|file|type] ...
+./depviewer query allowed <a> <b> [--rules <file>] [--view <id>] ...
 ```
 
 `query` answers from a scan, with the scan options `--cp`, `--no-tests` and `--title`, or from a
@@ -290,7 +291,7 @@ saved model, where `--no-tests` leaves out what only test code makes (test files
 them, externals only tests use) and `--cp` or `--title` exits 2. Elements are named by
 [selectors](#selectors) (no `!`).
 
-Four commands:
+Five commands:
 
 - `dependents`: the elements that depend on the selected ones.
 - `dependencies`: the elements the selected ones depend on, externals and `(unresolved)` included.
@@ -301,6 +302,15 @@ Four commands:
 - `cycles`: one cycle per set of elements that depend on each other, as the `no-cycles` rule finds
   them, at `--level package` (default), `file` or `type`. Test code is included unless `--no-tests`,
   and marked `test`.
+- `allowed`: whether a dependency from what `<a>` selects to what `<b>` selects would break a rule
+  of the architecture file, before anyone writes it. It reads `--rules`, else `architecture.json`
+  in the first project folder (with `--model`, `--rules` is needed), and the rules of every view,
+  or of the one `--view` names. A rule between groups breaks when any group of `<a>`'s code and
+  any group of `<b>`'s code (or an external of `<b>`) break it, as `check` would find it. A
+  `no-cycles` rule breaks when the elements of `<b>` already depend, directly or not, on those of
+  `<a>` at the rule's level: the dependency would close or grow a cycle. The dependency has no
+  kind yet, so a rule with `edgeKinds` counts too. Test code counts only for a rule with
+  `"tests": true`, as in `check`, and `no-ungrouped` never breaks. Both answers exit 0.
 
 A selected package stands for its own files: `package:a.b.**` takes in its subpackages. So a
 package with only subpackages, such as `package:com.example`, has no dependents or dependencies of
@@ -327,13 +337,17 @@ com.example.domain -> com.example.service
 `--format json` prints `format: 1`, the model's `title`, `generated` and `analysis`, the `command`,
 its `selectors` and `level`, and the answer: `elements` for `dependents` and `dependencies`, `path`
 (the hops in order, each with `from`, `to` and `dependencies`) or `cycles` (each with `members` and
-`dependencies`). An element has `key` (its view key, `T:<module>:<qualified name>` for a type), `q`
-(a file's path, as in the report of `check`), `path`, `kind`, `test` and, in `elements`, its
-`dependencies`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`, `count`, `exact`
-and `test`.
+`dependencies`). `allowed` gives `allowed` (true or false) and `rules`: each rule the dependency
+would break, with `view`, `rule`, `kind`, `severity`, `edgeKinds` if the rule names them, and
+`groups` (each pair as `from` and `to`, a group id, `(ungrouped)` or `(external)`) or, for
+`no-cycles`, `members` (the elements of the cycle). An element has `key` (its view key,
+`T:<module>:<qualified name>` for a type), `q` (a file's path, as in the report of `check`), `path`,
+`kind`, `test` and, in `elements`, its `dependencies`. A dependency has `from` and `to` (`q`,
+`path`), `kind`, `lines`, `count`, `exact` and `test`.
 
-Exit codes: 0 when there is an answer, 1 when it is empty (no dependent, no dependency, no path, no
-cycle), 2 on invalid arguments or model, a failed scan or a selector that selects nothing.
+Exit codes: 0 when there is an answer, also either answer of `allowed`, 1 when it is empty (no
+dependent, no dependency, no path, no cycle), 2 on invalid arguments, model or architecture file, a
+failed scan or a selector that selects nothing.
 
 ## What gets scanned
 

@@ -65,7 +65,7 @@ func TestQueryArguments(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"query"}, "query needs a command: dependents, dependencies, path or cycles"},
+		{[]string{"query"}, "query needs a command: dependents, dependencies, path, cycles or allowed"},
 		{[]string{"query", "nope"}, `unknown query command "nope"`},
 		{[]string{"query", "dependents", "--model", m}, "dependents needs a selector"},
 		{[]string{"query", "path", "package:a", "--model", m}, "path needs two selectors"},

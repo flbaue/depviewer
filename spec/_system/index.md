@@ -144,7 +144,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]] Reject misuse of the command line with exit code 2 (requirement, Should, delivered, review)
 - [[FR-079-run-the-check-in-a-github-action]] Run the check in a GitHub Action (requirement, Could, m4-code-review, draft)
 - [[FR-080-mark-the-new-dependencies-of-a-grown-cycle]] Mark the new dependencies of a grown cycle (requirement, Could, m3-agent-interface, draft)
-- [[FR-081-ask-whether-a-dependency-is-allowed]] Ask whether a dependency is allowed (requirement, Could, m3-agent-interface, draft)
+- [[FR-081-ask-whether-a-dependency-is-allowed]] Ask whether a dependency is allowed (requirement, Could, delivered, review)
 - [[FR-082-describe-the-architecture-in-a-few-lines]] Describe the architecture in a few lines (requirement, Could, delivered, review)
 - [[FR-083-document-agent-hooks-and-a-skill]] Document agent hooks and a skill (requirement, Could, m3-agent-interface, draft)
 - [[FR-084-start-and-maintain-the-architecture-file-easily]] Start and maintain the architecture file easily (feature, Could, m6-easy-start, draft)
@@ -226,7 +226,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[BB-011-jvm-extractor]] jvm extractor (current, accepted)
 - [[BB-012-architecture-checker]] Architecture checker (outdated, superseded by BB-016, accepted)
 - [[BB-013-viewer]] Viewer (current, accepted)
-- [[BB-014-query-commands]] Query commands (current, accepted)
+- [[BB-014-query-commands]] Query commands (current, review)
 - [[BB-015-mcp-server]] MCP server (planned, accepted)
 - [[BB-016-go-scanner-core]] Go scanner core (current, accepted)
 

@@ -19,7 +19,7 @@ const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
 
 Commands:
   check                checks the code against the rules of an architecture file (check --help)
-  query                answers dependents, dependencies, path and cycles (query --help)
+  query                answers dependents, dependencies, path, cycles and allowed (query --help)
   describe             prints the groups and rules of an architecture file (describe --help)
 
 Options:
@@ -88,12 +88,17 @@ Commands:
   dependencies <selector>   the elements the selected ones depend on
   path <a> <b>              one shortest chain of dependencies from a to b
   cycles                    the cycles, at --level package (default), file or type
+  allowed <a> <b>           whether a dependency from a to b would break a rule of the
+                            architecture file, and which rules with which groups
 
 Options:
   --model <file>                  answer from this model instead of scanning
   --level module|package|file|type
                                   the level of the answer (default: the selector's level)
   --format text|json              the answer as text (default) or JSON
+  --rules <file>                  allowed: the architecture file (default: architecture.json
+                                  in the first project folder; needed with --model)
+  --view <id>                     allowed: only the rules of this view (default: every view)
   --no-tests                      leave test code out, also of a model
   --cp <classpath>                scan option: extra classpath for Java/Kotlin libraries
   --title <text>                  scan option: the model's title
@@ -116,9 +121,10 @@ Selectors:
   XP:<package>, XT:<type>       ext:<package>, ext:<type>
 
 Exit codes:
-  0  an answer
+  0  an answer; allowed: either answer
   1  an empty answer: no dependent, no dependency, no path, no cycle
-  2  invalid arguments or model, a failed scan, or a selector that selects nothing
+  2  invalid arguments, model or architecture file, a failed scan, or a selector that
+     selects nothing
 
 Docs: {docs}/usage.md#querying-dependencies (the JSON fields)
       {docs}/agents.md (the loop for AI agents)

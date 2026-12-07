@@ -78,7 +78,28 @@ change code, keep this model for comparison:
 cp deps.json deps-before.json
 ```
 
-### 3. Before you write the dependency: look at what exists
+### 3. Before you write the dependency: ask whether it is allowed
+
+```sh
+depviewer query allowed package:com.example.service package:com.example.infra --model deps.json --rules architecture.json
+```
+
+```
+not allowed: package:com.example.service -> package:com.example.infra
+  layering (layers, view layers): svc -> infra
+  no-pkg-cycles (no-cycles, view layers): closes a cycle of com.example.domain, com.example.infra, com.example.service
+```
+
+Both answers exit 0. `not allowed` names each rule the dependency would break, with its view: for a
+rule between groups, the groups it would join, and for `no-cycles`, the elements of the cycle it
+would close or grow. Here the service would use a layer above it, and infra already depends on the
+domain, which depends on the service. A dependency that is not written yet has no kind, so a rule
+that looks only at some kinds (`edgeKinds`, shown as `only call, ...`) counts too. Without
+`--model`, `--rules` defaults to `architecture.json` in the project folder. Add `--format json` for
+`allowed` (true or false) and `rules`, each with `view`, `rule`, `kind`, `severity` and `groups`
+or `members`.
+
+To see what exists today, ask for the path:
 
 ```sh
 depviewer query path package:com.example.service package:com.example.infra --model deps.json
@@ -86,8 +107,7 @@ depviewer query path package:com.example.service package:com.example.infra --mod
 
 Exit 1 with `no path from … to …` means the service does not depend on infra yet, directly or
 through other packages. `query dependencies <selector>` lists what an element uses today,
-`query dependents <selector>` who uses it. Whether a new dependency is allowed is decided by the
-rules in `architecture.json`: read them with `describe`, or make the change and let step 4 tell you.
+`query dependents <selector>` who uses it.
 
 ### 4. After the change: check against the baseline
 

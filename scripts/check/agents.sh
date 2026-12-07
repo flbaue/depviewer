@@ -42,6 +42,32 @@ for w in model scan; do
 done
 qx 2 broken.txt cycles --model "$Q/nothing.txt.err"
 grep -q 'not a depviewer model\|cannot read\|invalid' "$Q/broken.txt.err" || { cat "$Q/broken.txt.err"; fail "query: a broken model"; }
+# query allowed (spec/wiki/functional-requirements/FR-081-ask-whether-a-dependency-is-allowed.md): either answer exits 0.
+R="--rules test/fixture-architecture.json"
+qx 0 allowed-svc-infra.json allowed package:com.example.service package:com.example.infra $R --model "$FM" --format json
+qx 0 allowed-svc-infra-scan.json allowed package:com.example.service package:com.example.infra $R --format json test/fixture
+qx 0 allowed-dom-svc.json allowed $D package:com.example.service $R --model "$FM" --format json
+qx 0 allowed-app-svc.json allowed package:com.example.app package:com.example.service $R --model "$FM" --format json
+qx 0 allowed-dom-java.json allowed $D ext:java.util $R --model "$FM" --format json
+qx 0 allowed-dom-junit.json allowed $D ext:org.junit.jupiter.api $R --model "$FM" --format json
+python3 -I test/checks/allowed.py "$Q"
+qx 0 allowed.txt allowed package:com.example.service package:com.example.infra $R --model "$FM"
+grep -qx 'not allowed: package:com.example.service -> package:com.example.infra' "$Q/allowed.txt" \
+  && grep -qx '  layering (layers, view layers): svc -> infra' "$Q/allowed.txt" \
+  && grep -qx '  no-pkg-cycles (no-cycles, view layers): closes a cycle of com.example.domain, com.example.infra, com.example.service' "$Q/allowed.txt" \
+  || { cat "$Q/allowed.txt"; fail "query allowed: text output"; }
+qx 0 allowed-yes.txt allowed package:com.example.app package:com.example.service $R --model "$FM"
+grep -qx 'allowed: package:com.example.app -> package:com.example.service breaks no rule' "$Q/allowed-yes.txt" || { cat "$Q/allowed-yes.txt"; fail "query allowed: the allowed text"; }
+qx 2 allowed-norules.txt allowed $D package:com.example.service --model "$FM"
+grep -q 'query allowed --model needs --rules' "$Q/allowed-norules.txt.err" || { cat "$Q/allowed-norules.txt.err"; fail "query allowed --model without --rules"; }
+qx 2 allowed-noarch.txt allowed $D package:com.example.service test/fixture
+grep -q 'no architecture.json in test/fixture (pass --rules <file>)' "$Q/allowed-noarch.txt.err" || { cat "$Q/allowed-noarch.txt.err"; fail "query allowed without an architecture file"; }
+qx 2 rules-dependents.txt dependents $D $R --model "$FM"
+grep -q -- '--rules only applies to query allowed' "$Q/rules-dependents.txt.err" || { cat "$Q/rules-dependents.txt.err"; fail "query dependents --rules"; }
+qx 2 allowed-view.txt allowed $D package:com.example.service $R --view nope --model "$FM"
+grep -q 'no view "nope" with rules in test/fixture-architecture.json' "$Q/allowed-view.txt.err" || { cat "$Q/allowed-view.txt.err"; fail "query allowed --view nope"; }
+qx 2 allowed-one.txt allowed $D --model "$FM"
+grep -q 'allowed needs two selectors' "$Q/allowed-one.txt.err" || { cat "$Q/allowed-one.txt.err"; fail "query allowed with one selector"; }
 echo ok
 }
 
@@ -139,6 +165,7 @@ page 0 'depviewer describe'
 page 0 'depviewer check --baseline before.json --update-baseline .'
 page 0 'depviewer -o deps.json .'
 page 0 'cp deps.json deps-before.json'
+page 0 'depviewer query allowed package:com.example.service package:com.example.infra --model deps.json --rules architecture.json'
 page 1 'depviewer query path package:com.example.service package:com.example.infra --model deps.json'
 grep -qx 'no path from package:com.example.service to package:com.example.infra' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: no path"; }
 python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        repository.save(order);\n", "        repository.save(order);\n        new com.example.infra.InMemoryOrderRepository().save(order);\n"))' "$AG/shop/src/main/java/com/example/service/OrderService.java"
