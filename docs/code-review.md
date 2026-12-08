@@ -15,7 +15,10 @@ line of the text report. A rule has the id `<view>/<rule>` and the description t
 `unchanged` for a violation in the baseline, which also gets a suppression. Without `--baseline`,
 results have no `baselineState`. GitHub shows a result only with a file and a line, so a violation
 without a line is at line 1 of its file, and one without a file, such as an ungrouped external, at
-line 1 of the architecture file.
+line 1 of the architecture file. GitHub code scanning does not use the fingerprint: it tells alerts
+apart by their rule and a hash of the line's text. So two violations of one rule at one line show as
+one alert, and an alert follows the text of its line, not the violation. GitHub's documentation does
+not say whether it hides a result with a suppression.
 
 When `check` scans, a path is relative to the current folder: the module's folder and the file's
 path in it. GitHub needs paths relative to the repository's top folder, so run `check` there. With
@@ -29,13 +32,19 @@ depviewer check --format sarif --baseline baseline.json . > depviewer.sarif
 ## Only what a change touches
 
 `--changed <file>` reads a list of changed files, one path per line, relative to the current folder
-or absolute, and reports only the violations whose source is in one of them: the source of a rule
+or absolute (a line in double quotes, as `git diff` writes a path with unusual characters, is
+unquoted), and reports only the violations whose source is in one of them: the source of a rule
 between groups, any reference of a cycle, or an ungrouped element or a file below it that the rule
 checks (a test file only with `"tests": true`). A cycle is reported at its first reference from a
 listed file, and an ungrouped element at its first listed file. The exit code counts only the
 violations reported, but `resolved` names only baseline entries that no violation of the whole model
 has, and `--out` embeds all violations. The scan still reads the whole project, because a file's
 dependencies need all of it.
+
+A change can also cause violations whose source is in no listed file, and `--changed` does not
+report them: a change to the architecture file, a class moved into another group that makes its
+unchanged callers break a rule, or a new ungrouped external. Check the whole project as well, for
+example on every push to the main branch.
 
 When `check` scans, a listed path names a file when it is the file's path relative to the current
 folder, as SARIF names it. In a subfolder of the repository, list the files with

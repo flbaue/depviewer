@@ -75,7 +75,9 @@ check() {
   code=0
   t=$(token)
   echo "::stop-commands::$t" # the scan's messages name files of the scanned code, see result
-  "$dv" "$@" > "$out" || code=$?
+  # The runner reads stdout and stderr apart and not in order: the messages go to stdout, so that
+  # none comes before the stop or after the resume.
+  "$dv" "$@" 2>&1 > "$out" || code=$?
   echo "::$t::"
   echo "exit-code=$code" >> "$GITHUB_OUTPUT"
   case $code in

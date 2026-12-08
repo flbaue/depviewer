@@ -205,3 +205,17 @@ func TestLocate(t *testing.T) {
 		t.Errorf("without folders: %s", got)
 	}
 }
+
+// TestReadChanged: the paths of the list, cleaned and with "/", their ends after a "/", and a path
+// git diff quotes, unquoted; a line that only looks quoted stays as it is.
+func TestReadChanged(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "changed.txt")
+	writeFile(t, p, "./a/b.java\r\n\n\"src/\\303\\234 \\\"x\\\".java\"\n\"bad\\q\"\n", 0o644)
+	c, err := readChanged(p)
+	must(t, err)
+	wantPaths := map[string]bool{"a/b.java": true, `src/Ü "x".java`: true, `"bad\q"`: true}
+	wantEnds := map[string]bool{"b.java": true, `Ü "x".java`: true}
+	if !reflect.DeepEqual(c.paths, wantPaths) || !reflect.DeepEqual(c.ends, wantEnds) {
+		t.Errorf("paths %v, ends %v", c.paths, c.ends)
+	}
+}

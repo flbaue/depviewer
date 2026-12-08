@@ -78,7 +78,9 @@ expect 1 '^src/main/java/com/example/service/OrderService.java:11  error  no-pkg
 sarif "$W/service.sarif" 1 --rules test/fixture-architecture.json --changed "$W/service.txt" test/fixture
 python3 -I test/checks/sarif.py "$W/service.sarif" --only test/fixture/src/main/java/com/example/service/OrderService.java --count 1
 printf 'test/fixture/src/main/java/com/example/app/Main.java\nREADME.md\n' > "$W/main.txt"
-expect 0 'errors: 0, warnings: 0, baselined: 0, resolved: 0' --rules test/fixture-architecture.json --changed "$W/main.txt" test/fixture
+expect 0 'errors: 0, warnings: 0, baselined: 0, resolved: 0' --rules test/fixture-architecture.json --changed "$W/main.txt" --out "$W/changed.html" test/fixture
+# The viewer still shows every violation.
+[ "$(grep -o '{"rule":"' "$W/changed.html" | wc -l | tr -d ' ')" = 3 ] || fail "FR-050: --out with --changed does not embed every violation"
 # A baselined violation in a file not listed is not resolved.
 expect 0 'errors: 0, warnings: 0, baselined: 0, resolved: 0' --rules test/fixture-architecture.json --baseline "$W/baseline.json" --changed "$W/main.txt" --model "$OUT/fixture.json"
 # When check scans, a listed path must name the file from the current folder; on a model, whose module
@@ -143,13 +145,17 @@ git_in add -A && git_in commit -qm baseline
 BASE=$(git_in rev-parse HEAD)
 # act <name> <exit code of result> [VAR=value...]: the steps check and result of action.yml in the
 # repository, with the defaults of its inputs; CODE and SARIF are what check wrote to $GITHUB_OUTPUT.
+# The runner does not keep the order of stdout and stderr, so a check step that ran writes nothing to
+# stderr: everything stays in the order of the stopped commands. $A/<name>/log holds both.
 act() {
   n=$1 want=$2; shift 2
   mkdir -p "$A/$n" && : > "$A/$n/output"
   set +e
   (cd "$R" && env DEPVIEWER="$here/$A/depviewer" PROJECTS=. RULES= BASELINE=depviewer-baseline.json FAIL_ON=error CHANGED_ONLY=false \
-    BASE_SHA= ARGS= RUNNER_TEMP="$here/$A/$n" GITHUB_OUTPUT="$here/$A/$n/output" "$@" sh "$here/scripts/action.sh" check) > "$A/$n/log" 2>&1
+    BASE_SHA= ARGS= RUNNER_TEMP="$here/$A/$n" GITHUB_OUTPUT="$here/$A/$n/output" "$@" sh "$here/scripts/action.sh" check) > "$A/$n/log" 2> "$A/$n/err"
   got=$?
+  [ "$got" != 0 ] || [ ! -s "$A/$n/err" ] || { cat "$A/$n/log" "$A/$n/err"; fail "action $n: the check step wrote to stderr"; }
+  cat "$A/$n/err" >> "$A/$n/log"
   CODE=$(sed -n 's/^exit-code=//p' "$A/$n/output") SARIF=$(sed -n 's/^sarif=//p' "$A/$n/output")
   if [ "$got" = 0 ]; then
     env CODE="$CODE" SARIF="$SARIF" UPLOAD=false "$@" sh scripts/action.sh result >> "$A/$n/log" 2>&1
@@ -171,9 +177,29 @@ grep -q '^::error file=src/main/java/com/example/service/OrderService.java,line=
 grep -Eq '^::error .*title=(layering|domain-pure)::[a-z-]*: dom -> svc' "$A/grown/log" && { cat "$A/grown/log"; fail "action: an annotation for a baselined violation"; }
 # changed-only: the files between the pull request's base and HEAD.
 act changed 1 CHANGED_ONLY=true BASE_SHA="$BASE"
+grep -q '^::warning::changed-only with the upload' "$A/changed/log" || { cat "$A/changed/log"; fail "action: no warning for changed-only with the upload"; }
 python3 -I test/checks/sarif.py "$SARIF" --only src/main/java/com/example/service/OrderService.java --at 'src/main/java/com/example/service/OrderService.java:21 layers/layering'
 act no-base 1 CHANGED_ONLY=true
 grep -q 'changed-only applies to pull requests' "$A/no-base/log" || { cat "$A/no-base/log"; fail "action: no note without a base"; }
+# With the upload (the default), the step lists the violations but writes no annotations.
+act uploaded 1 UPLOAD=true
+grep -q '^  src/main/java/com/example/service/OrderService.java:21  error  layering' "$A/uploaded/log" || { cat "$A/uploaded/log"; fail "action: no list with the upload"; }
+grep -q '^::error' "$A/uploaded/log" && { cat "$A/uploaded/log"; fail "action: annotations besides the upload"; }
+# A base the checkout does not have is fetched from origin, as in a shallow checkout of a pull request.
+git init -q --bare "$A/origin.git"
+git_in remote add origin "$here/$A/origin.git"
+BRANCH=$(git_in symbolic-ref --short HEAD)
+git_in push -q origin "$BRANCH"
+git_in checkout -q -b side "$BASE" && printf 'x\n' > "$R/README.md" && git_in add -A && git_in commit -qm side
+SIDE=$(git_in rev-parse HEAD)
+git_in push -q origin side
+git_in checkout -q "$BRANCH" && git_in branch -q -D side && git_in update-ref -d refs/remotes/origin/side
+git_in reflog expire --expire=now --all && git_in gc -q --prune=now
+git_in cat-file -e "$SIDE^{commit}" 2>/dev/null && fail "action: the test's base is still in the checkout"
+git --git-dir="$A/origin.git" config uploadpack.allowAnySHA1InWant true
+act fetched 1 CHANGED_ONLY=true BASE_SHA="$SIDE"
+git_in cat-file -e "$SIDE^{commit}" || { cat "$A/fetched/log"; fail "action: the base was not fetched"; }
+grep -q 'files the pull request changes' "$A/fetched/log" || { cat "$A/fetched/log"; fail "action: no check of the changed files after the fetch"; }
 act never 0 FAIL_ON=never
 [ "$CODE" = 0 ] || fail "action: fail-on never gave exit-code $CODE"
 act noview 2 ARGS="--view nope"

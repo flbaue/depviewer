@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/flbaue/depviewer/internal/arch"
@@ -29,38 +30,19 @@ func (c *changedFiles) names(p string, scanned bool) bool {
 }
 
 // readChanged reads the list of --changed: one path per line, relative to the current folder or
-// absolute, "-" for stdin.
+// absolute, "-" for stdin; a line in double quotes is unquoted.
 func readChanged(file string) (*changedFiles, error) {
-	var text string
-	if file == "-" {
-		in := stdin
-		if in == nil {
-			in = os.Stdin
-		}
-		data, err := io.ReadAll(in)
-		if err != nil {
-			return nil, bad("--changed -: cannot read stdin (" + err.Error() + ")")
-		}
-		text = string(data)
-	} else {
-		var err error
-		if text, err = readText(file); err != nil {
-			return nil, err
-		}
+	text, err := readList(file)
+	if err != nil {
+		return nil, err
 	}
 	cwd, _ := os.Getwd()
 	out := &changedFiles{paths: map[string]bool{}, ends: map[string]bool{}}
 	for _, line := range strings.Split(text, "\n") {
-		p := strings.TrimRight(line, "\r")
+		p := changedPath(strings.TrimRight(line, "\r"), cwd)
 		if p == "" {
 			continue
 		}
-		if filepath.IsAbs(p) {
-			if rel, err := filepath.Rel(cwd, p); err == nil {
-				p = rel
-			}
-		}
-		p = filepath.ToSlash(filepath.Clean(p))
 		out.paths[p] = true
 		for i := strings.Index(p, "/"); i >= 0; i = strings.Index(p, "/") {
 			p = p[i+1:]
@@ -68,6 +50,40 @@ func readChanged(file string) (*changedFiles, error) {
 		}
 	}
 	return out, nil
+}
+
+// readList is the text of the list file, or of stdin for "-".
+func readList(file string) (string, error) {
+	if file != "-" {
+		return readText(file)
+	}
+	in := stdin
+	if in == nil {
+		in = os.Stdin
+	}
+	data, err := io.ReadAll(in)
+	if err != nil {
+		return "", bad("--changed -: cannot read stdin (" + err.Error() + ")")
+	}
+	return string(data), nil
+}
+
+// changedPath is a line of the list as a clean path with "/", relative to the current folder when it
+// is absolute; "" for an empty line.
+func changedPath(line, cwd string) string {
+	if line == "" {
+		return ""
+	}
+	p := line
+	if q, err := strconv.Unquote(p); err == nil && strings.HasPrefix(p, `"`) {
+		p = q // git diff quotes a path with unusual characters, in the escapes Go reads
+	}
+	if filepath.IsAbs(p) {
+		if rel, err := filepath.Rel(cwd, p); err == nil {
+			p = rel
+		}
+	}
+	return filepath.ToSlash(filepath.Clean(p))
 }
 
 // moduleDirs are the folders of the modules the scan analyses, by module name: where the SARIF report

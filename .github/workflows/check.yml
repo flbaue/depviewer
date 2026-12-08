@@ -12,8 +12,8 @@ jobs:
   # Which jobs a change needs. If this job fails, the others run as if every job were needed.
   # A push to main runs every job. A pull request runs the full check only
   # if it changes a file outside spec/, the mutation tests only if it changes the Go core, and the
-  # release binaries only if it changes a file outside spec/, docs/, test/ui/ and the top-level
-  # Markdown files. A change only to spec/ runs the wiki checks instead of the full check.
+  # release binaries and the action only if it changes a file outside spec/, docs/, test/ui/ and the
+  # top-level Markdown files. A change only to spec/ runs the wiki checks instead of the full check.
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -245,7 +245,9 @@ jobs:
           SARIF: ${{ steps.grown.outputs.sarif }}
           PYTHON: ${{ steps.build.outputs.python }}
         run: |
-          test "$CLEAN" = 0 && test "$GROWN" = 1 && test "$OUTCOME" = failure
+          test "$CLEAN" = 0
+          test "$GROWN" = 1
+          test "$OUTCOME" = failure
           "$PYTHON" -I test/checks/sarif.py "$SARIF" --exists . --at 'build/action-fixture/src/main/java/com/example/service/OrderService.java:21 layers/layering'
       - name: Install the latest release as the action does
         env:

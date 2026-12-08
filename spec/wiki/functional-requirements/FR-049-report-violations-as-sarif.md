@@ -17,8 +17,8 @@ release: delivered
 lane: backbone
 order: 1
 goal: []
-delivery: implemented
-delivery-checked: "2026-12-08T09:24:49Z"
+delivery:
+delivery-checked:
 ---
 
 # Report violations as SARIF
