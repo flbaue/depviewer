@@ -35,6 +35,7 @@ func scan(o *options, log io.Writer) error {
 	if err != nil {
 		return err
 	}
+	o.dirs = f.moduleDirs()
 	if err := f.announce(log); err != nil {
 		return err
 	}

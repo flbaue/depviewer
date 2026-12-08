@@ -58,14 +58,17 @@ Options:
                                first project folder; needed with --model)
   --view <id>                  check only this view (default: every view with rules)
   --model <file>               check a model written with -o <file>.json instead of scanning
-  --format text|json           the report as text (default) or JSON; with json, overlap
-                               warnings go to stderr
+  --format text|json|sarif     the report as text (default), JSON or SARIF 2.1.0 for code
+                               review; with json and sarif, messages go to stderr
   -o, --out <file>             also write the viewer (.html or .htm), with the view's groups
                                and violations embedded
   --baseline <file>            accept the violations listed in this file
   --update-baseline            write all current violations to the --baseline file and exit 0
   --before <file>              a model from before the change: each dependency of a cycle says
                                whether it is new (default: not said)
+  --changed <file>             report only violations whose source is in a file listed in
+                               <file>, one path per line (- reads stdin), e.g. from
+                               git diff --name-only
   --fail-on error|warning|never
                                which violations fail the check (default: error)
   --cp <classpath>             scan option: extra classpath for Java/Kotlin libraries
@@ -79,6 +82,7 @@ Exit codes:
   2  invalid arguments, architecture file or model, or a failed scan
 
 Docs: {docs}/usage.md#checking-the-architecture (rules, report fields)
+      {docs}/code-review.md (SARIF, --changed, the GitHub Action)
       {docs}/agents.md (the loop for AI agents)
 `
 

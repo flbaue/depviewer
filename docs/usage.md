@@ -7,6 +7,7 @@ What do you want to do?
 
 - [Scan a project and open the viewer](#scan-a-project)
 - [Check the code against my architecture rules](#checking-the-architecture), also [in CI](#baseline)
+- [Show violations on pull requests](code-review.md)
 - [Read the architecture rules in a few lines](#describing-the-architecture)
 - [Ask a question about dependencies](#querying-dependencies), also whether a new one is allowed
 - [Give an AI agent the check and the queries as MCP tools](agents.md#mcp)
@@ -88,8 +89,9 @@ Each resource can come from elsewhere, and then the embedded one is not used:
 
 ```sh
 ./depviewer check [--rules <file>] [--view <id>] (<project-dir>... | --model deps.json)
-                  [--format text|json] [--out <file>] [--baseline <file>] [--update-baseline]
-                  [--fail-on error|warning|never] [--cp <classpath>] [--no-tests] [--title <text>]
+                  [--format text|json|sarif] [--out <file>] [--baseline <file>] [--update-baseline]
+                  [--before <file>] [--changed <file>] [--fail-on error|warning|never]
+                  [--cp <classpath>] [--no-tests] [--title <text>]
 ```
 
 `check` reads an architecture file: the views file the viewer exports, with `match` patterns and
@@ -108,10 +110,12 @@ exits 0. Without `--model`, `check` uses the scan options `--cp`, `--no-tests` a
 | `--rules <file>` | The architecture file to check against. |
 | `--view <id>` | Check only this view. |
 | `--format json` | Print the JSON report instead of text. Overlap warnings then go to stderr. |
+| `--format sarif` | Print the report as SARIF 2.1.0 for code review (see [code review](code-review.md#sarif)). Overlap warnings then go to stderr. |
 | `--out <file>` | Also write the viewer (`.html` or `.htm`, in any case; any other name exits 2), with the view's pattern assignments and violations embedded. |
 | `--baseline <file>` | Accept the violations listed in this file (see [below](#baseline)). |
 | `--update-baseline` | Write all current violations to the `--baseline` file and exit 0. |
 | `--before <file>` | A model from before the change (`-o <file>.json`): each reference of a `no-cycles` violation says whether it is new (see [below](#a-grown-cycle)). |
+| `--changed <file>` | Report only the violations whose source is in a file listed in `<file>`, one path per line; `-` reads stdin (see [code review](code-review.md#only-what-a-change-touches)). Not with `--update-baseline`. |
 | `--fail-on <level>` | Which violations fail the check: `error` (default), `warning` (errors and warnings) or `never`. |
 | `--cp`, `--no-tests`, `--title` | The scan options, as above. |
 

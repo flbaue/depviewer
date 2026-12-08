@@ -14,6 +14,7 @@ type Ref struct {
 	Kind            string
 	Lines           []int
 	New             bool // not in the model from before the change (MarkNew)
+	Touched         bool // a reference of a cycle from a file check --changed lists (Touches)
 }
 
 // Violation is one rule broken: the innermost elements of the model's edges, as Resolve groups them.

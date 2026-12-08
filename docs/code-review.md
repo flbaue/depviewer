@@ -1,0 +1,40 @@
+# Code review
+
+For teams that run [`check`](usage.md#checking-the-architecture) in CI. In code review, only the violations a change adds matter, shown where the change is. `check`
+writes SARIF, which code-review tools such as GitHub code scanning show as annotations, and it can
+report only what the changed files cause.
+
+## SARIF
+
+`depviewer check --format sarif` prints SARIF 2.1.0 with one result per violation, at the file and
+line of the text report. A rule has the id `<view>/<rule>` and the description that
+[`describe`](usage.md#describing-the-architecture) prints for it. A result names its rule, its level
+(`error` or `warning`), a message like the text report's header and the violation's fingerprint in
+`fingerprints`. With a [baseline](usage.md#baseline), each result has `baselineState`: `new`, or
+`unchanged` for a violation in the baseline, which also gets a suppression. Without `--baseline`,
+results have no `baselineState`.
+
+When `check` scans, a path is relative to the current folder: the module's folder and the file's
+path in it. GitHub needs paths relative to the repository's top folder, so run `check` there. With
+`--model`, a path is the model's, relative to the module's folder, which is only right for a project
+whose module is the repository's top folder.
+
+```sh
+depviewer check --format sarif --baseline baseline.json . > depviewer.sarif
+```
+
+## Only what a change touches
+
+`--changed <file>` reads a list of changed files, one path per line, relative to the current folder
+or absolute, and reports only the violations whose source is in one of them: the source of a rule
+between groups, any reference of a cycle, or an ungrouped element or a file below it. A path names a
+file of the model when it is the file's path as SARIF names it, or ends with `/` and that path, so
+a list from the repository's top folder also works with `--model`. A cycle is reported at its first
+reference from a listed file. The exit code counts only the violations reported, but `resolved`
+names only baseline entries that no violation of the whole model has, and `--out` embeds all
+violations. The scan still reads the whole project, because a file's dependencies need all of it.
+
+```sh
+git diff --name-only origin/main...HEAD | depviewer check --changed - .
+```
+

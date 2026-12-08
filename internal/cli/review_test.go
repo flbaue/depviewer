@@ -1,0 +1,155 @@
+package cli
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// sarifResults parses a SARIF report and returns each result as "uri:line  ruleId".
+func sarifResults(t *testing.T, report string) []string {
+	t.Helper()
+	var s struct {
+		Version string `json:"version"`
+		Runs    []struct {
+			Results []struct {
+				RuleID    string `json:"ruleId"`
+				Locations []struct {
+					PhysicalLocation struct {
+						ArtifactLocation struct{ URI string }    `json:"artifactLocation"`
+						Region           struct{ StartLine int } `json:"region"`
+					} `json:"physicalLocation"`
+				} `json:"locations"`
+			} `json:"results"`
+		} `json:"runs"`
+	}
+	if err := json.Unmarshal([]byte(report), &s); err != nil || s.Version != "2.1.0" || len(s.Runs) != 1 {
+		t.Fatalf("not SARIF 2.1.0 (%v):\n%s", err, report)
+	}
+	var out []string
+	for _, r := range s.Runs[0].Results {
+		at := "-"
+		if len(r.Locations) > 0 {
+			p := r.Locations[0].PhysicalLocation
+			at = p.ArtifactLocation.URI
+			if p.Region.StartLine > 0 {
+				at += ":" + strconv.Itoa(p.Region.StartLine)
+			}
+		}
+		out = append(out, at+"  "+r.RuleID)
+	}
+	return out
+}
+
+// TestCheckSARIF: --format sarif writes SARIF on stdout, with the model's paths for --model, and
+// fails as the other formats do (spec FR-049).
+func TestCheckSARIF(t *testing.T) {
+	code, out, errOut := checkWith(t, "--format", "sarif")
+	if code != 1 || errOut != "" {
+		t.Fatalf("exit %d, stderr %q", code, errOut)
+	}
+	got := strings.Join(sarifResults(t, out), "\n")
+	want := strings.Join([]string{
+		"src/main/java/com/example/app/Main.java  layers/all-grouped",
+		"src/main/java/com/example/domain/Order.java:25  layers/layering",
+		"src/main/java/com/example/domain/Order.java:25  layers/no-pkg-cycles",
+		"src/main/java/com/example/infra/InMemoryOrderRepository.java  layers/all-grouped",
+		"src/main/kotlin/com/example/notify/Notifications.kt  layers/all-grouped",
+	}, "\n")
+	if got != want {
+		t.Errorf("results:\n%s\nwant\n%s", got, want)
+	}
+	if code, _, _ := checkWith(t, "--format", "sarif", "--fail-on", "never"); code != 0 {
+		t.Errorf("--fail-on never: exit %d", code)
+	}
+	// Without rules: a report without results.
+	code, out, _ = scanWith("check", "--format", "sarif", "--rules", writeArch(t, `{"version": 1, "views": []}`), "--model", testdata(t, "model.json"))
+	if code != 0 || len(sarifResults(t, out)) != 0 {
+		t.Errorf("no rules: exit %d\n%s", code, out)
+	}
+}
+
+// TestCheckSARIFPaths: when check scans, a result's path is relative to the current folder: the
+// module's folder and the file's path in it.
+func TestCheckSARIFPaths(t *testing.T) {
+	e := newEnv(t)
+	p := e.project(t, filepath.Join("repo", "proj"), "src/main/java/A.java")
+	writeFile(t, filepath.Join(p, "architecture.json"), `{"version": 1, "views": [{"id": "v", "name": "V", "groups": [],
+	  "rules": [{"id": "all", "kind": "no-ungrouped"}]}]}`, 0o644)
+	t.Chdir(filepath.Join(e.dir, "repo"))
+	code, out, errOut := scanWith("check", "--format", "sarif", "proj")
+	if code != 1 {
+		t.Fatalf("exit %d\n%s", code, errOut)
+	}
+	if got := strings.Join(sarifResults(t, out), "\n"); !strings.HasPrefix(got, "proj/src/main/java/A.java") {
+		t.Errorf("results:\n%s", got)
+	}
+}
+
+// TestCheckChanged: --changed keeps the violations whose source is in a listed file, reads the
+// list from a file or stdin, and computes resolved entries and the exit code from what it keeps
+// (spec FR-050).
+func TestCheckChanged(t *testing.T) {
+	dir := t.TempDir()
+	list := func(lines ...string) string {
+		p := filepath.Join(dir, "changed.txt")
+		writeFile(t, p, strings.Join(lines, "\n"), 0o644)
+		return p
+	}
+	code, out, _ := checkWith(t, "--changed", list("repo/src/main/java/com/example/domain/Order.java", ""))
+	wantRun(t, "Order.java", code, out, 1, "src/main/java/com/example/domain/Order.java:25  error  layering  dom -> svc\n"+
+		"    com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double) (call)\n"+
+		"src/main/java/com/example/domain/Order.java:25  error  no-pkg-cycles  cycle com.example.domain, com.example.service\n"+
+		"    com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double) (call)  src/main/java/com/example/domain/Order.java:25\n"+
+		"    com.example.service.PriceCalculator.gross(double) -> com.example.domain.Order.total() (call)  src/main/java/com/example/service/OrderService.java:12\n"+
+		"errors: 2, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n")
+	code, out, _ = checkWith(t, "--changed", list("./src/main/java/com/example/service/OrderService.java"))
+	if code != 1 || !strings.HasPrefix(out, "src/main/java/com/example/service/OrderService.java:12  error  no-pkg-cycles") ||
+		!strings.HasSuffix(out, "errors: 1, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n") {
+		t.Errorf("./OrderService.java: exit %d\n%s", code, out)
+	}
+	code, out, _ = checkWith(t, "--changed", list("README.md", "src/main/java/com/example/app/Other.java"))
+	wantRun(t, "no violation in the listed files", code, out, 0, "errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n")
+	code, out, _ = checkWith(t, "--changed", list("src/main/java/com/example/domain/Order.java"), "--format", "sarif")
+	if got := strings.Join(sarifResults(t, out), ", "); code != 1 || got != "src/main/java/com/example/domain/Order.java:25  layers/layering, src/main/java/com/example/domain/Order.java:25  layers/no-pkg-cycles" {
+		t.Errorf("SARIF: exit %d, %s", code, got)
+	}
+	// A baselined violation outside the listed files is neither reported nor resolved.
+	b := filepath.Join(dir, "b.json")
+	writeFile(t, b, baselinedJSON, 0o644)
+	code, out, _ = checkWith(t, "--changed", list("src/main/java/com/example/app/Main.java"), "--baseline", b)
+	if code != 1 || !strings.HasSuffix(out, "errors: 1, warnings: 0, baselined: 0, resolved: 1, overlaps: 0\n") || strings.Contains(out, "  layering  ") {
+		t.Errorf("baseline: exit %d\n%s", code, out)
+	}
+}
+
+// TestCheckChangedStdin: --changed - reads the list from stdin.
+func TestCheckChangedStdin(t *testing.T) {
+	stdin = strings.NewReader("src/main/java/com/example/domain/Order.java\n")
+	defer func() { stdin = nil }()
+	code, out, _ := checkWith(t, "--changed", "-")
+	if code != 1 || !strings.HasSuffix(out, "errors: 2, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n") {
+		t.Errorf("from stdin: exit %d\n%s", code, out)
+	}
+}
+
+// TestCheckChangedInvalid: --changed with a file that cannot be read, or with --update-baseline, is
+// invalid input.
+func TestCheckChangedInvalid(t *testing.T) {
+	m, r := testdata(t, "model.json"), testdata(t, "rules.json")
+	cases := map[string][]string{
+		"--changed needs a file":                        {"--changed"},
+		"none.txt: cannot read (":                       {"--rules", r, "--changed", filepath.Join(t.TempDir(), "none.txt"), "--model", m},
+		"--changed does not apply to --update-baseline": {"--rules", r, "--changed", "x", "--baseline", "b.json", "--update-baseline", "--model", m},
+		"--format must be text, json or sarif":          {"--rules", r, "--format", "xml", "--model", m},
+		"--format needs text, json or sarif":            {"--format"},
+	}
+	for want, args := range cases {
+		code, out, errOut := scanWith(append([]string{"check"}, args...)...)
+		if code != 2 || out != "" || !strings.Contains(errOut, want) {
+			t.Errorf("%v: exit %d %q %q, want %q", args, code, out, errOut, want)
+		}
+	}
+}

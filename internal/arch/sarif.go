@@ -1,0 +1,107 @@
+package arch
+
+import (
+	"net/url"
+
+	"github.com/flbaue/depviewer/internal/jsonv"
+)
+
+// SARIF is the report of check in SARIF 2.1.0, which code-review tools such as GitHub code scanning
+// show as annotations (spec FR-049).
+type SARIF struct {
+	Views    []*jsonv.Object     // the views checked, whose rules the report lists
+	Graph    *Graph              // the model
+	Groups   map[string][]string // each checked view's Resolution.Group by view id
+	Locate   func(i int) string  // the path of node i's file as a result names it, with "/"; nil: the model's path
+	Version  string              // of depviewer
+	Baseline bool                // a baseline was given: each result says whether it is in it
+}
+
+const (
+	sarifSchema = "https://json.schemastore.org/sarif-2.1.0.json"
+	sarifURL    = "https://github.com/flbaue/depviewer"
+	sarifMax    = 1024 // characters GitHub takes for a rule's short and full description
+)
+
+// Report is the SARIF report of the violations: one rule for each rule of the views, one result per
+// violation, in the order of the other reports.
+func (s *SARIF) Report(vs []*Violation) *jsonv.Object {
+	rules := []any{}
+	index := map[string]int{}
+	for _, view := range s.Views {
+		viewID := Show(view.Get("id"))
+		rs, _ := view.Get("rules").([]any)
+		for _, o := range rs {
+			r, _ := o.(*jsonv.Object)
+			index[viewID+"/"+ruleID(r)] = len(rules)
+			rules = append(rules, sarifRule(viewID, r))
+		}
+	}
+	results := []any{}
+	for _, v := range Sorted(vs, s.Graph) {
+		results = append(results, s.result(v, index[v.View+"/"+v.Rule]))
+	}
+	driver := jsonv.NewObject().Set("name", "depviewer").Set("version", s.Version).Set("informationUri", sarifURL).Set("rules", rules)
+	run := jsonv.NewObject().Set("tool", jsonv.NewObject().Set("driver", driver)).Set("results", results)
+	return jsonv.NewObject().Set("$schema", sarifSchema).Set("version", "2.1.0").Set("runs", []any{run})
+}
+
+// sarifRule describes a rule as describe does: what it asks for, then with its id, kind, options and description.
+func sarifRule(viewID string, r *jsonv.Object) *jsonv.Object {
+	kind, _ := r.Get("kind").(string)
+	full := describeRule(r)
+	help := full + "\n\nA rule of view " + viewID + " in the architecture file. depviewer describe prints the file's groups and rules."
+	return jsonv.NewObject().Set("id", viewID+"/"+ruleID(r)).Set("name", ruleID(r)).
+		Set("shortDescription", sarifText(ruleWords(r, kind))).
+		Set("fullDescription", sarifText(full)).
+		Set("help", jsonv.NewObject().Set("text", help)).
+		Set("defaultConfiguration", jsonv.NewObject().Set("level", severity(r)))
+}
+
+func sarifText(s string) *jsonv.Object {
+	if r := []rune(s); len(r) > sarifMax {
+		s = string(r[:sarifMax-1]) + "…"
+	}
+	return jsonv.NewObject().Set("text", s)
+}
+
+func (s *SARIF) result(v *Violation, rule int) *jsonv.Object {
+	g := s.Graph
+	text := v.Rule + ": " + what(v, g, s.Groups[v.View])
+	if v.Members == nil && v.To >= 0 {
+		text += " (" + g.Name(v.From) + " -> " + g.Name(v.To) + ")"
+	}
+	o := jsonv.NewObject().Set("ruleId", v.View+"/"+v.Rule).Set("ruleIndex", rule).Set("level", v.Severity).
+		Set("message", jsonv.NewObject().Set("text", text))
+	if loc := s.location(v); loc != nil {
+		o.Set("locations", []any{loc})
+	}
+	if s.Baseline {
+		if v.Baselined {
+			o.Set("baselineState", "unchanged").Set("suppressions", []any{jsonv.NewObject().Set("kind", "external").
+				Set("status", "accepted").Set("justification", "in the baseline")})
+		} else {
+			o.Set("baselineState", "new")
+		}
+	}
+	return o.Set("fingerprints", jsonv.NewObject().Set("depviewer/v1", v.Fingerprint)).
+		Set("properties", jsonv.NewObject().Set("exact", v.Exact))
+}
+
+// location is the file and line the other reports name, nil for a violation without a file.
+func (s *SARIF) location(v *Violation) *jsonv.Object {
+	i := reportNode(v, s.Graph)
+	if i < 0 || s.Graph.Path(i) == "" {
+		return nil
+	}
+	p := s.Graph.Path(i)
+	if s.Locate != nil {
+		p = s.Locate(i)
+	}
+	uri := (&url.URL{Path: p}).EscapedPath() // a space is %20, a slash stays
+	phys := jsonv.NewObject().Set("artifactLocation", jsonv.NewObject().Set("uri", uri).Set("uriBaseId", "%SRCROOT%"))
+	if l := reportLine(v, s.Graph); l > 0 {
+		phys.Set("region", jsonv.NewObject().Set("startLine", l))
+	}
+	return jsonv.NewObject().Set("physicalLocation", phys)
+}
