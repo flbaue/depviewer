@@ -4,7 +4,7 @@ type: functional-requirement
 title: Review only what a change touches
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-08
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [functional-requirement]
@@ -13,7 +13,7 @@ level: feature
 parent: []
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: m4-code-review
+release: delivered
 lane: backbone
 order: 9
 goal: ["[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]

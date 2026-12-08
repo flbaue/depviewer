@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-048-review-only-what-a-change-touches]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: m4-code-review
+release: delivered
 lane: backbone
 order: 1
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-08T12:37:31Z"
 ---
 
 # Report violations as SARIF

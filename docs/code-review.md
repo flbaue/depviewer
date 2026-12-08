@@ -18,8 +18,8 @@ Its severity stays in `properties`. Without `--baseline`, results have no `basel
 without a line is at line 1 of its file, and one without a file, such as an ungrouped external, at
 line 1 of the architecture file. GitHub code scanning does not use the fingerprint: it tells alerts
 apart by their rule and a hash of the line's text. So two violations of one rule at one line show as
-one alert, and an alert follows the text of its line, not the violation. GitHub's documentation does
-not say whether it hides a result with a suppression. GitHub rejects a report with more than 25,000
+one alert, and an alert follows the text of its line, not the violation. A result in the baseline
+stays an open alert, of severity note: GitHub does not close it for its suppression. GitHub rejects a report with more than 25,000
 results and shows the 5,000 most severe, so the baseline's notes come after new errors and
 warnings. For a baseline above 25,000 violations, check parts of the project in separate jobs, each
 with its own `category`.
