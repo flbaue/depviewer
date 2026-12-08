@@ -45,7 +45,7 @@ outputs:
     description: The path of the SARIF report.
     value: ${{ steps.check.outputs.sarif }}
   exit-code:
-    description: The exit code of depviewer check, 0 without failing violations, 1 with failing violations.
+    description: The exit code of depviewer check, 0 without failing violations, 1 with failing violations, 2 for invalid input (then the step fails).
     value: ${{ steps.check.outputs.exit-code }}
 
 runs:

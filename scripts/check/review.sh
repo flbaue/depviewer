@@ -67,6 +67,10 @@ if [ -n "$HAVE_DART" ]; then
   need_pub
   sarif "$W/dart.sarif" 1 --rules "$W/all.json" test/fixture-dart
   python3 -I test/checks/sarif.py "$W/dart.sarif" --exists .
+  # Only the module of the listed file, shop_app, reported at that file, not at its first one, bin/main.dart.
+  printf 'test/fixture-dart/lib/src/models/cart.dart\n' > "$W/dart.txt"
+  sarif "$W/dart-changed.sarif" 1 --rules "$W/all.json" --changed "$W/dart.txt" test/fixture-dart
+  python3 -I test/checks/sarif.py "$W/dart-changed.sarif" --only test/fixture-dart/lib/src/models/cart.dart --count 1
 else
   echo "Dart cases skipped: no dart"
 fi
