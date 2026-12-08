@@ -3,9 +3,14 @@ package cli
 import (
 	"encoding/json"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/flbaue/depviewer/internal/arch"
+	"github.com/flbaue/depviewer/internal/discover"
+	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
 // sarifResults parses a SARIF report and returns each result as "uri:line  ruleId".
@@ -52,11 +57,11 @@ func TestCheckSARIF(t *testing.T) {
 	}
 	got := strings.Join(sarifResults(t, out), "\n")
 	want := strings.Join([]string{
-		"src/main/java/com/example/app/Main.java  layers/all-grouped",
+		"src/main/java/com/example/app/Main.java:1  layers/all-grouped",
 		"src/main/java/com/example/domain/Order.java:25  layers/layering",
 		"src/main/java/com/example/domain/Order.java:25  layers/no-pkg-cycles",
-		"src/main/java/com/example/infra/InMemoryOrderRepository.java  layers/all-grouped",
-		"src/main/kotlin/com/example/notify/Notifications.kt  layers/all-grouped",
+		"src/main/java/com/example/infra/InMemoryOrderRepository.java:1  layers/all-grouped",
+		"src/main/kotlin/com/example/notify/Notifications.kt:1  layers/all-grouped",
 	}, "\n")
 	if got != want {
 		t.Errorf("results:\n%s\nwant\n%s", got, want)
@@ -125,6 +130,18 @@ func TestCheckChanged(t *testing.T) {
 	}
 }
 
+// TestCheckChangedAbsolute: an absolute path in the list is taken relative to the current folder.
+func TestCheckChangedAbsolute(t *testing.T) {
+	abs, err := filepath.Abs("src/main/java/com/example/domain/Order.java")
+	must(t, err)
+	p := filepath.Join(t.TempDir(), "changed.txt")
+	writeFile(t, p, abs+"\n", 0o644)
+	code, out, _ := checkWith(t, "--changed", p)
+	if code != 1 || !strings.HasSuffix(out, "errors: 2, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n") {
+		t.Errorf("an absolute path: exit %d\n%s", code, out)
+	}
+}
+
 // TestCheckChangedStdin: --changed - reads the list from stdin.
 func TestCheckChangedStdin(t *testing.T) {
 	stdin = strings.NewReader("src/main/java/com/example/domain/Order.java\n")
@@ -151,5 +168,40 @@ func TestCheckChangedInvalid(t *testing.T) {
 		if code != 2 || out != "" || !strings.Contains(errOut, want) {
 			t.Errorf("%v: exit %d %q %q, want %q", args, code, out, errOut, want)
 		}
+	}
+}
+
+// TestModuleDirs: the folders of the modules by name, each once, also two folders of one name.
+func TestModuleDirs(t *testing.T) {
+	f := &found{
+		roots: []discover.Root{{Module: "m", ProjectDir: "/a"}, {Module: "m", ProjectDir: "/a"}, {Module: "m", ProjectDir: "/b"}},
+		ts:    []discover.Module{{Name: "t", Dir: "/c"}},
+		dart:  []discover.Module{{Name: "d", Dir: "/e"}, {Name: "m", Dir: "/b"}},
+	}
+	want := map[string][]string{"m": {"/a", "/b"}, "t": {"/c"}, "d": {"/e"}}
+	if got := f.moduleDirs(); !reflect.DeepEqual(got, want) {
+		t.Errorf("module folders %v, want %v", got, want)
+	}
+}
+
+// TestLocate: a file is in its module's folder, relative to the current folder; of two folders of
+// one name, in the one that has the file, else the first; on a model without folders, the model's path.
+func TestLocate(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "one", "src", "A.java"), "", 0o644)
+	writeFile(t, filepath.Join(dir, "two", "src", "B.java"), "", 0o644)
+	model := `{"nodes":[{"n":"m","k":"module"},{"n":"A.java","k":"file","p":0,"path":"src/A.java"},
+	  {"n":"B.java","k":"file","p":0,"path":"src/B.java"},{"n":"C.java","k":"file","p":0,"path":"src/C.java"}],"edges":[]}`
+	v, err := jsonv.Parse(model)
+	must(t, err)
+	g := arch.NewGraph(v.(*jsonv.Object))
+	t.Chdir(dir)
+	m := &checkModel{graph: g, dirs: map[string][]string{"m": {filepath.Join(dir, "one"), filepath.Join(dir, "two")}}}
+	got := []string{m.locate(1), m.locate(2), m.locate(3), m.locate(1)}
+	if want := []string{"one/src/A.java", "two/src/B.java", "one/src/C.java", "one/src/A.java"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("located %v, want %v", got, want)
+	}
+	if got := (&checkModel{graph: g}).locate(2); got != "src/B.java" {
+		t.Errorf("without folders: %s", got)
 	}
 }

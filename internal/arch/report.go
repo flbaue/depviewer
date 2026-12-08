@@ -77,8 +77,8 @@ func minLine(ls []int) int {
 func firstRef(v *Violation, g *Graph) *Ref {
 	best := v.Refs[0]
 	for _, r := range v.Refs[1:] {
-		if r.Touched != best.Touched {
-			if r.Touched {
+		if listed := v.lists(g, r.From); listed != v.lists(g, best.From) {
+			if listed {
 				best = r
 			}
 			continue
@@ -99,8 +99,8 @@ func refBefore(a, b *Ref, g *Graph) bool {
 }
 
 // reportNode is the node whose file a violation is reported at: the source of a cycle's first
-// reference, the ungrouped element or the first node below it with a file, or the source; -1 if
-// there is none.
+// reference, the ungrouped element or the first node below it with a file (with check --changed,
+// the first listed one), or the source; -1 if there is none.
 func reportNode(v *Violation, g *Graph) int {
 	switch {
 	case v.Members != nil:
@@ -109,6 +109,11 @@ func reportNode(v *Violation, g *Graph) int {
 		}
 		return firstRef(v, g).From
 	case v.To < 0:
+		if v.listed != nil && !v.lists(g, v.From) {
+			if f := v.firstListed(g, v.From); f >= 0 {
+				return f
+			}
+		}
 		return firstFile(g, v.From)
 	}
 	return v.From

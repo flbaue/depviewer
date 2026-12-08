@@ -10,6 +10,7 @@ grow() {
 
 step_review() {
 need_model
+need_views
 step "SARIF report (spec/wiki/functional-requirements/FR-049-report-violations-as-sarif.md)"
 W="$OUT/review"; rm -rf "$W"; mkdir -p "$W"
 # sarif <out> <exit code> <check arguments...>: the SARIF report on stdout, the messages in $W/sarif.log.
@@ -50,6 +51,13 @@ printf '{"version": 1, "views": []}' > "$W/empty.json"
 sarif "$W/empty.sarif" 0 --rules "$W/empty.json" --model "$OUT/fixture.json"
 python3 -I test/checks/sarif.py "$W/empty.sarif" --count 0
 expect 2 '--format must be text, json or sarif' --rules test/fixture-architecture.json --format xml test/fixture
+# An ungrouped external has no file: it is at the first line of the architecture file, as GitHub shows
+# a result only with a location and a line.
+python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"][0]["rules"].append({"id": "ext-grouped", "kind": "no-ungrouped", "scope": "ext:java.**"}); json.dump(a,open(sys.argv[1],"w"))' "$W/ext.json"
+sarif "$W/ext.sarif" 1 --rules "$W/ext.json" test/fixture
+python3 -I test/checks/sarif.py "$W/ext.sarif" --exists . --count 8
+[ "$(grep -o "\"uri\":\"$W/ext.json\",\"uriBaseId\":\"%SRCROOT%\"},\"region\":{\"startLine\":1}" "$W/ext.sarif" | wc -l | tr -d ' ')" = 5 ] \
+  || fail "SARIF: the ungrouped externals are not at the architecture file"
 echo ok
 
 step "check of the changed files (spec/wiki/functional-requirements/FR-050-check-only-the-files-a-change-touches.md)"
@@ -73,6 +81,18 @@ printf 'test/fixture/src/main/java/com/example/app/Main.java\nREADME.md\n' > "$W
 expect 0 'errors: 0, warnings: 0, baselined: 0, resolved: 0' --rules test/fixture-architecture.json --changed "$W/main.txt" test/fixture
 # A baselined violation in a file not listed is not resolved.
 expect 0 'errors: 0, warnings: 0, baselined: 0, resolved: 0' --rules test/fixture-architecture.json --baseline "$W/baseline.json" --changed "$W/main.txt" --model "$OUT/fixture.json"
+# When check scans, a listed path must name the file from the current folder; on a model, whose module
+# folders the core does not know, it may also end with the model's path.
+# From inside the module, sub/src/... is another module's file, not the module's own src/....
+printf 'sub/src/main/java/com/example/domain/Order.java\n' > "$W/sub.txt"
+(cd test/fixture && DEPVIEWER_HOME="$here" DV_JVM="${DV_JVM:-$here/$OUT/classes}" dv check --rules ../fixture-architecture.json \
+  --changed "$here/$W/sub.txt" . > "$here/$W/sub.log" 2>&1) || true
+grep -q '^errors: 0, warnings: 0' "$W/sub.log" || { cat "$W/sub.log"; fail "FR-050: a listed file of another module matched"; }
+expect 1 'errors: 3, warnings: 0' --rules test/fixture-architecture.json --changed "$W/sub.txt" --model "$OUT/fixture.json"
+# An ungrouped package is reported at its first listed file, not at its first file.
+printf 'test/fixture/src/main/kotlin/com/example/notify/Notifications.kt\n' > "$W/notify.txt"
+expect 1 '^src/main/kotlin/com/example/notify/Notifications.kt  error  all-grouped  package com.example.notify is in no group$' \
+  --rules "$V/ungrouped.json" --changed "$W/notify.txt" test/fixture
 expect 2 '--changed does not apply to --update-baseline' --rules test/fixture-architecture.json --baseline "$W/b.json" --update-baseline --changed "$W/main.txt" --model "$OUT/fixture.json"
 expect 2 'none.txt: cannot read' --rules test/fixture-architecture.json --changed "$W/none.txt" --model "$OUT/fixture.json"
 echo ok
@@ -161,6 +181,22 @@ grep -q 'no view "nope"' "$A/noview/log" || { cat "$A/noview/log"; fail "action:
 act norules 2 RULES=nope.json
 act nobinary 1 DEPVIEWER="$here/$A/none"
 grep -q 'no depviewer binary' "$A/nobinary/log" || { cat "$A/nobinary/log"; fail "action: a missing binary is not named"; }
+# Names from the scanned code never become workflow commands: a folder and a file whose names hold
+# a command, a newline and a non-ASCII letter, each with a layering violation.
+evil="$R/src/main/java/com/example/domain/::warning title=spoofed::Ü"
+mkdir -p "$evil"
+printf 'package com.example.domain;\n\nclass Evil {\n    double x() {\n        return com.example.service.PriceCalculator.gross(1);\n    }\n}\n' > "$evil/Evil.java"
+printf 'package com.example.domain;\n\nclass Pwn {\n    double y() {\n        return com.example.service.PriceCalculator.gross(2);\n    }\n}\n' \
+  > "$R/src/main/java/com/example/domain/X
+::warning title=pwn::injected.java"
+git_in add -A && git_in commit -qm names
+act names 1
+grep -q 'spoofed' "$A/names/log" && grep -q 'title=pwn' "$A/names/log" || { cat "$A/names/log"; fail "action: the names of the case are not in the log"; }
+grep -qF '::error file=src/main/java/com/example/domain/%3A%3Awarning title=spoofed%3A%3AÜ/Evil.java,line=5,title=layering::layering: dom -> svc' "$A/names/log" \
+  || { cat "$A/names/log"; fail "action: no annotation at the file with a command in its folder's name"; }
+grep -qF '::error file=src/main/java/com/example/domain/X%0A%3A%3Awarning title=pwn%3A%3Ainjected.java,line=5,title=layering::' "$A/names/log" \
+  || { cat "$A/names/log"; fail "action: no annotation at the file with a newline in its name"; }
+python3 -I test/checks/workflow_commands.py "$A"/*/log
 # install: the release binary for the runner, checked against SHA256SUMS; DEPVIEWER_RELEASES replaces
 # https://github.com/flbaue/depviewer/releases.
 REL="$A/releases"

@@ -7,8 +7,8 @@
 #   scripts/action.sh check     runs depviewer check with the inputs and writes the SARIF report to
 #                               $RUNNER_TEMP/depviewer.sarif; exit-code and sarif go to $GITHUB_OUTPUT.
 #                               It fails only when check cannot run or exits 2 (invalid input).
-#   scripts/action.sh result    lists the violations of the report, as annotations when UPLOAD is not
-#                               true, and fails when check found failing violations
+#   scripts/action.sh result    lists the violations of the report, also as annotations when UPLOAD
+#                               is not true, and fails when check found failing violations
 # action.yml passes the inputs as environment variables. DEPVIEWER_RELEASES replaces
 # https://github.com/flbaue/depviewer/releases, for the test in scripts/check/review.sh.
 set -eu
@@ -54,6 +54,9 @@ check() {
   [ -z "${RULES:-}" ] || set -- "$@" --rules "$RULES"
   [ -z "${BASELINE:-}" ] || set -- "$@" --baseline "$BASELINE"
   if [ "${CHANGED_ONLY:-false}" = true ]; then
+    if [ -n "${BASE_SHA:-}" ] && [ "${UPLOAD:-true}" = true ]; then
+      echo "::warning::changed-only with the upload: code scanning shows the alerts of the other files as fixed. Set upload: false, or leave changed-only off."
+    fi
     if [ -n "${BASE_SHA:-}" ]; then
       # The files between the pull request's base and the checked out merge commit.
       git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git fetch --quiet --no-tags --depth=1 origin "$BASE_SHA"
@@ -70,7 +73,10 @@ check() {
   dv=${DEPVIEWER:-depviewer}
   command -v "$dv" > /dev/null 2>&1 || fail "no depviewer binary: $dv"
   code=0
+  t=$(token)
+  echo "::stop-commands::$t" # the scan's messages name files of the scanned code, see result
   "$dv" "$@" > "$out" || code=$?
+  echo "::$t::"
   echo "exit-code=$code" >> "$GITHUB_OUTPUT"
   case $code in
     0 | 1) echo "sarif=$out" >> "$GITHUB_OUTPUT" ;;
@@ -78,11 +84,18 @@ check() {
   esac
 }
 
-# The jq program of result: one indented line per violation, so that no name from the scanned code
-# starts a line and reads as a workflow command, and with $annotate a workflow command per violation
-# not in the baseline. Only an ASCII character escaped in a path is unescaped.
-LIST='
-def unescape: gsub("%(?<h>[0-7][0-9A-Fa-f])"; [.h | ascii_downcase | explode | map(if . >= 97 then . - 87 else . - 48 end) | .[0] * 16 + .[1]] | implode);
+# The jq program of result. With $mode list, one line per violation, its control characters as "?";
+# with $mode annotate, a workflow command per violation not in the baseline, its values escaped. A
+# path is unescaped from the URI, as UTF-8.
+JQ='
+def hexval: ascii_downcase | explode | map(if . >= 97 then . - 87 else . - 48 end) | .[0] * 16 + .[1];
+def utf8: reduce .[] as $b ({cps: [], need: 0, cp: 0};
+  if .need > 0 then .cp = .cp * 64 + $b % 64 | .need -= 1 | if .need == 0 then .cps += [.cp] else . end
+  elif $b < 128 then .cps += [$b]
+  elif $b >= 240 then .cp = $b % 8 | .need = 3
+  elif $b >= 224 then .cp = $b % 16 | .need = 2
+  else .cp = $b % 32 | .need = 1 end) | .cps | implode;
+def unescape: [scan("%[0-9A-Fa-f]{2}|.") | if length == 3 then .[1:] | hexval else explode[] end] | utf8;
 def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
 def prop: data | gsub(":"; "%3A") | gsub(","; "%2C");
 .runs[0].results[]
@@ -90,20 +103,28 @@ def prop: data | gsub(":"; "%3A") | gsub(","; "%2C");
 | ($p.artifactLocation.uri // "" | unescape) as $file
 | ($p.region.startLine // 0) as $line
 | (.baselineState == "unchanged") as $old
-| "  " + (if $file == "" then "-" elif $line > 0 then "\($file):\($line)" else $file end)
-  + "  \(.level)  \(.message.text)" + (if $old then "  baselined" else "" end),
-  (if $annotate and ($old | not) then
-     "::\(.level) " + ([if $file != "" then "file=\($file | prop)" else empty end, if $line > 0 then "line=\($line)" else empty end,
-                       "title=\(.ruleId | split("/") | last | prop)"] | join(",")) + "::\(.message.text | data)"
-   else empty end)
+| if $mode == "list" then
+    ("  " + (if $file == "" then "-" else "\($file):\($line)" end) + "  \(.level)  \(.message.text)"
+     + (if $old then "  baselined" else "" end)) | gsub("[[:cntrl:]]"; "?")
+  elif $old then empty
+  else "::\(.level) " + ([if $file != "" then "file=\($file | prop),line=\($line)" else empty end,
+                          "title=\(.ruleId | split("/") | last | prop)"] | join(",")) + "::\(.message.text | data)"
+  end
 '
+
+# token is a random token for ::stop-commands::, which no name in the scanned code can know.
+token() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
 
 result() {
   if [ -n "${SARIF:-}" ] && [ -f "$SARIF" ]; then
-    if command -v jq >/dev/null 2>&1; then
-      annotate=true
-      [ "${UPLOAD:-true}" != true ] || annotate=false
-      jq -r --argjson annotate "$annotate" "$LIST" "$SARIF"
+    if command -v jq > /dev/null 2>&1; then
+      # The runner reads a line that starts with :: as a workflow command, also after spaces, and
+      # names from the scanned code could start one: the list is written with commands stopped.
+      t=$(token)
+      echo "::stop-commands::$t"
+      jq -r --arg mode list "$JQ" "$SARIF"
+      echo "::$t::"
+      [ "${UPLOAD:-true}" = true ] || jq -r --arg mode annotate "$JQ" "$SARIF"
     else
       echo "jq not found: the violations are in $SARIF"
     fi

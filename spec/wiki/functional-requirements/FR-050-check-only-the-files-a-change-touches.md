@@ -18,7 +18,7 @@ lane: backbone
 order: 2
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-08T08:54:25Z"
+delivery-checked: "2026-12-08T09:24:49Z"
 ---
 
 # Check only the files a change touches
@@ -29,7 +29,7 @@ Checking only changed files gives a focused result.
 
 ## Requirement
 
-`check --changed <file>` takes a list of changed files, one path per line (`-` reads stdin), and reports only violations whose source is in them: the source of a rule between groups, any reference of a cycle, or an ungrouped element or a file below it. A path names a file when it is the path [[FR-049-report-violations-as-sarif]] gives it or ends with `/` and the model's path. A cycle is reported at its first reference from a listed file. The scan still reads the whole project. `--changed` with `--update-baseline` exits 2.
+`check --changed <file>` takes a list of changed files, one path per line (`-` reads stdin), and reports only violations whose source is in them: the source of a rule between groups, any reference of a cycle, or an ungrouped element or a file below it that the rule checks. A path names a file when it is the path [[FR-049-report-violations-as-sarif]] gives it. With `--model`, it also names a file when it ends with `/` and the model's path. A cycle is reported at its first reference from a listed file, and an ungrouped element at its first listed file. The scan still reads the whole project. `--changed` with `--update-baseline` exits 2.
 
 ## Acceptance criteria
 

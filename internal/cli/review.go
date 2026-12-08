@@ -17,10 +17,20 @@ import (
 // stdin is where --changed - reads the list; nil is os.Stdin.
 var stdin io.Reader
 
+// changedFiles is the list of --changed: the paths, relative to the current folder and with "/", and
+// every end of them after a "/".
+type changedFiles struct{ paths, ends map[string]bool }
+
+// names tells whether a listed path names the file at p, the path locate gives it: when check
+// scanned, the same path; on a model, whose paths are relative to module folders the core does not
+// know, also a listed path that ends with "/" and p.
+func (c *changedFiles) names(p string, scanned bool) bool {
+	return c.paths[p] || !scanned && c.ends[p]
+}
+
 // readChanged reads the list of --changed: one path per line, relative to the current folder or
-// absolute, "-" for stdin. It returns the paths with "/" and every end of them after a "/", so that a
-// path also names a file of a model whose path is relative to its module's folder.
-func readChanged(file string) (map[string]bool, error) {
+// absolute, "-" for stdin.
+func readChanged(file string) (*changedFiles, error) {
 	var text string
 	if file == "-" {
 		in := stdin
@@ -39,7 +49,7 @@ func readChanged(file string) (map[string]bool, error) {
 		}
 	}
 	cwd, _ := os.Getwd()
-	out := map[string]bool{}
+	out := &changedFiles{paths: map[string]bool{}, ends: map[string]bool{}}
 	for _, line := range strings.Split(text, "\n") {
 		p := strings.TrimRight(line, "\r")
 		if p == "" {
@@ -51,10 +61,10 @@ func readChanged(file string) (map[string]bool, error) {
 			}
 		}
 		p = filepath.ToSlash(filepath.Clean(p))
-		out[p] = true
+		out.paths[p] = true
 		for i := strings.Index(p, "/"); i >= 0; i = strings.Index(p, "/") {
 			p = p[i+1:]
-			out[p] = true
+			out.ends[p] = true
 		}
 	}
 	return out, nil
@@ -93,13 +103,7 @@ func (m *checkModel) locate(i int) string {
 	p := m.graph.Path(i)
 	dirs := m.dirs[m.graph.Module[i]]
 	if p != "" && len(dirs) > 0 {
-		file := filepath.Join(dirs[0], filepath.FromSlash(p))
-		for _, d := range dirs[1:] { // modules of one name: the first that has the file
-			if _, err := os.Stat(file); err == nil {
-				break
-			}
-			file = filepath.Join(d, filepath.FromSlash(p))
-		}
+		file := inDirs(dirs, filepath.FromSlash(p))
 		if m.cwd == "" {
 			m.cwd, _ = os.Getwd()
 		}
@@ -114,12 +118,25 @@ func (m *checkModel) locate(i int) string {
 	return p
 }
 
+// inDirs is the file p in the first of the folders that has it, else in the first folder. Modules
+// of one name have several folders.
+func inDirs(dirs []string, p string) string {
+	if len(dirs) > 1 {
+		for _, d := range dirs {
+			if _, err := os.Stat(filepath.Join(d, p)); err == nil {
+				return filepath.Join(d, p)
+			}
+		}
+	}
+	return filepath.Join(dirs[0], p)
+}
+
 // touched is the violations whose source is in a file of --changed (FR-050).
 func (r *checkRun) touched(m *checkModel, all []*arch.Violation) []*arch.Violation {
 	g := m.graph
 	listed := make([]bool, g.N)
 	for i := 0; i < g.N; i++ {
-		listed[i] = g.Kind[i] == "file" && g.Path(i) != "" && r.changed[m.locate(i)]
+		listed[i] = g.Kind[i] == "file" && g.Path(i) != "" && r.changed.names(m.locate(i), len(m.dirs) > 0)
 	}
 	out := []*arch.Violation{}
 	for _, v := range all {
@@ -138,7 +155,20 @@ func (r *checkRun) sarif(m *checkModel, f *checkFound, vs []*arch.Violation, std
 			views = append(views, v)
 		}
 	}
-	s := &arch.SARIF{Views: views, Graph: m.graph, Groups: f.groups, Locate: m.locate, Version: version(), Baseline: r.given["baseline"]}
+	s := &arch.SARIF{Views: views, Graph: m.graph, Groups: f.groups, Locate: m.locate, Version: version(),
+		Baseline: r.given["baseline"], Fallback: relative(r.rules)}
 	_, err := io.WriteString(stdout, jsonv.Write(s.Report(vs))+"\n")
 	return err
+}
+
+// relative is a file's path relative to the current folder, with "/", or as given if there is none.
+func relative(file string) string {
+	if cwd, err := os.Getwd(); err == nil {
+		if abs, err := filepath.Abs(file); err == nil {
+			if rel, err := filepath.Rel(cwd, abs); err == nil {
+				return filepath.ToSlash(rel)
+			}
+		}
+	}
+	return filepath.ToSlash(file)
 }

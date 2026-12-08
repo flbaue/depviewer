@@ -116,11 +116,11 @@ func sarifResultsOf(t *testing.T, results []map[string]any, rules []any, vs []*V
 		got = append(got, at(r)+"  "+id+"  "+r["message"].(map[string]any)["text"].(string))
 	}
 	want := []string{
-		"mod/src/main/java/com/example/app/Main.java  layers/all-grouped  all-grouped: package com.example.app is in no group",
+		"mod/src/main/java/com/example/app/Main.java:1  layers/all-grouped  all-grouped: package com.example.app is in no group",
 		"mod/src/main/java/com/example/domain/Order.java:25  layers/layering  layering: dom -> svc (com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double))",
 		"mod/src/main/java/com/example/domain/Order.java:25  layers/no-pkg-cycles  no-pkg-cycles: cycle com.example.domain, com.example.service",
-		"mod/src/main/java/com/example/infra/InMemoryOrderRepository.java  layers/all-grouped  all-grouped: package com.example.infra is in no group",
-		"mod/src/main/kotlin/com/example/notify/Notifications.kt  layers/all-grouped  all-grouped: package com.example.notify is in no group",
+		"mod/src/main/java/com/example/infra/InMemoryOrderRepository.java:1  layers/all-grouped  all-grouped: package com.example.infra is in no group",
+		"mod/src/main/kotlin/com/example/notify/Notifications.kt:1  layers/all-grouped  all-grouped: package com.example.notify is in no group",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("results:\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -161,8 +161,9 @@ func TestSARIFBaseline(t *testing.T) {
 	}
 }
 
-// TestSARIFNoLocation: a violation without a file has no location; a warning rule gives warning results;
-// an empty report still lists the rules.
+// TestSARIFNoLocation: a violation without a file is at the first line of the architecture file, and
+// has no location without one; a warning rule gives warning results; an empty report still lists the
+// rules.
 func TestSARIFNoLocation(t *testing.T) {
 	a, g, res, vs := rulesFixture(t)
 	view := a.Views[0]
@@ -180,6 +181,11 @@ func TestSARIFNoLocation(t *testing.T) {
 	if last["ruleId"] != "layers/no-pkg-cycles" || last["locations"] != nil || last["level"] != "warning" {
 		t.Errorf("a cycle without references: %v", last)
 	}
+	s.Fallback = "arch dir/architecture.json"
+	results = sarifResults(t, sarifOf(t, s, []*Violation{cycle}))
+	if got := at(results[0]); got != "arch%20dir/architecture.json:1" {
+		t.Errorf("a cycle without references, with the architecture file: %s", got)
+	}
 	empty := sarifRun(t, sarifOf(t, s, nil))
 	if rs := empty["results"].([]any); len(rs) != 0 {
 		t.Errorf("results without violations: %v", rs)
@@ -190,8 +196,21 @@ func TestSARIFNoLocation(t *testing.T) {
 	}
 }
 
-// TestSARIFLongDescription: GitHub takes at most 1024 characters for a rule's descriptions.
+// TestSARIFLongDescription: GitHub takes at most 1024 characters for a rule's descriptions; a
+// description of exactly 1024 stays as it is.
 func TestSARIFLongDescription(t *testing.T) {
+	a, g, res, _ := rulesFixture(t)
+	rule := a.Views[0].Get("rules").([]any)[0].(*jsonv.Object)
+	head := describeRule(rule) + ". "
+	rule.Set("description", strings.Repeat("ä", sarifMax-len([]rune(head))))
+	s := &SARIF{Views: a.Views, Graph: g, Groups: map[string][]string{"layers": res.Group}, Version: "dev"}
+	r := sarifRun(t, sarifOf(t, s, nil))["tool"].(map[string]any)["driver"].(map[string]any)["rules"].([]any)[0].(map[string]any)
+	if text := r["fullDescription"].(map[string]any)["text"].(string); text != describeRule(rule) || len([]rune(text)) != sarifMax {
+		t.Errorf("a description of %d characters: %d, ends %q", sarifMax, len([]rune(text)), text[len(text)-8:])
+	}
+}
+
+func TestSARIFTooLongDescription(t *testing.T) {
 	a, g, res, _ := rulesFixture(t)
 	rule := a.Views[0].Get("rules").([]any)[0].(*jsonv.Object)
 	rule.Set("description", strings.Repeat("ä", 2000))

@@ -208,8 +208,8 @@ type checkRun struct {
 	patterned  map[*jsonv.Object]bool
 	baselineIn []string
 	inBaseline map[string]bool
-	earlier    *checkModel     // --before, read before the scan (spec FR-080)
-	changed    map[string]bool // --changed, read before the scan: the paths and their ends after a "/" (FR-050)
+	earlier    *checkModel   // --before, read before the scan (spec FR-080)
+	changed    *changedFiles // --changed, read before the scan (FR-050)
 }
 
 func (c *checkOptions) run(stdout, stderr io.Writer) (int, error) {

@@ -1,8 +1,9 @@
 # Code review
 
-For teams that run [`check`](usage.md#checking-the-architecture) in CI. In code review, only the violations a change adds matter, shown where the change is. `check`
-writes SARIF, which code-review tools such as GitHub code scanning show as annotations, and it can
-report only what the changed files cause.
+For teams that run [`check`](usage.md#checking-the-architecture) in CI. In code review, only the
+violations a change adds matter, shown where the change is. `check` writes SARIF, which code-review
+tools such as GitHub code scanning show as annotations, and it can report only what the changed
+files cause.
 
 ## SARIF
 
@@ -12,7 +13,9 @@ line of the text report. A rule has the id `<view>/<rule>` and the description t
 (`error` or `warning`), a message like the text report's header and the violation's fingerprint in
 `fingerprints`. With a [baseline](usage.md#baseline), each result has `baselineState`: `new`, or
 `unchanged` for a violation in the baseline, which also gets a suppression. Without `--baseline`,
-results have no `baselineState`.
+results have no `baselineState`. GitHub shows a result only with a file and a line, so a violation
+without a line is at line 1 of its file, and one without a file, such as an ungrouped external, at
+line 1 of the architecture file.
 
 When `check` scans, a path is relative to the current folder: the module's folder and the file's
 path in it. GitHub needs paths relative to the repository's top folder, so run `check` there. With
@@ -27,12 +30,18 @@ depviewer check --format sarif --baseline baseline.json . > depviewer.sarif
 
 `--changed <file>` reads a list of changed files, one path per line, relative to the current folder
 or absolute, and reports only the violations whose source is in one of them: the source of a rule
-between groups, any reference of a cycle, or an ungrouped element or a file below it. A path names a
-file of the model when it is the file's path as SARIF names it, or ends with `/` and that path, so
-a list from the repository's top folder also works with `--model`. A cycle is reported at its first
-reference from a listed file. The exit code counts only the violations reported, but `resolved`
-names only baseline entries that no violation of the whole model has, and `--out` embeds all
-violations. The scan still reads the whole project, because a file's dependencies need all of it.
+between groups, any reference of a cycle, or an ungrouped element or a file below it that the rule
+checks (a test file only with `"tests": true`). A cycle is reported at its first reference from a
+listed file, and an ungrouped element at its first listed file. The exit code counts only the
+violations reported, but `resolved` names only baseline entries that no violation of the whole model
+has, and `--out` embeds all violations. The scan still reads the whole project, because a file's
+dependencies need all of it.
+
+When `check` scans, a listed path names a file when it is the file's path relative to the current
+folder, as SARIF names it. In a subfolder of the repository, list the files with
+`git diff --name-only --relative`. With `--model`, the core does not know the module folders, so a
+path also names a file when it ends with `/` and the model's path. Then a list from the repository's
+top folder works too, but a file at the same path in another module also matches.
 
 ```sh
 git diff --name-only origin/main...HEAD | depviewer check --changed - .
@@ -54,6 +63,7 @@ on:
 permissions:
   contents: read
   security-events: write   # the upload to code scanning
+  actions: read            # the upload, for a private repository only
 jobs:
   depviewer:
     runs-on: ubuntu-latest
@@ -83,7 +93,15 @@ jobs:
 | `category` | The code scanning category (default `depviewer`). |
 
 The outputs are `sarif`, the path of the report, and `exit-code`. The step's log lists every
-violation. Code scanning is free for public repositories. A private one needs GitHub Code Security;
-without it, set `upload: false`. GitHub shows a result on the pull request only when its line is
-one the pull request adds or changes, so a cycle whose first reference is elsewhere shows in the
-repository's code scanning alerts instead.
+violation. Names from the scanned code cannot start a workflow command: the action stops the
+commands while it prints the scan's messages and the list.
+
+Code scanning is free for public repositories. A private one needs GitHub Code Security; without
+it, set `upload: false`. The action then writes an annotation per violation not in the baseline,
+and GitHub shows at most 10 error and 10 warning annotations of a step on the pull request.
+
+GitHub shows a result on the pull request only when its line is one the pull request adds or
+changes, so a cycle whose first reference is elsewhere shows in the repository's code scanning
+alerts instead. With the upload, leave `changed-only` off: code scanning compares the whole report
+with the one of the base branch, so a report of only the changed files makes the alerts of the
+other files look fixed. The action warns when both are on.

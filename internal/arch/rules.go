@@ -14,7 +14,6 @@ type Ref struct {
 	Kind            string
 	Lines           []int
 	New             bool // not in the model from before the change (MarkNew)
-	Touched         bool // a reference of a cycle from a file check --changed lists (Touches)
 }
 
 // Violation is one rule broken: the innermost elements of the model's edges, as Resolve groups them.
@@ -27,6 +26,8 @@ type Violation struct {
 	Baselined                  bool // its fingerprint is in the baseline (spec FR-039)
 	Marked                     bool // its refs carry New: a no-cycles violation compared with an earlier model (FR-080)
 	Fingerprint                string
+	tests                      bool   // a no-ungrouped rule that checks test code
+	listed                     []bool // the files check --changed lists, set by Touches (FR-050)
 }
 
 // Check applies one view's rules to the model. The view must have passed Validate.
@@ -359,7 +360,7 @@ func (c *check) ungrouped(out *[]*Violation) {
 	for i := 0; i < c.g.N; i++ {
 		if c.reportable(i, inScope, code, grouped) {
 			*out = append(*out, &Violation{View: c.viewID, Rule: ruleID(c.rule), Kind: "no-ungrouped",
-				Severity: severity(c.rule), From: i, To: -1, Exact: true})
+				Severity: severity(c.rule), From: i, To: -1, Exact: true, tests: c.tests})
 		}
 	}
 }

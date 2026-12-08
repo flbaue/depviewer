@@ -1,31 +1,39 @@
 package arch
 
 // Touches tells whether the violation's source is in a listed file (spec FR-050): the source of a
-// rule between groups, any reference of a cycle, or the ungrouped element or a file below it. listed
-// marks file nodes. Touches also marks the references of a cycle from listed files, so that the
-// reports name the cycle at the first of them.
+// rule between groups, any reference of a cycle, or the ungrouped element or a file below it that
+// the rule checks (test code only with "tests": true). listed marks file nodes. The violation keeps
+// the list, so that the reports name a cycle at its first reference from a listed file and an
+// ungrouped element at its first listed file.
 func Touches(v *Violation, g *Graph, listed []bool) bool {
-	in := func(i int) bool { return i >= 0 && g.File[i] >= 0 && listed[g.File[i]] }
-	touched := false
-	for _, r := range v.Refs {
-		r.Touched = v.Members != nil && in(r.From)
-		touched = touched || r.Touched
-	}
+	v.listed = listed
 	switch {
 	case v.Members != nil:
-		return touched
+		for _, r := range v.Refs {
+			if v.lists(g, r.From) {
+				return true
+			}
+		}
+		return false
 	case v.To < 0:
-		return in(v.From) || listedBelow(g, v.From, listed)
+		return v.lists(g, v.From) || v.firstListed(g, v.From) >= 0
 	}
-	return in(v.From)
+	return v.lists(g, v.From)
 }
 
-// listedBelow tells whether a listed file lies below the element.
-func listedBelow(g *Graph, i int, listed []bool) bool {
+// lists tells whether node i is in a listed file.
+func (v *Violation) lists(g *Graph, i int) bool {
+	return v.listed != nil && i >= 0 && g.File[i] >= 0 && v.listed[g.File[i]]
+}
+
+// firstListed is the first listed file below the element by path that the rule checks, -1 if there
+// is none.
+func (v *Violation) firstListed(g *Graph, i int) int {
+	best := -1
 	for j := i + 1; j < g.N; j++ {
-		if listed[j] && g.IsAncestor(i, j) {
-			return true
+		if v.listed[j] && (v.tests || !g.Test[j]) && (best < 0 || g.Path(j) < g.Path(best)) && g.IsAncestor(i, j) {
+			best = j
 		}
 	}
-	return false
+	return best
 }

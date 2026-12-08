@@ -15,6 +15,7 @@ type SARIF struct {
 	Locate   func(i int) string  // the path of node i's file as a result names it, with "/"; nil: the model's path
 	Version  string              // of depviewer
 	Baseline bool                // a baseline was given: each result says whether it is in it
+	Fallback string              // the architecture file, where a violation without a file is reported
 }
 
 const (
@@ -88,20 +89,22 @@ func (s *SARIF) result(v *Violation, rule int) *jsonv.Object {
 		Set("properties", jsonv.NewObject().Set("exact", v.Exact))
 }
 
-// location is the file and line the other reports name, nil for a violation without a file.
+// location is the file and line the other reports name. GitHub shows a result only with a location
+// and a line: a violation without a file, such as an ungrouped external, is at the first line of the
+// architecture file, and one without a line at the first line of its file. nil without a fallback.
 func (s *SARIF) location(v *Violation) *jsonv.Object {
-	i := reportNode(v, s.Graph)
-	if i < 0 || s.Graph.Path(i) == "" {
+	p, line := s.Fallback, 1
+	if i := reportNode(v, s.Graph); i >= 0 && s.Graph.Path(i) != "" {
+		p, line = s.Graph.Path(i), max(reportLine(v, s.Graph), 1)
+		if s.Locate != nil {
+			p = s.Locate(i)
+		}
+	}
+	if p == "" {
 		return nil
 	}
-	p := s.Graph.Path(i)
-	if s.Locate != nil {
-		p = s.Locate(i)
-	}
 	uri := (&url.URL{Path: p}).EscapedPath() // a space is %20, a slash stays
-	phys := jsonv.NewObject().Set("artifactLocation", jsonv.NewObject().Set("uri", uri).Set("uriBaseId", "%SRCROOT%"))
-	if l := reportLine(v, s.Graph); l > 0 {
-		phys.Set("region", jsonv.NewObject().Set("startLine", l))
-	}
-	return jsonv.NewObject().Set("physicalLocation", phys)
+	return jsonv.NewObject().Set("physicalLocation", jsonv.NewObject().
+		Set("artifactLocation", jsonv.NewObject().Set("uri", uri).Set("uriBaseId", "%SRCROOT%")).
+		Set("region", jsonv.NewObject().Set("startLine", line)))
 }

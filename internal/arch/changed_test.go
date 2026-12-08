@@ -95,3 +95,27 @@ func TestTouchesMovesTheCycle(t *testing.T) {
 		t.Errorf("order with the moved cycle: %v, want %v", order, want)
 	}
 }
+
+// TestTouchesUngrouped: an ungrouped package is kept for a listed file below it only when the rule
+// checks that file (test code only with "tests": true), and then reported at that file.
+func TestTouchesUngrouped(t *testing.T) {
+	_, g, _, vs := rulesFixture(t)
+	var notify *Violation
+	for _, v := range vs {
+		if v.Rule == "all-grouped" && g.Name(v.From) == "com.example.notify" {
+			notify = v
+		}
+	}
+	test := "src/test/kotlin/com/example/notify/FormatTest.kt"
+	if Touches(notify, g, listedFiles(g, test)) {
+		t.Error("a test file kept the ungrouped package for a rule without tests")
+	}
+	notify.tests = true
+	if !Touches(notify, g, listedFiles(g, test)) || reportPath(notify, g) != test {
+		t.Errorf("with tests: not kept, or at %s", reportPath(notify, g))
+	}
+	if !Touches(notify, g, listedFiles(g, "src/main/kotlin/com/example/notify/Notifications.kt", test)) ||
+		reportPath(notify, g) != "src/main/kotlin/com/example/notify/Notifications.kt" {
+		t.Errorf("two listed files: at %s, want the first by path", reportPath(notify, g))
+	}
+}

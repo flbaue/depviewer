@@ -5,8 +5,8 @@
   sarif.py <report.sarif> [<report.json>] [--prefix <p>] [--exists <dir>] [--at '<uri>:<line> <ruleId>']...
            [--only <uri>] [--count <n>]
 
-Always: the fields GitHub code scanning requires, a rule for every ruleId and a relative path for
-every location. With the JSON report of the same check: one result per violation, in its order, with
+Always: the fields GitHub code scanning requires, a rule for every ruleId, and for every result a
+location with a relative path and a start line, without which GitHub does not show it. With the JSON report of the same check: one result per violation, in its order, with
 its rule, severity, fingerprint and baseline state, and for a violation between two elements its
 source file (<p> + the path in the JSON report) and first line. --exists: each path names a file
 below <dir>. --at: a result of that rule at that file and line, an error not in the baseline.
@@ -15,6 +15,7 @@ below <dir>. --at: a result of that rule at that file and line, an error not in 
 import json
 import os
 import sys
+from urllib.parse import unquote
 
 
 def fail(msg):
@@ -69,13 +70,15 @@ def structure(s):
             fail(f"result {i}: ruleId {r.get('ruleId')}, ruleIndex {r.get('ruleIndex')}")
         if r.get("level") not in ("error", "warning") or not r.get("message", {}).get("text"):
             fail(f"result {i}: level {r.get('level')}, message {r.get('message')}")
-        for loc in r.get("locations") or []:
-            a = loc["physicalLocation"]["artifactLocation"]
-            if a.get("uriBaseId") != "%SRCROOT%" or a["uri"].startswith("/") or ":" in a["uri"] or "\\" in a["uri"]:
-                fail(f"result {i}: not a relative path: {a}")
-            line = (loc["physicalLocation"].get("region") or {}).get("startLine", 1)
-            if not isinstance(line, int) or line < 1:
-                fail(f"result {i}: startLine {line}")
+        locs = r.get("locations") or []
+        if len(locs) != 1:
+            fail(f"result {i} ({r['ruleId']}): {len(locs)} locations, GitHub shows a result only with one")
+        a = locs[0]["physicalLocation"]["artifactLocation"]
+        if a.get("uriBaseId") != "%SRCROOT%" or a["uri"].startswith("/") or ":" in a["uri"] or "\\" in a["uri"]:
+            fail(f"result {i}: not a relative path: {a}")
+        line = (locs[0]["physicalLocation"].get("region") or {}).get("startLine")
+        if not isinstance(line, int) or line < 1:
+            fail(f"result {i} ({r['ruleId']}): startLine {line}")
     return results
 
 
@@ -91,7 +94,7 @@ def same_as_json(results, report, prefix):
         if "baselineState" in r and (r["baselineState"] == "unchanged") != v["baselined"]:
             fail(f"result {i}: baselineState {r['baselineState']}, baselined {v['baselined']}")
         if "to" in v and v["from"].get("path"):
-            want = prefix + v["from"]["path"] + (f":{min(v['lines'])}" if v["lines"] else "")
+            want = prefix + v["from"]["path"] + f":{min(v['lines'] or [1])}"
             if where(r) != want:
                 fail(f"result {i} ({r['ruleId']}): at {where(r)}, want {want}")
 
@@ -112,7 +115,7 @@ def main(args):
     if "--exists" in opts:
         for r in results:
             w = where(r)
-            if w and not os.path.isfile(os.path.join(opts["--exists"], w.rsplit(":", 1)[0] if ":" in w else w)):
+            if not os.path.isfile(os.path.join(opts["--exists"], unquote(w.rsplit(":", 1)[0]))):
                 fail(f"{r['ruleId']}: {w} is no file below {opts['--exists']}")
     for want in opts["--at"]:
         at, rule = want.split(" ")
