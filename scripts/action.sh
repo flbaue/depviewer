@@ -5,7 +5,7 @@
 #                               into $RUNNER_TEMP/depviewer/bin, checked against the release's
 #                               SHA256SUMS, and adds that folder to $GITHUB_PATH
 #   scripts/action.sh check     runs depviewer check with the inputs and writes the SARIF report to
-#                               $RUNNER_TEMP/depviewer.sarif; exit-code and sarif go to $GITHUB_OUTPUT.
+#                               a new folder in $RUNNER_TEMP; exit-code and sarif go to $GITHUB_OUTPUT.
 #                               It fails only when check cannot run or exits 2 (invalid input).
 #   scripts/action.sh result    lists the violations of the report, also as annotations when UPLOAD
 #                               is not true, and fails when check found failing violations
@@ -51,7 +51,8 @@ install() {
 }
 
 check() {
-  out=$RUNNER_TEMP/depviewer.sarif
+  tmp=$(mktemp -d "$RUNNER_TEMP/depviewer-check.XXXXXX") # its own folder: the action may run twice in a job
+  out=$tmp/depviewer.sarif
   set -- check --format sarif --fail-on "${FAIL_ON:-error}"
   [ -z "${RULES:-}" ] || set -- "$@" --rules "$RULES"
   [ -z "${BASELINE:-}" ] || set -- "$@" --baseline "$BASELINE"
@@ -65,9 +66,9 @@ check() {
       # Not in a pipe: sh has no pipefail, and a failed diff must stop the step, not list no file.
       # Git quotes a name with a newline or a byte that is not ASCII, one line each, and check
       # --changed unquotes it.
-      git -c core.quotePath=true diff --no-renames --name-only "$BASE_SHA" HEAD > "$RUNNER_TEMP/depviewer-changed.txt"
-      echo "Checking the violations in the $(grep -c . "$RUNNER_TEMP/depviewer-changed.txt" || true) files the pull request changes"
-      set -- "$@" --changed "$RUNNER_TEMP/depviewer-changed.txt"
+      git -c core.quotePath=true diff --no-renames --name-only "$BASE_SHA" HEAD > "$tmp/changed.txt"
+      echo "Checking the violations in the $(grep -c . "$tmp/changed.txt" || true) files the pull request changes"
+      set -- "$@" --changed "$tmp/changed.txt"
     else
       echo "changed-only applies to pull requests: checking every file"
     fi

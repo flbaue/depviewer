@@ -825,3 +825,11 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - GitHub rejects a report of more than 25,000 results and shows the 5,000 most severe, and a baselined result ranked like a new one. A result in the baseline now has the level `note` and its severity in `properties`, so new errors and warnings come first. `docs/code-review.md` names both limits.
   - [[FR-048-review-only-what-a-change-touches]] had only a new `updated` date left after the third review. It is back as on `main`.
 - Not verified, for the maintainer: `--changed` on Windows, as the CI job `action` runs there without `changed-only` and the Go tests do not run on Windows. [[FR-079-run-the-check-in-a-github-action]] stays delivered, as its criterion passed on all three runners. Its default path in one run, the install of a release and the upload, waits for a release with SARIF, as the fifth review's entry says.
+
+## [2026-12-08] review | m4-code-review, seventh fresh session
+- A seventh fresh-session review found no correctness bug in the Go core, no broken invariant and no change without the new options. The CI run of the sixth review's fixes passed every job, and in CI's `check` job the case of a file name that is not UTF-8 ran. Fixed:
+  - A `--changed` list that starts with a byte order mark, as Windows PowerShell 5.1 writes UTF-8, lost its first file. The mark is now dropped (`TestReadChanged`).
+  - When the upload failed, the action skipped the step that lists the violations, so the log held only the upload's error. That step now runs whenever the check ran.
+  - The action wrote its report and list to fixed paths in `RUNNER_TEMP`, so a second use of the action in one job replaced the first one's report. Each run now has a folder of its own.
+  - SARIF paths and `--changed` were tested end to end only on the Java fixture. The `review` step now also checks them on `test/fixture-ts` and `test/fixture-dart`, whose modules are the folders of `package.json` and `pubspec.yaml`.
+  - Stale: the comment of `TestCheckChanged`, the workflow example in `docs/code-review.md` (`actions/checkout@v5`, `actions/setup-java@v5`), [[EIF-005-ci-pipeline]], which called SARIF planned, and the runners of [[DN-006-ci-runner]]. Both pages stay `accepted`, as fact updates.

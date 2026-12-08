@@ -38,6 +38,7 @@ func readChanged(file string) (*changedFiles, error) {
 	}
 	cwd, _ := os.Getwd()
 	out := &changedFiles{paths: map[string]bool{}, ends: map[string]bool{}}
+	text = strings.TrimPrefix(text, "\ufeff") // the byte order mark Windows PowerShell 5.1 writes in UTF-8
 	for _, line := range strings.Split(text, "\n") {
 		p := changedPath(strings.TrimRight(line, "\r"), cwd)
 		if p == "" {

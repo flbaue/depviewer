@@ -88,8 +88,8 @@ jobs:
   depviewer:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4   # the toolchain of the project's language
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5   # the toolchain of the project's language
         with:
           distribution: temurin
           java-version: "17"
@@ -113,7 +113,7 @@ jobs:
 | `category` | The code scanning category (default `depviewer`). |
 
 The outputs are `sarif`, the path of the report, and `exit-code`. The step's log lists every
-violation. Names from the scanned code cannot start a workflow command: the action stops the
+violation, also when the upload fails. Names from the scanned code cannot start a workflow command: the action stops the
 commands while it prints the scan's messages and the list, and escapes the values of its
 annotations. A problem matcher that an earlier step registered, such as the ESLint matcher of
 `actions/setup-node`, still reads every line, so a file named like that tool's output can add an

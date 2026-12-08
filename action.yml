@@ -77,6 +77,7 @@ runs:
         sarif_file: ${{ steps.check.outputs.sarif }}
         category: ${{ inputs.category }}
     - name: Fail on violations
+      if: ${{ !cancelled() && steps.check.outputs.exit-code != '' }}
       shell: bash
       env:
         CODE: ${{ steps.check.outputs.exit-code }}

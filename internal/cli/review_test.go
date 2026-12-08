@@ -93,9 +93,8 @@ func TestCheckSARIFPaths(t *testing.T) {
 	}
 }
 
-// TestCheckChanged: --changed keeps the violations whose source is in a listed file, reads the
-// list from a file or stdin, and computes resolved entries and the exit code from what it keeps
-// (spec FR-050).
+// TestCheckChanged: --changed keeps the violations whose source is in a listed file and computes the
+// exit code from what it keeps, but resolved entries from the whole model (spec FR-050).
 func TestCheckChanged(t *testing.T) {
 	dir := t.TempDir()
 	list := func(lines ...string) string {
@@ -214,10 +213,11 @@ func TestLocate(t *testing.T) {
 }
 
 // TestReadChanged: the paths of the list, cleaned and with "/", their ends after a "/", and a path
-// git diff quotes, unquoted; a line that only looks quoted stays as it is.
+// git diff quotes, unquoted; a line that only looks quoted stays as it is; a leading byte order mark
+// is no part of the first path.
 func TestReadChanged(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "changed.txt")
-	writeFile(t, p, "./a/b.java\r\n\n\"src/\\303\\234 \\\"x\\\".java\"\n\"bad\\q\"\n", 0o644)
+	writeFile(t, p, "\ufeff./a/b.java\r\n\n\"src/\\303\\234 \\\"x\\\".java\"\n\"bad\\q\"\n", 0o644)
 	c, err := readChanged(p)
 	must(t, err)
 	wantPaths := map[string]bool{"a/b.java": true, `src/Ü "x".java`: true, `"bad\q"`: true}

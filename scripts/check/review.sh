@@ -51,6 +51,25 @@ printf '{"version": 1, "views": []}' > "$W/empty.json"
 sarif "$W/empty.sarif" 0 --rules "$W/empty.json" --model "$OUT/fixture.json"
 python3 -I test/checks/sarif.py "$W/empty.sarif" --count 0
 expect 2 '--format must be text, json or sarif' --rules test/fixture-architecture.json --format xml test/fixture
+# The module of a TypeScript or Dart project is its package.json or pubspec.yaml folder: paths and
+# --changed there too.
+printf '{"version": 1, "views": [{"id": "v", "name": "V", "groups": [], "rules": [{"id": "all", "kind": "no-ungrouped"}]}]}' > "$W/all.json"
+if [ -n "$HAVE_TS" ]; then
+  sarif "$W/ts.sarif" 1 --rules "$W/all.json" test/fixture-ts
+  python3 -I test/checks/sarif.py "$W/ts.sarif" --exists .
+  printf 'test/fixture-ts/src/model/cart.ts\n' > "$W/ts.txt"
+  sarif "$W/ts-changed.sarif" 1 --rules "$W/all.json" --changed "$W/ts.txt" test/fixture-ts
+  python3 -I test/checks/sarif.py "$W/ts-changed.sarif" --only test/fixture-ts/src/model/cart.ts --count 1
+else
+  echo "TypeScript cases skipped: no node"
+fi
+if [ -n "$HAVE_DART" ]; then
+  need_pub
+  sarif "$W/dart.sarif" 1 --rules "$W/all.json" test/fixture-dart
+  python3 -I test/checks/sarif.py "$W/dart.sarif" --exists .
+else
+  echo "Dart cases skipped: no dart"
+fi
 # An ungrouped external has no file: it is at the first line of the architecture file, as GitHub shows
 # a result only with a location and a line.
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"][0]["rules"].append({"id": "ext-grouped", "kind": "no-ungrouped", "scope": "ext:java.**"}); json.dump(a,open(sys.argv[1],"w"))' "$W/ext.json"
