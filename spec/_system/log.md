@@ -808,3 +808,13 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - `TestCheckHelp` now also asserts `--before`, `--changed` and `sarif` in `check --help`.
 - Documented, not fixed: a problem matcher that an earlier step registered, such as `actions/setup-node`'s for ESLint, reads every line of the log, also the names `::stop-commands::` keeps from being commands, so a file named like that tool's output can add an annotation. `docs/code-review.md` names the limit and `::remove-matcher`. Hiding the names would leave the log without the list of violations.
 - [[FR-036-provide-the-check-command-and-its-exit-codes]] keeps its synopsis without the `sarif` format too, as said in the first review's entry.
+
+## [2026-12-08] review | m4-code-review, fifth fresh session
+- A fifth fresh-session review found no correctness bug in the Go core, no broken invariant and no change without the new options. All 17 reports of the `review` and `action` steps pass the SARIF schema of `upload-sarif`, and the last CI run passed every job. Fixed, each with a test that failed first:
+  - With `changed-only`, a `git diff` that failed still gave the step a list, an empty one, as `sh` has no pipefail, so the step passed. The diff now goes to a file first. The `action` step runs it with a HEAD that has no commit.
+  - An annotation's title showed the escaped rule id, `b%2Fc` for the rule `b/c`. It is now the rule's name from the report.
+  - A `:` in the first folder of a SARIF path made it read as a URI scheme, and a rule's name had no limit, while GitHub takes 255 characters. The `:` is escaped there, and the name is cut (`TestSARIFPathAndName`).
+  - A test that `--changed` with `--format json` reports only what it keeps (`TestCheckChangedJSON`).
+- Not verified: the action's default path in one run, its own install and the upload to code scanning. CI runs the action with `binary` and without the upload, so the test leaves no alerts in this repository, and runs the install as a step of its own. That path needs a release with SARIF, so it goes with the check of [[FR-049-report-violations-as-sarif]].
+- Not changed: on Windows, an architecture file on another drive than the current folder keeps its absolute path as the location of a violation without a file. Without `--changed`, an ungrouped module or package is reported at its first file, also a test file the rule does not check. That is the location of the text report, which this change keeps.
+- [[FR-079-run-the-check-in-a-github-action]] passed its criterion again and has a new `delivery-checked`.

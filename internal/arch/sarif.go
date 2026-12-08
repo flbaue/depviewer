@@ -23,6 +23,7 @@ const (
 	sarifSchema = "https://json.schemastore.org/sarif-2.1.0.json"
 	sarifURL    = "https://github.com/flbaue/depviewer"
 	sarifMax    = 1024 // characters GitHub takes for a rule's short and full description
+	sarifName   = 255  // characters GitHub takes for a rule's name
 )
 
 // Report is the SARIF report of the violations: one rule for each rule of the views, one result per
@@ -60,18 +61,21 @@ func sarifRule(viewID string, r *jsonv.Object) *jsonv.Object {
 	kind, _ := r.Get("kind").(string)
 	full := describeRule(r)
 	help := full + "\n\nA rule of view " + viewID + " in the architecture file. depviewer describe prints the file's groups and rules."
-	return jsonv.NewObject().Set("id", sarifRuleID(viewID, ruleID(r))).Set("name", ruleID(r)).
+	return jsonv.NewObject().Set("id", sarifRuleID(viewID, ruleID(r))).Set("name", cut(ruleID(r), sarifName)).
 		Set("shortDescription", sarifText(ruleWords(r, kind))).
 		Set("fullDescription", sarifText(full)).
 		Set("help", jsonv.NewObject().Set("text", help)).
 		Set("defaultConfiguration", jsonv.NewObject().Set("level", severity(r)))
 }
 
-func sarifText(s string) *jsonv.Object {
-	if r := []rune(s); len(r) > sarifMax {
-		s = string(r[:sarifMax-1]) + "…"
+func sarifText(s string) *jsonv.Object { return jsonv.NewObject().Set("text", cut(s, sarifMax)) }
+
+// cut is s with at most n characters, the last one an ellipsis when it is cut.
+func cut(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n-1]) + "…"
 	}
-	return jsonv.NewObject().Set("text", s)
+	return s
 }
 
 func (s *SARIF) result(v *Violation, rule int) *jsonv.Object {
@@ -112,6 +116,9 @@ func (s *SARIF) location(v *Violation) *jsonv.Object {
 		return nil
 	}
 	uri := (&url.URL{Path: p}).EscapedPath() // a space is %20, a slash stays
+	if first, _, _ := strings.Cut(uri, "/"); strings.Contains(first, ":") {
+		uri = strings.ReplaceAll(first, ":", "%3A") + uri[len(first):] // else the folder reads as a URI scheme
+	}
 	return jsonv.NewObject().Set("physicalLocation", jsonv.NewObject().
 		Set("artifactLocation", jsonv.NewObject().Set("uri", uri).Set("uriBaseId", "%SRCROOT%")).
 		Set("region", jsonv.NewObject().Set("startLine", line)))

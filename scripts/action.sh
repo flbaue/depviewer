@@ -62,7 +62,9 @@ check() {
     if [ -n "${BASE_SHA:-}" ]; then
       # The files between the pull request's base and the checked out merge commit.
       git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git fetch --quiet --no-tags --depth=1 origin "$BASE_SHA"
-      git -c core.quotePath=false diff --no-renames --name-only -z "$BASE_SHA" HEAD | tr '\000' '\n' > "$RUNNER_TEMP/depviewer-changed.txt"
+      # Not in a pipe: sh has no pipefail, and a failed diff must stop the step, not list no file.
+      git -c core.quotePath=false diff --no-renames --name-only -z "$BASE_SHA" HEAD > "$RUNNER_TEMP/depviewer-changed.z"
+      tr '\000' '\n' < "$RUNNER_TEMP/depviewer-changed.z" > "$RUNNER_TEMP/depviewer-changed.txt"
       echo "Checking the violations in the $(grep -c . "$RUNNER_TEMP/depviewer-changed.txt" || true) files the pull request changes"
       set -- "$@" --changed "$RUNNER_TEMP/depviewer-changed.txt"
     else
@@ -102,7 +104,9 @@ def utf8: reduce .[] as $b ({cps: [], need: 0, cp: 0};
 def unescape: [scan("%[0-9A-Fa-f]{2}|.") | if length == 3 then .[1:] | hexval else explode[] end] | utf8;
 def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
 def prop: data | gsub(":"; "%3A") | gsub(","; "%2C");
-.runs[0].results[]
+.runs[0] as $run
+| $run.results[]
+| ($run.tool.driver.rules[.ruleIndex].name // (.ruleId | split("/") | last)) as $rule
 | (.locations[0].physicalLocation // {}) as $p
 | ($p.artifactLocation.uri // "" | unescape) as $file
 | ($p.region.startLine // 0) as $line
@@ -112,7 +116,7 @@ def prop: data | gsub(":"; "%3A") | gsub(","; "%2C");
      + (if $old then "  baselined" else "" end)) | gsub("[[:cntrl:]]"; "?")
   elif $old then empty
   else "::\(.level) " + ([if $file != "" then "file=\($file | prop),line=\($line)" else empty end,
-                          "title=\(.ruleId | split("/") | last | prop)"] | join(",")) + "::\(.message.text | data)"
+                          "title=\($rule | prop)"] | join(",")) + "::\(.message.text | data)"
   end
 '
 

@@ -236,3 +236,18 @@ func TestCheckChangedEmpty(t *testing.T) {
 		t.Errorf("an empty list: exit %d, stderr %q", code, errOut)
 	}
 }
+
+// TestCheckChangedJSON: the JSON report and its summary hold only the violations --changed keeps.
+func TestCheckChangedJSON(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "changed.txt")
+	writeFile(t, p, "src/main/java/com/example/domain/Order.java\n", 0o644)
+	code, out, _ := checkWith(t, "--changed", p, "--format", "json")
+	var r struct {
+		Summary    struct{ Error int } `json:"summary"`
+		Violations []struct{ Rule string }
+	}
+	must(t, json.Unmarshal([]byte(out), &r))
+	if code != 1 || r.Summary.Error != 2 || len(r.Violations) != 2 || r.Violations[0].Rule != "layering" || r.Violations[1].Rule != "no-pkg-cycles" {
+		t.Errorf("exit %d, %+v", code, r)
+	}
+}

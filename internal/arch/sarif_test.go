@@ -252,3 +252,20 @@ func TestSARIFRuleIDs(t *testing.T) {
 		}
 	}
 }
+
+// TestSARIFPathAndName: a ":" in a path's first folder is escaped, as it would read as a URI scheme,
+// and a rule's name has at most 255 characters, as GitHub takes.
+func TestSARIFPathAndName(t *testing.T) {
+	a, g, res, vs := rulesFixture(t)
+	a.Views[0].Get("rules").([]any)[0].(*jsonv.Object).Set("id", strings.Repeat("r", 300))
+	s := &SARIF{Views: a.Views, Graph: g, Groups: map[string][]string{"layers": res.Group}, Version: "dev",
+		Locate: func(i int) string { return "c:legacy/x:y/" + g.Path(i) }}
+	run := sarifRun(t, sarifOf(t, s, vs))
+	if got := at(run["results"].([]any)[1].(map[string]any)); got != "c%3Alegacy/x:y/src/main/java/com/example/domain/Order.java:25" {
+		t.Errorf("a colon in the first folder: %s", got)
+	}
+	name := run["tool"].(map[string]any)["driver"].(map[string]any)["rules"].([]any)[0].(map[string]any)["name"].(string)
+	if n := len([]rune(name)); n != 255 || !strings.HasSuffix(name, "…") {
+		t.Errorf("a name of 300 characters: %d, %q", n, name[len(name)-6:])
+	}
+}

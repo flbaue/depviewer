@@ -205,6 +205,14 @@ git --git-dir="$A/origin.git" config uploadpack.allowAnySHA1InWant true
 act fetched 1 CHANGED_ONLY=true BASE_SHA="$SIDE"
 git_in cat-file -e "$SIDE^{commit}" || { cat "$A/fetched/log"; fail "action: the base was not fetched"; }
 grep -q 'files the pull request changes' "$A/fetched/log" || { cat "$A/fetched/log"; fail "action: no check of the changed files after the fetch"; }
+# A git diff that fails stops the step instead of listing no file: here HEAD has no commit yet.
+git_in checkout -q --orphan unborn
+act unborn 128 CHANGED_ONLY=true BASE_SHA="$BASE"
+git_in checkout -q -f "$BRANCH"
+# The annotation's title is the rule's own id, not the escaped one of SARIF.
+printf '{"runs":[{"tool":{"driver":{"name":"depviewer","rules":[{"id":"v/b%%2Fc","name":"b/c"}]}},"results":[{"ruleId":"v/b%%2Fc","ruleIndex":0,"level":"error","message":{"text":"m"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"A.java"},"region":{"startLine":2}}}]}]}]}' > "$A/title.sarif"
+set +e; env CODE=1 SARIF="$A/title.sarif" UPLOAD=false sh scripts/action.sh result > "$A/title.log" 2>&1; set -e
+grep -qx '::error file=A.java,line=2,title=b/c::m' "$A/title.log" || { cat "$A/title.log"; fail "action: the annotation's title is not the rule's id"; }
 act never 0 FAIL_ON=never
 [ "$CODE" = 0 ] || fail "action: fail-on never gave exit-code $CODE"
 act noview 2 ARGS="--view nope"
