@@ -13,6 +13,7 @@ type Ref struct {
 	From, To, Count int
 	Kind            string
 	Lines           []int
+	New             bool // not in the model from before the change (MarkNew)
 }
 
 // Violation is one rule broken: the innermost elements of the model's edges, as Resolve groups them.
@@ -23,6 +24,7 @@ type Violation struct {
 	Refs                       []*Ref
 	Exact                      bool
 	Baselined                  bool // its fingerprint is in the baseline (spec FR-039)
+	Marked                     bool // its refs carry New: a no-cycles violation compared with an earlier model (FR-080)
 	Fingerprint                string
 }
 

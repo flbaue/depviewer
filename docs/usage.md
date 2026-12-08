@@ -7,7 +7,9 @@ What do you want to do?
 
 - [Scan a project and open the viewer](#scan-a-project)
 - [Check the code against my architecture rules](#checking-the-architecture), also [in CI](#baseline)
-- [Ask a question about dependencies](#querying-dependencies)
+- [Read the architecture rules in a few lines](#describing-the-architecture)
+- [Ask a question about dependencies](#querying-dependencies), also whether a new one is allowed
+- [Give an AI agent the check and the queries as MCP tools](agents.md#mcp)
 - [Know which folders and languages a scan covers](#what-gets-scanned)
 - [Resolve Java library types](#libraries-and-the-classpath-java-kotlin)
 
@@ -35,13 +37,13 @@ Without a folder, the scan reads the current folder. Each language needs its too
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in the clone's `viewer/`, or the binary's own). |
-| `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help` and `query --help` show the page of that command. |
+| `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help` and `mcp --help` show the page of that command. |
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The file was written. |
 | 1 | The scan failed: the jvm extractor failed or no JDK was found for Java and Kotlin, no source files were found, or the output file cannot be written (`cannot write <file>: <reason>`). |
-| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query` or a folder (`unknown command "<argument>"`). |
+| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query`, `describe`, `mcp` or a folder (`unknown command "<argument>"`). A command wins over a folder of the same name: scan such a folder as `./mcp`. |
 
 ### The release binary and a clone
 
@@ -109,6 +111,7 @@ exits 0. Without `--model`, `check` uses the scan options `--cp`, `--no-tests` a
 | `--out <file>` | Also write the viewer (`.html` or `.htm`, in any case; any other name exits 2), with the view's pattern assignments and violations embedded. |
 | `--baseline <file>` | Accept the violations listed in this file (see [below](#baseline)). |
 | `--update-baseline` | Write all current violations to the `--baseline` file and exit 0. |
+| `--before <file>` | A model from before the change (`-o <file>.json`): each reference of a `no-cycles` violation says whether it is new (see [below](#a-grown-cycle)). |
 | `--fail-on <level>` | Which violations fail the check: `error` (default), `warning` (errors and warnings) or `never`. |
 | `--cp`, `--no-tests`, `--title` | The scan options, as above. |
 
@@ -215,13 +218,30 @@ analysed each language, see [What gets scanned](#what-gets-scanned)), a `summary
 `error`, `warning`, `baselined`, `resolved` and `overlaps`, the `violations` and the `resolved`
 fingerprints. A violation has `rule`, `view`, `severity`, `kind` (the rule's kind), `from` and `to`
 (`key`, `q`, `path`, `group`), `lines`, `count`, `exact`, `baselined`, `fingerprint` and `refs`
-(one per reference: `kind`, `lines`, `count`, and `to` when it is not the violation's `to`). A
+(one per reference: `kind`, `lines`, `count`, `to` when it is not the violation's `to`, and with
+`--before` `new`, see [a grown cycle](#a-grown-cycle)). A
 `no-cycles` violation has `members` instead of `from` and `to`, and its `refs` name `from`, `to` and
 `path`. A `no-ungrouped` violation has only `from`.
 
 `exact` comes from the `analysis` entry of the source's language and module. It is `false` for
 violations from Kotlin code, which is resolved by name: such a violation can be wrong. It still
 fails the check. Accept a wrong one into the baseline, or give the rule `"severity": "warning"`.
+
+### A grown cycle
+
+A change that adds a dependency to an existing cycle can pull more elements into it. The cycle then
+gets a new fingerprint, and its `refs` list every dependency of the cycle, old and new. With
+`--before <file>`, a model written before the change, each reference of a `no-cycles` violation
+says whether it is new: in JSON `"new": true` or `false`, in text `new` at the end of its line. A
+reference is old when the earlier model has a dependency between the same two elements with the
+same kind; its lines do not count, because a change moves the lines below it. Without `--before`,
+references have no `new`.
+
+```
+src/main/java/com/example/domain/Order.java:25  error  no-pkg-cycles  cycle com.example.domain, com.example.infra, com.example.service
+    ...
+    com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository.save(Order) (call)  src/main/java/com/example/service/OrderService.java:21  new
+```
 
 ### Baseline
 
@@ -242,6 +262,40 @@ reported as `baselined` and never fail the check. Entries that no longer occur a
 file can hold all views: with `--view`, entries of the other views are kept and never reported as
 `resolved`.
 
+## Describing the architecture
+
+```sh
+./depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
+```
+
+`describe` prints the groups and rules of an architecture file as short text, for a reader who
+needs the intended architecture without reading its JSON: an AI agent before it plans a change, or
+a reviewer. It reads `--rules`, else `architecture.json` in the project folder, else in the current
+folder, and needs no scan and no toolchain. `--view <id>` describes only that view.
+
+For each view it lists the groups, each below its parent, with the patterns and the number of
+elements assigned by hand that put code in it. Then each rule in words, with the settings that
+differ from the defaults (`warning`, `test code too`, `only <kinds>`) and its `description`:
+
+```
+$ ./depviewer describe --rules test/fixture-architecture.json
+test/fixture-architecture.json, view layers (Layers)
+Groups, with what puts code in them:
+  app (Application): package:com.example.app.**, 1 element by hand
+  core (Core)
+    svc (Service): package:com.example.service.**
+    dom (Domain): package:com.example.domain.**, type:**Repository@interface
+  infra (Infrastructure): path:**/infra/**
+Rules:
+  layering (layers): app > infra > svc > dom, no layer may depend on a layer above it
+  domain-pure (allow-only): dom may depend only on dom, ext:java.**. The domain only uses itself and the JDK.
+  no-pkg-cycles (no-cycles): no cycle between packages
+```
+
+A group's patterns are the selectors of its `match` ([selectors](#selectors)); which group an
+element ends up in follows [the precedence above](#which-group-an-element-is-in). Exit codes: 0
+when the text was printed, 2 on invalid arguments or an invalid architecture file.
+
 ## Querying dependencies
 
 ```sh
@@ -249,6 +303,7 @@ file can hold all views: with `--view`, entries of the other views are kept and 
 ./depviewer query dependencies <selector> ...
 ./depviewer query path <a> <b> ...
 ./depviewer query cycles [--level package|file|type] ...
+./depviewer query allowed <a> <b> [--rules <file>] [--view <id>] ...
 ```
 
 `query` answers from a scan, with the scan options `--cp`, `--no-tests` and `--title`, or from a
@@ -256,7 +311,7 @@ saved model, where `--no-tests` leaves out what only test code makes (test files
 them, externals only tests use) and `--cp` or `--title` exits 2. Elements are named by
 [selectors](#selectors) (no `!`).
 
-Four commands:
+Five commands:
 
 - `dependents`: the elements that depend on the selected ones.
 - `dependencies`: the elements the selected ones depend on, externals and `(unresolved)` included.
@@ -267,6 +322,15 @@ Four commands:
 - `cycles`: one cycle per set of elements that depend on each other, as the `no-cycles` rule finds
   them, at `--level package` (default), `file` or `type`. Test code is included unless `--no-tests`,
   and marked `test`.
+- `allowed`: whether a dependency from what `<a>` selects to what `<b>` selects would break a rule
+  of the architecture file, before anyone writes it. It reads `--rules`, else `architecture.json`
+  in the first project folder (with `--model`, `--rules` is needed), and the rules of every view,
+  or of the one `--view` names. A rule between groups breaks when any group of `<a>`'s code and
+  any group of `<b>`'s code (or an external of `<b>`) break it, as `check` would find it. A
+  `no-cycles` rule breaks when the elements of `<b>` already depend, directly or not, on those of
+  `<a>` at the rule's level: the dependency would close or grow a cycle. The dependency has no
+  kind yet, so a rule with `edgeKinds` counts too. Test code counts only for a rule with
+  `"tests": true`, as in `check`, and `no-ungrouped` never breaks. Both answers exit 0.
 
 A selected package stands for its own files: `package:a.b.**` takes in its subpackages. So a
 package with only subpackages, such as `package:com.example`, has no dependents or dependencies of
@@ -293,13 +357,17 @@ com.example.domain -> com.example.service
 `--format json` prints `format: 1`, the model's `title`, `generated` and `analysis`, the `command`,
 its `selectors` and `level`, and the answer: `elements` for `dependents` and `dependencies`, `path`
 (the hops in order, each with `from`, `to` and `dependencies`) or `cycles` (each with `members` and
-`dependencies`). An element has `key` (its view key, `T:<module>:<qualified name>` for a type), `q`
-(a file's path, as in the report of `check`), `path`, `kind`, `test` and, in `elements`, its
-`dependencies`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`, `count`, `exact`
-and `test`.
+`dependencies`). `allowed` gives `allowed` (true or false) and `rules`: each rule the dependency
+would break, with `view`, `rule`, `kind`, `severity`, `edgeKinds` if the rule names them, and
+`groups` (each pair as `from` and `to`, a group id, `(ungrouped)` or `(external)`) or, for
+`no-cycles`, `members` (the elements of the cycle). An element has `key` (its view key,
+`T:<module>:<qualified name>` for a type), `q` (a file's path, as in the report of `check`), `path`,
+`kind`, `test` and, in `elements`, its `dependencies`. A dependency has `from` and `to` (`q`,
+`path`), `kind`, `lines`, `count`, `exact` and `test`.
 
-Exit codes: 0 when there is an answer, 1 when it is empty (no dependent, no dependency, no path, no
-cycle), 2 on invalid arguments or model, a failed scan or a selector that selects nothing.
+Exit codes: 0 when there is an answer, also either answer of `allowed`, 1 when it is empty (no
+dependent, no dependency, no path, no cycle), 2 on invalid arguments, model or architecture file, a
+failed scan or a selector that selects nothing.
 
 ## What gets scanned
 

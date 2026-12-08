@@ -132,11 +132,11 @@ func TestDevVersion(t *testing.T) {
 func TestBadArguments(t *testing.T) {
 	newEnv(t)
 	cases := map[string][]string{
-		"depviewer: unknown option --nope\n":                                             {"--nope"},
-		"depviewer: unknown option -\n":                                                  {"-"},
-		"depviewer: -o needs a value\n":                                                  {"x", "-o"},
-		"depviewer: --views needs a value\n":                                             {"--views"},
-		"depviewer: unknown command \"no//such/\" (check, query, or a folder to scan)\n": {"no//such/"},
+		"depviewer: unknown option --nope\n": {"--nope"},
+		"depviewer: unknown option -\n":      {"-"},
+		"depviewer: -o needs a value\n":      {"x", "-o"},
+		"depviewer: --views needs a value\n": {"--views"},
+		"depviewer: unknown command \"no//such/\" (check, query, describe, mcp, or a folder to scan)\n": {"no//such/"},
 		// Too short to be a check: a scan with a template that does not exist (FR-078).
 		"depviewer: --template x: no such file\n": {"--template", "x"},
 	}
@@ -399,11 +399,8 @@ func TestParseDefaults(t *testing.T) {
 	}
 }
 
-// chdir changes the current folder for one test (testing.T.Chdir needs Go 1.24).
+// chdir changes the current folder for one test.
 func chdir(t *testing.T, dir string) {
 	t.Helper()
-	old, err := os.Getwd()
-	must(t, err)
-	must(t, os.Chdir(dir))
-	t.Cleanup(func() { _ = os.Chdir(old) })
+	t.Chdir(dir) // also sets PWD, so os.Getwd keeps the path as given where it has a symlink (macOS: /var)
 }

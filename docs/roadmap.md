@@ -14,23 +14,16 @@ their dependencies, highlights cycles, and lets you draw your architecture as vi
 The architecture file declares views, groups, patterns and rules next to the code; the `check`
 command reports rule violations on the command line and in CI, with a baseline for existing
 violations, and the `query` command answers questions about dependencies for humans and AI agents.
-The scanner core is one Go binary that runs each language's own toolchain and skips a language
-whose toolchain is missing. The 62 delivered requirements are listed in the
+For AI agents, `describe` prints the architecture in a few lines, `query allowed` says whether a
+dependency may be written before it is, `check --before` marks the dependencies a change added to a
+cycle, `docs/agents.md` gives hooks and a skill to copy, and `depviewer mcp` serves all of it over
+MCP. The scanner core is one Go binary that runs each language's own toolchain and skips a language
+whose toolchain is missing. The 68 delivered requirements are listed in the
 [functional requirements](../spec/wiki/functional-requirements/) folder with `release: delivered`.
 
 ## Next releases
 
 The releases are numbered in the order the maintainer plans to build them.
-
-### m3: agent interface
-
-depviewer answers more of the questions an AI agent asks while it changes code:
-[a few lines that describe the architecture](../spec/wiki/functional-requirements/FR-082-describe-the-architecture-in-a-few-lines.md),
-[whether a given dependency is allowed](../spec/wiki/functional-requirements/FR-081-ask-whether-a-dependency-is-allowed.md)
-and [which dependencies are new in a cycle that grew](../spec/wiki/functional-requirements/FR-080-mark-the-new-dependencies-of-a-grown-cycle.md).
-Agent hooks and a skill get [their own documentation](../spec/wiki/functional-requirements/FR-083-document-agent-hooks-and-a-skill.md),
-and scan, query and check become available
-[over MCP](../spec/wiki/functional-requirements/FR-047-serve-scan-query-and-check-over-mcp.md).
 
 ### m4: code review
 

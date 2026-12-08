@@ -42,6 +42,70 @@ for w in model scan; do
 done
 qx 2 broken.txt cycles --model "$Q/nothing.txt.err"
 grep -q 'not a depviewer model\|cannot read\|invalid' "$Q/broken.txt.err" || { cat "$Q/broken.txt.err"; fail "query: a broken model"; }
+# query allowed (spec/wiki/functional-requirements/FR-081-ask-whether-a-dependency-is-allowed.md): either answer exits 0.
+R="--rules test/fixture-architecture.json"
+qx 0 allowed-svc-infra.json allowed package:com.example.service package:com.example.infra $R --model "$FM" --format json
+qx 0 allowed-svc-infra-scan.json allowed package:com.example.service package:com.example.infra $R --format json test/fixture
+qx 0 allowed-dom-svc.json allowed $D package:com.example.service $R --model "$FM" --format json
+qx 0 allowed-app-svc.json allowed package:com.example.app package:com.example.service $R --model "$FM" --format json
+qx 0 allowed-dom-java.json allowed $D ext:java.util $R --model "$FM" --format json
+qx 0 allowed-dom-junit.json allowed $D ext:org.junit.jupiter.api $R --model "$FM" --format json
+python3 -I test/checks/allowed.py "$Q"
+qx 0 allowed.txt allowed package:com.example.service package:com.example.infra $R --model "$FM"
+grep -qx 'not allowed: package:com.example.service -> package:com.example.infra' "$Q/allowed.txt" \
+  && grep -qx '  layering (layers, view layers): svc -> infra' "$Q/allowed.txt" \
+  && grep -qx '  no-pkg-cycles (no-cycles, view layers): closes a cycle of com.example.domain, com.example.infra, com.example.service' "$Q/allowed.txt" \
+  || { cat "$Q/allowed.txt"; fail "query allowed: text output"; }
+qx 0 allowed-yes.txt allowed package:com.example.app package:com.example.service $R --model "$FM"
+grep -qx 'allowed: package:com.example.app -> package:com.example.service breaks no rule' "$Q/allowed-yes.txt" || { cat "$Q/allowed-yes.txt"; fail "query allowed: the allowed text"; }
+qx 2 allowed-norules.txt allowed $D package:com.example.service --model "$FM"
+grep -q 'query allowed --model needs --rules' "$Q/allowed-norules.txt.err" || { cat "$Q/allowed-norules.txt.err"; fail "query allowed --model without --rules"; }
+qx 2 allowed-noarch.txt allowed $D package:com.example.service test/fixture
+grep -q 'no architecture.json in test/fixture (pass --rules <file>)' "$Q/allowed-noarch.txt.err" || { cat "$Q/allowed-noarch.txt.err"; fail "query allowed without an architecture file"; }
+qx 2 rules-dependents.txt dependents $D $R --model "$FM"
+grep -q -- '--rules only applies to query allowed' "$Q/rules-dependents.txt.err" || { cat "$Q/rules-dependents.txt.err"; fail "query dependents --rules"; }
+qx 2 allowed-view.txt allowed $D package:com.example.service $R --view nope --model "$FM"
+grep -q 'no view "nope" with rules in test/fixture-architecture.json' "$Q/allowed-view.txt.err" || { cat "$Q/allowed-view.txt.err"; fail "query allowed --view nope"; }
+qx 2 allowed-one.txt allowed $D --model "$FM"
+grep -q 'allowed needs two selectors' "$Q/allowed-one.txt.err" || { cat "$Q/allowed-one.txt.err"; fail "query allowed with one selector"; }
+echo ok
+}
+
+step_describe() {
+step "describe (spec/wiki/functional-requirements/FR-082-describe-the-architecture-in-a-few-lines.md)"
+DS="$OUT/describe"; rm -rf "$DS"; mkdir -p "$DS"
+# dx <exit code> <file> <describe arguments...>: runs describe, keeps its output in $DS/<file> and checks the exit code.
+dx() {
+  want=$1 name=$2; shift 2
+  set +e; dv describe "$@" > "$DS/$name" 2> "$DS/$name.err"; got=$?; set -e
+  [ "$got" = "$want" ] || { cat "$DS/$name" "$DS/$name.err"; fail "describe $*: exit $got, expected $want"; }
+}
+dx 0 fixture.txt --rules test/fixture-architecture.json
+python3 -I test/checks/describe.py test/fixture-architecture.json "$DS/fixture.txt"
+# Without --rules, architecture.json in the project folder, as check finds it, by default the current one.
+cp -R test/fixture "$DS/shop"; cp test/fixture-architecture.json "$DS/shop/architecture.json"
+dx 0 shop.txt "$DS/shop"
+set +e; (cd "$DS/shop" && dv describe) > "$DS/here.txt" 2>&1; got=$?; set -e
+[ "$got" = 0 ] || { cat "$DS/here.txt"; fail "describe in the project folder: exit $got"; }
+# The same text, apart from the first line, which names the file.
+for f in shop here; do
+  [ "$(tail -n +2 "$DS/$f.txt")" = "$(tail -n +2 "$DS/fixture.txt")" ] && head -1 "$DS/$f.txt" | grep -q 'architecture.json' \
+    || { diff "$DS/fixture.txt" "$DS/$f.txt"; fail "describe of architecture.json in the project folder ($f)"; }
+done
+dx 0 view.txt --rules test/fixture-architecture.json --view layers
+cmp -s "$DS/view.txt" "$DS/fixture.txt" || { diff "$DS/fixture.txt" "$DS/view.txt"; fail "describe --view layers"; }
+# Invalid input exits 2 with its reason.
+dx 2 noarch.txt test/fixture
+grep -q 'no architecture.json in test/fixture (pass --rules <file>)' "$DS/noarch.txt.err" || { cat "$DS/noarch.txt.err"; fail "describe without an architecture file"; }
+dx 2 noview.txt --rules test/fixture-architecture.json --view nope
+grep -q 'no view "nope" in test/fixture-architecture.json' "$DS/noview.txt.err" || { cat "$DS/noview.txt.err"; fail "describe --view nope"; }
+printf '{"version": 2, "views": []}' > "$DS/v2.json"
+dx 2 v2.txt --rules "$DS/v2.json"
+grep -q 'version 2 is not supported' "$DS/v2.txt.err" || { cat "$DS/v2.txt.err"; fail "describe of a version 2 file"; }
+dx 2 option.txt --nope
+grep -q 'unknown option --nope' "$DS/option.txt.err" || { cat "$DS/option.txt.err"; fail "describe --nope"; }
+dx 0 help.txt --help
+grep -q '^Usage: depviewer describe' "$DS/help.txt" || { cat "$DS/help.txt"; fail "describe --help"; }
 echo ok
 }
 
@@ -58,7 +122,7 @@ mx() {
 }
 mx 2 'unknown option --bogus' --bogus "$fx"
 mx 2 '-o needs a value' -o
-mx 2 'unknown command "helpp" (check, query, or a folder to scan)' helpp
+mx 2 'unknown command "helpp" (check, query, describe, mcp, or a folder to scan)' helpp
 mx 2 'the output file must end in .html, .htm or .json' -o x.txt --no-tests "$fx"
 mx 2 'not a directory: /nonexistent' "$fx" /nonexistent
 mx 2 '--views /nonexistent.json: no such file' --views /nonexistent.json "$fx"
@@ -97,14 +161,72 @@ page() {
   python3 -I test/checks/agent_doc.py docs/agents.md "$cmd" "$AG/out.txt" || fail "docs/agents.md: the output of $cmd"
   printf '%s\n' "$cmd" >> "$AG/ran.txt"
 }
+page 0 'depviewer describe'
 page 0 'depviewer check --baseline before.json --update-baseline .'
 page 0 'depviewer -o deps.json .'
 page 0 'cp deps.json deps-before.json'
+# FR-083 (spec/wiki/functional-requirements/FR-083-document-agent-hooks-and-a-skill.md): the hooks and the
+# skill of the page, written into the copy as the page names them, with the core under test as depviewer.
+AGB="$(pwd -P)/$AG/bin"; mkdir -p "$AGB"
+printf '#!/bin/sh\nexec env DEPVIEWER_HOME="%s" DEPVIEWER_JVM_EXTRACTOR="%s" JAVA_HOME="%s" "%s" "$@"\n' "$(pwd -P)" \
+  "${DV_JVM:-$(pwd -P)/$OUT/classes}" "$(dirname "$(dirname "$(readlink -f "$DV_JAVA")")")" "$DV_GO" > "$AGB/depviewer"
+chmod +x "$AGB/depviewer"
+for f in .claude/hooks/depviewer-check.sh .claude/settings.json .git/hooks/pre-commit .claude/skills/depviewer/SKILL.md; do
+  mkdir -p "$AG/shop/${f%/*}"
+  python3 -I test/checks/agent_doc.py docs/agents.md --file "$f" "$AG/shop/$f" || fail "docs/agents.md: the file $f"
+done
+python3 -I -c '
+import json, sys
+h = json.load(open(sys.argv[1]))["hooks"]["PostToolUse"][0]
+assert "Edit" in h["matcher"].split("|") and "Write" in h["matcher"].split("|") and h["hooks"][0]["type"] == "command" and h["hooks"][0]["command"].endswith("/.claude/hooks/depviewer-check.sh\""), h
+s = open(sys.argv[2]).read().split("---\n")
+assert s[0] == "" and "\nname: depviewer\n" in "\n" + s[1] and "\ndescription: " in "\n" + s[1], s[1]
+' "$AG/shop/.claude/settings.json" "$AG/shop/.claude/skills/depviewer/SKILL.md" || fail "docs/agents.md: the Claude Code hook or the skill"
+grep -qxF 'depviewer check --baseline architecture-baseline.json .' "$AG/shop/.git/hooks/pre-commit" || fail "docs/agents.md: the pre-commit hook"
+# hook <want exit> <file> [<project>]: runs a hook of the page in a copy (default: shop), as Claude Code or
+# Git would run it there.
+hook() {
+  hp="$(pwd -P)/$AG/${3:-shop}"
+  set +e; (CLAUDE_PROJECT_DIR="$hp" PATH="$AGB:$PATH"; export CLAUDE_PROJECT_DIR PATH; cd "$hp" && sh "$2") > "$AG/hook.out" 2> "$AG/hook.err"; got=$?; set -e
+  [ "$got" = "$1" ] || { cat "$AG/hook.out" "$AG/hook.err"; fail "docs/agents.md: $2 exits $got, expected $1"; }
+}
+hook 0 .claude/hooks/depviewer-check.sh
+[ ! -s "$AG/hook.err" ] || { cat "$AG/hook.err"; fail "docs/agents.md: the hook reports a baselined violation"; }
+(cd "$AG/shop" && PATH="$AGB:$PATH" depviewer check --baseline architecture-baseline.json --update-baseline . > /dev/null 2>&1) || fail "docs/agents.md: the baseline of the pre-commit hook"
+hook 0 .git/hooks/pre-commit
+page 0 'depviewer query allowed package:com.example.service package:com.example.infra --model deps.json --rules architecture.json'
 page 1 'depviewer query path package:com.example.service package:com.example.infra --model deps.json'
 grep -qx 'no path from package:com.example.service to package:com.example.infra' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: no path"; }
 python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        repository.save(order);\n", "        repository.save(order);\n        new com.example.infra.InMemoryOrderRepository().save(order);\n"))' "$AG/shop/src/main/java/com/example/service/OrderService.java"
+hook 2 .claude/hooks/depviewer-check.sh
+# Claude Code runs the command of .claude/settings.json in the agent's current folder, which may be
+# a subfolder after a cd: the command must find the script there too.
+claude_cmd=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["hooks"]["PostToolUse"][0]["hooks"][0]["command"])' "$AG/shop/.claude/settings.json")
+set +e; (CLAUDE_PROJECT_DIR="$(pwd -P)/$AG/shop" PATH="$AGB:$PATH"; export CLAUDE_PROJECT_DIR PATH; cd "$AG/shop/src/main" && sh -c "$claude_cmd") > /dev/null 2> "$AG/hook-sub.err"; got=$?; set -e
+[ "$got" = 2 ] && cmp -s "$AG/hook.err" "$AG/hook-sub.err" || { cat "$AG/hook-sub.err"; fail "docs/agents.md: the Claude Code hook from a subfolder exits $got"; }
+grep -q '^src/main/java/com/example/service/OrderService.java:21  error  layering  svc -> infra$' "$AG/hook.err" \
+  && grep -q '  error  no-pkg-cycles  cycle com.example.domain, com.example.infra, com.example.service$' "$AG/hook.err" \
+  && ! grep -q 'baselined$\|domain-pure' "$AG/hook.err" || { cat "$AG/hook.err"; fail "docs/agents.md: the hook after the change"; }
+grep -q 'InMemoryOrderRepository.save(Order) (call)  src/main/java/com/example/service/OrderService.java:21  new$' "$AG/hook.err" \
+  || { cat "$AG/hook.err"; fail "docs/agents.md: the hook does not mark the new dependency of the grown cycle"; }
+# A warning that is not in the baseline counts too, though check exits 0 for it.
+cp "$AG/shop/architecture.json" "$AG/architecture.keep"
+python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1])); [r.update(severity="warning") for v in a["views"] for r in v.get("rules", [])]; json.dump(a, open(sys.argv[1], "w"))' "$AG/shop/architecture.json"
+hook 2 .claude/hooks/depviewer-check.sh
+grep -q '  warning  layering  svc -> infra$' "$AG/hook.err" || { cat "$AG/hook.err"; fail "docs/agents.md: the hook misses a new warning"; }
+cp "$AG/architecture.keep" "$AG/shop/architecture.json"
+# A new dependency inside a cycle that keeps its members: the cycle stays baselined, its new reference shows.
+cp -R test/fixture "$AG/kept"; cp test/fixture-architecture.json "$AG/kept/architecture.json"
+(cd "$AG/kept" && PATH="$AGB:$PATH" && depviewer check --baseline before.json --update-baseline . && depviewer -o deps-before.json .) > "$AG/kept.log" 2>&1 \
+  || { cat "$AG/kept.log"; fail "docs/agents.md: the baseline of the kept cycle"; }
+python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        order.setStatus(Status.PLACED);\n", "        order.setStatus(Status.PLACED);\n        order.total();\n"))' "$AG/kept/src/main/java/com/example/service/OrderService.java"
+hook 2 "$(pwd -P)/$AG/shop/.claude/hooks/depviewer-check.sh" kept
+grep -q '^    com.example.service.OrderService.place(String) -> com.example.domain.Order.total() (call)  src/main/java/com/example/service/OrderService.java:20  new$' "$AG/hook.err" \
+  || { cat "$AG/hook.err"; fail "docs/agents.md: the hook misses a new dependency inside a baselined cycle"; }
+hook 1 .git/hooks/pre-commit
+grep -q 'layering  svc -> infra' "$AG/hook.out" || { cat "$AG/hook.out"; fail "docs/agents.md: the pre-commit hook after the change"; }
 page 0 'depviewer -o deps.json .'
-page 1 'depviewer check --model deps.json --rules architecture.json --baseline before.json --format json > report.json'
+page 1 'depviewer check --model deps.json --rules architecture.json --baseline before.json --before deps-before.json --format json > report.json'
 python3 -I -c '
 import json, sys
 r = json.load(open(sys.argv[1]))
@@ -116,10 +238,14 @@ assert r["summary"]["resolved"] == 1, r["summary"]
 if command -v jq > /dev/null; then
   page 0 "jq '.violations[] | select(.baselined | not) | {rule, from: .from.q, to: .to.q, members: [.members[]?.q], path: .from.path, lines}' report.json"
   grep -q '"from": "com.example.service.OrderService.place(String)"' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: jq filter"; }
+  # FR-080: only the three references the change added are new.
+  page 0 "jq '.violations[] | select(.kind == \"no-cycles\") | .refs[] | select(.new) | {from, to, kind, path, lines}' report.json"
+  [ "$(grep -c '"from": "com.example.service.OrderService.place(String)"' "$AG/out.txt")" = 3 ] && ! grep -q '"from": "com.example.infra' "$AG/out.txt" \
+    || { cat "$AG/out.txt"; fail "docs/agents.md: the new references of the grown cycle"; }
 else
   [ -z "${CI:-}" ] || fail "jq is not installed, CI must run the jq line of docs/agents.md"
   echo "jq not installed: the jq line of docs/agents.md is not run"
-  printf '%s\n' "$(grep -x "jq .*report.json" docs/agents.md)" >> "$AG/ran.txt"
+  grep -x "jq .*report.json" docs/agents.md >> "$AG/ran.txt"
 fi
 page 0 'depviewer query path type:com.example.service.OrderService type:com.example.infra.InMemoryOrderRepository --model deps.json'
 grep -qx '  com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository.save(Order)  call  src/main/java/com/example/service/OrderService.java:21' "$AG/out.txt" \
@@ -130,26 +256,23 @@ page 0 'depviewer query cycles --no-tests --model deps.json'
 grep -qx 'cycle: com.example.domain, com.example.infra, com.example.service' "$AG/out.txt" \
   && grep -q '^  com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository  new  src/main/java/com/example/service/OrderService.java:21$' "$AG/out.txt" \
   || { cat "$AG/out.txt"; fail "docs/agents.md: query cycles"; }
-page 0 'depviewer query cycles --no-tests --model deps-before.json'
-grep -qx 'cycle: com.example.domain, com.example.service' "$AG/out.txt" && ! grep -q 'InMemoryOrderRepository' "$AG/out.txt" \
-  || { cat "$AG/out.txt"; fail "docs/agents.md: query cycles before the change"; }
-page 0 'depviewer query dependencies type:com.example.infra.InMemoryOrderRepository --model deps-before.json'
-# The page's comparison: the dependencies only in the new cycle, without lines, are the added ones and
-# those of infra, which joined the cycle, and the old model shows the infra ones.
-for m in deps deps-before; do dv query cycles --no-tests --format json --model "$AG/shop/$m.json" > "$AG/cycles-$m.json"; done
-python3 -I -c '
-import json, sys
-def deps(f):
-    return {(d["from"]["q"], d["to"]["q"], d["kind"]) for c in json.load(open(f))["cycles"] for d in c["dependencies"]}
-new = deps(sys.argv[1]) - deps(sys.argv[2])
-mine = {d for d in new if d[0].startswith("com.example.service.OrderService.place")}
-assert len(mine) == 3, new
-old = new - mine
-assert old and all(d[0].startswith("com.example.infra.") for d in old), old
-before = open(sys.argv[3]).read()
-for f, t, k in old:
-    assert f"  {f} -> {t}  {k}  " in before, (f, t, k)
-' "$AG/cycles-deps.json" "$AG/cycles-deps-before.json" "$AG/out.txt" || fail "docs/agents.md: comparing the cycles"
 python3 -I test/checks/agent_doc.py docs/agents.md --all-run "$AG/ran.txt" || fail "docs/agents.md: a command the check does not run"
+echo ok
+}
+
+step_mcp() {
+need_model
+step "MCP server (spec/wiki/functional-requirements/FR-047-serve-scan-query-and-check-over-mcp.md)"
+# test/checks/mcp.py speaks MCP to depviewer mcp over stdio and compares its answers with the CLI's.
+MC="$OUT/mcp"; rm -rf "$MC"; mkdir -p "$MC"
+cp "$OUT/fixture.json" "$MC/model.json"
+set +e; dv check --rules test/fixture-architecture.json --format json test/fixture > "$MC/check.json" 2> "$MC/check.err"; got=$?; set -e
+[ "$got" = 1 ] || { cat "$MC/check.err"; fail "check --format json of the fixture: exit $got, expected 1"; }
+dv query dependents package:com.example.domain --format json --model "$MC/model.json" > "$MC/query.json" || fail "query dependents of the fixture"
+dvenv python3 -I test/checks/mcp.py "$MC" "$DV_GO" mcp
+# The client configuration of docs/agents.md starts this server.
+python3 -I test/checks/agent_doc.py docs/agents.md --file .mcp.json "$MC/mcp.json" || fail "docs/agents.md: the file .mcp.json"
+python3 -I -c 'import json,sys; s=json.load(open(sys.argv[1]))["mcpServers"]["depviewer"]; sys.exit(s != {"command": "depviewer", "args": ["mcp"]})' "$MC/mcp.json" \
+  || fail "docs/agents.md: .mcp.json does not start depviewer mcp"
 echo ok
 }

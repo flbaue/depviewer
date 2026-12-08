@@ -15,9 +15,10 @@ import (
 // (spec/wiki/functional-requirements/FR-074-run-check-in-the-go-core.md).
 type checkOptions struct {
 	rules, model, out, baseline, view, template string
+	before                                      string // the model from before the change (spec FR-080)
 	format, failOn                              string
 	hasView, update, help                       bool
-	given                                       map[string]bool // --rules, --model, --out and --baseline, also with an empty value
+	given                                       map[string]bool // --rules, --model, --out, --baseline and --before, also with an empty value
 	inputs                                      []string
 	scan                                        options // the scan options, which apply when check scans
 	scanOption                                  string  // the first scan option given, for the message
@@ -77,7 +78,7 @@ func parseCheck(args []string) (*checkOptions, error) {
 // checkValues are the options of check that take a value, with what the value is.
 var checkValues = map[string]string{
 	"--rules": "a file", "--model": "a file", "--view": "a view id", "--format": "text or json",
-	"--out": "a file", "-o": "a file", "--baseline": "a file", "--fail-on": "error, warning or never",
+	"--out": "a file", "-o": "a file", "--baseline": "a file", "--fail-on": "error, warning or never", "--before": "a file",
 	"--cp": "a value", "-cp": "a value", "--classpath": "a value", "--title": "a value",
 }
 
@@ -121,7 +122,7 @@ func (c *checkOptions) set(a, v string) {
 	default:
 		p := c.value(a)
 		*p = v
-		c.given[map[*string]string{&c.rules: "rules", &c.model: "model", &c.out: "out", &c.baseline: "baseline"}[p]] = true
+		c.given[map[*string]string{&c.rules: "rules", &c.model: "model", &c.out: "out", &c.baseline: "baseline", &c.before: "before"}[p]] = true
 	}
 }
 
@@ -138,6 +139,8 @@ func (c *checkOptions) value(a string) *string {
 		return &c.out
 	case "--baseline":
 		return &c.baseline
+	case "--before":
+		return &c.before
 	}
 	return &c.failOn
 }
@@ -157,6 +160,7 @@ func (c *checkOptions) validate() error {
 		{c.format != "text" && c.format != "json", "--format must be text or json"},
 		{!failOns[c.failOn], "--fail-on must be error, warning or never"},
 		{c.update && !c.given["baseline"], "--update-baseline needs --baseline <file>"},
+		{c.update && c.given["before"], "--before does not apply to --update-baseline"},
 		{c.given["out"] && !isViewer(c.out), "--out " + c.out + ": the viewer file must end in .html or .htm"},
 		{c.given["model"] && len(c.inputs) > 0, "check takes either project directories or --model, not both"},
 		{c.given["model"] && c.scanOption != "", c.scanOption + " only applies when check scans project directories"},
@@ -197,6 +201,7 @@ type checkRun struct {
 	patterned  map[*jsonv.Object]bool
 	baselineIn []string
 	inBaseline map[string]bool
+	earlier    *checkModel // --before, read before the scan (spec FR-080)
 }
 
 func (c *checkOptions) run(stdout, stderr io.Writer) (int, error) {
@@ -219,6 +224,9 @@ func (c *checkOptions) run(stdout, stderr io.Writer) (int, error) {
 	if err := r.writeViewer(m, found); err != nil {
 		return 0, err
 	}
+	if r.earlier != nil {
+		arch.MarkNew(found.all, m.graph, r.earlier.graph)
+	}
 	if c.update {
 		return 0, r.updateBaseline(found.all, info)
 	}
@@ -239,6 +247,11 @@ func (c *checkOptions) prepare() (*checkRun, error) {
 	r := &checkRun{checkOptions: c, arch: a, checked: map[*jsonv.Object]bool{}, patterned: map[*jsonv.Object]bool{}}
 	if err := r.pickViews(); err != nil {
 		return nil, err
+	}
+	if c.given["before"] {
+		if r.earlier, err = loadModel(true, c.before, options{}, nil, "", io.Discard); err != nil {
+			return nil, err
+		}
 	}
 	return r, r.readBaseline()
 }

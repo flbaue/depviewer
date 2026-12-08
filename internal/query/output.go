@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/flbaue/depviewer/internal/arch"
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
@@ -13,17 +14,21 @@ const Format = 1
 
 // Answer is the answer to one query command.
 type Answer struct {
-	Command   string // dependents, dependencies, path or cycles
+	Command   string // dependents, dependencies, path, cycles or allowed
 	Level     string
 	Selectors []string
 	Elements  []Element // dependents and dependencies
 	Path      []Hop
 	Cycles    []Cycle
+	Breaches  []*arch.Breach // allowed: the rules the dependency would break
 }
 
-// Empty tells whether there is no dependent, no dependency, no path or no cycle: exit 1.
+// Empty tells whether there is no dependent, no dependency, no path or no cycle: exit 1. Both
+// answers of allowed are answers (spec FR-081).
 func (a *Answer) Empty() bool {
 	switch a.Command {
+	case "allowed":
+		return false
 	case "path":
 		return len(a.Path) == 0
 	case "cycles":
@@ -34,6 +39,9 @@ func (a *Answer) Empty() bool {
 
 // Text is the answer as text: each element with its dependencies below it.
 func (q *Query) Text(a *Answer) string {
+	if a.Command == "allowed" {
+		return q.allowedText(a)
+	}
 	if a.Empty() {
 		return emptyText(a)
 	}
@@ -128,6 +136,8 @@ func (q *Query) JSON(model *jsonv.Object, a *Answer) *jsonv.Object {
 	}
 	r.Set("command", a.Command).Set("selectors", sels).Set("level", a.Level)
 	switch a.Command {
+	case "allowed":
+		return q.allowedJSON(r, a)
 	case "path":
 		return r.Set("path", q.hopsJSON(a.Path))
 	case "cycles":

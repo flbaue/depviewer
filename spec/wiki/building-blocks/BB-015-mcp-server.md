@@ -2,18 +2,18 @@
 id: BB-015
 type: building-block
 title: MCP server
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-05
-sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
+updated: 2026-12-07
+sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: []
 tags: [building-block]
-parent: "[[CTX-001-depviewer-context]]"
+parent: "[[BB-016-go-scanner-core]]"
 drivers: ["[[FR-047-serve-scan-query-and-check-over-mcp]]", "[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]", "[[GOAL-004-one-answer-in-every-interface]]"]
 decisions: []
 uses: ["[[BB-016-go-scanner-core]]"]
-location:
-state: planned
+location: internal/cli/mcp.go, internal/cli/mcptools.go
+state: current
 superseded-by:
 ---
 
@@ -23,9 +23,9 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Planned server that exposes scan, query and check to agents over MCP with the same results as the CLI.
+`depviewer mcp` exposes scan, check, the baseline, describe and the queries to agents over MCP on stdio. `mcp.go` reads one JSON-RPC message per line and answers `initialize`, `ping`, `tools/list` and `tools/call`. `mcptools.go` turns a tool's arguments into the command line of the same binary, which it runs as a child process without stdin, so the answers are the CLI's.
 
 ## Interfaces
 
 - **Provides:** [[FR-047-serve-scan-query-and-check-over-mcp]].
-- **Needs:** [[BB-016-go-scanner-core]], [[BB-014-query-commands]].
+- **Needs:** its parent [[BB-016-go-scanner-core]], whose command line, [[BB-014-query-commands]] included, it runs.

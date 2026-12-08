@@ -54,11 +54,14 @@ func TestEmbeddedViewerComesLast(t *testing.T) {
 }
 
 func TestEmbeddedFilesThatCannotBeUnpacked(t *testing.T) {
-	cache := embedded(t, fstest.MapFS{"viewer/10-page.html": {Data: []byte("x")}})
+	embedded(t, fstest.MapFS{"viewer/10-page.html": {Data: []byte("x")}})
 	t.Setenv("DEPVIEWER_HOME", "")
+	cache, err := os.UserCacheDir() // in the test's folder, but not the same on every system (macOS: Library/Caches)
+	must(t, err)
+	must(t, os.MkdirAll(cache, 0o755))
 	must(t, os.WriteFile(filepath.Join(cache, "depviewer"), nil, 0o644)) // a file where the folder goes
 	res := resources()
-	_, err := (&options{}).templatePath(res)
+	_, err = (&options{}).templatePath(res)
 	if err == nil || !strings.HasPrefix(err.Error(), "could not unpack the embedded viewer: ") {
 		t.Errorf("templatePath = %v", err)
 	}

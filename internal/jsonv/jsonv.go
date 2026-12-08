@@ -174,6 +174,8 @@ func write(b *bytes.Buffer, v any) {
 		writeList(b, len(v), func(i int) { b.WriteString(JS(v[i])) })
 	case []any:
 		writeList(b, len(v), func(i int) { write(b, v[i]) })
+	case json.RawMessage: // JSON text kept as it was read, such as a number beyond float64
+		b.Write(v) // not escaped for a <script>: only the MCP server's request ids, never the viewer's data
 	default:
 		panic(fmt.Sprintf("jsonv: cannot write %T", v))
 	}

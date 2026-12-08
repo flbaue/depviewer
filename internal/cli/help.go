@@ -8,6 +8,8 @@ import "strings"
 const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
        depviewer check [options] (<project-dir>... | --model <deps.json>)
        depviewer query <command> [options] (<project-dir>... | --model <deps.json>)
+       depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
+       depviewer mcp
 
   Scans the code below each folder into one model and writes the viewer or the model. Finds
   src/{main,test}/{java,kotlin} folders (Java, Kotlin), package.json (TypeScript/JavaScript,
@@ -18,7 +20,9 @@ const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
 
 Commands:
   check                checks the code against the rules of an architecture file (check --help)
-  query                answers dependents, dependencies, path and cycles (query --help)
+  query                answers dependents, dependencies, path, cycles and allowed (query --help)
+  describe             prints the groups and rules of an architecture file (describe --help)
+  mcp                  serves scan, check, describe and the queries to AI agents over MCP (mcp --help)
 
 Options:
   -o, --out <file>     output file: .html or .htm (viewer, default deps.html) or .json (model)
@@ -60,6 +64,8 @@ Options:
                                and violations embedded
   --baseline <file>            accept the violations listed in this file
   --update-baseline            write all current violations to the --baseline file and exit 0
+  --before <file>              a model from before the change: each dependency of a cycle says
+                               whether it is new (default: not said)
   --fail-on error|warning|never
                                which violations fail the check (default: error)
   --cp <classpath>             scan option: extra classpath for Java/Kotlin libraries
@@ -86,12 +92,17 @@ Commands:
   dependencies <selector>   the elements the selected ones depend on
   path <a> <b>              one shortest chain of dependencies from a to b
   cycles                    the cycles, at --level package (default), file or type
+  allowed <a> <b>           whether a dependency from a to b would break a rule of the
+                            architecture file, and which rules with which groups
 
 Options:
   --model <file>                  answer from this model instead of scanning
   --level module|package|file|type
                                   the level of the answer (default: the selector's level)
   --format text|json              the answer as text (default) or JSON
+  --rules <file>                  allowed: the architecture file (default: architecture.json
+                                  in the first project folder; needed with --model)
+  --view <id>                     allowed: only the rules of this view (default: every view)
   --no-tests                      leave test code out, also of a model
   --cp <classpath>                scan option: extra classpath for Java/Kotlin libraries
   --title <text>                  scan option: the model's title
@@ -114,12 +125,60 @@ Selectors:
   XP:<package>, XT:<type>       ext:<package>, ext:<type>
 
 Exit codes:
-  0  an answer
+  0  an answer; allowed: either answer
   1  an empty answer: no dependent, no dependency, no path, no cycle
-  2  invalid arguments or model, a failed scan, or a selector that selects nothing
+  2  invalid arguments, model or architecture file, a failed scan, or a selector that
+     selects nothing
 
 Docs: {docs}/usage.md#querying-dependencies (the JSON fields)
       {docs}/agents.md (the loop for AI agents)
+`
+
+const describeHelp = `Usage: depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
+
+  Prints the groups and the rules of an architecture file as short text: per view each group,
+  nested in its parent, with the patterns and the number of elements assigned by hand that put
+  code in it, then each rule in words. Needs no scan and no toolchain.
+
+Options:
+  --rules <file>    the architecture file (default: architecture.json in the project folder,
+                    else in the current folder)
+  --view <id>       describe only this view (default: every view)
+  -h, --help        print this help
+
+Exit codes:
+  0  the text was printed
+  2  invalid arguments or architecture file
+
+Docs: {docs}/usage.md#describing-the-architecture
+      {docs}/agents.md (the loop for AI agents)
+`
+
+const mcpHelp = `Usage: depviewer mcp
+
+  Serves depviewer to AI agents over MCP (the Model Context Protocol): reads JSON-RPC messages
+  on stdin, one per line, and answers on stdout. Each tool runs the command line of this binary
+  and returns what it prints, so its results are those of the CLI. Paths are relative to the
+  folder the server runs in.
+
+Tools:
+  scan                 scan project folders into a model (.json) or the viewer (.html)
+  check                check --format json: the violations of the architecture rules
+  update_baseline      check --update-baseline: record the violations there are now
+  describe             the groups and rules of the architecture file
+  query_dependents     query dependents --format json
+  query_dependencies   query dependencies --format json
+  query_path           query path --format json
+  query_cycles         query cycles --format json
+  is_allowed           query allowed --format json: may a planned dependency be written?
+
+  Register it with your agent, for Claude Code: claude mcp add depviewer -- depviewer mcp
+
+Exit codes:
+  0  the client closed stdin
+  2  invalid arguments
+
+Docs: {docs}/agents.md#mcp (the tools and their arguments)
 `
 
 // docs is where the docs are: at the release's own tag, else in a clone (spec FR-077).

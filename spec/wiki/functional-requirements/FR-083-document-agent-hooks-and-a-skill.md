@@ -2,9 +2,9 @@
 id: FR-083
 type: functional-requirement
 title: "Document agent hooks and a skill"
-status: draft
+status: review
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-07
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
 related: []
 tags: [functional-requirement]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: []
 priority: Could
-release: m3-agent-interface
+release: delivered
 lane: backbone
 order: 9
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-07T12:42:43Z"
 ---
 
 # Document agent hooks and a skill

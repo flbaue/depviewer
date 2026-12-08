@@ -2,9 +2,11 @@
 
 Usage: agent_doc.py <page> <command> <output file>
        agent_doc.py <page> --all-run <file with the commands run, one per line>
+       agent_doc.py <page> --file <path> <output file>
 
 The sample is the first fenced block after the block that holds the command, unless that block is
-another `sh` block (then the page shows no output for the command). A `json` sample must equal one
+another `sh` block or a file (then the page shows no output for the command). A file is a block
+whose info string names it, as in ```sh file=.claude/hooks/check.sh; --file writes its text. A `json` sample must equal one
 of the JSON values in the output. Any other sample must have its lines, apart from `...` lines, as
 lines of the output, in the same order. With --all-run, every line of every `sh` block of the page
 must be one of the commands run.
@@ -31,7 +33,7 @@ def sample(text, command):
     found = False
     for lang, lines in blocks(text):
         if found:
-            return None if lang == "sh" else (lang, lines)
+            return None if lang == "sh" or file_of(lang) else (lang, lines)
         if command in lines:
             found = True
     if not found:
@@ -50,9 +52,27 @@ def values(text):
         out.append(v)
 
 
+def file_of(info):
+    """The file a block's info string names, or None."""
+    for word in info.split()[1:]:
+        if word.startswith("file="):
+            return word[len("file="):]
+    return None
+
+
+def write_file(page, path, output):
+    found = [lines for lang, lines in blocks(open(page, encoding="utf-8").read()) if file_of(lang) == path]
+    if len(found) != 1:
+        sys.exit(f"the page has {len(found)} blocks for the file {path}")
+    open(output, "w", encoding="utf-8").write("\n".join(found[0]) + "\n")
+
+
 def main():
     if sys.argv[2] == "--all-run":
         all_run(sys.argv[1], sys.argv[3])
+        return
+    if sys.argv[2] == "--file":
+        write_file(sys.argv[1], sys.argv[3], sys.argv[4])
         return
     page, command, output = sys.argv[1:4]
     s = sample(open(page, encoding="utf-8").read(), command)

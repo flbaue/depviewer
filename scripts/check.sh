@@ -35,8 +35,10 @@ html|the generated HTML
 arch|the architecture file, selectors and assignment precedence
 rules|architecture rules and the check command
 query|the query command
+describe|the describe command
 misuse|misuse of the command line
 agents|the agent docs
+mcp|the MCP server
 browser|the viewer in headless Chrome, with the performance check
 ui|the UI scenarios in test/ui'
 names=$(printf '%s\n' "$STEPS" | cut -d'|' -f1)

@@ -1,0 +1,117 @@
+"""The MCP server of depviewer over stdio (spec/wiki/functional-requirements/FR-047-serve-scan-query-and-check-over-mcp.md).
+
+Usage: mcp.py <dir> <command...>
+  Starts <command...> (the core with `mcp`) and speaks MCP to it over stdin and stdout. <dir> holds
+  what scripts/check.sh wrote with the CLI: check.json (check --format json of test/fixture with
+  test/fixture-architecture.json), query.json (query dependents package:com.example.domain
+  --format json of build/fixture.json) and model.json (that model). The MCP check of the fixture
+  must return the same violations as the CLI, and the query the same answer.
+"""
+import json
+import os
+import subprocess
+import sys
+
+DIR, CMD = sys.argv[1], sys.argv[2:]
+failures = []
+
+
+def check(cond, msg):
+    if not cond:
+        failures.append(msg)
+
+
+def load(name):
+    return json.load(open(os.path.join(DIR, name), encoding="utf-8"))
+
+
+proc = subprocess.Popen(CMD, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+next_id = 0
+
+
+def send(msg):
+    proc.stdin.write(json.dumps(msg) + "\n")
+    proc.stdin.flush()
+
+
+def request(method, params=None):
+    global next_id
+    next_id += 1
+    send({"jsonrpc": "2.0", "id": next_id, "method": method, **({"params": params} if params is not None else {})})
+    line = proc.stdout.readline()
+    if not line:
+        sys.exit("FAIL mcp: the server closed stdout; stderr:\n" + proc.stderr.read())
+    reply = json.loads(line)
+    check(reply.get("jsonrpc") == "2.0" and reply.get("id") == next_id, f"{method}: reply {reply}")
+    return reply
+
+
+def call(name, arguments):
+    r = request("tools/call", {"name": name, "arguments": arguments})
+    return r.get("result", {})
+
+
+def text_json(result, what):
+    texts = [c["text"] for c in result.get("content", []) if c.get("type") == "text"]
+    check(texts, f"{what}: no text content: {result}")
+    try:
+        return json.loads(texts[0]) if texts else {}
+    except ValueError:
+        failures.append(f"{what}: the text is not JSON: {texts[0][:300]}")
+        return {}
+
+
+init = request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "mcp.py", "version": "1"}})
+res = init.get("result", {})
+check(res.get("protocolVersion") == "2025-06-18", f"initialize: protocol {res.get('protocolVersion')}")
+check("tools" in res.get("capabilities", {}) and res.get("serverInfo", {}).get("name") == "depviewer", f"initialize: {res}")
+send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+check(request("ping").get("result") == {}, "ping")
+
+tools = {t["name"]: t for t in request("tools/list").get("result", {}).get("tools", [])}
+want = {"scan", "check", "update_baseline", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed"}
+check(set(tools) == want, f"tools: {sorted(tools)}")
+for name, t in tools.items():
+    check(t.get("description") and t.get("inputSchema", {}).get("type") == "object", f"tool {name}: description and inputSchema")
+
+# The criterion: the MCP check of the fixture gives the violations of check --format json.
+r = call("check", {"folders": ["test/fixture"], "rules": "test/fixture-architecture.json"})
+check(r.get("isError") is False, f"check: isError {r.get('isError')}")
+got, cli = text_json(r, "check"), load("check.json")
+check(got.get("violations") == cli["violations"] and got.get("summary") == cli["summary"], "check: other violations than check --format json")
+check(len(cli["violations"]) == 3, f"check.json: {len(cli['violations'])} violations")
+# Step 1 of the loop over MCP: record the baseline, then the check reports the violations as baselined.
+model, baseline = os.path.join(DIR, "model.json"), os.path.join(DIR, "baseline.json")
+r = call("update_baseline", {"baseline": baseline, "model": model, "rules": "test/fixture-architecture.json"})
+check(r.get("isError") is False and "wrote 3 fingerprints" in r.get("content", [{}])[0].get("text", ""), f"update_baseline: {r}")
+r = call("check", {"model": model, "rules": "test/fixture-architecture.json", "baseline": baseline})
+check(text_json(r, "check with the baseline").get("summary", {}).get("baselined") == 3, "check with the baseline: not baselined")
+
+# A query gives the answer of the CLI, apart from when the model was made.
+r = call("query_dependents", {"selector": "package:com.example.domain", "model": os.path.join(DIR, "model.json")})
+got, cli = text_json(r, "query_dependents"), load("query.json")
+check(r.get("isError") is False and got == cli, "query_dependents: another answer than the CLI")
+r = call("is_allowed", {"from": "package:com.example.service", "to": "package:com.example.infra",
+                        "model": os.path.join(DIR, "model.json"), "rules": "test/fixture-architecture.json"})
+got = text_json(r, "is_allowed")
+check(got.get("allowed") is False and sorted(x["rule"] for x in got.get("rules", [])) == ["layering", "no-pkg-cycles"], f"is_allowed: {got}")
+r = call("query_path", {"from": "package:com.example.service", "to": "package:com.example.app", "model": os.path.join(DIR, "model.json")})
+check(r.get("isError") is False and text_json(r, "query_path").get("path") == [], f"query_path: an empty answer is no error: {r}")
+r = call("describe", {"rules": "test/fixture-architecture.json"})
+check(r.get("isError") is False and "layering (layers): app > infra > svc > dom" in r.get("content", [{}])[0].get("text", ""), f"describe: {r}")
+
+# Invalid input is a tool error with the CLI's message; an unknown tool or method is a protocol error.
+r = call("query_dependents", {"selector": "package:com.example.nothing", "model": os.path.join(DIR, "model.json")})
+check(r.get("isError") is True and "selects nothing" in r.get("content", [{}])[0].get("text", ""), f"a selector that selects nothing: {r}")
+r = call("check", {"folders": ["test/fixture"], "rules": 5})
+check(r.get("isError") is True and "rules" in r.get("content", [{}])[0].get("text", ""), f"an argument of the wrong type: {r}")
+check(request("tools/call", {"name": "nope", "arguments": {}}).get("error", {}).get("code") == -32602, "an unknown tool")
+check(request("nope/nope").get("error", {}).get("code") == -32601, "an unknown method")
+
+proc.stdin.close()
+code = proc.wait(timeout=30)
+check(code == 0, f"the server exits {code} at the end of its input")
+if failures:
+    print("FAIL mcp:\n  " + "\n  ".join(failures))
+    sys.exit(1)
+print(f"ok mcp ({len(tools)} tools)")
