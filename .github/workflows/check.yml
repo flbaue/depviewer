@@ -173,6 +173,67 @@ jobs:
           name: linux-models
           path: ${{ runner.temp }}/linux/*.json
 
+  # The GitHub Action of action.yml (spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md)
+  # with the Linux binary of this commit, on a copy of the fixture with a baseline: it passes without a
+  # change and fails with an annotation at OrderService.java:21 after OrderService.place starts to call
+  # InMemoryOrderRepository.save. Without the upload it writes the annotations itself, so the test
+  # leaves no code scanning alerts in this repository. Then the install of the latest release.
+  action:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.binaries != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: The Linux binary and a copy of the fixture with its architecture file and a baseline
+        run: |
+          scripts/build-binaries.sh build/bin "" linux/amd64
+          cp -R test/fixture build/action-fixture
+          cp test/fixture-architecture.json build/action-fixture/architecture.json
+          build/bin/depviewer-linux-amd64 check --baseline build/action-fixture/baseline.json --update-baseline build/action-fixture
+      - name: The action without a change
+        id: clean
+        uses: ./
+        with:
+          binary: build/bin/depviewer-linux-amd64
+          projects: build/action-fixture
+          baseline: build/action-fixture/baseline.json
+          upload: "false"
+      - name: OrderService.place calls InMemoryOrderRepository.save
+        run: |
+          python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        repository.save(order);\n", "        repository.save(order);\n        new com.example.infra.InMemoryOrderRepository().save(order);\n"))' \
+            build/action-fixture/src/main/java/com/example/service/OrderService.java
+      - name: The action with the change
+        id: grown
+        continue-on-error: true
+        uses: ./
+        with:
+          binary: build/bin/depviewer-linux-amd64
+          projects: build/action-fixture
+          baseline: build/action-fixture/baseline.json
+          upload: "false"
+      - name: It passed without the change and failed with an error at OrderService.java:21
+        env:
+          CLEAN: ${{ steps.clean.outputs.exit-code }}
+          GROWN: ${{ steps.grown.outputs.exit-code }}
+          OUTCOME: ${{ steps.grown.outcome }}
+          SARIF: ${{ steps.grown.outputs.sarif }}
+        run: |
+          test "$CLEAN" = 0 && test "$GROWN" = 1 && test "$OUTCOME" = failure
+          python3 -I test/checks/sarif.py "$SARIF" --exists . --at 'build/action-fixture/src/main/java/com/example/service/OrderService.java:21 layers/layering'
+      - name: Install the latest release as the action does
+        env:
+          VERSION: latest
+        run: sh scripts/action.sh install
+      - run: depviewer --version
+
   # The Windows amd64 binary scans test/fixture and test/fixture-ts (FR-076) and writes the data the
   # Linux amd64 binary writes, ignoring only "generated" and the scan order (the core walks the files
   # in the file system's order, which differs between Linux and Windows).

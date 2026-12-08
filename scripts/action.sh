@@ -1,0 +1,121 @@
+#!/bin/sh
+# The steps of the GitHub Action in action.yml
+# (spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md):
+#   scripts/action.sh install   installs the release binary VERSION (vX.Y.Z or latest) for the runner
+#                               into $RUNNER_TEMP/depviewer/bin, checked against the release's
+#                               SHA256SUMS, and adds that folder to $GITHUB_PATH
+#   scripts/action.sh check     runs depviewer check with the inputs and writes the SARIF report to
+#                               $RUNNER_TEMP/depviewer.sarif; exit-code and sarif go to $GITHUB_OUTPUT.
+#                               It fails only when check cannot run or exits 2 (invalid input).
+#   scripts/action.sh result    lists the violations of the report, as annotations when UPLOAD is not
+#                               true, and fails when check found failing violations
+# action.yml passes the inputs as environment variables. DEPVIEWER_RELEASES replaces
+# https://github.com/flbaue/depviewer/releases, for the test in scripts/check/review.sh.
+set -eu
+
+fail() { echo "depviewer action: $*" >&2; exit 1; }
+
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+
+install() {
+  case "$RUNNER_OS" in
+    Linux) os=linux ;; macOS) os=darwin ;; Windows) os=windows ;;
+    *) fail "no depviewer binary for the runner OS $RUNNER_OS" ;;
+  esac
+  case "$RUNNER_ARCH" in
+    X64) arch=amd64 ;; ARM64) arch=arm64 ;;
+    *) fail "no depviewer binary for the runner architecture $RUNNER_ARCH" ;;
+  esac
+  name=depviewer-$os-$arch exe=depviewer
+  [ "$os" != windows ] || { name=$name.exe; exe=depviewer.exe; }
+  releases=${DEPVIEWER_RELEASES:-https://github.com/flbaue/depviewer/releases}
+  case "$VERSION" in
+    latest) url=$releases/latest/download ;;
+    v[0-9]*.[0-9]*.[0-9]*) url=$releases/download/$VERSION ;;
+    *) fail "version must be latest or a release tag such as v1.2.3, not '$VERSION'" ;;
+  esac
+  dir=$RUNNER_TEMP/depviewer
+  mkdir -p "$dir/bin"
+  curl -fsSL --retry 3 -o "$dir/$name" "$url/$name"
+  curl -fsSL --retry 3 -o "$dir/SHA256SUMS" "$url/SHA256SUMS"
+  want=$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1 }' "$dir/SHA256SUMS")
+  [ -n "$want" ] || fail "the SHA256SUMS of $VERSION list no $name"
+  got=$(sha256 "$dir/$name")
+  [ "$got" = "$want" ] || fail "$name has the SHA-256 $got, but SHA256SUMS lists $want"
+  mv "$dir/$name" "$dir/bin/$exe"
+  chmod +x "$dir/bin/$exe"
+  echo "$dir/bin" >> "$GITHUB_PATH"
+  echo "depviewer $("$dir/bin/$exe" --version) for $os/$arch"
+}
+
+check() {
+  out=$RUNNER_TEMP/depviewer.sarif
+  set -- check --format sarif --fail-on "${FAIL_ON:-error}"
+  [ -z "${RULES:-}" ] || set -- "$@" --rules "$RULES"
+  [ -z "${BASELINE:-}" ] || set -- "$@" --baseline "$BASELINE"
+  if [ "${CHANGED_ONLY:-false}" = true ]; then
+    if [ -n "${BASE_SHA:-}" ]; then
+      # The files between the pull request's base and the checked out merge commit.
+      git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git fetch --quiet --no-tags --depth=1 origin "$BASE_SHA"
+      git -c core.quotePath=false diff --no-renames --name-only -z "$BASE_SHA" HEAD | tr '\000' '\n' > "$RUNNER_TEMP/depviewer-changed.txt"
+      echo "Checking the violations in the $(grep -c . "$RUNNER_TEMP/depviewer-changed.txt" || true) files the pull request changes"
+      set -- "$@" --changed "$RUNNER_TEMP/depviewer-changed.txt"
+    else
+      echo "changed-only applies to pull requests: checking every file"
+    fi
+  fi
+  set -f # args and projects are split at spaces, never expanded
+  set -- "$@" ${ARGS:-} ${PROJECTS:-.}
+  set +f
+  dv=${DEPVIEWER:-depviewer}
+  command -v "$dv" > /dev/null 2>&1 || fail "no depviewer binary: $dv"
+  code=0
+  "$dv" "$@" > "$out" || code=$?
+  echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+  case $code in
+    0 | 1) echo "sarif=$out" >> "$GITHUB_OUTPUT" ;;
+    *) exit "$code" ;; # invalid input (2) or a failed run: no report to upload
+  esac
+}
+
+# The jq program of result: one indented line per violation, so that no name from the scanned code
+# starts a line and reads as a workflow command, and with $annotate a workflow command per violation
+# not in the baseline. Only an ASCII character escaped in a path is unescaped.
+LIST='
+def unescape: gsub("%(?<h>[0-7][0-9A-Fa-f])"; [.h | ascii_downcase | explode | map(if . >= 97 then . - 87 else . - 48 end) | .[0] * 16 + .[1]] | implode);
+def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
+def prop: data | gsub(":"; "%3A") | gsub(","; "%2C");
+.runs[0].results[]
+| (.locations[0].physicalLocation // {}) as $p
+| ($p.artifactLocation.uri // "" | unescape) as $file
+| ($p.region.startLine // 0) as $line
+| (.baselineState == "unchanged") as $old
+| "  " + (if $file == "" then "-" elif $line > 0 then "\($file):\($line)" else $file end)
+  + "  \(.level)  \(.message.text)" + (if $old then "  baselined" else "" end),
+  (if $annotate and ($old | not) then
+     "::\(.level) " + ([if $file != "" then "file=\($file | prop)" else empty end, if $line > 0 then "line=\($line)" else empty end,
+                       "title=\(.ruleId | split("/") | last | prop)"] | join(",")) + "::\(.message.text | data)"
+   else empty end)
+'
+
+result() {
+  if [ -n "${SARIF:-}" ] && [ -f "$SARIF" ]; then
+    if command -v jq >/dev/null 2>&1; then
+      annotate=true
+      [ "${UPLOAD:-true}" != true ] || annotate=false
+      jq -r --argjson annotate "$annotate" "$LIST" "$SARIF"
+    else
+      echo "jq not found: the violations are in $SARIF"
+    fi
+  fi
+  case "${CODE:-}" in
+    0) echo "depviewer check: no failing violations" ;;
+    1) fail "depviewer check found failing violations" ;;
+    *) fail "depviewer check ended with exit code '${CODE:-}'" ;;
+  esac
+}
+
+case "${1:-}" in
+  install | check | result) "$1" ;;
+  *) echo "usage: scripts/action.sh install|check|result" >&2; exit 2 ;;
+esac

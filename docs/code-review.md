@@ -38,3 +38,52 @@ violations. The scan still reads the whole project, because a file's dependencie
 git diff --name-only origin/main...HEAD | depviewer check --changed - .
 ```
 
+## The GitHub Action
+
+The repository is a GitHub Action. It installs a release binary, runs `check --format sarif` and
+uploads the report to GitHub code scanning, which shows the violations as annotations on the pull
+request. The step fails like `check`: exit code 1 fails it, warnings only with `fail-on: warning`.
+It needs a release newer than v0.2.0, which has no SARIF yet.
+
+```yaml
+name: architecture
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  security-events: write   # the upload to code scanning
+jobs:
+  depviewer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4   # the toolchain of the project's language
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: flbaue/depviewer@v1.2.3
+        with:
+          version: v1.2.3
+          baseline: baseline.json
+```
+
+| Input | Meaning |
+|---|---|
+| `version` | The release to install, a tag such as `v1.2.3` or `latest` (default). Pin it to the tag of the action. |
+| `binary` | A depviewer binary to run instead of installing a release. |
+| `projects` | The project folders, separated by spaces (default `.`). |
+| `rules` | The architecture file (default `architecture.json` in the first project folder). |
+| `baseline` | The baseline file, committed in the repository. |
+| `fail-on` | `error` (default), `warning` or `never`. |
+| `changed-only` | `true`: on a pull request, `--changed` with the files the pull request changes. Default `false`. |
+| `args` | More options for `check`, separated by spaces, such as `--no-tests`. |
+| `upload` | `true` (default): upload to code scanning. `false`: the action writes the annotations itself as workflow commands. |
+| `category` | The code scanning category (default `depviewer`). |
+
+The outputs are `sarif`, the path of the report, and `exit-code`. The step's log lists every
+violation. Code scanning is free for public repositories. A private one needs GitHub Code Security;
+without it, set `upload: false`. GitHub shows a result on the pull request only when its line is
+one the pull request adds or changes, so a cycle whose first reference is elsewhere shows in the
+repository's code scanning alerts instead.

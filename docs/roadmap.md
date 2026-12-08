@@ -17,23 +17,15 @@ violations, and the `query` command answers questions about dependencies for hum
 For AI agents, `describe` prints the architecture in a few lines, `query allowed` says whether a
 dependency may be written before it is, `check --before` marks the dependencies a change added to a
 cycle, `docs/agents.md` gives hooks and a skill to copy, and `depviewer mcp` serves all of it over
-MCP. The scanner core is one Go binary that runs each language's own toolchain and skips a language
-whose toolchain is missing. The 68 delivered requirements are listed in the
+MCP. For code review, `check` writes SARIF, can report only what the changed files cause, and a
+GitHub Action runs it and shows the violations on the pull request. The scanner core is one Go
+binary that runs each language's own toolchain and skips a language whose toolchain is missing. The
+72 delivered requirements are listed in the
 [functional requirements](../spec/wiki/functional-requirements/) folder with `release: delivered`.
 
 ## Next releases
 
 The releases are numbered in the order the maintainer plans to build them.
-
-### m4: code review
-
-The check meets code review:
-[SARIF output](../spec/wiki/functional-requirements/FR-049-report-violations-as-sarif.md)
-so tools understand the findings,
-[a check of only the files a change touches](../spec/wiki/functional-requirements/FR-050-check-only-the-files-a-change-touches.md)
-and [a GitHub Action](../spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md)
-that runs it, all under the goal to
-[review only what a change touches](../spec/wiki/functional-requirements/FR-048-review-only-what-a-change-touches.md).
 
 ### m5: scan precision
 

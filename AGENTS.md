@@ -20,6 +20,7 @@ all a user needs. A clone needs Go and a JDK 17+.
 | `depviewer` | POSIX shell wrapper for a clone ([BB-001](spec/wiki/building-blocks/BB-001-depviewer-wrapper-script.md), [FR-075](spec/wiki/functional-requirements/FR-075-replace-the-java-core-with-the-binary.md)): compiles `src/depviewer/` into `build/depviewer-classes` and builds the core into `build/depviewer-go`, each when a source or folder changed, then runs the core with `DEPVIEWER_HOME` set to the clone and without `DEPVIEWER_JVM_EXTRACTOR`. Users download the binary instead. |
 | `extractors/typescript/` | TypeScript/JavaScript extractor: `extract.mjs` on the TypeScript compiler API (Node). Pinned in `package-lock.json`. |
 | `extractors/dart/` | Dart extractor: `bin/extract.dart` on `package:analyzer`. Pinned in `pubspec.yaml`/`pubspec.lock`. |
+| `action.yml`, `scripts/action.sh` | The GitHub Action ([FR-079](spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md)), a composite action at the repository root: `action.sh install` downloads the release binary for the runner and checks it against `SHA256SUMS`, `check` runs `check --format sarif` with the inputs, the upload uses `github/codeql-action/upload-sarif`, and `result` lists the violations (as workflow-command annotations without the upload) and fails like `check`. The `action` step of `check.sh` runs the script on a Git copy of the fixture; the CI job `action` runs `uses: ./` on GitHub. |
 | `scripts/check.sh` | **The** check. Run it before you say you are done. `scripts/check.sh <step>...` runs only the named steps, `--list` shows them. Each step is a function `step_<name>` in `scripts/check/*.sh`; `needs.sh` builds what several steps need (the fixture models, the views of the UI scenarios) once per run, so that every step also runs alone. |
 | `.claude/agents/` | Claude Code subagents, each on the model its task needs: `reviewer` (Opus, high effort) for the fresh-session review of rule 5, `check-runner` (Sonnet) runs `check.sh` and reports failures, `code-search` (Haiku) answers read-only lookups. The main session keeps the model it was started with. |
 | `scripts/mutation.sh`, `.golangci.yml` | Mutation testing of the Go core with gremlins, pinned in the script and CI, at least 80 % efficacy and mutant coverage ([QR-012](spec/wiki/quality-requirements/QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants.md)); slow, so CI runs it in a job of its own. The golangci-lint configuration: default linters and `gocyclo` at most 10 ([QR-011](spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)), for tests too. |
@@ -107,10 +108,11 @@ with it outside the clone, scans the fixture, checks the model, checks the
 generated HTML, syntax-checks the viewer script (if `node` exists) and loads the generated viewer in
 headless Chrome to confirm it renders rows, arcs and the embedded view (if Chrome exists). CI
 (`.github/workflows/check.yml`) runs everything on every push to `main`, with nothing skipped, and
-in two more jobs builds the six release binaries and compares a Windows scan with a Linux one. On a
+in more jobs builds the six release binaries, compares a Windows scan with a Linux one and runs the
+GitHub Action of `action.yml` on a copy of the fixture. On a
 pull request, `scripts/ci-changes.sh` picks the jobs from the changed files: a change only to `spec/`
 runs just the steps `wiki` and `sizes`, the mutation tests run only for a change to the Go module or
-its lint and mutation settings, and the binaries only for a change outside `spec/`, `docs/`,
+its lint and mutation settings, and the binaries and the action only for a change outside `spec/`, `docs/`,
 `test/ui/` and the top-level Markdown files. A change to the workflows or to that script runs every
 job. The step `wiki` also runs `test/checks/wiki_links.py`, the tests of `spec/_system/scripts/`,
 `metamodel-lint.py` (these two need PyYAML), and the classifier's self-test. Delivery drift

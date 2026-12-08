@@ -78,3 +78,117 @@ expect 2 'none.txt: cannot read' --rules test/fixture-architecture.json --change
 echo ok
 }
 
+step_action() {
+step "GitHub Action (spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md)"
+A="$OUT/action"; rm -rf "$A"; mkdir -p "$A"
+here=$(pwd -P)
+# action.yml: a composite action whose steps run scripts/action.sh with the inputs.
+if python3 -I -c 'import yaml' 2>/dev/null; then
+  python3 -I -c '
+import sys, yaml
+a = yaml.safe_load(open("action.yml"))
+assert a["runs"]["using"] == "composite", a["runs"]
+ins = set(a["inputs"])
+for i in ["version", "binary", "projects", "rules", "baseline", "fail-on", "changed-only", "args", "upload", "category"]:
+    assert i in ins and "description" in a["inputs"][i], "input " + i
+assert set(a["outputs"]) == {"sarif", "exit-code"}, a["outputs"]
+steps = a["runs"]["steps"]
+runs = [s["run"] for s in steps if "run" in s]
+assert [r.split()[-1] for r in runs] == ["install", "check", "result"], runs
+assert all("$GITHUB_ACTION_PATH/scripts/action.sh" in r for r in runs), runs
+up = [s for s in steps if "uses" in s]
+assert len(up) == 1 and up[0]["uses"] == "github/codeql-action/upload-sarif@v4", up
+assert up[0]["with"]["sarif_file"] == "${{ steps.check.outputs.sarif }}", up[0]
+used = {v for s in steps for v in (s.get("env") or {}).values()}
+for i in ins:
+    assert "${{ inputs." + i + " }}" in used or any("inputs." + i in str(s) for s in steps), "input " + i + " is not used"
+' || fail "action.yml"
+else
+  echo "action.yml not read: PyYAML missing"
+fi
+# $A/depviewer runs the core of this clone, as the binary the action installs would.
+printf '#!/bin/sh\nexec env DEPVIEWER_HOME="%s" DEPVIEWER_JVM_EXTRACTOR="%s" JAVA_HOME="%s" "%s" "$@"\n' "$here" "${DV_JVM:-$here/$OUT/classes}" \
+  "$(dirname "$(dirname "$(readlink -f "$DV_JAVA")")")" "$DV_GO" > "$A/depviewer"
+chmod +x "$A/depviewer"
+# The criterion on a repository with a copy of the fixture, its architecture file and a committed baseline.
+R="$A/repo"
+cp -R test/fixture "$R" && cp test/fixture-architecture.json "$R/architecture.json"
+git_in() {
+  (cd "$R" && unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES &&
+    GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -c user.name=t -c user.email=t@localhost "$@")
+}
+git_in init -q && git_in add -A && git_in commit -qm base
+"$A/depviewer" check --baseline "$R/depviewer-baseline.json" --update-baseline "$R" > /dev/null 2>&1
+git_in add -A && git_in commit -qm baseline
+BASE=$(git_in rev-parse HEAD)
+# act <name> <exit code of result> [VAR=value...]: the steps check and result of action.yml in the
+# repository, with the defaults of its inputs; CODE and SARIF are what check wrote to $GITHUB_OUTPUT.
+act() {
+  n=$1 want=$2; shift 2
+  mkdir -p "$A/$n" && : > "$A/$n/output"
+  set +e
+  (cd "$R" && env DEPVIEWER="$here/$A/depviewer" PROJECTS=. RULES= BASELINE=depviewer-baseline.json FAIL_ON=error CHANGED_ONLY=false \
+    BASE_SHA= ARGS= RUNNER_TEMP="$here/$A/$n" GITHUB_OUTPUT="$here/$A/$n/output" "$@" sh "$here/scripts/action.sh" check) > "$A/$n/log" 2>&1
+  got=$?
+  CODE=$(sed -n 's/^exit-code=//p' "$A/$n/output") SARIF=$(sed -n 's/^sarif=//p' "$A/$n/output")
+  if [ "$got" = 0 ]; then
+    env CODE="$CODE" SARIF="$SARIF" UPLOAD=false "$@" sh scripts/action.sh result >> "$A/$n/log" 2>&1
+    got=$?
+  fi
+  set -e
+  [ "$got" = "$want" ] || { cat "$A/$n/log"; fail "action $n: exit $got, expected $want"; }
+}
+act clean 0
+[ "$CODE" = 0 ] && [ -f "$SARIF" ] || { cat "$A/clean/log"; fail "action: exit-code $CODE, sarif $SARIF"; }
+[ "$(grep -o '"baselineState":"unchanged"' "$SARIF" | wc -l | tr -d ' ')" = 3 ] || fail "action: the baselined violations are not unchanged"
+grow "$R" && git_in commit -qam grow
+act grown 1
+[ "$CODE" = 1 ] || { cat "$A/grown/log"; fail "action: exit-code $CODE after the change"; }
+python3 -I test/checks/sarif.py "$SARIF" --exists "$R" --at 'src/main/java/com/example/service/OrderService.java:21 layers/layering'
+# Without the upload, the step writes the annotations itself.
+grep -q '^::error file=src/main/java/com/example/service/OrderService.java,line=21,title=layering::layering: svc -> infra' "$A/grown/log" \
+  || { cat "$A/grown/log"; fail "action: no annotation at OrderService.java:21"; }
+grep -Eq '^::error .*title=(layering|domain-pure)::[a-z-]*: dom -> svc' "$A/grown/log" && { cat "$A/grown/log"; fail "action: an annotation for a baselined violation"; }
+# changed-only: the files between the pull request's base and HEAD.
+act changed 1 CHANGED_ONLY=true BASE_SHA="$BASE"
+python3 -I test/checks/sarif.py "$SARIF" --only src/main/java/com/example/service/OrderService.java --at 'src/main/java/com/example/service/OrderService.java:21 layers/layering'
+act no-base 1 CHANGED_ONLY=true
+grep -q 'changed-only applies to pull requests' "$A/no-base/log" || { cat "$A/no-base/log"; fail "action: no note without a base"; }
+act never 0 FAIL_ON=never
+[ "$CODE" = 0 ] || fail "action: fail-on never gave exit-code $CODE"
+act noview 2 ARGS="--view nope"
+grep -q 'no view "nope"' "$A/noview/log" || { cat "$A/noview/log"; fail "action: args not passed to check"; }
+act norules 2 RULES=nope.json
+act nobinary 1 DEPVIEWER="$here/$A/none"
+grep -q 'no depviewer binary' "$A/nobinary/log" || { cat "$A/nobinary/log"; fail "action: a missing binary is not named"; }
+# install: the release binary for the runner, checked against SHA256SUMS; DEPVIEWER_RELEASES replaces
+# https://github.com/flbaue/depviewer/releases.
+REL="$A/releases"
+for d in download/v9.9.9 latest/download; do
+  mkdir -p "$REL/$d"
+  for b in depviewer-linux-amd64 depviewer-darwin-arm64 depviewer-windows-amd64.exe; do
+    printf '#!/bin/sh\necho %s\n' "$d" > "$REL/$d/$b"
+  done
+  (cd "$REL/$d" && if command -v sha256sum >/dev/null; then sha256sum depviewer-*; else shasum -a 256 depviewer-*; fi > SHA256SUMS)
+done
+# inst <name> <exit code> <version> <RUNNER_OS> <RUNNER_ARCH>: runs install into $A/<name>.
+inst() {
+  n=$1 want=$2; mkdir -p "$A/$n"
+  set +e
+  env VERSION="$3" RUNNER_OS="$4" RUNNER_ARCH="$5" RUNNER_TEMP="$A/$n" GITHUB_PATH="$A/$n/path" DEPVIEWER_RELEASES="file://$here/$REL" \
+    sh scripts/action.sh install > "$A/$n/log" 2>&1
+  got=$?; set -e
+  [ "$got" = "$want" ] || { cat "$A/$n/log"; fail "action install $n: exit $got, expected $want"; }
+}
+inst linux 0 v9.9.9 Linux X64
+[ "$("$(cat "$A/linux/path")/depviewer")" = download/v9.9.9 ] || fail "action install: not the binary of v9.9.9 for Linux X64"
+inst mac 0 latest macOS ARM64
+[ "$("$(cat "$A/mac/path")/depviewer")" = latest/download ] || fail "action install: not the latest binary for macOS ARM64"
+inst windows 0 v9.9.9 Windows X64
+[ -x "$(cat "$A/windows/path")/depviewer.exe" ] || fail "action install: no depviewer.exe for Windows X64"
+printf 'x\n' >> "$REL/download/v9.9.9/depviewer-linux-amd64"
+inst tampered 1 v9.9.9 Linux X64
+inst badversion 1 9.9 Linux X64
+inst badarch 1 v9.9.9 Linux X86
+echo ok
+}

@@ -40,6 +40,7 @@ misuse|misuse of the command line
 agents|the agent docs
 mcp|the MCP server
 review|the SARIF report and the check of changed files
+action|the GitHub Action
 browser|the viewer in headless Chrome, with the performance check
 ui|the UI scenarios in test/ui'
 names=$(printf '%s\n' "$STEPS" | cut -d'|' -f1)
