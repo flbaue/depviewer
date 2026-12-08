@@ -2,6 +2,7 @@ package arch
 
 import (
 	"net/url"
+	"strings"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
@@ -34,17 +35,24 @@ func (s *SARIF) Report(vs []*Violation) *jsonv.Object {
 		rs, _ := view.Get("rules").([]any)
 		for _, o := range rs {
 			r, _ := o.(*jsonv.Object)
-			index[viewID+"/"+ruleID(r)] = len(rules)
+			index[sarifRuleID(viewID, ruleID(r))] = len(rules)
 			rules = append(rules, sarifRule(viewID, r))
 		}
 	}
 	results := []any{}
 	for _, v := range Sorted(vs, s.Graph) {
-		results = append(results, s.result(v, index[v.View+"/"+v.Rule]))
+		results = append(results, s.result(v, index[sarifRuleID(v.View, v.Rule)]))
 	}
 	driver := jsonv.NewObject().Set("name", "depviewer").Set("version", s.Version).Set("informationUri", sarifURL).Set("rules", rules)
 	run := jsonv.NewObject().Set("tool", jsonv.NewObject().Set("driver", driver)).Set("results", results)
 	return jsonv.NewObject().Set("$schema", sarifSchema).Set("version", "2.1.0").Set("runs", []any{run})
+}
+
+// sarifRuleID is the id of a rule in the report, <view>/<rule>. A "/" or "%" in either id is escaped
+// as %2F or %25, so that the ids of two rules never collide: GitHub needs them unique.
+func sarifRuleID(view, rule string) string {
+	esc := strings.NewReplacer("%", "%25", "/", "%2F")
+	return esc.Replace(view) + "/" + esc.Replace(rule)
 }
 
 // sarifRule describes a rule as describe does: what it asks for, then with its id, kind, options and description.
@@ -52,7 +60,7 @@ func sarifRule(viewID string, r *jsonv.Object) *jsonv.Object {
 	kind, _ := r.Get("kind").(string)
 	full := describeRule(r)
 	help := full + "\n\nA rule of view " + viewID + " in the architecture file. depviewer describe prints the file's groups and rules."
-	return jsonv.NewObject().Set("id", viewID+"/"+ruleID(r)).Set("name", ruleID(r)).
+	return jsonv.NewObject().Set("id", sarifRuleID(viewID, ruleID(r))).Set("name", ruleID(r)).
 		Set("shortDescription", sarifText(ruleWords(r, kind))).
 		Set("fullDescription", sarifText(full)).
 		Set("help", jsonv.NewObject().Set("text", help)).
@@ -72,7 +80,7 @@ func (s *SARIF) result(v *Violation, rule int) *jsonv.Object {
 	if v.Members == nil && v.To >= 0 {
 		text += " (" + g.Name(v.From) + " -> " + g.Name(v.To) + ")"
 	}
-	o := jsonv.NewObject().Set("ruleId", v.View+"/"+v.Rule).Set("ruleIndex", rule).Set("level", v.Severity).
+	o := jsonv.NewObject().Set("ruleId", sarifRuleID(v.View, v.Rule)).Set("ruleIndex", rule).Set("level", v.Severity).
 		Set("message", jsonv.NewObject().Set("text", text))
 	if loc := s.location(v); loc != nil {
 		o.Set("locations", []any{loc})

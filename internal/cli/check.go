@@ -221,6 +221,10 @@ func (c *checkOptions) run(stdout, stderr io.Writer) (int, error) {
 	if c.format != "text" {
 		info = stderr
 	}
+	if r.changed != nil && len(r.changed.paths) == 0 {
+		// An empty list is mostly a git diff that failed in a pipe: then nothing would be checked.
+		_, _ = fmt.Fprintln(stderr, "note: --changed "+c.changed+" lists no file, so no violation is reported")
+	}
 	if r.nothingToDo() {
 		return 0, r.nothing(stdout)
 	}

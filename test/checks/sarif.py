@@ -87,7 +87,8 @@ def same_as_json(results, report, prefix):
     if len(results) != len(vs):
         fail(f"{len(results)} results for {len(vs)} violations")
     for i, (r, v) in enumerate(zip(results, vs)):
-        if r["ruleId"] != v["view"] + "/" + v["rule"] or r["level"] != v["severity"]:
+        esc = lambda s: s.replace("%", "%25").replace("/", "%2F")
+        if r["ruleId"] != esc(v["view"]) + "/" + esc(v["rule"]) or r["level"] != v["severity"]:
             fail(f"result {i}: {r['ruleId']} {r['level']}, violation {v['view']}/{v['rule']} {v['severity']}")
         if r.get("fingerprints", {}).get("depviewer/v1") != v["fingerprint"]:
             fail(f"result {i}: fingerprints {r.get('fingerprints')}, want {v['fingerprint']}")

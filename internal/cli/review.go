@@ -132,8 +132,8 @@ func (m *checkModel) locate(i int) string {
 }
 
 // locations are the paths of node i's file in every folder of its module's name, relative to the
-// current folder: modules of one name are one module in the model (spec FR-099), so a file there
-// may be in either folder. On a model without folders, the model's path.
+// current folder: the model has one module per name, so a file of modules of one name may be in
+// any of their folders. On a model without folders, the model's path.
 func (m *checkModel) locations(i int) []string {
 	dirs := m.dirs[m.graph.Module[i]]
 	if len(dirs) < 2 {

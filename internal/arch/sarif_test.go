@@ -222,3 +222,33 @@ func TestSARIFTooLongDescription(t *testing.T) {
 		}
 	}
 }
+
+// TestSARIFRuleIDs: a "/" or "%" in a view's or a rule's id is escaped, so that view a/b with rule c
+// and view a with rule b/c get two ids, and each result points at its own rule.
+func TestSARIFRuleIDs(t *testing.T) {
+	_, g, _, _ := rulesFixture(t)
+	var views []*jsonv.Object
+	for _, text := range []string{`{"id": "a/b", "rules": [{"id": "c", "kind": "no-ungrouped"}]}`,
+		`{"id": "a", "rules": [{"id": "b/c", "kind": "no-ungrouped", "severity": "warning"}, {"id": "d%", "kind": "no-ungrouped"}]}`} {
+		v, err := jsonv.Parse(text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		views = append(views, v.(*jsonv.Object))
+	}
+	vs := []*Violation{{View: "a/b", Rule: "c", Severity: "error", From: 3, To: -1}, {View: "a", Rule: "b/c", Severity: "warning", From: 7, To: -1}}
+	run := sarifRun(t, sarifOf(t, &SARIF{Views: views, Graph: g, Version: "dev"}, vs))
+	var ids []string
+	for _, r := range run["tool"].(map[string]any)["driver"].(map[string]any)["rules"].([]any) {
+		ids = append(ids, r.(map[string]any)["id"].(string))
+	}
+	if want := []string{"a%2Fb/c", "a/b%2Fc", "a/d%25"}; !reflect.DeepEqual(ids, want) {
+		t.Errorf("rule ids %v, want %v", ids, want)
+	}
+	for _, r := range run["results"].([]any) {
+		res := r.(map[string]any)
+		if ids[int(res["ruleIndex"].(float64))] != res["ruleId"] {
+			t.Errorf("result %v points at rule %v", res["ruleId"], ids[int(res["ruleIndex"].(float64))])
+		}
+	}
+}

@@ -226,3 +226,13 @@ func TestReadChanged(t *testing.T) {
 		t.Errorf("paths %v, ends %v", c.paths, c.ends)
 	}
 }
+
+// TestCheckChangedEmpty: an empty list reports nothing, exits 0 and says so on stderr.
+func TestCheckChangedEmpty(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "changed.txt")
+	writeFile(t, p, "\n", 0o644)
+	code, out, errOut := checkWith(t, "--changed", p, "--format", "sarif")
+	if code != 0 || len(sarifResults(t, out)) != 0 || errOut != "note: --changed "+p+" lists no file, so no violation is reported\n" {
+		t.Errorf("an empty list: exit %d, stderr %q", code, errOut)
+	}
+}

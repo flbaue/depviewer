@@ -8,7 +8,8 @@ files cause.
 ## SARIF
 
 `depviewer check --format sarif` prints SARIF 2.1.0 with one result per violation, at the file and
-line of the text report. A rule has the id `<view>/<rule>` and the description that
+line of the text report. A rule has the id `<view>/<rule>`, with a `/` or `%` in either id escaped
+as `%2F` or `%25`, and the description that
 [`describe`](usage.md#describing-the-architecture) prints for it. A result names its rule, its level
 (`error` or `warning`), a message like the text report's header and the violation's fingerprint in
 `fingerprints`. With a [baseline](usage.md#baseline), each result has `baselineState`: `new`, or
@@ -50,13 +51,17 @@ When `check` scans, a listed path names a file when it is the file's path relati
 folder, as SARIF names it. In a subfolder of the repository, list the files with
 `git diff --name-only --relative`. With `--model`, the core does not know the module folders, so a
 path also names a file when it ends with `/` and the model's path. Then a list from the repository's
-top folder works too, but a file at the same path in another module also matches. Modules of one
-name are one module in the model ([FR-099](../spec/wiki/functional-requirements/FR-099-keep-classes-with-the-same-name-in-different-modules.md)),
-so a file of theirs is listed when it is listed in any of their folders, and SARIF names it in the
-first folder that has it.
+top folder works too, but a file at the same path in another module also matches. The model has
+one module per name, so a file of modules of one name is listed when it is listed in any of their
+folders, and SARIF names it in the first folder that has it.
+
+A list that holds no file reports no violation, and `check` says so on stderr. Write the list to a
+file first, so that a `git diff` that fails, for example without the base branch in a shallow CI
+checkout, stops the job instead of passing it:
 
 ```sh
-git diff --name-only origin/main...HEAD | depviewer check --changed - .
+git diff --name-only origin/main...HEAD > changed.txt
+depviewer check --changed changed.txt .
 ```
 
 ## The GitHub Action
@@ -106,7 +111,11 @@ jobs:
 
 The outputs are `sarif`, the path of the report, and `exit-code`. The step's log lists every
 violation. Names from the scanned code cannot start a workflow command: the action stops the
-commands while it prints the scan's messages and the list.
+commands while it prints the scan's messages and the list, and escapes the values of its
+annotations. A problem matcher that an earlier step registered, such as the ESLint matcher of
+`actions/setup-node`, still reads every line, so a file named like that tool's output can add an
+annotation. If pull requests come from people you do not trust, remove such a matcher before the
+action, e.g. with `echo "::remove-matcher owner=eslint-compact::"`.
 
 Code scanning is free for public repositories. A private one needs GitHub Code Security; without
 it, set `upload: false`. The action then writes an annotation per violation not in the baseline,
