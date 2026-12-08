@@ -120,10 +120,7 @@ func (m *checkModel) locate(i int) string {
 	dirs := m.dirs[m.graph.Module[i]]
 	if p != "" && len(dirs) > 0 {
 		file := inDirs(dirs, filepath.FromSlash(p))
-		if m.cwd == "" {
-			m.cwd, _ = os.Getwd()
-		}
-		if rel, err := filepath.Rel(m.cwd, file); err == nil {
+		if rel, err := filepath.Rel(m.wd(), file); err == nil {
 			p = filepath.ToSlash(rel)
 		}
 	}
@@ -132,6 +129,31 @@ func (m *checkModel) locate(i int) string {
 	}
 	m.paths[i] = p
 	return p
+}
+
+// locations are the paths of node i's file in every folder of its module's name, relative to the
+// current folder: modules of one name are one module in the model (spec FR-099), so a file there
+// may be in either folder. On a model without folders, the model's path.
+func (m *checkModel) locations(i int) []string {
+	dirs := m.dirs[m.graph.Module[i]]
+	if len(dirs) < 2 {
+		return []string{m.locate(i)}
+	}
+	var out []string
+	for _, d := range dirs {
+		if rel, err := filepath.Rel(m.wd(), filepath.Join(d, filepath.FromSlash(m.graph.Path(i)))); err == nil {
+			out = append(out, filepath.ToSlash(rel))
+		}
+	}
+	return out
+}
+
+// wd is the current folder, read once per model.
+func (m *checkModel) wd() string {
+	if m.cwd == "" {
+		m.cwd, _ = os.Getwd()
+	}
+	return m.cwd
 }
 
 // inDirs is the file p in the first of the folders that has it, else in the first folder. Modules
@@ -147,12 +169,18 @@ func inDirs(dirs []string, p string) string {
 	return filepath.Join(dirs[0], p)
 }
 
-// touched is the violations whose source is in a file of --changed (FR-050).
+// touched is the violations whose source is in a file of --changed (FR-050). A file of modules of
+// one name is listed when it is listed in any of their folders.
 func (r *checkRun) touched(m *checkModel, all []*arch.Violation) []*arch.Violation {
 	g := m.graph
 	listed := make([]bool, g.N)
 	for i := 0; i < g.N; i++ {
-		listed[i] = g.Kind[i] == "file" && g.Path(i) != "" && r.changed.names(m.locate(i), len(m.dirs) > 0)
+		if g.Kind[i] != "file" || g.Path(i) == "" {
+			continue
+		}
+		for _, p := range m.locations(i) {
+			listed[i] = listed[i] || r.changed.names(p, len(m.dirs) > 0)
+		}
 	}
 	out := []*arch.Violation{}
 	for _, v := range all {

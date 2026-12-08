@@ -204,6 +204,13 @@ func TestLocate(t *testing.T) {
 	if got := (&checkModel{graph: g}).locate(2); got != "src/B.java" {
 		t.Errorf("without folders: %s", got)
 	}
+	fresh := &checkModel{graph: g, dirs: m.dirs}
+	if got := fresh.locations(2); !reflect.DeepEqual(got, []string{"one/src/B.java", "two/src/B.java"}) {
+		t.Errorf("the locations of B in both folders: %v", got)
+	}
+	if got := (&checkModel{graph: g, dirs: map[string][]string{"m": {filepath.Join(dir, "one")}}}).locations(1); !reflect.DeepEqual(got, []string{"one/src/A.java"}) {
+		t.Errorf("one folder: %v", got)
+	}
 }
 
 // TestReadChanged: the paths of the list, cleaned and with "/", their ends after a "/", and a path

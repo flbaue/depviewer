@@ -15,7 +15,9 @@ set -eu
 
 fail() { echo "depviewer action: $*" >&2; exit 1; }
 
-sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+# sha256 hashes from stdin: with a backslash in the file's path, as in RUNNER_TEMP on Windows, GNU
+# sha256sum would start its line with a backslash.
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum < "$1"; else shasum -a 256 < "$1"; fi | cut -d' ' -f1; }
 
 install() {
   case "$RUNNER_OS" in

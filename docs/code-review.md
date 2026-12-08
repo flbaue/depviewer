@@ -50,7 +50,10 @@ When `check` scans, a listed path names a file when it is the file's path relati
 folder, as SARIF names it. In a subfolder of the repository, list the files with
 `git diff --name-only --relative`. With `--model`, the core does not know the module folders, so a
 path also names a file when it ends with `/` and the model's path. Then a list from the repository's
-top folder works too, but a file at the same path in another module also matches.
+top folder works too, but a file at the same path in another module also matches. Modules of one
+name are one module in the model ([FR-099](../spec/wiki/functional-requirements/FR-099-keep-classes-with-the-same-name-in-different-modules.md)),
+so a file of theirs is listed when it is listed in any of their folders, and SARIF names it in the
+first folder that has it.
 
 ```sh
 git diff --name-only origin/main...HEAD | depviewer check --changed - .

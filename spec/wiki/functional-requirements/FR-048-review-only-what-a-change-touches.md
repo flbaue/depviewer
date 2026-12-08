@@ -13,7 +13,7 @@ level: feature
 parent: []
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: delivered
+release: m4-code-review
 lane: backbone
 order: 9
 goal: ["[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]

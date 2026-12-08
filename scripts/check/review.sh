@@ -91,6 +91,11 @@ printf 'sub/src/main/java/com/example/domain/Order.java\n' > "$W/sub.txt"
   --changed "$here/$W/sub.txt" . > "$here/$W/sub.log" 2>&1) || true
 grep -q '^errors: 0, warnings: 0' "$W/sub.log" || { cat "$W/sub.log"; fail "FR-050: a listed file of another module matched"; }
 expect 1 'errors: 3, warnings: 0' --rules test/fixture-architecture.json --changed "$W/sub.txt" --model "$OUT/fixture.json"
+# Two modules of one name are one module in the model (FR-099): a file listed in the second folder
+# keeps the violations the model has for that file.
+mkdir -p "$W/same/a" "$W/same/b" && cp -R test/fixture "$W/same/a/fixture" && cp -R test/fixture "$W/same/b/fixture"
+printf '%s/same/b/fixture/src/main/java/com/example/service/OrderService.java\n' "$W" > "$W/same.txt"
+expect 1 '^src/main/java/com/example/service/OrderService.java:11  error  no-pkg-cycles' --rules test/fixture-architecture.json --changed "$W/same.txt" "$W/same"
 # An ungrouped package is reported at its first listed file, not at its first file.
 printf 'test/fixture/src/main/kotlin/com/example/notify/Notifications.kt\n' > "$W/notify.txt"
 expect 1 '^src/main/kotlin/com/example/notify/Notifications.kt  error  all-grouped  package com.example.notify is in no group$' \
@@ -248,6 +253,8 @@ inst mac 0 latest macOS ARM64
 [ "$("$(cat "$A/mac/path")/depviewer")" = latest/download ] || fail "action install: not the latest binary for macOS ARM64"
 inst windows 0 v9.9.9 Windows X64
 [ -x "$(cat "$A/windows/path")/depviewer.exe" ] || fail "action install: no depviewer.exe for Windows X64"
+# RUNNER_TEMP on Windows holds backslashes, which GNU sha256sum escapes in its output.
+inst 'back\slash' 0 v9.9.9 Linux X64
 printf 'x\n' >> "$REL/download/v9.9.9/depviewer-linux-amd64"
 inst tampered 1 v9.9.9 Linux X64
 inst badversion 1 9.9 Linux X64
