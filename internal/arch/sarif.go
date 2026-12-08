@@ -84,7 +84,11 @@ func (s *SARIF) result(v *Violation, rule int) *jsonv.Object {
 	if v.Members == nil && v.To >= 0 {
 		text += " (" + g.Name(v.From) + " -> " + g.Name(v.To) + ")"
 	}
-	o := jsonv.NewObject().Set("ruleId", sarifRuleID(v.View, v.Rule)).Set("ruleIndex", rule).Set("level", v.Severity).
+	level := v.Severity
+	if v.Baselined {
+		level = "note" // GitHub shows the 5,000 most severe results: new ones come first
+	}
+	o := jsonv.NewObject().Set("ruleId", sarifRuleID(v.View, v.Rule)).Set("ruleIndex", rule).Set("level", level).
 		Set("message", jsonv.NewObject().Set("text", text))
 	if loc := s.location(v); loc != nil {
 		o.Set("locations", []any{loc})
@@ -98,7 +102,7 @@ func (s *SARIF) result(v *Violation, rule int) *jsonv.Object {
 		}
 	}
 	return o.Set("fingerprints", jsonv.NewObject().Set("depviewer/v1", v.Fingerprint)).
-		Set("properties", jsonv.NewObject().Set("exact", v.Exact))
+		Set("properties", jsonv.NewObject().Set("exact", v.Exact).Set("severity", v.Severity))
 }
 
 // location is the file and line the other reports name. GitHub shows a result only with a location

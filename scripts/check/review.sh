@@ -228,8 +228,15 @@ printf 'package com.example.domain;\n\nclass Evil {\n    double x() {\n        r
 printf 'package com.example.domain;\n\nclass Pwn {\n    double y() {\n        return com.example.service.PriceCalculator.gross(2);\n    }\n}\n' \
   > "$R/src/main/java/com/example/domain/X
 ::warning title=pwn::injected.java"
+# A name that is not UTF-8 in the change, where the file system allows one (Linux, not APFS).
+mkdir -p "$R/docs" && { (printf 'x\n' > "$(printf '%s/docs/caf\351.txt' "$R")") 2>/dev/null || echo "no file name that is not UTF-8 on this file system"; }
+NAMES_BASE=$(git_in rev-parse HEAD)
 git_in add -A && git_in commit -qm names
 act names 1
+# changed-only lists the file with a newline in its name, which then keeps its violation.
+act names-changed 1 CHANGED_ONLY=true BASE_SHA="$NAMES_BASE"
+grep -qF '::error file=src/main/java/com/example/domain/X%0A%3A%3Awarning title=pwn%3A%3Ainjected.java,line=5,title=layering::' "$A/names-changed/log" \
+  || { cat "$A/names-changed/log"; fail "action: changed-only lost the file with a newline in its name"; }
 grep -q 'spoofed' "$A/names/log" && grep -q 'title=pwn' "$A/names/log" || { cat "$A/names/log"; fail "action: the names of the case are not in the log"; }
 grep -qF '::error file=src/main/java/com/example/domain/%3A%3Awarning title=spoofed%3A%3AÜ/Evil.java,line=5,title=layering::layering: dom -> svc' "$A/names/log" \
   || { cat "$A/names/log"; fail "action: no annotation at the file with a command in its folder's name"; }

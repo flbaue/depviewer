@@ -63,8 +63,9 @@ check() {
       # The files between the pull request's base and the checked out merge commit.
       git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git fetch --quiet --no-tags --depth=1 origin "$BASE_SHA"
       # Not in a pipe: sh has no pipefail, and a failed diff must stop the step, not list no file.
-      git -c core.quotePath=false diff --no-renames --name-only -z "$BASE_SHA" HEAD > "$RUNNER_TEMP/depviewer-changed.z"
-      tr '\000' '\n' < "$RUNNER_TEMP/depviewer-changed.z" > "$RUNNER_TEMP/depviewer-changed.txt"
+      # Git quotes a name with a newline or a byte that is not ASCII, one line each, and check
+      # --changed unquotes it.
+      git -c core.quotePath=true diff --no-renames --name-only "$BASE_SHA" HEAD > "$RUNNER_TEMP/depviewer-changed.txt"
       echo "Checking the violations in the $(grep -c . "$RUNNER_TEMP/depviewer-changed.txt" || true) files the pull request changes"
       set -- "$@" --changed "$RUNNER_TEMP/depviewer-changed.txt"
     else

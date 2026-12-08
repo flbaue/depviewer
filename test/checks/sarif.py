@@ -68,7 +68,7 @@ def structure(s):
     for i, r in enumerate(results):
         if r.get("ruleId") not in ids or ids[r.get("ruleIndex", -1)] != r["ruleId"]:
             fail(f"result {i}: ruleId {r.get('ruleId')}, ruleIndex {r.get('ruleIndex')}")
-        if r.get("level") not in ("error", "warning") or not r.get("message", {}).get("text"):
+        if r.get("level") not in ("error", "warning", "note") or not r.get("message", {}).get("text"):
             fail(f"result {i}: level {r.get('level')}, message {r.get('message')}")
         locs = r.get("locations") or []
         if len(locs) != 1:
@@ -88,7 +88,8 @@ def same_as_json(results, report, prefix):
         fail(f"{len(results)} results for {len(vs)} violations")
     for i, (r, v) in enumerate(zip(results, vs)):
         esc = lambda s: s.replace("%", "%25").replace("/", "%2F")
-        if r["ruleId"] != esc(v["view"]) + "/" + esc(v["rule"]) or r["level"] != v["severity"]:
+        level = "note" if v["baselined"] else v["severity"]
+        if r["ruleId"] != esc(v["view"]) + "/" + esc(v["rule"]) or r["level"] != level or r["properties"]["severity"] != v["severity"]:
             fail(f"result {i}: {r['ruleId']} {r['level']}, violation {v['view']}/{v['rule']} {v['severity']}")
         if r.get("fingerprints", {}).get("depviewer/v1") != v["fingerprint"]:
             fail(f"result {i}: fingerprints {r.get('fingerprints')}, want {v['fingerprint']}")

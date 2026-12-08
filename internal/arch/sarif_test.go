@@ -152,8 +152,11 @@ func TestSARIFBaseline(t *testing.T) {
 	for _, r := range sarifResults(t, sarifOf(t, s, vs)) {
 		layering := r["ruleId"] == "layers/layering"
 		state := map[bool]string{true: "unchanged", false: "new"}[layering]
-		if r["baselineState"] != state || (r["suppressions"] != nil) != layering {
-			t.Errorf("%v: baselineState %v, suppressions %v", r["ruleId"], r["baselineState"], r["suppressions"])
+		level := map[bool]string{true: "note", false: "error"}[layering]
+		if r["baselineState"] != state || (r["suppressions"] != nil) != layering || r["level"] != level ||
+			r["properties"].(map[string]any)["severity"] != "error" {
+			t.Errorf("%v: baselineState %v, suppressions %v, level %v, properties %v", r["ruleId"], r["baselineState"],
+				r["suppressions"], r["level"], r["properties"])
 		}
 		if layering && at(r) != "src/main/java/com/example/domain/Order.java:25" {
 			t.Errorf("without Locate, the model's path: %s", at(r))

@@ -13,13 +13,16 @@ as `%2F` or `%25`, and the description that
 [`describe`](usage.md#describing-the-architecture) prints for it. A result names its rule, its level
 (`error` or `warning`), a message like the text report's header and the violation's fingerprint in
 `fingerprints`. With a [baseline](usage.md#baseline), each result has `baselineState`: `new`, or
-`unchanged` for a violation in the baseline, which also gets a suppression. Without `--baseline`,
-results have no `baselineState`. GitHub shows a result only with a file and a line, so a violation
+`unchanged` for a violation in the baseline, which also gets a suppression and the level `note`.
+Its severity stays in `properties`. Without `--baseline`, results have no `baselineState`. GitHub shows a result only with a file and a line, so a violation
 without a line is at line 1 of its file, and one without a file, such as an ungrouped external, at
 line 1 of the architecture file. GitHub code scanning does not use the fingerprint: it tells alerts
 apart by their rule and a hash of the line's text. So two violations of one rule at one line show as
 one alert, and an alert follows the text of its line, not the violation. GitHub's documentation does
-not say whether it hides a result with a suppression.
+not say whether it hides a result with a suppression. GitHub rejects a report with more than 25,000
+results and shows the 5,000 most severe, so the baseline's notes come after new errors and
+warnings. For a baseline above 25,000 violations, check parts of the project in separate jobs, each
+with its own `category`.
 
 When `check` scans, a path is relative to the current folder: the module's folder and the file's
 path in it. GitHub needs paths relative to the repository's top folder, so run `check` there. With
