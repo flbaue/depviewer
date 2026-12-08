@@ -72,7 +72,8 @@ type options struct {
 	views                              string
 	hasCP, hasTitle, hasViews, noTests bool
 	help, version                      bool
-	internal                           bool // a scan for check or query into a temporary model
+	internal                           bool                // a scan for check or query into a temporary model
+	dirs                               map[string][]string // what the scan found: the folders of the modules by name
 }
 
 func run(args []string, stdout, stderr io.Writer) error {

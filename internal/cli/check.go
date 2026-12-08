@@ -16,9 +16,10 @@ import (
 type checkOptions struct {
 	rules, model, out, baseline, view, template string
 	before                                      string // the model from before the change (spec FR-080)
+	changed                                     string // the list of changed files, "-" for stdin (spec FR-050)
 	format, failOn                              string
 	hasView, update, help                       bool
-	given                                       map[string]bool // --rules, --model, --out, --baseline and --before, also with an empty value
+	given                                       map[string]bool // --rules, --model, --out, --baseline, --before and --changed, also with an empty value
 	inputs                                      []string
 	scan                                        options // the scan options, which apply when check scans
 	scanOption                                  string  // the first scan option given, for the message
@@ -77,9 +78,10 @@ func parseCheck(args []string) (*checkOptions, error) {
 
 // checkValues are the options of check that take a value, with what the value is.
 var checkValues = map[string]string{
-	"--rules": "a file", "--model": "a file", "--view": "a view id", "--format": "text or json",
+	"--rules": "a file", "--model": "a file", "--view": "a view id", "--format": "text, json or sarif",
 	"--out": "a file", "-o": "a file", "--baseline": "a file", "--fail-on": "error, warning or never", "--before": "a file",
-	"--cp": "a value", "-cp": "a value", "--classpath": "a value", "--title": "a value",
+	"--changed": "a file",
+	"--cp":      "a value", "-cp": "a value", "--classpath": "a value", "--title": "a value",
 }
 
 // option reads the argument at i and returns how many values it took.
@@ -122,7 +124,8 @@ func (c *checkOptions) set(a, v string) {
 	default:
 		p := c.value(a)
 		*p = v
-		c.given[map[*string]string{&c.rules: "rules", &c.model: "model", &c.out: "out", &c.baseline: "baseline", &c.before: "before"}[p]] = true
+		c.given[map[*string]string{&c.rules: "rules", &c.model: "model", &c.out: "out", &c.baseline: "baseline", &c.before: "before",
+			&c.changed: "changed"}[p]] = true
 	}
 }
 
@@ -141,6 +144,8 @@ func (c *checkOptions) value(a string) *string {
 		return &c.baseline
 	case "--before":
 		return &c.before
+	case "--changed":
+		return &c.changed
 	}
 	return &c.failOn
 }
@@ -153,14 +158,16 @@ func (c *checkOptions) scanOptionSeen(a string) {
 
 func (c *checkOptions) validate() error {
 	failOns := map[string]bool{"error": true, "warning": true, "never": true}
+	formats := map[string]bool{"text": true, "json": true, "sarif": true}
 	problems := []struct {
 		bad bool
 		msg string
 	}{
-		{c.format != "text" && c.format != "json", "--format must be text or json"},
+		{!formats[c.format], "--format must be text, json or sarif"},
 		{!failOns[c.failOn], "--fail-on must be error, warning or never"},
 		{c.update && !c.given["baseline"], "--update-baseline needs --baseline <file>"},
 		{c.update && c.given["before"], "--before does not apply to --update-baseline"},
+		{c.update && c.given["changed"], "--changed does not apply to --update-baseline"},
 		{c.given["out"] && !isViewer(c.out), "--out " + c.out + ": the viewer file must end in .html or .htm"},
 		{c.given["model"] && len(c.inputs) > 0, "check takes either project directories or --model, not both"},
 		{c.given["model"] && c.scanOption != "", c.scanOption + " only applies when check scans project directories"},
@@ -201,7 +208,8 @@ type checkRun struct {
 	patterned  map[*jsonv.Object]bool
 	baselineIn []string
 	inBaseline map[string]bool
-	earlier    *checkModel // --before, read before the scan (spec FR-080)
+	earlier    *checkModel   // --before, read before the scan (spec FR-080)
+	changed    *changedFiles // --changed, read before the scan (FR-050)
 }
 
 func (c *checkOptions) run(stdout, stderr io.Writer) (int, error) {
@@ -210,8 +218,12 @@ func (c *checkOptions) run(stdout, stderr io.Writer) (int, error) {
 		return 0, err
 	}
 	info := stdout
-	if c.format == "json" {
+	if c.format != "text" {
 		info = stderr
+	}
+	if r.changed != nil && len(r.changed.paths) == 0 {
+		// An empty list is mostly a git diff that failed in a pipe: then nothing would be checked.
+		_, _ = fmt.Fprintln(stderr, "note: --changed "+c.changed+" lists no file, so no violation is reported")
 	}
 	if r.nothingToDo() {
 		return 0, r.nothing(stdout)
@@ -250,6 +262,11 @@ func (c *checkOptions) prepare() (*checkRun, error) {
 	}
 	if c.given["before"] {
 		if r.earlier, err = loadModel(true, c.before, options{}, nil, "", io.Discard); err != nil {
+			return nil, err
+		}
+	}
+	if c.given["changed"] {
+		if r.changed, err = readChanged(c.changed); err != nil {
 			return nil, err
 		}
 	}
@@ -302,20 +319,28 @@ func (r *checkRun) anyPatterned() bool {
 
 // nothing is the report of a file without patterns and rules in the views checked.
 func (r *checkRun) nothing(stdout io.Writer) error {
-	if r.format == "json" {
+	switch r.format {
+	case "json":
 		_, err := fmt.Fprintln(stdout, jsonv.Write(arch.JSONReport(nil, nil, nil, nil, nil, 0)))
+		return err
+	case "sarif":
+		_, err := fmt.Fprintln(stdout, jsonv.Write((&arch.SARIF{Version: version()}).Report(nil)))
 		return err
 	}
 	_, err := fmt.Fprintln(stdout, "no rules in "+r.rules)
 	return err
 }
 
-// checkModel is the model check reads: its text, as the viewer embeds it, and its parsed form.
+// checkModel is the model check reads: its text, as the viewer embeds it, its parsed form, and the
+// folders of its modules when check scanned.
 type checkModel struct {
 	text  string
 	root  *jsonv.Object
 	nodes []any
 	graph *arch.Graph
+	dirs  map[string][]string // the folders of the modules by name, empty for --model
+	paths map[int]string      // what locate found
+	cwd   string              // the current folder, for locate
 }
 
 // loadModel reads --model, or scans the project directories into a temporary model.
@@ -326,13 +351,14 @@ func (r *checkRun) loadModel(stderr io.Writer) (*checkModel, error) {
 // loadModel reads the model file when given, else scans the project directories with the scan
 // options into a temporary model; check and query share it.
 func loadModel(given bool, file string, o options, inputs []string, template string, stderr io.Writer) (*checkModel, error) {
+	var dirs map[string][]string
 	if !given {
-		tmp, err := scanToJSON(o, inputs, template, stderr)
+		tmp, d, err := scanToJSON(o, inputs, template, stderr)
 		if err != nil {
 			return nil, err
 		}
 		defer func() { _ = os.Remove(tmp) }()
-		file = tmp
+		file, dirs = tmp, d
 	}
 	text, err := readText(file)
 	if err != nil {
@@ -347,14 +373,15 @@ func loadModel(given bool, file string, o options, inputs []string, template str
 	}
 	root := v.(*jsonv.Object)
 	nodes, _ := root.Get("nodes").([]any)
-	return &checkModel{text: text, root: root, nodes: nodes, graph: arch.NewGraph(root)}, nil
+	return &checkModel{text: text, root: root, nodes: nodes, graph: arch.NewGraph(root), dirs: dirs}, nil
 }
 
-// scanToJSON scans the project directories with the scan options into a temporary JSON model.
-func scanToJSON(o options, inputs []string, template string, stderr io.Writer) (string, error) {
+// scanToJSON scans the project directories with the scan options into a temporary JSON model and
+// returns it with the folders of its modules.
+func scanToJSON(o options, inputs []string, template string, stderr io.Writer) (string, map[string][]string, error) {
 	f, err := os.CreateTemp("", "depviewer-check*.json")
 	if err != nil {
-		return "", bad("scan failed: " + err.Error())
+		return "", nil, bad("scan failed: " + err.Error())
 	}
 	_ = f.Close()
 	o.inputs, o.out, o.template, o.internal = inputs, f.Name(), template, true
@@ -363,9 +390,9 @@ func scanToJSON(o options, inputs []string, template string, stderr io.Writer) (
 	}
 	if err := scan(&o, stderr); err != nil {
 		_ = os.Remove(f.Name())
-		return "", bad(err.Error())
+		return "", nil, bad(err.Error())
 	}
-	return f.Name(), nil
+	return f.Name(), o.dirs, nil
 }
 
 // checkFound is what the views checked found: each view's groups and violations, and the overlaps.

@@ -126,7 +126,9 @@ func (r *checkRun) updateBaseline(all []*arch.Violation, info io.Writer) error {
 	return err
 }
 
-// report marks the baselined violations, writes the report and returns the exit code.
+// report marks the baselined violations, writes the report and returns the exit code. With
+// --changed, it reports only the violations whose source is in a listed file, but the baseline
+// entries it reports as resolved are those no violation of the whole model has (FR-050).
 func (r *checkRun) report(m *checkModel, f *checkFound, stdout io.Writer) (int, error) {
 	current := map[string]bool{}
 	for _, v := range f.all {
@@ -140,25 +142,32 @@ func (r *checkRun) report(m *checkModel, f *checkFound, stdout io.Writer) (int, 
 		}
 	}
 	sort.Strings(resolved)
-	var err error
-	if r.format == "json" {
-		_, err = fmt.Fprintln(stdout, jsonv.Write(arch.JSONReport(m.root, f.all, m.graph, f.groups, resolved, f.overlaps)))
-	} else {
-		err = r.text(f, m, resolved, stdout)
+	vs := f.all
+	if r.given["changed"] {
+		vs = r.touched(m, vs)
 	}
-	return r.exitCode(f.all), err
+	var err error
+	switch r.format {
+	case "json":
+		_, err = fmt.Fprintln(stdout, jsonv.Write(arch.JSONReport(m.root, vs, m.graph, f.groups, resolved, f.overlaps)))
+	case "sarif":
+		err = r.sarif(m, f, vs, stdout)
+	default:
+		err = r.text(vs, f, m, resolved, stdout)
+	}
+	return r.exitCode(vs), err
 }
 
-func (r *checkRun) text(f *checkFound, m *checkModel, resolved []string, stdout io.Writer) error {
+func (r *checkRun) text(vs []*arch.Violation, f *checkFound, m *checkModel, resolved []string, stdout io.Writer) error {
 	var sb strings.Builder
 	if len(r.checked) == 0 {
 		sb.WriteString("no rules in " + r.rules + "\n")
 	}
-	sb.WriteString(arch.Text(f.all, m.graph, f.groups))
+	sb.WriteString(arch.Text(vs, m.graph, f.groups))
 	for _, fp := range resolved {
 		sb.WriteString("resolved  " + fp + "\n")
 	}
-	s := arch.Summarize(f.all, len(resolved), f.overlaps)
+	s := arch.Summarize(vs, len(resolved), f.overlaps)
 	fmt.Fprintf(&sb, "errors: %d, warnings: %d, baselined: %d, resolved: %d, overlaps: %d\n",
 		s.Error, s.Warning, s.Baselined, s.Resolved, s.Overlaps)
 	_, err := io.WriteString(stdout, sb.String())

@@ -36,8 +36,8 @@ func mustName(t *testing.T, page, what string, names ...string) {
 func TestCheckHelp(t *testing.T) {
 	for _, args := range [][]string{{"check", "--help"}, {"check", "-h"}, {"check", "--help", "--nope"}, {"--template", "x", "check", "--help"}} {
 		page := helpOf(t, args...)
-		mustName(t, page, "check --help", "--rules", "--view", "--model", "--format", "--out", "--baseline",
-			"--update-baseline", "--fail-on", "--cp", "--no-tests", "--title", "Exit codes", "0 ", "1 ", "2 ")
+		mustName(t, page, "check --help", "--rules", "--view", "--model", "--format", "sarif", "--out", "--baseline",
+			"--update-baseline", "--before", "--changed", "--fail-on", "--cp", "--no-tests", "--title", "Exit codes", "0 ", "1 ", "2 ")
 		if page == helpOf(t, "--help") {
 			t.Error("check --help prints the overview")
 		}

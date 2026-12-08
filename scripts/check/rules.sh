@@ -205,7 +205,7 @@ expect 2 'needs --rules' --model "$OUT/fixture.json"
 expect 1 'layering' --rules test/fixture-architecture.json --view layers --model "$OUT/fixture.json"
 expect 2 'no view "nope"' --rules test/fixture-architecture.json --view nope --model "$OUT/fixture.json"
 expect 2 'unknown option --nope' --rules test/fixture-architecture.json --nope test/fixture
-expect 2 '--format must be text or json' --rules test/fixture-architecture.json --format xml test/fixture
+expect 2 '--format must be text, json or sarif' --rules test/fixture-architecture.json --format xml test/fixture
 expect 2 '--fail-on must be error, warning or never' --rules test/fixture-architecture.json --fail-on all test/fixture
 # FR-036: a name-based error violation from Kotlin code fails the check; FR-038: exact is false for it.
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; v["groups"].append({"id": "notify", "name": "Notify", "color": "#3a86ff", "match": ["package:com.example.notify.**"]}); v["rules"]=[{"id": "notify-no-domain", "kind": "forbid", "from": "notify", "to": "dom"}]; json.dump(a,open(sys.argv[1],"w"))' "$R/kotlin.json"

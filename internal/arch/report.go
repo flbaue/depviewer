@@ -39,13 +39,22 @@ func (v *Violation) Count() int {
 // FirstPath is the element's file, or the first file below it by path: where an ungrouped
 // package or module is reported.
 func FirstPath(g *Graph, i int) string {
-	if p := g.Path(i); p != "" {
-		return p
+	if f := firstFile(g, i); f >= 0 {
+		return g.Path(f)
 	}
-	best := ""
+	return ""
+}
+
+// firstFile is the element itself if it has a file, else the first node below it by its file's path;
+// -1 if there is none.
+func firstFile(g *Graph, i int) int {
+	if g.Path(i) != "" {
+		return i
+	}
+	best := -1
 	for j := i + 1; j < g.N; j++ {
-		if p := g.Path(j); p != "" && (best == "" || p < best) && g.IsAncestor(i, j) {
-			best = p
+		if p := g.Path(j); p != "" && (best < 0 || p < g.Path(best)) && g.IsAncestor(i, j) {
+			best = j
 		}
 	}
 	return best
@@ -63,10 +72,17 @@ func minLine(ls []int) int {
 	return m
 }
 
-// firstRef is a cycle's first reference by file and line; references without a file come last.
+// firstRef is a cycle's first reference by file and line; references without a file come last, and
+// references from a file check --changed lists come first (FR-050).
 func firstRef(v *Violation, g *Graph) *Ref {
 	best := v.Refs[0]
 	for _, r := range v.Refs[1:] {
+		if listed := v.lists(g, r.From); listed != v.lists(g, best.From) {
+			if listed {
+				best = r
+			}
+			continue
+		}
 		if refBefore(r, best, g) {
 			best = r
 		}
@@ -82,19 +98,33 @@ func refBefore(a, b *Ref, g *Graph) bool {
 	return minLine(a.Lines) < minLine(b.Lines)
 }
 
-// reportPath is the file a violation is reported at: the file of a cycle's first reference, the
-// ungrouped element's first file, or the source's file; "" if there is none.
-func reportPath(v *Violation, g *Graph) string {
+// reportNode is the node whose file a violation is reported at: the source of a cycle's first
+// reference, the ungrouped element or the first node below it with a file (with check --changed,
+// the first listed one), or the source; -1 if there is none.
+func reportNode(v *Violation, g *Graph) int {
 	switch {
 	case v.Members != nil:
 		if len(v.Refs) == 0 {
-			return ""
+			return -1
 		}
-		return g.Path(firstRef(v, g).From)
+		return firstRef(v, g).From
 	case v.To < 0:
-		return FirstPath(g, v.From)
+		if v.listed != nil && !v.lists(g, v.From) {
+			if f := v.firstListed(g, v.From); f >= 0 {
+				return f
+			}
+		}
+		return firstFile(g, v.From)
 	}
-	return g.Path(v.From)
+	return v.From
+}
+
+// reportPath is the file a violation is reported at, "" if there is none.
+func reportPath(v *Violation, g *Graph) string {
+	if i := reportNode(v, g); i >= 0 {
+		return g.Path(i)
+	}
+	return ""
 }
 
 // reportLine is the line a violation is reported at, 0 if it has none.

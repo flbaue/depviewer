@@ -47,6 +47,8 @@ finding cycles and drawing your architecture as groups.
 
 - [Quick start](docs/quick-start.md): from zero to your first architecture view.
 - [Usage](docs/usage.md): command line, what gets scanned, classpath, output files.
+- [Code review](docs/code-review.md): violations as SARIF annotations on pull requests, only for
+  the files a change touches, with the GitHub Action.
 - [Supported languages](docs/languages.md): how each language is analysed, toolchains and limits.
 - [The viewer](docs/viewer.md): every feature of the viewer, views and groups.
 - [Using depviewer from an AI agent](docs/agents.md): check your own change and explain a violation,

@@ -19,7 +19,7 @@ fi
 mkdir -p "$out"
 
 rm -rf build/jar-classes
-javac --release 17 -nowarn -d build/jar-classes src/depviewer/*.java
+javac --release 17 -encoding UTF-8 -nowarn -d build/jar-classes src/depviewer/*.java   # UTF-8 sources also where the platform encoding differs (Windows)
 jar --create --file build/depviewer.jar -C build/jar-classes .
 
 ldflags=-s

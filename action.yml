@@ -1,0 +1,87 @@
+# The GitHub Action of depviewer (spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md):
+# installs a release binary, runs depviewer check and uploads its SARIF report to GitHub code
+# scanning, so that violations show as annotations on the pull request. docs/code-review.md shows a
+# workflow.
+name: depviewer check
+description: Checks the code against the rules of a depviewer architecture file and shows the violations on pull requests.
+branding:
+  icon: git-pull-request
+  color: blue
+
+inputs:
+  version:
+    description: The depviewer release to install, a tag such as v1.2.3 or latest.
+    default: latest
+  binary:
+    description: A depviewer binary to run instead of installing a release.
+    default: ""
+  projects:
+    description: The project folders to scan, separated by spaces.
+    default: "."
+  rules:
+    description: The architecture file (default architecture.json in the first project folder).
+    default: ""
+  baseline:
+    description: A baseline file of accepted violations, written with depviewer check --update-baseline.
+    default: ""
+  fail-on:
+    description: Which violations fail the step, error, warning or never.
+    default: error
+  changed-only:
+    description: On a pull request, report only the violations whose source is in a file the pull request changes (true or false).
+    default: "false"
+  args:
+    description: More options for depviewer check, separated by spaces, such as --no-tests or --view <id>.
+    default: ""
+  upload:
+    description: Upload the SARIF report to GitHub code scanning (true or false). It needs the permission security-events write. Without the upload, the action writes the annotations itself.
+    default: "true"
+  category:
+    description: The code scanning category of the upload, to tell several checks of one repository apart.
+    default: depviewer
+
+outputs:
+  sarif:
+    description: The path of the SARIF report.
+    value: ${{ steps.check.outputs.sarif }}
+  exit-code:
+    description: The exit code of depviewer check, 0 without failing violations, 1 with failing violations, 2 for invalid input (then the step fails).
+    value: ${{ steps.check.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install depviewer
+      if: inputs.binary == ''
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: sh "$GITHUB_ACTION_PATH/scripts/action.sh" install
+    - name: Check the architecture
+      id: check
+      shell: bash
+      env:
+        DEPVIEWER: ${{ inputs.binary }}
+        PROJECTS: ${{ inputs.projects }}
+        RULES: ${{ inputs.rules }}
+        BASELINE: ${{ inputs.baseline }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        CHANGED_ONLY: ${{ inputs.changed-only }}
+        ARGS: ${{ inputs.args }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        UPLOAD: ${{ inputs.upload }}
+      run: sh "$GITHUB_ACTION_PATH/scripts/action.sh" check
+    - name: Upload the SARIF report to code scanning
+      if: inputs.upload == 'true'
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: ${{ steps.check.outputs.sarif }}
+        category: ${{ inputs.category }}
+    - name: Fail on violations
+      if: ${{ !cancelled() && steps.check.outputs.exit-code != '' }}
+      shell: bash
+      env:
+        CODE: ${{ steps.check.outputs.exit-code }}
+        SARIF: ${{ steps.check.outputs.sarif }}
+        UPLOAD: ${{ inputs.upload }}
+      run: sh "$GITHUB_ACTION_PATH/scripts/action.sh" result

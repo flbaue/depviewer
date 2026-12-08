@@ -39,6 +39,8 @@ describe|the describe command
 misuse|misuse of the command line
 agents|the agent docs
 mcp|the MCP server
+review|the SARIF report and the check of changed files
+action|the GitHub Action
 browser|the viewer in headless Chrome, with the performance check
 ui|the UI scenarios in test/ui'
 names=$(printf '%s\n' "$STEPS" | cut -d'|' -f1)
@@ -112,6 +114,7 @@ HAVE_DART=; ! command -v "$DART_BIN" >/dev/null 2>&1 || HAVE_DART=1
 . scripts/check/core.sh
 . scripts/check/rules.sh
 . scripts/check/agents.sh
+. scripts/check/review.sh
 . scripts/check/viewer.sh
 
 for n in $names; do

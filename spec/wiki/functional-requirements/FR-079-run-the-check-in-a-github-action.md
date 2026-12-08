@@ -2,9 +2,9 @@
 id: FR-079
 type: functional-requirement
 title: "Run the check in a GitHub Action"
-status: draft
+status: review
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-08
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-049-report-violations-as-sarif]]"]
 tags: [functional-requirement]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-048-review-only-what-a-change-touches]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: m4-code-review
+release: delivered
 lane: backbone
 order: 3
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-08T11:35:34Z"
 ---
 
 # Run the check in a GitHub Action
@@ -29,7 +29,7 @@ Today every team writes its own CI job for `check`. A ready-made action makes th
 
 ## Requirement
 
-The repository ships a GitHub Action that installs the release binary, runs `check` with an optional baseline and uploads the report as SARIF, so violations show as annotations on the pull request.
+The repository ships a GitHub Action, `action.yml`, that installs the release binary, runs `check` with an optional baseline and uploads the report as SARIF, so violations show as annotations on the pull request. Without the upload, the action writes the annotations itself. On a pull request it can check only the changed files ([[FR-050-check-only-the-files-a-change-touches]]).
 
 ## Acceptance criteria
 
