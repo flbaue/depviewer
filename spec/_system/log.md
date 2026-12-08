@@ -833,3 +833,10 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - The action wrote its report and list to fixed paths in `RUNNER_TEMP`, so a second use of the action in one job replaced the first one's report. Each run now has a folder of its own.
   - SARIF paths and `--changed` were tested end to end only on the Java fixture. The `review` step now also checks them on `test/fixture-ts` and `test/fixture-dart`, whose modules are the folders of `package.json` and `pubspec.yaml`.
   - Stale: the comment of `TestCheckChanged`, the workflow example in `docs/code-review.md` (`actions/checkout@v5`, `actions/setup-java@v5`), [[EIF-005-ci-pipeline]], which called SARIF planned, and the runners of [[DN-006-ci-runner]]. Both pages stay `accepted`, as fact updates.
+
+## [2026-12-08] review | m4-code-review, eighth fresh session
+- An eighth fresh-session review found no correctness bug in the Go core, no broken invariant, no change without the new options and no weakened test, and the criteria and counts in line with the evidence. The CI run of the seventh review's fixes passed every job. Fixed:
+  - When `jq` failed on the report, for example after `args: --help`, the action's list step ended after `::stop-commands::` and before the resume, which may leave the commands of the job's later steps stopped. It now resumes first and then fails with a message. The `action` step checks it, and `workflow_commands.py` found the old script's log left stopped.
+  - The action needs `jq`, which `docs/code-review.md` now names. The `action` step of `check.sh` is skipped with a note without `jq`, and fails in CI, as the `agents` step does.
+  - Stale: the comment of `action.yml` named `docs/usage.md` for the workflow, a test comment still cited [[FR-099-keep-classes-with-the-same-name-in-different-modules]], and [[FR-049-report-violations-as-sarif]] did not say that a `/` or `%` in a rule's id is escaped.
+- Not changed, for the maintainer as before: the default path of the action in one run, the upload, and `changed-only` on Windows have not run.

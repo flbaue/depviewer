@@ -110,7 +110,7 @@ printf 'sub/src/main/java/com/example/domain/Order.java\n' > "$W/sub.txt"
   --changed "$here/$W/sub.txt" . > "$here/$W/sub.log" 2>&1) || true
 grep -q '^errors: 0, warnings: 0' "$W/sub.log" || { cat "$W/sub.log"; fail "FR-050: a listed file of another module matched"; }
 expect 1 'errors: 3, warnings: 0' --rules test/fixture-architecture.json --changed "$W/sub.txt" --model "$OUT/fixture.json"
-# Two modules of one name are one module in the model (FR-099): a file listed in the second folder
+# The model has one module per name: of two modules of one name, a file listed in the second folder
 # keeps the violations the model has for that file.
 mkdir -p "$W/same/a" "$W/same/b" && cp -R test/fixture "$W/same/a/fixture" && cp -R test/fixture "$W/same/b/fixture"
 printf '%s/same/b/fixture/src/main/java/com/example/service/OrderService.java\n' "$W" > "$W/same.txt"
@@ -126,6 +126,12 @@ echo ok
 
 step_action() {
 step "GitHub Action (spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md)"
+# The action lists and annotates with jq, which GitHub's hosted runners have.
+if ! command -v jq > /dev/null; then
+  [ -z "${CI:-}" ] || fail "jq is not installed, CI must run the action step"
+  echo "jq not installed: the action step is not run"
+  return 0
+fi
 A="$OUT/action"; rm -rf "$A"; mkdir -p "$A"
 here=$(pwd -P)
 # action.yml: a composite action whose steps run scripts/action.sh with the inputs.
@@ -237,6 +243,9 @@ act never 0 FAIL_ON=never
 act noview 2 ARGS="--view nope"
 grep -q 'no view "nope"' "$A/noview/log" || { cat "$A/noview/log"; fail "action: args not passed to check"; }
 act norules 2 RULES=nope.json
+# A report jq cannot read fails the step, and the commands are resumed all the same.
+act helpargs 1 ARGS=--help
+grep -q 'is no SARIF report jq can read' "$A/helpargs/log" || { cat "$A/helpargs/log"; fail "action: a report that is no SARIF passed"; }
 act nobinary 1 DEPVIEWER="$here/$A/none"
 grep -q 'no depviewer binary' "$A/nobinary/log" || { cat "$A/nobinary/log"; fail "action: a missing binary is not named"; }
 # Names from the scanned code never become workflow commands: a folder and a file whose names hold

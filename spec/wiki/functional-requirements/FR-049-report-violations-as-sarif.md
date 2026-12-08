@@ -29,7 +29,7 @@ Code-review tools show SARIF results as annotations on the changed lines.
 
 ## Requirement
 
-`check --format sarif` writes SARIF 2.1.0 with one result per violation, at the file and line of the text report ([[FR-037-report-violations-as-text]]). A rule has the id `<view>/<rule>`. When `check` scans, a path is relative to the current folder, else it is the model's path. A violation without a line is at line 1 of its file, and one without a file at line 1 of the architecture file. With `--baseline`, each result says whether it is new.
+`check --format sarif` writes SARIF 2.1.0 with one result per violation, at the file and line of the text report ([[FR-037-report-violations-as-text]]). A rule has the id `<view>/<rule>`, with a `/` or `%` in either id escaped. When `check` scans, a path is relative to the current folder, else it is the model's path. A violation without a line is at line 1 of its file, and one without a file at line 1 of the architecture file. With `--baseline`, each result says whether it is new.
 
 ## Acceptance criteria
 

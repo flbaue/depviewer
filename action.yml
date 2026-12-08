@@ -1,6 +1,7 @@
 # The GitHub Action of depviewer (spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md):
 # installs a release binary, runs depviewer check and uploads its SARIF report to GitHub code
-# scanning, so that violations show as annotations on the pull request. docs/usage.md shows a workflow.
+# scanning, so that violations show as annotations on the pull request. docs/code-review.md shows a
+# workflow.
 name: depviewer check
 description: Checks the code against the rules of a depviewer architecture file and shows the violations on pull requests.
 branding:

@@ -132,8 +132,10 @@ result() {
       # names from the scanned code could start one: the list is written with commands stopped.
       t=$(token)
       echo "::stop-commands::$t"
-      jq -r --arg mode list "$JQ" "$SARIF"
-      echo "::$t::"
+      st=0
+      jq -r --arg mode list "$JQ" "$SARIF" || st=$?
+      echo "::$t::" # also when jq failed: else the commands of the job's later steps stay stopped
+      [ "$st" = 0 ] || fail "$SARIF is no SARIF report jq can read"
       [ "${UPLOAD:-true}" = true ] || jq -r --arg mode annotate "$JQ" "$SARIF"
     else
       echo "jq not found: the violations are in $SARIF"
