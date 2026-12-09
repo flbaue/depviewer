@@ -171,32 +171,9 @@ When you fix a scanner bug, add the case to the fixture and a check that fails w
 
 ## Adding a language
 
-Read the accepted decision [DR-001](spec/wiki/decisions/DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract.md),
-[CC-009](spec/wiki/crosscutting-concepts/CC-009-fragment-format.md) (fragment format) and
-[CC-002](spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md) (contract) first (every language is an extractor, run once per scan and chosen
-toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart and Go already are), then follow the workflow above:
-
-1. Requirements in `spec/` (from a source in `spec/raw/`, with `capture`, then `implement` once
-   the maintainer selects a child): refine the language's FR (e.g. [FR-053](spec/wiki/functional-requirements/FR-053-analyse-go.md))
-   into child requirements for toolchain, sources, model mapping, dependency rules and fixture
-   expectations, as [FR-006](spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md) does for Dart.
-2. Fixture `test/fixture-<language>/` and `test/checks/<language>.py`; add both to
-   `scripts/check.sh` as a step: an entry in its `STEPS`, a function `step_<language>` in
-   `scripts/check/` (skip with a note when the toolchain is missing) and a `need_<language>` in
-   `needs.sh` for the scan that other steps (`contract`, `release`, `browser`) use. Add the
-   toolchain to the CI workflow. Watch the checks fail.
-3. Extractor in `extractors/<language>/`, written against the language's official tooling, with
-   pinned dependencies, speaking the contract: `--describe`, the request file, the fragment with
-   `contract: 1`. Discovery, toolchain candidates and the extractor command go into the core
-   (`internal/discover`, `internal/toolchain`). File lists and test flags are computed in the core
-   and passed to the extractor.
-   `check.sh` runs `test/checks/contract.py` on every run; add the language's fixture to that step.
-4. Read the extractor's full output on the fixture for wrong dependencies the checks do not
-   cover, and compare a Java-only project against the previous version (must be identical).
-
-When the API of a toolchain library is new to you, read its installed sources (e.g. in the pub
-cache or `node_modules`) instead of writing from memory - the Dart analyzer API in particular
-changes between major versions.
+Every language is an extractor in `extractors/`. To add one, follow
+[extractors/AGENTS.md](extractors/AGENTS.md): the steps, the places that list languages by hand, and
+what the Go extractor's reviews taught.
 
 ## Invariants that are easy to break
 
