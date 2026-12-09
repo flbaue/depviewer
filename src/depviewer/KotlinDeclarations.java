@@ -3,7 +3,6 @@ package depviewer;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
-import static depviewer.JvmExtractor.*;
 import static depviewer.Model.*;
 
 /** Kotlin declarations: reads the declarations of each file and remembers the spans KotlinScanner resolves. */

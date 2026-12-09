@@ -13,7 +13,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.stream.Collectors;
-import static depviewer.JvmExtractor.*;
 import static depviewer.Model.*;
 
 /** Java: parsed and attributed by the JDK compiler (javac Trees API), so references are resolved exactly. */
@@ -62,7 +61,7 @@ final class JavaScanner {
         if (jc == null) throw new Failed("no Java compiler available - run with a JDK, not a JRE");
         List<String> opts = new ArrayList<>(List.of("-encoding", "UTF-8", "-nowarn", "-Xlint:none",
                 "-Xmaxerrs", "1000000", "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW"));
-        String classpath = buildClasspath(cp, roots);
+        String classpath = Classpath.build(cp, roots);
         if (!classpath.isEmpty()) { opts.add("-classpath"); opts.add(classpath); }
         // Annotation processors run code of the project: only with --trust-project (spec FR-105, CON-014).
         // Named as the processor path, as JDK 23 and later no longer look for them on the classpath.
