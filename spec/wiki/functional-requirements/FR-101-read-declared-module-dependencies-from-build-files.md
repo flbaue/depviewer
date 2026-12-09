@@ -4,8 +4,8 @@ type: functional-requirement
 title: "Read declared module dependencies from build files"
 status: draft
 created: 2026-12-06
-updated: 2026-12-06
-sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
+updated: 2026-12-09
+sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
 related: ["[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[FR-105-run-the-projects-build-only-when-trusted]]"]
 tags: [functional-requirement]
 notation: prose
@@ -34,6 +34,7 @@ The core reads, between modules of the scan, the dependencies that `pom.xml`, `b
 ## Acceptance criteria
 
 - [ ] In a Maven fixture where `impl` declares `api` and `app` declares nothing, the model records `impl -> api` and no dependency of `app`.
+- [ ] When two modules declare a class with the same name ([[FR-099-keep-classes-with-the-same-name-in-different-modules]]), each javac run compiles only the files of the modules it scans and of the modules these depend on, directly or transitively, not all files.
 
 ## Hierarchy
 
