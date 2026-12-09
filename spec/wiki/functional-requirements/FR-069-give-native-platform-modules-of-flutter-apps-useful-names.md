@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: m5-scan-precision
+release: delivered
 lane: backbone
 order: 13
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-09T08:34:50Z"
+delivery: implemented
+delivery-checked: "2026-12-09T14:46:25Z"
 ---
 
 # Give native platform modules of Flutter apps useful names
@@ -35,7 +35,7 @@ A JVM module whose folder is `android/app` or `android/` itself of a Flutter app
 
 - [x] Scanning a Flutter app `my_app` with an `android/` folder gives a module `android (my_app)` and none named only `app`.
 - [x] `GeneratedPluginRegistrant.java` is not in the model and adds nothing to the error count.
-- [ ] With a second module in `android/lib`, the scan gives the modules `android (my_app)` and `android/lib (my_app)`.
+- [x] With a second module in `android/lib`, the scan gives the modules `android (my_app)` and `android/lib (my_app)`.
 
 ## Hierarchy
 

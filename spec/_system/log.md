@@ -945,3 +945,9 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - [[FR-101-read-declared-module-dependencies-from-build-files]]'s new criterion left out transitive dependencies and did not fit the group of modules without a copy; it now names the modules a run scans and their dependencies, directly or transitively. [[FR-099-keep-classes-with-the-same-name-in-different-modules]] says FR-101 "can" limit the runs, as the source says.
   - `docs/roadmap.md` listed FR-069 and FR-105 as shipped and as planned. The shipped part names only what is delivered.
   - [[CON-006-persisted-view-keys-keep-their-meaning]] has a new `updated:` date.
+
+## [2026-12-09] implement | FR-069 Give native platform modules of Flutter apps useful names, further modules
+- The maintainer asked to implement the rest of m5 after merging the capture of [[SRC-054-chat-the-open-gaps-of-m5]]; as for m1 to m5, that request is the plan approval, in the order [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]], [[FR-105-run-the-projects-build-only-when-trusted]], [[FR-107-carry-saved-views-over-to-the-renamed-android-module]].
+- Built: discovery names the module in `android/app` or `android/` `android (<app>)` and any other module below `android/` after its folder's path below the app. `docs/languages.md` and the module table of `docs/usage.md` say so.
+- Evidence: `TestFlutterAndroidModule` with modules in `android/lib` and `android/app/feature`, which failed first (all were `android (my_app)`), and `test/fixture-flutter/android/lib` with `flutter.py`: the module `android/lib (my_app)` and the access from the app's `Channel.NAME` to `Codes.PREFIX` in it.
+- Wiki: FR-069 `release: delivered`, `delivery: implemented`, new `delivery-checked`.

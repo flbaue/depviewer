@@ -383,7 +383,7 @@ output and VCS folders:
 
 | Marker | Language | Module name |
 |---|---|---|
-| `src/{main,test}/{java,kotlin}` | Java / Kotlin | `artifactId` from `pom.xml`, else the folder name; in the `android/` folder of a Flutter app `android (<name from pubspec.yaml>)` |
+| `src/{main,test}/{java,kotlin}` | Java / Kotlin | `artifactId` from `pom.xml`, else the folder name; in `android/app` of a Flutter app `android (<name from pubspec.yaml>)`, in another folder below `android/` `<folder> (<name>)` |
 | `package.json` | TypeScript / JavaScript | `name` from `package.json`, else the folder name |
 | `pubspec.yaml` | Dart | `name` from `pubspec.yaml`, else the folder name |
 

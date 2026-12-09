@@ -88,8 +88,9 @@ is no pinned SDK. Dart 3.11 or later before 4 is used, as the pinned analyzer ne
 is tried. The extractor's dependencies are installed with
 `dart pub get` on first use. Run `dart pub get` / `flutter pub get` in your project first so imports
 of other packages resolve. Details: [spec](../spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md).
-In a Flutter app, the Java and Kotlin code in `android/` is the module `android (<app>)`, where
-`<app>` is the `name` in the app's `pubspec.yaml`. Before, it was named after its Gradle folder,
+In a Flutter app, the Java and Kotlin code in `android/app` (or in `android/` itself, for a plugin)
+is the module `android (<app>)`, where `<app>` is the `name` in the app's `pubspec.yaml`. Any other
+Gradle module below `android/` is named after its folder, such as `android/lib (<app>)`. Before, it was named after its Gradle folder,
 usually `app`: views saved in the viewer and architecture files that name that module (`module:app`,
 assignments of `R:app` and below) must be changed to the new name. `GeneratedPluginRegistrant.java`, which Flutter's
 tool writes, is not scanned, so its references to the Android and Flutter jars add no compile errors.
