@@ -6,6 +6,9 @@ need_model
 need_javas
 step "model"
 python3 -I test/checks/jvm.py "$OUT/fixture.json"
+# A class with the same name in two Maven modules: both copies stay in the model (FR-099).
+dv -o "$OUT/fixture-maven.json" test/fixture-maven > "$OUT/fixture-maven.log" 2>&1 || { cat "$OUT/fixture-maven.log"; fail "scan of test/fixture-maven failed"; }
+python3 -I test/checks/maven.py "$OUT/fixture-maven.json"
 # Java and Kotlin run in the jvm extractor (spec/wiki/building-blocks/BB-011-jvm-extractor.md), whose JDK is chosen
 # like any toolchain: a broken DEPVIEWER_JAVA is reported and the next candidate is used.
 DEPVIEWER_JAVA="$OUT/no-such-java" dv -o "$OUT/fixture-java-next.json" test/fixture > "$OUT/fixture-java-next.log" 2>&1

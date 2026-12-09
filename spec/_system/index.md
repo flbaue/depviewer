@@ -162,7 +162,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-096-reuse-the-results-of-unchanged-files]] Reuse the results of unchanged files (requirement, Could, m9-build-and-speed, draft)
 - [[FR-097-rescan-when-files-change]] Rescan when files change (requirement, Could, m9-build-and-speed, draft)
 - [[FR-098-remove-old-cache-folders]] Remove old cache folders (requirement, Could, m9-build-and-speed, draft)
-- [[FR-099-keep-classes-with-the-same-name-in-different-modules]] Keep classes with the same name in different modules (requirement, Should, m5-scan-precision, draft)
+- [[FR-099-keep-classes-with-the-same-name-in-different-modules]] Keep classes with the same name in different modules (requirement, Should, delivered, review)
 - [[FR-100-compare-declared-and-used-module-dependencies]] Compare declared and used module dependencies (feature, Could, m9-build-and-speed, draft)
 - [[FR-101-read-declared-module-dependencies-from-build-files]] Read declared module dependencies from build files (requirement, Could, m9-build-and-speed, draft)
 - [[FR-102-show-undeclared-and-unused-module-dependencies]] Show undeclared and unused module dependencies (requirement, Could, m9-build-and-speed, draft)

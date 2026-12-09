@@ -23,10 +23,13 @@ Library types resolve when their jars are on the classpath; see [usage](usage.md
 
 All Java modules of a scan are compiled together, so a reference into another module links to its
 real declaration, whether or not the module's build file declares that module as a dependency. A
-class with the same qualified name in two modules is a `duplicate class` compile error: the copy in
-the module found later is missing from the model, and references to it link to the other copy, which
-can show a dependency between modules that the code does not have
+class with the same qualified name in two modules stays in the model twice, each copy in its module
+with its own dependencies. A reference links to the copy in its own module. A reference from a module
+without a copy is left out, because depviewer cannot tell which copy it means: it does not read the
+dependencies a build file declares. Such a project is compiled once per module with a copy, so its
+scan takes longer
 ([spec](../spec/wiki/functional-requirements/FR-099-keep-classes-with-the-same-name-in-different-modules.md)).
+Kotlin references are resolved by name and do not link to such a class.
 
 ## Kotlin
 
