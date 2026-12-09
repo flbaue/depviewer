@@ -59,6 +59,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[EIF-004-dart-sdk-with-the-dart-analyzer]] Dart SDK with the Dart analyzer (accepted)
 - [[EIF-005-ci-pipeline]] CI pipeline (accepted)
 - [[EIF-006-package-registries]] Package registries (accepted)
+- [[EIF-007-go-toolchain-with-go-packages]] Go toolchain with go/packages (draft)
 
 ## Activity models
 
@@ -172,6 +173,10 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, m5-scan-precision, review)
 - [[FR-106-read-what-an-existing-build-wrote]] Read what an existing build wrote (requirement, Could, delivered, review)
 - [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] Carry saved views over to the renamed Android module (requirement, Should, m5-scan-precision, draft)
+- [[FR-109-load-go-modules-without-running-the-projects-code]] Load Go modules without running the project's code (requirement, Could, m7-more-languages, draft)
+- [[FR-110-find-go-modules-packages-and-files]] Find Go modules, packages and files (requirement, Could, m7-more-languages, draft)
+- [[FR-111-map-go-declarations-to-model-elements]] Map Go declarations to model elements (requirement, Could, m7-more-languages, draft)
+- [[FR-112-derive-go-dependencies-from-the-type-checker]] Derive Go dependencies from the type checker (requirement, Could, m7-more-languages, draft)
 - [[FR-108-build-depviewer-from-a-clone-like-a-release]] Build depviewer from a clone like a release (requirement, Should, m6-easy-start, draft)
 
 ## Quality requirements
@@ -232,6 +237,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[BB-014-query-commands]] Query commands (current, review)
 - [[BB-015-mcp-server]] MCP server (current, review)
 - [[BB-016-go-scanner-core]] Go scanner core (current, accepted)
+- [[BB-017-go-extractor]] Go extractor (planned, draft)
 
 ## Runtime scenarios
 
@@ -249,6 +255,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[DN-005-web-browser]] Web browser (current, accepted)
 - [[DN-006-ci-runner]] CI runner (current, accepted)
 - [[DN-007-depviewer-process]] depviewer process (current, accepted)
+- [[DN-008-go-process]] Go process (planned, draft)
 
 ## Crosscutting concepts
 
@@ -343,4 +350,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]] Chat: a safe scan by default and a trusted build on request (ingested)
 - [[SRC-053-chat-ci-runs-what-a-change-can-affect]] Chat: CI runs what a change can affect (ingested)
 - [[SRC-054-chat-the-open-gaps-of-m5]] Chat: the open gaps of m5 (ingested)
-- [[SRC-055-chat-the-jvm-extractor-in-extractors-and-building-depviewer-yourself]] Chat: the jvm extractor in extractors/ and building depviewer yourself (ingested)
+- [[SRC-056-chat-go-support]] Chat: Go support (ingested)- [[SRC-055-chat-the-jvm-extractor-in-extractors-and-building-depviewer-yourself]] Chat: the jvm extractor in extractors/ and building depviewer yourself (ingested)
