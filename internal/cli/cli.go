@@ -199,8 +199,13 @@ func (o *options) option(args []string, i int) (int, error) {
 		o.hasViews = o.hasViews || v == &o.views
 		return 1, nil
 	}
+	return 0, o.word(a)
+}
+
+// word reads an argument without a value: an option or a folder.
+func (o *options) word(a string) error {
 	if o.flag(a) {
-		return 0, nil
+		return nil
 	}
 	switch a {
 	case "--no-tests":
@@ -211,11 +216,11 @@ func (o *options) option(args []string, i int) (int, error) {
 		o.version = true
 	default:
 		if strings.HasPrefix(a, "-") {
-			return 0, bad("unknown option " + a)
+			return bad("unknown option " + a)
 		}
 		o.inputs = append(o.inputs, a)
 	}
-	return 0, nil
+	return nil
 }
 
 // flag sets a scan option without a value that only a scan of project directories uses, and tells

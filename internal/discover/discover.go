@@ -124,12 +124,7 @@ func FindRoots(in string, withTests bool) ([]Root, error) {
 			return nil
 		}
 		if isMain || withTests {
-			project := filepath.Dir(filepath.Dir(filepath.Dir(path)))
-			r := Root{Dir: path, ProjectDir: project, Module: ModuleName(project), Test: isTest}
-			if app := FlutterApp(project); app != "" {
-				r.Module, r.Flutter = "android ("+pubspecModuleName(app)+")", true
-			}
-			found = append(found, r)
+			found = append(found, newRoot(path, isTest))
 		}
 		return fs.SkipDir
 	})
@@ -140,6 +135,16 @@ func FindRoots(in string, withTests bool) ([]Root, error) {
 		found = append(found, Root{Dir: in, ProjectDir: in, Module: filepath.Base(in)})
 	}
 	return found, nil
+}
+
+// newRoot is the root of a src/{main,test}/{java,kotlin} folder, in the module of its project.
+func newRoot(path string, test bool) Root {
+	project := filepath.Dir(filepath.Dir(filepath.Dir(path)))
+	r := Root{Dir: path, ProjectDir: project, Module: ModuleName(project), Test: test}
+	if app := FlutterApp(project); app != "" {
+		r.Module, r.Flutter = "android ("+pubspecModuleName(app)+")", true
+	}
+	return r
 }
 
 var (
@@ -187,7 +192,7 @@ func JVMFiles(roots []Root) (java, kotlin []string, rootOf map[string]int, err e
 			if dir && path != r.Dir && SkipDirs[filepath.Base(path)] {
 				return fs.SkipDir // nothing below a skipped folder is kept
 			}
-			if _, seen := rootOf[path]; seen || !jvmSource(r.Dir, path) || r.Flutter && filepath.Base(path) == "GeneratedPluginRegistrant.java" {
+			if _, seen := rootOf[path]; seen || !r.source(path) {
 				return nil
 			}
 			if strings.HasSuffix(path, ".java") {
@@ -203,6 +208,12 @@ func JVMFiles(roots []Root) (java, kotlin []string, rootOf map[string]int, err e
 		}
 	}
 	return java, kotlin, rootOf, nil
+}
+
+// source tells whether a path below the root is a file to analyse: in the android/ folder of a Flutter
+// app not the GeneratedPluginRegistrant.java that Flutter's tool writes (FR-069).
+func (r Root) source(path string) bool {
+	return jvmSource(r.Dir, path) && (!r.Flutter || filepath.Base(path) != "GeneratedPluginRegistrant.java")
 }
 
 // jvmSource tells whether a path below a root is a .java or .kt file to analyse.
