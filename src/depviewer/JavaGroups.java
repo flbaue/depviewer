@@ -15,7 +15,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
-import static depviewer.JvmExtractor.Root;
 
 /**
  * Classes with the same qualified name in different modules (spec FR-099). One javac run cannot hold
