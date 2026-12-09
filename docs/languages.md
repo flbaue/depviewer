@@ -79,8 +79,12 @@ is no pinned SDK. Dart 3.11 or later before 4 is used, as the pinned analyzer ne
 is tried. The extractor's dependencies are installed with
 `dart pub get` on first use. Run `dart pub get` / `flutter pub get` in your project first so imports
 of other packages resolve. Details: [spec](../spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md).
-In a Flutter app, the Swift and Objective-C code in `ios/` is not scanned: depviewer has no extractor
-for those languages ([spec](../spec/wiki/functional-requirements/FR-069-give-native-platform-modules-of-flutter-apps-useful-names.md)).
+In a Flutter app, the Java and Kotlin code in `android/` is the module `android (<app>)`, where
+`<app>` is the `name` in the app's `pubspec.yaml`. `GeneratedPluginRegistrant.java`, which Flutter's
+tool writes, is not scanned, so its references to the Android and Flutter jars add no compile errors.
+References between Dart and the native code are not guessed. The Swift and Objective-C code in `ios/`
+is not scanned: depviewer has no extractor for those languages
+([spec](../spec/wiki/functional-requirements/FR-069-give-native-platform-modules-of-flutter-apps-useful-names.md)).
 
 ## How the languages fit together
 

@@ -9,6 +9,9 @@ python3 -I test/checks/jvm.py "$OUT/fixture.json"
 # A class with the same name in two Maven modules: both copies stay in the model (FR-099).
 dv -o "$OUT/fixture-maven.json" test/fixture-maven > "$OUT/fixture-maven.log" 2>&1 || { cat "$OUT/fixture-maven.log"; fail "scan of test/fixture-maven failed"; }
 python3 -I test/checks/maven.py "$OUT/fixture-maven.json"
+# The Android code of a Flutter app is the module "android (<app>)", without GeneratedPluginRegistrant.java (FR-069).
+dv -o "$OUT/fixture-flutter.json" test/fixture-flutter > "$OUT/fixture-flutter.log" 2>&1 || { cat "$OUT/fixture-flutter.log"; fail "scan of test/fixture-flutter failed"; }
+python3 -I test/checks/flutter.py "$OUT/fixture-flutter.json"
 # A classpath file an existing build wrote, target/classpath.txt, counts like --cp (FR-106): a stub
 # JUnit jar makes org.junit.jupiter.api.Test resolve in both scans, and the two models are the same.
 rm -rf "$OUT/cplib" "$OUT/fixture-cpfile" && mkdir -p "$OUT/cplib/src/org/junit/jupiter/api"
