@@ -58,7 +58,7 @@ rm -rf "$C" && cp -R test/fixture "$C"
 javac --release 17 -cp "$C/target/classes" -d "$C/target/classes" $(find "$C/src/main/java" -name '*.java') \
   || fail "javac could not build the fixture"
 dv -o "$OUT/fixture-classes.json" "$C" > "$OUT/fixture-classes.log" 2>&1 || { cat "$OUT/fixture-classes.log"; fail "scan of the built fixture failed"; }
-python3 -I test/checks/classes.py "$OUT/fixture-classes.json" stale > /dev/null || fail "without --classes, the overload is not linked by name"
+python3 -I test/checks/classes.py "$OUT/fixture-classes.json" names > /dev/null || fail "without --classes, the overload is not linked by name"
 dv -o "$OUT/fixture-classes-on.json" --classes "$C" > "$OUT/fixture-classes-on.log" 2>&1 || { cat "$OUT/fixture-classes-on.log"; fail "scan with --classes failed"; }
 grep -q "^java: compiled classes: [1-9][0-9]* read, 0 older than their source" "$OUT/fixture-classes-on.log" || { cat "$OUT/fixture-classes-on.log"; fail "--classes does not report the classes it read"; }
 python3 -I test/checks/classes.py "$OUT/fixture-classes-on.json"
@@ -82,6 +82,23 @@ grep -q "^java: compiled classes: [0-9]* read, [1-9][0-9]* older than their sour
 python3 -I test/checks/classes.py "$OUT/fixture-classes-stale.json" stale
 classes_java
 classes_maven
+classes_same_name
+}
+
+classes_same_name() {
+# A main and a test file with the same package and name, each in its classes folder: each class is
+# placed in its own file, so the test's lines add nothing to main.
+K="$OUT/same-name"
+rm -rf "$K" && mkdir -p "$K/src/main/kotlin/a" "$K/src/test/kotlin/a"
+printf 'package a\n\nclass Store {\n    fun put(x: Int) = x\n}\n\nclass Target {\n    fun hit() = Store().put(1)\n}\n' > "$K/src/main/kotlin/a/Models.kt"
+printf 'package a\n\nclass StoreTest {\n    fun one() = 1\n    fun two() = 2\n    fun three() = 3\n    fun four() = 4\n    fun five() = 5\n    fun six() = 6\n    fun seven() = 7\n    fun eight() = 8\n}\n' > "$K/src/test/kotlin/a/Models.kt"
+"$KOTLINC" -jvm-target 17 -d "$K/target/classes" "$K/src/main/kotlin" > "$OUT/kotlinc.log" 2>&1 || { cat "$OUT/kotlinc.log"; fail "kotlinc main"; }
+"$KOTLINC" -jvm-target 17 -d "$K/target/test-classes" "$K/src/test/kotlin" > "$OUT/kotlinc.log" 2>&1 || { cat "$OUT/kotlinc.log"; fail "kotlinc test"; }
+dv -o "$OUT/same-name-off.json" "$K" > "$OUT/same-name.log" 2>&1 && dv -o "$OUT/same-name-on.json" --classes "$K" >> "$OUT/same-name.log" 2>&1 \
+  || { cat "$OUT/same-name.log"; fail "scan of the same-name case failed"; }
+grep -q "^java: compiled classes: 3 read, 0 older than their source and left out; 0 dependencies linked to the overload the compiler chose, 0 added$" "$OUT/same-name.log" \
+  || { cat "$OUT/same-name.log"; fail "--classes mixes a main and a test file of the same name"; }
+python3 -I test/checks/same_data.py json "$OUT/same-name-off.json" "$OUT/same-name-on.json"
 }
 
 classes_maven() {
@@ -91,7 +108,7 @@ M="$OUT/maven-classes"
 rm -rf "$M" && cp -R test/fixture-maven "$M"
 javac --release 17 -d "$M/impl/target/classes" $(find "$M/impl/src" -name '*.java')
 javac --release 17 -cp "$M/impl/target/classes" -d "$M/app/target/classes" $(find "$M/app/src" -name '*.java')
-javac --release 17 -cp "$M/impl/target/classes:$M/app/target/classes" -d "$M/client/target/classes" $(find "$M/client/src" -name '*.java')
+javac --release 17 -cp "$M/app/target/classes:$M/impl/target/classes" -d "$M/client/target/classes" $(find "$M/client/src" -name '*.java')
 dv -o "$OUT/maven-classes.json" --classes "$M" > "$OUT/maven-classes.log" 2>&1 || { cat "$OUT/maven-classes.log"; fail "scan of the built Maven fixture failed"; }
 grep -q "^java: compiled classes: 7 read" "$OUT/maven-classes.log" || { cat "$OUT/maven-classes.log"; fail "--classes did not read the 7 classes of the Maven fixture"; }
 python3 -I test/checks/maven.py "$OUT/maven-classes.json"
@@ -176,8 +193,8 @@ need_lombok
 [ -n "$LOMBOK" ] || return 0
 L="$OUT/trust-lombok"; rm -rf "$L" && cp -R test/fixture "$L" && mkdir -p "$L/lib" && cp "$LOMBOK" "$L/lib/"
 mkdir -p "$L/src/main/java/com/example/customer"
-printf 'package com.example.customer;\n\n@lombok.Getter\npublic class Customer {\n    private final String name = "ann";\n}\n' > "$L/src/main/java/com/example/customer/Customer.java"
-printf 'package com.example.customer;\n\npublic class Greeting {\n    String text(Customer customer) {\n        return "hello " + customer.getName();\n    }\n}\n' > "$L/src/main/java/com/example/customer/Greeting.java"
+printf 'package com.example.customer;\n\n@lombok.Getter\n@lombok.Builder(toBuilder = true, builderMethodName = "builder")\npublic class Customer {\n    private final String name;\n}\n' > "$L/src/main/java/com/example/customer/Customer.java"
+printf 'package com.example.customer;\n\npublic class Greeting {\n    String text(Customer customer) {\n        return "hello " + customer.getName();\n    }\n\n    Customer make() {\n        return Customer.builder().name("bo").build();\n    }\n}\n' > "$L/src/main/java/com/example/customer/Greeting.java"
 for mode in static trusted; do
   opt=; [ $mode = static ] || opt=--trust-project
   dv -o "$L-$mode.json" $opt "$L" > "$L-$mode.log" 2>&1 || { cat "$L-$mode.log"; fail "Lombok scan ($mode) failed"; }
@@ -189,9 +206,14 @@ text = [i for i in q if q[i] == "com.example.customer.Greeting.text(Customer)"]
 assert len(text) == 1, "no Greeting.text(Customer)"
 calls = {q[t] for f, t, kind, c, l in d["edges"] if f == text[0] and k[kind] == "call"}
 targets = {q[t] for f, t, kind, c, l in d["edges"] if f == text[0]}
-assert not [x for x in n if x.get("k") in ("method", "field") and "getName" in x.get("q", "")], "the generated getter is in the model"
+generated = [x["q"] for x in n if x.get("k") in ("method", "field", "class", "ctor") and any(g in x.get("q", "") for g in ("getName", "uilder"))]
+assert not generated, f"generated members are in the model: {generated}"
+assert not [x for x in n if x.get("k") == "ext-type" and x.get("q", "").startswith("com.example.customer")], "a project class is also an external"
 if sys.argv[2] == "trusted":
     assert calls == {"com.example.customer.Customer"}, f"with --trust-project the call links to {calls}"
+    make = [i for i in q if q[i] == "com.example.customer.Greeting.make()"]
+    made = {q[t] for f, t, kind, c, l in d["edges"] if f == make[0]}
+    assert made <= {"com.example.customer.Customer"} and made, f"Customer.builder()... links to {made}"
 else:
     assert not calls and "?com.example.customer.Customer.getName" in targets, f"without --trust-project the call is not unresolved: {targets}"
 PY

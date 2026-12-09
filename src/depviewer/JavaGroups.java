@@ -45,9 +45,16 @@ final class JavaGroups {
 
         /** Counts the errors in the given files (all with null), and those without a file if asked. */
         void count(Set<Path> files, boolean sourceless, int[] errors, List<String> firstErrors) {
+            count(files, sourceless, errors, firstErrors, d -> false);
+        }
+
+        /** As count, without the errors the predicate ignores. */
+        void count(Set<Path> files, boolean sourceless, int[] errors, List<String> firstErrors,
+                   java.util.function.Predicate<Diagnostic<? extends JavaFileObject>> ignore) {
             for (Diagnostic<? extends JavaFileObject> d : this.errors) {
                 Path src = d.getSource() == null ? null : Paths.get(d.getSource().toUri()).toAbsolutePath().normalize();
                 if (src == null ? files != null && !sourceless : files != null && !files.contains(src)) continue;
+                if (ignore.test(d)) continue;
                 errors[0]++;
                 if (firstErrors.size() < 5) {
                     String at = src == null ? "" : src.getFileName() + ":" + d.getLineNumber() + ": ";
@@ -75,12 +82,9 @@ final class JavaGroups {
         final Trees trees;
         final Elements elements;
         final Types types;
-        final String module;
-        final CompilationUnitTree unit;
 
-        Run(JavacTask task, String module, CompilationUnitTree unit) {
+        Run(JavacTask task) {
             this.trees = Trees.instance(task); this.elements = task.getElements(); this.types = task.getTypes();
-            this.module = module; this.unit = unit;
         }
     }
 
@@ -131,6 +135,27 @@ final class JavaGroups {
             if (module == null ? !owns(m, dups) : module.equals(m)) g.scanned.add(file);
         }
         return g;
+    }
+
+    /**
+     * Whether an error is on a line that names a class of which the file's module has no copy: the group
+     * compiled another module's copy, so the error is not one of the project (its reference is left out).
+     */
+    static boolean foreign(Diagnostic<? extends JavaFileObject> d, String module, Map<String, List<String>> dups) {
+        if (d.getSource() == null || d.getLineNumber() <= 0) return false;
+        String line;
+        try {
+            List<String> lines = d.getSource().getCharContent(true).toString().lines().collect(java.util.stream.Collectors.toList());
+            line = d.getLineNumber() <= lines.size() ? lines.get((int) d.getLineNumber() - 1) : "";
+        } catch (java.io.IOException e) {
+            return false;
+        }
+        for (Map.Entry<String, List<String>> q : dups.entrySet()) {
+            if (q.getValue().contains(module)) continue;
+            String simple = q.getKey().substring(q.getKey().lastIndexOf('.') + 1);
+            if (java.util.regex.Pattern.compile("(?<![\\w$])" + java.util.regex.Pattern.quote(simple) + "(?![\\w$])").matcher(line).find()) return true;
+        }
+        return false;
     }
 
     /** The module whose copy of q a group of the given module compiles. */

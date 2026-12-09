@@ -282,9 +282,27 @@ final class JvmExtractor {
         Path file = project.resolve("target/classpath.txt");
         List<String> out = new ArrayList<>();
         if (!Files.isRegularFile(file)) return out;
-        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+        // In UTF-8, else in the platform's encoding, which Maven may use for a folder with a non-ASCII name.
+        byte[] bytes = Files.readAllBytes(file);
+        String text;
+        try {
+            text = StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+        } catch (java.nio.charset.CharacterCodingException e) {
+            java.nio.charset.Charset cs = StandardCharsets.ISO_8859_1;
+            try {
+                cs = java.nio.charset.Charset.forName(System.getProperty("native.encoding", "ISO-8859-1"));
+            } catch (IllegalArgumentException x) {   // an unknown or illegal name
+            }
+            text = new String(bytes, cs);
+        }
+        for (String line : text.split("\\R")) {
             for (String e : line.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) {
-                if (!e.isBlank()) out.add(project.resolve(e.strip()).toString());
+                if (e.isBlank()) continue;
+                try {
+                    out.add(project.resolve(e.strip()).toString());
+                } catch (java.nio.file.InvalidPathException x) {
+                    System.err.println("java: " + file + ": not a path, left out: " + e.strip());
+                }
             }
         }
         return out;

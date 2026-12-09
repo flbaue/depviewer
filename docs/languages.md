@@ -26,8 +26,10 @@ real declaration, whether or not the module's build file declares that module as
 class with the same qualified name in two modules stays in the model twice, each copy in its module
 with its own dependencies. A reference links to the copy in its own module. A reference from a module
 without a copy is left out, because depviewer cannot tell which copy it means: it does not read the
-dependencies a build file declares. Such a project is compiled once per module with a copy, so its
-scan takes longer
+dependencies a build file declares. Such a project is compiled once per module with a copy and once
+for the other modules, each time with all files, one run after the other: the scan takes about that
+many times as long, while it needs no more memory than one run. Errors a module without a copy would
+only get from another module's copy are not counted
 ([spec](../spec/wiki/functional-requirements/FR-099-keep-classes-with-the-same-name-in-different-modules.md)).
 Kotlin references are resolved by name and do not link to such a class.
 
@@ -85,7 +87,9 @@ is tried. The extractor's dependencies are installed with
 `dart pub get` on first use. Run `dart pub get` / `flutter pub get` in your project first so imports
 of other packages resolve. Details: [spec](../spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md).
 In a Flutter app, the Java and Kotlin code in `android/` is the module `android (<app>)`, where
-`<app>` is the `name` in the app's `pubspec.yaml`. `GeneratedPluginRegistrant.java`, which Flutter's
+`<app>` is the `name` in the app's `pubspec.yaml`. Before, it was named after its Gradle folder,
+usually `app`: views saved in the viewer and architecture files that name that module (`module:app`,
+assignments of `R:app` and below) must be changed to the new name. `GeneratedPluginRegistrant.java`, which Flutter's
 tool writes, is not scanned, so its references to the Android and Flutter jars add no compile errors.
 References between Dart and the native code are not guessed. The Swift and Objective-C code in `ios/`
 is not scanned: depviewer has no extractor for those languages

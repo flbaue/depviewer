@@ -40,7 +40,9 @@ final class JavaScanner {
      * else the external it is, or the name javac could not resolve.
      */
     static final class Target {
-        String id, pkg, q, simple, kind;
+        String pkg, q, simple, kind;
+        /** The type's id, then those of the types it is nested in: a nested class a processor generates has no node. */
+        final List<String> ids = new ArrayList<>();
         boolean error;
     }
 
@@ -92,32 +94,38 @@ final class JavaScanner {
         List<CompilationUnitTree> units = new ArrayList<>();
         for (CompilationUnitTree u : task.parse()) units.add(u);
         dups = JavaGroups.duplicates(units, rootOfFile);
-        Map<Path, JavaGroups.Run> runs = new HashMap<>();
         if (dups.isEmpty()) {
             JavaGroups.analyze(task);
-            for (CompilationUnitTree u : units) runs.put(JavaGroups.path(u), new JavaGroups.Run(task, null, u));
             diags.count(null, true, errors, firstErrors);
-        } else {
-            boolean first = true;
-            for (JavaGroups.Group g : JavaGroups.groups(units, rootOfFile, dups)) {
-                JavaGroups.Diags gd = new JavaGroups.Diags();
-                JavacTask gt = JavaGroups.task(jc, gd, opts, g.files);
-                for (CompilationUnitTree u : gt.parse()) {
-                    if (g.scanned.contains(JavaGroups.path(u))) runs.put(JavaGroups.path(u), new JavaGroups.Run(gt, g.module, u));
-                }
-                JavaGroups.analyze(gt);
-                gd.count(g.scanned, first, errors, firstErrors);
-                first = false;
-            }
+            scanUnits(units, task, null, null, rootOfFile);
+            return;
         }
-        // In the order the files were found, so the model's order does not depend on the groups.
+        // One group at a time, each scanned right after its javac run and then let go, so that only
+        // one run is in memory. The model then lists the groups' files in turn.
+        boolean first = true;
+        for (JavaGroups.Group g : JavaGroups.groups(units, rootOfFile, dups)) {
+            JavaGroups.Diags gd = new JavaGroups.Diags();
+            JavacTask gt = JavaGroups.task(jc, gd, opts, g.files);
+            List<CompilationUnitTree> own = new ArrayList<>();
+            for (CompilationUnitTree u : gt.parse()) own.add(u);
+            JavaGroups.analyze(gt);
+            gd.count(g.scanned, first, errors, firstErrors,
+                    d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).module, dups));
+            first = false;
+            scanUnits(own, gt, g.module, g.scanned, rootOfFile);
+            targets.clear();   // its keys hold the run's elements
+        }
+    }
+
+    /** Scans the trees of one javac run, in the order the files were found; only those in `scanned`, unless null. */
+    void scanUnits(List<CompilationUnitTree> units, JavacTask task, String module, Set<Path> scanned, Map<Path, Root> rootOfFile) {
+        JavaGroups.Run run = new JavaGroups.Run(task);
+        trees = run.trees; elements = run.elements; types = run.types; runModule = module;
         for (CompilationUnitTree u : units) {
             Path file = JavaGroups.path(u);
-            JavaGroups.Run run = runs.get(file);
             Root r = rootOfFile.get(file);
-            if (run == null || r == null) continue;
-            trees = run.trees; elements = run.elements; types = run.types; runModule = run.module;
-            new Scan(run.unit, r, file).scan(new TreePath(run.unit), null);
+            if (r == null || scanned != null && !scanned.contains(file)) continue;
+            new Scan(u, r, file).scan(new TreePath(u), null);
         }
     }
 
@@ -217,25 +225,17 @@ final class JavaScanner {
         String text;
 
         /**
-         * Whether a declaration was generated: it has no position, or its source text does not hold its
-         * name as a word, as for the members an annotation processor such as Lombok adds at its
-         * annotation (spec FR-105). A declaration with a Unicode escape is never taken for generated.
+         * Whether a declaration was generated: it has no position, or its source text does not declare its
+         * name (SourceText), as for the members an annotation processor such as Lombok adds (spec FR-105).
          */
-        boolean generated(Tree t, CharSequence name) {
+        boolean generated(Tree t, CharSequence name, char what) {
             if (generated(t)) return true;
             long s = pos.getStartPosition(cu, t), e = pos.getEndPosition(cu, t);
             if (text == null) {
                 try { text = cu.getSourceFile().getCharContent(true).toString(); } catch (IOException x) { text = ""; }
             }
             if (s < 0 || e > text.length() || s >= e) return false;
-            String src = text.substring((int) s, (int) e), n = name.toString();
-            if (src.indexOf('\\') >= 0) return false;
-            for (int i = src.indexOf(n); i >= 0; i = src.indexOf(n, i + 1)) {
-                int end = i + n.length();
-                if ((i == 0 || !Character.isJavaIdentifierPart(src.charAt(i - 1)))
-                        && (end == src.length() || !Character.isJavaIdentifierPart(src.charAt(end)))) return false;
-            }
-            return true;
+            return !SourceText.declares(text.substring((int) s, (int) e), name.toString(), what);
         }
 
         void place(Node n, Tree t) {
@@ -268,7 +268,7 @@ final class JavaScanner {
         public Void visitClass(ClassTree ct, Void v) {
             Element e = trees.getElement(getCurrentPath());
             if (!(e instanceof TypeElement) || !isNamed((TypeElement) e)) return super.visitClass(ct, v);
-            if (generated(ct, ct.getSimpleName())) return null;   // e.g. Lombok's @Builder class
+            if (generated(ct, ct.getSimpleName(), 'c')) return null;   // e.g. Lombok's @Builder class
             TypeElement te = (TypeElement) e;
             Node n = node(typeId(te), te.getSimpleName().toString(), typeKind(te), ctx.peek());
             n.q = te.getQualifiedName().toString();
@@ -297,7 +297,7 @@ final class JavaScanner {
         @Override
         public Void visitMethod(MethodTree mt, Void v) {
             if (generated(mt)) return null; // default constructors, record accessors...
-            if (generated(mt, mt.getName().contentEquals("<init>") ? ((ClassTree) getCurrentPath().getParentPath().getLeaf()).getSimpleName() : mt.getName())) return null;
+            if (generated(mt, mt.getName().contentEquals("<init>") ? ((ClassTree) getCurrentPath().getParentPath().getLeaf()).getSimpleName() : mt.getName(), 'm')) return null;
             Element e = trees.getElement(getCurrentPath());
             if (!(e instanceof ExecutableElement) || !(e.getEnclosingElement() instanceof TypeElement)
                     || !isNamed((TypeElement) e.getEnclosingElement())) return super.visitMethod(mt, v);
@@ -319,7 +319,7 @@ final class JavaScanner {
             if (getCurrentPath().getParentPath().getLeaf() instanceof ClassTree) {
                 Element e = trees.getElement(getCurrentPath());
                 if (e != null && e.getEnclosingElement() instanceof TypeElement && isNamed((TypeElement) e.getEnclosingElement())) {
-                    if (generated(vt, vt.getName())) return null;
+                    if (generated(vt, vt.getName(), 'f')) return null;
                     Node n = node(memberId(e), e.getSimpleName().toString(),
                             e.getKind() == ElementKind.ENUM_CONSTANT ? "enumconst" : "field", ctx.peek());
                     n.q = ((TypeElement) e.getEnclosingElement()).getQualifiedName() + "." + n.name;
@@ -446,7 +446,7 @@ final class JavaScanner {
             if (enc == null) return null;
             cur = (TypeElement) enc;
         }
-        t.id = typeId(cur);
+        for (Element x = cur; x instanceof TypeElement; x = x.getEnclosingElement()) t.ids.add(typeId((TypeElement) x));
         TypeElement top = top(cur);
         String pkg = elements.getPackageOf(top).getQualifiedName().toString();
         t.pkg = pkg.isEmpty() ? "(default package)" : pkg;
@@ -465,8 +465,10 @@ final class JavaScanner {
             if (kt != null && kt.kotlin) return kt.idx;
             return external("(unresolved)", "?" + t.q, t.q.substring(t.q.lastIndexOf('.') + 1), null);
         }
-        Node n = byId.get(t.id);
-        if (n != null) return n.idx;
+        for (String id : t.ids) {
+            Node n = byId.get(id);
+            if (n != null) return n.idx;
+        }
         return external(t.pkg, t.q, t.simple, t.kind);
     }
 

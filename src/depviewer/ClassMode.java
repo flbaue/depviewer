@@ -54,19 +54,21 @@ final class ClassMode {
         Map<Path, String> projects = new LinkedHashMap<>();
         for (Root r : roots) projects.putIfAbsent(r.projectDir, r.module);
         for (Map.Entry<Path, String> p : projects.entrySet()) {
-            Map<String, Node> files = filesOf(p.getValue());
-            for (String dir : DIRS) readDir(p.getKey(), p.getKey().resolve(dir), p.getValue(), files);
+            for (boolean test : new boolean[]{false, true}) {   // main classes for main files, test classes for test files
+                Map<String, Node> files = filesOf(p.getValue(), test);
+                for (String dir : DIRS) if (dir.contains("test") == test) readDir(p.getKey(), p.getKey().resolve(dir), p.getValue(), files);
+            }
         }
         link();
         return String.format("compiled classes: %d read, %d older than their source and left out; %d dependencies"
                 + " linked to the overload the compiler chose, %d added", read, stale, corrected, added);
     }
 
-    /** The module's file nodes by package folder and file name, as a class file names its source. */
-    Map<String, Node> filesOf(String module) {
+    /** The module's main or test file nodes by package folder and file name, as a class file names its source. */
+    Map<String, Node> filesOf(String module, boolean test) {
         Map<String, Node> out = new HashMap<>();
         for (Node n : nodes) {
-            if (!n.kind.equals("file") || !n.id.startsWith("F:" + module + ":")) continue;
+            if (!n.kind.equals("file") || n.test != test || !n.id.startsWith("F:" + module + ":")) continue;
             Node pkg = nodes.get(n.parent);
             String folder = pkg.q == null ? "" : pkg.q.replace('.', '/') + "/";
             out.putIfAbsent(folder + n.name, n);
