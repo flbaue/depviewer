@@ -46,6 +46,8 @@ from the scanned code, the file is
 the viewer [guides first-time users](../spec/wiki/functional-requirements/FR-094-guide-first-time-users-in-the-viewer.md),
 and patterns and rules can be
 [edited in the viewer](../spec/wiki/functional-requirements/FR-087-edit-patterns-and-rules-in-the-viewer.md).
+A clone [builds depviewer like a release](../spec/wiki/functional-requirements/FR-108-build-depviewer-from-a-clone-like-a-release.md)
+with one script, also without a JDK, and the Java and Kotlin extractor moves next to the others.
 
 ### m7: more languages
 
