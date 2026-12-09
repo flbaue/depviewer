@@ -102,7 +102,9 @@ While you work, run only the steps your change touches, e.g. `scripts/check.sh r
 (`scripts/check.sh --list` shows the steps). A step builds what it needs, but runs no other step's
 checks, so finish with the whole run.
 
-It fails without Go, or outside a Git clone. It compiles the jvm extractor with `-Xlint:all -Werror`, vets, builds, tests
+It fails without Go, or outside a Git clone. On macOS it also stops when the `java` on the `PATH` is
+the stub `/usr/bin/java`, with which the scans hang: put a JDK first, e.g.
+`PATH="$(/usr/libexec/java_home -v 17)/bin:$PATH" scripts/check.sh`. It compiles the jvm extractor with `-Xlint:all -Werror`, vets, builds, tests
 and lints the Go core (golangci-lint only at the pinned version), checks that the wrapper rebuilds
 and uses what changed in a clone, builds the release binary for this machine and scans the fixtures
 with it outside the clone, scans the fixture, checks the model, checks the
