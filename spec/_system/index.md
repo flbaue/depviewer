@@ -172,6 +172,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, m5-scan-precision, review)
 - [[FR-106-read-what-an-existing-build-wrote]] Read what an existing build wrote (requirement, Could, delivered, review)
 - [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] Carry saved views over to the renamed Android module (requirement, Should, m5-scan-precision, draft)
+- [[FR-108-build-depviewer-from-a-clone-like-a-release]] Build depviewer from a clone like a release (requirement, Should, m6-easy-start, draft)
 
 ## Quality requirements
 
@@ -215,7 +216,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Building blocks
 
-- [[BB-001-depviewer-wrapper-script]] depviewer wrapper script (current, accepted)
+- [[BB-001-depviewer-wrapper-script]] depviewer wrapper script (current, review)
 - [[BB-002-scanner-core]] Scanner core (outdated, superseded by BB-016, accepted)
 - [[BB-003-cli-and-orchestration]] CLI and orchestration (outdated, superseded by BB-016, accepted)
 - [[BB-004-model-and-json-writer]] Model and JSON writer (current, accepted)
@@ -225,7 +226,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[BB-008-kotlin-scanner]] Kotlin scanner (current, accepted)
 - [[BB-009-typescript-extractor]] TypeScript extractor (current, accepted)
 - [[BB-010-dart-extractor]] Dart extractor (current, accepted)
-- [[BB-011-jvm-extractor]] jvm extractor (current, accepted)
+- [[BB-011-jvm-extractor]] jvm extractor (current, review)
 - [[BB-012-architecture-checker]] Architecture checker (outdated, superseded by BB-016, accepted)
 - [[BB-013-viewer]] Viewer (current, accepted)
 - [[BB-014-query-commands]] Query commands (current, review)
@@ -342,3 +343,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]] Chat: a safe scan by default and a trusted build on request (ingested)
 - [[SRC-053-chat-ci-runs-what-a-change-can-affect]] Chat: CI runs what a change can affect (ingested)
 - [[SRC-054-chat-the-open-gaps-of-m5]] Chat: the open gaps of m5 (ingested)
+- [[SRC-055-chat-the-jvm-extractor-in-extractors-and-building-depviewer-yourself]] Chat: the jvm extractor in extractors/ and building depviewer yourself (ingested)

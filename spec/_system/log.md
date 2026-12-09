@@ -945,3 +945,10 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - [[FR-101-read-declared-module-dependencies-from-build-files]]'s new criterion left out transitive dependencies and did not fit the group of modules without a copy; it now names the modules a run scans and their dependencies, directly or transitively. [[FR-099-keep-classes-with-the-same-name-in-different-modules]] says FR-101 "can" limit the runs, as the source says.
   - `docs/roadmap.md` listed FR-069 and FR-105 as shipped and as planned. The shipped part names only what is delivered.
   - [[CON-006-persisted-view-keys-keep-their-meaning]] has a new `updated:` date.
+
+## [2026-12-09] capture | Chat: the jvm extractor in extractors/ and building depviewer yourself
+- Source: [[SRC-055-chat-the-jvm-extractor-in-extractors-and-building-depviewer-yourself]], grilled one question at a time; the maintainer took every recommendation.
+- Created: [[FR-108-build-depviewer-from-a-clone-like-a-release]] (m6-easy-start): the jvm extractor moves to `extractors/jvm/`, the wrapper script is deleted, `scripts/build.sh` builds a release binary for this machine, also without a JDK (then without the jvm extractor), and the lookup falls back to `build/depviewer.jar`.
+- Updated: [[BB-001-depviewer-wrapper-script]] and [[BB-011-jvm-extractor]] point to FR-108, back to `review`. The delivered [[FR-075-replace-the-java-core-with-the-binary]], [[FR-076-build-release-binaries-for-six-platforms]] and [[FR-072-scan-with-the-go-core]] keep their text; FR-108 names what it replaces.
+- Not captured: an option to skip Java and Kotlin in a mixed project without a JDK; such a scan still stops ([[FR-007-skip-a-language-whose-toolchain-is-missing]]).
+- No Issues: the maintainer answered every question.
