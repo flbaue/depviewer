@@ -210,3 +210,77 @@ else
   echo "skipped: dart not installed (set DEPVIEWER_DART)"
 fi
 }
+
+step_golang() {
+step "Go (spec/wiki/functional-requirements/FR-053-analyse-go.md)"
+if [ -n "$HAVE_GO" ]; then
+  need_go
+  cat "$OUT/fixture-go.log"
+  python3 -I test/checks/go.py "$OUT/fixture-go.json"
+  grep -q "^Go: go [0-9.]* (\(override\|path\): .*) for .*$" "$OUT/fixture-go.log" \
+    || { cat "$OUT/fixture-go.log"; fail "the chosen go is not reported"; }
+  for m in example.com/util example.com/shop example.com/shop/nested example.com/toolkit; do  # in discovery order
+    grep -q "^Go: go .* for .*$m\(,\|$\)" "$OUT/fixture-go.log" \
+      || { cat "$OUT/fixture-go.log"; fail "the chosen go is not reported for $m"; }
+  done
+  # FR-109: the module whose go line needs a newer Go is skipped with a note naming that version.
+  grep -q "^go: example.com/toonew: needs go >= 1.99.0, skipped$" "$OUT/fixture-go.log" \
+    || { cat "$OUT/fixture-go.log"; fail "the too-new module is not skipped with a note naming the version"; }
+  # FR-109: the missing module gives one hint, the vendored module none, cgo and build constraints one note each.
+  grep -q "^go: example.com/shop: 2 hint(s): run 'go mod download' for example.com/missing/thing, example.com/missing/other/v2$" "$OUT/fixture-go.log" \
+    || { cat "$OUT/fixture-go.log"; fail "no hint for the missing module"; }
+  grep -q "example.com/toolkit.*hint" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "the vendored module gave a hint"; }
+  grep -q "^go: example.com/shop: 1 file(s) skipped - excluded by build constraints$" "$OUT/fixture-go.log" \
+    || { cat "$OUT/fixture-go.log"; fail "no exclusion note for windows.go"; }
+  grep -q "^go: example.com/shop: 1 file(s) skipped - cgo" "$OUT/fixture-go.log" \
+    || { cat "$OUT/fixture-go.log"; fail "no cgo note for cgo.go"; }
+  grep -q "^go: example.com/shop: 1 file(s) skipped - does not parse$" "$OUT/fixture-go.log" \
+    || { cat "$OUT/fixture-go.log"; fail "no note for the file that does not parse"; }
+  # FR-110: with GOOS=windows the windows file is in the model.
+  GOOS=windows dv -o "$OUT/fixture-go-win.json" test/fixture-go > "$OUT/fixture-go-win.log" 2>&1
+  python3 -I -c 'import json,sys; q={n.get("path", n["n"]) for n in json.load(open(sys.argv[1]))["nodes"]}; sys.exit(not ("cart/windows.go" in q))' "$OUT/fixture-go-win.json" \
+    || { cat "$OUT/fixture-go-win.log"; fail "GOOS=windows: cart/windows.go is not in the model"; }
+  # FR-053: a broken override is reported and the next candidate is tried.
+  DEPVIEWER_GO="$OUT/no-such-go" dv -o "$OUT/fixture-go-next.json" test/fixture-go > "$OUT/fixture-go-next.log" 2>&1
+  grep -qE "^Go: Go \(override: $OUT/no-such-go\) could not be run.*trying the next one$" "$OUT/fixture-go-next.log" \
+    || { cat "$OUT/fixture-go-next.log"; fail "a broken DEPVIEWER_GO is not reported"; }
+  # A fragment without nodes or externals is still a fragment: here every module is skipped.
+  dv -o "$OUT/fixture-go-none.json" test/fixture-go/toonew > "$OUT/fixture-go-none.log" 2>&1
+  grep -q "broken fragment" "$OUT/fixture-go-none.log" && { cat "$OUT/fixture-go-none.log"; fail "an empty Go fragment is broken"; }
+  # FR-109: the toolchain line of the nested module names go1.99.0 and is not followed.
+  grep -q "go1\.99" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "the toolchain line was followed"; }
+  # FR-053: a go older than the supported range is reported and Go is skipped; Java still scans. The
+  # fake go says it is 1.25.0 and, like a real one with GOTOOLCHAIN=local, refuses a go.mod that needs
+  # a newer Go in its working folder.
+  rm -rf "$OUT/oldgo"; mkdir -p "$OUT/oldgo"; OLDGO=$(cd "$OUT/oldgo" && pwd -P); REALGO=$(command -v "$GO_BIN")
+  cat > "$OLDGO/go" <<OLD
+#!/bin/sh
+[ "\$1" = version ] && { echo "go version go1.25.0 linux/amd64"; exit 0; }
+if [ -f go.mod ] && grep -q '^go 1\.2[6-9]' go.mod; then
+  echo "go: go.mod requires go >= 1.26.0 (running go 1.25.0; GOTOOLCHAIN=local)" >&2; exit 1
+fi
+exec "$REALGO" "\$@"
+OLD
+  chmod +x "$OLDGO/go"
+  PATH="$OLDGO:$PATH" DEPVIEWER_GO= dv -o "$OUT/fixture-go-old.json" test/fixture test/fixture-go > "$OUT/fixture-go-old.log" 2>&1 \
+    || { cat "$OUT/fixture-go-old.log"; fail "the scan with an old go failed"; }
+  grep -q "^Go: Go 1.25.0 (path: $OLDGO/go) is not supported (needs >=1.26.0)" "$OUT/fixture-go-old.log" \
+    || { cat "$OUT/fixture-go-old.log"; fail "an old go is not reported as not supported"; }
+  python3 -I -c 'import json,sys; a=[x["language"] for x in json.load(open(sys.argv[1]))["analysis"]]; sys.exit(not ("go" not in a and "java" in a))' "$OUT/fixture-go-old.json" \
+    || { cat "$OUT/fixture-go-old.log"; fail "with an old go, Go must be skipped and Java kept"; }
+  # FR-109: with --trust-project on linux/amd64 with a C compiler, the cgo file is in the model.
+  if [ "$("$GO_BIN" env GOHOSTOS GOHOSTARCH | tr '\n' ' ')" = "linux amd64 " ] && command -v cc > /dev/null 2>&1; then
+    dv --trust-project -o "$OUT/fixture-go-trust.json" test/fixture-go > "$OUT/fixture-go-trust.log" 2>&1
+    python3 -I -c 'import json,sys; sys.exit(not any(n.get("path") == "cart/cgo.go" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-trust.json" \
+      || { cat "$OUT/fixture-go-trust.log"; fail "--trust-project: cart/cgo.go is not in the model"; }
+  else
+    echo "skipped: cgo with --trust-project needs a linux/amd64 host with a C compiler"
+  fi
+  # FR-053: with DEPVIEWER_GO set, provenance records its version and exact: true.
+  DEPVIEWER_GO="$GO_BIN" dv -o "$OUT/fixture-go-override.json" test/fixture-go > /dev/null 2>&1
+  python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["source"]=="override" and a[0]["exact"] is True and a[0]["version"][0].isdigit()))' "$OUT/fixture-go-override.json" \
+    || fail "DEPVIEWER_GO is not recorded as override with exact true"
+else
+  echo "skipped: go not installed (set DEPVIEWER_GO)"
+fi
+}

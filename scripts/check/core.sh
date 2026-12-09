@@ -6,7 +6,7 @@ need_pub
 step "extractor contract (spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md)"
 # Every extractor run of a scan, checked as DEPVIEWER_FRAGMENTS keeps it: request and raw fragment.
 C="$OUT/contract"; rm -rf "$C"; mkdir -p "$C/frag"
-DEPVIEWER_FRAGMENTS="$C/frag" ./depviewer -o "$C/all.json" test/fixture ${HAVE_TS:+test/fixture-ts} ${HAVE_DART:+test/fixture-dart} > "$C/scan.log" 2>&1 \
+DEPVIEWER_FRAGMENTS="$C/frag" ./depviewer -o "$C/all.json" test/fixture ${HAVE_TS:+test/fixture-ts} ${HAVE_DART:+test/fixture-dart} ${HAVE_GO:+test/fixture-go} > "$C/scan.log" 2>&1 \
   || { cat "$C/scan.log"; fail "scan with DEPVIEWER_FRAGMENTS failed"; }
 runs=0
 for r in "$C"/frag/*.request.json; do
@@ -14,7 +14,7 @@ for r in "$C"/frag/*.request.json; do
   python3 -I test/checks/contract.py "$r" "${r%.request.json}.fragment.json"
   runs=$((runs + 1))
 done
-want=1; [ -n "$HAVE_TS" ] && want=$((want + 1)); [ -n "$HAVE_DART" ] && want=$((want + 1))
+want=1; [ -n "$HAVE_TS" ] && want=$((want + 1)); [ -n "$HAVE_DART" ] && want=$((want + 1)); [ -n "$HAVE_GO" ] && want=$((want + 1))
 [ "$runs" -ge "$want" ] || fail "expected $want extractor runs in $C/frag, found $runs"
 # The checker must catch a broken fragment before it vouches for the real ones.
 if [ "$runs" -gt 0 ]; then
@@ -197,6 +197,7 @@ if [ -n "$HAVE_TS" ] && command -v npm >/dev/null 2>&1; then
   fi
 fi
 [ -z "$HAVE_DART" ] || ln -s "$(command -v "$DART_BIN")" "$X/tools/dart"
+[ -z "$HAVE_GO" ] || ln -s "$(command -v "$GO_BIN")" "$X/tools/go"
 # The user's npm and pub caches, so that npm ci and dart pub get need the network only the first time.
 NPMC=$( [ -z "$REL_TS" ] || npm config get cache 2>/dev/null || true)
 PUBC=${PUB_CACHE:-$HOME/.pub-cache}
@@ -206,19 +207,21 @@ rel() {
   c=$1 d=$2; shift 2
   set -- PATH="$X/tools:/usr/bin:/bin" "$REL" "$@"
   if [ "$(uname)" = Darwin ]; then set -- HOME="$c" npm_config_cache="$NPMC" PUB_CACHE="$PUBC" "$@"; else set -- XDG_CACHE_HOME="$c" "$@"; fi
-  (cd "$d" && env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR -u DEPVIEWER_TYPESCRIPT -u DEPVIEWER_DART -u DEPVIEWER_NODE "$@")
+  (cd "$d" && env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR -u DEPVIEWER_TYPESCRIPT -u DEPVIEWER_DART -u DEPVIEWER_GO -u DEPVIEWER_NODE "$@")
 }
 root=$(pwd -P)
-for p in fixture ${REL_TS:+fixture-ts} ${HAVE_DART:+fixture-dart}; do
+for p in fixture ${REL_TS:+fixture-ts} ${HAVE_DART:+fixture-dart} ${HAVE_GO:+fixture-go}; do
   rel "$X/cache" "$X" -o "$X/$p.json" "$root/test/$p" > "$X/$p.log" 2>&1 || { cat "$X/$p.log"; fail "release binary: scan of test/$p failed"; }
 done
 python3 -I test/checks/jvm.py "$X/fixture.json" >/dev/null
 [ -z "$REL_TS" ] || python3 -I test/checks/typescript.py "$X/fixture-ts.json" >/dev/null
 [ -z "$REL_TS" ] || grep -qF "(pinned: " "$X/fixture-ts.log" || { cat "$X/fixture-ts.log"; fail "release binary: the pinned TypeScript was not used"; }
 [ -z "$HAVE_DART" ] || python3 -I test/checks/dart.py "$X/fixture-dart.json" >/dev/null
-# One folder in the cache, named by the hash of the embedded files, with no temporary folder left.
+[ -z "$HAVE_GO" ] || python3 -I test/checks/go.py "$X/fixture-go.json" >/dev/null
+# One folder in the cache, named by the hash of the embedded files, with no temporary folder left,
+# and with Go the folder of the compiled Go extractor.
 cdir="$X/cache/depviewer"; [ "$(uname)" != Darwin ] || cdir="$X/cache/Library/Caches/depviewer"
-[ "$(ls -A "$cdir" | grep -c '^[0-9a-f]\{12\}$')" = 1 ] && [ "$(ls -A "$cdir" | wc -l)" -eq 1 ] \
+[ "$(ls -A "$cdir" | grep -c '^[0-9a-f]\{12\}$')" = 1 ] && [ "$(ls -A "$cdir" | grep -vc '^go$')" -eq 1 ] \
   || { find "$X/cache" -maxdepth 3; fail "release binary: expected one unpacked folder and no temporary folder in $cdir"; }
 # Started in a clone, it uses its embedded files, not the clone's: a viewer with a marker and
 # a TypeScript extractor that fails.

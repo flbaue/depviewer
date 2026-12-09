@@ -96,6 +96,26 @@ jobs:
           python3 -I -c 'import yaml'   # else check.sh skips the wiki scripts
       - run: scripts/check.sh
 
+  # The Go fixture with the oldest supported Go and the latest Go release (FR-053).
+  go-versions:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go-version: ["1.26", "stable"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go-version }}
+          cache: false
+      - run: scripts/check.sh golang
+
   # Mutation testing of the Go core (spec/wiki/quality-requirements/QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants.md),
   # in a job of its own because it is slow. gremlins is pinned here and in scripts/mutation.sh.
   mutation:

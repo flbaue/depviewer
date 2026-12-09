@@ -267,6 +267,69 @@ func ToolchainModules(in string) (ts, dart []Module, err error) {
 	return ts, dart, err
 }
 
+// GoModules returns the folders below in with a go.mod, named by their module path, with their
+// .go files (FR-110): inside a Go module, vendor/, testdata/ and folders and files whose names
+// start with _ or . hold no Go files of the model, and a folder with its own go.mod belongs to
+// that module, not the enclosing one.
+func GoModules(in string) ([]Module, error) {
+	var mods []Module
+	err := walk(in, func(path string, dir bool) error {
+		if !dir {
+			return nil
+		}
+		if path != in && (SkipDirs[filepath.Base(path)] || goSkipped(filepath.Base(path))) {
+			return fs.SkipDir
+		}
+		if isRegular(filepath.Join(path, "go.mod")) {
+			m, err := goModule(path)
+			if err != nil {
+				return err
+			}
+			mods = append(mods, m)
+		}
+		return nil
+	})
+	return mods, err
+}
+
+// goSkipped tells whether a folder name holds no Go files of a module, as go build ignores them.
+func goSkipped(name string) bool {
+	return name == "vendor" || name == "testdata" || strings.HasPrefix(name, "_") || strings.HasPrefix(name, ".")
+}
+
+var goModModule = regexp.MustCompile(`(?m)^module\s+"?([^"\s]+)`) // the path may be quoted
+
+func goModule(dir string) (Module, error) {
+	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	if err != nil {
+		return Module{}, err
+	}
+	name := filepath.Base(dir)
+	if m := goModModule.FindStringSubmatch(string(data)); m != nil {
+		name = m[1]
+	}
+	mod := Module{Dir: dir, Name: name}
+	err = walk(dir, func(path string, isDir bool) error {
+		if path == dir {
+			return nil
+		}
+		if isDir {
+			base := filepath.Base(path)
+			if SkipDirs[base] || goSkipped(base) || isRegular(filepath.Join(path, "go.mod")) {
+				return fs.SkipDir // a nested go.mod is a module of its own
+			}
+			return nil
+		}
+		rel := relSlash(dir, path)
+		if strings.HasSuffix(rel, ".go") {
+			mod.Files = append(mod.Files, File{Path: rel, Test: strings.HasSuffix(rel, "_test.go")})
+		}
+		return nil
+	})
+	sortFiles(mod.Files)
+	return mod, err
+}
+
 func isRegular(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.Mode().IsRegular()

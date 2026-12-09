@@ -13,7 +13,7 @@ drivers: ["[[FR-053-analyse-go]]", "[[CON-010-extractors-pin-their-dependencies]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
 uses: ["[[EIF-007-go-toolchain-with-go-packages]]"]
 location: extractors/go/
-state: planned
+state: current
 superseded-by:
 ---
 

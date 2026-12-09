@@ -21,7 +21,7 @@ LIST = "test/checks/oversized.txt"
 # Out of scope (QR-013): not written by hand here, or with a format that belongs to systems42.
 EXCLUDED = re.compile(
     r"^(LICENSE|go\.sum|.*package-lock\.json|.*\.lock"
-    r"|test/fixture[^/]*/.*|spec/raw/.*|spec/_system/.*|spec/_templates/.*|spec/\.agents/.*"
+    r"|test/fixture[^/]*/.*|extractors/go/vendor/.*|spec/raw/.*|spec/_system/.*|spec/_templates/.*|spec/\.agents/.*"
     r"|spec/dashboard\.sh)$"
 )
 

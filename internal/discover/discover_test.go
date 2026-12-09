@@ -236,6 +236,46 @@ func TestToolchainModules(t *testing.T) {
 	}
 }
 
+func TestGoModules(t *testing.T) {
+	root := tree(t, map[string]string{
+		"shop/go.mod":                       "module example.com/shop\n\ngo 1.26.0\n",
+		"shop/main.go":                      "",
+		"shop/cart/cart.go":                 "",
+		"shop/cart/cart_test.go":            "",
+		"shop/cart/windows.go":              "",
+		"shop/cart/testdata/ignored.go":     "",
+		"shop/cart/_hidden/hidden.go":       "",
+		"shop/vendor/vendored/v.go":         "",
+		"shop/nested/go.mod":                "module example.com/shop/nested\n",
+		"shop/nested/nested.go":             "",
+		"toolkit/go.mod":                    "module example.com/toolkit\n",
+		"toolkit/toolkit.go":                "",
+		"toolkit/vendor/example.com/x/x.go": "",
+		"quoted/go.mod":                     "module \"example.com/quoted\" // a quoted path\n",
+		"shop/notgo.txt":                    "",
+	})
+	mods, err := GoModules(root)
+	must(t, err)
+	byName := map[string]Module{}
+	for _, m := range mods {
+		byName[m.Name] = m
+	}
+	if len(mods) != 4 || byName["example.com/quoted"].Dir == "" {
+		t.Fatalf("modules = %v", keys(byName))
+	}
+	shop := byName["example.com/shop"]
+	want := []File{{Path: "cart/cart.go"}, {Path: "cart/cart_test.go", Test: true}, {Path: "cart/windows.go"}, {Path: "main.go"}}
+	if !reflect.DeepEqual(shop.Files, want) {
+		t.Errorf("shop files = %+v", shop.Files) // no vendor/, testdata/, _hidden/, nested module
+	}
+	if tk := byName["example.com/toolkit"]; !reflect.DeepEqual(tk.Files, []File{{Path: "toolkit.go"}}) {
+		t.Errorf("toolkit files = %+v", tk.Files)
+	}
+	if n := byName["example.com/shop/nested"]; !reflect.DeepEqual(n.Files, []File{{Path: "nested.go"}}) {
+		t.Errorf("nested files = %+v", n.Files)
+	}
+}
+
 // A package.json only the former Java core's reader accepted is malformed for the Go core, an intended
 // difference of FR-072: the module is named after its folder.
 func TestPackageJSONOnlyJavaAccepts(t *testing.T) {

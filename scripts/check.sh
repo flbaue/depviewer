@@ -28,6 +28,7 @@ same-data|test/checks/same_data.py on planted models
 jvm|scan of the Java/Kotlin fixture, its model and the choice of the JDK
 ts|scans of the TypeScript fixtures and the choice of TypeScript
 dart|scan of the Dart fixture and the choice of the Dart SDK
+golang|scan of the Go fixture and the choice of the go toolchain
 classes|the dependencies of the compiled classes (--classes)
 trust|the opt-in --trust-project
 contract|the extractor contract
@@ -115,6 +116,8 @@ NODE_BIN=${DEPVIEWER_NODE:-node}
 HAVE_TS=; ! command -v "$NODE_BIN" >/dev/null 2>&1 || HAVE_TS=1
 DART_BIN=${DEPVIEWER_DART:-dart}
 HAVE_DART=; ! command -v "$DART_BIN" >/dev/null 2>&1 || HAVE_DART=1
+GO_BIN=${DEPVIEWER_GO:-go}
+HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 
 . scripts/check/needs.sh
 . scripts/check/basics.sh

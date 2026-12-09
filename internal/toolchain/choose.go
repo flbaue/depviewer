@@ -51,11 +51,12 @@ func (t *Toolchain) try(c candidate) (ch *choice, done bool, err error) {
 		return nil, true, t.incompatible(d)
 	}
 	if tc != nil && tc.Get("supported") == true {
-		command := t.extractorCommand(c)
+		command := t.extractorCommand(c, d, tc)
 		if command == nil {
 			return nil, false, nil // reported by extractorCommand
 		}
 		ch = newChoice(d, command)
+		ch.env, t.nextEnv = t.nextEnv, nil
 		t.described[c.key()] = ch
 		return ch, true, nil
 	}
@@ -134,6 +135,8 @@ func (t *Toolchain) candidates(m *discover.Module) ([]candidate, error) {
 		return jvmCandidates(), nil
 	case "typescript":
 		return t.tsCandidates(m)
+	case "go":
+		return goCandidates(), nil
 	}
 	return t.dartCandidates(m), nil
 }
@@ -301,6 +304,8 @@ func (t *Toolchain) describe(c candidate) any {
 		cmd = []string{c.location, "-cp", t.jvm, "depviewer.JvmExtractor", "--describe"}
 	case "typescript":
 		cmd = []string{t.node, t.home("extractors", "typescript", "extract.mjs"), "--describe", c.location}
+	case "go":
+		return t.describeGo(c, c.source)
 	default:
 		// describe.dart imports nothing, so an SDK too old for the analyzer can still say which version it is.
 		if !works(c.location, "--version") {

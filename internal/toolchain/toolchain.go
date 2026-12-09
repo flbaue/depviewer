@@ -61,6 +61,7 @@ type Toolchain struct {
 	reported    map[string]bool    // unsupported candidates, already reported
 	pinnedReady *bool
 	pubGet      map[string]bool // Dart: SDK -> extractor dependencies installed
+	nextEnv     []string        // the extra environment extractorCommand set up, which try moves into the choice
 	kept        int
 	incompat    bool   // the extractor speaks another contract
 	why         string // why the last --describe could not run
@@ -79,6 +80,7 @@ type choice struct {
 	tool, version, source, path, extractor, extractorVersion any
 	exact                                                    bool
 	command                                                  []string // the extractor command, without the request file
+	env                                                      []string // extra environment of the extractor run, e.g. the chosen go first on the PATH
 }
 
 func newChoice(d *jsonv.Object, command []string) *choice {
@@ -229,6 +231,8 @@ func (t *Toolchain) toolName() string {
 		return "Dart SDK"
 	case "jvm":
 		return "JDK"
+	case "go":
+		return "Go"
 	}
 	return "TypeScript"
 }
@@ -239,6 +243,8 @@ func (t *Toolchain) hint() string {
 		return "install Dart 3.11 or later or set DEPVIEWER_DART"
 	case "jvm":
 		return "install a JDK 17 or later or set DEPVIEWER_JAVA"
+	case "go":
+		return "install Go 1.26 or later or set DEPVIEWER_GO"
 	}
 	return "add typescript to the project or set DEPVIEWER_TYPESCRIPT"
 }

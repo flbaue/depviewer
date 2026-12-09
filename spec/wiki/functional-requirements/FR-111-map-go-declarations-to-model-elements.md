@@ -17,8 +17,8 @@ release: m7-more-languages
 lane: backbone
 order: 3
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-09T18:33:54Z"
 ---
 
 # Map Go declarations to model elements

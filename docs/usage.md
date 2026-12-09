@@ -59,8 +59,10 @@ The binary carries the viewer and the extractors inside. On first use it unpacks
 `depviewer/<hash>/` in the user cache folder (`~/.cache` or `$XDG_CACHE_HOME` on Linux,
 `~/Library/Caches` on macOS, `%LocalAppData%` on Windows), one folder per release. There it installs
 the pinned TypeScript with `npm ci` when no other TypeScript is found, and the Dart extractor's
-packages with `dart pub get`, once each, from the npm and pub registries. Old folders are not
-removed: delete them by hand after an update.
+packages with `dart pub get`, once each, from the npm and pub registries. The Go extractor is
+compiled with the chosen `go` into `depviewer/go/<extractor>-<go>-<hash>/` in the same cache folder,
+once per extractor and Go version; its `x/tools` is vendored, so it needs no download. Old folders are
+not removed: delete them by hand after an update.
 
 In a clone, `./depviewer` is a script that takes the same options. It compiles the jvm extractor
 (`src/depviewer/`) with `javac` and builds the scanner core (`cmd/`, `internal/`) with `go build`,
@@ -386,6 +388,7 @@ output and VCS folders:
 | `src/{main,test}/{java,kotlin}` | Java / Kotlin | `artifactId` from `pom.xml`, else the folder name; in `android/app` of a Flutter app `android (<name from pubspec.yaml>)`, in another folder below `android/` `<folder> (<name>)` |
 | `package.json` | TypeScript / JavaScript | `name` from `package.json`, else the folder name |
 | `pubspec.yaml` | Dart | `name` from `pubspec.yaml`, else the folder name |
+| `go.mod` | Go | the `module` path in `go.mod` |
 
 A directory without any marker is scanned as a plain Java/Kotlin source root. Several markers in
 one tree (a monorepo, a Flutter app next to a backend) give several modules in one model. A

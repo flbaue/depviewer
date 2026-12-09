@@ -18,10 +18,10 @@ import (
 
 // found is what discovery found below all inputs.
 type found struct {
-	roots        []discover.Root
-	java, kotlin []string       // absolute paths, in walk order
-	rootOf       map[string]int // file -> index in roots
-	ts, dart     []discover.Module
+	roots            []discover.Root
+	java, kotlin     []string       // absolute paths, in walk order
+	rootOf           map[string]int // file -> index in roots
+	ts, dart, goMods []discover.Module
 }
 
 // trustNote is what a scan with --trust-project says first (FR-105).
@@ -83,6 +83,9 @@ func summary(log io.Writer, m *model.Model, out string, tcs []*toolchain.Toolcha
 		if tc.Language == "dart" {
 			hint = " (unresolved imports? run 'dart pub get' / 'flutter pub get' in the project)"
 		}
+		if tc.Language == "go" {
+			hint = " (unresolved imports? run 'go mod download' in the module)"
+		}
 		_, _ = fmt.Fprintf(log, "note: %d %s errors reported by the %s toolchain%s\n", tc.Errors, tc.Label, tc.Label, hint)
 	}
 }
@@ -109,6 +112,11 @@ func discoverAll(o *options) (*found, error) {
 			return nil, err
 		}
 		f.ts, f.dart = append(f.ts, ts...), append(f.dart, dart...)
+		gom, err := discover.GoModules(absolute(in))
+		if err != nil {
+			return nil, err
+		}
+		f.goMods = append(f.goMods, gom...)
 	}
 	var err error
 	f.java, f.kotlin, f.rootOf, err = discover.JVMFiles(f.roots)
@@ -129,8 +137,9 @@ func fileCount(ms []discover.Module) (files, modules int) {
 func (f *found) announce(log io.Writer) error {
 	tsFiles, tsModules := fileCount(f.ts)
 	dartFiles, _ := fileCount(f.dart)
-	if len(f.java)+len(f.kotlin)+tsFiles+dartFiles == 0 {
-		return fail("no source files found (.java, .kt, .ts/.js, .dart)")
+	goFiles, goModules := fileCount(f.goMods)
+	if len(f.java)+len(f.kotlin)+tsFiles+dartFiles+goFiles == 0 {
+		return fail("no source files found (.java, .kt, .ts/.js, .dart, .go)")
 	}
 	var what []string
 	if len(f.java)+len(f.kotlin) > 0 {
@@ -141,6 +150,9 @@ func (f *found) announce(log io.Writer) error {
 	}
 	if dartFiles > 0 {
 		what = append(what, fmt.Sprintf("%d Dart files in %d module(s)", dartFiles, len(f.dart)))
+	}
+	if goFiles > 0 {
+		what = append(what, fmt.Sprintf("%d Go files in %d module(s)", goFiles, goModules))
 	}
 	_, err := fmt.Fprintf(log, "Scanning %s...\n", strings.Join(what, ", "))
 	return err
@@ -215,8 +227,9 @@ func extract(o *options, f *found, res toolchain.Resources, m *model.Model, log 
 			withFiles = append(withFiles, t)
 		}
 	}
-	tcs := []*toolchain.Toolchain{jvm, toolchain.New("typescript", "TypeScript/JavaScript", res, m, log), toolchain.New("dart", "Dart", res, m, log)}
-	modules := [][]discover.Module{f.jvmModules(), withFiles, f.dart}
+	tcs := []*toolchain.Toolchain{jvm, toolchain.New("typescript", "TypeScript/JavaScript", res, m, log),
+		toolchain.New("dart", "Dart", res, m, log), toolchain.New("go", "Go", res, m, log)}
+	modules := [][]discover.Module{f.jvmModules(), withFiles, f.dart, f.goMods}
 	errs := 0
 	for i, tc := range tcs {
 		tc.Trusted = o.trust

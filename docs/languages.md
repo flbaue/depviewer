@@ -9,6 +9,7 @@ tooling allows; the [requirements wiki](../spec/) has the details and known limi
 | Kotlin (`.kt`) | Built-in parser, references resolved by name | Approximate (see below) | JDK 17+ |
 | TypeScript / JavaScript | TypeScript compiler API and type checker | Exact: imports, re-exports, default exports | Node.js 18+ |
 | Dart (incl. Flutter) | Official Dart analyzer | Exact | Dart SDK 3.11+ |
+| Go | `go/packages` and `go/types` | Exact | Go 1.26+ |
 
 ## Java
 
@@ -98,6 +99,20 @@ tool writes, is not scanned, so its references to the Android and Flutter jars a
 References between Dart and the native code are not guessed. The Swift and Objective-C code in `ios/`
 is not scanned: depviewer has no extractor for those languages
 ([spec](../spec/wiki/functional-requirements/FR-069-give-native-platform-modules-of-flutter-apps-useful-names.md)).
+
+## Go
+
+Analysed by a Go extractor on `golang.org/x/tools/go/packages` and `go/types` (vendored, compiled
+once per Go version into the user cache), so references resolve exactly. The `go` is `DEPVIEWER_GO`
+if set, else the `go` on the `PATH`; Go 1.26 or later is used, with no upper bound, and without a
+supported `go` the language is skipped with a note. Each folder with a `go.mod` is one module, named
+by its module path. The modules a `go.work` lists are loaded together in workspace mode, so an
+import between them links to the real declaration; every other module is loaded alone with its own
+`vendor/`. Without `--trust-project` the scan runs no code of the project and downloads nothing
+(`GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `GOPROXY=off`, `-mod=vendor` or `-mod=readonly`), and the
+platform is `linux/amd64` unless you set `GOOS`/`GOARCH`, so the model is the same on every machine.
+An import that resolves to no module becomes an external named by its import path, with a hint to
+run `go mod download`. Details: [spec](../spec/wiki/functional-requirements/FR-053-analyse-go.md).
 
 ## How the languages fit together
 
