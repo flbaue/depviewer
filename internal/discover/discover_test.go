@@ -331,3 +331,52 @@ func keys(m map[string]Module) []string {
 	sort.Strings(k)
 	return k
 }
+
+// TestFlutterAndroidModule: the JVM module in android/ of a Flutter app is named after the app, and
+// GeneratedPluginRegistrant.java is not scanned there (FR-069).
+func TestFlutterAndroidModule(t *testing.T) {
+	root := tree(t, map[string]string{
+		"my_app/pubspec.yaml": "name: my_app\n",
+		"my_app/android/app/src/main/java/com/example/my_app/MainActivity.java":              "",
+		"my_app/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java": "",
+		"my_app/android/app/src/test/java/com/example/my_app/MainTest.java":                  "",
+		"plugin/pubspec.yaml":                                                 "name: 'a_plugin'\n",
+		"plugin/android/src/main/kotlin/a/Plugin.kt":                          "",
+		"svc/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java": "",
+		"other/android/app/src/main/java/a/A.java":                            "",
+	})
+	roots, err := FindRoots(root, true)
+	must(t, err)
+	got := map[string]string{}
+	for _, r := range roots {
+		rel, _ := filepath.Rel(root, r.Dir)
+		got[filepath.ToSlash(rel)] = r.Module
+	}
+	want := map[string]string{
+		"my_app/android/app/src/main/java": "android (my_app)",
+		"my_app/android/app/src/test/java": "android (my_app)",
+		"plugin/android/src/main/kotlin":   "android (a_plugin)",
+		"svc/src/main/java":                "svc",
+		"other/android/app/src/main/java":  "app", // no pubspec.yaml: not a Flutter app
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("modules = %v, want %v", got, want)
+	}
+	java, _, _, err := JVMFiles(roots)
+	must(t, err)
+	var names []string
+	for _, f := range java {
+		rel, _ := filepath.Rel(root, f)
+		names = append(names, filepath.ToSlash(rel))
+	}
+	sort.Strings(names)
+	wantFiles := []string{
+		"my_app/android/app/src/main/java/com/example/my_app/MainActivity.java",
+		"my_app/android/app/src/test/java/com/example/my_app/MainTest.java",
+		"other/android/app/src/main/java/a/A.java",
+		"svc/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java", // only skipped in a Flutter app
+	}
+	if !reflect.DeepEqual(names, wantFiles) {
+		t.Errorf("java = %v", names)
+	}
+}

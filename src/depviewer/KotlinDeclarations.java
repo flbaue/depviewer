@@ -291,6 +291,8 @@ abstract class KotlinDeclarations extends KotlinTokens {
         m.isStatic = owner.kind.equals("object") || owner.kind.equals("file");
         place(m, f, i, end);
         span(f, m, i, end, types, -1);
+        Span named = spans.isEmpty() ? null : spans.get(spans.size() - 1);
+        if (named != null && named.from == m.idx) named.skip = j - 1;   // the name is no call of another overload
         if (retStart > 0) typeRefs.add(new Object[]{m.idx, f, retStart, retEnd, types, false});
         else if (exprBody) typeRefs.add(new Object[]{m.idx, f, k2 + 1, end, types, true});
         if (recvEnd > 0) receivers.add(new Object[]{m.idx, f, k, recvEnd, types});

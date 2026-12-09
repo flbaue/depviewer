@@ -4,7 +4,7 @@ type: external-interface
 title: Dart SDK with the Dart analyzer
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-09
 sources: ["[[SRC-014-spec-dart-support]]", "[[SRC-009-supported-languages]]"]
 related: ["[[CTX-001-depviewer-context]]"]
 tags: [external-interface]
@@ -21,6 +21,6 @@ flows:
 **Purpose.** Resolves Dart and Flutter references exactly with `package:analyzer`.
 
 **Flows.** The core starts `extractors/dart/bin/extract.dart` once for all Dart packages of a scan
-and reads one JSON fragment from stdout. `dart` is chosen as [[FR-010-choose-the-toolchain-in-a-fixed-order]] says: `DEPVIEWER_DART`, the project's Flutter SDK (FVM or `flutterRoot`), or the `PATH`.
+and reads one JSON fragment from stdout. `dart` is chosen as [[FR-010-choose-the-toolchain-in-a-fixed-order]] says: `DEPVIEWER_DART`, the project's Flutter SDK (FVM or `flutterRoot`, only with `--trust-project`, [[FR-105-run-the-projects-build-only-when-trusted]]), or the `PATH`.
 
 **Belongs to.** [[CTX-001-depviewer-context]]

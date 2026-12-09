@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Give native platform modules of Flutter apps useful names"
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-09
 sources: ["[[SRC-019-github-issue-3-flutter-projects-native-platform-code-shows-up-as-an-unhelpful-app]]"]
 related: []
 tags: [functional-requirement]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: m5-scan-precision
+release: delivered
 lane: backbone
 order: 13
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-09T08:34:50Z"
 ---
 
 # Give native platform modules of Flutter apps useful names
@@ -33,8 +33,8 @@ A JVM module inside the `android/` folder of a Flutter app is named `android (<a
 
 ## Acceptance criteria
 
-- [ ] Scanning a Flutter app `my_app` with an `android/` folder gives a module `android (my_app)` and none named only `app`.
-- [ ] `GeneratedPluginRegistrant.java` is not in the model and adds nothing to the error count.
+- [x] Scanning a Flutter app `my_app` with an `android/` folder gives a module `android (my_app)` and none named only `app`.
+- [x] `GeneratedPluginRegistrant.java` is not in the model and adds nothing to the error count.
 
 ## Hierarchy
 

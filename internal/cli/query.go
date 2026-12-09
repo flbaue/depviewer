@@ -21,7 +21,7 @@ type queryOptions struct {
 	hasModel, hasRules, hasView   bool
 	help                          bool
 	scan                          options // the scan options, which apply when query scans
-	scanOption                    string  // the first of --cp and --title given, for the message
+	scanOption                    string  // the first of --cp, --title, --classes and --trust-project given, for the message
 }
 
 // selectorCount is the number of selectors each command takes.
@@ -64,6 +64,8 @@ func parseQuery(args []string) (*queryOptions, error) {
 			continue
 		}
 		switch {
+		case o.scan.flag(a):
+			o.scanOptionSeen(a)
 		case a == "-h" || a == "--help":
 			o.help = true
 			return o, nil

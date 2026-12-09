@@ -118,26 +118,28 @@ func TestCheckArguments(t *testing.T) {
 	r := testdata(t, "rules.json")
 	noArch := t.TempDir()
 	cases := map[string][]string{
-		"--rules needs a file":                                          {"--rules"},
-		"--model needs a file":                                          {"--model"},
-		"--view needs a view id":                                        {"--view"},
-		"-o needs a file":                                               {"-o"},
-		"--baseline needs a file":                                       {"--baseline"},
-		"--fail-on needs error, warning or never":                       {"--fail-on"},
-		"--cp needs a value":                                            {"--cp"},
-		"unknown option --nope":                                         {"--rules", r, "--nope", "x"},
-		"--fail-on must be error, warning or never":                     {"--rules", r, "--fail-on", "all", "--model", m},
-		"--update-baseline needs --baseline <file>":                     {"--rules", r, "--update-baseline", "--model", m},
-		"check takes either project directories or --model, not both":   {"--rules", r, "--model", m, "x"},
-		"--title only applies when check scans project directories":     {"--rules", r, "--model", m, "--title", "t", "--cp", "c"},
-		"--no-tests only applies when check scans project directories":  {"--rules", r, "--model", m, "--no-tests", "--title", "t"},
-		"--classpath only applies when check scans project directories": {"--rules", r, "--model", m, "--classpath", "c"},
-		"check --model needs --rules":                                   {"--model", m},
-		`no view "nope" in ` + r:                                        {"--rules", r, "--view", "nope", "--model", m},
-		"no architecture.json in " + noArch + " (pass --rules <file>)":  {"--no-tests", noArch},
-		"version 2 is not supported":                                    {"--rules", writeArch(t, `{"version": 2, "views": []}`), "--model", m},
-		"no architecture.json in . (pass --rules <file>)":               {},
-		"no architecture.json in nosuch/.. (pass --rules <file>)":       {"nosuch/.."},
+		"--rules needs a file":                                              {"--rules"},
+		"--model needs a file":                                              {"--model"},
+		"--view needs a view id":                                            {"--view"},
+		"-o needs a file":                                                   {"-o"},
+		"--baseline needs a file":                                           {"--baseline"},
+		"--fail-on needs error, warning or never":                           {"--fail-on"},
+		"--cp needs a value":                                                {"--cp"},
+		"unknown option --nope":                                             {"--rules", r, "--nope", "x"},
+		"--fail-on must be error, warning or never":                         {"--rules", r, "--fail-on", "all", "--model", m},
+		"--update-baseline needs --baseline <file>":                         {"--rules", r, "--update-baseline", "--model", m},
+		"check takes either project directories or --model, not both":       {"--rules", r, "--model", m, "x"},
+		"--title only applies when check scans project directories":         {"--rules", r, "--model", m, "--title", "t", "--cp", "c"},
+		"--no-tests only applies when check scans project directories":      {"--rules", r, "--model", m, "--no-tests", "--title", "t"},
+		"--classpath only applies when check scans project directories":     {"--rules", r, "--model", m, "--classpath", "c"},
+		"--classes only applies when check scans project directories":       {"--rules", r, "--model", m, "--classes"},
+		"--trust-project only applies when check scans project directories": {"--rules", r, "--model", m, "--trust-project"},
+		"check --model needs --rules":                                       {"--model", m},
+		`no view "nope" in ` + r:                                            {"--rules", r, "--view", "nope", "--model", m},
+		"no architecture.json in " + noArch + " (pass --rules <file>)":      {"--no-tests", noArch},
+		"version 2 is not supported":                                        {"--rules", writeArch(t, `{"version": 2, "views": []}`), "--model", m},
+		"no architecture.json in . (pass --rules <file>)":                   {},
+		"no architecture.json in nosuch/.. (pass --rules <file>)":           {"nosuch/.."},
 	}
 	for want, args := range cases {
 		code, out, errOut := scanWith(append([]string{"check"}, args...)...)
@@ -261,21 +263,27 @@ func TestCheckOutOptions(t *testing.T) {
 	}
 }
 
+// scanOptionsReached: --cp lib, --classes and --trust-project reached the scan's request and log.
+func scanOptionsReached(req, log string) bool {
+	return strings.Contains(req, `"classpath":"lib"`) && strings.Contains(req, `"classes":true`) && strings.Contains(req, `"trust":true`) &&
+		strings.Contains(log, trustNote)
+}
+
 // TestCheckScan: without --model, check scans the project directories with the scan options and
 // reads architecture.json in the first one; a failed scan is invalid input (FR-035, FR-036).
 func TestCheckScan(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "p", "src/main/java/A.java")
 	writeFile(t, filepath.Join(p, "architecture.json"), `{"views": [{"id": "v", "groups": [], "rules": [{"id": "all", "kind": "no-ungrouped"}]}]}`, 0o644)
-	code, out, errOut := scanWith("check", "--title", "T", "--cp", "lib", p)
+	code, out, errOut := scanWith("check", "--title", "T", "--cp", "lib", "--classes", "--trust-project", p)
 	wantRun(t, "scan", code, out, 1, "src/main/java/A.java  error  all  module p is in no group\n"+
 		"errors: 1, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n")
 	if !strings.Contains(errOut, "Scanning 1 Java and 0 Kotlin files") {
 		t.Errorf("scan log: %q", errOut)
 	}
 	req := read(t, filepath.Join(e.dir, "request-java.json"))
-	if !strings.Contains(req, `"classpath":"lib"`) {
-		t.Errorf("--cp did not reach the scan: %s", req)
+	if !scanOptionsReached(req, errOut) {
+		t.Errorf("--cp, --classes or --trust-project did not reach the scan: %s %s", req, errOut)
 	}
 	code, out, _ = scanWith("check", "--format", "json", p)
 	if code != 1 || !strings.Contains(out, `"title":"p"`) {

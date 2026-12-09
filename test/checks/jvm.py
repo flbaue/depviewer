@@ -88,7 +88,13 @@ edge(N + "NotificationService.publish(OrderEvent)", N + "Notifier.send(String)",
 edge(N + "NotificationService.publish(OrderEvent)", N + "NotificationsKt.format(OrderEvent, Double)", "call")
 edge(N + "NotificationsKt.format(OrderEvent, Double)", N + "OrderEvent.status", "access")       # string template
 edge(N + "Channel.Companion.default()", N + "Channel.EMAIL", "access")
+# An overload's own name is not a call of the first overload.
+edge(N + "Channel.describe(String)", N + "Channel.describe()", "call", present=False)
+edge(N + "Channel.describe(String)", N + "Channel.label", "access")
+# By name, a call of an overload links to the first one (FR-061); compiled classes correct it (FR-070).
+edge(N + "Channel.Companion.announce(Channel)", N + "Channel.describe()", "call")
 edge(N + "ChannelKt.Channel.isInstant()", N + "Channel.SMS", "access")
+edge(N + "ChannelKt.Channel.loud()", N + "Channel.label", "access")
 edge(N + "FormatTest.formatsTotal()", N + "OrderEvent.OrderEvent(Order, OrderStatus)", "new")
 edge(N + "FormatTest.formatsTotal()", "com.example.domain.Order.Order(String)", "new")
 edge(N + "EmailNotifier.send(String)", "kotlin.String", "uses")

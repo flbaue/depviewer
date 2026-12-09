@@ -24,6 +24,9 @@ type found struct {
 	ts, dart     []discover.Module
 }
 
+// trustNote is what a scan with --trust-project says first (FR-105).
+const trustNote = "--trust-project: code of the project may run: its own toolchains and javac's annotation processors on the classpath\n"
+
 func scan(o *options, log io.Writer) error {
 	res := resources()
 	if !isJSON(o.out) {
@@ -40,6 +43,10 @@ func scan(o *options, log io.Writer) error {
 		return err
 	}
 	m := model.New()
+	if o.trust {
+		_, _ = io.WriteString(log, trustNote)
+		m.Trusted = true
+	}
 	errs, tcs, err := extract(o, f, res, m, log)
 	if err != nil {
 		return err
@@ -196,6 +203,12 @@ func extract(o *options, f *found, res toolchain.Resources, m *model.Model, log 
 	if o.hasCP {
 		jvm.Options.Set("classpath", o.cp)
 	}
+	if o.classes {
+		jvm.Options.Set("classes", true)
+	}
+	if o.trust {
+		jvm.Options.Set("trust", true)
+	}
 	var withFiles []discover.Module
 	for _, t := range f.ts {
 		if len(t.Files) > 0 {
@@ -206,6 +219,7 @@ func extract(o *options, f *found, res toolchain.Resources, m *model.Model, log 
 	modules := [][]discover.Module{f.jvmModules(), withFiles, f.dart}
 	errs := 0
 	for i, tc := range tcs {
+		tc.Trusted = o.trust
 		if err := tc.Scan(modules[i], !o.noTests); err != nil {
 			return 0, nil, err
 		}

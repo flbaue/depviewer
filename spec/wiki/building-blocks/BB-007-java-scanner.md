@@ -4,12 +4,12 @@ type: building-block
 title: Java scanner
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-09
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-009-supported-languages]]"]
 related: ["[[ISS-008-moving-java-and-kotlin-into-the-jvm-extractor-can-change-the-output]]"]
 tags: [building-block]
 parent: "[[BB-011-jvm-extractor]]"
-drivers: ["[[FR-003-analyse-java-with-the-jdk-compiler]]", "[[FR-008-resolve-library-types-from-the-classpath]]", "[[QR-004-no-dependency-is-invented]]"]
+drivers: ["[[FR-003-analyse-java-with-the-jdk-compiler]]", "[[FR-008-resolve-library-types-from-the-classpath]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[FR-106-read-what-an-existing-build-wrote]]", "[[QR-004-no-dependency-is-invented]]"]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
 uses: ["[[BB-004-model-and-json-writer]]", "[[EIF-002-jdk]]"]
 location: src/depviewer/JavaScanner.java
@@ -23,7 +23,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-`JavaScanner`: parses and attributes Java sources with the javac Trees API inside the [[BB-011-jvm-extractor]] process and adds the exact dependencies to its model ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]).
+`JavaScanner`: parses and attributes Java sources with the javac Trees API inside the [[BB-011-jvm-extractor]] process and adds the exact dependencies to its model ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]). All files are compiled in one javac run, unless two modules declare a class with the same qualified name: then `JavaGroups` compiles one run per module with a copy and one for the others, each with all files without a copy ([[FR-099-keep-classes-with-the-same-name-in-different-modules]]).
 
 ## Interfaces
 

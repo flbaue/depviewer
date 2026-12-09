@@ -205,6 +205,7 @@ abstract class KotlinTokens {
         final KtFile f;
         final int from, s, e, kind;       // kind: forced edge kind for type references, or -1
         final List<Integer> types;        // enclosing types, outermost first
+        int skip = -1;                    // a token that is no reference: a function's own name
 
         Span(KtFile f, int from, int s, int e, List<Integer> types, int kind) {
             this.f = f; this.from = from; this.s = s; this.e = e; this.types = types; this.kind = kind;

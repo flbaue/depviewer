@@ -6,6 +6,29 @@ need_model
 need_javas
 step "model"
 python3 -I test/checks/jvm.py "$OUT/fixture.json"
+# A class with the same name in two Maven modules: both copies stay in the model (FR-099).
+dv -o "$OUT/fixture-maven.json" test/fixture-maven > "$OUT/fixture-maven.log" 2>&1 || { cat "$OUT/fixture-maven.log"; fail "scan of test/fixture-maven failed"; }
+python3 -I test/checks/maven.py "$OUT/fixture-maven.json"
+# The Android code of a Flutter app is the module "android (<app>)", without GeneratedPluginRegistrant.java (FR-069).
+dv -o "$OUT/fixture-flutter.json" test/fixture-flutter > "$OUT/fixture-flutter.log" 2>&1 || { cat "$OUT/fixture-flutter.log"; fail "scan of test/fixture-flutter failed"; }
+python3 -I test/checks/flutter.py "$OUT/fixture-flutter.json"
+# A classpath file an existing build wrote, target/classpath.txt, counts like --cp (FR-106): a stub
+# JUnit jar makes org.junit.jupiter.api.Test resolve in both scans, and the two models are the same.
+rm -rf "$OUT/cplib" "$OUT/fixture-cpfile" && mkdir -p "$OUT/cplib/src/org/junit/jupiter/api"
+printf 'package org.junit.jupiter.api;\npublic @interface Test {}\n' > "$OUT/cplib/src/org/junit/jupiter/api/Test.java"
+javac -d "$OUT/cplib/classes" "$OUT/cplib/src/org/junit/jupiter/api/Test.java" && (cd "$OUT/cplib/classes" && jar cf ../junit.jar .)
+JAR="$(pwd -P)/$OUT/cplib/junit.jar"
+cp -R test/fixture "$OUT/fixture-cpfile"
+dv -o "$OUT/fixture-cp.json" --cp "$JAR" "$OUT/fixture-cpfile" > "$OUT/fixture-cp.log" 2>&1 || { cat "$OUT/fixture-cp.log"; fail "scan with --cp failed"; }
+# Entries split by the path separator and by lines; a relative one is taken from the module's folder.
+mkdir -p "$OUT/fixture-cpfile/target" && printf 'no-such.jar:../cplib/none.jar\n../cplib/junit.jar\n' > "$OUT/fixture-cpfile/target/classpath.txt"
+dv -o "$OUT/fixture-cpfile.json" "$OUT/fixture-cpfile" > "$OUT/fixture-cpfile.log" 2>&1 || { cat "$OUT/fixture-cpfile.log"; fail "scan with target/classpath.txt failed"; }
+# A file that is not UTF-8 (Maven writes the platform's encoding) is read, not a failed scan.
+cp -R "$OUT/fixture-cpfile" "$OUT/fixture-cpenc" && printf '/home/J\366rg/x.jar\n' > "$OUT/fixture-cpenc/target/classpath.txt"
+dv -o "$OUT/fixture-cpenc.json" "$OUT/fixture-cpenc" > "$OUT/fixture-cpenc.log" 2>&1 || { cat "$OUT/fixture-cpenc.log"; fail "a classpath file that is not UTF-8 stops the scan"; }
+python3 -I -c 'import json,sys; q={n.get("q") for n in json.load(open(sys.argv[1]))["nodes"]}; sys.exit(not ("org.junit.jupiter.api.Test" in q and "?Test" not in q))' "$OUT/fixture-cp.json" \
+  || fail "--cp: org.junit.jupiter.api.Test does not resolve"
+python3 -I test/checks/same_data.py json "$OUT/fixture-cp.json" "$OUT/fixture-cpfile.json" || fail "target/classpath.txt does not resolve as --cp does"
 # Java and Kotlin run in the jvm extractor (spec/wiki/building-blocks/BB-011-jvm-extractor.md), whose JDK is chosen
 # like any toolchain: a broken DEPVIEWER_JAVA is reported and the next candidate is used.
 DEPVIEWER_JAVA="$OUT/no-such-java" dv -o "$OUT/fixture-java-next.json" test/fixture > "$OUT/fixture-java-next.log" 2>&1
@@ -85,7 +108,8 @@ if [ -n "$HAVE_TS" ]; then
     mkdir -p "$M/packages/$p/node_modules"
     ln -s "../../../node_modules/.pnpm/typescript@5.9.3/node_modules/typescript" "$M/packages/$p/node_modules/typescript"
   done
-  dv -o "$M.json" "$M" 2> "$M.log" || { cat "$M.log"; fail "pnpm monorepo scan failed"; }
+  # The packages' own TypeScript runs only with --trust-project (FR-105).
+  dv -o "$M.json" --trust-project "$M" 2> "$M.log" || { cat "$M.log"; fail "pnpm monorepo scan failed"; }
   python3 -I test/checks/typescript_mono.py "$M.json"
   # One run: typescript_mono.py found the links between the packages and one analysis entry for both.
   for p in app core; do
@@ -97,7 +121,7 @@ if [ -n "$HAVE_TS" ]; then
   M="$OUT/fixture-ts-mixed"; rm -rf "$M" "$M-bin" && cp -R "$OUT/fixture-ts-mono" "$M" && mkdir -p "$M/packages/core/node_modules" "$M-bin"
   ln -s "$(pwd -P)/extractors/typescript/node_modules/typescript" "$M/packages/core/node_modules/typescript"
   ln -s "$(pwd -P)/extractors/typescript/node_modules/typescript/bin/tsc" "$M-bin/tsc"
-  PATH="$(pwd -P)/$M-bin:$PATH" dv -o "$M.json" "$M" 2> "$M.log" || { cat "$M.log"; fail "mixed monorepo scan failed"; }
+  PATH="$(pwd -P)/$M-bin:$PATH" dv -o "$M.json" --trust-project "$M" 2> "$M.log" || { cat "$M.log"; fail "mixed monorepo scan failed"; }
   python3 -I test/checks/typescript_mono.py "$M.json" @acme/app=path @acme/core=project
   for want in "typescript 5.9.3 (path: $(pwd -P)/extractors/typescript/node_modules/typescript) for @acme/app" \
               "typescript 5.9.3 (project: $(pwd -P)/$M/packages/core/node_modules/typescript) for @acme/core"; do
@@ -112,10 +136,11 @@ step "toolchain choice (spec/wiki/functional-requirements/FR-010-choose-the-tool
 if [ -n "$HAVE_TS" ]; then
   T="$(pwd -P)/$OUT/toolchain"; rm -rf "$T"; mkdir -p "$T"
   PINNED="$(pwd -P)/extractors/typescript/node_modules/typescript"
-  # tc <copy> <text in the log> [VAR=value...]: scan a copy of the TypeScript fixture, check its model and log
+  # tc <copy> <text in the log> [VAR=value...]: scan a copy of the TypeScript fixture, check its model and log.
+  # With --trust-project, as the project's own TypeScript runs only then (FR-105; step trust checks without).
   tc() {
     name=$1 want=$2; shift 2
-    dvenv "$@" "$DV_GO" -o "$T/$name.json" "$T/$name" > "$T/$name.log" 2>&1 || { cat "$T/$name.log"; fail "scan of $name failed"; }
+    dvenv "$@" "$DV_GO" --trust-project -o "$T/$name.json" "$T/$name" > "$T/$name.log" 2>&1 || { cat "$T/$name.log"; fail "scan of $name failed"; }
     grep -qF -- "$want" "$T/$name.log" || { cat "$T/$name.log"; fail "$name: log lacks '$want'"; }
     python3 -I test/checks/typescript.py "$T/$name.json" >/dev/null
   }
@@ -132,7 +157,7 @@ if [ -n "$HAVE_TS" ]; then
   # project's own TypeScript is used and npm ci never runs.
   H="$T/no-pinned"; mkdir -p "$H/extractors/typescript"
   cp extractors/typescript/extract.mjs extractors/typescript/package.json "$H/extractors/typescript/"
-  DEPVIEWER_HOME="$H" dv -o "$H.json" "$T/project" > "$H.log" 2>&1 \
+  DEPVIEWER_HOME="$H" dv --trust-project -o "$H.json" "$T/project" > "$H.log" 2>&1 \
     || { cat "$H.log"; fail "scan without a pinned TypeScript failed"; }
   grep -q "npm ci" "$H.log" && { cat "$H.log"; fail "npm ci ran although the project has a supported TypeScript"; }
   grep -qF "typescript 5.9.3 (project: $T/project/node_modules/typescript) for shop-web" "$H.log" || { cat "$H.log"; fail "no-pinned: the project's TypeScript was not used"; }

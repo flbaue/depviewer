@@ -26,13 +26,24 @@ final class JavaScanner {
     static final class Raw {
         final int from, kind, line;
         final String memberKey;
-        final TypeElement type;
+        final Target type;
         List<String> guesses;   // for unresolvable types: qualified names suggested by the file's imports
         List<String> tail;      // ...and the member chain after the type name (NotificationService.INSTANCE.register)
 
-        Raw(int from, String memberKey, TypeElement type, int kind, int line) {
+        Raw(int from, String memberKey, Target type, int kind, int line) {
             this.from = from; this.memberKey = memberKey; this.type = type; this.kind = kind; this.line = line;
         }
+    }
+
+    /**
+     * The type a reference points to, taken from javac while its run is alive: the id of a project type,
+     * else the external it is, or the name javac could not resolve.
+     */
+    static final class Target {
+        String pkg, q, simple, kind;
+        /** The type's id, then those of the types it is nested in: a nested class a processor generates has no node. */
+        final List<String> ids = new ArrayList<>();
+        boolean error;
     }
 
     final List<Raw> raws = new ArrayList<>();
@@ -40,42 +51,82 @@ final class JavaScanner {
     Elements elements;
     Types types;
 
+    /** The module whose copy a javac run compiles, for each class declared in several modules (spec FR-099). */
+    Map<String, List<String>> dups = Map.of();
+    String runModule;
+    /** --trust-project: javac runs the annotation processors on the classpath (spec FR-105). */
+    boolean trust;
+
     void scan(Map<Path, Root> rootOfFile, List<Root> roots, String cp, int[] errors, List<String> firstErrors) throws IOException {
         JavaCompiler jc = ToolProvider.getSystemJavaCompiler();
         if (jc == null) throw new Failed("no Java compiler available - run with a JDK, not a JRE");
-        DiagnosticListener<JavaFileObject> listener = d -> {
-            if (d.getKind() == Diagnostic.Kind.ERROR) {
-                errors[0]++;
-                if (firstErrors.size() < 5) {
-                    String src = d.getSource() == null ? "" : Paths.get(d.getSource().toUri()).getFileName() + ":" + d.getLineNumber() + ": ";
-                    firstErrors.add(src + d.getMessage(Locale.ENGLISH).lines().findFirst().orElse(""));
-                }
-            }
-        };
-        StandardJavaFileManager fm = jc.getStandardFileManager(listener, Locale.ENGLISH, StandardCharsets.UTF_8);
-        List<String> opts = new ArrayList<>(List.of("-proc:none", "-encoding", "UTF-8", "-nowarn", "-Xlint:none",
+        List<String> opts = new ArrayList<>(List.of("-encoding", "UTF-8", "-nowarn", "-Xlint:none",
                 "-Xmaxerrs", "1000000", "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW"));
         String classpath = buildClasspath(cp, roots);
         if (!classpath.isEmpty()) { opts.add("-classpath"); opts.add(classpath); }
+        // Annotation processors run code of the project: only with --trust-project (spec FR-105, CON-014).
+        // Named as the processor path, as JDK 23 and later no longer look for them on the classpath.
+        // Without a classpath there is nothing to run, and javac would look in the current folder.
+        if (!trust || classpath.isEmpty()) {
+            opts.add(0, "-proc:none");
+            compile(jc, opts, rootOfFile, errors, firstErrors);
+            return;
+        }
+        opts.add("-processorpath");
+        opts.add(classpath);
+        // What processors write goes to a temporary folder, not to the project or the current folder.
+        Path out = Files.createTempDirectory("depviewer-javac");
+        try {
+            opts.addAll(List.of("-s", Files.createDirectory(out.resolve("src")).toString(),
+                    "-d", Files.createDirectory(out.resolve("classes")).toString()));
+            compile(jc, opts, rootOfFile, errors, firstErrors);
+        } finally {
+            try (var walk = Files.walk(out)) {
+                walk.sorted(Comparator.reverseOrder()).forEach(f -> f.toFile().delete());
+            }
+        }
+    }
 
-        Iterable<? extends JavaFileObject> fos = fm.getJavaFileObjectsFromPaths(rootOfFile.keySet());
-        JavacTask task = (JavacTask) jc.getTask(null, fm, listener, opts, null, fos);
+    /** Compiles the files, in groups where modules declare the same class, and scans their trees. */
+    void compile(JavaCompiler jc, List<String> opts, Map<Path, Root> rootOfFile, int[] errors, List<String> firstErrors) throws IOException {
+        JavaGroups.Diags diags = new JavaGroups.Diags();
+        JavacTask task = JavaGroups.task(jc, diags, opts, rootOfFile.keySet());
         List<CompilationUnitTree> units = new ArrayList<>();
         for (CompilationUnitTree u : task.parse()) units.add(u);
-        try {
-            task.analyze();
-        } catch (Throwable t) {
-            System.err.println("java: warning: analysis stopped early: " + t);
+        dups = JavaGroups.duplicates(units, rootOfFile);
+        ambiguous.addAll(dups.keySet());
+        if (dups.isEmpty()) {
+            JavaGroups.analyze(task);
+            diags.count(null, true, errors, firstErrors);
+            scanUnits(units, task, null, null, rootOfFile);
+            return;
         }
-        trees = Trees.instance(task);
-        elements = task.getElements();
-        types = task.getTypes();
+        // One group at a time, each scanned right after its javac run and then let go, so that only
+        // one run is in memory. The model then lists the groups' files in turn.
+        boolean first = true;
+        for (JavaGroups.Group g : JavaGroups.groups(units, rootOfFile, dups)) {
+            JavaGroups.Diags gd = new JavaGroups.Diags();
+            JavacTask gt = JavaGroups.task(jc, gd, opts, g.files);
+            List<CompilationUnitTree> own = new ArrayList<>();
+            for (CompilationUnitTree u : gt.parse()) own.add(u);
+            JavaGroups.analyze(gt);
+            gd.count(g.scanned, first, errors, firstErrors,
+                    d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).module, dups));
+            first = false;
+            scanUnits(own, gt, g.module, g.scanned, rootOfFile);
+            targets.clear();   // its keys hold the run's elements
+        }
+    }
 
-        for (CompilationUnitTree cu : units) {
-            Path file = Paths.get(cu.getSourceFile().toUri()).toAbsolutePath().normalize();
+    /** Scans the trees of one javac run, in the order the files were found; only those in `scanned`, unless null. */
+    void scanUnits(List<CompilationUnitTree> units, JavacTask task, String module, Set<Path> scanned, Map<Path, Root> rootOfFile) {
+        JavaGroups.Run run = new JavaGroups.Run(task);
+        trees = run.trees; elements = run.elements; types = run.types; runModule = module;
+        for (CompilationUnitTree u : units) {
+            Path file = JavaGroups.path(u);
             Root r = rootOfFile.get(file);
-            if (r == null) continue;
-            new Scan(cu, r, file).scan(new TreePath(cu), null);
+            if (r == null || scanned != null && !scanned.contains(file)) continue;
+            new Scan(u, r, file).scan(new TreePath(u), null);
         }
     }
 
@@ -86,8 +137,26 @@ final class JavaScanner {
                 && isNamed((TypeElement) te.getEnclosingElement());
     }
 
-    static String typeId(TypeElement te) {
-        return "T:" + te.getQualifiedName();
+    String typeId(TypeElement te) {
+        return "T:" + copy(te) + te.getQualifiedName();
+    }
+
+    /** For a class declared in several modules, the module of the copy this run compiles and "!", else "". */
+    String copy(TypeElement te) {
+        if (dups.isEmpty()) return "";
+        String q = top(te).getQualifiedName().toString();
+        return dups.containsKey(q) ? JavaGroups.chosen(q, runModule, dups) + "!" : "";
+    }
+
+    /** Whether the module has no copy of a class that several modules declare: a reference to it is ambiguous. */
+    boolean ambiguous(TypeElement te, String module) {
+        List<String> ms = dups.isEmpty() ? null : dups.get(top(te).getQualifiedName().toString());
+        return ms != null && !ms.contains(module);
+    }
+
+    static TypeElement top(TypeElement te) {
+        while (te.getEnclosingElement() instanceof TypeElement) te = (TypeElement) te.getEnclosingElement();
+        return te;
     }
 
     static String typeKind(TypeElement te) {
@@ -101,7 +170,8 @@ final class JavaScanner {
     }
 
     String memberId(Element e) {
-        StringBuilder sb = new StringBuilder("M:").append(((TypeElement) e.getEnclosingElement()).getQualifiedName()).append('#');
+        TypeElement owner = (TypeElement) e.getEnclosingElement();
+        StringBuilder sb = new StringBuilder("M:").append(copy(owner)).append(owner.getQualifiedName()).append('#');
         sb.append(e.getSimpleName());
         if (e instanceof ExecutableElement) {
             sb.append('(').append(((ExecutableElement) e).getParameters().stream()
@@ -153,6 +223,23 @@ final class JavaScanner {
             return pos.getEndPosition(cu, t) == Diagnostic.NOPOS;
         }
 
+        String text;
+
+        /**
+         * Whether a declaration was generated: it has no position, or its source text does not declare its
+         * name (SourceText), as for the members an annotation processor such as Lombok adds (spec FR-105).
+         */
+        boolean generated(Tree t, CharSequence name, char what) {
+            if (generated(t)) return true;
+            if (!trust) return false;   // without --trust-project no processor ran: the sources are as written
+            long s = pos.getStartPosition(cu, t), e = pos.getEndPosition(cu, t);
+            if (text == null) {
+                try { text = cu.getSourceFile().getCharContent(true).toString(); } catch (IOException x) { text = ""; }
+            }
+            if (s < 0 || e > text.length() || s >= e) return false;
+            return !SourceText.declares(text.substring((int) s, (int) e), name.toString(), what);
+        }
+
         void place(Node n, Tree t) {
             long s = pos.getStartPosition(cu, t), e = pos.getEndPosition(cu, t);
             if (s >= 0) n.line = (int) lines.getLineNumber(s);
@@ -183,6 +270,7 @@ final class JavaScanner {
         public Void visitClass(ClassTree ct, Void v) {
             Element e = trees.getElement(getCurrentPath());
             if (!(e instanceof TypeElement) || !isNamed((TypeElement) e)) return super.visitClass(ct, v);
+            if (generated(ct, ct.getSimpleName(), 'c')) return null;   // e.g. Lombok's @Builder class
             TypeElement te = (TypeElement) e;
             Node n = node(typeId(te), te.getSimpleName().toString(), typeKind(te), ctx.peek());
             n.q = te.getQualifiedName().toString();
@@ -211,6 +299,7 @@ final class JavaScanner {
         @Override
         public Void visitMethod(MethodTree mt, Void v) {
             if (generated(mt)) return null; // default constructors, record accessors...
+            if (generated(mt, mt.getName().contentEquals("<init>") ? ((ClassTree) getCurrentPath().getParentPath().getLeaf()).getSimpleName() : mt.getName(), 'm')) return null;
             Element e = trees.getElement(getCurrentPath());
             if (!(e instanceof ExecutableElement) || !(e.getEnclosingElement() instanceof TypeElement)
                     || !isNamed((TypeElement) e.getEnclosingElement())) return super.visitMethod(mt, v);
@@ -232,7 +321,7 @@ final class JavaScanner {
             if (getCurrentPath().getParentPath().getLeaf() instanceof ClassTree) {
                 Element e = trees.getElement(getCurrentPath());
                 if (e != null && e.getEnclosingElement() instanceof TypeElement && isNamed((TypeElement) e.getEnclosingElement())) {
-                    if (generated(vt)) return null;
+                    if (generated(vt, vt.getName(), 'f')) return null;
                     Node n = node(memberId(e), e.getSimpleName().toString(),
                             e.getKind() == ElementKind.ENUM_CONSTANT ? "enumconst" : "field", ctx.peek());
                     n.q = ((TypeElement) e.getEnclosingElement()).getQualifiedName() + "." + n.name;
@@ -295,8 +384,10 @@ final class JavaScanner {
             if (e == null) return;
             int from = ctx.peek(), line = line(t);
             ElementKind k = e.getKind();
+            Element owner = k.isClass() || k.isInterface() ? e : e.getEnclosingElement();
+            if (owner instanceof TypeElement && ambiguous((TypeElement) owner, root.module)) return;   // spec FR-099
             if (k.isClass() || k.isInterface()) {
-                Raw r = new Raw(from, null, (TypeElement) e, kind, line);
+                Raw r = new Raw(from, null, target((TypeElement) e), kind, line);
                 if (e.asType().getKind() == TypeKind.ERROR) {
                     // javac reports a chain on an unknown type as one error symbol: Foo.INSTANCE.bar
                     String q = ((TypeElement) e).getQualifiedName().toString();
@@ -314,14 +405,14 @@ final class JavaScanner {
                 if (k == ElementKind.CONSTRUCTOR && ((TypeElement) e.getEnclosingElement()).getQualifiedName()
                         .contentEquals("java.lang.Object")) return; // implicit super()
                 int rk =k == ElementKind.CONSTRUCTOR ? K_NEW : K_CALL;
-                raws.add(new Raw(from, memberId(e), (TypeElement) e.getEnclosingElement(), rk, line));
+                raws.add(new Raw(from, memberId(e), target((TypeElement) e.getEnclosingElement()), rk, line));
             } else if (k == ElementKind.FIELD || k == ElementKind.ENUM_CONSTANT) {
                 String name = e.getSimpleName().toString();
                 if (name.equals("this") || name.equals("super") || name.equals("class")) return;
                 if (!(e.getEnclosingElement() instanceof TypeElement)) return;
-                TypeElement owner = (TypeElement) e.getEnclosingElement();
-                if (owner.getQualifiedName().toString().equals("Array")) return; // array.length
-                raws.add(new Raw(from, memberId(e), owner, K_ACCESS, line));
+                TypeElement type = (TypeElement) e.getEnclosingElement();
+                if (type.getQualifiedName().toString().equals("Array")) return; // array.length
+                raws.add(new Raw(from, memberId(e), target(type), K_ACCESS, line));
             }
         }
     }
@@ -334,35 +425,56 @@ final class JavaScanner {
         return ((TypeElement) ((javax.lang.model.type.DeclaredType) erased).asElement()).getQualifiedName().toString();
     }
 
-    int resolveType(TypeElement te) {
+    final Map<TypeElement, Target> targets = new HashMap<>();
+
+    Target target(TypeElement te) {
+        return targets.computeIfAbsent(te, this::makeTarget);
+    }
+
+    Target makeTarget(TypeElement te) {
+        Target t = new Target();
         if (te.asType().getKind() == TypeKind.ERROR) {
             String q = te.getQualifiedName().toString();
             if (q.isEmpty()) q = te.getSimpleName().toString();
-            if (q.isEmpty()) return -1;
-            // javac does not see Kotlin code: match the name against Kotlin declarations
-            // (types, and file facades such as UtilsKt for top-level functions).
-            Node kt = byId.get("T:" + q);
-            if (kt != null && kt.kotlin) return kt.idx;
-            return external("(unresolved)", "?" + q, q.substring(q.lastIndexOf('.') + 1), null);
+            if (q.isEmpty()) return null;
+            t.error = true;
+            t.q = q;
+            return t;
         }
         TypeElement cur = te;
         while (!isNamed(cur)) {
             Element enc = cur.getEnclosingElement();
             while (enc != null && !(enc instanceof TypeElement)) enc = enc.getEnclosingElement();
-            if (enc == null) return -1;
+            if (enc == null) return null;
             cur = (TypeElement) enc;
         }
-        Node n = byId.get(typeId(cur));
-        if (n != null) return n.idx;
-        TypeElement top = cur;
-        while (top.getEnclosingElement() instanceof TypeElement) top = (TypeElement) top.getEnclosingElement();
+        for (Element x = cur; x instanceof TypeElement; x = x.getEnclosingElement()) t.ids.add(typeId((TypeElement) x));
+        TypeElement top = top(cur);
         String pkg = elements.getPackageOf(top).getQualifiedName().toString();
-        return external(pkg.isEmpty() ? "(default package)" : pkg, top.getQualifiedName().toString(),
-                top.getSimpleName().toString(), typeKind(top));
+        t.pkg = pkg.isEmpty() ? "(default package)" : pkg;
+        t.q = top.getQualifiedName().toString();
+        t.simple = top.getSimpleName().toString();
+        t.kind = typeKind(top);
+        return t;
+    }
+
+    static int resolveType(Target t) {
+        if (t == null) return -1;
+        if (t.error) {
+            // javac does not see Kotlin code: match the name against Kotlin declarations
+            // (types, and file facades such as UtilsKt for top-level functions).
+            Node kt = byId.get("T:" + t.q);
+            if (kt != null && kt.kotlin) return kt.idx;
+            return external("(unresolved)", "?" + t.q, t.q.substring(t.q.lastIndexOf('.') + 1), null);
+        }
+        for (String id : t.ids) {
+            Node n = byId.get(id);
+            if (n != null) return n.idx;
+        }
+        return external(t.pkg, t.q, t.simple, t.kind);
     }
 
     void resolve() {
-        Map<TypeElement, Integer> typeCache = new HashMap<>();
         for (Raw r : raws) {
             int to = -1;
             if (r.memberKey != null) {
@@ -376,24 +488,8 @@ final class JavaScanner {
                 }
                 if (to >= 0 && !r.tail.isEmpty()) { javaToKotlin.add(new Object[]{r, to}); continue; }   // needs the member index
             }
-            if (to < 0) to = typeCache.computeIfAbsent(r.type, this::resolveType);
+            if (to < 0) to = resolveType(r.type);
             addEdge(r.from, to, r.kind, r.line);
         }
-    }
-
-    /** The classpath: the request's, then the jars in target/dependency, lib and libs of each project. */
-    static String buildClasspath(String cp, List<Root> roots) throws IOException {
-        List<String> parts = new ArrayList<>();
-        if (cp != null && !cp.isEmpty()) parts.add(cp);
-        Set<Path> projects = roots.stream().map(r -> r.projectDir).collect(Collectors.toCollection(LinkedHashSet::new));
-        for (Path p : projects) {
-            for (Path libDir : List.of(p.resolve("target/dependency"), p.resolve("lib"), p.resolve("libs"))) {
-                if (!Files.isDirectory(libDir)) continue;
-                try (var s = Files.list(libDir)) {
-                    s.filter(f -> f.toString().endsWith(".jar")).sorted().forEach(f -> parts.add(f.toString()));
-                }
-            }
-        }
-        return String.join(java.io.File.pathSeparator, parts);
     }
 }

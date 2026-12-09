@@ -45,6 +45,8 @@ final class Model {
     static final List<Node> nodes = new ArrayList<>();
     static final Map<String, Node> byId = new HashMap<>();
     static final Map<String, Edge> edges = new LinkedHashMap<>();
+    /** Classes several modules declare in Java (spec FR-099): a reference by name cannot tell which is meant. */
+    static final Set<String> ambiguous = new HashSet<>();
     static final List<Object[]> javaToKotlin = new ArrayList<>();   // {Raw, typeIdx}: Java member references on Kotlin types
 
     // ---------------------------------------------------------------- nodes

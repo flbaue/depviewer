@@ -4,7 +4,7 @@ type: functional-requirement
 title: Resolve library types from the classpath
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-09
 sources: ["[[SRC-008-usage-reference]]"]
 related: []
 tags: [functional-requirement]
@@ -29,7 +29,7 @@ References to library types are only exact when javac can see the jars.
 
 ## Requirement
 
-`target/dependency/*.jar`, `lib/` and `libs/` are put on the classpath automatically. `--cp` adds more. Without the jars, dependencies between the project's own classes are still found and the scan prints the number of compile errors.
+The entries of `target/classpath.txt` ([[FR-106-read-what-an-existing-build-wrote]]), `target/dependency/*.jar`, `lib/` and `libs/` are put on the classpath automatically. `--cp` adds more. Without the jars, dependencies between the project's own classes are still found and the scan prints the number of compile errors.
 
 ## Acceptance criteria
 

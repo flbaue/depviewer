@@ -10,6 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static depviewer.Model.*;
 
@@ -23,8 +24,9 @@ import static depviewer.Model.*;
  *   java -cp &lt;classes&gt; depviewer.JvmExtractor --describe &lt;source&gt;
  * </pre>
  *
- * The request's options carry `sourceRoots` ({dir, project, module, test}, every root the core found)
- * and `classpath`; each file names its root by index in `sourceRoot` and its place among all files in
+ * The request's options carry `sourceRoots` ({dir, project, module, test}, every root the core found),
+ * `classpath`, `classes` (read the compiled classes, spec FR-070) and `trust` (run annotation
+ * processors, spec FR-105); each file names its root by index in `sourceRoot` and its place among all files in
  * `order`. The fragment lists the
  * model this process built in its order, packages included, so the core rebuilds it exactly
  * (spec QR-006): nodes, externals and aggregated edges.
@@ -128,9 +130,12 @@ final class JvmExtractor {
         int[] errors = {0};
         List<String> firstErrors = new ArrayList<>();
         JavaScanner java = new JavaScanner();
+        java.trust = Boolean.TRUE.equals(options.get("trust"));
         if (!rootOfFile.isEmpty()) java.scan(rootOfFile, roots, cp, errors, firstErrors);
         java.resolve();
         kotlin.resolveAll();
+        // With --classes: what the compiled classes use, linked to the model (spec FR-070).
+        if (Boolean.TRUE.equals(options.get("classes"))) System.err.println("java: " + new ClassMode().apply(roots));
         if (errors[0] > 0) {
             System.err.printf("java: %d compile errors; unresolved references are listed under External > (unresolved).%n", errors[0]);
             System.err.println("java: missing libraries? Run 'mvn dependency:copy-dependencies' or pass --cp.");
@@ -246,5 +251,60 @@ final class JvmExtractor {
     static String moduleOf(Node n) {
         while (n.parent >= 0) n = nodes.get(n.parent);
         return n.name;
+    }
+
+    /**
+     * The classpath: the request's, then for each project the entries of target/classpath.txt, which a
+     * build wrote (spec FR-106), and the jars in target/dependency, lib and libs.
+     */
+    static String buildClasspath(String cp, List<Root> roots) throws IOException {
+        List<String> parts = new ArrayList<>();
+        if (cp != null && !cp.isEmpty()) parts.add(cp);
+        Set<Path> projects = roots.stream().map(r -> r.projectDir).collect(Collectors.toCollection(LinkedHashSet::new));
+        for (Path p : projects) {
+            parts.addAll(classpathFile(p));
+            for (Path libDir : List.of(p.resolve("target/dependency"), p.resolve("lib"), p.resolve("libs"))) {
+                if (!Files.isDirectory(libDir)) continue;
+                try (var s = Files.list(libDir)) {
+                    s.filter(f -> f.toString().endsWith(".jar")).sorted().forEach(f -> parts.add(f.toString()));
+                }
+            }
+        }
+        return String.join(java.io.File.pathSeparator, parts);
+    }
+
+    /**
+     * The entries of a project's target/classpath.txt, as `mvn dependency:build-classpath
+     * -Dmdep.outputFile=target/classpath.txt` writes it: separated by the path separator or by lines,
+     * a relative entry taken from the project's folder. Reading it runs nothing of the project.
+     */
+    static List<String> classpathFile(Path project) throws IOException {
+        Path file = project.resolve("target/classpath.txt");
+        List<String> out = new ArrayList<>();
+        if (!Files.isRegularFile(file)) return out;
+        // In UTF-8, else in the platform's encoding, which Maven may use for a folder with a non-ASCII name.
+        byte[] bytes = Files.readAllBytes(file);
+        String text;
+        try {
+            text = StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+        } catch (java.nio.charset.CharacterCodingException e) {
+            java.nio.charset.Charset cs = StandardCharsets.ISO_8859_1;
+            try {
+                cs = java.nio.charset.Charset.forName(System.getProperty("native.encoding", "ISO-8859-1"));
+            } catch (IllegalArgumentException x) {   // an unknown or illegal name
+            }
+            text = new String(bytes, cs);
+        }
+        for (String line : text.split("\\R")) {
+            for (String e : line.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) {
+                if (e.isBlank()) continue;
+                try {
+                    out.add(project.resolve(e.strip()).toString());
+                } catch (java.nio.file.InvalidPathException x) {
+                    System.err.println("java: " + file + ": not a path, left out: " + e.strip());
+                }
+            }
+        }
+        return out;
     }
 }

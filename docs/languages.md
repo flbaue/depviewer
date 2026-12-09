@@ -23,10 +23,17 @@ Library types resolve when their jars are on the classpath; see [usage](usage.md
 
 All Java modules of a scan are compiled together, so a reference into another module links to its
 real declaration, whether or not the module's build file declares that module as a dependency. A
-class with the same qualified name in two modules is a `duplicate class` compile error: the copy in
-the module found later is missing from the model, and references to it link to the other copy, which
-can show a dependency between modules that the code does not have
+class with the same qualified name in two modules stays in the model twice, each copy in its module
+with its own dependencies. A reference links to the copy in its own module. A reference from a module
+without a copy is left out, because depviewer cannot tell which copy it means: it does not read the
+dependencies a build file declares. Such a project is compiled once per module with a copy and once
+for the other modules, each time with all files, one run after the other: the scan takes about that
+many times as long, while it needs no more memory than one run. Errors a module without a copy would
+only get from another module's copy are not counted
 ([spec](../spec/wiki/functional-requirements/FR-099-keep-classes-with-the-same-name-in-different-modules.md)).
+Kotlin references are resolved by name and leave such a class out. Not kept apart yet: a Java class
+and a Kotlin class with the same qualified name in two modules, and two such Kotlin classes; each pair
+becomes one node.
 
 ## Kotlin
 
@@ -36,7 +43,9 @@ properties, and call chains like `event.order.total()`. When a name is ambiguous
 rather than guessed. Java ↔ Kotlin references are included in both directions.
 
 Not resolved: overloads (an overloaded name links to the first match), generics, smart casts and
-other type inference; `.kts` files and Kotlin Multiplatform source sets are not scanned. Exact
+other type inference; `.kts` files and Kotlin Multiplatform source sets are not scanned. After a
+build, `--classes` reads the compiled classes, which link an overloaded call to the right overload
+and add calls the names miss ([usage](usage.md#compiled-classes-java-kotlin)). Exact
 resolution with the Kotlin compiler is planned in
 [#7](https://github.com/flbaue/depviewer/issues/7).
 Details: [spec](../spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md).
@@ -56,7 +65,9 @@ The `typescript` package is chosen per module, in this order
 ([spec](../spec/wiki/functional-requirements/FR-010-choose-the-toolchain-in-a-fixed-order.md)):
 
 1. `DEPVIEWER_TYPESCRIPT`, the folder of a `typescript` package;
-2. the project's own, in `node_modules/typescript` of the module or a parent folder;
+2. the project's own, in `node_modules/typescript` of the module or a parent folder, only with
+   `--trust-project`, as loading it runs code from the project folder
+   ([usage](usage.md#trusting-the-project)); without it the scan says so and tries the next one;
 3. the package of the `tsc` on the `PATH`;
 4. a pinned copy that `npm ci` installs into `extractors/typescript/` on first use (for the
    [release binary](usage.md#the-release-binary), into its cache folder).
@@ -71,13 +82,20 @@ machines can therefore choose different versions; set `DEPVIEWER_TYPESCRIPT` in 
 Analysed with the official Dart analyzer; all packages of a scan that use the same Dart SDK are
 analysed together, so references between them link to the real declarations. The Dart SDK is chosen in this order:
 `DEPVIEWER_DART`, the project's Flutter SDK (FVM's `.fvm/flutter_sdk`, or `flutterRoot` in
-`.dart_tool/package_config.json`), then `dart` on the `PATH` (Flutter's bundled `dart` works). There
+`.dart_tool/package_config.json`) only with `--trust-project`, then `dart` on the `PATH` (Flutter's
+bundled `dart` works). There
 is no pinned SDK. Dart 3.11 or later before 4 is used, as the pinned analyzer needs; another version is reported and the next one
 is tried. The extractor's dependencies are installed with
 `dart pub get` on first use. Run `dart pub get` / `flutter pub get` in your project first so imports
 of other packages resolve. Details: [spec](../spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md).
-In a Flutter app, the Swift and Objective-C code in `ios/` is not scanned: depviewer has no extractor
-for those languages ([spec](../spec/wiki/functional-requirements/FR-069-give-native-platform-modules-of-flutter-apps-useful-names.md)).
+In a Flutter app, the Java and Kotlin code in `android/` is the module `android (<app>)`, where
+`<app>` is the `name` in the app's `pubspec.yaml`. Before, it was named after its Gradle folder,
+usually `app`: views saved in the viewer and architecture files that name that module (`module:app`,
+assignments of `R:app` and below) must be changed to the new name. `GeneratedPluginRegistrant.java`, which Flutter's
+tool writes, is not scanned, so its references to the Android and Flutter jars add no compile errors.
+References between Dart and the native code are not guessed. The Swift and Objective-C code in `ios/`
+is not scanned: depviewer has no extractor for those languages
+([spec](../spec/wiki/functional-requirements/FR-069-give-native-platform-modules-of-flutter-apps-useful-names.md)).
 
 ## How the languages fit together
 

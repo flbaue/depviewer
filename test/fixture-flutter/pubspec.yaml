@@ -1,0 +1,4 @@
+# A Flutter app with Android code (spec FR-069). It has no dependencies, so the scan needs no pub get.
+name: my_app
+environment:
+  sdk: ">=3.0.0 <4.0.0"

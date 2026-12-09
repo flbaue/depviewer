@@ -135,7 +135,21 @@ func (t *Toolchain) candidates(m *discover.Module) ([]candidate, error) {
 	case "typescript":
 		return t.tsCandidates(m)
 	}
-	return dartCandidates(m), nil
+	return t.dartCandidates(m), nil
+}
+
+// project adds the project's own toolchain at path to list, if the project is trusted. Otherwise it
+// says once that it is not used: it would run code from the project folder (FR-105). With an
+// override, which comes first, it says nothing.
+func (t *Toolchain) project(list []candidate, path string) []candidate {
+	if t.Trusted {
+		return append(list, candidate{"project", path})
+	}
+	if len(list) == 0 && !t.reported["untrusted:"+path] {
+		t.reported["untrusted:"+path] = true
+		_, _ = fmt.Fprintf(t.log, "%s: %s (project: %s) runs only with --trust-project, trying the next one\n", t.Label, t.toolName(), path)
+	}
+	return list
 }
 
 // jvmCandidates: DEPVIEWER_JAVA, the java on the PATH, then $JAVA_HOME/bin/java. A JDK reached both
@@ -174,7 +188,7 @@ func (t *Toolchain) tsCandidates(m *discover.Module) ([]candidate, error) {
 		list = append(list, candidate{"override", abs})
 	}
 	if ts := projectTypeScript(m.Dir); ts != "" { // as Node resolves `typescript` from the module
-		list = append(list, candidate{"project", ts})
+		list = t.project(list, ts)
 	}
 	if tsc := onPath("tsc"); tsc != "" {
 		real, err := realPath(tsc)
@@ -215,13 +229,13 @@ func projectTypeScript(dir string) string {
 
 // dartCandidates: DEPVIEWER_DART, the project's Flutter SDK, the dart on the PATH. There is no
 // pinned Dart SDK: it is too large to download on demand.
-func dartCandidates(m *discover.Module) []candidate {
+func (t *Toolchain) dartCandidates(m *discover.Module) []candidate {
 	var list []candidate
 	if o := os.Getenv("DEPVIEWER_DART"); o != "" {
 		list = append(list, candidate{"override", o})
 	}
 	if p := projectDart(m.Dir); p != "" {
-		list = append(list, candidate{"project", p})
+		list = t.project(list, p)
 	}
 	if d := onPath("dart"); d != "" {
 		list = append(list, candidate{"path", d})

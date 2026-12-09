@@ -94,6 +94,10 @@ func (c *checkOptions) option(args []string, i int) (int, error) {
 		c.set(a, args[i+1])
 		return 1, nil
 	}
+	if c.scan.flag(a) {
+		c.scanOptionSeen(a)
+		return 0, nil
+	}
 	switch a {
 	case "--update-baseline":
 		c.update = true

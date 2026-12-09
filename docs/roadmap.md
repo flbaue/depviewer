@@ -19,22 +19,16 @@ dependency may be written before it is, `check --before` marks the dependencies 
 cycle, `docs/agents.md` gives hooks and a skill to copy, and `depviewer mcp` serves all of it over
 MCP. For code review, `check` writes SARIF, can report only what the changed files cause, and a
 GitHub Action runs it and shows the violations on the pull request. The scanner core is one Go
-binary that runs each language's own toolchain and skips a language whose toolchain is missing. The
-72 delivered requirements are listed in the
+binary that runs each language's own toolchain and skips a language whose toolchain is missing. A
+scan runs no code of the project unless you pass `--trust-project`; it keeps classes with the same
+name in different modules apart, reads the classpath file a build wrote and, with `--classes`, the
+compiled classes, and names the Android module of a Flutter app after the app. The
+77 delivered requirements are listed in the
 [functional requirements](../spec/wiki/functional-requirements/) folder with `release: delivered`.
 
 ## Next releases
 
 The releases are numbered in the order the maintainer plans to build them.
-
-### m5: scan precision
-
-The scan gets more precise where it is coarse today:
-[classes with the same name in different modules stay apart](../spec/wiki/functional-requirements/FR-099-keep-classes-with-the-same-name-in-different-modules.md),
-depviewer can [read what an existing build wrote](../spec/wiki/functional-requirements/FR-106-read-what-an-existing-build-wrote.md)
-and [read dependencies from compiled classes](../spec/wiki/functional-requirements/FR-070-read-dependencies-from-compiled-classes.md),
-[the native platform modules of a Flutter app get useful names](../spec/wiki/functional-requirements/FR-069-give-native-platform-modules-of-flutter-apps-useful-names.md),
-and the project's build runs [only when the user trusts it](../spec/wiki/functional-requirements/FR-105-run-the-projects-build-only-when-trusted.md).
 
 ### m6: easy start
 

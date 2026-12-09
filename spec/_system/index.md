@@ -29,6 +29,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[DT-022-toolchain]] Toolchain (depviewer, accepted)
 - [[DT-023-provenance]] Provenance (depviewer, accepted)
 - [[DT-024-exact]] Exact (depviewer, accepted)
+- [[DT-025-trusted-project]] Trusted project (depviewer, review)
 
 ## Goals
 
@@ -132,8 +133,8 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-066-derive-dart-dependencies-from-the-analyzer]] Derive Dart dependencies from the analyzer (requirement, Must, delivered, accepted)
 - [[FR-067-choose-dart-source-folders-and-skip-files-that-cannot-be-analysed]] Choose Dart source folders and skip files that cannot be analysed (requirement, Must, delivered, accepted)
 - [[FR-068-show-the-kind-and-language-of-every-row]] Show the kind and language of every row (requirement, Should, delivered, accepted)
-- [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, m5-scan-precision, accepted)
-- [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, m5-scan-precision, draft)
+- [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, delivered, accepted)
+- [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, delivered, review)
 - [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, delivered, accepted)
 - [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, delivered, accepted)
 - [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, delivered, accepted)
@@ -162,14 +163,14 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-096-reuse-the-results-of-unchanged-files]] Reuse the results of unchanged files (requirement, Could, m9-build-and-speed, draft)
 - [[FR-097-rescan-when-files-change]] Rescan when files change (requirement, Could, m9-build-and-speed, draft)
 - [[FR-098-remove-old-cache-folders]] Remove old cache folders (requirement, Could, m9-build-and-speed, draft)
-- [[FR-099-keep-classes-with-the-same-name-in-different-modules]] Keep classes with the same name in different modules (requirement, Should, m5-scan-precision, draft)
+- [[FR-099-keep-classes-with-the-same-name-in-different-modules]] Keep classes with the same name in different modules (requirement, Should, delivered, review)
 - [[FR-100-compare-declared-and-used-module-dependencies]] Compare declared and used module dependencies (feature, Could, m9-build-and-speed, draft)
 - [[FR-101-read-declared-module-dependencies-from-build-files]] Read declared module dependencies from build files (requirement, Could, m9-build-and-speed, draft)
 - [[FR-102-show-undeclared-and-unused-module-dependencies]] Show undeclared and unused module dependencies (requirement, Could, m9-build-and-speed, draft)
 - [[FR-103-check-module-dependencies-against-the-build-files]] Check module dependencies against the build files (requirement, Could, m9-build-and-speed, draft)
 - [[FR-104-follow-calls-on-interfaces-to-their-implementations]] Follow calls on interfaces to their implementations (requirement, Could, m8-explore-and-share, draft)
-- [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, m5-scan-precision, draft)
-- [[FR-106-read-what-an-existing-build-wrote]] Read what an existing build wrote (requirement, Could, m5-scan-precision, draft)
+- [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, delivered, review)
+- [[FR-106-read-what-an-existing-build-wrote]] Read what an existing build wrote (requirement, Could, delivered, review)
 
 ## Quality requirements
 
@@ -197,12 +198,12 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CON-006-persisted-view-keys-keep-their-meaning]] Persisted view keys keep their meaning (accepted)
 - [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (accepted)
 - [[CON-008-depviewer-is-open-source-under-the-agpl]] depviewer is open source under the AGPL (accepted)
-- [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (accepted)
+- [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (review)
 - [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
 - [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
-- [[CON-014-a-scan-runs-no-code-of-the-scanned-project]] A scan runs no code of the scanned project (draft)
+- [[CON-014-a-scan-runs-no-code-of-the-scanned-project]] A scan runs no code of the scanned project (review)
 
 ## Solution strategy
 

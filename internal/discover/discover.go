@@ -29,7 +29,8 @@ var SkipDirs = map[string]bool{
 type Root struct {
 	Dir, ProjectDir, Module string
 	Test                    bool
-	Index                   int // its place among all roots of the scan
+	Index                   int  // its place among all roots of the scan
+	Flutter                 bool // in the android/ folder of a Flutter app (FR-069)
 }
 
 // File is one source file of a module, by its path relative to the module, with
@@ -123,8 +124,7 @@ func FindRoots(in string, withTests bool) ([]Root, error) {
 			return nil
 		}
 		if isMain || withTests {
-			project := filepath.Dir(filepath.Dir(filepath.Dir(path)))
-			found = append(found, Root{Dir: path, ProjectDir: project, Module: ModuleName(project), Test: isTest})
+			found = append(found, newRoot(path, isTest))
 		}
 		return fs.SkipDir
 	})
@@ -137,12 +137,35 @@ func FindRoots(in string, withTests bool) ([]Root, error) {
 	return found, nil
 }
 
+// newRoot is the root of a src/{main,test}/{java,kotlin} folder, in the module of its project.
+func newRoot(path string, test bool) Root {
+	project := filepath.Dir(filepath.Dir(filepath.Dir(path)))
+	r := Root{Dir: path, ProjectDir: project, Module: ModuleName(project), Test: test}
+	if app := FlutterApp(project); app != "" {
+		r.Module, r.Flutter = "android ("+pubspecModuleName(app)+")", true
+	}
+	return r
+}
+
 var (
 	xmlComment  = regexp.MustCompile(`(?s)<!--.*?-->`)
 	xmlParent   = regexp.MustCompile(`(?s)<parent>.*?</parent>`)
 	artifactID  = regexp.MustCompile(`<artifactId>\s*([^<\s]+)\s*</artifactId>`)
 	pubspecName = regexp.MustCompile(`(?m)^name:\s*['"]?([\w.-]+)`)
 )
+
+// FlutterApp is the folder of the Flutter app whose android/ folder holds project (or is project): the
+// parent of an android/ folder with a pubspec.yaml. "" if there is none (FR-069).
+func FlutterApp(project string) string {
+	for d := project; ; d = filepath.Dir(d) {
+		if filepath.Base(d) == "android" && isRegular(filepath.Join(filepath.Dir(d), "pubspec.yaml")) {
+			return filepath.Dir(d)
+		}
+		if filepath.Dir(d) == d {
+			return ""
+		}
+	}
+}
 
 // ModuleName is the artifactId of the project's pom.xml (not its parent's), else the folder's name.
 func ModuleName(project string) string {
@@ -169,7 +192,7 @@ func JVMFiles(roots []Root) (java, kotlin []string, rootOf map[string]int, err e
 			if dir && path != r.Dir && SkipDirs[filepath.Base(path)] {
 				return fs.SkipDir // nothing below a skipped folder is kept
 			}
-			if _, seen := rootOf[path]; seen || !jvmSource(r.Dir, path) {
+			if _, seen := rootOf[path]; seen || !r.source(path) {
 				return nil
 			}
 			if strings.HasSuffix(path, ".java") {
@@ -185,6 +208,12 @@ func JVMFiles(roots []Root) (java, kotlin []string, rootOf map[string]int, err e
 		}
 	}
 	return java, kotlin, rootOf, nil
+}
+
+// source tells whether a path below the root is a file to analyse: in the android/ folder of a Flutter
+// app not the GeneratedPluginRegistrant.java that Flutter's tool writes (FR-069).
+func (r Root) source(path string) bool {
+	return jvmSource(r.Dir, path) && (!r.Flutter || filepath.Base(path) != "GeneratedPluginRegistrant.java")
 }
 
 // jvmSource tells whether a path below a root is a .java or .kt file to analyse.
@@ -287,10 +316,7 @@ func dartModule(dir string) (Module, error) {
 	if err != nil {
 		return Module{}, err
 	}
-	m := Module{Dir: dir, Name: filepath.Base(dir)}
-	if n := pubspecName.FindStringSubmatch(string(data)); n != nil {
-		m.Name = n[1]
-	}
+	m := Module{Dir: dir, Name: pubspecNameOr(data, filepath.Base(dir))}
 	for i, sub := range append(append([]string{}, dartMain...), dartTest...) {
 		root := filepath.Join(dir, sub)
 		if info, err := os.Stat(root); err != nil || !info.IsDir() {
@@ -310,6 +336,19 @@ func dartModule(dir string) (Module, error) {
 	}
 	sortFiles(m.Files)
 	return m, nil
+}
+
+// pubspecModuleName is the name in dir/pubspec.yaml, else the folder's name.
+func pubspecModuleName(dir string) string {
+	data, _ := os.ReadFile(filepath.Join(dir, "pubspec.yaml"))
+	return pubspecNameOr(data, filepath.Base(dir))
+}
+
+func pubspecNameOr(data []byte, def string) string {
+	if n := pubspecName.FindStringSubmatch(string(data)); n != nil {
+		return n[1]
+	}
+	return def
 }
 
 func relSlash(base, path string) string {
