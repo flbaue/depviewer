@@ -142,9 +142,21 @@ func newRoot(path string, test bool) Root {
 	project := filepath.Dir(filepath.Dir(filepath.Dir(path)))
 	r := Root{Dir: path, ProjectDir: project, Module: ModuleName(project), Test: test}
 	if app := FlutterApp(project); app != "" {
-		r.Module, r.Flutter = "android ("+pubspecModuleName(app)+")", true
+		r.Module, r.Flutter = flutterModule(app, project), true
 	}
 	return r
+}
+
+// flutterModule names a JVM module below the android/ folder of a Flutter app (FR-069): the one in
+// android/app or android/ itself is "android (<app>)", any other is named after its folder's path
+// below the app, such as "android/lib (<app>)".
+func flutterModule(app, project string) string {
+	name := pubspecModuleName(app)
+	rel := relSlash(app, project)
+	if rel == "android" || rel == "android/app" {
+		return "android (" + name + ")"
+	}
+	return rel + " (" + name + ")"
 }
 
 var (

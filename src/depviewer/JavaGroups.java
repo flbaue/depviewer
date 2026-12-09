@@ -87,6 +87,18 @@ final class JavaGroups {
         }
     }
 
+    /** Whether a top-level type comes from a source file a processor wrote into `generated` (spec FR-105). */
+    static boolean written(Trees trees, javax.lang.model.element.TypeElement top, Path generated) {
+        if (generated == null) return false;
+        com.sun.source.util.TreePath p = trees.getPath(top);
+        if (p == null) return false;
+        try {
+            return Paths.get(p.getCompilationUnit().getSourceFile().toUri()).toRealPath().startsWith(generated);
+        } catch (java.io.IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
     /** Qualified top-level type names declared in more than one module, each with those modules in file order. */
     static Map<String, List<String>> duplicates(List<CompilationUnitTree> units, Map<Path, Root> rootOfFile) {
         Map<String, List<String>> modules = new LinkedHashMap<>();

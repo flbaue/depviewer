@@ -2,7 +2,7 @@
 id: FR-107
 type: functional-requirement
 title: "Carry saved views over to the renamed Android module"
-status: draft
+status: review
 created: 2026-12-09
 updated: 2026-12-09
 sources: ["[[SRC-054-chat-the-open-gaps-of-m5]]"]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-021-draw-the-architecture-as-views-and-groups]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Should
-release: m5-scan-precision
+release: delivered
 lane: backbone
 order: 4
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-09T14:57:21Z"
 ---
 
 # Carry saved views over to the renamed Android module
@@ -33,9 +33,9 @@ When the viewer loads a view, from browser storage, from an imported views file 
 
 ## Acceptance criteria
 
-- [ ] A view saved with `R:app` and `P:app:com.example.my_app` in a group, loaded with a model whose module is `android (my_app)`, shows that module and package in the group.
-- [ ] With a model that has a module `app`, or two modules starting with `android (`, the keys of `app` are not moved.
-- [ ] An imported views file with `R:app` is migrated the same way, and a view that assigns both `R:app` and `R:android (my_app)` keeps the assignment of `R:android (my_app)`.
+- [x] A view saved with `R:app` and `P:app:com.example.my_app` in a group, loaded with a model whose module is `android (my_app)`, shows that module and package in the group.
+- [x] With a model that has a module `app`, or two modules starting with `android (`, the keys of `app` are not moved.
+- [x] An imported views file with `R:app` is migrated the same way, and a view that assigns both `R:app` and `R:android (my_app)` keeps the assignment of `R:android (my_app)`.
 
 ## Hierarchy
 

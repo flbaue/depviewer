@@ -950,7 +950,21 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - `docs/roadmap.md` listed FR-069 and FR-105 as shipped and as planned. The shipped part names only what is delivered.
   - [[CON-006-persisted-view-keys-keep-their-meaning]] has a new `updated:` date.
 
-## [2026-12-09] capture | Chat: query and check output an agent can read at a glance
+## [2026-12-09] implement | FR-069 Give native platform modules of Flutter apps useful names, further modules
+- The maintainer asked to implement the rest of m5 after merging the capture of [[SRC-054-chat-the-open-gaps-of-m5]]; as for m1 to m5, that request is the plan approval, in the order [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]], [[FR-105-run-the-projects-build-only-when-trusted]], [[FR-107-carry-saved-views-over-to-the-renamed-android-module]].
+- Built: discovery names the module in `android/app` or `android/` `android (<app>)` and any other module below `android/` after its folder's path below the app. `docs/languages.md` and the module table of `docs/usage.md` say so.
+- Evidence: `TestFlutterAndroidModule` with modules in `android/lib` and `android/app/feature`, which failed first (all were `android (my_app)`), and `test/fixture-flutter/android/lib` with `flutter.py`: the module `android/lib (my_app)` and the access from the app's `Channel.NAME` to `Codes.PREFIX` in it.
+- Wiki: FR-069 `release: delivered`, `delivery: implemented`, new `delivery-checked`.
+
+## [2026-12-09] implement | FR-105 Run the project's build only when trusted, generated classes
+- Built: with `--trust-project`, a reference to a type whose source file a processor wrote into javac's temporary folder is left out, so the type is neither a node nor an external. `docs/usage.md` says so.
+- Evidence: the step `trust` runs a processor that writes `gen.Generated` and a project class that creates one. It failed first: `gen.Generated` was an external in the model.
+- Wiki: [[FR-105-run-the-projects-build-only-when-trusted]] `release: delivered`, `delivery: implemented`, new `delivery-checked`.
+
+## [2026-12-09] implement | FR-107 Carry saved views over to the renamed Android module
+- Built: `migrateAndroid()` in the viewer, called by `loadViews()` for views from browser storage and embedded with `--views`, and by the import of a views file. With no module `app` and exactly one module `android (…)`, the keys `R:app`, `P:app:…` and `F:app:…` move to that module; an assignment the view already has for the new key wins. `docs/viewer.md` and `docs/languages.md` say so; an architecture file that `check` reads still needs a hand edit.
+- Evidence: `test/ui/migrate.spec.js` on three pages the step `ui` builds (the Flutter fixture alone, beside a module `app`, and two Flutter apps): a stored view with `R:app` or `P:app:…`, the two cases that must not move, and an imported file with and without a conflicting key. The two migration scenarios failed first, without the viewer change. The viewer was not tried by hand beyond these scenarios.
+- Wiki: [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] `review`, `release: delivered`, `delivery: implemented`. With it m5 has no open requirement; `docs/roadmap.md` lists all of m5 as shipped, 78 requirements delivered.## [2026-12-09] capture | Chat: the jvm extractor in extractors/ and building depviewer yourself## [2026-12-09] capture | Chat: Go support## [2026-12-09] capture | Chat: query and check output an agent can read at a glance
 - Source [[SRC-057-chat-query-and-check-output-an-agent-can-read-at-a-glance]]: three places where an agent checking depviewer's own jvm extractor wrote a script on top of `query` and `check`. Grilled one question at a time; the maintainer took every recommended answer, and the answers are appended to the source.
 - Created, each `draft`, Could and `unscheduled`, with an option `--summary` that leaves today's output the default and works for text, JSON and MCP:
   - [[FR-113-summarise-dependencies-between-elements]] under [[FR-044-let-ai-agents-query-and-check-the-architecture]]: `query dependencies` and `dependents` give one line per pair of elements with the number of references and the targets one level finer.
@@ -959,8 +973,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Not changed: [[FR-045-query-dependents-dependencies-paths-and-cycles]], [[FR-037-report-violations-as-text]] and [[FR-038-report-violations-as-versioned-json]], whose defaults stay. The new pages link them in their text, not in `related:`.
 - The fixture counts in the criteria come from `query` and `check` on `test/fixture` at `origin/main`.
 - Closing round: `--summary` with `--format sarif`, on `query path` and on `query allowed` exits 2 ([[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]); the targets of an external package are its types. Appended to the source.
-- No Issues: the maintainer answered every question.## [2026-12-09] capture | Chat: the jvm extractor in extractors/ and building depviewer yourself## [2026-12-09] capture | Chat: Go support
-- Source [[SRC-056-chat-go-support]]: the maintainer asked for Go support and had the agent write the request as the source. Grilled one question at a time; the maintainer took every recommended answer, and the decisions are appended to the source.
+- No Issues: the maintainer answered every question.## [2026-12-09] capture | Chat: the jvm extractor in extractors/ and building depviewer yourself## [2026-12-09] capture | Chat: Go support- Source [[SRC-056-chat-go-support]]: the maintainer asked for Go support and had the agent write the request as the source. Grilled one question at a time; the maintainer took every recommended answer, and the decisions are appended to the source.
 - Created, all `draft` under [[FR-053-analyse-go]] in `m7-more-languages`:
   - [[FR-109-load-go-modules-without-running-the-projects-code]]: `GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `GOPROXY=off` and `-mod=readonly` without `--trust-project`.
   - [[FR-110-find-go-modules-packages-and-files]]: modules by module path, folder packages, tests, build constraints for `linux/amd64`.

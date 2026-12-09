@@ -287,6 +287,7 @@ $('#viewFile').addEventListener('change', ev => {
       if (!Array.isArray(views)) throw new Error('no "views" array');
       for (const v of views) {
         v.groups = v.groups || []; v.assign = v.assign || {}; v.matched = v.matched || {};
+        migrateAndroid(v);
         V.views = V.views.filter(x => x.id !== v.id).concat(v);
       }
       if (views.length) switchView(views[0].id);

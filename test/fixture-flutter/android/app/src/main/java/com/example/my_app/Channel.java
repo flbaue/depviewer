@@ -1,5 +1,5 @@
 package com.example.my_app;
 
 class Channel {
-    static final String NAME = "my_app/channel";
+    static final String NAME = com.example.lib.Codes.PREFIX + "channel";
 }

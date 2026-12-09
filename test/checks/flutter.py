@@ -15,6 +15,8 @@ def main():
     modules = [n["n"] for n in c.nodes if n.get("k") == "module"]
     c.check("android (my_app)" in modules, f"no module 'android (my_app)': {modules}")
     c.check("app" not in modules, f"a module named only 'app': {modules}")
+    c.check("android/lib (my_app)" in modules, f"no module 'android/lib (my_app)': {modules}")
+    c.edge("com.example.my_app.Channel.NAME", "com.example.lib.Codes.PREFIX", "access")
     c.edge("com.example.my_app.MainActivity.name()", "com.example.my_app.Channel.NAME", "access")
     names = [n.get("path", n["n"]) for n in c.nodes]
     c.check(not [p for p in names if "GeneratedPluginRegistrant" in p], "GeneratedPluginRegistrant.java is in the model")
