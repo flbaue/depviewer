@@ -581,6 +581,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Created: [[FR-079-run-the-check-in-a-github-action]] under [[FR-048-review-only-what-a-change-touches]]. [[FR-080-mark-the-new-dependencies-of-a-grown-cycle]], [[FR-081-ask-whether-a-dependency-is-allowed]], [[FR-082-describe-the-architecture-in-a-few-lines]] and [[FR-083-document-agent-hooks-and-a-skill]] under [[FR-044-let-ai-agents-query-and-check-the-architecture]]. The features [[FR-084-start-and-maintain-the-architecture-file-easily]] (FR-085 to FR-087), [[FR-088-explore-and-share-the-picture-beyond-the-tree]] (FR-089 to FR-094) and [[FR-095-keep-the-scan-loop-short]] (FR-096 to FR-098).
 - Updated: [[FR-059-diff-two-scans-or-branches]] gets a command, the viewer's colours and a criterion. [[FR-047-serve-scan-query-and-check-over-mcp]] names the proposed tools. [[FR-049-report-violations-as-sarif]] links FR-079. `related:` links only draft pages, so no delivered requirement changes.
 - Not captured as new pages, already in the wiki: SARIF ([[FR-049-report-violations-as-sarif]]), changed files ([[FR-050-check-only-the-files-a-change-touches]]), metrics ([[FR-058-compute-structure-metrics-and-trends]]), exact Kotlin ([[FR-052-analyse-kotlin-with-the-kotlin-compiler]], [[FR-070-read-dependencies-from-compiled-classes]]).
+- Closing round: `--summary` with `--format sarif`, on `query path` and on `query allowed` exits 2 ([[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]); the targets of an external package are its types. Appended to the source.
 - No Issues: the maintainer answered every question.
 
 ## [2026-12-06] capture | Chat: dependencies between Maven modules
@@ -588,6 +589,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Decided by the maintainer in the grilling: duplicate classes are a `Should` requirement and `docs/languages.md` names the limit until then. Declared dependencies come from the build files of every ecosystem. The viewer shows mismatches and a new rule kind checks them. The runtime view is a viewer toggle and a `query` option that `check` never uses. Everything else is `draft`, `Could` and `unscheduled`, as in the review.
 - Created: [[FR-099-keep-classes-with-the-same-name-in-different-modules]] under [[FR-001-scan-a-code-base-into-one-model]], the feature [[FR-100-compare-declared-and-used-module-dependencies]] with [[FR-101-read-declared-module-dependencies-from-build-files]], [[FR-102-show-undeclared-and-unused-module-dependencies]] and [[FR-103-check-module-dependencies-against-the-build-files]], and [[FR-104-follow-calls-on-interfaces-to-their-implementations]] under [[FR-088-explore-and-share-the-picture-beyond-the-tree]].
 - The criteria need a Maven fixture with several modules, which `test/` does not have yet.
+- Closing round: `--summary` with `--format sarif`, on `query path` and on `query allowed` exits 2 ([[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]); the targets of an external package are its types. Appended to the source.
 - No Issues: the maintainer answered every question.
 
 ## [2026-12-06] capture | Review fixes for SRC-050
@@ -607,6 +609,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Decided by the maintainer, each the recommended option: the opt-in is `--trust-project`. It lets build tools run and use the network and lets javac run annotation processors. [[FR-101-read-declared-module-dependencies-from-build-files]] reads build files as text and runs the build tool only with the opt-in, which closes its open point.
 - Created: [[CON-014-a-scan-runs-no-code-of-the-scanned-project]], [[FR-105-run-the-projects-build-only-when-trusted]] and [[FR-106-read-what-an-existing-build-wrote]] under [[FR-001-scan-a-code-base-into-one-model]].
 - Updated: [[CON-003-no-network-access-during-a-scan]] names the opt-in as a coming exception and is back to `review`. [[FR-070-read-dependencies-from-compiled-classes]] links FR-106.
+- Closing round: `--summary` with `--format sarif`, on `query path` and on `query allowed` exits 2 ([[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]); the targets of an external package are its types. Appended to the source.
 - No Issues: the maintainer answered every question.
 ## [2026-12-06] capture | Review fixes for SRC-052
 - Fresh-session review. Its main finding: [[CON-014-a-scan-runs-no-code-of-the-scanned-project]] was false today. [[FR-010-choose-the-toolchain-in-a-fixed-order]] prefers the project's own toolchain, so a `node_modules/typescript` or `.fvm/flutter_sdk/bin/dart` committed to the scanned project runs on every scan. The source's claim that the classpath needs `--cp` was wrong too: [[FR-008-resolve-library-types-from-the-classpath]] already reads `target/dependency`, `lib/` and `libs/`.
@@ -935,6 +938,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - [[FR-099-keep-classes-with-the-same-name-in-different-modules]]: narrowed to Java classes; a Kotlin class with the same name becomes one node with the other until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], which gets that criterion. The cost of k+1 javac runs is accepted (open-points note), and [[FR-101-read-declared-module-dependencies-from-build-files]] gets a criterion that each run then compiles only the modules it needs.
   - [[FR-105-run-the-projects-build-only-when-trusted]]: types an annotation processor writes as new files stay out of the model, and references to them are left out. A new criterion.
 - Delivery: FR-069 and FR-105 are `outdated` and back in `m5-scan-precision` with FR-107, to be built in a follow-up of PR #61. The maintainer confirmed that FR-099's new text only narrows it to what PR #61 builds: it keeps `delivery: implemented` with a new `delivery-checked`.
+- Closing round: `--summary` with `--format sarif`, on `query path` and on `query allowed` exits 2 ([[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]); the targets of an external package are its types. Appended to the source.
 - No Issues: the maintainer answered every question.
 
 ## [2026-12-09] review | Capture of the open gaps of m5, fresh session
@@ -945,3 +949,14 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - [[FR-101-read-declared-module-dependencies-from-build-files]]'s new criterion left out transitive dependencies and did not fit the group of modules without a copy; it now names the modules a run scans and their dependencies, directly or transitively. [[FR-099-keep-classes-with-the-same-name-in-different-modules]] says FR-101 "can" limit the runs, as the source says.
   - `docs/roadmap.md` listed FR-069 and FR-105 as shipped and as planned. The shipped part names only what is delivered.
   - [[CON-006-persisted-view-keys-keep-their-meaning]] has a new `updated:` date.
+
+## [2026-12-09] capture | Chat: query and check output an agent can read at a glance
+- Source [[SRC-056-chat-query-and-check-output-an-agent-can-read-at-a-glance]]: three places where an agent checking depviewer's own jvm extractor wrote a script on top of `query` and `check`. Grilled one question at a time; the maintainer took every recommended answer, and the answers are appended to the source.
+- Created, each `draft`, Could and `unscheduled`, with an option `--summary` that leaves today's output the default and works for text, JSON and MCP:
+  - [[FR-113-summarise-dependencies-between-elements]] under [[FR-044-let-ai-agents-query-and-check-the-architecture]]: `query dependencies` and `dependents` give one line per pair of elements with the number of references and the targets one level finer.
+  - [[FR-114-show-cycles-in-short]] under FR-044: `query cycles` gives a cycle's members and its pairs in the format of FR-113.
+  - [[FR-115-summarise-the-violations-by-rule]] under [[FR-035-run-the-check-from-the-command-line-and-in-ci]]: `check` counts the violations by rule, severity and pair of groups in place of listing them. The JSON report adds `counts` and keeps its `summary`.
+- Not changed: [[FR-045-query-dependents-dependencies-paths-and-cycles]], [[FR-037-report-violations-as-text]] and [[FR-038-report-violations-as-versioned-json]], whose defaults stay. The new pages link them in their text, not in `related:`.
+- The fixture counts in the criteria come from `query` and `check` on `test/fixture` at `origin/main`.
+- Closing round: `--summary` with `--format sarif`, on `query path` and on `query allowed` exits 2 ([[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]); the targets of an external package are its types. Appended to the source.
+- No Issues: the maintainer answered every question.
