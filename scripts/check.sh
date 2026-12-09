@@ -10,7 +10,8 @@
 # fixture models, but runs no other step's checks: `scripts/check.sh ui` scans the fixture and runs
 # the UI scenarios. Steps whose tool is missing (node, dart, Chrome, Playwright Test, the pinned
 # golangci-lint, PyYAML for the wiki scripts) are
-# skipped with a note; CI has all of them.
+# skipped with a note; CI has all of them. The Kotlin compiler and Lombok, which only the tests use,
+# are downloaded at a pinned version into build/tools (scripts/check/precision.sh).
 # Outputs go to build/ (git-ignored): build/fixture.html is handy for a manual look.
 # The steps live in scripts/check/*.sh as functions step_<name> (a "-" in the name becomes "_"); they
 # share the helpers defined here (QR-013 keeps each file at most 500 lines).
@@ -27,6 +28,7 @@ same-data|test/checks/same_data.py on planted models
 jvm|scan of the Java/Kotlin fixture, its model and the choice of the JDK
 ts|scans of the TypeScript fixtures and the choice of TypeScript
 dart|scan of the Dart fixture and the choice of the Dart SDK
+classes|the dependencies of the compiled classes (--classes)
 contract|the extractor contract
 jdk|the JDK and the resources the core finds
 wrapper|the wrapper in a clone
@@ -111,6 +113,7 @@ HAVE_DART=; ! command -v "$DART_BIN" >/dev/null 2>&1 || HAVE_DART=1
 . scripts/check/needs.sh
 . scripts/check/basics.sh
 . scripts/check/scan.sh
+. scripts/check/precision.sh
 . scripts/check/core.sh
 . scripts/check/rules.sh
 . scripts/check/agents.sh

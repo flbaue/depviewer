@@ -2,23 +2,23 @@
 id: FR-070
 type: functional-requirement
 title: "Read dependencies from compiled classes"
-status: draft
+status: review
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-09
 sources: ["[[SRC-021-github-issue-5-idea-exact-mode-from-compiled-classes-classes-for-java-and-kotlin]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
 related: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-106-read-what-an-existing-build-wrote]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
-building-blocks: ["[[BB-011-jvm-extractor]]"]
+building-blocks: ["[[BB-011-jvm-extractor]]", "[[BB-016-go-scanner-core]]"]
 priority: Could
-release: m5-scan-precision
+release: delivered
 lane: backbone
 order: 14
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-09T08:48:26Z"
 ---
 
 # Read dependencies from compiled classes
@@ -29,11 +29,11 @@ Class files of a built project hold every call, field access, `new` and type use
 
 ## Requirement
 
-An optional mode (working name `--classes`) reads compiled output (`target/classes`, `build/classes/...`) and links the dependencies it finds to the source-based model's files, packages and line spans. Compiler-generated classes (Kotlin companions, lambdas, `WhenMappings`, file facades) are mapped back to their source declarations.
+The option `--classes` of the scan, `check` and `query` reads compiled output (`target/classes`, `target/test-classes`, `build/classes/{kotlin,java}/{main,test}` of each module) and links the dependencies it finds to the source-based model's files, packages and line spans. Compiler-generated classes (Kotlin companions, lambdas, `WhenMappings`, file facades) are mapped back to their source declarations. A call the scan of the sources links to the wrong overload is linked to the overload the compiler chose, and a use between two declarations of the project that the sources miss is added, unless both are in one top-level declaration, where the compiler generates many. Nothing else is removed, and uses of libraries stay as the sources give them, so what bytecode loses (inlined constants, annotations) stays in the model. A class older than its source file and code inlined from another file are left out. Reading the classes runs no build ([[CON-014-a-scan-runs-no-code-of-the-scanned-project]]).
 
 ## Acceptance criteria
 
-- [ ] On `test/fixture/` after a build, the Kotlin overload that [[FR-061-resolve-kotlin-names-in-a-fixed-order]] links to the first match is linked to the right overload.
+- [x] On `test/fixture/` after a build, the Kotlin overload that [[FR-061-resolve-kotlin-names-in-a-fixed-order]] links to the first match is linked to the right overload.
 
 ## Hierarchy
 
@@ -41,4 +41,4 @@ An optional mode (working name `--classes`) reads compiled output (`target/class
 - **Children:** none.
 
 > [!note] Open points
-> What bytecode loses (inlined constants, some annotations) is not worked out. It stays a requirement of its own, not an option of [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], because it covers Java too and needs a build (decided by the [[STK-004-maintainer]] on 2026-11-27); language servers were rejected as too slow for bulk use.
+> It stays a requirement of its own, not an option of [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], because it covers Java too and needs a build (decided by the [[STK-004-maintainer]] on 2026-11-27); language servers were rejected as too slow for bulk use. What bytecode loses is kept from the sources, as the requirement says. The test builds the fixture with a pinned Kotlin compiler ([[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]], approved on 2026-12-09).

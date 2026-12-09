@@ -217,6 +217,22 @@ func TestNoTestsAndTitle(t *testing.T) {
 	}
 }
 
+// TestClasses: --classes asks the jvm extractor to read the compiled classes (FR-070).
+func TestClasses(t *testing.T) {
+	e := newEnv(t)
+	p := e.project(t, "shop", "src/main/java/A.java")
+	out := filepath.Join(e.dir, "out.json")
+	if code, _, errOut := scanWith("--classes", "-o", out, p); code != 0 {
+		t.Fatalf("%d %s", code, errOut)
+	}
+	if req := read(t, filepath.Join(e.dir, "request-java.json")); !strings.Contains(req, `"classes":true`) {
+		t.Errorf("request = %s", req)
+	}
+	if code, _, _ := scanWith("-o", out, p); code != 0 || strings.Contains(read(t, filepath.Join(e.dir, "request-java.json")), "classes") {
+		t.Error("without --classes, the request has no classes")
+	}
+}
+
 func TestModuleCountByName(t *testing.T) {
 	e := newEnv(t)
 	a := e.project(t, "a", "x/src/main/java/A.java", "y/src/main/java/B.java", "y/src/test/java/C.java")

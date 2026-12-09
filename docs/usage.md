@@ -37,6 +37,7 @@ Without a folder, the scan reads the current folder. Each language needs its too
 | `--title <text>` | Title shown in the viewer. Saved views are stored per title in the browser. |
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
+| `--classes` | Also read the compiled classes of a build for the Java/Kotlin dependencies they hold (see [below](#compiled-classes-java-kotlin)). |
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in the clone's `viewer/`, or the binary's own). |
 | `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help` and `mcp --help` show the page of that command. |
 
@@ -91,7 +92,7 @@ Each resource can come from elsewhere, and then the embedded one is not used:
 ./depviewer check [--rules <file>] [--view <id>] (<project-dir>... | --model deps.json)
                   [--format text|json|sarif] [--out <file>] [--baseline <file>] [--update-baseline]
                   [--before <file>] [--changed <file>] [--fail-on error|warning|never]
-                  [--cp <classpath>] [--no-tests] [--title <text>]
+                  [--cp <classpath>] [--classes] [--no-tests] [--title <text>]
 ```
 
 `check` reads an architecture file: the views file the viewer exports, with `match` patterns and
@@ -103,7 +104,7 @@ must pass `--rules`, and no language toolchain is needed. The file is plain JSON
 `version` is optional (missing means 1). Fields depviewer does not know are ignored.
 
 Without `--view` it checks every view that has rules. A file without rules prints `no rules` and
-exits 0. Without `--model`, `check` uses the scan options `--cp`, `--no-tests` and `--title`.
+exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`, `--no-tests` and `--title`.
 
 | Option | Meaning |
 |---|---|
@@ -117,7 +118,7 @@ exits 0. Without `--model`, `check` uses the scan options `--cp`, `--no-tests` a
 | `--before <file>` | A model from before the change (`-o <file>.json`): each reference of a `no-cycles` violation says whether it is new (see [below](#a-grown-cycle)). |
 | `--changed <file>` | Report only the violations whose source is in a file listed in `<file>`, one path per line; `-` reads stdin (see [code review](code-review.md#only-what-a-change-touches)). Not with `--update-baseline`. |
 | `--fail-on <level>` | Which violations fail the check: `error` (default), `warning` (errors and warnings) or `never`. |
-| `--cp`, `--no-tests`, `--title` | The scan options, as above. |
+| `--cp`, `--classes`, `--no-tests`, `--title` | The scan options, as above. |
 
 | Exit code | Meaning |
 |---|---|
@@ -310,9 +311,9 @@ when the text was printed, 2 on invalid arguments or an invalid architecture fil
 ./depviewer query allowed <a> <b> [--rules <file>] [--view <id>] ...
 ```
 
-`query` answers from a scan, with the scan options `--cp`, `--no-tests` and `--title`, or from a
-saved model, where `--no-tests` leaves out what only test code makes (test files, packages of
-them, externals only tests use) and `--cp` or `--title` exits 2. Elements are named by
+`query` answers from a scan, with the scan options `--cp`, `--classes`, `--no-tests` and `--title`, or
+from a saved model, where `--no-tests` leaves out what only test code makes (test files, packages
+of them, externals only tests use) and `--cp`, `--classes` or `--title` exits 2. Elements are named by
 [selectors](#selectors) (no `!`).
 
 Five commands:
@@ -423,6 +424,29 @@ is taken from the module's folder. depviewer only reads the file; it runs no bui
 Without the jars the scan still works: references that cannot be resolved are listed under
 *External › (unresolved)* in the viewer, and the scan prints a note with the number of compile
 errors. Dependencies between your own classes are still found.
+
+## Compiled classes (Java, Kotlin)
+
+Kotlin is read by name, so a call of an overloaded function links to the first function of that
+name, and some calls are missed (see [languages](languages.md#kotlin)). After a build, `--classes`
+also reads the compiled classes, where the compiler resolved every call:
+
+```sh
+mvn compile            # or: gradle classes
+depviewer --classes .
+```
+
+It reads `target/classes`, `target/test-classes`, `build/classes/kotlin/{main,test}` and
+`build/classes/java/{main,test}` of each module and places each use by its source file and line:
+lambdas, companion objects, file facades and default arguments count for the declaration they are
+written in. It changes the model in two ways and says how often on stderr: a call linked to the
+wrong overload is linked to the overload the compiler chose, and a use between two declarations of
+the project that the scan of the sources missed is added. Uses inside one top-level declaration are
+not added, because the compiler generates many of them, and uses of libraries stay as the sources
+give them. A class whose source file is newer than the class is left out, as its lines would not
+match. Code inlined from another file is left out. depviewer only reads the classes; it runs no
+build. For Java, which javac already resolves exactly, the classes change nothing
+([spec](../spec/wiki/functional-requirements/FR-070-read-dependencies-from-compiled-classes.md)).
 
 ## Output
 

@@ -132,6 +132,7 @@ func TestCheckArguments(t *testing.T) {
 		"--title only applies when check scans project directories":     {"--rules", r, "--model", m, "--title", "t", "--cp", "c"},
 		"--no-tests only applies when check scans project directories":  {"--rules", r, "--model", m, "--no-tests", "--title", "t"},
 		"--classpath only applies when check scans project directories": {"--rules", r, "--model", m, "--classpath", "c"},
+		"--classes only applies when check scans project directories":   {"--rules", r, "--model", m, "--classes"},
 		"check --model needs --rules":                                   {"--model", m},
 		`no view "nope" in ` + r:                                        {"--rules", r, "--view", "nope", "--model", m},
 		"no architecture.json in " + noArch + " (pass --rules <file>)":  {"--no-tests", noArch},

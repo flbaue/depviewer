@@ -2,9 +2,9 @@
 id: CON-009
 type: constraint
 title: No new tooling or dependencies without the maintainer
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-09
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-006-contributing-guide]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]"]
 related: []
 tags: [constraint]
@@ -17,4 +17,4 @@ category: organizational
 
 **Rationale / origin.** Keeps the project small and inspectable (AGENTS.md, CONTRIBUTING.md).
 
-**Impact.** Extractors may use their language's official tooling with pinned versions ([[CON-010-extractors-pin-their-dependencies]]). Everything else is discussed first. Approved: Playwright Test for the viewer's UI scenarios, pinned in `test/ui/` ([[CC-005-spec-first-then-test-driven]]), and golangci-lint and gremlins for the Go core, each at an exact pinned version and never part of the binary ([[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]], [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]]).
+**Impact.** Extractors may use their language's official tooling with pinned versions ([[CON-010-extractors-pin-their-dependencies]]). Everything else is discussed first. Approved: Playwright Test for the viewer's UI scenarios, pinned in `test/ui/` ([[CC-005-spec-first-then-test-driven]]), and golangci-lint and gremlins for the Go core, each at an exact pinned version and never part of the binary ([[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]], [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]]). Approved on 2026-12-09 for the tests of m5 only, each downloaded at an exact version with its SHA-256 by `scripts/check.sh`: the Kotlin compiler, which builds the fixture for [[FR-070-read-dependencies-from-compiled-classes]], and Lombok, the annotation processor of [[FR-105-run-the-projects-build-only-when-trusted]].

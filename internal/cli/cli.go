@@ -71,6 +71,7 @@ type options struct {
 	out, cp, title, template           string
 	views                              string
 	hasCP, hasTitle, hasViews, noTests bool
+	classes                            bool // read the compiled classes (FR-070)
 	help, version                      bool
 	internal                           bool                // a scan for check or query into a temporary model
 	dirs                               map[string][]string // what the scan found: the folders of the modules by name
@@ -197,6 +198,9 @@ func (o *options) option(args []string, i int) (int, error) {
 		o.hasViews = o.hasViews || v == &o.views
 		return 1, nil
 	}
+	if o.flag(a) {
+		return 0, nil
+	}
 	switch a {
 	case "--no-tests":
 		o.noTests = true
@@ -211,6 +215,18 @@ func (o *options) option(args []string, i int) (int, error) {
 		o.inputs = append(o.inputs, a)
 	}
 	return 0, nil
+}
+
+// flag sets a scan option without a value that only a scan of project directories uses, and tells
+// whether a was one.
+func (o *options) flag(a string) bool {
+	switch a {
+	case "--classes":
+		o.classes = true
+	default:
+		return false
+	}
+	return true
 }
 
 // valueOf returns where an option with a value keeps it, or nil.

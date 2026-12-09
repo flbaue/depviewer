@@ -29,6 +29,8 @@ Options:
   --cp <classpath>     extra classpath for resolving Java/Kotlin libraries (target/classpath.txt
                        and the jars in target/dependency, lib/ and libs/ are picked up
                        automatically)
+  --classes            also read the compiled classes in target/ and build/classes/ for the
+                       Java/Kotlin dependencies they hold (build first)
   --no-tests           skip test source folders
   --title <text>       title shown in the viewer
   --views <file>       embed group views exported from the viewer, or an architecture file
@@ -73,6 +75,7 @@ Options:
   --fail-on error|warning|never
                                which violations fail the check (default: error)
   --cp <classpath>             scan option: extra classpath for Java/Kotlin libraries
+  --classes                    scan option: also read the compiled classes
   --no-tests                   scan option: skip test source folders
   --title <text>               scan option: the model's title
   -h, --help                   print this help
@@ -110,6 +113,7 @@ Options:
   --view <id>                     allowed: only the rules of this view (default: every view)
   --no-tests                      leave test code out, also of a model
   --cp <classpath>                scan option: extra classpath for Java/Kotlin libraries
+  --classes                       scan option: also read the compiled classes
   --title <text>                  scan option: the model's title
   -h, --help                      print this help
 

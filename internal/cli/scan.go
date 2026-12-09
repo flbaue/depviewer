@@ -196,6 +196,9 @@ func extract(o *options, f *found, res toolchain.Resources, m *model.Model, log 
 	if o.hasCP {
 		jvm.Options.Set("classpath", o.cp)
 	}
+	if o.classes {
+		jvm.Options.Set("classes", true)
+	}
 	var withFiles []discover.Module
 	for _, t := range f.ts {
 		if len(t.Files) > 0 {

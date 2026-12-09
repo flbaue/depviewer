@@ -39,7 +39,9 @@ properties, and call chains like `event.order.total()`. When a name is ambiguous
 rather than guessed. Java ↔ Kotlin references are included in both directions.
 
 Not resolved: overloads (an overloaded name links to the first match), generics, smart casts and
-other type inference; `.kts` files and Kotlin Multiplatform source sets are not scanned. Exact
+other type inference; `.kts` files and Kotlin Multiplatform source sets are not scanned. After a
+build, `--classes` reads the compiled classes, which link an overloaded call to the right overload
+and add calls the names miss ([usage](usage.md#compiled-classes-java-kotlin)). Exact
 resolution with the Kotlin compiler is planned in
 [#7](https://github.com/flbaue/depviewer/issues/7).
 Details: [spec](../spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md).

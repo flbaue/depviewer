@@ -23,8 +23,8 @@ import static depviewer.Model.*;
  *   java -cp &lt;classes&gt; depviewer.JvmExtractor --describe &lt;source&gt;
  * </pre>
  *
- * The request's options carry `sourceRoots` ({dir, project, module, test}, every root the core found)
- * and `classpath`; each file names its root by index in `sourceRoot` and its place among all files in
+ * The request's options carry `sourceRoots` ({dir, project, module, test}, every root the core found),
+ * `classpath` and `classes` (read the compiled classes, spec FR-070); each file names its root by index in `sourceRoot` and its place among all files in
  * `order`. The fragment lists the
  * model this process built in its order, packages included, so the core rebuilds it exactly
  * (spec QR-006): nodes, externals and aggregated edges.
@@ -131,6 +131,8 @@ final class JvmExtractor {
         if (!rootOfFile.isEmpty()) java.scan(rootOfFile, roots, cp, errors, firstErrors);
         java.resolve();
         kotlin.resolveAll();
+        // With --classes: what the compiled classes use, linked to the model (spec FR-070).
+        if (Boolean.TRUE.equals(options.get("classes"))) System.err.println("java: " + new ClassMode().apply(roots));
         if (errors[0] > 0) {
             System.err.printf("java: %d compile errors; unresolved references are listed under External > (unresolved).%n", errors[0]);
             System.err.println("java: missing libraries? Run 'mvn dependency:copy-dependencies' or pass --cp.");
