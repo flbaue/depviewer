@@ -951,7 +951,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - [[CON-006-persisted-view-keys-keep-their-meaning]] has a new `updated:` date.
 
 ## [2026-12-09] capture | Chat: query and check output an agent can read at a glance
-- Source [[SRC-056-chat-query-and-check-output-an-agent-can-read-at-a-glance]]: three places where an agent checking depviewer's own jvm extractor wrote a script on top of `query` and `check`. Grilled one question at a time; the maintainer took every recommended answer, and the answers are appended to the source.
+- Source [[SRC-057-chat-query-and-check-output-an-agent-can-read-at-a-glance]]: three places where an agent checking depviewer's own jvm extractor wrote a script on top of `query` and `check`. Grilled one question at a time; the maintainer took every recommended answer, and the answers are appended to the source.
 - Created, each `draft`, Could and `unscheduled`, with an option `--summary` that leaves today's output the default and works for text, JSON and MCP:
   - [[FR-113-summarise-dependencies-between-elements]] under [[FR-044-let-ai-agents-query-and-check-the-architecture]]: `query dependencies` and `dependents` give one line per pair of elements with the number of references and the targets one level finer.
   - [[FR-114-show-cycles-in-short]] under FR-044: `query cycles` gives a cycle's members and its pairs in the format of FR-113.

@@ -5,7 +5,7 @@ title: "Summarise dependencies between elements"
 status: draft
 created: 2026-12-09
 updated: 2026-12-09
-sources: ["[[SRC-056-chat-query-and-check-output-an-agent-can-read-at-a-glance]]"]
+sources: ["[[SRC-057-chat-query-and-check-output-an-agent-can-read-at-a-glance]]"]
 related: []
 tags: [functional-requirement]
 notation: prose
