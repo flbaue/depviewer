@@ -76,6 +76,7 @@ final class JavaScanner {
         opts.add(classpath);
         // What processors write goes to a temporary folder, not to the project or the current folder.
         Path out = Files.createTempDirectory("depviewer-javac");
+        generated = out.toRealPath();
         try {
             opts.addAll(List.of("-s", Files.createDirectory(out.resolve("src")).toString(),
                     "-d", Files.createDirectory(out.resolve("classes")).toString()));
@@ -149,6 +150,9 @@ final class JavaScanner {
     }
 
     /** Whether the module has no copy of a class that several modules declare: a reference to it is ambiguous. */
+    /** The folder processors write into with --trust-project, null without (spec FR-105). */
+    Path generated;
+
     boolean ambiguous(TypeElement te, String module) {
         List<String> ms = dups.isEmpty() ? null : dups.get(top(te).getQualifiedName().toString());
         return ms != null && !ms.contains(module);
@@ -386,6 +390,7 @@ final class JavaScanner {
             ElementKind k = e.getKind();
             Element owner = k.isClass() || k.isInterface() ? e : e.getEnclosingElement();
             if (owner instanceof TypeElement && ambiguous((TypeElement) owner, root.module)) return;   // spec FR-099
+            if (owner instanceof TypeElement && JavaGroups.written(trees, top((TypeElement) owner), generated)) return;   // spec FR-105
             if (k.isClass() || k.isInterface()) {
                 Raw r = new Raw(from, null, target((TypeElement) e), kind, line);
                 if (e.asType().getKind() == TypeKind.ERROR) {

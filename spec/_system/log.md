@@ -951,3 +951,8 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Built: discovery names the module in `android/app` or `android/` `android (<app>)` and any other module below `android/` after its folder's path below the app. `docs/languages.md` and the module table of `docs/usage.md` say so.
 - Evidence: `TestFlutterAndroidModule` with modules in `android/lib` and `android/app/feature`, which failed first (all were `android (my_app)`), and `test/fixture-flutter/android/lib` with `flutter.py`: the module `android/lib (my_app)` and the access from the app's `Channel.NAME` to `Codes.PREFIX` in it.
 - Wiki: FR-069 `release: delivered`, `delivery: implemented`, new `delivery-checked`.
+
+## [2026-12-09] implement | FR-105 Run the project's build only when trusted, generated classes
+- Built: with `--trust-project`, a reference to a type whose source file a processor wrote into javac's temporary folder is left out, so the type is neither a node nor an external. `docs/usage.md` says so.
+- Evidence: the step `trust` runs a processor that writes `gen.Generated` and a project class that creates one. It failed first: `gen.Generated` was an external in the model.
+- Wiki: [[FR-105-run-the-projects-build-only-when-trusted]] `release: delivered`, `delivery: implemented`, new `delivery-checked`.

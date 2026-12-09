@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-011-jvm-extractor]]"]
 priority: Could
-release: m5-scan-precision
+release: delivered
 lane: backbone
 order: 16
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-09T08:57:23Z"
+delivery: implemented
+delivery-checked: "2026-12-09T14:47:37Z"
 ---
 
 # Run the project's build only when trusted
@@ -35,7 +35,7 @@ With `--trust-project`, the scan, `check` and `query` may use a toolchain from t
 
 - [x] A copy of the TypeScript fixture holds a `node_modules/typescript` whose `main` script writes a marker file. A scan without `--trust-project` leaves no marker, uses another TypeScript and records the static mode in `analysis`. With the opt-in it writes the marker.
 - [x] In a fixture class that calls a getter Lombok generates, the call links to the class with `--trust-project` and is unresolved without it. Generated members stay out of the model.
-- [ ] With the opt-in, a reference to a class an annotation processor writes as a new source file is left out: the class is neither a node nor an external.
+- [x] With the opt-in, a reference to a class an annotation processor writes as a new source file is left out: the class is neither a node nor an external.
 
 ## Hierarchy
 

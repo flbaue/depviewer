@@ -199,8 +199,12 @@ public class Gen extends AbstractProcessor {
 JAVA
 javac --release 17 -d "$P/classes" "$P/src/gen/Gen.java" && echo gen.Gen > "$P/classes/META-INF/services/javax.annotation.processing.Processor"
 cp -R test/fixture "$P/project" && mkdir -p "$P/project/lib" && (cd "$P/classes" && jar cf "$P/project/lib/gen.jar" .)
+printf 'package com.example.app;\n\nclass UsesGen {\n    Object make() {\n        return new gen.Generated();\n    }\n}\n' > "$P/project/src/main/java/com/example/app/UsesGen.java"
 dvenv sh -c 'cd "$1" && shift && exec "$@"' sh "$P/cwd" "$DV_GO" --trust-project -o "$P/out.json" "$P/project" > "$P/scan.log" 2>&1 || { cat "$P/scan.log"; fail "scan with a processor failed"; }
 [ -z "$(find "$P/cwd" "$P/project" -name Generated.java)" ] || fail "--trust-project: a processor wrote its source into the scan's folders"
+# The class the processor wrote is neither a node nor an external, and the reference to it is left out.
+python3 -I -c 'import json,sys; n=json.load(open(sys.argv[1]))["nodes"]; bad=[x.get("q") for x in n if "Generated" in x.get("q", "")]; sys.exit(str(bad) if bad else 0)' "$P/out.json" \
+  || fail "--trust-project: a class a processor generated is in the model"
 [ -z "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'depviewer-javac*' 2>/dev/null)" ] || fail "--trust-project: javac's temporary folder is left"
 # A getter Lombok generates: with the opt-in javac runs Lombok from the classpath (lib/), and a call of
 # the getter links to its class; without it the call is unresolved. The getter is not in the model.

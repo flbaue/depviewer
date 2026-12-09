@@ -440,7 +440,9 @@ project folder, such as `node_modules/typescript` or a Flutter SDK that `.fvm/` 
 
 - the project's own TypeScript and Flutter SDK are used, as [languages](languages.md) describes;
 - javac runs the annotation processors on the classpath, so a call of a getter Lombok generates
-  links to its class instead of being unresolved. Generated members stay out of the model.
+  links to its class instead of being unresolved. Generated members stay out of the model, and so
+  do classes a processor writes as new files (such as MapStruct's or Dagger's): a reference to one
+  is left out.
 
 The scan says so on stderr, and every entry of `analysis` records `"trusted": true`. Use it only on
 code you trust.
