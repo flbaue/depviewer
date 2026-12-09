@@ -56,7 +56,7 @@ Docs: {docs}/quick-start.md
 const checkHelp = `Usage: depviewer check [options] (<project-dir>... | --model <deps.json>)
 
   Checks the code against the rules of an architecture file. Without --model, scans the
-  project folders first (default: the current folder), with --cp, --no-tests and --title.
+  project folders first (default: the current folder), with the scan options below.
 
 Options:
   --rules <file>               the architecture file (default: architecture.json in the

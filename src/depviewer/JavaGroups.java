@@ -4,6 +4,10 @@ import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.JavacTask;
+import com.sun.source.util.Trees;
+
+import javax.lang.model.util.Elements;
+import javax.lang.model.util.Types;
 
 import javax.tools.*;
 import java.nio.charset.StandardCharsets;
@@ -63,6 +67,20 @@ final class JavaGroups {
             task.analyze();
         } catch (Throwable t) {
             System.err.println("java: warning: analysis stopped early: " + t);
+        }
+    }
+
+    /** What the scan of a file needs from the javac run that compiled it. */
+    static final class Run {
+        final Trees trees;
+        final Elements elements;
+        final Types types;
+        final String module;
+        final CompilationUnitTree unit;
+
+        Run(JavacTask task, String module, CompilationUnitTree unit) {
+            this.trees = Trees.instance(task); this.elements = task.getElements(); this.types = task.getTypes();
+            this.module = module; this.unit = unit;
         }
     }
 

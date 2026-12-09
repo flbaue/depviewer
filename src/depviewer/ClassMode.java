@@ -40,12 +40,17 @@ final class ClassMode {
     }
 
     final Map<Integer, List<Node>> children = new HashMap<>();
-    final Map<String, Read> classes = new LinkedHashMap<>();
+    final Map<String, List<Read>> classes = new LinkedHashMap<>();   // by internal name; one per module
+    final Set<String> dups = new HashSet<>();   // classes declared in several modules (spec FR-099)
     int read, stale, corrected, added;
 
     /** Reads the classes of the roots' projects and changes the model; returns a line for the log. */
     String apply(List<Root> roots) throws IOException {
-        for (Node n : nodes) if (n.parent >= 0) children.computeIfAbsent(n.parent, k -> new ArrayList<>()).add(n);
+        for (Node n : nodes) {
+            if (n.parent >= 0) children.computeIfAbsent(n.parent, k -> new ArrayList<>()).add(n);
+            int bang = n.id.startsWith("T:") ? n.id.indexOf('!') : -1;
+            if (bang > 0 && n.parent >= 0 && nodes.get(n.parent).kind.equals("file")) dups.add(n.id.substring(bang + 1).replace('.', '/'));
+        }
         Map<Path, String> projects = new LinkedHashMap<>();
         for (Root r : roots) projects.putIfAbsent(r.projectDir, r.module);
         for (Map.Entry<Path, String> p : projects.entrySet()) {
@@ -82,7 +87,7 @@ final class ClassMode {
             } catch (IOException | RuntimeException e) {
                 continue;   // not a class file this reader understands
             }
-            if (c == null || c.sourceFile == null || classes.containsKey(c.name)) continue;
+            if (c == null || c.sourceFile == null || read(c.name, module) != null) continue;
             int slash = c.name.lastIndexOf('/');
             Node file = files.get((slash < 0 ? "" : c.name.substring(0, slash + 1)) + c.sourceFile);
             if (file == null) continue;
@@ -91,16 +96,16 @@ final class ClassMode {
                 stale++;   // the lines would not match the source
                 continue;
             }
-            classes.put(c.name, new Read(c, file, module));
+            classes.computeIfAbsent(c.name, k -> new ArrayList<>()).add(new Read(c, file, module));
             read++;
         }
     }
 
     /** The uses of all classes read, as edges between nodes, then the two changes to the model. */
     void link() {
-        Map<String, int[]> uses = new LinkedHashMap<>();   // "from>to" -> {kind}
+        Map<String, int[]> uses = new LinkedHashMap<>();   // "from>to" -> {kind, count}
         Map<String, List<Integer>> lines = new HashMap<>();
-        for (Read r : classes.values()) {
+        for (Read r : all()) {
             for (ClassFiles.Method m : r.info.methods) {
                 if ((m.access & ClassFiles.ACC_BRIDGE) != 0 || m.name.startsWith("access$")) continue;
                 for (ClassFiles.Ref ref : m.refs) {
@@ -108,17 +113,17 @@ final class ClassMode {
                     if (m.name.equals("<init>") && ref.name.equals("<init>")
                             && (ref.owner.equals(r.info.superName) || ref.owner.equals(r.info.name))) continue;   // super(), this()
                     Node from = innermost(r.file, ref.line, null, n -> true);
-                    Node to = target(ref);
+                    Node to = target(ref, r.module);
                     if (from == null || to == null || from == to) continue;
                     String key = from.idx + ">" + to.idx;
-                    uses.putIfAbsent(key, new int[]{kindOf(to)});
+                    uses.computeIfAbsent(key, k -> new int[]{kindOf(to), 0})[1]++;
                     List<Integer> l = lines.computeIfAbsent(key, k -> new ArrayList<>());
                     if (l.size() < 30 && !l.contains(ref.line)) l.add(ref.line);
                 }
             }
         }
         Set<Integer> covered = new HashSet<>();
-        for (Read r : classes.values()) covered.add(r.file.idx);
+        for (Read r : all()) covered.add(r.file.idx);
         Map<Integer, Set<Integer>> byFrom = new HashMap<>();
         for (String k : uses.keySet()) {
             String[] p = k.split(">");
@@ -132,41 +137,58 @@ final class ClassMode {
             String[] p = u.getKey().split(">");
             Node from = nodes.get(Integer.parseInt(p[0])), to = nodes.get(Integer.parseInt(p[1]));
             if (top(from) == top(to)) continue;
-            add(from.idx, to.idx, u.getValue()[0], lines.get(u.getKey()));
+            put(from.idx, to.idx, u.getValue(), lines.get(u.getKey()));
             added++;
         }
     }
 
-    /** A call linked by name to one overload, where the compiled code calls another: linked to that one. */
+    /**
+     * Calls linked by name to an overload, where the compiled code calls other overloads of that name:
+     * replaced by the calls the compiler chose, with their counts.
+     */
     void overloads(Set<Integer> covered, Map<Integer, Set<Integer>> byFrom, Map<String, int[]> uses, Map<String, List<Integer>> lines) {
         for (Edge e : new ArrayList<>(edges.values())) {
-            if (e.kind != K_CALL && e.kind != K_NEW) continue;
+            if (e.kind != K_CALL && e.kind != K_NEW || !edges.containsKey(e.from + ">" + e.to + ">" + e.kind)) continue;
             Node from = nodes.get(e.from), to = nodes.get(e.to);
             if (to.simple == null || !covered.contains(fileOf(from)) || !overloaded(to)) continue;
             List<Integer> alts = new ArrayList<>();
             for (int t : byFrom.getOrDefault(e.from, Set.of())) {
                 Node n = nodes.get(t);
-                if (n.parent == to.parent && to.simple.equals(n.simple)) alts.add(t);
+                if (sibling(n, to)) alts.add(t);
             }
-            if (alts.isEmpty() || alts.contains(e.to)) continue;
-            edges.remove(e.from + ">" + e.to + ">" + e.kind);
-            for (int t : alts) add(e.from, t, uses.get(e.from + ">" + t)[0], lines.get(e.from + ">" + t));
+            // Only where the compiled code calls an overload the sources do not link to: otherwise the
+            // names were right (as for Java, which javac resolves), and the counts of the sources stay.
+            boolean missed = false;
+            for (int t : alts) missed |= !edges.containsKey(e.from + ">" + t + ">" + K_CALL) && !edges.containsKey(e.from + ">" + t + ">" + K_NEW);
+            if (!missed) continue;
+            for (Edge o : new ArrayList<>(edges.values())) {   // every call of that name from this declaration
+                Node n = nodes.get(o.to);
+                if (o.from == e.from && (o.kind == K_CALL || o.kind == K_NEW) && sibling(n, to)) {
+                    edges.remove(o.from + ">" + o.to + ">" + o.kind);
+                }
+            }
+            for (int t : alts) put(e.from, t, uses.get(e.from + ">" + t), lines.get(e.from + ">" + t));
             corrected++;
         }
     }
 
     boolean overloaded(Node m) {
         int same = 0;
-        for (Node n : children.getOrDefault(m.parent, List.of())) if (m.simple.equals(n.simple)) same++;
+        for (Node n : children.getOrDefault(m.parent, List.of())) if (sibling(n, m)) same++;
         return same > 1;
     }
 
-    static void add(int from, int to, int kind, List<Integer> lines) {
-        Edge e = edges.computeIfAbsent(from + ">" + to + ">" + kind, x -> new Edge(from, to, kind));
-        for (int l : lines) {
-            e.count++;
-            if (e.lines.size() < 30 && !e.lines.contains(l)) e.lines.add(l);
-        }
+    /** Whether n is an overload of m: a method or constructor of the same type and name (or m itself). */
+    static boolean sibling(Node n, Node m) {
+        return n.parent == m.parent && m.simple.equals(n.simple) && (n.kind.equals("method") || n.kind.equals("ctor"));
+    }
+
+    /** Sets the edge of a use to the compiled code's count and lines. */
+    static void put(int from, int to, int[] use, List<Integer> lines) {
+        Edge e = edges.computeIfAbsent(from + ">" + to + ">" + use[0], x -> new Edge(from, to, use[0]));
+        e.count = use[1];
+        e.lines.clear();
+        e.lines.addAll(lines.subList(0, Math.min(30, lines.size())));
     }
 
     static int kindOf(Node to) {
@@ -178,13 +200,13 @@ final class ClassMode {
         }
     }
 
-    /** The declaration a use goes to, or null for a library or what the model has no node for. */
-    Node target(ClassFiles.Ref ref) {
-        Read owner = classes.get(ref.owner);
+    /** The declaration a use from a class of the module goes to, or null for a library, an ambiguous class or what the model has no node for. */
+    Node target(ClassFiles.Ref ref, String module) {
+        Read owner = read(ref.owner, module);
         if (owner == null) return null;
         String name = base(ref.name);
         if (ref.kind == ClassFiles.FIELD) return member(typeNode(owner), name, -1, true);
-        for (Read r = owner; r != null; r = classes.get(r.info.superName)) {   // a method may be inherited
+        for (Read r = owner; r != null; r = read(r.info.superName, r.module)) {   // a method may be inherited
             for (ClassFiles.Method m : r.info.methods) {
                 if (!m.name.equals(ref.name) || !m.desc.equals(ref.desc)) continue;
                 // The declaration at the method's first line, if it has the method's name: a field initializer
@@ -194,6 +216,23 @@ final class ClassMode {
             }
         }
         return member(typeNode(owner), name, params(ref.desc), false);
+    }
+
+    /**
+     * The class of that name a use from the module sees: its own module's copy, else the only one read.
+     * A class that several modules declare is only seen from a module with a copy (spec FR-099).
+     */
+    Read read(String name, String module) {
+        List<Read> rs = name == null ? null : classes.get(name);
+        if (rs == null) return null;
+        for (Read r : rs) if (r.module.equals(module)) return r;
+        return rs.size() == 1 && !dups.contains(name.split("\\$")[0]) ? rs.get(0) : null;   // dups: top-level names
+    }
+
+    List<Read> all() {
+        List<Read> out = new ArrayList<>();
+        for (List<Read> rs : classes.values()) out.addAll(rs);
+        return out;
     }
 
     /** A JVM name without what Kotlin appends: foo$default for default arguments, foo$module for internal. */

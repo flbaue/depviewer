@@ -21,6 +21,12 @@ def main():
     # The overload the compiler chose, where the scan of the sources links the first one (FR-061).
     c.edge(announce, N + "Channel.describe(String)", "call", present=not stale)
     c.edge(announce, N + "Channel.describe()", "call", present=stale)
+    # A function that calls both overloads: one call each, also inside one top-level declaration.
+    both = N + "Channel.both()"
+    c.edge(both, N + "Channel.describe(String)", "call", present=not stale)
+    c.edge(both, N + "Channel.describe()", "call")
+    count = [e[3] for e in c.data["edges"] if e[0] == c.by_q.get(both) and e[1] == c.by_q.get(N + "Channel.describe()")]
+    c.check(count == [1 if not stale else 2], f"{both} -> describe(): count {count}")
     # The sources' dependencies stay, from Kotlin and from Java.
     c.edge(N + "NotificationService.publish(OrderEvent)", N + "NotificationsKt.format(OrderEvent, Double)", "call")
     c.edge(N + "NotificationService.publish(OrderEvent)", "com.example.domain.Order.total()", "call")

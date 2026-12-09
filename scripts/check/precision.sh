@@ -22,9 +22,9 @@ pinned() {
 # need_kotlinc: KOTLINC, the pinned Kotlin compiler, or "" with a note.
 need_kotlinc() {
   KOTLINC="$OUT/tools/kotlinc-$KOTLIN_VERSION/kotlinc/bin/kotlinc"
-  [ -x "$KOTLINC" ] && return 0
   if pinned "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip" \
       "kotlin-compiler-$KOTLIN_VERSION.zip" "$KOTLIN_SHA256"; then
+    [ -x "$KOTLINC" ] && return 0
     rm -rf "$OUT/tools/kotlinc-$KOTLIN_VERSION" && mkdir -p "$OUT/tools/kotlinc-$KOTLIN_VERSION"
     (cd "$OUT/tools/kotlinc-$KOTLIN_VERSION" && unzip -q "../kotlin-compiler-$KOTLIN_VERSION.zip")
     return 0
@@ -81,6 +81,20 @@ dv -o "$OUT/fixture-classes-stale.json" --classes "$C" > "$OUT/fixture-classes-s
 grep -q "^java: compiled classes: [0-9]* read, [1-9][0-9]* older than their source" "$OUT/fixture-classes-stale.log" || { cat "$OUT/fixture-classes-stale.log"; fail "stale classes are not reported"; }
 python3 -I test/checks/classes.py "$OUT/fixture-classes-stale.json" stale
 classes_java
+classes_maven
+}
+
+classes_maven() {
+# test/fixture-maven built per module: --classes must keep each copy of ex.util.Helper apart and leave
+# the reference from client, which has no copy, out (FR-099).
+M="$OUT/maven-classes"
+rm -rf "$M" && cp -R test/fixture-maven "$M"
+javac --release 17 -d "$M/impl/target/classes" $(find "$M/impl/src" -name '*.java')
+javac --release 17 -cp "$M/impl/target/classes" -d "$M/app/target/classes" $(find "$M/app/src" -name '*.java')
+javac --release 17 -cp "$M/impl/target/classes:$M/app/target/classes" -d "$M/client/target/classes" $(find "$M/client/src" -name '*.java')
+dv -o "$OUT/maven-classes.json" --classes "$M" > "$OUT/maven-classes.log" 2>&1 || { cat "$OUT/maven-classes.log"; fail "scan of the built Maven fixture failed"; }
+grep -q "^java: compiled classes: 7 read" "$OUT/maven-classes.log" || { cat "$OUT/maven-classes.log"; fail "--classes did not read the 7 classes of the Maven fixture"; }
+python3 -I test/checks/maven.py "$OUT/maven-classes.json"
 }
 classes_java() {
 # depviewer's own Java sources, built: javac resolves them exactly, so their classes change nothing.
@@ -119,6 +133,43 @@ if [ -n "$HAVE_TS" ]; then
 else
   echo "TypeScript case skipped: node not installed (set DEPVIEWER_NODE)"
 fi
+# A processor that writes a source file: with the opt-in it runs, and what it writes goes to a temporary
+# folder, not to the folder the scan runs in.
+P="$(pwd -P)/$OUT/trust-proc"; rm -rf "$P" && mkdir -p "$P/src/gen" "$P/classes/META-INF/services" "$P/cwd"
+cat > "$P/src/gen/Gen.java" <<'JAVA'
+package gen;
+
+import java.io.Writer;
+import java.util.Set;
+import javax.annotation.processing.*;
+import javax.lang.model.SourceVersion;
+import javax.lang.model.element.TypeElement;
+
+@SupportedAnnotationTypes("*")
+public class Gen extends AbstractProcessor {
+    boolean done;
+
+    @Override
+    public SourceVersion getSupportedSourceVersion() { return SourceVersion.latestSupported(); }
+
+    @Override
+    public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment env) {
+        if (done) return false;
+        done = true;
+        try (Writer w = processingEnv.getFiler().createSourceFile("gen.Generated").openWriter()) {
+            w.write("package gen; public class Generated {}");
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        return false;
+    }
+}
+JAVA
+javac --release 17 -d "$P/classes" "$P/src/gen/Gen.java" && echo gen.Gen > "$P/classes/META-INF/services/javax.annotation.processing.Processor"
+cp -R test/fixture "$P/project" && mkdir -p "$P/project/lib" && (cd "$P/classes" && jar cf "$P/project/lib/gen.jar" .)
+dvenv sh -c 'cd "$1" && shift && exec "$@"' sh "$P/cwd" "$DV_GO" --trust-project -o "$P/out.json" "$P/project" > "$P/scan.log" 2>&1 || { cat "$P/scan.log"; fail "scan with a processor failed"; }
+[ -z "$(find "$P/cwd" "$P/project" -name Generated.java)" ] || fail "--trust-project: a processor wrote its source into the scan's folders"
+[ -z "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'depviewer-javac*' 2>/dev/null)" ] || fail "--trust-project: javac's temporary folder is left"
 # A getter Lombok generates: with the opt-in javac runs Lombok from the classpath (lib/), and a call of
 # the getter links to its class; without it the call is unresolved. The getter is not in the model.
 need_lombok

@@ -9,6 +9,9 @@ enum class Channel(val label: String) {
     // An overload: by name, a call links to the first describe (FR-061); compiled classes tell (FR-070).
     fun describe(prefix: String): String = "$prefix $label"
 
+    // Both overloads in one function: by name both calls link to the first one.
+    fun both(): String = describe() + describe("both")
+
     companion object {
         fun default(): Channel = EMAIL
 

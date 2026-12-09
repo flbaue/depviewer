@@ -49,20 +49,6 @@ final class JavaScanner {
     Elements elements;
     Types types;
 
-    /** What the scan of a file needs from the javac run that compiled it. */
-    static final class Run {
-        final Trees trees;
-        final Elements elements;
-        final Types types;
-        final String module;
-        final CompilationUnitTree unit;
-
-        Run(JavacTask task, String module, CompilationUnitTree unit) {
-            this.trees = Trees.instance(task); this.elements = task.getElements(); this.types = task.getTypes();
-            this.module = module; this.unit = unit;
-        }
-    }
-
     /** The module whose copy a javac run compiles, for each class declared in several modules (spec FR-099). */
     Map<String, List<String>> dups = Map.of();
     String runModule;
@@ -78,18 +64,38 @@ final class JavaScanner {
         if (!classpath.isEmpty()) { opts.add("-classpath"); opts.add(classpath); }
         // Annotation processors run code of the project: only with --trust-project (spec FR-105, CON-014).
         // Named as the processor path, as JDK 23 and later no longer look for them on the classpath.
-        if (!trust) opts.add(0, "-proc:none");
-        else if (!classpath.isEmpty()) { opts.add("-processorpath"); opts.add(classpath); }
+        // Without a classpath there is nothing to run, and javac would look in the current folder.
+        if (!trust || classpath.isEmpty()) {
+            opts.add(0, "-proc:none");
+            compile(jc, opts, rootOfFile, errors, firstErrors);
+            return;
+        }
+        opts.add("-processorpath");
+        opts.add(classpath);
+        // What processors write goes to a temporary folder, not to the project or the current folder.
+        Path out = Files.createTempDirectory("depviewer-javac");
+        try {
+            opts.addAll(List.of("-s", Files.createDirectory(out.resolve("src")).toString(),
+                    "-d", Files.createDirectory(out.resolve("classes")).toString()));
+            compile(jc, opts, rootOfFile, errors, firstErrors);
+        } finally {
+            try (var walk = Files.walk(out)) {
+                walk.sorted(Comparator.reverseOrder()).forEach(f -> f.toFile().delete());
+            }
+        }
+    }
 
+    /** Compiles the files, in groups where modules declare the same class, and scans their trees. */
+    void compile(JavaCompiler jc, List<String> opts, Map<Path, Root> rootOfFile, int[] errors, List<String> firstErrors) throws IOException {
         JavaGroups.Diags diags = new JavaGroups.Diags();
         JavacTask task = JavaGroups.task(jc, diags, opts, rootOfFile.keySet());
         List<CompilationUnitTree> units = new ArrayList<>();
         for (CompilationUnitTree u : task.parse()) units.add(u);
         dups = JavaGroups.duplicates(units, rootOfFile);
-        Map<Path, Run> runs = new HashMap<>();
+        Map<Path, JavaGroups.Run> runs = new HashMap<>();
         if (dups.isEmpty()) {
             JavaGroups.analyze(task);
-            for (CompilationUnitTree u : units) runs.put(JavaGroups.path(u), new Run(task, null, u));
+            for (CompilationUnitTree u : units) runs.put(JavaGroups.path(u), new JavaGroups.Run(task, null, u));
             diags.count(null, true, errors, firstErrors);
         } else {
             boolean first = true;
@@ -97,7 +103,7 @@ final class JavaScanner {
                 JavaGroups.Diags gd = new JavaGroups.Diags();
                 JavacTask gt = JavaGroups.task(jc, gd, opts, g.files);
                 for (CompilationUnitTree u : gt.parse()) {
-                    if (g.scanned.contains(JavaGroups.path(u))) runs.put(JavaGroups.path(u), new Run(gt, g.module, u));
+                    if (g.scanned.contains(JavaGroups.path(u))) runs.put(JavaGroups.path(u), new JavaGroups.Run(gt, g.module, u));
                 }
                 JavaGroups.analyze(gt);
                 gd.count(g.scanned, first, errors, firstErrors);
@@ -107,7 +113,7 @@ final class JavaScanner {
         // In the order the files were found, so the model's order does not depend on the groups.
         for (CompilationUnitTree u : units) {
             Path file = JavaGroups.path(u);
-            Run run = runs.get(file);
+            JavaGroups.Run run = runs.get(file);
             Root r = rootOfFile.get(file);
             if (run == null || r == null) continue;
             trees = run.trees; elements = run.elements; types = run.types; runModule = run.module;

@@ -20,7 +20,8 @@ javac -d "$OUT/cplib/classes" "$OUT/cplib/src/org/junit/jupiter/api/Test.java" &
 JAR="$(pwd -P)/$OUT/cplib/junit.jar"
 cp -R test/fixture "$OUT/fixture-cpfile"
 dv -o "$OUT/fixture-cp.json" --cp "$JAR" "$OUT/fixture-cpfile" > "$OUT/fixture-cp.log" 2>&1 || { cat "$OUT/fixture-cp.log"; fail "scan with --cp failed"; }
-mkdir -p "$OUT/fixture-cpfile/target" && printf '%s\n' "$JAR" > "$OUT/fixture-cpfile/target/classpath.txt"
+# Entries split by the path separator and by lines; a relative one is taken from the module's folder.
+mkdir -p "$OUT/fixture-cpfile/target" && printf 'no-such.jar:../cplib/none.jar\n../cplib/junit.jar\n' > "$OUT/fixture-cpfile/target/classpath.txt"
 dv -o "$OUT/fixture-cpfile.json" "$OUT/fixture-cpfile" > "$OUT/fixture-cpfile.log" 2>&1 || { cat "$OUT/fixture-cpfile.log"; fail "scan with target/classpath.txt failed"; }
 python3 -I -c 'import json,sys; q={n.get("q") for n in json.load(open(sys.argv[1]))["nodes"]}; sys.exit(not ("org.junit.jupiter.api.Test" in q and "?Test" not in q))' "$OUT/fixture-cp.json" \
   || fail "--cp: org.junit.jupiter.api.Test does not resolve"
