@@ -162,7 +162,7 @@ if [ -n "${HAVE_TS:-}" ]; then
   "$W/depviewer" -o "$W/ts.json" test/fixture-ts > "$W/ts.log" 2>&1 || { cat "$W/ts.log"; fail "wrapper: the TypeScript scan in the copy failed"; }
   grep -q 'wrapper-check: typescript' "$W/ts.log" || { cat "$W/ts.log"; fail "wrapper: the changed TypeScript extractor was not used"; }
 else
-  echo "TypeScript case skipped: node not installed"
+  skip "TypeScript case skipped: node not installed"
 fi
 echo ok
 }
@@ -190,7 +190,7 @@ ln -s "$DV_JAVA" "$X/tools/java"
 REL_TS=
 if [ -n "$HAVE_TS" ] && command -v npm >/dev/null 2>&1; then
   if PATH=/usr/bin:/bin sh -c 'command -v tsc' >/dev/null; then
-    echo "TypeScript cases skipped: /usr/bin or /bin has a tsc, so the pinned TypeScript is never reached"
+    skip "TypeScript cases skipped: /usr/bin or /bin has a tsc, so the pinned TypeScript is never reached"
   else
     REL_TS=1
     ln -s "$(command -v "$NODE_BIN")" "$X/tools/node" && ln -s "$(command -v npm)" "$X/tools/npm"

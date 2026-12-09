@@ -61,7 +61,7 @@ if [ -n "$HAVE_TS" ]; then
   sarif "$W/ts-changed.sarif" 1 --rules "$W/all.json" --changed "$W/ts.txt" test/fixture-ts
   python3 -I test/checks/sarif.py "$W/ts-changed.sarif" --only test/fixture-ts/src/model/cart.ts --count 1
 else
-  echo "TypeScript cases skipped: no node"
+  skip "TypeScript cases skipped: no node"
 fi
 if [ -n "$HAVE_DART" ]; then
   need_pub
@@ -72,7 +72,7 @@ if [ -n "$HAVE_DART" ]; then
   sarif "$W/dart-changed.sarif" 1 --rules "$W/all.json" --changed "$W/dart.txt" test/fixture-dart
   python3 -I test/checks/sarif.py "$W/dart-changed.sarif" --only test/fixture-dart/lib/src/models/cart.dart --count 1
 else
-  echo "Dart cases skipped: no dart"
+  skip "Dart cases skipped: no dart"
 fi
 # An ungrouped external has no file: it is at the first line of the architecture file, as GitHub shows
 # a result only with a location and a line.

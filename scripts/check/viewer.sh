@@ -64,7 +64,7 @@ if [ -n "$CHROME" ]; then
     echo "ok (Dart fixture renders)"
   fi
 else
-  echo "skipped: no Chrome/Chromium found (set CHROME_BIN)"
+  skip "skipped: no Chrome/Chromium found (set CHROME_BIN)"
 fi
 }
 
@@ -103,6 +103,6 @@ if command -v node >/dev/null 2>&1 && [ -d test/ui/node_modules/@playwright/test
   B="$(pwd)/$OUT"
   (cd test/ui && DEPVIEWER_BUILD="$B" npx playwright test --output "$B/ui-results")
 else
-  echo "skipped: Playwright Test not installed (run 'npm ci' in test/ui)"
+  skip "skipped: Playwright Test not installed (run 'npm ci' in test/ui)"
 fi
 }

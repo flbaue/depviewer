@@ -63,7 +63,25 @@ WANT=$(if [ -n "$ALL" ]; then printf '%s\n' "$names"; else printf '%s\n' "$@"; f
 OUT=build
 mkdir -p "$OUT"
 fail() { echo "FAIL: $*" >&2; exit 1; }
-step() { printf '\n== %s\n' "$*"; }
+# One run per clone: the steps share build/, and a second run recompiles the classes and binaries the
+# first one is using, which then fails in odd ways. A lock left by a killed run is taken over.
+LOCK="$OUT/check.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  pid=$(cat "$LOCK/pid" 2>/dev/null || true)
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    fail "another scripts/check.sh (pid $pid) is running in this clone; wait for it, or run in a git worktree of its own"
+  fi
+  rm -rf "$LOCK"; mkdir "$LOCK"
+fi
+echo $$ > "$LOCK/pid"
+trap 'rm -rf "$LOCK"' EXIT
+trap 'exit 130' INT TERM   # so that the EXIT trap removes the lock
+step() { printf '\n== %s\n' "$*"; STEP=${*%% (*}; }
+# skip <message>: says that a check did not run, and why; the run ends with the list of them, so a
+# missing toolchain (e.g. Node from a version manager that is not on the PATH) is not mistaken for a pass.
+SKIPPED= STEP=
+skip() { echo "$*"; SKIPPED="$SKIPPED
+  - $STEP: $*"; }
 
 step "compile the jvm extractor"
 javac -Xlint:all -Werror --release 17 -d "$OUT/classes" src/depviewer/*.java
@@ -150,4 +168,8 @@ if [ -n "$ALL" ]; then
   echo ok
 fi
 
-printf '\nAll checks passed.\n'
+if [ -n "$SKIPPED" ]; then
+  printf '\nAll checks passed, but these did not run (CI runs them all):%s\n' "$SKIPPED"
+else
+  printf '\nAll checks passed.\n'
+fi

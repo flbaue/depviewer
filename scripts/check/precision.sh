@@ -30,7 +30,7 @@ need_kotlinc() {
     return 0
   fi
   [ -z "${CI:-}" ] || fail "the Kotlin compiler $KOTLIN_VERSION could not be downloaded, CI must run this step"
-  echo "Kotlin compiler $KOTLIN_VERSION not downloaded (no network?): skipped"
+  skip "Kotlin compiler $KOTLIN_VERSION not downloaded (no network?): skipped"
   KOTLINC=
 }
 
@@ -42,7 +42,7 @@ need_lombok() {
     return 0
   fi
   [ -z "${CI:-}" ] || fail "Lombok $LOMBOK_VERSION could not be downloaded, CI must run this step"
-  echo "Lombok $LOMBOK_VERSION not downloaded (no network?): skipped"
+  skip "Lombok $LOMBOK_VERSION not downloaded (no network?): skipped"
   LOMBOK=
 }
 
@@ -163,7 +163,7 @@ if [ -n "$HAVE_TS" ]; then
     || fail "with --trust-project the analysis does not record the project's TypeScript as trusted"
   python3 -I test/checks/typescript.py "$T-trusted.json" > /dev/null
 else
-  echo "TypeScript case skipped: node not installed (set DEPVIEWER_NODE)"
+  skip "TypeScript case skipped: node not installed (set DEPVIEWER_NODE)"
 fi
 # A processor that writes a source file: with the opt-in it runs, and what it writes goes to a temporary
 # folder, not to the folder the scan runs in.

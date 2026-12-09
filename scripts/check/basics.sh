@@ -15,7 +15,7 @@ need=$(go env GOVERSION | minor)
 if [ -n "$built" ] && [ "$(printf '%s\n%s\n' "$need" "$built" | sort -V | head -1)" = "$need" ]; then
   golangci-lint run ./...
 else
-  echo "lint skipped: golangci-lint $GOLANGCI_VERSION built with $(go env GOVERSION) or newer not installed (spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)"
+  skip "lint skipped: golangci-lint $GOLANGCI_VERSION built with $(go env GOVERSION) or newer not installed (spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)"
 fi
 }
 
@@ -36,7 +36,7 @@ if command -v node >/dev/null 2>&1; then
   node --check "$OUT/viewer.js"
   echo ok
 else
-  echo "skipped: node not installed"
+  skip "skipped: node not installed"
 fi
 }
 
@@ -70,7 +70,7 @@ print(f"ok ({ran} tests)")
   tail -n 1 "$OUT/wiki-tests.log"
   (cd spec && python3 _system/scripts/metamodel-lint.py) || fail "metamodel-lint.py"
 else
-  echo "wiki scripts skipped: PyYAML not installed"
+  skip "wiki scripts skipped: PyYAML not installed"
 fi
 # The rules of CI's change classifier (.github/workflows/check.yml).
 scripts/ci-changes.sh --self-test

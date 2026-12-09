@@ -105,7 +105,14 @@ checks, so finish with the whole run.
 
 It fails without Go, or outside a Git clone. On macOS it also stops when the `java` on the `PATH` is
 the stub `/usr/bin/java`, with which the scans hang: put a JDK first, e.g.
-`PATH="$(/usr/libexec/java_home -v 17)/bin:$PATH" scripts/check.sh`. It compiles the jvm extractor with `-Xlint:all -Werror`, vets, builds, tests
+`PATH="$(/usr/libexec/java_home -v 17)/bin:$PATH" scripts/check.sh`. A check whose toolchain is
+missing is skipped, not failed, and the run ends with the list of what did not run: read it before
+you call a change verified. Toolchains from a version manager (fnm, nvm, sdkman, asdf) are often
+not on the `PATH` of a non-interactive agent shell; activate them first, e.g. `eval "$(fnm env)"`.
+Only one run per clone: the steps share `build/`, so a second run stops at once. Agents that work in
+parallel each use a `git worktree` of their own (`git worktree add ../depviewer-<slug> -b <branch>
+origin/main`), which also keeps them from switching the branch under one another. The whole run takes
+several minutes; a harness that kills long commands can run it step by step. It compiles the jvm extractor with `-Xlint:all -Werror`, vets, builds, tests
 and lints the Go core (golangci-lint only at the pinned version), checks that the wrapper rebuilds
 and uses what changed in a clone, builds the release binary for this machine and scans the fixtures
 with it outside the clone, scans the fixture, checks the model, checks the

@@ -78,7 +78,7 @@ if command -v jlink >/dev/null 2>&1 && [ -d "$(dirname "$(dirname "$(readlink -f
   grep -q "^Java/Kotlin: JDK [0-9.]* (override: .*) is not supported" "$OUT/fixture-jre.log" || { cat "$OUT/fixture-jre.log"; fail "the JRE is not reported"; }
   python3 -I test/checks/jvm.py "$OUT/fixture-jre.json" >/dev/null
 else
-  echo "JRE case skipped: no jlink or jmods"
+  skip "JRE case skipped: no jlink or jmods"
 fi
 }
 
@@ -88,7 +88,7 @@ if [ -n "$HAVE_TS" ]; then
   need_ts
   python3 -I test/checks/typescript.py "$OUT/fixture-ts.json"
 else
-  echo "skipped: node not installed (set DEPVIEWER_NODE)"
+  skip "skipped: node not installed (set DEPVIEWER_NODE)"
 fi
 
 step "TypeScript monorepo (spec/wiki/functional-requirements/FR-012-link-the-modules-of-a-monorepo.md)"
@@ -129,7 +129,7 @@ if [ -n "$HAVE_TS" ]; then
   done
   [ "$(grep -c "^typescript\|^TypeScript/JavaScript: typescript" "$M.log")" = 2 ] || { cat "$M.log"; fail "mixed monorepo: expected two log lines"; }
 else
-  echo "skipped: node not installed (set DEPVIEWER_NODE)"
+  skip "skipped: node not installed (set DEPVIEWER_NODE)"
 fi
 
 step "toolchain choice (spec/wiki/functional-requirements/FR-010-choose-the-toolchain-in-a-fixed-order.md)"
@@ -175,13 +175,13 @@ if [ -n "$HAVE_TS" ]; then
   tc plain "typescript 5.9.3 (path: $PINNED) for shop-web" PATH="$T/bin:$PATH"
   for tool in java javac node; do ln -s "$(command -v "$tool")" "$T/nobin/$tool"; done
   if PATH="$T/nobin:/usr/bin:/bin" sh -c 'command -v tsc' >/dev/null; then
-    echo "pinned case skipped: /usr/bin or /bin has a tsc"
+    skip "pinned case skipped: /usr/bin or /bin has a tsc"
   else
     tc plain "typescript 5.9.3 (pinned: $PINNED) for shop-web" PATH="$T/nobin:/usr/bin:/bin"
   fi
   echo ok
 else
-  echo "skipped: node not installed (set DEPVIEWER_NODE)"
+  skip "skipped: node not installed (set DEPVIEWER_NODE)"
 fi
 }
 
@@ -207,7 +207,7 @@ if [ -n "$HAVE_DART" ]; then
     [ "$(grep -c "^dart: $m: 1 file(s) skipped - excluded" "$OUT/fixture-dart.log")" = 1 ] || fail "no exclude note for module $m"
   done
 else
-  echo "skipped: dart not installed (set DEPVIEWER_DART)"
+  skip "skipped: dart not installed (set DEPVIEWER_DART)"
 fi
 }
 
@@ -274,13 +274,13 @@ OLD
     python3 -I -c 'import json,sys; sys.exit(not any(n.get("path") == "cart/cgo.go" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-trust.json" \
       || { cat "$OUT/fixture-go-trust.log"; fail "--trust-project: cart/cgo.go is not in the model"; }
   else
-    echo "skipped: cgo with --trust-project needs a linux/amd64 host with a C compiler"
+    skip "skipped: cgo with --trust-project needs a linux/amd64 host with a C compiler"
   fi
   # FR-053: with DEPVIEWER_GO set, provenance records its version and exact: true.
   DEPVIEWER_GO="$GO_BIN" dv -o "$OUT/fixture-go-override.json" test/fixture-go > /dev/null 2>&1
   python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["source"]=="override" and a[0]["exact"] is True and a[0]["version"][0].isdigit()))' "$OUT/fixture-go-override.json" \
     || fail "DEPVIEWER_GO is not recorded as override with exact true"
 else
-  echo "skipped: go not installed (set DEPVIEWER_GO)"
+  skip "skipped: go not installed (set DEPVIEWER_GO)"
 fi
 }
