@@ -9,7 +9,7 @@ tags: [source]
 source-type: transcript
 origin: "raw/ingested/2026-12-09-chat-java-extractor-layout-and-self-build.md"
 captured: "2026-12-09"
-sha256: f76c0db6527eb823d4af42b08b704c3cd8c258671338c0b443db5371e01f27c8
+sha256: 151234bdc4a2779b3f7255bbd091cd28c2a9dca60c9de8545f4d4d50c7634649
 ingested-pages: ["[[FR-108-build-depviewer-from-a-clone-like-a-release]]", "[[BB-001-depviewer-wrapper-script]]", "[[BB-011-jvm-extractor]]"]
 ---
 

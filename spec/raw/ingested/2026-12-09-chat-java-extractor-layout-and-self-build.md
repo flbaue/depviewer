@@ -34,3 +34,6 @@ recommendation.
 6. One new requirement under FR-071, priority Should, in release `m6-easy-start`.
 7. The delivered FR-075, FR-076 and FR-072 keep their text; the new requirement names what it
    replaces. BB-001 and BB-011 get one sentence each now; the implement run updates them.
+
+After the fresh-session review, the maintainer confirmed that item 1 means where the sources live
+and item 4 where the compiled jar lives.
