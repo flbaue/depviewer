@@ -6,8 +6,13 @@ enum class Channel(val label: String) {
 
     fun describe(): String = "via $label"
 
+    // An overload: by name, a call links to the first describe (FR-061); compiled classes tell (FR-070).
+    fun describe(prefix: String): String = "$prefix $label"
+
     companion object {
         fun default(): Channel = EMAIL
+
+        fun announce(channel: Channel): String = channel.describe("sent")
     }
 }
 
