@@ -83,6 +83,18 @@ SKIPPED= STEP=
 skip() { echo "$*"; SKIPPED="$SKIPPED
   - $STEP: $*"; }
 
+# On macOS /usr/bin/java is a stub that picks a JDK itself. dvenv would set JAVA_HOME=/usr from it, and
+# the stub then spins forever instead of running the jvm extractor: use the JDK the stub would pick,
+# first on the PATH, and stop when there is none of version 17 or later.
+if [ "$(uname -s)" = Darwin ] && [ "$(command -v java)" = /usr/bin/java ]; then
+  JDK=$(/usr/libexec/java_home 2>/dev/null) || JDK=
+  spec=$( [ -z "$JDK" ] || "$JDK/bin/java" -XshowSettings:properties -version 2>&1 | sed -n 's/.*java.specification.version = //p')
+  [ "${spec:-0}" -ge 17 ] 2>/dev/null \
+    || fail "the java on the PATH is the macOS stub /usr/bin/java and there is no JDK 17 or later for it; install one, or put it first on the PATH"
+  echo "java on the PATH is the macOS stub /usr/bin/java: using $JDK"
+  PATH="$JDK/bin:$PATH"; export PATH
+fi
+
 step "compile the jvm extractor"
 javac -Xlint:all -Werror --release 17 -d "$OUT/classes" src/depviewer/*.java
 echo ok
@@ -95,11 +107,6 @@ go build -o "$OUT/depviewer-go" ./cmd/depviewer
 echo ok
 DV_GO="$(pwd -P)/$OUT/depviewer-go"
 DV_JAVA="$(cd "$(dirname "$(command -v java)")" && pwd -P)/java"
-# On macOS /usr/bin/java is a stub that picks a JDK itself. dvenv would set JAVA_HOME=/usr from it, and
-# the stub then spins forever instead of running the jvm extractor: stop here instead of hanging.
-if [ "$(uname -s)" = Darwin ] && [ "$DV_JAVA" = /usr/bin/java ]; then
-  fail "the java on the PATH is the macOS stub /usr/bin/java, with which the scans hang; put a JDK 17 or later first on the PATH, e.g. PATH=\"\$(/usr/libexec/java_home -v 17)/bin:\$PATH\" scripts/check.sh"
-fi
 # dvenv [VAR=value...] <command...>: runs a command in the environment of a scan in this clone, as the
 # wrapper sets it, but with the classes of the first step, or DV_JVM, as the jvm extractor. JAVA_HOME
 # is the JDK of the java on the PATH, the last JDK candidate

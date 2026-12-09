@@ -6,7 +6,7 @@ From zero to "where are the cycles in my code?" in about five minutes. The refer
 ## 1. What you need
 
 - **The toolchain of your project's language**: a JDK 17 or newer for Java and Kotlin, Node.js
-  18+ for TypeScript/JavaScript, the Dart SDK 3.11+ (or Flutter) for Dart. Languages whose
+  18+ for TypeScript/JavaScript, the Dart SDK 3.11+ (or Flutter) for Dart, Go 1.26+ for Go. Languages whose
   toolchain is missing are skipped with a note, so a mixed repository still works. Java and Kotlin
   are the exception: without a JDK the scan stops with an error.
 - **depviewer** itself, one of:

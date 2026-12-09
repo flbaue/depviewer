@@ -49,9 +49,14 @@ func goVersion(path string) string {
 
 func cmp(a, b string) int {
 	as, bs := strings.Split(a, "."), strings.Split(b, ".")
-	for i := 0; i < 3; i++ {
-		x, _ := strconv.Atoi(as[i])
-		y, _ := strconv.Atoi(bs[i])
+	for i := 0; i < 3; i++ { // 1.26 is 1.26.0
+		x, y := 0, 0
+		if i < len(as) {
+			x, _ = strconv.Atoi(as[i])
+		}
+		if i < len(bs) {
+			y, _ = strconv.Atoi(bs[i])
+		}
 		if x != y {
 			return x - y
 		}

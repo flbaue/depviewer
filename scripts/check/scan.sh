@@ -229,6 +229,7 @@ if [ -n "$HAVE_GO" ]; then
   # FR-109: the missing module gives one hint, the vendored module none, cgo and build constraints one note each.
   grep -q "^go: example.com/shop: 2 hint(s): run 'go mod download' for example.com/missing/thing, example.com/missing/other/v2$" "$OUT/fixture-go.log" \
     || { cat "$OUT/fixture-go.log"; fail "no hint for the missing module"; }
+  grep -q "hint.*strings" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "a typo in a package that resolved gave a hint"; }
   grep -q "example.com/toolkit.*hint" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "the vendored module gave a hint"; }
   grep -q "^go: example.com/shop: 1 file(s) skipped - excluded by build constraints$" "$OUT/fixture-go.log" \
     || { cat "$OUT/fixture-go.log"; fail "no exclusion note for windows.go"; }
@@ -247,6 +248,18 @@ if [ -n "$HAVE_GO" ]; then
   # A fragment without nodes or externals is still a fragment: here every module is skipped.
   dv -o "$OUT/fixture-go-none.json" test/fixture-go/toonew > "$OUT/fixture-go-none.log" 2>&1
   grep -q "broken fragment" "$OUT/fixture-go-none.log" && { cat "$OUT/fixture-go-none.log"; fail "an empty Go fragment is broken"; }
+  python3 -I -c 'import json,sys; sys.exit(any(a["language"] == "go" for a in json.load(open(sys.argv[1]))["analysis"]))' "$OUT/fixture-go-none.json" \
+    || { cat "$OUT/fixture-go-none.log"; fail "provenance names a Go module that was skipped"; }
+  # FR-109: with --trust-project the go may switch toolchains; one that cannot be had skips the module
+  # with a note (GOPROXY=off: nothing is downloaded here).
+  GOPROXY=off dv --trust-project -o "$OUT/fixture-go-switch.json" test/fixture-go/toonew > "$OUT/fixture-go-switch.log" 2>&1
+  grep -q "^go: example.com/toonew: needs go >= 1.99.0, which could not be started, skipped: " "$OUT/fixture-go-switch.log" \
+    || { cat "$OUT/fixture-go-switch.log"; fail "--trust-project: a toolchain switch that fails is not reported"; }
+  # FR-110: build tags the user set with go env -w apply.
+  printf 'GOFLAGS=-tags=depviewer\n' > "$OUT/goenv"
+  GOENV="$OUT/goenv" dv -o "$OUT/fixture-go-tags.json" test/fixture-go > "$OUT/fixture-go-tags.log" 2>&1
+  python3 -I -c 'import json,sys; sys.exit(not any(n.get("q") == "example.com/util.Tagged" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-tags.json" \
+    || { cat "$OUT/fixture-go-tags.log"; fail "GOFLAGS from the go env file do not apply"; }
   # FR-109: the toolchain line of the nested module names go1.99.0 and is not followed.
   grep -q "go1\.99" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "the toolchain line was followed"; }
   # FR-053: a go older than the supported range is reported and Go is skipped; Java still scans. The
@@ -276,10 +289,18 @@ OLD
   else
     skip "skipped: cgo with --trust-project needs a linux/amd64 host with a C compiler"
   fi
-  # FR-053: with DEPVIEWER_GO set, provenance records its version and exact: true.
-  DEPVIEWER_GO="$GO_BIN" dv -o "$OUT/fixture-go-override.json" test/fixture-go > /dev/null 2>&1
-  python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["source"]=="override" and a[0]["exact"] is True and a[0]["version"][0].isdigit()))' "$OUT/fixture-go-override.json" \
-    || fail "DEPVIEWER_GO is not recorded as override with exact true"
+  # FR-053: with DEPVIEWER_GO set, it is chosen over the go on the PATH, and provenance records its
+  # version and exact: true. The override says it is go1.26rc2, a version with two parts.
+  rm -rf "$OUT/rcgo"; mkdir -p "$OUT/rcgo"; RCGO=$(cd "$OUT/rcgo" && pwd -P)
+  cat > "$RCGO/go" <<RC
+#!/bin/sh
+[ "\$1" = version ] && { echo "go version go1.26rc2 linux/amd64"; exit 0; }
+exec "$REALGO" "\$@"
+RC
+  chmod +x "$RCGO/go"
+  DEPVIEWER_GO="$RCGO/go" dv -o "$OUT/fixture-go-override.json" test/fixture-go > "$OUT/fixture-go-override.log" 2>&1
+  python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["source"]=="override" and a[0]["exact"] is True and a[0]["version"]=="1.26"))' "$OUT/fixture-go-override.json" \
+    || { cat "$OUT/fixture-go-override.log"; fail "DEPVIEWER_GO is not recorded as override 1.26 with exact true"; }
 else
   skip "skipped: go not installed (set DEPVIEWER_GO)"
 fi

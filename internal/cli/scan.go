@@ -207,8 +207,10 @@ func (f *found) sourceRoots() []any {
 	return l
 }
 
-// extract runs the jvm, TypeScript and Dart extractors and returns the errors they reported.
-func extract(o *options, f *found, res toolchain.Resources, m *model.Model, log io.Writer) (int, []*toolchain.Toolchain, error) {
+// toolchains are the extractors of a scan, in their order. --trust-project reaches the jvm and Go
+// extractors, which then let the project's annotation processors, cgo, toolchains and downloads run
+// (FR-105, FR-109).
+func toolchains(o *options, f *found, res toolchain.Resources, m *model.Model, log io.Writer) []*toolchain.Toolchain {
 	jvm := toolchain.New("jvm", "Java/Kotlin", res, m, log)
 	jvm.Required = true
 	jvm.Options.Set("sourceRoots", f.sourceRoots())
@@ -218,21 +220,31 @@ func extract(o *options, f *found, res toolchain.Resources, m *model.Model, log 
 	if o.classes {
 		jvm.Options.Set("classes", true)
 	}
+	golang := toolchain.New("go", "Go", res, m, log)
 	if o.trust {
 		jvm.Options.Set("trust", true)
+		golang.Options.Set("trust", true)
 	}
+	tcs := []*toolchain.Toolchain{jvm, toolchain.New("typescript", "TypeScript/JavaScript", res, m, log),
+		toolchain.New("dart", "Dart", res, m, log), golang}
+	for _, tc := range tcs {
+		tc.Trusted = o.trust
+	}
+	return tcs
+}
+
+// extract runs the jvm, TypeScript, Dart and Go extractors and returns the errors they reported.
+func extract(o *options, f *found, res toolchain.Resources, m *model.Model, log io.Writer) (int, []*toolchain.Toolchain, error) {
 	var withFiles []discover.Module
 	for _, t := range f.ts {
 		if len(t.Files) > 0 {
 			withFiles = append(withFiles, t)
 		}
 	}
-	tcs := []*toolchain.Toolchain{jvm, toolchain.New("typescript", "TypeScript/JavaScript", res, m, log),
-		toolchain.New("dart", "Dart", res, m, log), toolchain.New("go", "Go", res, m, log)}
+	tcs := toolchains(o, f, res, m, log)
 	modules := [][]discover.Module{f.jvmModules(), withFiles, f.dart, f.goMods}
 	errs := 0
 	for i, tc := range tcs {
-		tc.Trusted = o.trust
 		if err := tc.Scan(modules[i], !o.noTests); err != nil {
 			return 0, nil, err
 		}

@@ -4,12 +4,12 @@ type: crosscutting-concept
 title: Extractor contract
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-09
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor]]"]
 related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]"]
 tags: [crosscutting-concept]
 category: patterns
-applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]"]
+applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]", "[[BB-017-go-extractor]]"]
 drivers: ["[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[CON-010-extractors-pin-their-dependencies]]"]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
 state: current
@@ -22,7 +22,7 @@ superseded-by:
 
 ## Concept
 
-Every extractor speaks one versioned contract, version **1**, extending [[CC-009-fragment-format]] ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]], [[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor|issue #10]]). `internal/toolchain` holds the core's side, `Contract = 1`. All three extractors speak it: jvm ([[BB-011-jvm-extractor]]), TypeScript and Dart.
+Every extractor speaks one versioned contract, version **1**, extending [[CC-009-fragment-format]] ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]], [[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor|issue #10]]). `internal/toolchain` holds the core's side, `Contract = 1`. All four extractors speak it: jvm ([[BB-011-jvm-extractor]]), TypeScript, Dart and Go ([[BB-017-go-extractor]]).
 
 **Handshake.** `<extractor> --describe <toolchain> <source>` prints one JSON object on stdout and exits 0: `name` and `version` of the extractor, `contract` (1), `languages`, `exact` (whether it resolves references exactly), and `toolchain`: `tool`, `version`, `source`, `path`, `supported`, `range`, and `problem` when it is not supported. The core asks it for every candidate toolchain ([[FR-010-choose-the-toolchain-in-a-fixed-order]]). An extractor whose `contract` is not 1 is reported and its language skipped.
 

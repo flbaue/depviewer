@@ -100,6 +100,7 @@ func (e *fedge) MarshalJSON() ([]byte, error) {
 
 type module struct {
 	name, root, goWork string // goWork: the go.work above root that lists it, "" when none
+	ver                string // the Go that loads it, when not the chosen one (--trust-project)
 	files              []reqFile
 	pkgs               []*packages.Package
 	built              []pass // the files that are in the model, with their package
@@ -127,6 +128,7 @@ type extractor struct {
 	req       *request
 	toolVer   string
 	trust     bool
+	goflags   string // the user's GOFLAGS, the go env file's included
 	modules   []*module
 	byRoot    map[string]*module
 	fset      *token.FileSet
@@ -183,6 +185,9 @@ func main() {
 		nodes: []*fnode{}, externals: []*fexternal{}}
 	if len(req.Modules) == 0 {
 		req.Modules = []reqModule{{Name: req.Module, Root: req.Root}}
+	}
+	if !e.trust {
+		e.goflags = userGoFlags()
 	}
 	e.collectModules()
 	e.load()
@@ -308,13 +313,7 @@ func (e *extractor) write() {
 		}
 		return edges[i].Kind < edges[j].Kind
 	})
-	var scanned []string
-	for _, m := range e.modules {
-		scanned = append(scanned, m.name)
-	}
-	out := map[string]any{"contract": 1, "language": "go", "errors": e.errors,
-		"languages": []any{map[string]any{"language": "go", "modules": scanned,
-			"tool": "go", "version": e.toolVer, "exact": true}},
+	out := map[string]any{"contract": 1, "language": "go", "errors": e.errors, "languages": e.provenance(),
 		"nodes": e.nodes, "externals": e.externals, "edges": edges}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetEscapeHTML(false)
@@ -322,6 +321,27 @@ func (e *extractor) write() {
 		fmt.Fprintln(os.Stderr, "go: cannot write the fragment:", err)
 		os.Exit(1)
 	}
+}
+
+// provenance is one entry per Go version that loaded modules; a skipped module
+// is in none (FR-011, FR-109). Entries follow the order of the modules.
+func (e *extractor) provenance() []any {
+	langs := []any{}
+	byVer := map[string]map[string]any{}
+	for _, m := range e.modules {
+		v := m.ver
+		if v == "" {
+			v = e.toolVer
+		}
+		l := byVer[v]
+		if l == nil {
+			l = map[string]any{"language": "go", "modules": []string{}, "tool": "go", "version": v, "exact": true}
+			byVer[v] = l
+			langs = append(langs, l)
+		}
+		l["modules"] = append(l["modules"].([]string), m.name)
+	}
+	return langs
 }
 
 // --- small helpers --------------------------------------------------------------

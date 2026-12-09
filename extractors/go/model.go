@@ -164,7 +164,8 @@ func (e *extractor) memberNodes(m *module, abs string, p *packages.Package, af *
 				name = recv + "." + d.Name.Name + "()"
 				q = p.PkgPath + "." + recv + "." + d.Name.Name
 				if tobj := recvTypeObj(info, d.Recv); tobj != nil && e.objFile[e.objKey(tobj)] == abs {
-					parent = e.declObj[e.objKey(tobj)] // in its type's file: a child of the type
+					name = d.Name.Name + "()"
+					parent = e.declObj[e.objKey(tobj)] // in its type's file: a child of the type, named M()
 					id = parent + "." + d.Name.Name + "()"
 				} else { // in another file: a top-level method T.M of its own file, so its line stays there
 					parent = fileID

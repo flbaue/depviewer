@@ -243,6 +243,9 @@ func TestGoModules(t *testing.T) {
 		"shop/cart/cart.go":                 "",
 		"shop/cart/cart_test.go":            "",
 		"shop/cart/windows.go":              "",
+		"shop/build/build.go":               "",
+		"shop/internal/out/out.go":          "",
+		"shop/target/t.go":                  "",
 		"shop/cart/testdata/ignored.go":     "",
 		"shop/cart/_hidden/hidden.go":       "",
 		"shop/vendor/vendored/v.go":         "",
@@ -264,7 +267,9 @@ func TestGoModules(t *testing.T) {
 		t.Fatalf("modules = %v", keys(byName))
 	}
 	shop := byName["example.com/shop"]
-	want := []File{{Path: "cart/cart.go"}, {Path: "cart/cart_test.go", Test: true}, {Path: "cart/windows.go"}, {Path: "main.go"}}
+	// folders other languages skip as build output, such as build/, out/ and target/, are packages here
+	want := []File{{Path: "build/build.go"}, {Path: "cart/cart.go"}, {Path: "cart/cart_test.go", Test: true}, {Path: "cart/windows.go"},
+		{Path: "internal/out/out.go"}, {Path: "main.go"}, {Path: "target/t.go"}}
 	if !reflect.DeepEqual(shop.Files, want) {
 		t.Errorf("shop files = %+v", shop.Files) // no vendor/, testdata/, _hidden/, nested module
 	}

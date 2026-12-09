@@ -111,7 +111,11 @@ import between them links to the real declaration; every other module is loaded 
 `vendor/`. Without `--trust-project` the scan runs no code of the project and downloads nothing
 (`GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `GOPROXY=off`, `-mod=vendor` or `-mod=readonly`), and the
 platform is `linux/amd64` unless you set `GOOS`/`GOARCH`, so the model is the same on every machine.
-An import that resolves to no module becomes an external named by its import path, with a hint to
+Build tags in your `GOFLAGS`, also those set with `go env -w`, apply. With `--trust-project` cgo
+files load, and a module that needs a newer Go switches to it as your `GOTOOLCHAIN` allows; the
+provenance names the Go version that loaded it. Packages follow folders; a type is
+`<import path>.<Name>`, and a method declared in another file than its type is a top-level `T.M()`
+of its own file. An import that resolves to no module becomes an external named by its import path, with a hint to
 run `go mod download`. Details: [spec](../spec/wiki/functional-requirements/FR-053-analyse-go.md).
 
 ## How the languages fit together

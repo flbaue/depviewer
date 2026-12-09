@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"example.com/missing/other/v2"
+	"example.com/shop/build"
+	"example.com/util"
 )
 
 // status reads a field of a type of another package: the external is the type (FR-112).
@@ -15,3 +17,12 @@ func replace(s string) string { return strings.NewReplacer("a", "b").Replace(s) 
 
 // versioned uses a missing module whose import path ends in a major version (FR-109).
 var versioned = other.Name
+
+// run calls a package in a folder named build (FR-110) and a function held in a variable (FR-112).
+func run() {
+	build.Run()
+	util.Handler()
+}
+
+// typo names a function its package does not have: a type error, but strings resolved, so no hint.
+func typo() bool { return strings.Contans("ab", "a") }

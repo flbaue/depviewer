@@ -13,7 +13,8 @@ const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
 
   Scans the code below each folder into one model and writes the viewer or the model. Finds
   src/{main,test}/{java,kotlin} folders (Java, Kotlin), package.json (TypeScript/JavaScript,
-  needs Node.js) and pubspec.yaml (Dart, needs the Dart SDK). A folder without any of them is
+  needs Node.js), pubspec.yaml (Dart, needs the Dart SDK) and go.mod (Go, needs Go 1.26 or
+  later). A folder without any of them is
   scanned as a plain Java/Kotlin source root. Languages whose toolchain is missing are skipped
   with a note; if Java and Kotlin cannot be analysed, the scan fails. Without a folder, the scan
   reads the current folder.
@@ -123,9 +124,10 @@ Options:
 
 Selectors:
   module:<name>          modules
-  package:<name>         packages (TypeScript, Dart: folders, separated by /)
+  package:<name>         packages (TypeScript, Dart, Go: folders, separated by /)
   path:<path>            files, by path inside their module
-  type:<qualified name>  types; a TypeScript or Dart type is <path>#<Name>: type:**Name
+  type:<qualified name>  types; a TypeScript or Dart type is <path>#<Name>: type:**Name, a Go
+                         type <import path>.<Name>: type:**.Name
   ext:<name>             external packages and types
   * matches within one segment, ** matches across any number of segments, none included:
   package:com.example.** selects com.example and every package below it.

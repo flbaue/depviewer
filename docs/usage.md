@@ -142,8 +142,8 @@ A group can select its elements by pattern instead of by hand. `match` lists sel
 
 | Kind | Selects | Separator |
 |---|---|---|
-| `module:` | modules by name | — |
-| `package:` | packages by full name | `.`, or `/` for folder-based packages (TypeScript, Dart) |
+| `module:` | modules by name | `.` (`module:github.com/acme/*` selects `github.com/acme/shop`) |
+| `package:` | packages by full name | `.`, or `/` for folder-based packages (TypeScript, Dart, Go) |
 | `path:` | files by path inside their module | `/` |
 | `type:` | types by qualified name; `@<kind>` (e.g. `@interface`) also checks the kind | `.` |
 | `ext:` | external packages and types | `.` |
@@ -151,7 +151,8 @@ A group can select its elements by pattern instead of by hand. `match` lists sel
 `*` matches within one segment, `**` across any number of segments, including none:
 `package:com.example.domain.**` selects `com.example.domain` and every package below it. A leading
 `!` removes what an earlier selector of the same group selected; selectors apply in order. A
-TypeScript or Dart type is named `<path>#<Name>`, so select it with `type:**Name`. An unknown kind,
+TypeScript or Dart type is named `<path>#<Name>`, so select it with `type:**Name`; a Go type is
+named `<import path>.<Name>`, so select it with `type:**.Name`. An unknown kind,
 an unknown `@<kind>` or `@` on any other kind than `type:` is rejected with exit code 2.
 
 ### Which group an element is in
@@ -381,7 +382,8 @@ failed scan or a selector that selects nothing.
 ## What gets scanned
 
 Each directory is searched for language markers, skipping `node_modules`, `.dart_tool`, build
-output and VCS folders:
+output and VCS folders. Inside a Go module only what `go build` ignores is skipped: `vendor/`,
+`testdata/` and names that start with `_` or `.`, so a package in `build/` or `out/` is scanned:
 
 | Marker | Language | Module name |
 |---|---|---|

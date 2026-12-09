@@ -103,9 +103,9 @@ While you work, run only the steps your change touches, e.g. `scripts/check.sh r
 (`scripts/check.sh --list` shows the steps). A step builds what it needs, but runs no other step's
 checks, so finish with the whole run.
 
-It fails without Go, or outside a Git clone. On macOS it also stops when the `java` on the `PATH` is
-the stub `/usr/bin/java`, with which the scans hang: put a JDK first, e.g.
-`PATH="$(/usr/libexec/java_home -v 17)/bin:$PATH" scripts/check.sh`. A check whose toolchain is
+It fails without Go, or outside a Git clone. On macOS, when the `java` on the `PATH` is the stub
+`/usr/bin/java`, with which the scans hang, it puts the JDK `/usr/libexec/java_home` names first on the
+`PATH`, and stops when that is older than 17. A check whose toolchain is
 missing is skipped, not failed, and the run ends with the list of what did not run: read it before
 you call a change verified. Toolchains from a version manager (fnm, nvm, sdkman, asdf) are often
 not on the `PATH` of a non-interactive agent shell; activate them first, e.g. `eval "$(fnm env)"`.

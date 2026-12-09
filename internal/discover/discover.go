@@ -315,7 +315,7 @@ func goModule(dir string) (Module, error) {
 		}
 		if isDir {
 			base := filepath.Base(path)
-			if SkipDirs[base] || goSkipped(base) || isRegular(filepath.Join(path, "go.mod")) {
+			if goSkipped(base) || isRegular(filepath.Join(path, "go.mod")) { // go build reads build/, out/, ... too
 				return fs.SkipDir // a nested go.mod is a module of its own
 			}
 			return nil

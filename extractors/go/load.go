@@ -5,6 +5,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -22,20 +23,15 @@ func (e *extractor) collectModules() {
 			note("%s: no go.mod, skipped", rm.Name)
 			continue
 		}
-		if g := goModGo.FindStringSubmatch(string(data)); g != nil && cmpVersion(g[1], e.toolVer) > 0 {
-			note("%s: needs go >= %s, skipped", m.name, g[1])
-			continue
-		}
 		work, workData := findGoWork(rm.Root)
 		if work != "" {
 			rel, err := filepath.Rel(filepath.Dir(work), rm.Root)
 			if err == nil && goWorkUses(workData, "./"+filepath.ToSlash(rel)) { // workspace mode (FR-053)
-				if g := goModGo.FindStringSubmatch(string(workData)); g != nil && cmpVersion(g[1], e.toolVer) > 0 {
-					note("%s: go.work needs go >= %s, skipped", m.name, g[1])
-					continue
-				}
 				m.goWork = work
 			}
+		}
+		if e.tooNew(m, "", data) || (m.goWork != "" && e.tooNew(m, "go.work ", workData)) {
+			continue
 		}
 		for i := range e.req.Files {
 			f := &e.req.Files[i]
@@ -46,6 +42,35 @@ func (e *extractor) collectModules() {
 		e.modules = append(e.modules, m)
 		e.byRoot[m.root] = m
 	}
+}
+
+// tooNew tells whether a module is skipped because its go.mod or go.work (what) needs a newer Go than
+// the chosen one. With --trust-project the go switches toolchains as the user's settings allow, and
+// the module records the version that loads it; it is skipped only when that fails (FR-109).
+func (e *extractor) tooNew(m *module, what string, data []byte) bool {
+	g := goModGo.FindStringSubmatch(string(data))
+	if g == nil || cmpVersion(g[1], e.toolVer) <= 0 {
+		return false
+	}
+	if !e.trust {
+		note("%s: %sneeds go >= %s, skipped", m.name, what, g[1])
+		return true
+	}
+	cmd := exec.Command("go", "env", "GOVERSION")
+	cmd.Dir, cmd.Env = m.root, e.env(m)
+	out, err := cmd.CombinedOutput()
+	v := strings.TrimSpace(string(out))
+	if err != nil || !strings.HasPrefix(v, "go") {
+		note("%s: %sneeds go >= %s, which could not be started, skipped: %s", m.name, what, g[1], lastLine(v))
+		return true
+	}
+	m.ver = strings.TrimPrefix(v, "go")
+	return false
+}
+
+func lastLine(s string) string {
+	lines := strings.Split(strings.TrimSpace(s), "\n")
+	return lines[len(lines)-1]
 }
 
 // findGoWork is the nearest go.work in root or above it, and its content; "" when there is none.
@@ -141,9 +166,26 @@ func (e *extractor) env(m *module) []string {
 		if isRegular(filepath.Join(vendorDir, "vendor", "modules.txt")) {
 			mod = "-mod=vendor"
 		}
-		set("GOFLAGS", strings.TrimSpace(os.Getenv("GOFLAGS")+" "+mod))
+		set("GOFLAGS", strings.TrimSpace(e.goflags+" "+mod))
 	}
 	return env
+}
+
+// userGoFlags is GOFLAGS as the chosen go sees it: from the environment, else from the go env file
+// that go env -w writes (FR-110). Setting GOFLAGS for the load hides that file's value.
+func userGoFlags() string {
+	cmd := exec.Command("go", "env", "GOFLAGS")
+	cmd.Dir = os.TempDir() // no go.mod here that the chosen go could refuse
+	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOWORK=off")
+	if g := os.Getenv("GOENV"); g != "" && g != "off" && !filepath.IsAbs(g) {
+		abs, _ := filepath.Abs(g) // relative to where the scan runs, not to cmd.Dir
+		cmd.Env = append(cmd.Env, "GOENV="+abs)
+	}
+	out, err := cmd.Output()
+	if err != nil {
+		return os.Getenv("GOFLAGS")
+	}
+	return strings.TrimSpace(string(out))
 }
 
 // moduleOf is the requested module whose root contains dir, the longest match.

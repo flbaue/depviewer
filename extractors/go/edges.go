@@ -185,6 +185,9 @@ func kindOf(ident *ast.Ident, obj types.Object, parents map[ast.Node]ast.Node, i
 			if _, ok := obj.(*types.Func); ok {
 				return "call", obj // a call through an interface goes to the interface method
 			}
+			if _, ok := obj.(*types.Var); ok {
+				return "access", obj // calling a function held in a variable reads the variable
+			}
 			return "uses", obj // a conversion, such as util.Celsius(2)
 		}
 		if fun, ok := pa.Fun.(*ast.Ident); ok && fun.Name == "new" && info.Uses[fun] == types.Universe.Lookup("new") {
@@ -303,8 +306,9 @@ func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Inf
 	if !ok {
 		return
 	}
-	if pn, ok := info.Uses[x].(*types.PkgName); ok && pn.Imported() != nil && e.ourPkgs[pn.Imported().Path()] != nil {
-		return
+	if pn, ok := info.Uses[x].(*types.PkgName); ok && pn.Imported() != nil &&
+		(e.ourPkgs[pn.Imported().Path()] != nil || pn.Imported().Scope().Len() > 0) {
+		return // the import resolved: a name it lacks is a type error, not a missing module
 	}
 	for _, imp := range e.curAst.Imports {
 		p, _ := strconv.Unquote(imp.Path.Value)

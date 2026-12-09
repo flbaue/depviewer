@@ -16,8 +16,9 @@ CART, MAIN, COST = SHOP + "/cart", SHOP + ".main", SHOP + ".cost"
 
 # --- provenance and structure --------------------------------------------------
 c.analysis("go", [SHOP, UTIL, TOOL, NEST], "go", True, "depviewer-go-extractor")
-# the two missing modules, and "undefined: other": go/types cannot know the name of a missing .../v2
-check(c.data.get("errors") == 3, f"errors should be 3, got {c.data.get('errors')}")
+# the two missing modules, "undefined: other" (go/types cannot know the name of a missing .../v2) and
+# the typo strings.Contans
+check(c.data.get("errors") == 4, f"errors should be 4, got {c.data.get('errors')}")
 check(c.data.get("edgeKinds") == ["uses", "extends", "implements", "call", "new", "access"], "edgeKinds changed")
 for m in (SHOP, UTIL, TOOL, NEST):
     check(nodes[node(m, "module")].get("p") is None, f"module {m} must be a root")
@@ -50,6 +51,9 @@ check(nodes[node(CART + ".Cart.Price", "method")]["p"] == node(CART + ".Cart"),
       "method in the type's file must be a child of the type")
 check(nodes[node(CART + ".Cart.Reset", "method")]["p"] == node("cart/extra.go"),
       "method in another file must be a top-level method T.M of that file")
+check(nodes[node(CART + ".Cart.Reset")]["n"] == "Cart.Reset()", "a method in another file is named T.M()")
+for q in (CART + ".Cart.Price", CART + ".Item.Label", UTIL + ".List.Push"):
+    check(nodes[node(q)]["n"] == q.rsplit(".", 1)[1] + "()", f"a method in its type's file is named M(), got {nodes[node(q)]['n']}")
 check(nodes[node(CART + ".Cart.Item", "field")]["p"] == node(CART + ".Cart"), "embedded field must sit in the struct")
 check(nodes[node(CART + ".Cart.Discount", "field")]["p"] == node(CART + ".Cart"), "struct field must sit in the struct")
 node(MAIN, "method")
@@ -105,6 +109,20 @@ edge(ORDER, LIST, "extends")                                       # embedded ge
 check(nodes[node(ORDER + ".List", "field")]["p"] == node(ORDER), "embedded generic field must be named by its type")
 edge(CART + ".Limit", UTIL + ".MaxItems", "access")                # from the variable, not its file
 edge("cart/order.go", UTIL + ".MaxItems", "access", present=False)
+
+# FR-110: a folder named build is a package of the module like any other.
+check(nodes[node("build/build.go", "file")]["p"] == node("build", "package"), "build/build.go must sit in the package build")
+edge(SHOP + ".run", SHOP + "/build.Run", "call")
+check(UTIL + ".Tagged" not in c.by_q, "a file whose build tag the user did not set must not be in the model")
+
+# FR-112: calling a function held in a package-level variable reads the variable.
+edge(SHOP + ".run", UTIL + ".Handler", "access")
+edge(SHOP + ".run", UTIL + ".Handler", "uses", present=False)
+# A typo in a package that resolved gives no external: the type error counts, nothing else.
+check("strings.Contans" not in c.by_q, "a name missing from a resolved package must not become an external")
+check(not any(c.nodes[t]["n"] == "error" for s, t, _ in c.edges if s == c.by_q.get(UTIL + ".Check")),
+      "the predeclared error gives no edge")
+node(UTIL + ".Check", "method")
 
 # Workspace modules link both ways, whatever order discovery finds them in (FR-053).
 edge(UTIL + ".Price", SHOP + "/money.Amount", "uses")

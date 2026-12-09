@@ -86,7 +86,7 @@ func (t *Toolchain) goExtractor(c candidate, extractorVersion, version string) [
 	}
 	// the source hash keeps a clone from running an extractor compiled from older source
 	dir := filepath.Join(cache, "depviewer", "go", extractorVersion+"-"+version+"-"+sourceHash(src))
-	bin, marker := filepath.Join(dir, "extractor"), filepath.Join(dir, "done")
+	bin, marker := filepath.Join(dir, exeName("extractor")), filepath.Join(dir, "done")
 	if !exists(bin) || !exists(marker) {
 		if !t.compileGo(c, src, dir, bin, marker, version) {
 			return nil
@@ -120,6 +120,14 @@ func (t *Toolchain) compileGo(c candidate, src, dir, bin, marker, version string
 		return false
 	}
 	return true
+}
+
+// exeName is the name of a program on this platform: Windows runs only names with an extension.
+func exeName(name string) string {
+	if windows {
+		return name + ".exe"
+	}
+	return name
 }
 
 // goBin is the bin folder of the chosen go's GOROOT, so that go/packages runs that go even when the
