@@ -41,4 +41,4 @@ For Java classes, both stay in the model, each in its module with its own depend
 - **Children:** none.
 
 > [!note] Open points
-> Accepted by the [[STK-004-maintainer]] on 2026-12-09: a project where k modules declare the same class compiles k+1 javac runs over all files, one after the other. [[FR-101-read-declared-module-dependencies-from-build-files]] will limit each run to the modules it needs.
+> Accepted by the [[STK-004-maintainer]] on 2026-12-09: a project where k modules declare the same class compiles k+1 javac runs over all files, one after the other. Once [[FR-101-read-declared-module-dependencies-from-build-files]] reads the declared dependencies, it can limit each run to the modules it needs.

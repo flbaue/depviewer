@@ -133,7 +133,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-066-derive-dart-dependencies-from-the-analyzer]] Derive Dart dependencies from the analyzer (requirement, Must, delivered, accepted)
 - [[FR-067-choose-dart-source-folders-and-skip-files-that-cannot-be-analysed]] Choose Dart source folders and skip files that cannot be analysed (requirement, Must, delivered, accepted)
 - [[FR-068-show-the-kind-and-language-of-every-row]] Show the kind and language of every row (requirement, Should, delivered, accepted)
-- [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, m5-scan-precision, accepted)
+- [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, m5-scan-precision, review)
 - [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, delivered, review)
 - [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, delivered, accepted)
 - [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, delivered, accepted)

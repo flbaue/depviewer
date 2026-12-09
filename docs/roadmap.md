@@ -20,9 +20,8 @@ cycle, `docs/agents.md` gives hooks and a skill to copy, and `depviewer mcp` ser
 MCP. For code review, `check` writes SARIF, can report only what the changed files cause, and a
 GitHub Action runs it and shows the violations on the pull request. The scanner core is one Go
 binary that runs each language's own toolchain and skips a language whose toolchain is missing. A
-scan runs no code of the project unless you pass `--trust-project`; it keeps classes with the same
-name in different modules apart, reads the classpath file a build wrote and, with `--classes`, the
-compiled classes, and names the Android module of a Flutter app after the app. The
+scan keeps Java classes with the same name in different modules apart and reads the classpath file
+a build wrote and, with `--classes`, the compiled classes. The
 75 delivered requirements are listed in the
 [functional requirements](../spec/wiki/functional-requirements/) folder with `release: delivered`.
 
@@ -32,7 +31,8 @@ The releases are numbered in the order the maintainer plans to build them.
 
 ### m5: scan precision, the rest
 
-Three gaps the reviews of m5 found are next:
+`--trust-project`, which lets code of the project run, and the Android module of a Flutter app
+named after the app are built; three gaps the reviews of m5 found are next:
 [saved views follow the renamed Android module of a Flutter app](../spec/wiki/functional-requirements/FR-107-carry-saved-views-over-to-the-renamed-android-module.md),
 [several Android modules of a Flutter app stay apart](../spec/wiki/functional-requirements/FR-069-give-native-platform-modules-of-flutter-apps-useful-names.md),
 and [classes an annotation processor writes stay out of a trusted scan](../spec/wiki/functional-requirements/FR-105-run-the-projects-build-only-when-trusted.md).

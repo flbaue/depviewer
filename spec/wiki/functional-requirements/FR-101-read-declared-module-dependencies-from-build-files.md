@@ -34,7 +34,7 @@ The core reads, between modules of the scan, the dependencies that `pom.xml`, `b
 ## Acceptance criteria
 
 - [ ] In a Maven fixture where `impl` declares `api` and `app` declares nothing, the model records `impl -> api` and no dependency of `app`.
-- [ ] When two modules declare a class with the same name ([[FR-099-keep-classes-with-the-same-name-in-different-modules]]), the javac run of each module compiles only that module and the modules it declares, not all files.
+- [ ] When two modules declare a class with the same name ([[FR-099-keep-classes-with-the-same-name-in-different-modules]]), each javac run compiles only the files of the modules it scans and of the modules these depend on, directly or transitively, not all files.
 
 ## Hierarchy
 

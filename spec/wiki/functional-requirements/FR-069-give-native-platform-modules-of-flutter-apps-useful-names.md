@@ -2,7 +2,7 @@
 id: FR-069
 type: functional-requirement
 title: "Give native platform modules of Flutter apps useful names"
-status: accepted
+status: review
 created: 2026-11-27
 updated: 2026-12-09
 sources: ["[[SRC-019-github-issue-3-flutter-projects-native-platform-code-shows-up-as-an-unhelpful-app]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
@@ -29,7 +29,7 @@ In a Flutter app the Android code under `android/` is found as a JVM module name
 
 ## Requirement
 
-A JVM module in `android/app`, or in `android/` itself, of a Flutter app is named `android (<app>)`, where `<app>` is the `name` from the app's `pubspec.yaml`. Any other JVM module below `android/` is named after its path below the app, such as `android/lib (<app>)`, so each stays a module of its own. `GeneratedPluginRegistrant.java` is not scanned. There is no option to leave native code out. References between Dart and native code are not guessed ([[CTX-001-depviewer-context]]). `ios/` (Swift, Objective-C) is not scanned, and the docs say so.
+A JVM module whose folder is `android/app` or `android/` itself of a Flutter app is named `android (<app>)`, where `<app>` is the `name` from the app's `pubspec.yaml`. Any other JVM module below `android/`, also one below `android/app`, is named after its folder's path below the app, such as `android/lib (<app>)` or `android/app/feature (<app>)`, so each stays a module of its own. `GeneratedPluginRegistrant.java` is not scanned. There is no option to leave native code out. References between Dart and native code are not guessed ([[CTX-001-depviewer-context]]). `ios/` (Swift, Objective-C) is not scanned, and the docs say so.
 
 ## Acceptance criteria
 

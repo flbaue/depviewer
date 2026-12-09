@@ -29,14 +29,18 @@ delivery-checked:
 
 ## Requirement
 
-When the viewer loads views from browser storage or from an imported views file, and a key names the module `app` while the model has no module `app` and exactly one module whose name starts with `android (`, the viewer moves the key's assignment to that module. Other keys stay as they are. Architecture files and `--views` files, which the scanner core reads, are not migrated; the docs say how to change them.
+When the viewer loads a view, from browser storage, from an imported views file or as embedded with `--views`, and a key `R:app`, `P:app:…` or `F:app:…` names the module `app` while the model has no module `app` and exactly one module whose name starts with `android (`, the viewer moves the key's assignment to the same key of that module. If the view already assigns that key, its own assignment wins and the old one is dropped. Other keys stay as they are. The architecture file that `check` reads is not migrated; the docs say how to change it.
 
 ## Acceptance criteria
 
 - [ ] A view saved with `R:app` and `P:app:com.example.my_app` in a group, loaded with a model whose module is `android (my_app)`, shows that module and package in the group.
 - [ ] With a model that has a module `app`, or two modules starting with `android (`, the keys of `app` are not moved.
+- [ ] An imported views file with `R:app` is migrated the same way, and a view that assigns both `R:app` and `R:android (my_app)` keeps the assignment of `R:android (my_app)`.
 
 ## Hierarchy
 
 - **Parent:** [[FR-021-draw-the-architecture-as-views-and-groups]]
 - **Children:** none.
+
+> [!assumption]
+> `priority: Should` is the agent's choice, not asked: [[CON-006-persisted-view-keys-keep-their-meaning]] treats lost views as a breaking change. The maintainer may lower it.

@@ -936,3 +936,12 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - [[FR-105-run-the-projects-build-only-when-trusted]]: types an annotation processor writes as new files stay out of the model, and references to them are left out. A new criterion.
 - Delivery: FR-069 and FR-105 are `outdated` and back in `m5-scan-precision` with FR-107, to be built in a follow-up of PR #61. The maintainer confirmed that FR-099's new text only narrows it to what PR #61 builds: it keeps `delivery: implemented` with a new `delivery-checked`.
 - No Issues: the maintainer answered every question.
+
+## [2026-12-09] review | Capture of the open gaps of m5, fresh session
+- A fresh-session review of the capture found no broken link, ID or one-sided `related:`. Fixed:
+  - The source held only the agent's table and the maintainer's answer; the grilling answers were in the chat but not in the source. They are appended to it, and [[SRC-054-chat-the-open-gaps-of-m5]] has the new sha256. FR-107's `priority: Should` was not asked and is marked as an assumption.
+  - [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] changed in substance and is back to `review`. Its rule now says what a module below `android/app` is named.
+  - [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] did not say what happens when a view already assigns the new key, or whether embedded `--views` views and imported files are migrated. An existing assignment of the new key wins; views from storage, imports and `--views` are migrated in the viewer; the architecture file `check` reads is not. A criterion for the import and the conflict.
+  - [[FR-101-read-declared-module-dependencies-from-build-files]]'s new criterion left out transitive dependencies and did not fit the group of modules without a copy; it now names the modules a run scans and their dependencies, directly or transitively. [[FR-099-keep-classes-with-the-same-name-in-different-modules]] says FR-101 "can" limit the runs, as the source says.
+  - `docs/roadmap.md` listed FR-069 and FR-105 as shipped and as planned. The shipped part names only what is delivered.
+  - [[CON-006-persisted-view-keys-keep-their-meaning]] has a new `updated:` date.
