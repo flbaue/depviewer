@@ -1001,3 +1001,19 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Fixed in [[FR-108-build-depviewer-from-a-clone-like-a-release]]: the rationale now gives the source's reasons; it names every statement of [[FR-075-replace-the-java-core-with-the-binary]] and [[FR-076-build-release-binaries-for-six-platforms]] it replaces; the build without a JDK embeds all but the jar; `scripts/build-binaries.sh` still stops without a JDK; `scripts/check.sh` keeps a plain build and the `-Xlint:all -Werror` compile; sharper criteria for the build without a JDK, `DEPVIEWER_JVM_EXTRACTOR` and stale mentions; the pages that rest on the wrapper or on `src/` are listed for the implement run.
 - Source item 1 says the core finds the extractor under `extractors/jvm/`, item 4 that the jar is at `DEPVIEWER_HOME/build/depviewer.jar`. FR-108 reads item 1 as the sources and item 4 as the jar, which is what both recommendations meant; the maintainer confirmed it.
 - [[FR-071-ship-the-scanner-core-as-one-go-binary]] is delivered and lists its slices; FR-108 is not added there to avoid a drift check, and backlinks find it.
+
+## [2026-12-09] inspect | full wiki health check
+- Automated checks: `wiki_ids.py` OK (303 pages, 303 ids); `wiki_links.py` OK (303 pages: links, related, sources); `metamodel-lint.py` OK (17 types, 23 relations, 18 blocks, 13 projections, 6 rules).
+- Delivery drift: 1 finding — [[FR-099-keep-classes-with-the-same-name-in-different-modules]] content changed since baseline 4fde1606a61f (wording of the open-points note about [[FR-101-read-declared-module-dependencies-from-build-files]]). Marked `delivery: outdated` by `delivery.py`; needs human review to confirm no functional change.
+- Source drift: 52 of 57 sources OK; 5 living docs drifted as expected (AGENTS.md, README.md, docs/usage.md, docs/languages.md, docs/viewer.md) — living-document drift, not a re-capture trigger.
+- Orphans: 81 pages with no inbound wikilinks. Most are expected (top-level architecture pages, future FRs, superseded blocks); no action needed unless a page should be linked.
+- Domain terms: all 25 have stereotypes. Goals: all 5 have stereotype/beneficiary/metric/target. QRs: all 13 `testable: true` with quantified measures. FR priorities: 45 Could, 42 Must, 28 Should — not mostly Must. Features: 0 without children. Unsourced claims: 0. Open issues: 0.
+- No contradictions, no broken links, no missing pages found.
+
+## [2026-12-09] inspect | full wiki health check incl. skills
+- Automated checks: `wiki_ids.py` OK (303 pages, 303 ids); `wiki_links.py` OK; `metamodel-lint.py` OK.
+- Skills: all 6 skills (capture, grill-requirements, grilling, implement, recover, requirements-wiki) resolve under both `.agents/skills/` (Vibe default) and `.claude/skills/` (Claude Code). All 79 local links in `AGENTS.md` resolve.
+- Index fix: `_system/index.md` had 7 duplicate IDs (FR-107 x4, FR-108 x3, FR-109–112 x2, SRC-055 x2) and 24 ordering violations from a corrupted merge — deduplicated and reordered; now 303 entries, 0 duplicates, 0 ordering issues.
+- Delivery drift: 6 FRs already marked outdated (FR-008, FR-010, FR-011, FR-077, FR-078, FR-099) — no new drift since last inspect.
+- Source drift: 52/57 OK; 5 living docs drifted as expected.
+- Orphans: 81 pages with no inbound wikilinks (expected for top-level/future pages). Unsourced: 0. Open issues: 0. QR testable: all 13. Goals: all 5 PAM-complete.
