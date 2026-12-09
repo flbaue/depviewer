@@ -55,7 +55,10 @@ changing it. Each view is an independent set of groups; keep as many as you like
 
 Views are stored in the browser (localStorage, per project title). *⋯ › Export views* saves them as
 JSON, which can be imported again or embedded when scanning with `depviewer --views views.json …`,
-so a team can share one agreed architecture next to the code.
+so a team can share one agreed architecture next to the code. A view saved for the module `app`
+of a Flutter app's Android code moves to its new name `android (<app>)` when the viewer loads or
+imports it, unless the model still has a module `app` or several `android (…)` modules
+([spec](../spec/wiki/functional-requirements/FR-107-carry-saved-views-over-to-the-renamed-android-module.md)).
 
 ## Architecture files
 

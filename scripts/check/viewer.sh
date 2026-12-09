@@ -80,6 +80,13 @@ dv -o "$OUT/fixture-ungrouped.html" --views "$V/ungrouped.json" test/fixture 2>/
 # levels.json (need_views): Status.java, which dom excludes, inherits svc from its package, and the
 # subpackage event stays in dom (FR-028), in check and in the viewer.
 dv -o "$OUT/fixture-levels.html" --views "$V/levels.json" test/fixture 2>/dev/null
+# FR-107: a Flutter app alone; with a module named app beside it; two Flutter apps in one scan.
+F="$OUT/flutter-pages"; rm -rf "$F" && mkdir -p "$F/with-app/app/src/main/java/a" "$F/two"
+cp -R test/fixture-flutter "$F/with-app/my_app" && printf 'package a;\nclass A {}\n' > "$F/with-app/app/src/main/java/a/A.java"
+cp -R test/fixture-flutter "$F/two/my_app" && cp -R test/fixture-flutter "$F/two/other_app" && sed -i.bak 's/^name: my_app/name: other_app/' "$F/two/other_app/pubspec.yaml"
+dv -o "$OUT/fixture-flutter.html" --title flutter test/fixture-flutter 2>/dev/null
+dv -o "$OUT/fixture-flutter-app.html" --title flutter-app "$F/with-app" 2>/dev/null
+dv -o "$OUT/fixture-flutter-two.html" --title flutter-two "$F/two" 2>/dev/null
 dv check --rules "$V/levels.json" --format json test/fixture > "$V/levels-report.json" 2>/dev/null || true
 python3 -I -c '
 import json,sys

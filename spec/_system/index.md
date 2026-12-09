@@ -171,7 +171,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-104-follow-calls-on-interfaces-to-their-implementations]] Follow calls on interfaces to their implementations (requirement, Could, m8-explore-and-share, draft)
 - [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, delivered, review)
 - [[FR-106-read-what-an-existing-build-wrote]] Read what an existing build wrote (requirement, Could, delivered, review)
-- [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] Carry saved views over to the renamed Android module (requirement, Should, m5-scan-precision, draft)
+- [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] Carry saved views over to the renamed Android module (requirement, Should, delivered, review)
 
 ## Quality requirements
 

@@ -90,9 +90,10 @@ is tried. The extractor's dependencies are installed with
 of other packages resolve. Details: [spec](../spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md).
 In a Flutter app, the Java and Kotlin code in `android/app` (or in `android/` itself, for a plugin)
 is the module `android (<app>)`, where `<app>` is the `name` in the app's `pubspec.yaml`. Any other
-Gradle module below `android/` is named after its folder, such as `android/lib (<app>)`. Before, it was named after its Gradle folder,
-usually `app`: views saved in the viewer and architecture files that name that module (`module:app`,
-assignments of `R:app` and below) must be changed to the new name. `GeneratedPluginRegistrant.java`, which Flutter's
+Gradle module below `android/` is named after its folder, such as `android/lib (<app>)`. Before,
+the module of `android/app` was named `app`. The viewer moves the assignments of views saved for
+`app` to `android (<app>)` when it loads them ([viewer](viewer.md#views-and-groups)); an
+architecture file that names `module:app` must be changed by hand. `GeneratedPluginRegistrant.java`, which Flutter's
 tool writes, is not scanned, so its references to the Android and Flutter jars add no compile errors.
 References between Dart and the native code are not guessed. The Swift and Objective-C code in `ios/`
 is not scanned: depviewer has no extractor for those languages

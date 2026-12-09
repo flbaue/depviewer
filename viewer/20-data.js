@@ -106,9 +106,25 @@ function loadViews() {
       for (const eg of e.groups || []) if (!v.groups.some(g => g.id === eg.id)) v.groups.push(eg);
     }
   }
-  for (const v of V.views) { v.groups = v.groups || []; v.assign = v.assign || {}; v.matched = v.matched || {}; }
+  for (const v of V.views) { v.groups = v.groups || []; v.assign = v.assign || {}; v.matched = v.matched || {}; migrateAndroid(v); }
   if (!V.views.some(v => v.id === V.current)) V.current = null;
   renderViewSel();
+}
+// The Android code of a Flutter app was the module "app" before it became "android (<app>)"
+// (spec/wiki/functional-requirements/FR-107-carry-saved-views-over-to-the-renamed-android-module.md):
+// with no module "app" and exactly one "android (…)" module, the keys of "app" move to it. An
+// assignment the view already has for the new key wins.
+function migrateAndroid(v) {
+  const mods = D.nodes.filter(n => n.k === 'module').map(n => n.n);
+  const to = mods.filter(m => m.startsWith('android ('));
+  if (mods.includes('app') || to.length !== 1) return;
+  for (const k of Object.keys(v.assign)) {
+    const m = /^(R:app$|([PF]):app:)/.exec(k);
+    if (!m) continue;
+    const nk = m[2] ? m[2] + ':' + to[0] + ':' + k.slice(6) : 'R:' + to[0];
+    if (!(nk in v.assign)) v.assign[nk] = v.assign[k];
+    delete v.assign[k];
+  }
 }
 // What the scanner resolved is tied to one scan (violations name edges by index), so it is not stored.
 const scanFree = x => { const c = Object.assign({}, x); delete c.matched; delete c.excluded; delete c.violations; return c; };

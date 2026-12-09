@@ -956,3 +956,8 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Built: with `--trust-project`, a reference to a type whose source file a processor wrote into javac's temporary folder is left out, so the type is neither a node nor an external. `docs/usage.md` says so.
 - Evidence: the step `trust` runs a processor that writes `gen.Generated` and a project class that creates one. It failed first: `gen.Generated` was an external in the model.
 - Wiki: [[FR-105-run-the-projects-build-only-when-trusted]] `release: delivered`, `delivery: implemented`, new `delivery-checked`.
+
+## [2026-12-09] implement | FR-107 Carry saved views over to the renamed Android module
+- Built: `migrateAndroid()` in the viewer, called by `loadViews()` for views from browser storage and embedded with `--views`, and by the import of a views file. With no module `app` and exactly one module `android (…)`, the keys `R:app`, `P:app:…` and `F:app:…` move to that module; an assignment the view already has for the new key wins. `docs/viewer.md` and `docs/languages.md` say so; an architecture file that `check` reads still needs a hand edit.
+- Evidence: `test/ui/migrate.spec.js` on three pages the step `ui` builds (the Flutter fixture alone, beside a module `app`, and two Flutter apps): a stored view with `R:app` or `P:app:…`, the two cases that must not move, and an imported file with and without a conflicting key. The two migration scenarios failed first, without the viewer change. The viewer was not tried by hand beyond these scenarios.
+- Wiki: [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] `review`, `release: delivered`, `delivery: implemented`. With it m5 has no open requirement; `docs/roadmap.md` lists all of m5 as shipped, 78 requirements delivered.
