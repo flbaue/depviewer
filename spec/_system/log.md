@@ -947,7 +947,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - [[CON-006-persisted-view-keys-keep-their-meaning]] has a new `updated:` date.
 
 ## [2026-12-09] capture | Chat: Go support
-- Source [[SRC-055-chat-go-support]]: the maintainer asked for Go support and had the agent write the request as the source. Grilled one question at a time; the maintainer took every recommended answer, and the decisions are appended to the source.
+- Source [[SRC-056-chat-go-support]]: the maintainer asked for Go support and had the agent write the request as the source. Grilled one question at a time; the maintainer took every recommended answer, and the decisions are appended to the source.
 - Created, all `draft` under [[FR-053-analyse-go]] in `m7-more-languages`:
   - [[FR-109-load-go-modules-without-running-the-projects-code]]: `GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `GOPROXY=off` and `-mod=readonly` without `--trust-project`.
   - [[FR-110-find-go-modules-packages-and-files]]: modules by module path, folder packages, tests, build constraints for `linux/amd64`.
@@ -956,3 +956,13 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - [[EIF-007-go-toolchain-with-go-packages]], [[BB-017-go-extractor]] and [[DN-008-go-process]] (`planned`).
 - Updated: [[FR-053-analyse-go]] (toolchain on `go/packages` built with the user's `go`, supported range with a lower bound only, criteria, children; the open-points note is gone), [[DT-005-module]] (`go.mod`), [[CON-014-a-scan-runs-no-code-of-the-scanned-project]], [[CTX-001-depviewer-context]], [[DN-007-depviewer-process]], [[BB-016-go-scanner-core]].
 - No Issues: the maintainer answered every question.
+
+## [2026-12-09] review | Capture of Go support, fresh session
+- A fresh-session review found an ID collision, Go tooling facts the pages got wrong, and rules the source did not state. Fixed:
+  - [[SRC-056-chat-go-support]] was SRC-055, which open PR #63 already uses.
+  - `GOFLAGS=-mod=readonly` would switch off `vendor/` and drop the user's build tags. The extractor now passes `-mod=vendor` or `-mod=readonly` as a flag ([[FR-109-load-go-modules-without-running-the-projects-code]]). It is compiled for the host with `GOWORK=off`, and the chosen Go's `bin` comes first on its `PATH`, as `go/packages` runs the `go` it finds there ([[FR-053-analyse-go]]).
+  - Several modules cannot load in one `go list` without a `go.work`. The maintainer chose: modules of a `go.work` together, all others alone with their own `vendor/`.
+  - Decided by the maintainer and appended to the source: a too-new `go` line skips the module, the platform stays `linux/amd64` with `--trust-project`, `describe.go` answers `--describe`, `var _` references count for the file, no edges for predeclared identifiers, package names and type parameters, embedded fields and `init` ([[FR-111-map-go-declarations-to-model-elements]], [[FR-112-derive-go-dependencies-from-the-type-checker]]), and Go and Node externals with the same name stay one.
+  - [[FR-104-follow-calls-on-interfaces-to-their-implementations]] notes that it does not cover Go.
+  - [[DT-005-module]] and [[CON-014-a-scan-runs-no-code-of-the-scanned-project]] mark the Go parts as planned. [[FR-110-find-go-modules-packages-and-files]] limits its skip rules to Go files and says how selectors read Go names. [[BB-016-go-scanner-core]] is a building block of FR-053 and FR-110. About ten criteria added.
+- Not changed: [[CC-002-extractor-contract]]'s `applies-to:` does not list the planned [[BB-017-go-extractor]] yet.

@@ -5,7 +5,7 @@ title: Go extractor
 status: draft
 created: 2026-12-09
 updated: 2026-12-09
-sources: ["[[SRC-055-chat-go-support]]"]
+sources: ["[[SRC-056-chat-go-support]]"]
 related: []
 tags: [building-block]
 parent: "[[CTX-001-depviewer-context]]"
@@ -23,7 +23,9 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-A Go program on `golang.org/x/tools/go/packages` and `go/types`, with `x/tools` vendored ([[CON-010-extractors-pin-their-dependencies]]). The core compiles it with the chosen `go` once per Go version into the user cache, behind a done marker. Loads all Go modules of a scan that use the same `go` in one run and prints one fragment. `--describe` only checks `go version`, so an unsupported Go is reported without a failed compile.
+A Go program on `golang.org/x/tools/go/packages` and `go/types`, with `x/tools` vendored ([[CON-010-extractors-pin-their-dependencies]]). The core compiles it with the chosen `go` once per Go version into the user cache, behind a done marker. Loads the Go modules of a scan that use the same `go` in one run, joined as [[FR-053-analyse-go]] says, and prints one fragment. `--describe` is `describe.go`, standard library only, run with `go run` and `GOTOOLCHAIN=local GOWORK=off` from the extractor folder. It checks `go version` and prints the handshake of [[CC-002-extractor-contract]], so an unsupported Go is reported without compiling the extractor.
+
+The vendored `x/tools` files are not hand-written and go on the exclusions of the file-size check ([[QR-013-hand-written-files-have-at-most-500-lines]]).
 
 ## Interfaces
 

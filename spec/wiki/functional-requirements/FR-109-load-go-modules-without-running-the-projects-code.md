@@ -5,7 +5,7 @@ title: "Load Go modules without running the project's code"
 status: draft
 created: 2026-12-09
 updated: 2026-12-09
-sources: ["[[SRC-055-chat-go-support]]"]
+sources: ["[[SRC-056-chat-go-support]]"]
 related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]"]
 tags: [functional-requirement]
 notation: prose
@@ -29,17 +29,21 @@ delivery-checked:
 
 ## Requirement
 
-Without `--trust-project`, the extractor loads with `GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `GOPROXY=off` and `GOFLAGS=-mod=readonly`, and never runs `go generate`. A `toolchain` line in `go.mod` is not followed.
+Without `--trust-project`, the extractor loads with `GOTOOLCHAIN=local`, `CGO_ENABLED=0` and `GOPROXY=off`, and never runs `go generate`. A `toolchain` line in `go.mod` is not followed. It passes `-mod=vendor` where `vendor/modules.txt` exists and `-mod=readonly` elsewhere, as a flag on top of the user's `GOFLAGS`, so vendored modules resolve from `vendor/` and `go.mod` never changes.
+
+A module whose `go` line, or a `go.work` whose `go` line, needs a newer Go than the chosen one is skipped with a note naming that version, and the other modules still scan.
 
 A module that is neither in the module cache nor vendored is still scanned: its imports become externals named by import path ([[FR-112-derive-go-dependencies-from-the-type-checker]]), and one hint per module says to run `go mod download`. Files with `import "C"` are left out with one note per module.
 
-With `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]) the user's environment applies, including cgo, toolchain switching and module downloads.
+With `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]) the user's environment applies, including cgo, toolchain switching and module downloads. The platform stays `linux/amd64` ([[FR-110-find-go-modules-packages-and-files]]), so cgo files load where that is the host or where the user set `GOOS` and `GOARCH`. Provenance records the Go version that loaded each module.
 
 ## Acceptance criteria
 
-- [ ] A `go.mod` whose `toolchain` line names a newer Go than the installed one scans with the installed one and downloads nothing.
-- [ ] The fixture's cgo file is missing from the model and one note names its module.
+- [ ] A `go.mod` whose `go` line the installed Go supports and whose `toolchain` line names a newer Go scans with the installed Go and downloads nothing.
+- [ ] A module whose `go` line needs a newer Go is skipped with a note naming that version, and the other fixture modules are in the model.
+- [ ] The fixture's cgo file is missing from the model and one note names its module. With `--trust-project` on a `linux/amd64` host with a C compiler, it is in the model.
 - [ ] The fixture's missing module gives externals named by import path and one hint for its module.
+- [ ] The fixture's vendored module resolves without an error and without a hint.
 
 ## Hierarchy
 

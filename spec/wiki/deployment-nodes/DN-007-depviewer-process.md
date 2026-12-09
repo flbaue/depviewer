@@ -5,7 +5,7 @@ title: depviewer process
 status: accepted
 created: 2026-11-27
 updated: 2026-12-09
-sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
+sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-056-chat-go-support]]"]
 related: []
 tags: [deployment-node]
 stereotype: container

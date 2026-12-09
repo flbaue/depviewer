@@ -67,3 +67,31 @@ is FR-053 plus four child requirements, an external interface, a planned buildin
 planned deployment node. The core builds the extractor once per Go version into the user cache
 behind a done marker, with `GOTOOLCHAIN=local`, `GOFLAGS=-mod=vendor` and `GOPROXY=off`;
 `--describe` only checks `go version`.
+
+## Decisions after the fresh-session review
+
+A fresh-session review of the capture found Go tooling facts the pages got wrong and rules the
+source did not state. The maintainer took every recommendation:
+
+1. Modules a `go.work` lists load together in workspace mode; every other module loads alone with
+   its own `vendor/`. Imports between modules no `go.work` joins become externals, as `go build`
+   sees them. The fixture's vendored module sits outside the `go.work`.
+2. A module or `go.work` whose `go` line needs a newer Go than the chosen one is skipped with a
+   note naming that version; the other modules still scan.
+3. With `--trust-project` the platform stays `linux/amd64`, so cgo loads where that is the host or
+   the user set `GOOS`/`GOARCH`. Provenance records the Go version that loaded each module.
+4. `--describe` is a standard-library-only `describe.go`, run with `go run` and
+   `GOTOOLCHAIN=local GOWORK=off`. CC-002 stays as it is.
+5. FR-104 gets a note that it does not cover Go; finding Go implementations needs its own
+   requirement.
+6. `var _ = …` gives no node; its references give `uses` edges from its file.
+7. Every `init` is kept and they share one `q`. An embedded field is a `field` named by its type;
+   its only edge is the `extends` edge from the struct type. Embedded interfaces give no node.
+8. Predeclared identifiers, package names and type parameters give no edge; a type in a
+   constraint gives `uses`.
+9. Go and Node externals with the same name, such as `os`, are one external package. Noted, not
+   changed.
+
+The agent also corrected facts without a decision: the extractor passes `-mod=vendor` or
+`-mod=readonly` as a flag instead of setting `GOFLAGS`, it is compiled for the host with
+`GOWORK=off`, and the chosen Go's `bin` folder comes first on its `PATH`.

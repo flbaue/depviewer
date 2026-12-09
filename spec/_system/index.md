@@ -349,4 +349,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]] Chat: a safe scan by default and a trusted build on request (ingested)
 - [[SRC-053-chat-ci-runs-what-a-change-can-affect]] Chat: CI runs what a change can affect (ingested)
 - [[SRC-054-chat-the-open-gaps-of-m5]] Chat: the open gaps of m5 (ingested)
-- [[SRC-055-chat-go-support]] Chat: Go support (ingested)
+- [[SRC-056-chat-go-support]] Chat: Go support (ingested)
