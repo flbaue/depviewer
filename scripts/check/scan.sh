@@ -9,6 +9,19 @@ python3 -I test/checks/jvm.py "$OUT/fixture.json"
 # A class with the same name in two Maven modules: both copies stay in the model (FR-099).
 dv -o "$OUT/fixture-maven.json" test/fixture-maven > "$OUT/fixture-maven.log" 2>&1 || { cat "$OUT/fixture-maven.log"; fail "scan of test/fixture-maven failed"; }
 python3 -I test/checks/maven.py "$OUT/fixture-maven.json"
+# A classpath file an existing build wrote, target/classpath.txt, counts like --cp (FR-106): a stub
+# JUnit jar makes org.junit.jupiter.api.Test resolve in both scans, and the two models are the same.
+rm -rf "$OUT/cplib" "$OUT/fixture-cpfile" && mkdir -p "$OUT/cplib/src/org/junit/jupiter/api"
+printf 'package org.junit.jupiter.api;\npublic @interface Test {}\n' > "$OUT/cplib/src/org/junit/jupiter/api/Test.java"
+javac -d "$OUT/cplib/classes" "$OUT/cplib/src/org/junit/jupiter/api/Test.java" && (cd "$OUT/cplib/classes" && jar cf ../junit.jar .)
+JAR="$(pwd -P)/$OUT/cplib/junit.jar"
+cp -R test/fixture "$OUT/fixture-cpfile"
+dv -o "$OUT/fixture-cp.json" --cp "$JAR" "$OUT/fixture-cpfile" > "$OUT/fixture-cp.log" 2>&1 || { cat "$OUT/fixture-cp.log"; fail "scan with --cp failed"; }
+mkdir -p "$OUT/fixture-cpfile/target" && printf '%s\n' "$JAR" > "$OUT/fixture-cpfile/target/classpath.txt"
+dv -o "$OUT/fixture-cpfile.json" "$OUT/fixture-cpfile" > "$OUT/fixture-cpfile.log" 2>&1 || { cat "$OUT/fixture-cpfile.log"; fail "scan with target/classpath.txt failed"; }
+python3 -I -c 'import json,sys; q={n.get("q") for n in json.load(open(sys.argv[1]))["nodes"]}; sys.exit(not ("org.junit.jupiter.api.Test" in q and "?Test" not in q))' "$OUT/fixture-cp.json" \
+  || fail "--cp: org.junit.jupiter.api.Test does not resolve"
+python3 -I test/checks/same_data.py json "$OUT/fixture-cp.json" "$OUT/fixture-cpfile.json" || fail "target/classpath.txt does not resolve as --cp does"
 # Java and Kotlin run in the jvm extractor (spec/wiki/building-blocks/BB-011-jvm-extractor.md), whose JDK is chosen
 # like any toolchain: a broken DEPVIEWER_JAVA is reported and the next candidate is used.
 DEPVIEWER_JAVA="$OUT/no-such-java" dv -o "$OUT/fixture-java-next.json" test/fixture > "$OUT/fixture-java-next.log" 2>&1

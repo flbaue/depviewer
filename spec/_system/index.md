@@ -169,7 +169,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-103-check-module-dependencies-against-the-build-files]] Check module dependencies against the build files (requirement, Could, m9-build-and-speed, draft)
 - [[FR-104-follow-calls-on-interfaces-to-their-implementations]] Follow calls on interfaces to their implementations (requirement, Could, m8-explore-and-share, draft)
 - [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, m5-scan-precision, draft)
-- [[FR-106-read-what-an-existing-build-wrote]] Read what an existing build wrote (requirement, Could, m5-scan-precision, draft)
+- [[FR-106-read-what-an-existing-build-wrote]] Read what an existing build wrote (requirement, Could, delivered, review)
 
 ## Quality requirements
 

@@ -451,12 +451,16 @@ final class JavaScanner {
         }
     }
 
-    /** The classpath: the request's, then the jars in target/dependency, lib and libs of each project. */
+    /**
+     * The classpath: the request's, then for each project the entries of target/classpath.txt, which a
+     * build wrote (spec FR-106), and the jars in target/dependency, lib and libs.
+     */
     static String buildClasspath(String cp, List<Root> roots) throws IOException {
         List<String> parts = new ArrayList<>();
         if (cp != null && !cp.isEmpty()) parts.add(cp);
         Set<Path> projects = roots.stream().map(r -> r.projectDir).collect(Collectors.toCollection(LinkedHashSet::new));
         for (Path p : projects) {
+            parts.addAll(classpathFile(p));
             for (Path libDir : List.of(p.resolve("target/dependency"), p.resolve("lib"), p.resolve("libs"))) {
                 if (!Files.isDirectory(libDir)) continue;
                 try (var s = Files.list(libDir)) {
@@ -465,5 +469,22 @@ final class JavaScanner {
             }
         }
         return String.join(java.io.File.pathSeparator, parts);
+    }
+
+    /**
+     * The entries of a project's target/classpath.txt, as `mvn dependency:build-classpath
+     * -Dmdep.outputFile=target/classpath.txt` writes it: separated by the path separator or by lines,
+     * a relative entry taken from the project's folder. Reading it runs nothing of the project.
+     */
+    static List<String> classpathFile(Path project) throws IOException {
+        Path file = project.resolve("target/classpath.txt");
+        List<String> out = new ArrayList<>();
+        if (!Files.isRegularFile(file)) return out;
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            for (String e : line.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) {
+                if (!e.isBlank()) out.add(project.resolve(e.strip()).toString());
+            }
+        }
+        return out;
     }
 }

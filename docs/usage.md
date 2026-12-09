@@ -409,7 +409,16 @@ extractor: `DEPVIEWER_JAVA` (`source: override`), else the `java` on the `PATH` 
 
 Java references to library types resolve when the jars are on the classpath.
 `target/dependency/*.jar`, `lib/` and `libs/` are picked up automatically, so for Maven projects
-running `mvn dependency:copy-dependencies` first is enough. Otherwise pass `--cp`.
+running `mvn dependency:copy-dependencies` first is enough. A classpath file in `target/classpath.txt`
+of a module is read as if passed with `--cp`, so this works too, without copying the jars:
+
+```sh
+mvn dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+```
+
+Its entries are separated by the path separator (`:`, on Windows `;`) or by lines, and a relative entry
+is taken from the module's folder. depviewer only reads the file; it runs no build. Otherwise pass
+`--cp`.
 
 Without the jars the scan still works: references that cannot be resolved are listed under
 *External › (unresolved)* in the viewer, and the scan prints a note with the number of compile

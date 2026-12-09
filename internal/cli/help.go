@@ -26,8 +26,9 @@ Commands:
 
 Options:
   -o, --out <file>     output file: .html or .htm (viewer, default deps.html) or .json (model)
-  --cp <classpath>     extra classpath for resolving Java/Kotlin libraries (jars in
-                       target/dependency, lib/ and libs/ are picked up automatically)
+  --cp <classpath>     extra classpath for resolving Java/Kotlin libraries (target/classpath.txt
+                       and the jars in target/dependency, lib/ and libs/ are picked up
+                       automatically)
   --no-tests           skip test source folders
   --title <text>       title shown in the viewer
   --views <file>       embed group views exported from the viewer, or an architecture file
