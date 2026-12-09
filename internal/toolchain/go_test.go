@@ -71,18 +71,11 @@ func TestGoScanDescribesCompilesOnceAndRuns(t *testing.T) {
 	if pwd == src || exists(pwd) {
 		t.Errorf("describe must run in an empty folder it removes, ran in %s", pwd)
 	}
-	env := read(t, filepath.Join(r.dir, "describe-env"))
-	for _, v := range []string{"GOTOOLCHAIN=local", "GOWORK=off", "GOPROXY=off", "GOFLAGS=\n"} {
-		if !strings.Contains(env, "\n"+v) {
-			t.Errorf("describe environment lacks %q", v)
-		}
-	}
+	hasEnv(t, read(t, filepath.Join(r.dir, "describe-env")), "GOTOOLCHAIN=local", "GOWORK=off", "GOPROXY=off", "GOFLAGS=\n")
 	if got := strings.TrimSpace(read(t, filepath.Join(r.dir, "build-pwd"))); got != src {
 		t.Errorf("the extractor compiles in %s", got)
 	}
-	if env := read(t, filepath.Join(r.dir, "build-env")); !strings.Contains(env, "\nGOFLAGS=-mod=vendor\n") {
-		t.Error("the compile does not use the vendored modules")
-	}
+	hasEnv(t, read(t, filepath.Join(r.dir, "build-env")), "GOTOOLCHAIN=local", "GOFLAGS=-mod=vendor\n")
 	if got := read(t, filepath.Join(r.dir, "run-path")); !strings.HasPrefix(got, filepath.Join(r.dir, "goroot", "bin")+string(os.PathListSeparator)) {
 		t.Errorf("the extractor runs without the chosen go's bin folder first on the PATH: %s", got)
 	}
@@ -96,6 +89,16 @@ func TestGoScanDescribesCompilesOnceAndRuns(t *testing.T) {
 	must(t, again.Scan([]discover.Module{module("example.com/a", "/a")}, true))
 	if got := read(t, filepath.Join(r.dir, "builds")); got != "build\n" {
 		t.Errorf("the extractor must compile once per source and Go version, builds: %q", got)
+	}
+}
+
+// hasEnv checks that the output of env holds each variable, a value ending in \n matched whole.
+func hasEnv(t *testing.T, env string, vars ...string) {
+	t.Helper()
+	for _, v := range vars {
+		if !strings.Contains(env, "\n"+v) {
+			t.Errorf("environment lacks %q", v)
+		}
 	}
 }
 

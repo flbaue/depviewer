@@ -32,8 +32,9 @@ Options:
                        automatically)
   --classes            also read the compiled classes in target/ and build/classes/ for the
                        Java/Kotlin dependencies they hold (build first)
-  --trust-project      let code of the project run: its own TypeScript and Flutter SDK, and
-                       javac's annotation processors (default: none runs)
+  --trust-project      let code of the project run: its own TypeScript and Flutter SDK,
+                       javac's annotation processors, and Go's cgo, toolchain switches and
+                       module downloads (default: none runs)
   --no-tests           skip test source folders
   --title <text>       title shown in the viewer
   --views <file>       embed group views exported from the viewer, or an architecture file

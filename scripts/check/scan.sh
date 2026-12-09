@@ -253,7 +253,7 @@ if [ -n "$HAVE_GO" ]; then
   # FR-109: with --trust-project the go may switch toolchains; one that cannot be had skips the module
   # with a note (GOPROXY=off: nothing is downloaded here).
   GOPROXY=off dv --trust-project -o "$OUT/fixture-go-switch.json" test/fixture-go/toonew > "$OUT/fixture-go-switch.log" 2>&1
-  grep -q "^go: example.com/toonew: needs go >= 1.99.0, which could not be started, skipped: " "$OUT/fixture-go-switch.log" \
+  grep -q "^go: example.com/toonew: the Go it needs could not be started, skipped: " "$OUT/fixture-go-switch.log" \
     || { cat "$OUT/fixture-go-switch.log"; fail "--trust-project: a toolchain switch that fails is not reported"; }
   # FR-110: build tags the user set with go env -w apply.
   printf 'GOFLAGS=-tags=depviewer\n' > "$OUT/goenv"
@@ -290,17 +290,62 @@ OLD
     skip "skipped: cgo with --trust-project needs a linux/amd64 host with a C compiler"
   fi
   # FR-053: with DEPVIEWER_GO set, it is chosen over the go on the PATH, and provenance records its
-  # version and exact: true. The override says it is go1.26rc2, a version with two parts.
-  rm -rf "$OUT/rcgo"; mkdir -p "$OUT/rcgo"; RCGO=$(cd "$OUT/rcgo" && pwd -P)
-  cat > "$RCGO/go" <<RC
-#!/bin/sh
-[ "\$1" = version ] && { echo "go version go1.26rc2 linux/amd64"; exit 0; }
-exec "$REALGO" "\$@"
-RC
-  chmod +x "$RCGO/go"
-  DEPVIEWER_GO="$RCGO/go" dv -o "$OUT/fixture-go-override.json" test/fixture-go > "$OUT/fixture-go-override.log" 2>&1
-  python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["source"]=="override" and a[0]["exact"] is True and a[0]["version"]=="1.26"))' "$OUT/fixture-go-override.json" \
-    || { cat "$OUT/fixture-go-override.log"; fail "DEPVIEWER_GO is not recorded as override 1.26 with exact true"; }
+  # version and exact: true. The override says it is go1.26.7; other commands go to the real go.
+  fakego() { # fakego <folder> <version>: a go that says it is <version>
+    rm -rf "$1"; mkdir -p "$1"
+    printf '#!/bin/sh\n[ "$1" = version ] && { echo "go version go%s linux/amd64"; exit 0; }\nexec "%s" "$@"\n' "$2" "$REALGO" > "$1/go"
+    chmod +x "$1/go"
+  }
+  fakego "$OUT/fakego" 1.26.7; FAKEGO=$(cd "$OUT/fakego" && pwd -P)/go
+  DEPVIEWER_GO="$FAKEGO" dv -o "$OUT/fixture-go-override.json" test/fixture-go > "$OUT/fixture-go-override.log" 2>&1
+  python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["source"]=="override" and a[0]["exact"] is True and a[0]["version"]=="1.26.7"))' "$OUT/fixture-go-override.json" \
+    || { cat "$OUT/fixture-go-override.log"; fail "DEPVIEWER_GO is not recorded as override 1.26.7 with exact true"; }
+  # A release candidate of the oldest supported Go comes before it, and the next candidate is used.
+  fakego "$OUT/rcgo" 1.26rc2; RCGO=$(cd "$OUT/rcgo" && pwd -P)/go
+  DEPVIEWER_GO="$RCGO" dv -o "$OUT/fixture-go-rc.json" test/fixture-go > "$OUT/fixture-go-rc.log" 2>&1
+  grep -q "^Go: Go 1.26rc2 (override: $RCGO) is not supported (needs >=1.26.0)" "$OUT/fixture-go-rc.log" \
+    || { cat "$OUT/fixture-go-rc.log"; fail "go1.26rc2 is not reported as not supported"; }
+  grep -q "^Go: go [0-9.]* (path: " "$OUT/fixture-go-rc.log" || { cat "$OUT/fixture-go-rc.log"; fail "after go1.26rc2 the go on the PATH is not used"; }
+  # Modules that only odd repositories have: one module path in two folders, an import of a scanned
+  # module no go.work or replace joins (an external with a hint, as when scanned alone), a go.work
+  # with bare use lines, and a go.work whose load fails.
+  G="$OUT/go-odd"; rm -rf "$G"
+  mod() { mkdir -p "$G/$1"; printf 'module %s\n\ngo 1.26.0\n' "$2" > "$G/$1/go.mod"; }
+  mod dup/a example.com/a; printf 'package a\n\ntype MyInt int\n\nfunc Sum() MyInt { return 0 }\n' > "$G/dup/a/a.go"
+  mod dup/b example.com/a; printf 'package a\n\nfunc Helper() {}\n' > "$G/dup/b/helper.go"
+  mod alone/x example.com/x; printf 'package x\n\nimport "example.com/y"\n\nfunc X() { y.Y() }\n' > "$G/alone/x/x.go"
+  mod alone/y example.com/y; printf 'package y\n\nfunc Y() {}\n' > "$G/alone/y/y.go"
+  mkdir -p "$G/work"; printf 'go 1.26.0\n\nuse x2\nuse (\n\ty2 // a comment\n)\n' > "$G/work/go.work"
+  mod work/x2 example.com/x2; printf 'package x2\n\nimport "example.com/y2"\n\nfunc X() { y2.Y() }\n' > "$G/work/x2/x2.go"
+  mod work/y2 example.com/y2; printf 'package y2\n\nfunc Y() {}\n' > "$G/work/y2/y2.go"
+  mkdir -p "$G/broken"; printf 'go 1.26.0\n\nuse ./ok\nuse ./gone\n' > "$G/broken/go.work"
+  mod broken/ok example.com/ok; printf 'package ok\n\nfunc OK() {}\n' > "$G/broken/ok/ok.go"
+  dv -o "$OUT/go-odd.json" "$G" > "$OUT/go-odd.log" 2>&1
+  grep -q "does not parse" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "two modules with one path report each other's files"; }
+  grep -q "^go: example.com/x: 1 hint(s): run 'go mod download' for example.com/y$" "$OUT/go-odd.log" \
+    || { cat "$OUT/go-odd.log"; fail "an unresolved import of a scanned module gives no hint"; }
+  grep -q "^go: example.com/ok: go/packages failed, skipped: " "$OUT/go-odd.log" \
+    || { cat "$OUT/go-odd.log"; fail "a failed load is not reported"; }
+  python3 -I - "$OUT/go-odd.json" <<'PY' || { cat "$OUT/go-odd.log"; fail "the odd Go modules give a wrong model"; }
+import json, sys
+d = json.load(open(sys.argv[1]))
+n = d["nodes"]
+q = {x.get("q"): i for i, x in enumerate(n) if x.get("q")}
+e = {(f, t) for f, t, *_ in d["edges"]}
+bad = []
+if (q.get("example.com/a.Sum"), q.get("example.com/a.MyInt")) not in e or n[q["example.com/a.MyInt"]]["k"] != "class":
+    bad.append("example.com/a.Sum must use its own MyInt")
+if "example.com/a.Helper" not in q:
+    bad.append("the second example.com/a lost its file")
+if n[q.get("example.com/y.Y", 0)]["k"] != "ext-type":
+    bad.append("example.com/x must see example.com/y.Y as an external")
+if (q.get("example.com/x2.X"), q.get("example.com/y2.Y")) not in e or n[q["example.com/y2.Y"]]["k"] != "method":
+    bad.append("bare use lines must join x2 and y2 in one workspace")
+if any("example.com/ok" in a["modules"] for a in d["analysis"]) or "example.com/ok.OK" in q or d["errors"] < 1:
+    bad.append("a module whose load failed must give no provenance, no nodes and an error")
+print("\n".join(bad))
+sys.exit(1 if bad else 0)
+PY
 else
   skip "skipped: go not installed (set DEPVIEWER_GO)"
 fi

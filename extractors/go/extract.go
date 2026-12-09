@@ -101,6 +101,8 @@ func (e *fedge) MarshalJSON() ([]byte, error) {
 type module struct {
 	name, root, goWork string // goWork: the go.work above root that lists it, "" when none
 	ver                string // the Go that loads it, when not the chosen one (--trust-project)
+	key                string // its name, or name@root for a second module with that name
+	failed             bool   // go/packages failed: no files, no provenance
 	files              []reqFile
 	pkgs               []*packages.Package
 	built              []pass // the files that are in the model, with their package
@@ -138,7 +140,8 @@ type extractor struct {
 	edges     map[[3]string]*fedge
 	declObj   map[string]string  // objKey of a declared object -> fragment id
 	objFile   map[string]string  // objKey -> absolute file of its declaration
-	ourPkgs   map[string]*module // PkgPath of every loaded package of our modules -> its module
+	ourPkgs   map[string]*module // pkgKey of every loaded package of our modules -> its module
+	ourFiles  map[string]bool    // the absolute paths of the requested files
 	errors    int
 	seenErr   map[string]bool
 	curFile   string
@@ -147,16 +150,37 @@ type extractor struct {
 
 var (
 	goModGo   = regexp.MustCompile(`(?m)^go\s+(\d+\.\d+(?:\.\d+)?)`)
-	goWorkUse = regexp.MustCompile(`(?m)^\s*(?:use\s*\(?\s*)?(\.\.?(?:/\S*)?)\s*\)?\s*(?://.*)?$`)
 	cgoImport = regexp.MustCompile(`(?s)import\s*(\([^)]*"C"|"C")`)
 	errPos    = regexp.MustCompile(`^(.*?)(?::\d+){1,2}$`) // file:line[:col], with a drive letter on Windows
 )
 
-// goWorkUses tells whether the go.work file lists the use directive (e.g. "./shop").
+// goWorkUses tells whether the go.work file lists the folder dir, relative to the go.work's folder,
+// in a use directive: use ./shop, use shop, use "./shop" or a use ( ... ) block.
 func goWorkUses(data []byte, dir string) bool {
-	for _, m := range goWorkUse.FindAllStringSubmatch(string(data), -1) {
-		if path.Clean(m[1]) == path.Clean(dir) {
-			return true
+	in := false
+	for _, line := range strings.Split(string(data), "\n") {
+		if i := strings.Index(line, "//"); i >= 0 {
+			line = line[:i]
+		}
+		f := strings.Fields(strings.NewReplacer("(", " ( ", ")", " ) ").Replace(line))
+		var use []string
+		switch {
+		case in:
+			use = f
+		case len(f) > 1 && f[0] == "use":
+			use = f[1:]
+		}
+		for _, u := range use {
+			switch u {
+			case "(":
+				in = true
+			case ")":
+				in = false
+			default:
+				if path.Clean(strings.Trim(u, "\"`")) == path.Clean(dir) {
+					return true
+				}
+			}
 		}
 	}
 	return false
@@ -180,7 +204,7 @@ func main() {
 	}
 	e := &extractor{req: &req, toolVer: strings.TrimPrefix(req.Toolchain.Version, "go"), trust: req.Options.Trust,
 		fset: token.NewFileSet(), declObj: map[string]string{}, objFile: map[string]string{},
-		ourPkgs: map[string]*module{}, seenErr: map[string]bool{}, extIDs: map[string]bool{},
+		ourPkgs: map[string]*module{}, ourFiles: map[string]bool{}, seenErr: map[string]bool{}, extIDs: map[string]bool{},
 		edges: map[[3]string]*fedge{}, byRoot: map[string]*module{},
 		nodes: []*fnode{}, externals: []*fexternal{}}
 	if len(req.Modules) == 0 {
@@ -253,7 +277,7 @@ func (e *extractor) classify(m *module) {
 	unparsed := map[string]bool{}
 	for _, p := range m.pkgs {
 		for _, f := range p.Syntax {
-			name := e.fset.Position(f.Package).Filename
+			name := e.pos(f.Package).Filename
 			inPkg[name] = pass{name, p, f}
 		}
 		for _, err := range p.Errors {
@@ -290,6 +314,16 @@ func (e *extractor) classify(m *module) {
 	if m.unparsed > 0 {
 		note("%s: %d file(s) skipped - does not parse", m.name, m.unparsed)
 	}
+}
+
+// pos is the place of p in its file as it is on disk. A //line directive, as goyacc writes, names
+// another file and line; it counts only for a file that is not ours, such as a cgo file under
+// --trust-project, which go/packages loads from the build cache and maps back to its source.
+func (e *extractor) pos(p token.Pos) token.Position {
+	if raw := e.fset.PositionFor(p, false); e.ourFiles[raw.Filename] {
+		return raw
+	}
+	return e.fset.PositionFor(p, true)
 }
 
 // parses tells whether a file no package holds parses, in a file set of its own.

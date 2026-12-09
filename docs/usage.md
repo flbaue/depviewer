@@ -38,7 +38,7 @@ Without a folder, the scan reads the current folder. Each language needs its too
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--classes` | Also read the compiled classes of a build for the Java/Kotlin dependencies they hold (see [below](#compiled-classes-java-kotlin)). |
-| `--trust-project` | Let code of the project run: its own toolchains and javac's annotation processors (see [below](#trusting-the-project)). |
+| `--trust-project` | Let code of the project run: its own toolchains, javac's annotation processors and Go's cgo (see [below](#trusting-the-project)). |
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in the clone's `viewer/`, or the binary's own). |
 | `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help` and `mcp --help` show the page of that command. |
 
@@ -447,7 +447,10 @@ project folder, such as `node_modules/typescript` or a Flutter SDK that `.fvm/` 
 - javac runs the annotation processors on the classpath, so a call of a getter Lombok generates
   links to its class instead of being unresolved. Generated members stay out of the model, and so
   do classes a processor writes as new files (such as MapStruct's or Dagger's): a reference to one
-  is left out.
+  is left out;
+- Go runs as your environment says: cgo files load with the C compiler (on a `linux/amd64` host, or
+  with `GOOS` and `GOARCH` set), a module that needs a newer Go switches to it as `GOTOOLCHAIN`
+  allows, and missing modules download. `analysis` names the Go version that loaded each module.
 
 The scan says so on stderr, and every entry of `analysis` records `"trusted": true`. Use it only on
 code you trust.

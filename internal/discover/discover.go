@@ -277,7 +277,8 @@ func GoModules(in string) ([]Module, error) {
 		if !dir {
 			return nil
 		}
-		if path != in && (SkipDirs[filepath.Base(path)] || goSkipped(filepath.Base(path))) {
+		// inside a Go module only what go build ignores is skipped, so build/tools/go.mod is found
+		if base := filepath.Base(path); path != in && (goSkipped(base) || SkipDirs[base] && !inside(mods, path)) {
 			return fs.SkipDir
 		}
 		if isRegular(filepath.Join(path, "go.mod")) {
@@ -292,7 +293,17 @@ func GoModules(in string) ([]Module, error) {
 	return mods, err
 }
 
-// goSkipped tells whether a folder name holds no Go files of a module, as go build ignores them.
+// inside tells whether path is below the folder of one of the modules.
+func inside(mods []Module, path string) bool {
+	for _, m := range mods {
+		if strings.HasPrefix(path, m.Dir+string(filepath.Separator)) {
+			return true
+		}
+	}
+	return false
+}
+
+// goSkipped tells whether a folder or file name holds no Go files of a module, as go build ignores them.
 func goSkipped(name string) bool {
 	return name == "vendor" || name == "testdata" || strings.HasPrefix(name, "_") || strings.HasPrefix(name, ".")
 }
@@ -321,7 +332,7 @@ func goModule(dir string) (Module, error) {
 			return nil
 		}
 		rel := relSlash(dir, path)
-		if strings.HasSuffix(rel, ".go") {
+		if strings.HasSuffix(rel, ".go") && !goSkipped(filepath.Base(path)) { // _x.go and .x.go too
 			mod.Files = append(mod.Files, File{Path: rel, Test: strings.HasSuffix(rel, "_test.go")})
 		}
 		return nil

@@ -138,9 +138,8 @@ func (e *extractor) identEdge(m *module, ident *ast.Ident, info *types.Info, par
 		return // an embedded field's only edge is the extends edge of its struct (FR-111)
 	}
 	kind, target := kindOf(ident, obj, parents, info)
-	line := e.fset.Position(ident.Pos()).Line
-	owner := e.ourPkgs[target.Pkg().Path()]
-	if owner != nil && owner.group() == m.group() {
+	line := e.pos(ident.Pos()).Line
+	if owner := e.ourPkgs[pkgKey(m.group(), target.Pkg().Path())]; owner != nil {
 		if id, ok := e.declObj[e.objKey(target)]; ok {
 			e.addEdge(from(ident.Pos()), id, kind, line)
 		}
@@ -307,7 +306,7 @@ func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Inf
 		return
 	}
 	if pn, ok := info.Uses[x].(*types.PkgName); ok && pn.Imported() != nil &&
-		(e.ourPkgs[pn.Imported().Path()] != nil || pn.Imported().Scope().Len() > 0) {
+		(e.ourPkgs[pkgKey(m.group(), pn.Imported().Path())] != nil || pn.Imported().Scope().Len() > 0) {
 		return // the import resolved: a name it lacks is a type error, not a missing module
 	}
 	for _, imp := range e.curAst.Imports {
@@ -320,7 +319,7 @@ func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Inf
 			if gp, ok := parents[sel].(*ast.CallExpr); ok && gp.Fun == sel {
 				kind = "call"
 			}
-			e.emitExt(from(sel.Pos()), p, sel.Sel.Name, kind, e.fset.Position(sel.Pos()).Line)
+			e.emitExt(from(sel.Pos()), p, sel.Sel.Name, kind, e.pos(sel.Pos()).Line)
 			return
 		}
 	}

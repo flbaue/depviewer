@@ -6,7 +6,8 @@
 // Usage: go run describe.go --describe <go> [<source>]
 // Prints the extractor's name, version and contract and whether the go binary is supported. It imports
 // only the standard library, so an old go can still run it and be told that it is not supported.
-// The core runs it with `go run` and GOTOOLCHAIN=local GOWORK=off from this folder.
+// The core runs it with `go run` and GOTOOLCHAIN=local GOWORK=off in an empty folder, outside this
+// module, whose go line an older go would refuse.
 
 package main
 
@@ -27,9 +28,10 @@ const extractorVersion = "1.2.0"
 // x/tools was last bumped (go.mod says go 1.26.0), with no upper bound (FR-053).
 const goMin = "1.26.0"
 
-var versionRe = regexp.MustCompile(`go(\d+)\.(\d+)(?:\.(\d+))?`)
+var versionRe = regexp.MustCompile(`go(\d+)\.(\d+)(?:\.(\d+)|((?:rc|beta)\d+))?`)
 
-// goVersion is the version of the go binary at path, "major.minor.patch", or "" when it does not run.
+// goVersion is the version of the go binary at path, "major.minor.patch" or "major.minor" with a
+// pre-release such as rc2, or "" when it does not run.
 func goVersion(path string) string {
 	out, err := exec.Command(path, "version").Output()
 	if err != nil {
@@ -44,24 +46,31 @@ func goVersion(path string) string {
 	if m[3] != "" {
 		v += "." + m[3]
 	}
-	return v
+	return v + m[4]
 }
 
+// cmp compares two Go versions. 1.26 is 1.26.0, and a pre-release such as 1.26rc2 comes before it.
 func cmp(a, b string) int {
-	as, bs := strings.Split(a, "."), strings.Split(b, ".")
-	for i := 0; i < 3; i++ { // 1.26 is 1.26.0
-		x, y := 0, 0
-		if i < len(as) {
-			x, _ = strconv.Atoi(as[i])
-		}
-		if i < len(bs) {
-			y, _ = strconv.Atoi(bs[i])
-		}
-		if x != y {
-			return x - y
+	as, bs := parts(a), parts(b)
+	for i := range as {
+		if as[i] != bs[i] {
+			return as[i] - bs[i]
 		}
 	}
 	return 0
+}
+
+// parts are major, minor and patch, with patch -1 for a pre-release.
+func parts(v string) [3]int {
+	var p [3]int
+	pre := strings.IndexAny(v, "rb") // rc, beta
+	if pre >= 0 {
+		v, p[2] = v[:pre], -1
+	}
+	for i, s := range strings.SplitN(v, ".", 3) {
+		p[i], _ = strconv.Atoi(s)
+	}
+	return p
 }
 
 func describe(goPath, source string) map[string]any {

@@ -5,6 +5,10 @@ step_go() {
 step "vet, test and lint the Go core (spec/wiki/building-blocks/BB-016-go-scanner-core.md)"
 go vet ./...
 go test ./...
+# The Go extractor is a module of its own, which ./... leaves out; describe.go is vetted on its own,
+# as it is a program of its own (go:build ignore).
+[ -z "$(gofmt -l extractors/go/*.go)" ] || fail "gofmt: $(gofmt -l extractors/go/*.go)"
+(cd extractors/go && GOWORK=off GOFLAGS=-mod=vendor go vet . && GOWORK=off go vet describe.go)
 # The linter reads the export data of the Go that runs the build, so it must be built with a Go of
 # the same minor version or a newer one: install it with
 # `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v$GOLANGCI_VERSION`.

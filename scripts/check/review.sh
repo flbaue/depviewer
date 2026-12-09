@@ -74,6 +74,16 @@ if [ -n "$HAVE_DART" ]; then
 else
   skip "Dart cases skipped: no dart"
 fi
+if [ -n "$HAVE_GO" ]; then
+  # Paths relative to the repository, and --changed finds the violations in Go files (FR-049, FR-050).
+  sarif "$W/go.sarif" 1 --rules "$W/all.json" test/fixture-go
+  python3 -I test/checks/sarif.py "$W/go.sarif" --exists .
+  printf 'test/fixture-go/shop/cart/cart.go\n' > "$W/go.txt"
+  sarif "$W/go-changed.sarif" 1 --rules "$W/all.json" --changed "$W/go.txt" test/fixture-go
+  python3 -I test/checks/sarif.py "$W/go-changed.sarif" --only test/fixture-go/shop/cart/cart.go --count 1
+else
+  skip "Go cases skipped: no go"
+fi
 # An ungrouped external has no file: it is at the first line of the architecture file, as GitHub shows
 # a result only with a location and a line.
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"][0]["rules"].append({"id": "ext-grouped", "kind": "no-ungrouped", "scope": "ext:java.**"}); json.dump(a,open(sys.argv[1],"w"))' "$W/ext.json"

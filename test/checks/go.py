@@ -124,6 +124,15 @@ check(not any(c.nodes[t]["n"] == "error" for s, t, _ in c.edges if s == c.by_q.g
       "the predeclared error gives no edge")
 node(UTIL + ".Check", "method")
 
+# FR-110: generated code with //line directives is in the model, at its lines in this file.
+gen = node("gen.go", "file")
+parse = nodes[node(UTIL + ".Parse", "method")]
+check(parse["p"] == gen and parse["l"] == 9, f"Parse must sit in gen.go at line 9, got line {parse.get('l')}")
+edge(UTIL + ".Parse", UTIL + ".MaxItems", "access")
+check(not any(n["n"] in ("_", "_()") for n in nodes), "blank functions and types must give no node")
+# FR-112: imports give no edge: util.go's own edges come only from its declarations.
+check(not any(s == node("util.go") for s, _, _ in c.edges), "util.go must have no edge of its own (imports give none)")
+
 # Workspace modules link both ways, whatever order discovery finds them in (FR-053).
 edge(UTIL + ".Price", SHOP + "/money.Amount", "uses")
 

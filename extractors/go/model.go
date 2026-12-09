@@ -29,7 +29,7 @@ import (
 
 func (e *extractor) fileID(m *module, abs string) string {
 	rel, _ := filepath.Rel(m.root, abs)
-	return m.name + ":" + filepath.ToSlash(rel)
+	return m.key + ":" + filepath.ToSlash(rel)
 }
 
 func (e *extractor) fileNode(m *module, abs string, af *ast.File) {
@@ -46,15 +46,15 @@ func (e *extractor) fileNode(m *module, abs string, af *ast.File) {
 		}
 	}
 	e.nodes = append(e.nodes, &fnode{ID: e.fileID(m, abs), Kind: "file", Path: rel, Package: dir,
-		Module: m.name, Loc: e.fset.Position(af.End()).Line, Test: test})
+		Module: m.name, Loc: e.pos(af.End()).Line, Test: test})
 }
 
 // addNode appends a node and remembers the object it declares. The key is the package-qualified
 // name, not the object pointer: each module's load creates its own instances of a shared package.
 func (e *extractor) addNode(id, kind, name, parent, q, vis string, pos, end token.Pos, obj types.Object) {
-	line := e.fset.Position(pos).Line
+	line := e.pos(pos).Line
 	e.nodes = append(e.nodes, &fnode{ID: id, Kind: kind, Name: name, Parent: parent, Q: q, Vis: vis,
-		Line: line, Loc: e.fset.Position(end).Line - line + 1})
+		Line: line, Loc: e.pos(end).Line - line + 1})
 	if obj != nil && e.objKey(obj) != "" {
 		e.declObj[e.objKey(obj)] = id
 		e.objFile[e.objKey(obj)] = e.curFile
@@ -69,7 +69,7 @@ func (e *extractor) objKey(o types.Object) string {
 	if o.Pkg() == nil || !o.Pos().IsValid() {
 		return ""
 	}
-	p := e.fset.Position(o.Pos())
+	p := e.pos(o.Pos())
 	return o.Pkg().Path() + "@" + p.Filename + ":" + strconv.Itoa(p.Offset)
 }
 
@@ -114,6 +114,9 @@ func (e *extractor) typeNodes(m *module, abs string, p *packages.Package, af *as
 			if ts.Assign.IsValid() {
 				kind = "typealias"
 			}
+			if ts.Name.Name == "_" {
+				continue // type _ gives no node, like var _ (FR-112)
+			}
 			id := fileID + "#" + ts.Name.Name
 			e.addNode(id, kind, ts.Name.Name, fileID, p.PkgPath+"."+ts.Name.Name, visOf(ts.Name.Name), ts.Pos(), ts.End(), obj)
 			switch t := ts.Type.(type) {
@@ -157,6 +160,9 @@ func (e *extractor) memberNodes(m *module, abs string, p *packages.Package, af *
 	for _, decl := range af.Decls {
 		switch d := decl.(type) {
 		case *ast.FuncDecl:
+			if d.Name.Name == "_" {
+				continue // func _, as stringer writes it to check constants, gives no node, like var _
+			}
 			obj, _ := info.Defs[d.Name].(*types.Func)
 			recv := recvTypeName(d.Recv)
 			var id, name, parent, q string
@@ -176,7 +182,7 @@ func (e *extractor) memberNodes(m *module, abs string, p *packages.Package, af *
 				parent = fileID
 				if d.Name.Name == "init" { // every init is kept; they share one q, which is no key
 					q = p.PkgPath + ".init"
-					id = fileID + "#init" + strconv.Itoa(e.fset.Position(d.Pos()).Line)
+					id = fileID + "#init" + strconv.Itoa(e.pos(d.Pos()).Line)
 				} else {
 					q = p.PkgPath + "." + d.Name.Name
 					id = fileID + "#" + d.Name.Name

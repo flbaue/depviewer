@@ -344,6 +344,7 @@ jobs:
         run: |
           env -u DEPVIEWER_HOME "$RUNNER_TEMP/depviewer.exe" -o build/fixture-go.json test/fixture-go 2>&1 | tee build/fixture-go.log
           python test/checks/go.py build/fixture-go.json
+          grep -q "^go: example.com/shop: 1 file(s) skipped - excluded by build constraints" build/fixture-go.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

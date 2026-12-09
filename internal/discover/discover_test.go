@@ -246,6 +246,11 @@ func TestGoModules(t *testing.T) {
 		"shop/build/build.go":               "",
 		"shop/internal/out/out.go":          "",
 		"shop/target/t.go":                  "",
+		"shop/_skip.go":                     "",
+		"shop/.hidden.go":                   "",
+		"shop/build/tools/go.mod":           "module example.com/tools\n",
+		"shop/build/tools/tools.go":         "",
+		"node_modules/x/go.mod":             "module example.com/npm\n",
 		"shop/cart/testdata/ignored.go":     "",
 		"shop/cart/_hidden/hidden.go":       "",
 		"shop/vendor/vendored/v.go":         "",
@@ -263,7 +268,8 @@ func TestGoModules(t *testing.T) {
 	for _, m := range mods {
 		byName[m.Name] = m
 	}
-	if len(mods) != 4 || byName["example.com/quoted"].Dir == "" {
+	// a module below build/ inside a module is found; one in node_modules outside any is not
+	if len(mods) != 5 || byName["example.com/quoted"].Dir == "" || byName["example.com/tools"].Dir == "" {
 		t.Fatalf("modules = %v", keys(byName))
 	}
 	shop := byName["example.com/shop"]
