@@ -106,7 +106,7 @@ checks, so finish with the whole run.
 It fails without Go, or outside a Git clone. On macOS, when the `java` on the `PATH` is the stub
 `/usr/bin/java`, with which the scans hang, it puts the JDK `/usr/libexec/java_home` names first on the
 `PATH`, and stops when that is older than 17. A check whose toolchain is
-missing is skipped, not failed, and the run ends with the list of what did not run: read it before
+missing is skipped, not failed, and so is the one that downloads (set `DEPVIEWER_CHECK_NETWORK=1` to run it), and the run ends with the list of what did not run: read it before
 you call a change verified. Toolchains from a version manager (fnm, nvm, sdkman, asdf) are often
 not on the `PATH` of a non-interactive agent shell; activate them first, e.g. `eval "$(fnm env)"`.
 Only one run per clone: the steps share `build/`, so a second run stops at once. Agents that work in

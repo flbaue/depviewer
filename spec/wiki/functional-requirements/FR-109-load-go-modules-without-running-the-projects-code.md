@@ -2,7 +2,7 @@
 id: FR-109
 type: functional-requirement
 title: "Load Go modules without running the project's code"
-status: draft
+status: accepted
 created: 2026-12-09
 updated: 2026-12-09
 sources: ["[[SRC-056-chat-go-support]]"]

@@ -346,6 +346,18 @@ if any("example.com/ok" in a["modules"] for a in d["analysis"]) or "example.com/
 print("\n".join(bad))
 sys.exit(1 if bad else 0)
 PY
+  # FR-109: under --trust-project the go switches toolchains as GOTOOLCHAIN says, and provenance names
+  # the Go that loaded each module. This downloads go1.26.1 into an empty module cache, so it runs
+  # only with DEPVIEWER_CHECK_NETWORK=1 (CI sets it).
+  if [ "${DEPVIEWER_CHECK_NETWORK:-}" = 1 ]; then
+    NC="$OUT/gomodcache-network"; [ ! -d "$NC" ] || { chmod -R u+w "$NC"; rm -rf "$NC"; }
+    GOMODCACHE="$(pwd -P)/$NC" GOTOOLCHAIN=go1.26.1 GOPROXY=https://proxy.golang.org GOFLAGS=-modcacherw \
+      dv --trust-project -o "$OUT/fixture-go-network.json" test/fixture-go > "$OUT/fixture-go-network.log" 2>&1
+    python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["version"]=="1.26.1" and "example.com/shop" in a[0]["modules"]))' "$OUT/fixture-go-network.json" \
+      || { cat "$OUT/fixture-go-network.log"; fail "--trust-project: provenance does not name go1.26.1, the Go that loaded the modules"; }
+  else
+    skip "skipped: the toolchain switch under --trust-project downloads Go (set DEPVIEWER_CHECK_NETWORK=1)"
+  fi
 else
   skip "skipped: go not installed (set DEPVIEWER_GO)"
 fi

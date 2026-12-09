@@ -67,10 +67,14 @@ func (e *extractor) tooNew(m *module, what string, data []byte) bool {
 func (e *extractor) trustedVersion(m *module) bool {
 	cmd := exec.Command("go", "env", "GOVERSION")
 	cmd.Dir, cmd.Env = m.root, e.env(m)
-	out, err := cmd.CombinedOutput()
+	out, err := cmd.Output() // stdout only: a switch says "go: downloading go1.26.1" on stderr
 	v := strings.TrimSpace(string(out))
 	if err != nil || !strings.HasPrefix(v, "go") {
-		note("%s: the Go it needs could not be started, skipped: %s", m.name, lastLine(v))
+		why := v
+		if ee, ok := err.(*exec.ExitError); ok {
+			why = string(ee.Stderr)
+		}
+		note("%s: the Go it needs could not be started, skipped: %s", m.name, lastLine(why))
 		return false
 	}
 	if v = strings.TrimPrefix(v, "go"); v != e.toolVer {

@@ -2,7 +2,7 @@
 id: FR-110
 type: functional-requirement
 title: "Find Go modules, packages and files"
-status: draft
+status: accepted
 created: 2026-12-09
 updated: 2026-12-09
 sources: ["[[SRC-056-chat-go-support]]"]

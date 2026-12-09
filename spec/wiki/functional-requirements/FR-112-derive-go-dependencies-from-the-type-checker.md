@@ -2,7 +2,7 @@
 id: FR-112
 type: functional-requirement
 title: "Derive Go dependencies from the type checker"
-status: draft
+status: accepted
 created: 2026-12-09
 updated: 2026-12-09
 sources: ["[[SRC-056-chat-go-support]]"]

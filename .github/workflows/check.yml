@@ -95,6 +95,8 @@ jobs:
           test -d test/ui/node_modules/@playwright/test
           python3 -I -c 'import yaml'   # else check.sh skips the wiki scripts
       - run: scripts/check.sh
+        env:
+          DEPVIEWER_CHECK_NETWORK: "1"   # the Go toolchain switch under --trust-project downloads Go
 
   # The Go fixture with the oldest supported Go and the latest Go release (FR-053). The core builds
   # with the Go its go.mod names; the scans run with the Go of the matrix, through DEPVIEWER_GO.

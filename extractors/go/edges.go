@@ -22,6 +22,7 @@ import (
 	"go/types"
 	"os"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -32,6 +33,7 @@ import (
 type span struct {
 	start, end token.Pos
 	id         string
+	top        bool // a function, type or value spec: these never overlap, the others lie inside one
 }
 
 func (e *extractor) edgesOf(m *module, abs string, p *packages.Package, af *ast.File) {
@@ -53,15 +55,8 @@ func (e *extractor) edgesOf(m *module, abs string, p *packages.Package, af *ast.
 		return true
 	})
 	spans := e.spans(af, info)
-	from := func(pos token.Pos) string {
-		out, best := fileID, token.NoPos
-		for _, s := range spans {
-			if s.start <= pos && pos <= s.end && s.start > best {
-				best, out = s.start, s.id
-			}
-		}
-		return out
-	}
+	sort.SliceStable(spans, func(i, j int) bool { return spans[i].start < spans[j].start })
+	from := func(pos token.Pos) string { return innermost(spans, pos, fileID) }
 	ast.Inspect(af, func(n ast.Node) bool {
 		switch x := n.(type) {
 		case *ast.SelectorExpr:
@@ -78,28 +73,34 @@ func (e *extractor) edgesOf(m *module, abs string, p *packages.Package, af *ast.
 // edge of their type), and package-level variables and constants (FR-112).
 func (e *extractor) spans(af *ast.File, info *types.Info) []span {
 	var out []span
+	top := false
 	add := func(name *ast.Ident, start, end token.Pos) {
 		if obj := info.Defs[name]; obj != nil {
 			if id := e.declObj[e.objKey(obj)]; id != "" {
-				out = append(out, span{start, end, id})
+				out = append(out, span{start, end, id, top})
 			}
 		}
 	}
 	for _, decl := range af.Decls {
 		switch d := decl.(type) {
 		case *ast.FuncDecl:
+			top = true
 			add(d.Name, d.Pos(), d.End())
 		case *ast.GenDecl:
 			for _, spec := range d.Specs {
 				switch sp := spec.(type) {
 				case *ast.TypeSpec:
+					top = true
 					add(sp.Name, sp.Pos(), sp.End())
+					top = false
 					e.memberSpans(sp, add)
 				case *ast.ValueSpec:
 					for k, n := range sp.Names {
 						if k == 0 { // the type and values without a name of their own
+							top = true
 							add(n, sp.Pos(), sp.End())
 						}
+						top = false
 						if len(sp.Values) == len(sp.Names) {
 							add(n, sp.Values[k].Pos(), sp.Values[k].End())
 						}
@@ -109,6 +110,25 @@ func (e *extractor) spans(af *ast.File, info *types.Info) []span {
 		}
 	}
 	return out
+}
+
+// innermost is the id of the innermost span that holds pos, or def. The spans are sorted by start:
+// the search finds the last one that starts at or before pos, and the walk back stops at the first
+// top-level span, as no span before it can hold pos. Of spans with the same start, the first wins.
+func innermost(spans []span, pos token.Pos, def string) string {
+	i := sort.Search(len(spans), func(i int) bool { return spans[i].start > pos }) - 1
+	for ; i >= 0; i-- {
+		if spans[i].end >= pos {
+			for i > 0 && spans[i-1].start == spans[i].start && spans[i-1].end >= pos {
+				i--
+			}
+			return spans[i].id
+		}
+		if spans[i].top {
+			break
+		}
+	}
+	return def
 }
 
 func (e *extractor) memberSpans(ts *ast.TypeSpec, add func(*ast.Ident, token.Pos, token.Pos)) {

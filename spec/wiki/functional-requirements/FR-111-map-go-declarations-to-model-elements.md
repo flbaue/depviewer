@@ -2,7 +2,7 @@
 id: FR-111
 type: functional-requirement
 title: "Map Go declarations to model elements"
-status: draft
+status: accepted
 created: 2026-12-09
 updated: 2026-12-09
 sources: ["[[SRC-056-chat-go-support]]"]
