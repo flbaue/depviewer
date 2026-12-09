@@ -5,8 +5,8 @@ title: "Keep classes with the same name in different modules"
 status: review
 created: 2026-12-06
 updated: 2026-12-09
-sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]"]
-related: ["[[FR-101-read-declared-module-dependencies-from-build-files]]"]
+sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
+related: ["[[FR-101-read-declared-module-dependencies-from-build-files]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -18,7 +18,7 @@ lane: backbone
 order: 15
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-09T08:32:02Z"
+delivery-checked: "2026-12-09T14:39:46Z"
 ---
 
 # Keep classes with the same name in different modules
@@ -29,7 +29,7 @@ The jvm extractor compiles all modules in one javac run. A class with the same q
 
 ## Requirement
 
-Both classes stay in the model, each in its module with its own dependencies. A reference links to the copy in its own module. Otherwise it links to a copy in a module it declares as a dependency, once [[FR-101-read-declared-module-dependencies-from-build-files]] is delivered. Where neither decides, the reference is left out as ambiguous. Kotlin, resolved by name ([[FR-004-analyse-kotlin-by-name]]), does not link to such a class.
+For Java classes, both stay in the model, each in its module with its own dependencies. A reference links to the copy in its own module. Otherwise it links to a copy in a module it declares as a dependency, once [[FR-101-read-declared-module-dependencies-from-build-files]] is delivered. Where neither decides, the reference is left out as ambiguous. Kotlin, resolved by name ([[FR-004-analyse-kotlin-by-name]]), leaves a reference to such a class out, and a Kotlin class with the same name as a class in another module becomes one node with it, until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] keeps them apart.
 
 ## Acceptance criteria
 
@@ -39,3 +39,6 @@ Both classes stay in the model, each in its module with its own dependencies. A 
 
 - **Parent:** [[FR-001-scan-a-code-base-into-one-model]]
 - **Children:** none.
+
+> [!note] Open points
+> Accepted by the [[STK-004-maintainer]] on 2026-12-09: a project where k modules declare the same class compiles k+1 javac runs over all files, one after the other. [[FR-101-read-declared-module-dependencies-from-build-files]] will limit each run to the modules it needs.

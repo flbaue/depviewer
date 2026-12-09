@@ -4,9 +4,9 @@ type: functional-requirement
 title: Analyse Kotlin with the Kotlin compiler
 status: draft
 created: 2026-11-27
-updated: 2026-12-06
-sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv]]"]
-related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[FR-070-read-dependencies-from-compiled-classes]]"]
+updated: 2026-12-09
+sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
+related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -35,6 +35,7 @@ Kotlin with the Kotlin compiler is analysed by an extractor inside the `jvm` ext
 
 - [ ] `test/checks/jvm.py` passes with Kotlin recorded as `exact: true`.
 - [ ] A call to an overloaded Kotlin function links to the overload the compiler selects.
+- [ ] A Kotlin class with the same qualified name as a Java or Kotlin class in another module stays a node of its own, as [[FR-099-keep-classes-with-the-same-name-in-different-modules]] keeps Java classes apart.
 
 ## Hierarchy
 

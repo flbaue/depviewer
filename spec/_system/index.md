@@ -133,7 +133,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-066-derive-dart-dependencies-from-the-analyzer]] Derive Dart dependencies from the analyzer (requirement, Must, delivered, accepted)
 - [[FR-067-choose-dart-source-folders-and-skip-files-that-cannot-be-analysed]] Choose Dart source folders and skip files that cannot be analysed (requirement, Must, delivered, accepted)
 - [[FR-068-show-the-kind-and-language-of-every-row]] Show the kind and language of every row (requirement, Should, delivered, accepted)
-- [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, delivered, accepted)
+- [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] Give native platform modules of Flutter apps useful names (requirement, Could, m5-scan-precision, accepted)
 - [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, delivered, review)
 - [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, delivered, accepted)
 - [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, delivered, accepted)
@@ -169,8 +169,9 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-102-show-undeclared-and-unused-module-dependencies]] Show undeclared and unused module dependencies (requirement, Could, m9-build-and-speed, draft)
 - [[FR-103-check-module-dependencies-against-the-build-files]] Check module dependencies against the build files (requirement, Could, m9-build-and-speed, draft)
 - [[FR-104-follow-calls-on-interfaces-to-their-implementations]] Follow calls on interfaces to their implementations (requirement, Could, m8-explore-and-share, draft)
-- [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, delivered, review)
+- [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, m5-scan-precision, review)
 - [[FR-106-read-what-an-existing-build-wrote]] Read what an existing build wrote (requirement, Could, delivered, review)
+- [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] Carry saved views over to the renamed Android module (requirement, Should, m5-scan-precision, draft)
 
 ## Quality requirements
 
@@ -340,3 +341,4 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SRC-051-chat-dependencies-between-maven-modules]] Chat: dependencies between Maven modules (ingested)
 - [[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]] Chat: a safe scan by default and a trusted build on request (ingested)
 - [[SRC-053-chat-ci-runs-what-a-change-can-affect]] Chat: CI runs what a change can affect (ingested)
+- [[SRC-054-chat-the-open-gaps-of-m5]] Chat: the open gaps of m5 (ingested)

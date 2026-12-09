@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-11-28
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: []
+related: ["[[FR-107-carry-saved-views-over-to-the-renamed-android-module]]"]
 tags: [constraint]
 category: technical
 ---

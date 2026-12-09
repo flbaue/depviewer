@@ -5,19 +5,19 @@ title: "Give native platform modules of Flutter apps useful names"
 status: accepted
 created: 2026-11-27
 updated: 2026-12-09
-sources: ["[[SRC-019-github-issue-3-flutter-projects-native-platform-code-shows-up-as-an-unhelpful-app]]"]
-related: []
+sources: ["[[SRC-019-github-issue-3-flutter-projects-native-platform-code-shows-up-as-an-unhelpful-app]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
+related: ["[[FR-107-carry-saved-views-over-to-the-renamed-android-module]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: delivered
+release: m5-scan-precision
 lane: backbone
 order: 13
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-09T08:34:50Z"
 ---
 
@@ -29,12 +29,13 @@ In a Flutter app the Android code under `android/` is found as a JVM module name
 
 ## Requirement
 
-A JVM module inside the `android/` folder of a Flutter app is named `android (<app>)`, where `<app>` is the `name` from the app's `pubspec.yaml`. `GeneratedPluginRegistrant.java` is not scanned. There is no option to leave native code out. References between Dart and native code are not guessed ([[CTX-001-depviewer-context]]). `ios/` (Swift, Objective-C) is not scanned, and the docs say so.
+A JVM module in `android/app`, or in `android/` itself, of a Flutter app is named `android (<app>)`, where `<app>` is the `name` from the app's `pubspec.yaml`. Any other JVM module below `android/` is named after its path below the app, such as `android/lib (<app>)`, so each stays a module of its own. `GeneratedPluginRegistrant.java` is not scanned. There is no option to leave native code out. References between Dart and native code are not guessed ([[CTX-001-depviewer-context]]). `ios/` (Swift, Objective-C) is not scanned, and the docs say so.
 
 ## Acceptance criteria
 
 - [x] Scanning a Flutter app `my_app` with an `android/` folder gives a module `android (my_app)` and none named only `app`.
 - [x] `GeneratedPluginRegistrant.java` is not in the model and adds nothing to the error count.
+- [ ] With a second module in `android/lib`, the scan gives the modules `android (my_app)` and `android/lib (my_app)`.
 
 ## Hierarchy
 

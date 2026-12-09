@@ -1,0 +1,42 @@
+---
+id: FR-107
+type: functional-requirement
+title: "Carry saved views over to the renamed Android module"
+status: draft
+created: 2026-12-09
+updated: 2026-12-09
+sources: ["[[SRC-054-chat-the-open-gaps-of-m5]]"]
+related: ["[[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]"]
+tags: [functional-requirement]
+notation: prose
+level: requirement
+parent: ["[[FR-021-draw-the-architecture-as-views-and-groups]]"]
+building-blocks: ["[[BB-013-viewer]]"]
+priority: Should
+release: m5-scan-precision
+lane: backbone
+order: 4
+goal: []
+delivery:
+delivery-checked:
+---
+
+# Carry saved views over to the renamed Android module
+
+## Rationale
+
+[[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] renames the module of a Flutter app's Android code from its Gradle folder, usually `app`, to `android (<app>)`. Views saved before assign its elements with the keys `R:app`, `P:app:<package>` and `F:app:<path>`, which then match nothing. [[CON-006-persisted-view-keys-keep-their-meaning]] asks for a migration in `loadViews()` when such a change cannot be avoided.
+
+## Requirement
+
+When the viewer loads views from browser storage or from an imported views file, and a key names the module `app` while the model has no module `app` and exactly one module whose name starts with `android (`, the viewer moves the key's assignment to that module. Other keys stay as they are. Architecture files and `--views` files, which the scanner core reads, are not migrated; the docs say how to change them.
+
+## Acceptance criteria
+
+- [ ] A view saved with `R:app` and `P:app:com.example.my_app` in a group, loaded with a model whose module is `android (my_app)`, shows that module and package in the group.
+- [ ] With a model that has a module `app`, or two modules starting with `android (`, the keys of `app` are not moved.
+
+## Hierarchy
+
+- **Parent:** [[FR-021-draw-the-architecture-as-views-and-groups]]
+- **Children:** none.
