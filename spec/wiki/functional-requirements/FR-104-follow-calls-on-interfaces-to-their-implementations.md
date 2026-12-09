@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Follow calls on interfaces to their implementations"
 status: draft
 created: 2026-12-06
-updated: 2026-12-06
-sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]"]
-related: ["[[CTX-001-depviewer-context]]"]
+updated: 2026-12-09
+sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]", "[[SRC-056-chat-go-support]]"]
+related: ["[[CTX-001-depviewer-context]]", "[[FR-112-derive-go-dependencies-from-the-type-checker]]"]
 tags: [functional-requirement]
 notation: prose
 level: requirement
@@ -39,3 +39,6 @@ A toggle in the viewer, off by default, adds a dashed arc from a call on an inte
 
 - **Parent:** [[FR-088-explore-and-share-the-picture-beyond-the-tree]]
 - **Children:** none.
+
+> [!note] Go
+> Go has no `implements` edges ([[FR-112-derive-go-dependencies-from-the-type-checker]]), so this requirement does not cover Go. Finding Go implementations, for example with `types.Implements`, needs its own requirement.
