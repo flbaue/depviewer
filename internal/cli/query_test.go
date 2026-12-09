@@ -110,8 +110,7 @@ func TestQueryScan(t *testing.T) {
 	if !strings.Contains(errOut, "Scanning 1 Java and 0 Kotlin files") {
 		t.Errorf("scan log: %q", errOut)
 	}
-	if req := read(t, filepath.Join(e.dir, "request-java.json")); !strings.Contains(req, `"classpath":"lib"`) ||
-		!strings.Contains(req, `"classes":true`) || !strings.Contains(req, `"trust":true`) || !strings.Contains(errOut, trustNote) {
+	if req := read(t, filepath.Join(e.dir, "request-java.json")); !scanOptionsReached(req, errOut) {
 		t.Errorf("--cp, --classes or --trust-project did not reach the scan: %s %s", req, errOut)
 	}
 	code, out, _ = scanWith("query", "cycles", "--title", "T", "--format", "json", p)

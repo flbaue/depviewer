@@ -263,6 +263,12 @@ func TestCheckOutOptions(t *testing.T) {
 	}
 }
 
+// scanOptionsReached: --cp lib, --classes and --trust-project reached the scan's request and log.
+func scanOptionsReached(req, log string) bool {
+	return strings.Contains(req, `"classpath":"lib"`) && strings.Contains(req, `"classes":true`) && strings.Contains(req, `"trust":true`) &&
+		strings.Contains(log, trustNote)
+}
+
 // TestCheckScan: without --model, check scans the project directories with the scan options and
 // reads architecture.json in the first one; a failed scan is invalid input (FR-035, FR-036).
 func TestCheckScan(t *testing.T) {
@@ -276,8 +282,7 @@ func TestCheckScan(t *testing.T) {
 		t.Errorf("scan log: %q", errOut)
 	}
 	req := read(t, filepath.Join(e.dir, "request-java.json"))
-	if !strings.Contains(req, `"classpath":"lib"`) || !strings.Contains(req, `"classes":true`) || !strings.Contains(req, `"trust":true`) ||
-		!strings.Contains(errOut, trustNote) {
+	if !scanOptionsReached(req, errOut) {
 		t.Errorf("--cp, --classes or --trust-project did not reach the scan: %s %s", req, errOut)
 	}
 	code, out, _ = scanWith("check", "--format", "json", p)
