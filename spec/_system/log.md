@@ -945,3 +945,15 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - [[FR-101-read-declared-module-dependencies-from-build-files]]'s new criterion left out transitive dependencies and did not fit the group of modules without a copy; it now names the modules a run scans and their dependencies, directly or transitively. [[FR-099-keep-classes-with-the-same-name-in-different-modules]] says FR-101 "can" limit the runs, as the source says.
   - `docs/roadmap.md` listed FR-069 and FR-105 as shipped and as planned. The shipped part names only what is delivered.
   - [[CON-006-persisted-view-keys-keep-their-meaning]] has a new `updated:` date.
+
+## [2026-12-09] capture | Chat: the jvm extractor in extractors/ and building depviewer yourself
+- Source: [[SRC-055-chat-the-jvm-extractor-in-extractors-and-building-depviewer-yourself]], grilled one question at a time; the maintainer took every recommendation.
+- Created: [[FR-108-build-depviewer-from-a-clone-like-a-release]] (m6-easy-start): the jvm extractor moves to `extractors/jvm/`, the wrapper script is deleted, `scripts/build.sh` builds a release binary for this machine, also without a JDK (then without the jvm extractor), and the lookup falls back to `build/depviewer.jar`.
+- Updated: [[BB-001-depviewer-wrapper-script]] and [[BB-011-jvm-extractor]] point to FR-108, back to `review`. The delivered [[FR-075-replace-the-java-core-with-the-binary]], [[FR-076-build-release-binaries-for-six-platforms]] and [[FR-072-scan-with-the-go-core]] keep their text; FR-108 names what it replaces.
+- Not captured: an option to skip Java and Kotlin in a mixed project without a JDK; such a scan still stops ([[FR-007-skip-a-language-whose-toolchain-is-missing]]).
+- No Issues: the maintainer answered every question.
+
+## [2026-12-09] review | Capture of the jvm extractor move, fresh session
+- Fixed in [[FR-108-build-depviewer-from-a-clone-like-a-release]]: the rationale now gives the source's reasons; it names every statement of [[FR-075-replace-the-java-core-with-the-binary]] and [[FR-076-build-release-binaries-for-six-platforms]] it replaces; the build without a JDK embeds all but the jar; `scripts/build-binaries.sh` still stops without a JDK; `scripts/check.sh` keeps a plain build and the `-Xlint:all -Werror` compile; sharper criteria for the build without a JDK, `DEPVIEWER_JVM_EXTRACTOR` and stale mentions; the pages that rest on the wrapper or on `src/` are listed for the implement run.
+- Source item 1 says the core finds the extractor under `extractors/jvm/`, item 4 that the jar is at `DEPVIEWER_HOME/build/depviewer.jar`. FR-108 reads item 1 as the sources and item 4 as the jar, which is what both recommendations meant; the maintainer confirmed it.
+- [[FR-071-ship-the-scanner-core-as-one-go-binary]] is delivered and lists its slices; FR-108 is not added there to avoid a drift check, and backlinks find it.
