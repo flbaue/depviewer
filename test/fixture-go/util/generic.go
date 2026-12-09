@@ -26,3 +26,6 @@ func Price() money.Amount { return 0 }
 
 // OnlyC is a constraint: its type element Celsius gives uses, not extends (FR-112).
 type OnlyC interface{ Celsius }
+
+// Anon embeds T in an anonymous struct: that is no extends of a declared type, but a use (FR-112).
+func Anon() any { return struct{ T }{} }

@@ -256,10 +256,16 @@ if [ -n "$HAVE_GO" ]; then
   grep -q "^go: example.com/toonew: the Go it needs could not be started, skipped: " "$OUT/fixture-go-switch.log" \
     || { cat "$OUT/fixture-go-switch.log"; fail "--trust-project: a toolchain switch that fails is not reported"; }
   # FR-110: build tags the user set with go env -w apply.
-  printf 'GOFLAGS=-tags=depviewer\n' > "$OUT/goenv"
+  printf 'GOFLAGS=-tags=depviewer\nGOOS=windows\n' > "$OUT/goenv"
   GOENV="$OUT/goenv" dv -o "$OUT/fixture-go-tags.json" test/fixture-go > "$OUT/fixture-go-tags.log" 2>&1
   python3 -I -c 'import json,sys; sys.exit(not any(n.get("q") == "example.com/util.Tagged" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-tags.json" \
     || { cat "$OUT/fixture-go-tags.log"; fail "GOFLAGS from the go env file do not apply"; }
+  python3 -I -c 'import json,sys; sys.exit(not any(n.get("path") == "cart/windows.go" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-tags.json" \
+    || { cat "$OUT/fixture-go-tags.log"; fail "GOOS from the go env file does not apply"; }
+  # FR-110: with --no-tests a type error in a test file does not count.
+  dv --no-tests -o "$OUT/fixture-go-notests.json" test/fixture-go > "$OUT/fixture-go-notests.log" 2>&1
+  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 4)' "$OUT/fixture-go-notests.json" \
+    || { cat "$OUT/fixture-go-notests.log"; fail "--no-tests: errors of test files must not count"; }
   # FR-109: the toolchain line of the nested module names go1.99.0 and is not followed.
   grep -q "go1\.99" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "the toolchain line was followed"; }
   # FR-053: a go older than the supported range is reported and Go is skipped; Java still scans. The
@@ -330,6 +336,14 @@ OLD
   mod work/y2 example.com/y2; printf 'package y2\n\nfunc Y() {}\n' > "$G/work/y2/y2.go"
   mkdir -p "$G/broken"; printf 'go 1.26.0\n\nuse ./ok\nuse ./gone\n' > "$G/broken/go.work"
   mod broken/ok example.com/ok; printf 'package ok\n\nfunc OK() {}\n' > "$G/broken/ok/ok.go"
+  # A go.work that uses a module outside its folder joins it; a go.mod ignore directive keeps a
+  # folder out, with a module in it.
+  mkdir -p "$G/ws/w"; printf 'go 1.26.0\n\nuse (\n\t./x3\n\t../lib3\n)\n' > "$G/ws/w/go.work"
+  mod ws/w/x3 example.com/x3; printf 'package x3\n\nimport "example.com/lib3"\n\nfunc X() { lib3.L() }\n' > "$G/ws/w/x3/x3.go"
+  mod ws/lib3 example.com/lib3; printf 'package lib3\n\nfunc L() {}\n' > "$G/ws/lib3/lib3.go"
+  mod ign example.com/ign; printf 'ignore ./web\n' >> "$G/ign/go.mod"; printf 'package ign\n\nfunc I() {}\n' > "$G/ign/ign.go"
+  mkdir -p "$G/ign/web/node_modules/pkg/go"; printf 'package g\n' > "$G/ign/web/node_modules/pkg/go/g.go"
+  mod ign/web/node_modules/other example.com/other; printf 'package other\n' > "$G/ign/web/node_modules/other/o.go"
   # A file whose package clause differs from its folder's: a type error, never a failed module.
   mod mixed example.com/mixed; mkdir -p "$G/mixed/p"
   printf 'package x\n\nfunc X() {}\n' > "$G/mixed/p/x.go"; printf 'package y\n\nfunc Y() {}\n' > "$G/mixed/p/y.go"
@@ -341,6 +355,7 @@ OLD
   grep -q "does not parse" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "two modules with one path report each other's files"; }
   grep -q "^go: example.com/x: 1 hint(s): run 'go mod download' for example.com/y$" "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "an unresolved import of a scanned module gives no hint"; }
+  grep -q "example.com/ign: .*excluded" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "files of an ignored folder must not be in the request"; }
   grep -q "extractor failed" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "the Go extractor failed on the odd modules"; }
   grep -q "^go: example.com/miss: 1 hint(s): run 'go mod download' for example.com/missing/client$" "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "the hint must name the missing module and not the module's own package"; }
@@ -363,6 +378,10 @@ if (q.get("example.com/x2.X"), q.get("example.com/y2.Y")) not in e or n[q["examp
     bad.append("bare use lines must join x2 and y2 in one workspace")
 if any("example.com/ok" in a["modules"] for a in d["analysis"]) or "example.com/ok.OK" in q or d["errors"] < 1:
     bad.append("a module whose load failed must give no provenance, no nodes and an error")
+if (q.get("example.com/x3.X"), q.get("example.com/lib3.L")) not in e or n[q["example.com/lib3.L"]]["k"] != "method":
+    bad.append("a go.work that uses ../lib3 must join it")
+if any(x["n"] == "example.com/other" for x in n) or any("example.com/other" in a["modules"] for a in d["analysis"]):
+    bad.append("a module in a folder that go.mod ignores must not be scanned")
 if "example.com/mixed/p.X" not in q:
     bad.append("a file with another package clause must not lose its module")
 if "example.com/missing/client.Do" in q or "example.com/missing/client.New" not in q:

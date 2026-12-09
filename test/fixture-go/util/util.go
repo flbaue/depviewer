@@ -22,3 +22,14 @@ var Handler = func() {}
 
 // Check returns the predeclared error, which gives no edge (FR-112).
 func Check() error { return nil }
+
+// Temp is an alias: a method on it, in this file, is a child of the type it names (FR-111).
+type Temp = Celsius
+
+// Kelvin has the alias as its receiver.
+func (t Temp) Kelvin() float64 { return float64(t) + 273.15 }
+
+func init() {}
+
+// init32 is no init, though its name is "init" and the line of the init above (FR-111).
+func init32() {}

@@ -23,8 +23,10 @@ func TestCmpVersion(t *testing.T) {
 	for _, c := range []struct {
 		a, b string
 		sign int
-	}{{"1.26", "1.26.0", 0}, {"1.26.1", "1.26.0", 1}, {"1.26rc2", "1.26.0", -1}, {"1.28rc1", "1.26.0", 1},
-		{"1.27.4", "1.99.0", -1}, {"1.28beta1", "1.28rc1", 0}} {
+	}{{"1.26.0", "1.26.0", 0}, {"1.26.1", "1.26.0", 1}, {"1.26rc2", "1.26.0", -1}, {"1.28rc1", "1.26.0", 1},
+		{"1.27.4", "1.99.0", -1}, {"1.28beta1", "1.28rc1", -1}, {"1.28rc1", "1.28rc2", -1},
+		// Go's order: a language version comes before the pre-releases of its release
+		{"1.27", "1.27rc1", -1}, {"1.27", "1.27.0", -1}, {"1.26", "1.26", 0}, {"1.27", "1.26.9", 1}} {
 		if got := cmpVersion(c.a, c.b); sign(got) != c.sign {
 			t.Errorf("cmpVersion(%s, %s) = %d", c.a, c.b, got)
 		}

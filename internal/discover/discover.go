@@ -45,6 +45,7 @@ type File struct {
 type Module struct {
 	Dir, Name string
 	Files     []File
+	ignore    []string // Go: the ignore directives of its go.mod
 }
 
 // visit is called for every entry below the start of a walk; for a folder it may return fs.SkipDir.
@@ -265,80 +266,6 @@ func ToolchainModules(in string) (ts, dart []Module, err error) {
 		return nil
 	})
 	return ts, dart, err
-}
-
-// GoModules returns the folders below in with a go.mod, named by their module path, with their
-// .go files (FR-110): inside a Go module, vendor/, testdata/ and folders and files whose names
-// start with _ or . hold no Go files of the model, and a folder with its own go.mod belongs to
-// that module, not the enclosing one.
-func GoModules(in string) ([]Module, error) {
-	var mods []Module
-	err := walk(in, func(path string, dir bool) error {
-		if !dir {
-			return nil
-		}
-		// inside a Go module only what go build ignores is skipped, so build/tools/go.mod is found
-		if base := filepath.Base(path); path != in && (goSkipped(base) || SkipDirs[base] && !inside(mods, path)) {
-			return fs.SkipDir
-		}
-		if isRegular(filepath.Join(path, "go.mod")) {
-			m, err := goModule(path)
-			if err != nil {
-				return err
-			}
-			mods = append(mods, m)
-		}
-		return nil
-	})
-	return mods, err
-}
-
-// inside tells whether path is below the folder of one of the modules.
-func inside(mods []Module, path string) bool {
-	for _, m := range mods {
-		if strings.HasPrefix(path, m.Dir+string(filepath.Separator)) {
-			return true
-		}
-	}
-	return false
-}
-
-// goSkipped tells whether a folder or file name holds no Go files of a module, as go build ignores them.
-func goSkipped(name string) bool {
-	return name == "vendor" || name == "testdata" || strings.HasPrefix(name, "_") || strings.HasPrefix(name, ".")
-}
-
-var goModModule = regexp.MustCompile(`(?m)^module\s+"?([^"\s]+)`) // the path may be quoted
-
-func goModule(dir string) (Module, error) {
-	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
-	if err != nil {
-		return Module{}, err
-	}
-	name := filepath.Base(dir)
-	if m := goModModule.FindStringSubmatch(string(data)); m != nil {
-		name = m[1]
-	}
-	mod := Module{Dir: dir, Name: name}
-	err = walk(dir, func(path string, isDir bool) error {
-		if path == dir {
-			return nil
-		}
-		if isDir {
-			base := filepath.Base(path)
-			if goSkipped(base) || isRegular(filepath.Join(path, "go.mod")) { // go build reads build/, out/, ... too
-				return fs.SkipDir // a nested go.mod is a module of its own
-			}
-			return nil
-		}
-		rel := relSlash(dir, path)
-		if strings.HasSuffix(rel, ".go") && !goSkipped(filepath.Base(path)) { // _x.go and .x.go too
-			mod.Files = append(mod.Files, File{Path: rel, Test: strings.HasSuffix(rel, "_test.go")})
-		}
-		return nil
-	})
-	sortFiles(mod.Files)
-	return mod, err
 }
 
 func isRegular(path string) bool {

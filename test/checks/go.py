@@ -17,8 +17,8 @@ CART, MAIN, COST = SHOP + "/cart", SHOP + ".main", SHOP + ".cost"
 # --- provenance and structure --------------------------------------------------
 c.analysis("go", [SHOP, UTIL, TOOL, NEST], "go", True, "depviewer-go-extractor")
 # the two missing modules, "undefined: other" (go/types cannot know the name of a missing .../v2) and
-# the typo strings.Contans
-check(c.data.get("errors") == 4, f"errors should be 4, got {c.data.get('errors')}")
+# the typo strings.Contans and undefinedInTest in cart/typo_test.go
+check(c.data.get("errors") == 5, f"errors should be 5, got {c.data.get('errors')}")
 check(c.data.get("edgeKinds") == ["uses", "extends", "implements", "call", "new", "access"], "edgeKinds changed")
 for m in (SHOP, UTIL, TOOL, NEST):
     check(nodes[node(m, "module")].get("p") is None, f"module {m} must be a root")
@@ -99,6 +99,13 @@ edge(UTIL + ".Local", T, "new", present=False)
 edge(UTIL + ".Local", T, "uses", present=False)
 edge(UTIL + ".OnlyC", UTIL + ".Celsius", "uses")                  # a constraint's type element
 edge(UTIL + ".OnlyC", UTIL + ".Celsius", "extends", present=False)
+edge(UTIL + ".Anon", T, "uses")                                    # embedded in an anonymous struct
+edge(UTIL + ".Anon", T, "extends", present=False)
+# FR-111: a method on an alias in the type's file is a child of the type the alias names, and every
+# init is kept, apart from a function whose name is init followed by the init's line.
+check(nodes[node(UTIL + ".Celsius.Kelvin", "method")]["p"] == node(UTIL + ".Celsius"), "a method on an alias must be a child of its type")
+check(len([n for n in nodes if n.get("q") == UTIL + ".init"]) == 1, "the init of util.go is missing or merged")
+node(UTIL + ".init32", "method")
 
 # Fields: the struct a field belongs to decides the target; blank fields give no node.
 ORDER = CART + ".Order"

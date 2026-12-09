@@ -1,18 +1,6 @@
 // depviewer extractor for Go (spec/wiki/functional-requirements/FR-053-analyse-go.md and its children,
-// spec/wiki/building-blocks/BB-017-go-extractor.md).
-//
-// Usage: extractor <request.json>
-//   request: { "contract": 1, "language": "go", "toolchain": {"tool": "go", "version": "1.27.4", "path": "..."},
-//              "options": {"tests": true, "trust": false},
-//              "modules": [{"name": "example.com/shop", "root": "/abs/shop"}],
-//              "files": [{"path": "main.go", "test": false, "module": "example.com/shop", "root": "/abs/shop"}] }
-// (model.go part: the nodes of a fragment) (spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md) to stdout;
-// diagnostics go to stderr as "go: <module>: ...".
-//
-// References are resolved exactly with go/types through golang.org/x/tools/go/packages. Without
-// --trust-project the load runs no code of the project (CON-014): GOTOOLCHAIN=local, CGO_ENABLED=0,
-// GOPROXY=off, -mod=vendor or -mod=readonly on top of GOFLAGS (FR-109). The platform is linux/amd64
-// unless the user set GOOS or GOARCH (FR-110).
+// spec/wiki/building-blocks/BB-017-go-extractor.md): the nodes of the fragment, one per module,
+// package, file, type and member, as FR-111 maps Go declarations to model elements.
 
 package main
 
@@ -182,11 +170,15 @@ func (e *extractor) memberNodes(m *module, abs string, p *packages.Package, af *
 			}
 			obj, _ := info.Defs[d.Name].(*types.Func)
 			recv := recvTypeName(d.Recv)
+			tobj := recvTypeObj(info, d.Recv)
+			if tobj != nil {
+				recv = tobj.Name() // through an alias: the type it names
+			}
 			var id, name, parent, q string
 			if recv != "" {
 				name = recv + "." + d.Name.Name + "()"
 				q = p.PkgPath + "." + recv + "." + d.Name.Name
-				if tobj := recvTypeObj(info, d.Recv); tobj != nil && e.objFile[e.objKey(tobj)] == abs {
+				if tobj != nil && e.objFile[e.objKey(tobj)] == abs {
 					name = d.Name.Name + "()"
 					parent = e.declObj[e.objKey(tobj)] // in its type's file: a child of the type, named M()
 					id = parent + "." + d.Name.Name + "()"
@@ -199,7 +191,7 @@ func (e *extractor) memberNodes(m *module, abs string, p *packages.Package, af *
 				parent = fileID
 				if d.Name.Name == "init" { // every init is kept; they share one q, which is no key
 					q = p.PkgPath + ".init"
-					id = fileID + "#init" + strconv.Itoa(e.pos(d.Pos()).Line)
+					id = fileID + "#init:" + strconv.Itoa(e.pos(d.Pos()).Line) // no Go name has a colon
 				} else {
 					q = p.PkgPath + "." + d.Name.Name
 					id = fileID + "#" + d.Name.Name
@@ -237,10 +229,10 @@ func recvTypeObj(info *types.Info, recv *ast.FieldList) *types.TypeName {
 		return nil
 	}
 	t := info.TypeOf(recv.List[0].Type)
-	if p, ok := t.(*types.Pointer); ok {
+	if p, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = p.Elem()
 	}
-	if named, ok := t.(*types.Named); ok {
+	if named, ok := types.Unalias(t).(*types.Named); ok {
 		return named.Obj()
 	}
 	return nil

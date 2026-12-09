@@ -136,7 +136,7 @@ function textWidth(s) {
   return w;
 }
 
-// File icon by language: J (default, Java), K, TS, JS, D
+// File icon by language: J (default, Java), K, TS, JS, D, GO
 const fileLang = name => /\.kt$/.test(name) ? ' kt' : /\.[cm]?tsx?$/.test(name) ? ' ts' : /\.[cm]?jsx?$/.test(name) ? ' js' : /\.dart$/.test(name) ? ' dart' : /\.go$/.test(name) ? ' go' : '';
 const icon = n => n.k === 'group'
   ? `<span class="ic k-group" style="--gc:${esc(n.color)}"></span>`

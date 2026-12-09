@@ -29,7 +29,7 @@ Requested in [[SRC-033-github-issue-17-language-swift|issue #17]].
 
 ## Requirement
 
-Swift is analysed by an extractor with the Swift toolchain, following the checklist "Adding a language" in AGENTS.md.
+Swift is analysed by an extractor with the Swift toolchain, following the checklist "Adding a language" in `extractors/AGENTS.md`.
 
 ## Acceptance criteria
 

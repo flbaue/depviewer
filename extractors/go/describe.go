@@ -49,7 +49,7 @@ func goVersion(path string) string {
 	return v + m[4]
 }
 
-// cmp compares two Go versions. 1.26 is 1.26.0, and a pre-release such as 1.26rc2 comes before it.
+// cmp compares two Go versions in Go's order: 1.26rc2 comes before 1.26.0.
 func cmp(a, b string) int {
 	as, bs := parts(a), parts(b)
 	for i := range as {
@@ -60,15 +60,26 @@ func cmp(a, b string) int {
 	return 0
 }
 
-// parts are major, minor and patch, with patch -1 for a pre-release.
+// parts are major, minor and patch in Go's order, where 1.27 < 1.27beta1 < 1.27rc1 < 1.27.0: a
+// language version without a patch counts -300, a beta -200 and a release candidate -100 plus its number.
 func parts(v string) [3]int {
 	var p [3]int
-	pre := strings.IndexAny(v, "rb") // rc, beta
-	if pre >= 0 {
-		v, p[2] = v[:pre], -1
+	pre := -300 // 1.27, a language version
+	for _, kind := range []struct {
+		s    string
+		base int
+	}{{"beta", -200}, {"rc", -100}} {
+		if i := strings.Index(v, kind.s); i >= 0 {
+			n, _ := strconv.Atoi(v[i+len(kind.s):])
+			v, pre = v[:i], kind.base+n
+		}
 	}
-	for i, s := range strings.SplitN(v, ".", 3) {
+	parts := strings.SplitN(v, ".", 3)
+	for i, s := range parts {
 		p[i], _ = strconv.Atoi(s)
+	}
+	if len(parts) < 3 {
+		p[2] = pre
 	}
 	return p
 }

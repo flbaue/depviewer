@@ -7,12 +7,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
 )
 
-// collectModules finds each module's go.work above its root and skips a module whose go line, or
+// collectModules finds each module's go.work and skips a module whose go line, or
 // whose go.work's go line, needs a newer Go than the chosen one, with a note naming that version
 // (FR-109). Only a go.work that lists the module counts: go build ignores the others with GOWORK=off.
 func (e *extractor) collectModules() {
@@ -28,13 +29,8 @@ func (e *extractor) collectModules() {
 			note("%s: no go.mod, skipped", rm.Name)
 			continue
 		}
-		work, workData := findGoWork(rm.Root)
-		if work != "" {
-			rel, err := filepath.Rel(filepath.Dir(work), rm.Root)
-			if err == nil && goWorkUses(workData, filepath.ToSlash(rel)) { // workspace mode (FR-053)
-				m.goWork = work
-			}
-		}
+		var workData []byte
+		m.goWork, workData = e.workOf(rm.Root)
 		if e.trust && !e.trustedVersion(m) || !e.trust && (e.tooNew(m, "", data) || (m.goWork != "" && e.tooNew(m, "go.work ", workData))) {
 			continue
 		}
@@ -86,6 +82,36 @@ func (e *extractor) trustedVersion(m *module) bool {
 func lastLine(s string) string {
 	lines := strings.Split(strings.TrimSpace(s), "\n")
 	return lines[len(lines)-1]
+}
+
+// workOf is the go.work that lists the module at root, and its content: the nearest one above root,
+// else one above another requested module that uses it with a path such as ../lib (FR-053), as a
+// build in that workspace sees it. "" when none lists it: go build then loads the module alone.
+func (e *extractor) workOf(root string) (string, []byte) {
+	if e.works == nil {
+		e.works = map[string][]byte{}
+		for _, rm := range e.req.Modules {
+			if w, data := findGoWork(rm.Root); w != "" {
+				e.works[w] = data
+			}
+		}
+	}
+	near, _ := findGoWork(root)
+	names := []string{near}
+	for w := range e.works {
+		if w != near {
+			names = append(names, w)
+		}
+	}
+	sort.Strings(names[1:])
+	for _, w := range names {
+		if data, ok := e.works[w]; ok {
+			if rel, err := filepath.Rel(filepath.Dir(w), root); err == nil && goWorkUses(data, filepath.ToSlash(rel)) {
+				return w, data
+			}
+		}
+	}
+	return "", nil
 }
 
 // findGoWork is the nearest go.work in root or above it, and its content; "" when there is none.
@@ -169,10 +195,10 @@ func (e *extractor) assign(pkgs []*packages.Package, group string) {
 func (e *extractor) env(m *module) []string {
 	env := os.Environ()
 	set := func(k, v string) { env = append(env, k+"="+v) }
-	if os.Getenv("GOOS") == "" {
+	if os.Getenv("GOOS") == "" && e.fileEnv["GOOS"] == "" {
 		set("GOOS", "linux")
 	}
-	if os.Getenv("GOARCH") == "" {
+	if os.Getenv("GOARCH") == "" && e.fileEnv["GOARCH"] == "" {
 		set("GOARCH", "amd64")
 	}
 	vendorDir := m.root
@@ -195,21 +221,30 @@ func (e *extractor) env(m *module) []string {
 	return env
 }
 
-// userGoFlags is GOFLAGS as the chosen go sees it: from the environment, else from the go env file
-// that go env -w writes (FR-110). Setting GOFLAGS for the load hides that file's value.
-func userGoFlags() string {
-	cmd := exec.Command("go", "env", "GOFLAGS")
+// userGoEnv reads what the user set with go env -w (FR-110): GOFLAGS as the chosen go sees it, from
+// the environment or the go env file, which setting GOFLAGS for the load would hide, and the file's
+// GOOS and GOARCH, which keep the load from falling back to linux/amd64.
+func (e *extractor) userGoEnv() {
+	if g := os.Getenv("GOENV"); g != "" && g != "off" && !filepath.IsAbs(g) {
+		abs, _ := filepath.Abs(g) // relative to where the scan runs: every go here runs in another folder
+		_ = os.Setenv("GOENV", abs)
+	}
+	e.goflags = os.Getenv("GOFLAGS")
+	cmd := exec.Command("go", "env", "GOFLAGS", "GOENV")
 	cmd.Dir = os.TempDir() // no go.mod here that the chosen go could refuse
 	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOWORK=off")
-	if g := os.Getenv("GOENV"); g != "" && g != "off" && !filepath.IsAbs(g) {
-		abs, _ := filepath.Abs(g) // relative to where the scan runs, not to cmd.Dir
-		cmd.Env = append(cmd.Env, "GOENV="+abs)
-	}
 	out, err := cmd.Output()
-	if err != nil {
-		return os.Getenv("GOFLAGS")
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	if err != nil || len(lines) != 2 {
+		return
 	}
-	return strings.TrimSpace(string(out))
+	e.goflags = strings.TrimSpace(lines[0])
+	data, _ := os.ReadFile(strings.TrimSpace(lines[1]))
+	for _, l := range strings.Split(string(data), "\n") {
+		if k, v, ok := strings.Cut(strings.TrimSpace(l), "="); ok && (k == "GOOS" || k == "GOARCH") {
+			e.fileEnv[k] = v
+		}
+	}
 }
 
 // pkgKey keys a package of our modules by its load group and path: two modules with one module path

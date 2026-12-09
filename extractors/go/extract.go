@@ -12,7 +12,7 @@
 // References are resolved exactly with go/types through golang.org/x/tools/go/packages. Without
 // --trust-project the load runs no code of the project (CON-014): GOTOOLCHAIN=local, CGO_ENABLED=0,
 // GOPROXY=off, -mod=vendor or -mod=readonly on top of GOFLAGS (FR-109). The platform is linux/amd64
-// unless the user set GOOS or GOARCH (FR-110).
+// unless the user set GOOS or GOARCH, also with go env -w (FR-110).
 
 package main
 
@@ -130,7 +130,9 @@ type extractor struct {
 	req       *request
 	toolVer   string
 	trust     bool
-	goflags   string // the user's GOFLAGS, the go env file's included
+	goflags   string            // the user's GOFLAGS, the go env file's included
+	fileEnv   map[string]string // GOOS and GOARCH from the go env file
+	works     map[string][]byte // the go.work files above the requested modules, by path
 	modules   []*module
 	byRoot    map[string]*module
 	fset      *token.FileSet
@@ -204,15 +206,13 @@ func main() {
 	}
 	e := &extractor{req: &req, toolVer: strings.TrimPrefix(req.Toolchain.Version, "go"), trust: req.Options.Trust,
 		fset: token.NewFileSet(), declObj: map[string]string{}, objFile: map[string]string{},
-		ourPkgs: map[string]*module{}, ourFiles: map[string]bool{}, seenErr: map[string]bool{}, extIDs: map[string]bool{},
+		ourPkgs: map[string]*module{}, ourFiles: map[string]bool{}, fileEnv: map[string]string{}, seenErr: map[string]bool{}, extIDs: map[string]bool{},
 		edges: map[[3]string]*fedge{}, byRoot: map[string]*module{},
 		nodes: []*fnode{}, externals: []*fexternal{}}
 	if len(req.Modules) == 0 {
 		req.Modules = []reqModule{{Name: req.Module, Root: req.Root}}
 	}
-	if !e.trust {
-		e.goflags = userGoFlags()
-	}
+	e.userGoEnv()
 	e.collectModules()
 	e.load()
 	e.build()
@@ -229,8 +229,8 @@ func (e *extractor) countErrors(m *module, unparsed map[string]bool) {
 				continue
 			}
 			e.seenErr[key] = true
-			if unparsed[errFile(err.Pos)] {
-				continue
+			if f := errFile(err.Pos); unparsed[f] || f != "" && !e.ourFiles[f] {
+				continue // a file the scan left out, such as a test file with --no-tests
 			}
 			e.errors++
 		}
@@ -379,8 +379,7 @@ func (e *extractor) provenance() []any {
 }
 
 // --- small helpers --------------------------------------------------------------
-// cmpVersion compares two Go versions. 1.26 is 1.26.0, and a pre-release such as 1.28rc1 comes
-// before 1.28.0 but after 1.27.x, as in describe.go.
+// cmpVersion compares two Go versions in Go's order, as describe.go does.
 func cmpVersion(a, b string) int {
 	as, bs := versionParts(a), versionParts(b)
 	for i := range as {
@@ -391,14 +390,26 @@ func cmpVersion(a, b string) int {
 	return 0
 }
 
-// versionParts are major, minor and patch, with patch -1 for a pre-release.
+// versionParts are major, minor and patch in Go's order, where 1.27 < 1.27beta1 < 1.27rc1 < 1.27.0: a
+// language version without a patch counts -300, a beta -200 and a release candidate -100 plus its number.
 func versionParts(v string) [3]int {
 	var p [3]int
-	if pre := strings.IndexAny(v, "rb"); pre >= 0 { // rc, beta
-		v, p[2] = v[:pre], -1
+	pre := -300 // 1.27, a language version
+	for _, kind := range []struct {
+		s    string
+		base int
+	}{{"beta", -200}, {"rc", -100}} {
+		if i := strings.Index(v, kind.s); i >= 0 {
+			n, _ := strconv.Atoi(v[i+len(kind.s):])
+			v, pre = v[:i], kind.base+n
+		}
 	}
-	for i, s := range strings.SplitN(v, ".", 3) {
+	parts := strings.SplitN(v, ".", 3)
+	for i, s := range parts {
 		p[i], _ = strconv.Atoi(s)
+	}
+	if len(parts) < 3 {
+		p[2] = pre
 	}
 	return p
 }

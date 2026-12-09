@@ -222,7 +222,11 @@ func kindOf(ident *ast.Ident, obj types.Object, parents map[ast.Node]ast.Node, i
 		}
 	case *ast.Field:
 		if len(pa.Names) == 0 { // embedded, when the field sits in a struct or an interface (not a result)
-			switch parents[parents[pa]].(type) {
+			typ := parents[parents[pa]]
+			if _, declared := parents[typ].(*ast.TypeSpec); !declared {
+				break // an anonymous struct or interface: a use, not an extends of a declared type
+			}
+			switch typ.(type) {
 			case *ast.StructType:
 				return "extends", obj
 			case *ast.InterfaceType:
@@ -421,5 +425,3 @@ func containsInt(list []int, n int) bool {
 	}
 	return false
 }
-
-// cmpVersion compares "major.minor[.patch]" versions.

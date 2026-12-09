@@ -437,3 +437,25 @@ func TestFlutterAndroidModule(t *testing.T) {
 		t.Errorf("java = %v", names)
 	}
 }
+
+// TestGoModIgnores: the ignore directives of a go.mod (Go 1.25) keep folders, and modules in them,
+// out of the model (FR-110).
+func TestGoModIgnores(t *testing.T) {
+	got := goModIgnores("module m\n\nignore ./web // the frontend\nignore (\n\tstatic\n\t\"./docs\"\n)\n")
+	if !reflect.DeepEqual(got, []string{"./web", "static", "./docs"}) {
+		t.Errorf("ignores = %q", got)
+	}
+	root := tree(t, map[string]string{
+		"go.mod":                        "module example.com/m\n\nignore ./web\nignore static\n",
+		"m.go":                          "",
+		"web/node_modules/pkg/g.go":     "",
+		"web/node_modules/other/go.mod": "module example.com/other\n",
+		"a/static/s.go":                 "",
+		"a/web/w.go":                    "", // ./web is the root's web only
+	})
+	mods, err := GoModules(root)
+	must(t, err)
+	if len(mods) != 1 || !reflect.DeepEqual(mods[0].Files, []File{{Path: "a/web/w.go"}, {Path: "m.go"}}) {
+		t.Errorf("modules = %+v", mods)
+	}
+}
