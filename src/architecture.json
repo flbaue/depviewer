@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "current": "jvm-layers",
+  "views": [
+    {
+      "id": "jvm-layers",
+      "name": "jvm extractor layers",
+      "groups": [
+        { "id": "entry", "name": "Entry point", "color": "#e07a2f",
+          "match": ["path:depviewer/JvmExtractor.java"] },
+        { "id": "scanners", "name": "Scanners", "color": "#2a9d8f",
+          "match": ["path:depviewer/JavaScanner.java", "path:depviewer/KotlinScanner.java",
+                    "path:depviewer/ClassMode.java"] },
+        { "id": "support", "name": "Scanner support", "color": "#577590",
+          "match": ["path:depviewer/JavaGroups.java", "path:depviewer/KotlinDeclarations.java",
+                    "path:depviewer/KotlinTokens.java", "path:depviewer/ClassFiles.java",
+                    "path:depviewer/SourceText.java", "path:depviewer/Classpath.java"] },
+        { "id": "base", "name": "Model and shared types", "color": "#8e5cd9",
+          "match": ["path:depviewer/Model.java", "path:depviewer/Json.java",
+                    "path:depviewer/Root.java", "path:depviewer/Failed.java"] }
+      ],
+      "assign": {},
+      "rules": [
+        { "id": "layering", "kind": "layers", "order": ["entry", "scanners", "support", "base"],
+          "description": "The entry point runs the scanners, the scanners use their support, and everything builds on the model." },
+        { "id": "base-pure", "kind": "allow-only", "from": "base", "to": ["base", "ext:java.**"],
+          "description": "The model and the shared types use only each other and the JDK." },
+        { "id": "no-file-cycles", "kind": "no-cycles", "level": "file" },
+        { "id": "no-type-cycles", "kind": "no-cycles", "level": "type" },
+        { "id": "all-grouped", "kind": "no-ungrouped",
+          "description": "A new file must be placed in a layer." }
+      ]
+    }
+  ]
+}

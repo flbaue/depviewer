@@ -8,7 +8,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static depviewer.JvmExtractor.Root;
 import static depviewer.Model.*;
 
 /**

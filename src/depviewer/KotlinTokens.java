@@ -1,7 +1,6 @@
 package depviewer;
 
 import java.util.*;
-import static depviewer.JvmExtractor.*;
 import static depviewer.Model.*;
 
 /** Kotlin tokens: the lexer, a parsed file and the token helpers of KotlinScanner (spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md). */
