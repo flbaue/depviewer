@@ -72,6 +72,7 @@ type options struct {
 	views                              string
 	hasCP, hasTitle, hasViews, noTests bool
 	classes                            bool // read the compiled classes (FR-070)
+	trust                              bool // --trust-project: code of the project may run (FR-105)
 	help, version                      bool
 	internal                           bool                // a scan for check or query into a temporary model
 	dirs                               map[string][]string // what the scan found: the folders of the modules by name
@@ -223,6 +224,8 @@ func (o *options) flag(a string) bool {
 	switch a {
 	case "--classes":
 		o.classes = true
+	case "--trust-project":
+		o.trust = true
 	default:
 		return false
 	}

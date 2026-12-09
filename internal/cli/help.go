@@ -31,6 +31,8 @@ Options:
                        automatically)
   --classes            also read the compiled classes in target/ and build/classes/ for the
                        Java/Kotlin dependencies they hold (build first)
+  --trust-project      let code of the project run: its own TypeScript and Flutter SDK, and
+                       javac's annotation processors (default: none runs)
   --no-tests           skip test source folders
   --title <text>       title shown in the viewer
   --views <file>       embed group views exported from the viewer, or an architecture file
@@ -76,6 +78,7 @@ Options:
                                which violations fail the check (default: error)
   --cp <classpath>             scan option: extra classpath for Java/Kotlin libraries
   --classes                    scan option: also read the compiled classes
+  --trust-project              scan option: let code of the project run
   --no-tests                   scan option: skip test source folders
   --title <text>               scan option: the model's title
   -h, --help                   print this help
@@ -114,6 +117,7 @@ Options:
   --no-tests                      leave test code out, also of a model
   --cp <classpath>                scan option: extra classpath for Java/Kotlin libraries
   --classes                       scan option: also read the compiled classes
+  --trust-project                 scan option: let code of the project run
   --title <text>                  scan option: the model's title
   -h, --help                      print this help
 

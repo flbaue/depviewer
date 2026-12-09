@@ -29,6 +29,7 @@ jvm|scan of the Java/Kotlin fixture, its model and the choice of the JDK
 ts|scans of the TypeScript fixtures and the choice of TypeScript
 dart|scan of the Dart fixture and the choice of the Dart SDK
 classes|the dependencies of the compiled classes (--classes)
+trust|the opt-in --trust-project
 contract|the extractor contract
 jdk|the JDK and the resources the core finds
 wrapper|the wrapper in a clone

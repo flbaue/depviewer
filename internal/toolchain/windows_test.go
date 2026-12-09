@@ -91,7 +91,8 @@ func TestNpmAndDartOnWindows(t *testing.T) {
 	if got := projectDart(filepath.Join(dir, "q")); got != dart {
 		t.Errorf("flutter dart = %q", got)
 	}
-	if got := dartCandidates(&discover.Module{Dir: filepath.Join(dir, "q")}); len(got) == 0 || got[0].location != dart {
+	tc := &Toolchain{Language: "dart", Trusted: true, reported: map[string]bool{}}
+	if got := tc.dartCandidates(&discover.Module{Dir: filepath.Join(dir, "q")}); len(got) == 0 || got[0].location != dart {
 		t.Errorf("candidates = %v", got)
 	}
 }

@@ -38,6 +38,7 @@ Without a folder, the scan reads the current folder. Each language needs its too
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--classes` | Also read the compiled classes of a build for the Java/Kotlin dependencies they hold (see [below](#compiled-classes-java-kotlin)). |
+| `--trust-project` | Let code of the project run: its own toolchains and javac's annotation processors (see [below](#trusting-the-project)). |
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in the clone's `viewer/`, or the binary's own). |
 | `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help` and `mcp --help` show the page of that command. |
 
@@ -92,7 +93,7 @@ Each resource can come from elsewhere, and then the embedded one is not used:
 ./depviewer check [--rules <file>] [--view <id>] (<project-dir>... | --model deps.json)
                   [--format text|json|sarif] [--out <file>] [--baseline <file>] [--update-baseline]
                   [--before <file>] [--changed <file>] [--fail-on error|warning|never]
-                  [--cp <classpath>] [--classes] [--no-tests] [--title <text>]
+                  [--cp <classpath>] [--classes] [--trust-project] [--no-tests] [--title <text>]
 ```
 
 `check` reads an architecture file: the views file the viewer exports, with `match` patterns and
@@ -104,7 +105,8 @@ must pass `--rules`, and no language toolchain is needed. The file is plain JSON
 `version` is optional (missing means 1). Fields depviewer does not know are ignored.
 
 Without `--view` it checks every view that has rules. A file without rules prints `no rules` and
-exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`, `--no-tests` and `--title`.
+exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`, `--trust-project`,
+`--no-tests` and `--title`.
 
 | Option | Meaning |
 |---|---|
@@ -118,7 +120,7 @@ exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`, `
 | `--before <file>` | A model from before the change (`-o <file>.json`): each reference of a `no-cycles` violation says whether it is new (see [below](#a-grown-cycle)). |
 | `--changed <file>` | Report only the violations whose source is in a file listed in `<file>`, one path per line; `-` reads stdin (see [code review](code-review.md#only-what-a-change-touches)). Not with `--update-baseline`. |
 | `--fail-on <level>` | Which violations fail the check: `error` (default), `warning` (errors and warnings) or `never`. |
-| `--cp`, `--classes`, `--no-tests`, `--title` | The scan options, as above. |
+| `--cp`, `--classes`, `--trust-project`, `--no-tests`, `--title` | The scan options, as above. |
 
 | Exit code | Meaning |
 |---|---|
@@ -311,9 +313,9 @@ when the text was printed, 2 on invalid arguments or an invalid architecture fil
 ./depviewer query allowed <a> <b> [--rules <file>] [--view <id>] ...
 ```
 
-`query` answers from a scan, with the scan options `--cp`, `--classes`, `--no-tests` and `--title`, or
-from a saved model, where `--no-tests` leaves out what only test code makes (test files, packages
-of them, externals only tests use) and `--cp`, `--classes` or `--title` exits 2. Elements are named by
+`query` answers from a scan, with the scan options `--cp`, `--classes`, `--trust-project`,
+`--no-tests` and `--title`, or from a saved model, where `--no-tests` leaves out what only test code
+makes (test files, packages of them, externals only tests use) and the other scan options exit 2. Elements are named by
 [selectors](#selectors) (no `!`).
 
 Five commands:
@@ -400,11 +402,13 @@ The model records it in `analysis`, one entry per language and set of modules
   "extractor": { "name": "depviewer-typescript-extractor", "version": "1.0.0" } }
 ```
 
-`source` is `override` (a `DEPVIEWER_<TOOL>` variable), `project` (the project's own), `path` or
+`source` is `override` (a `DEPVIEWER_<TOOL>` variable), `project` (the project's own, only with
+`--trust-project`), `path` or
 `pinned` (shipped with depviewer, like the Kotlin parser). Java is analysed by the JDK of the jvm
 extractor: `DEPVIEWER_JAVA` (`source: override`), else the `java` on the `PATH` or, failing that,
 `$JAVA_HOME/bin/java` (both `source: path`). `exact` is `false` for a language resolved by name
-(Kotlin).
+(Kotlin). With `--trust-project` every entry also has `"trusted": true`; without it the field is left
+out, and the scan ran no code of the project.
 
 ## Libraries and the classpath (Java, Kotlin)
 
@@ -424,6 +428,22 @@ is taken from the module's folder. depviewer only reads the file; it runs no bui
 Without the jars the scan still works: references that cannot be resolved are listed under
 *External › (unresolved)* in the viewer, and the scan prints a note with the number of compile
 errors. Dependencies between your own classes are still found.
+
+## Trusting the project
+
+By default a scan runs no code of the scanned project, so it is safe on code you have not read, such
+as a pull request from a fork: no build tool, no annotation processor and no toolchain from the
+project folder, such as `node_modules/typescript` or a Flutter SDK that `.fvm/` or
+`.dart_tool/package_config.json` names
+([spec](../spec/wiki/constraints/CON-014-a-scan-runs-no-code-of-the-scanned-project.md)).
+`--trust-project` lifts that for the scan, `check` and `query`:
+
+- the project's own TypeScript and Flutter SDK are used, as [languages](languages.md) describes;
+- javac runs the annotation processors on the classpath, so a call of a getter Lombok generates
+  links to its class instead of being unresolved. Generated members stay out of the model.
+
+The scan says so on stderr, and every entry of `analysis` records `"trusted": true`. Use it only on
+code you trust.
 
 ## Compiled classes (Java, Kotlin)
 

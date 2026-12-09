@@ -61,7 +61,9 @@ The `typescript` package is chosen per module, in this order
 ([spec](../spec/wiki/functional-requirements/FR-010-choose-the-toolchain-in-a-fixed-order.md)):
 
 1. `DEPVIEWER_TYPESCRIPT`, the folder of a `typescript` package;
-2. the project's own, in `node_modules/typescript` of the module or a parent folder;
+2. the project's own, in `node_modules/typescript` of the module or a parent folder, only with
+   `--trust-project`, as loading it runs code from the project folder
+   ([usage](usage.md#trusting-the-project)); without it the scan says so and tries the next one;
 3. the package of the `tsc` on the `PATH`;
 4. a pinned copy that `npm ci` installs into `extractors/typescript/` on first use (for the
    [release binary](usage.md#the-release-binary), into its cache folder).
@@ -76,7 +78,8 @@ machines can therefore choose different versions; set `DEPVIEWER_TYPESCRIPT` in 
 Analysed with the official Dart analyzer; all packages of a scan that use the same Dart SDK are
 analysed together, so references between them link to the real declarations. The Dart SDK is chosen in this order:
 `DEPVIEWER_DART`, the project's Flutter SDK (FVM's `.fvm/flutter_sdk`, or `flutterRoot` in
-`.dart_tool/package_config.json`), then `dart` on the `PATH` (Flutter's bundled `dart` works). There
+`.dart_tool/package_config.json`) only with `--trust-project`, then `dart` on the `PATH` (Flutter's
+bundled `dart` works). There
 is no pinned SDK. Dart 3.11 or later before 4 is used, as the pinned analyzer needs; another version is reported and the next one
 is tried. The extractor's dependencies are installed with
 `dart pub get` on first use. Run `dart pub get` / `flutter pub get` in your project first so imports

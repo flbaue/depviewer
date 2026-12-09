@@ -66,14 +66,20 @@ final class JavaScanner {
     /** The module whose copy a javac run compiles, for each class declared in several modules (spec FR-099). */
     Map<String, List<String>> dups = Map.of();
     String runModule;
+    /** --trust-project: javac runs the annotation processors on the classpath (spec FR-105). */
+    boolean trust;
 
     void scan(Map<Path, Root> rootOfFile, List<Root> roots, String cp, int[] errors, List<String> firstErrors) throws IOException {
         JavaCompiler jc = ToolProvider.getSystemJavaCompiler();
         if (jc == null) throw new Failed("no Java compiler available - run with a JDK, not a JRE");
-        List<String> opts = new ArrayList<>(List.of("-proc:none", "-encoding", "UTF-8", "-nowarn", "-Xlint:none",
+        List<String> opts = new ArrayList<>(List.of("-encoding", "UTF-8", "-nowarn", "-Xlint:none",
                 "-Xmaxerrs", "1000000", "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW"));
         String classpath = buildClasspath(cp, roots);
         if (!classpath.isEmpty()) { opts.add("-classpath"); opts.add(classpath); }
+        // Annotation processors run code of the project: only with --trust-project (spec FR-105, CON-014).
+        // Named as the processor path, as JDK 23 and later no longer look for them on the classpath.
+        if (!trust) opts.add(0, "-proc:none");
+        else if (!classpath.isEmpty()) { opts.add("-processorpath"); opts.add(classpath); }
 
         JavaGroups.Diags diags = new JavaGroups.Diags();
         JavacTask task = JavaGroups.task(jc, diags, opts, rootOfFile.keySet());
@@ -202,6 +208,30 @@ final class JavaScanner {
             return pos.getEndPosition(cu, t) == Diagnostic.NOPOS;
         }
 
+        String text;
+
+        /**
+         * Whether a declaration was generated: it has no position, or its source text does not hold its
+         * name as a word, as for the members an annotation processor such as Lombok adds at its
+         * annotation (spec FR-105). A declaration with a Unicode escape is never taken for generated.
+         */
+        boolean generated(Tree t, CharSequence name) {
+            if (generated(t)) return true;
+            long s = pos.getStartPosition(cu, t), e = pos.getEndPosition(cu, t);
+            if (text == null) {
+                try { text = cu.getSourceFile().getCharContent(true).toString(); } catch (IOException x) { text = ""; }
+            }
+            if (s < 0 || e > text.length() || s >= e) return false;
+            String src = text.substring((int) s, (int) e), n = name.toString();
+            if (src.indexOf('\\') >= 0) return false;
+            for (int i = src.indexOf(n); i >= 0; i = src.indexOf(n, i + 1)) {
+                int end = i + n.length();
+                if ((i == 0 || !Character.isJavaIdentifierPart(src.charAt(i - 1)))
+                        && (end == src.length() || !Character.isJavaIdentifierPart(src.charAt(end)))) return false;
+            }
+            return true;
+        }
+
         void place(Node n, Tree t) {
             long s = pos.getStartPosition(cu, t), e = pos.getEndPosition(cu, t);
             if (s >= 0) n.line = (int) lines.getLineNumber(s);
@@ -232,6 +262,7 @@ final class JavaScanner {
         public Void visitClass(ClassTree ct, Void v) {
             Element e = trees.getElement(getCurrentPath());
             if (!(e instanceof TypeElement) || !isNamed((TypeElement) e)) return super.visitClass(ct, v);
+            if (generated(ct, ct.getSimpleName())) return null;   // e.g. Lombok's @Builder class
             TypeElement te = (TypeElement) e;
             Node n = node(typeId(te), te.getSimpleName().toString(), typeKind(te), ctx.peek());
             n.q = te.getQualifiedName().toString();
@@ -260,6 +291,7 @@ final class JavaScanner {
         @Override
         public Void visitMethod(MethodTree mt, Void v) {
             if (generated(mt)) return null; // default constructors, record accessors...
+            if (generated(mt, mt.getName().contentEquals("<init>") ? ((ClassTree) getCurrentPath().getParentPath().getLeaf()).getSimpleName() : mt.getName())) return null;
             Element e = trees.getElement(getCurrentPath());
             if (!(e instanceof ExecutableElement) || !(e.getEnclosingElement() instanceof TypeElement)
                     || !isNamed((TypeElement) e.getEnclosingElement())) return super.visitMethod(mt, v);
@@ -281,7 +313,7 @@ final class JavaScanner {
             if (getCurrentPath().getParentPath().getLeaf() instanceof ClassTree) {
                 Element e = trees.getElement(getCurrentPath());
                 if (e != null && e.getEnclosingElement() instanceof TypeElement && isNamed((TypeElement) e.getEnclosingElement())) {
-                    if (generated(vt)) return null;
+                    if (generated(vt, vt.getName())) return null;
                     Node n = node(memberId(e), e.getSimpleName().toString(),
                             e.getKind() == ElementKind.ENUM_CONSTANT ? "enumconst" : "field", ctx.peek());
                     n.q = ((TypeElement) e.getEnclosingElement()).getQualifiedName() + "." + n.name;
@@ -449,42 +481,5 @@ final class JavaScanner {
             if (to < 0) to = resolveType(r.type);
             addEdge(r.from, to, r.kind, r.line);
         }
-    }
-
-    /**
-     * The classpath: the request's, then for each project the entries of target/classpath.txt, which a
-     * build wrote (spec FR-106), and the jars in target/dependency, lib and libs.
-     */
-    static String buildClasspath(String cp, List<Root> roots) throws IOException {
-        List<String> parts = new ArrayList<>();
-        if (cp != null && !cp.isEmpty()) parts.add(cp);
-        Set<Path> projects = roots.stream().map(r -> r.projectDir).collect(Collectors.toCollection(LinkedHashSet::new));
-        for (Path p : projects) {
-            parts.addAll(classpathFile(p));
-            for (Path libDir : List.of(p.resolve("target/dependency"), p.resolve("lib"), p.resolve("libs"))) {
-                if (!Files.isDirectory(libDir)) continue;
-                try (var s = Files.list(libDir)) {
-                    s.filter(f -> f.toString().endsWith(".jar")).sorted().forEach(f -> parts.add(f.toString()));
-                }
-            }
-        }
-        return String.join(java.io.File.pathSeparator, parts);
-    }
-
-    /**
-     * The entries of a project's target/classpath.txt, as `mvn dependency:build-classpath
-     * -Dmdep.outputFile=target/classpath.txt` writes it: separated by the path separator or by lines,
-     * a relative entry taken from the project's folder. Reading it runs nothing of the project.
-     */
-    static List<String> classpathFile(Path project) throws IOException {
-        Path file = project.resolve("target/classpath.txt");
-        List<String> out = new ArrayList<>();
-        if (!Files.isRegularFile(file)) return out;
-        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-            for (String e : line.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) {
-                if (!e.isBlank()) out.add(project.resolve(e.strip()).toString());
-            }
-        }
-        return out;
     }
 }

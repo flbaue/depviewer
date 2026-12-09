@@ -233,6 +233,29 @@ func TestClasses(t *testing.T) {
 	}
 }
 
+// TestTrustProject: --trust-project says so, lets javac run annotation processors and is recorded in
+// the provenance (FR-105); without it, none of that.
+func TestTrustProject(t *testing.T) {
+	e := newEnv(t)
+	p := e.project(t, "shop", "src/main/java/A.java")
+	out := filepath.Join(e.dir, "out.json")
+	code, _, errOut := scanWith("--trust-project", "-o", out, p)
+	if code != 0 || !strings.Contains(errOut, "...\n"+trustNote) {
+		t.Fatalf("%d %s", code, errOut)
+	}
+	if req := read(t, filepath.Join(e.dir, "request-java.json")); !strings.Contains(req, `"trust":true`) {
+		t.Errorf("request = %s", req)
+	}
+	if got := read(t, out); !strings.Contains(got, `"trusted":true}`) {
+		t.Errorf("model = %s", got)
+	}
+	code, _, errOut = scanWith("-o", out, p)
+	if code != 0 || strings.Contains(errOut, "trust") || strings.Contains(read(t, filepath.Join(e.dir, "request-java.json")), "trust") ||
+		strings.Contains(read(t, out), "trusted") {
+		t.Errorf("without --trust-project: %d %s %s", code, errOut, read(t, out))
+	}
+}
+
 func TestModuleCountByName(t *testing.T) {
 	e := newEnv(t)
 	a := e.project(t, "a", "x/src/main/java/A.java", "y/src/main/java/B.java", "y/src/test/java/C.java")

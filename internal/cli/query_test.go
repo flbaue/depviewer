@@ -76,6 +76,7 @@ func TestQueryArguments(t *testing.T) {
 		{[]string{"query", "dependents", "package:a", "--model", m, "--cp", "x"}, "--cp only applies when query scans project directories"},
 		{[]string{"query", "dependents", "package:a", "--model", m, "--title", "x"}, "--title only applies when query scans project directories"},
 		{[]string{"query", "dependents", "package:a", "--model", m, "--classes"}, "--classes only applies when query scans project directories"},
+		{[]string{"query", "dependents", "package:a", "--model", m, "--trust-project"}, "--trust-project only applies when query scans project directories"},
 		{[]string{"query", "dependents", "package:a", "--model", m, "dir"}, "query takes either project directories or --model, not both"},
 		{[]string{"query", "dependents", "package:a", "--model"}, "--model needs a file"},
 		{[]string{"query", "dependents", "package:a", "--nope"}, "unknown option --nope"},

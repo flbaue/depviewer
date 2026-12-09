@@ -46,6 +46,8 @@ type Toolchain struct {
 	Required bool
 	// Options are the language's own request options, e.g. the jvm extractor's sourceRoots.
 	Options *jsonv.Object
+	// Trusted: a toolchain from the project folder may run (--trust-project, FR-105).
+	Trusted bool
 	Errors  int
 
 	res         Resources

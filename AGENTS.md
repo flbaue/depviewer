@@ -133,7 +133,8 @@ When you fix a scanner bug, add the case to the fixture and a check that fails w
 {
   "title": "…", "generated": "yyyy-MM-dd HH:mm", "errors": 0,
   "analysis": [ { "language": "java|kotlin|typescript|dart", "modules": ["name"], "tool": "javac", "version": "21.0.5",
-                  "source": "override|project|path|pinned", "exact": true, "extractor": { "name": "…", "version": "…" } } ],
+                  "source": "override|project|path|pinned", "exact": true, "extractor": { "name": "…", "version": "…" },
+                  "trusted": true /* only with --trust-project */ } ],
   "edgeKinds": ["uses", "extends", "implements", "call", "new", "access"],
   "nodes": [ { "n": "name", "k": "kind", "p": parentIndex, "l": line, "loc": lines,
                "t": 1 /*test*/, "s": 1 /*static*/, "v": "+|#|-|~", "q": "qualified.name", "path": "src/…/X.java" } ],
@@ -152,7 +153,9 @@ When you fix a scanner bug, add the case to the fixture and a check that fails w
   Imports, `this`/`super`, local variables and compiler-generated code produce no edges.
 - `analysis` (provenance, [FR-011](spec/wiki/functional-requirements/FR-011-record-the-provenance-of-every-language-and-module.md)) has one entry per language and set of
   modules, in scan order. Rule violations take `exact` from it. It holds no local paths: models
-  are shared.
+  are shared. Without `--trust-project` a scan runs no code of the project
+  ([CON-014](spec/wiki/constraints/CON-014-a-scan-runs-no-code-of-the-scanned-project.md)): no
+  toolchain from the project folder, javac with `-proc:none`.
 - Keep the JSON compact; real projects have hundreds of thousands of edges.
 
 ## Adding a language

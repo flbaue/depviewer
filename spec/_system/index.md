@@ -29,6 +29,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[DT-022-toolchain]] Toolchain (depviewer, accepted)
 - [[DT-023-provenance]] Provenance (depviewer, accepted)
 - [[DT-024-exact]] Exact (depviewer, accepted)
+- [[DT-025-trusted-project]] Trusted project (depviewer, review)
 
 ## Goals
 
@@ -168,7 +169,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-102-show-undeclared-and-unused-module-dependencies]] Show undeclared and unused module dependencies (requirement, Could, m9-build-and-speed, draft)
 - [[FR-103-check-module-dependencies-against-the-build-files]] Check module dependencies against the build files (requirement, Could, m9-build-and-speed, draft)
 - [[FR-104-follow-calls-on-interfaces-to-their-implementations]] Follow calls on interfaces to their implementations (requirement, Could, m8-explore-and-share, draft)
-- [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, m5-scan-precision, draft)
+- [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, delivered, review)
 - [[FR-106-read-what-an-existing-build-wrote]] Read what an existing build wrote (requirement, Could, delivered, review)
 
 ## Quality requirements
@@ -202,7 +203,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
 - [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
-- [[CON-014-a-scan-runs-no-code-of-the-scanned-project]] A scan runs no code of the scanned project (draft)
+- [[CON-014-a-scan-runs-no-code-of-the-scanned-project]] A scan runs no code of the scanned project (review)
 
 ## Solution strategy
 

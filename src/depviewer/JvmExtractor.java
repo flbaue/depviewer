@@ -10,6 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static depviewer.Model.*;
 
@@ -24,7 +25,8 @@ import static depviewer.Model.*;
  * </pre>
  *
  * The request's options carry `sourceRoots` ({dir, project, module, test}, every root the core found),
- * `classpath` and `classes` (read the compiled classes, spec FR-070); each file names its root by index in `sourceRoot` and its place among all files in
+ * `classpath`, `classes` (read the compiled classes, spec FR-070) and `trust` (run annotation
+ * processors, spec FR-105); each file names its root by index in `sourceRoot` and its place among all files in
  * `order`. The fragment lists the
  * model this process built in its order, packages included, so the core rebuilds it exactly
  * (spec QR-006): nodes, externals and aggregated edges.
@@ -128,6 +130,7 @@ final class JvmExtractor {
         int[] errors = {0};
         List<String> firstErrors = new ArrayList<>();
         JavaScanner java = new JavaScanner();
+        java.trust = Boolean.TRUE.equals(options.get("trust"));
         if (!rootOfFile.isEmpty()) java.scan(rootOfFile, roots, cp, errors, firstErrors);
         java.resolve();
         kotlin.resolveAll();
@@ -248,5 +251,42 @@ final class JvmExtractor {
     static String moduleOf(Node n) {
         while (n.parent >= 0) n = nodes.get(n.parent);
         return n.name;
+    }
+
+    /**
+     * The classpath: the request's, then for each project the entries of target/classpath.txt, which a
+     * build wrote (spec FR-106), and the jars in target/dependency, lib and libs.
+     */
+    static String buildClasspath(String cp, List<Root> roots) throws IOException {
+        List<String> parts = new ArrayList<>();
+        if (cp != null && !cp.isEmpty()) parts.add(cp);
+        Set<Path> projects = roots.stream().map(r -> r.projectDir).collect(Collectors.toCollection(LinkedHashSet::new));
+        for (Path p : projects) {
+            parts.addAll(classpathFile(p));
+            for (Path libDir : List.of(p.resolve("target/dependency"), p.resolve("lib"), p.resolve("libs"))) {
+                if (!Files.isDirectory(libDir)) continue;
+                try (var s = Files.list(libDir)) {
+                    s.filter(f -> f.toString().endsWith(".jar")).sorted().forEach(f -> parts.add(f.toString()));
+                }
+            }
+        }
+        return String.join(java.io.File.pathSeparator, parts);
+    }
+
+    /**
+     * The entries of a project's target/classpath.txt, as `mvn dependency:build-classpath
+     * -Dmdep.outputFile=target/classpath.txt` writes it: separated by the path separator or by lines,
+     * a relative entry taken from the project's folder. Reading it runs nothing of the project.
+     */
+    static List<String> classpathFile(Path project) throws IOException {
+        Path file = project.resolve("target/classpath.txt");
+        List<String> out = new ArrayList<>();
+        if (!Files.isRegularFile(file)) return out;
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            for (String e : line.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) {
+                if (!e.isBlank()) out.add(project.resolve(e.strip()).toString());
+            }
+        }
+        return out;
     }
 }

@@ -43,6 +43,8 @@ type Model struct {
 	Edges    []*Edge
 	edgeAt   map[edgeKey]*Edge
 	Analysis []any // provenance entries, *jsonv.Object
+	// Trusted: the scan ran with --trust-project, which every provenance entry records (FR-105).
+	Trusted bool
 }
 
 // New returns an empty model.
@@ -158,10 +160,14 @@ func (e *Edge) addLine(l int) {
 // (spec/wiki/functional-requirements/FR-011-record-the-provenance-of-every-language-and-module.md).
 // language, tool, version, source, extractor and extractorVersion are nil or strings.
 func (m *Model) Provenance(language any, modules []string, tool, version, source any, exact bool, extractor, extractorVersion any) {
-	m.Analysis = append(m.Analysis, jsonv.NewObject().
+	a := jsonv.NewObject().
 		Set("language", language).Set("modules", modules).
 		Set("tool", tool).Set("version", version).Set("source", source).Set("exact", exact).
-		Set("extractor", jsonv.NewObject().Set("name", extractor).Set("version", extractorVersion)))
+		Set("extractor", jsonv.NewObject().Set("name", extractor).Set("version", extractorVersion))
+	if m.Trusted { // without the opt-in the field is left out, as every default is
+		a.Set("trusted", true)
+	}
+	m.Analysis = append(m.Analysis, a)
 }
 
 // JSON writes the model in the layout of the former Java core: one node and one edge per line.
