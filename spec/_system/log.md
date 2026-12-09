@@ -945,3 +945,14 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
   - [[FR-101-read-declared-module-dependencies-from-build-files]]'s new criterion left out transitive dependencies and did not fit the group of modules without a copy; it now names the modules a run scans and their dependencies, directly or transitively. [[FR-099-keep-classes-with-the-same-name-in-different-modules]] says FR-101 "can" limit the runs, as the source says.
   - `docs/roadmap.md` listed FR-069 and FR-105 as shipped and as planned. The shipped part names only what is delivered.
   - [[CON-006-persisted-view-keys-keep-their-meaning]] has a new `updated:` date.
+
+## [2026-12-09] capture | Chat: Go support
+- Source [[SRC-055-chat-go-support]]: the maintainer asked for Go support and had the agent write the request as the source. Grilled one question at a time; the maintainer took every recommended answer, and the decisions are appended to the source.
+- Created, all `draft` under [[FR-053-analyse-go]] in `m7-more-languages`:
+  - [[FR-109-load-go-modules-without-running-the-projects-code]]: `GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `GOPROXY=off` and `-mod=readonly` without `--trust-project`.
+  - [[FR-110-find-go-modules-packages-and-files]]: modules by module path, folder packages, tests, build constraints for `linux/amd64`.
+  - [[FR-111-map-go-declarations-to-model-elements]]: kinds, methods under their receiver type or as `T.M` in another file.
+  - [[FR-112-derive-go-dependencies-from-the-type-checker]]: edge kinds, no `implements` edges, externals by import path.
+  - [[EIF-007-go-toolchain-with-go-packages]], [[BB-017-go-extractor]] and [[DN-008-go-process]] (`planned`).
+- Updated: [[FR-053-analyse-go]] (toolchain on `go/packages` built with the user's `go`, supported range with a lower bound only, criteria, children; the open-points note is gone), [[DT-005-module]] (`go.mod`), [[CON-014-a-scan-runs-no-code-of-the-scanned-project]], [[CTX-001-depviewer-context]], [[DN-007-depviewer-process]], [[BB-016-go-scanner-core]].
+- No Issues: the maintainer answered every question.

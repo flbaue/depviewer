@@ -1,0 +1,48 @@
+---
+id: FR-110
+type: functional-requirement
+title: "Find Go modules, packages and files"
+status: draft
+created: 2026-12-09
+updated: 2026-12-09
+sources: ["[[SRC-055-chat-go-support]]"]
+related: []
+tags: [functional-requirement]
+notation: prose
+level: requirement
+parent: ["[[FR-053-analyse-go]]"]
+building-blocks: ["[[BB-017-go-extractor]]"]
+priority: Could
+release: m7-more-languages
+lane: backbone
+order: 2
+goal: []
+delivery:
+delivery-checked:
+---
+
+# Find Go modules, packages and files
+
+## Rationale
+
+The model of a Go project should match what `go build` sees, and be the same on every machine.
+
+## Requirement
+
+Each folder with a `go.mod` is one [[DT-005-module|module]], named by its module path (`example.com/tool/v2`). A folder with its own `go.mod` belongs to that module, not the enclosing one. `vendor/`, `testdata/` and folders whose names start with `_` or `.` are skipped.
+
+Packages follow folders (`sep: "/"`), relative to the module root, which is the root package. The `package` clause is ignored where it differs from the folder name.
+
+Every `.go` file is scanned. `_test.go` files carry the test flag, and an external test package (`package foo_test`) sits in its folder's package. Build constraints are evaluated for `GOOS=linux GOARCH=amd64` unless the user set `GOOS` or `GOARCH`. Build tags from the user's `GOFLAGS` apply. Excluded files are left out with one note per module. Generated code is included. A file that does not parse is skipped with a note and never fails the module. Type errors count in `errors`.
+
+## Acceptance criteria
+
+- [ ] The fixture's modules are named by their full module paths, and the nested module is not part of the enclosing one.
+- [ ] The fixture's `//go:build windows` file is missing from the model on Linux, macOS and Windows, with one note for its module.
+- [ ] The files of the external test package carry the test flag and sit in their folder's package.
+- [ ] A file with a syntax error is skipped with a note, and the rest of its package is in the model.
+
+## Hierarchy
+
+- **Parent:** [[FR-053-analyse-go]]
+- **Children:** none.
