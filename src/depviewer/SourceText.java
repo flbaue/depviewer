@@ -25,14 +25,17 @@ final class SourceText {
         return false;
     }
 
-    /** Whether the word at i..end is declared there; a comment after a method's name counts as its "(". */
+    /**
+     * Whether the word at i..end is declared there. A method's name is followed by "(" or a comment, a
+     * compact record constructor's by "{"; a class's name follows its keyword, comments aside.
+     */
     static boolean at(String src, int i, int end, char what) {
         if (what == 'm') {
             String after = src.substring(end).stripLeading();
-            return after.startsWith("(") || after.startsWith("/");
+            return after.startsWith("(") || after.startsWith("/") || after.startsWith("{");
         }
         if (what != 'c') return true;
-        String before = src.substring(0, i).stripTrailing();
+        String before = src.substring(0, i).replaceAll("(?s)/\\*.*?\\*/|//[^\\n]*", " ").stripTrailing();
         for (String k : List.of("class", "interface", "enum", "record")) {
             if (before.endsWith(k) && (before.length() == k.length() || !Character.isJavaIdentifierPart(before.charAt(before.length() - k.length() - 1)))) return true;
         }

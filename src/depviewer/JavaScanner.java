@@ -230,6 +230,7 @@ final class JavaScanner {
          */
         boolean generated(Tree t, CharSequence name, char what) {
             if (generated(t)) return true;
+            if (!trust) return false;   // without --trust-project no processor ran: the sources are as written
             long s = pos.getStartPosition(cu, t), e = pos.getEndPosition(cu, t);
             if (text == null) {
                 try { text = cu.getSourceFile().getCharContent(true).toString(); } catch (IOException x) { text = ""; }

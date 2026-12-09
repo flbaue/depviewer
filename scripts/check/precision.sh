@@ -83,6 +83,21 @@ python3 -I test/checks/classes.py "$OUT/fixture-classes-stale.json" stale
 classes_java
 classes_maven
 classes_same_name
+classes_one_line
+}
+
+classes_one_line() {
+# Two overloads on one line: javac's exact edges stay, and nothing is placed on the wrong overload.
+O="$OUT/one-line"
+rm -rf "$O" && mkdir -p "$O/src/main/java/a"
+printf 'package a;\n\npublic class Shape {\n    static void f() { } static void f(int x) { Util.touch(); }\n\n    void g() {\n        f(1);\n    }\n}\n' > "$O/src/main/java/a/Shape.java"
+printf 'package a;\n\nclass Util {\n    static void touch() { }\n}\n' > "$O/src/main/java/a/Util.java"
+javac --release 17 -d "$O/target/classes" "$O"/src/main/java/a/*.java
+dv -o "$OUT/one-line-off.json" "$O" > "$OUT/one-line.log" 2>&1 && dv -o "$OUT/one-line-on.json" --classes "$O" >> "$OUT/one-line.log" 2>&1 \
+  || { cat "$OUT/one-line.log"; fail "scan of the one-line case failed"; }
+grep -q "^java: compiled classes: 2 read, 0 older than their source and left out; 0 dependencies linked to the overload the compiler chose, 0 added$" "$OUT/one-line.log" \
+  || { cat "$OUT/one-line.log"; fail "--classes changes two overloads on one line"; }
+python3 -I test/checks/same_data.py json "$OUT/one-line-off.json" "$OUT/one-line-on.json"
 }
 
 classes_same_name() {
@@ -195,6 +210,9 @@ L="$OUT/trust-lombok"; rm -rf "$L" && cp -R test/fixture "$L" && mkdir -p "$L/li
 mkdir -p "$L/src/main/java/com/example/customer"
 printf 'package com.example.customer;\n\n@lombok.Getter\n@lombok.Builder(toBuilder = true, builderMethodName = "builder")\npublic class Customer {\n    private final String name;\n}\n' > "$L/src/main/java/com/example/customer/Customer.java"
 printf 'package com.example.customer;\n\npublic class Greeting {\n    String text(Customer customer) {\n        return "hello " + customer.getName();\n    }\n\n    Customer make() {\n        return Customer.builder().name("bo").build();\n    }\n}\n' > "$L/src/main/java/com/example/customer/Greeting.java"
+# Real declarations the test for generated ones must keep: a compact record constructor and a class
+# with a comment before its name.
+printf 'package com.example.customer;\n\npublic record Money(long cents) {\n    public Money {\n        if (cents < 0) throw new IllegalArgumentException(Tax.rate());\n    }\n}\n\nclass /* note */ Tax {\n    static String rate() { return "0"; }\n}\n' > "$L/src/main/java/com/example/customer/Money.java"
 for mode in static trusted; do
   opt=; [ $mode = static ] || opt=--trust-project
   dv -o "$L-$mode.json" $opt "$L" > "$L-$mode.log" 2>&1 || { cat "$L-$mode.log"; fail "Lombok scan ($mode) failed"; }
@@ -209,6 +227,8 @@ targets = {q[t] for f, t, kind, c, l in d["edges"] if f == text[0]}
 generated = [x["q"] for x in n if x.get("k") in ("method", "field", "class", "ctor") and any(g in x.get("q", "") for g in ("getName", "uilder"))]
 assert not generated, f"generated members are in the model: {generated}"
 assert not [x for x in n if x.get("k") == "ext-type" and x.get("q", "").startswith("com.example.customer")], "a project class is also an external"
+money = [i for i in q if q[i] == "com.example.customer.Money.Money(long)"]
+assert money and "com.example.customer.Tax.rate()" in {q[t] for f, t, kind, c, l in d["edges"] if f == money[0]}, "the compact constructor or the class Tax is missing"
 if sys.argv[2] == "trusted":
     assert calls == {"com.example.customer.Customer"}, f"with --trust-project the call links to {calls}"
     make = [i for i in q if q[i] == "com.example.customer.Greeting.make()"]

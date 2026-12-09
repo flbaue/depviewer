@@ -283,15 +283,21 @@ final class ClassMode {
     /** The innermost declaration of a file that holds the line and is accepted, inside the given node if not null. */
     Node innermost(Node file, int line, Node within, java.util.function.Predicate<Node> accept) {
         Node best = null;
+        boolean tie = false;
         Deque<Node> todo = new ArrayDeque<>(children.getOrDefault(file.idx, List.of()));
         while (!todo.isEmpty()) {
             Node n = todo.pop();
             if (n.line <= 0 || line < n.line || line > n.line + Math.max(n.loc, 1) - 1) continue;
             todo.addAll(children.getOrDefault(n.idx, List.of()));
             if (within != null && n != within && !inside(n, within) || !accept.test(n)) continue;
-            if (best == null || Math.max(n.loc, 1) < Math.max(best.loc, 1) || n.loc == best.loc && inside(n, best)) best = n;
+            if (best == null || Math.max(n.loc, 1) < Math.max(best.loc, 1) || n.loc == best.loc && inside(n, best)) {
+                best = n;
+                tie = false;
+            } else if (Math.max(n.loc, 1) == Math.max(best.loc, 1) && !inside(best, n)) {
+                tie = true;   // two declarations on one line: the line does not tell which
+            }
         }
-        return best;
+        return tie ? null : best;
     }
 
     static boolean inside(Node n, Node outer) {

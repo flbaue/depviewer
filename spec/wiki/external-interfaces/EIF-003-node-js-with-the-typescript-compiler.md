@@ -4,7 +4,7 @@ type: external-interface
 title: Node.js with the TypeScript compiler
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-09
 sources: ["[[SRC-013-spec-typescript-and-javascript-support]]", "[[SRC-009-supported-languages]]"]
 related: ["[[CTX-001-depviewer-context]]"]
 tags: [external-interface]
@@ -22,7 +22,7 @@ flows:
 
 **Flows.** The core starts `extractors/typescript/extract.mjs` with Node and reads a JSON fragment
 from stdout. The compiler is chosen as [[FR-010-choose-the-toolchain-in-a-fixed-order]]
-says: `DEPVIEWER_TYPESCRIPT`, the project's own `node_modules/typescript`, the `tsc` on the `PATH`,
+says: `DEPVIEWER_TYPESCRIPT`, the project's own `node_modules/typescript` (only with `--trust-project`, [[FR-105-run-the-projects-build-only-when-trusted]]), the `tsc` on the `PATH`,
 else the extractor's pinned copy. Node comes from `DEPVIEWER_NODE` or the `PATH`.
 
 **Belongs to.** [[CTX-001-depviewer-context]]
