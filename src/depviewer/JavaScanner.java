@@ -13,7 +13,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.stream.Collectors;
-import static depviewer.JvmExtractor.*;
 import static depviewer.Model.*;
 
 /** Java: parsed and attributed by the JDK compiler (javac Trees API), so references are resolved exactly. */
