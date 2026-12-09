@@ -97,6 +97,8 @@ check(nodes[node(LIST + ".Push", "method")]["p"] == node(LIST), "method on a gen
 edge(UTIL + ".Map", T, "uses", present=False)
 edge(UTIL + ".Local", T, "new", present=False)
 edge(UTIL + ".Local", T, "uses", present=False)
+edge(UTIL + ".OnlyC", UTIL + ".Celsius", "uses")                  # a constraint's type element
+edge(UTIL + ".OnlyC", UTIL + ".Celsius", "extends", present=False)
 
 # Fields: the struct a field belongs to decides the target; blank fields give no node.
 ORDER = CART + ".Order"

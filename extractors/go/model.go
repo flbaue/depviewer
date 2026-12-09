@@ -55,10 +55,27 @@ func (e *extractor) addNode(id, kind, name, parent, q, vis string, pos, end toke
 	line := e.pos(pos).Line
 	e.nodes = append(e.nodes, &fnode{ID: id, Kind: kind, Name: name, Parent: parent, Q: q, Vis: vis,
 		Line: line, Loc: e.pos(end).Line - line + 1})
-	if obj != nil && e.objKey(obj) != "" {
+	if !isNil(obj) && e.objKey(obj) != "" {
 		e.declObj[e.objKey(obj)] = id
 		e.objFile[e.objKey(obj)] = e.curFile
 	}
+}
+
+// isNil tells whether an object is missing, also as a typed nil: info.Defs[x].(*types.Func) of an
+// ident the type checker skipped, such as one in a file whose package clause differs from the
+// others in its folder (FR-110: such a file never fails the module).
+func isNil(o types.Object) bool {
+	switch v := o.(type) {
+	case nil:
+		return true
+	case *types.Func:
+		return v == nil
+	case *types.TypeName:
+		return v == nil
+	case *types.Var:
+		return v == nil
+	}
+	return false
 }
 
 // objKey identifies an object by its package and the place it is declared, so that two fields

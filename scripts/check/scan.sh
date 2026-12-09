@@ -306,6 +306,16 @@ OLD
   grep -q "^Go: Go 1.26rc2 (override: $RCGO) is not supported (needs >=1.26.0)" "$OUT/fixture-go-rc.log" \
     || { cat "$OUT/fixture-go-rc.log"; fail "go1.26rc2 is not reported as not supported"; }
   grep -q "^Go: go [0-9.]* (path: " "$OUT/fixture-go-rc.log" || { cat "$OUT/fixture-go-rc.log"; fail "after go1.26rc2 the go on the PATH is not used"; }
+  # A release candidate newer than the oldest supported Go is used, and the modules are not too new for it.
+  fakego "$OUT/rcnew" 1.27rc1; RCNEW=$(cd "$OUT/rcnew" && pwd -P)/go
+  DEPVIEWER_GO="$RCNEW" dv -o "$OUT/fixture-go-rcnew.json" test/fixture-go > "$OUT/fixture-go-rcnew.log" 2>&1
+  python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["version"]=="1.27rc1" and "example.com/shop" in a[0]["modules"]))' "$OUT/fixture-go-rcnew.json" \
+    || { cat "$OUT/fixture-go-rcnew.log"; fail "with go1.27rc1 the fixture modules must be scanned"; }
+  # FR-109: a scan downloads nothing, also for the toolchain line of the nested module: the module
+  # cache stays empty.
+  EMPTY="$OUT/gomodcache-empty"; [ ! -d "$EMPTY" ] || { chmod -R u+w "$EMPTY"; rm -rf "$EMPTY"; }; mkdir -p "$EMPTY"
+  GOMODCACHE="$(cd "$EMPTY" && pwd -P)" dv -o "$OUT/fixture-go-nodl.json" test/fixture-go > "$OUT/fixture-go-nodl.log" 2>&1
+  [ -z "$(ls -A "$EMPTY")" ] || { ls -R "$EMPTY" | head; fail "the scan wrote to the module cache"; }
   # Modules that only odd repositories have: one module path in two folders, an import of a scanned
   # module no go.work or replace joins (an external with a hint, as when scanned alone), a go.work
   # with bare use lines, and a go.work whose load fails.
@@ -320,10 +330,20 @@ OLD
   mod work/y2 example.com/y2; printf 'package y2\n\nfunc Y() {}\n' > "$G/work/y2/y2.go"
   mkdir -p "$G/broken"; printf 'go 1.26.0\n\nuse ./ok\nuse ./gone\n' > "$G/broken/go.work"
   mod broken/ok example.com/ok; printf 'package ok\n\nfunc OK() {}\n' > "$G/broken/ok/ok.go"
+  # A file whose package clause differs from its folder's: a type error, never a failed module.
+  mod mixed example.com/mixed; mkdir -p "$G/mixed/p"
+  printf 'package x\n\nfunc X() {}\n' > "$G/mixed/p/x.go"; printf 'package y\n\nfunc Y() {}\n' > "$G/mixed/p/y.go"
+  # A method of a variable whose type comes from a missing module is no member of that module, and
+  # an import of a package of the module itself that has no files gives no download hint.
+  mod miss example.com/miss
+  printf 'package miss\n\nimport (\n\t"example.com/miss/empty"\n\t"example.com/missing/client"\n)\n\nfunc Missing() {\n\tclient := client.New()\n\tclient.Do()\n\tempty.E()\n}\n' > "$G/miss/miss.go"
   dv -o "$OUT/go-odd.json" "$G" > "$OUT/go-odd.log" 2>&1
   grep -q "does not parse" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "two modules with one path report each other's files"; }
   grep -q "^go: example.com/x: 1 hint(s): run 'go mod download' for example.com/y$" "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "an unresolved import of a scanned module gives no hint"; }
+  grep -q "extractor failed" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "the Go extractor failed on the odd modules"; }
+  grep -q "^go: example.com/miss: 1 hint(s): run 'go mod download' for example.com/missing/client$" "$OUT/go-odd.log" \
+    || { cat "$OUT/go-odd.log"; fail "the hint must name the missing module and not the module's own package"; }
   grep -q "^go: example.com/ok: go/packages failed, skipped: " "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a failed load is not reported"; }
   python3 -I - "$OUT/go-odd.json" <<'PY' || { cat "$OUT/go-odd.log"; fail "the odd Go modules give a wrong model"; }
@@ -343,6 +363,10 @@ if (q.get("example.com/x2.X"), q.get("example.com/y2.Y")) not in e or n[q["examp
     bad.append("bare use lines must join x2 and y2 in one workspace")
 if any("example.com/ok" in a["modules"] for a in d["analysis"]) or "example.com/ok.OK" in q or d["errors"] < 1:
     bad.append("a module whose load failed must give no provenance, no nodes and an error")
+if "example.com/mixed/p.X" not in q:
+    bad.append("a file with another package clause must not lose its module")
+if "example.com/missing/client.Do" in q or "example.com/missing/client.New" not in q:
+    bad.append("a method of a variable must not become a member of the missing module")
 print("\n".join(bad))
 sys.exit(1 if bad else 0)
 PY

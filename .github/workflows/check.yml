@@ -245,6 +245,16 @@ jobs:
           cp -R test/fixture build/action-fixture
           cp test/fixture-architecture.json build/action-fixture/architecture.json
           "$bin" check --baseline build/action-fixture/baseline.json --update-baseline build/action-fixture
+      # The release binary scans test/fixture-go on each runner OS (FR-053, FR-110: the embedded
+      # extractor compiles and starts, and the //go:build windows file stays out with a note).
+      - name: Scan test/fixture-go
+        env:
+          PYTHON: ${{ steps.build.outputs.python }}
+          BIN: ${{ steps.build.outputs.bin }}
+        run: |
+          env -u DEPVIEWER_HOME "$BIN" -o build/fixture-go.json test/fixture-go 2>&1 | tee build/fixture-go.log
+          "$PYTHON" -I test/checks/go.py build/fixture-go.json
+          grep -q "^go: example.com/shop: 1 file(s) skipped - excluded by build constraints" build/fixture-go.log
       - name: The action without a change
         id: clean
         uses: ./
@@ -286,8 +296,6 @@ jobs:
         run: sh scripts/action.sh install
       - run: depviewer --version
 
-  # The Windows amd64 binary scans test/fixture-go and checks the model (FR-053, FR-110: the extractor
-  # starts on Windows, and the //go:build windows file stays out).
   # The Windows amd64 binary scans test/fixture and test/fixture-ts (FR-076) and writes the data the
   # Linux amd64 binary writes, ignoring only "generated" and the scan order (the core walks the files
   # in the file system's order, which differs between Linux and Windows).
@@ -338,15 +346,6 @@ jobs:
           for p in fixture fixture-ts; do
             python test/checks/same_data.py json-unordered "build/linux/$p.json" "build/$p.json"
           done
-      - uses: actions/setup-go@v5
-        with:
-          go-version: stable
-          cache: false
-      - name: Scan test/fixture-go
-        run: |
-          env -u DEPVIEWER_HOME "$RUNNER_TEMP/depviewer.exe" -o build/fixture-go.json test/fixture-go 2>&1 | tee build/fixture-go.log
-          python test/checks/go.py build/fixture-go.json
-          grep -q "^go: example.com/shop: 1 file(s) skipped - excluded by build constraints" build/fixture-go.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

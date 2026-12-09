@@ -232,7 +232,7 @@ A `key` from the report becomes a selector like this:
 | `T:<module>:<qualified name>` | `type:<qualified name>` |
 | `XP:<package>`, `XT:<type>` | `ext:<package>`, `ext:<type>` |
 
-For TypeScript and Dart types, see [selectors](usage.md#selectors).
+For TypeScript, Dart and Go types, see [selectors](usage.md#selectors).
 
 ### 6. Fix or report
 

@@ -1,6 +1,7 @@
 package toolchain
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,7 +21,7 @@ func goRig(t *testing.T) (*rig, string) {
 		t.Skip("the fake go is a shell script")
 	}
 	var tools []string
-	for _, tool := range []string{"chmod", "env"} {
+	for _, tool := range []string{"chmod", "env", "sleep"} {
 		p, err := exec.LookPath(tool) // before newRig narrows the PATH
 		must(t, err)
 		tools = append(tools, p)
@@ -36,12 +37,12 @@ func goRig(t *testing.T) (*rig, string) {
 case "$1" in
   run) pwd > "`+d+`/describe-pwd"; echo "$@" > "`+d+`/describe-args"; env > "`+d+`/describe-env"; cat "`+d+`/describe.json"; exit ${DESCRIBE_EXIT:-0} ;;
   env) [ -n "${ENV_EXIT:-}" ] && exit 1; echo "`+d+`/goroot" ;;
-  build) echo build >> "`+d+`/builds"; pwd > "`+d+`/build-pwd"; env > "`+d+`/build-env"; [ -n "${BUILD_EXIT:-}" ] && exit 1
+  build) [ -n "${BUILD_SLEEP:-}" ] && sleep "$BUILD_SLEEP"; echo build >> "`+d+`/builds"; pwd > "`+d+`/build-pwd"; env > "`+d+`/build-env"; [ -n "${BUILD_EXIT:-}" ] && exit 1
     printf '#!/bin/sh\necho "$PATH" > "`+d+`/run-path"\ncp "$1" "`+d+`/request.json"\ncat "`+d+`/fragment.json"\n' > "$3"; chmod +x "$3" ;;
 esac
 `)
 	t.Setenv("DEPVIEWER_GO", gobin)
-	for _, v := range []string{"BUILD_EXIT", "ENV_EXIT"} {
+	for _, v := range []string{"BUILD_EXIT", "ENV_EXIT", "BUILD_SLEEP"} {
 		t.Setenv(v, "")
 	}
 	write(t, filepath.Join(d, "home", "extractors", "go", "describe.go"), "package main\n")
@@ -163,5 +164,28 @@ func TestExeName(t *testing.T) {
 	onWindows(t)
 	if got := exeName("extractor"); got != "extractor.exe" {
 		t.Errorf("on Windows the extractor is %s", got)
+	}
+}
+
+// Two first scans may compile the extractor at the same time, as parallel MCP tool calls do: both
+// install it.
+func TestGoCompilesInParallel(t *testing.T) {
+	r, gobin := goRig(t)
+	t.Setenv("BUILD_SLEEP", "0.3")
+	src := filepath.Join(r.dir, "home", "extractors", "go")
+	dir := filepath.Join(r.dir, "cache", "x")
+	bin, marker := filepath.Join(dir, exeName("extractor")), filepath.Join(dir, "done")
+	ok := make(chan bool, 2)
+	for i := 0; i < 2; i++ {
+		tc := New("go", "Go", Resources{Home: filepath.Join(r.dir, "home")}, r.m, &bytes.Buffer{})
+		go func() { ok <- tc.compileGo(candidate{"override", gobin}, src, dir, bin, marker, "1.27.4") }()
+	}
+	for i := 0; i < 2; i++ {
+		if !<-ok {
+			t.Error("one of two compiles at the same time failed")
+		}
+	}
+	if names, _ := filepath.Glob(filepath.Join(dir, "*.tmp")); len(names) != 0 {
+		t.Errorf("temporary files left: %v", names)
 	}
 }

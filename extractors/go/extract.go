@@ -379,19 +379,26 @@ func (e *extractor) provenance() []any {
 }
 
 // --- small helpers --------------------------------------------------------------
+// cmpVersion compares two Go versions. 1.26 is 1.26.0, and a pre-release such as 1.28rc1 comes
+// before 1.28.0 but after 1.27.x, as in describe.go.
 func cmpVersion(a, b string) int {
-	as, bs := strings.Split(a, "."), strings.Split(b, ".")
-	for i := 0; i < 3; i++ {
-		x, y := 0, 0
-		if i < len(as) {
-			x, _ = strconv.Atoi(as[i])
-		}
-		if i < len(bs) {
-			y, _ = strconv.Atoi(bs[i])
-		}
-		if x != y {
-			return x - y
+	as, bs := versionParts(a), versionParts(b)
+	for i := range as {
+		if as[i] != bs[i] {
+			return as[i] - bs[i]
 		}
 	}
 	return 0
+}
+
+// versionParts are major, minor and patch, with patch -1 for a pre-release.
+func versionParts(v string) [3]int {
+	var p [3]int
+	if pre := strings.IndexAny(v, "rb"); pre >= 0 { // rc, beta
+		v, p[2] = v[:pre], -1
+	}
+	for i, s := range strings.SplitN(v, ".", 3) {
+		p[i], _ = strconv.Atoi(s)
+	}
+	return p
 }

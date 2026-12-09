@@ -155,8 +155,8 @@ When you fix a scanner bug, add the case to the fixture and a check that fails w
 
 - Node kinds: `module`, `package` (one node per name segment; the viewer merges chains),
   `file`, `class|interface|enum|record|annotation|object|typealias|namespace|mixin|extension`,
-  `ctor|method|field|enumconst` (top-level functions/variables of Kotlin, TypeScript and Dart are
-  direct children of their `file`); folder-based packages (TypeScript, Dart) carry `"sep": "/"`,
+  `ctor|method|field|enumconst` (top-level functions/variables of Kotlin, TypeScript, Dart and Go are
+  direct children of their `file`); folder-based packages (TypeScript, Dart, Go) carry `"sep": "/"`,
   `ext-root`, `ext-package`, `ext-type`. Optional fields are omitted when empty/default.
 - **Parents always come before children** in `nodes`; the viewer relies on it.
 - Edges go from the innermost declaring element (member, or type for `extends`/annotations) to the
@@ -174,7 +174,7 @@ When you fix a scanner bug, add the case to the fixture and a check that fails w
 Read the accepted decision [DR-001](spec/wiki/decisions/DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract.md),
 [CC-009](spec/wiki/crosscutting-concepts/CC-009-fragment-format.md) (fragment format) and
 [CC-002](spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md) (contract) first (every language is an extractor, run once per scan and chosen
-toolchain, using the user's toolchain first; Java and Kotlin, TypeScript and Dart already are), then follow the workflow above:
+toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart and Go already are), then follow the workflow above:
 
 1. Requirements in `spec/` (from a source in `spec/raw/`, with `capture`, then `implement` once
    the maintainer selects a child): refine the language's FR (e.g. [FR-053](spec/wiki/functional-requirements/FR-053-analyse-go.md))

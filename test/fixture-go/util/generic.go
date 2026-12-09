@@ -23,3 +23,6 @@ func Local() int {
 // Price uses a package of example.com/shop, which imports util: the workspace links both ways,
 // whatever order the modules are found in (FR-053).
 func Price() money.Amount { return 0 }
+
+// OnlyC is a constraint: its type element Celsius gives uses, not extends (FR-112).
+type OnlyC interface{ Celsius }

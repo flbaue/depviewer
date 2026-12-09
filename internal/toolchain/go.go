@@ -101,7 +101,14 @@ func (t *Toolchain) compileGo(c candidate, src, dir, bin, marker, version string
 		t.printf("%s: cannot create %s: %v\n", t.Label, dir, err)
 		return false
 	}
-	tmp := filepath.Join(dir, "extractor.tmp")
+	f, err := os.CreateTemp(dir, "extractor-*.tmp") // a name of its own: two first scans may compile at once
+	if err != nil {
+		t.printf("%s: cannot create %s: %v\n", t.Label, dir, err)
+		return false
+	}
+	tmp := f.Name()
+	_ = f.Close()
+	defer func() { _ = os.Remove(tmp) }() // left only when another scan installed its extractor first
 	cmd := command(c.location, "build", "-o", tmp, ".")
 	cmd.Dir = src
 	cmd.Env = hostGoEnv("GOFLAGS=-mod=vendor")
@@ -111,7 +118,7 @@ func (t *Toolchain) compileGo(c candidate, src, dir, bin, marker, version string
 		t.printf("%s: compiling the extractor with %s failed (exit %d)\n", t.Label, c.location, code)
 		return false
 	}
-	if err := os.Rename(tmp, bin); err != nil {
+	if err := os.Rename(tmp, bin); err != nil && !exists(bin) {
 		t.printf("%s: cannot install the compiled extractor: %v\n", t.Label, err)
 		return false
 	}

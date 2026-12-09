@@ -223,8 +223,12 @@ func kindOf(ident *ast.Ident, obj types.Object, parents map[ast.Node]ast.Node, i
 	case *ast.Field:
 		if len(pa.Names) == 0 { // embedded, when the field sits in a struct or an interface (not a result)
 			switch parents[parents[pa]].(type) {
-			case *ast.StructType, *ast.InterfaceType:
+			case *ast.StructType:
 				return "extends", obj
+			case *ast.InterfaceType:
+				if _, iface := obj.Type().Underlying().(*types.Interface); iface {
+					return "extends", obj // an embedded interface; another type is a constraint element
+				}
 			}
 		}
 	}
@@ -325,6 +329,11 @@ func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Inf
 	if !ok {
 		return
 	}
+	if obj := info.Uses[x]; obj != nil {
+		if _, pkg := obj.(*types.PkgName); !pkg {
+			return // a variable, whose type may be from a missing module: its method is no package member
+		}
+	}
 	if pn, ok := info.Uses[x].(*types.PkgName); ok && pn.Imported() != nil &&
 		(e.ourPkgs[pkgKey(m.group(), pn.Imported().Path())] != nil || pn.Imported().Scope().Len() > 0) {
 		return // the import resolved: a name it lacks is a type error, not a missing module
@@ -332,7 +341,8 @@ func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Inf
 	for _, imp := range e.curAst.Imports {
 		p, _ := strconv.Unquote(imp.Path.Value)
 		if (imp.Name != nil && imp.Name.Name == x.Name) || (imp.Name == nil && guessName(p, x.Name)) {
-			if !contains(m.missing, p) {
+			own := p == m.name || strings.HasPrefix(p, m.name+"/") // no download brings a package of the module
+			if !own && !contains(m.missing, p) {
 				m.missing = append(m.missing, p)
 			}
 			kind := "uses"
