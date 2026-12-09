@@ -62,9 +62,15 @@ func TestDartCandidates(t *testing.T) {
 	fvm := script(t, filepath.Join(r.dir, "p", ".fvm", "flutter_sdk", "bin", "dart"), "")
 	// Without --trust-project the project's Flutter SDK is no candidate (FR-105).
 	sameCandidates(t, r.tc.dartCandidates(&discover.Module{Dir: filepath.Join(r.dir, "p", "sub")}), []candidate{{"override", "/o/dart"}, {"path", path}})
+	if got := r.log.String(); got != "" {
+		t.Errorf("with an override: log = %q", got)
+	}
+	t.Setenv("DEPVIEWER_DART", "")
+	sameCandidates(t, r.tc.dartCandidates(&discover.Module{Dir: filepath.Join(r.dir, "p", "sub")}), []candidate{{"path", path}})
 	if got := r.log.String(); got != "Dart: Dart SDK (project: "+fvm+") runs only with --trust-project, trying the next one\n" {
 		t.Errorf("log = %q", got)
 	}
+	t.Setenv("DEPVIEWER_DART", "/o/dart")
 	r.tc.Trusted = true
 	sameCandidates(t, r.tc.dartCandidates(&discover.Module{Dir: filepath.Join(r.dir, "p", "sub")}), []candidate{{"override", "/o/dart"}, {"project", fvm}, {"path", path}})
 }

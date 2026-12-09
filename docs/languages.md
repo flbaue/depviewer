@@ -31,7 +31,9 @@ for the other modules, each time with all files, one run after the other: the sc
 many times as long, while it needs no more memory than one run. Errors a module without a copy would
 only get from another module's copy are not counted
 ([spec](../spec/wiki/functional-requirements/FR-099-keep-classes-with-the-same-name-in-different-modules.md)).
-Kotlin references are resolved by name and do not link to such a class.
+Kotlin references are resolved by name and leave such a class out. Not kept apart yet: a Java class
+and a Kotlin class with the same qualified name in two modules, and two such Kotlin classes; each pair
+becomes one node.
 
 ## Kotlin
 

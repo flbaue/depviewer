@@ -139,12 +139,13 @@ func (t *Toolchain) candidates(m *discover.Module) ([]candidate, error) {
 }
 
 // project adds the project's own toolchain at path to list, if the project is trusted. Otherwise it
-// says once that it is not used: it would run code from the project folder (FR-105).
+// says once that it is not used: it would run code from the project folder (FR-105). With an
+// override, which comes first, it says nothing.
 func (t *Toolchain) project(list []candidate, path string) []candidate {
 	if t.Trusted {
 		return append(list, candidate{"project", path})
 	}
-	if !t.reported["untrusted:"+path] {
+	if len(list) == 0 && !t.reported["untrusted:"+path] {
 		t.reported["untrusted:"+path] = true
 		_, _ = fmt.Fprintf(t.log, "%s: %s (project: %s) runs only with --trust-project, trying the next one\n", t.Label, t.toolName(), path)
 	}

@@ -105,13 +105,14 @@ func TestQueryBrokenModelAndHelp(t *testing.T) {
 func TestQueryScan(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "p", "src/main/java/A.java")
-	code, out, errOut := scanWith("query", "cycles", "--title", "T", "--cp", "lib", "--no-tests", p)
+	code, out, errOut := scanWith("query", "cycles", "--title", "T", "--cp", "lib", "--no-tests", "--classes", "--trust-project", p)
 	wantRun(t, "scan", code, out, 1, "no cycles at package level\n")
 	if !strings.Contains(errOut, "Scanning 1 Java and 0 Kotlin files") {
 		t.Errorf("scan log: %q", errOut)
 	}
-	if req := read(t, filepath.Join(e.dir, "request-java.json")); !strings.Contains(req, `"classpath":"lib"`) {
-		t.Errorf("--cp did not reach the scan: %s", req)
+	if req := read(t, filepath.Join(e.dir, "request-java.json")); !strings.Contains(req, `"classpath":"lib"`) ||
+		!strings.Contains(req, `"classes":true`) || !strings.Contains(req, `"trust":true`) || !strings.Contains(errOut, trustNote) {
+		t.Errorf("--cp, --classes or --trust-project did not reach the scan: %s %s", req, errOut)
 	}
 	code, out, _ = scanWith("query", "cycles", "--title", "T", "--format", "json", p)
 	if code != 1 || !strings.Contains(out, `"title":"T"`) {

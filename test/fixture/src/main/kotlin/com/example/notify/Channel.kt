@@ -20,3 +20,6 @@ enum class Channel(val label: String) {
 }
 
 fun Channel.isInstant(): Boolean = this == Channel.SMS
+
+// An extension that calls a member of its receiver: the receiver type counts for the body.
+fun Channel.loud(): String = this.label.uppercase()

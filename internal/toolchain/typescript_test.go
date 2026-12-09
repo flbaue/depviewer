@@ -57,11 +57,17 @@ func TestTypeScriptCandidates(t *testing.T) {
 	want := []candidate{{"override", filepath.Join(r.dir, "ride")},
 		{"path", filepath.Join(r.dir, "pkg")}, {"pinned", filepath.Join(r.dir, "home", "extractors", "typescript", "node_modules", "typescript")}}
 	sameCandidates(t, got, want)
+	if got := r.log.String(); got != "" {
+		t.Errorf("with an override, the project's TypeScript is not reached: log = %q", got)
+	}
+	t.Setenv("DEPVIEWER_TYPESCRIPT", "")
 	note := "TypeScript/JavaScript: TypeScript (project: " + filepath.Join(proj, "node_modules", "typescript") + ") runs only with --trust-project, trying the next one\n"
 	_, _ = r.tc.candidates(&discover.Module{Dir: filepath.Join(proj, "c")})
+	_, _ = r.tc.candidates(&discover.Module{Dir: filepath.Join(proj, "d")})
 	if got := r.log.String(); got != note {
 		t.Errorf("log = %q, want the note once", got)
 	}
+	t.Setenv("DEPVIEWER_TYPESCRIPT", "over/../ride")
 	r.tc.Trusted = true
 	got, err = r.tc.candidates(&discover.Module{Dir: filepath.Join(proj, "a", "b")})
 	must(t, err)

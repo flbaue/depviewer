@@ -171,6 +171,7 @@ final class KotlinScanner extends KotlinDeclarations {
         if (fq != null) {
             Node n = byId.get("T:" + fq);
             if (n != null && isType(n)) return n.idx;
+            if (ambiguous.contains(fq)) return -1;   // declared in several modules: left out (spec FR-099)
             int dot = fq.lastIndexOf('.');
             String pkg = dot < 0 ? "" : fq.substring(0, dot), simple = fq.substring(dot + 1);
             if (topLevel.getOrDefault(pkg, Map.of()).containsKey(simple)) return -1;   // imported function
@@ -288,7 +289,7 @@ final class KotlinScanner extends KotlinDeclarations {
         int self = sp.types.isEmpty() ? -1 : sp.types.get(sp.types.size() - 1);
         for (int i = sp.s; i < sp.e; i++) {
             Tok k = t.get(i);
-            if (!k.ident) continue;
+            if (!k.ident || i == sp.skip) continue;
             String s = k.s;
             if (KT_HARD.contains(s) && t.get(i).end - t.get(i).start == s.length()) {
                 if ((s.equals("this") || s.equals("super")) && self >= 0) typeOf.put(i, self);

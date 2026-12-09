@@ -269,15 +269,16 @@ func TestCheckScan(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "p", "src/main/java/A.java")
 	writeFile(t, filepath.Join(p, "architecture.json"), `{"views": [{"id": "v", "groups": [], "rules": [{"id": "all", "kind": "no-ungrouped"}]}]}`, 0o644)
-	code, out, errOut := scanWith("check", "--title", "T", "--cp", "lib", p)
+	code, out, errOut := scanWith("check", "--title", "T", "--cp", "lib", "--classes", "--trust-project", p)
 	wantRun(t, "scan", code, out, 1, "src/main/java/A.java  error  all  module p is in no group\n"+
 		"errors: 1, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n")
 	if !strings.Contains(errOut, "Scanning 1 Java and 0 Kotlin files") {
 		t.Errorf("scan log: %q", errOut)
 	}
 	req := read(t, filepath.Join(e.dir, "request-java.json"))
-	if !strings.Contains(req, `"classpath":"lib"`) {
-		t.Errorf("--cp did not reach the scan: %s", req)
+	if !strings.Contains(req, `"classpath":"lib"`) || !strings.Contains(req, `"classes":true`) || !strings.Contains(req, `"trust":true`) ||
+		!strings.Contains(errOut, trustNote) {
+		t.Errorf("--cp, --classes or --trust-project did not reach the scan: %s %s", req, errOut)
 	}
 	code, out, _ = scanWith("check", "--format", "json", p)
 	if code != 1 || !strings.Contains(out, `"title":"p"`) {

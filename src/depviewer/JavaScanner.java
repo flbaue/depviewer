@@ -94,6 +94,7 @@ final class JavaScanner {
         List<CompilationUnitTree> units = new ArrayList<>();
         for (CompilationUnitTree u : task.parse()) units.add(u);
         dups = JavaGroups.duplicates(units, rootOfFile);
+        ambiguous.addAll(dups.keySet());
         if (dups.isEmpty()) {
             JavaGroups.analyze(task);
             diags.count(null, true, errors, firstErrors);
