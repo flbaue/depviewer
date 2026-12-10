@@ -323,11 +323,13 @@ PY
   # the Go that loaded each module. This downloads go1.26.1 into an empty module cache, so it runs
   # only with DEPVIEWER_CHECK_NETWORK=1 (CI sets it).
   if [ "${DEPVIEWER_CHECK_NETWORK:-}" = 1 ]; then
-    NC="$OUT/gomodcache-network"; [ ! -d "$NC" ] || { chmod -R u+w "$NC"; rm -rf "$NC"; }
-    GOMODCACHE="$(pwd -P)/$NC" GOTOOLCHAIN=go1.26.1 GOPROXY=https://proxy.golang.org GOFLAGS=-modcacherw \
+    # The cache lies outside the clone: a Go toolchain in build/ would be part of the core's ./...
+    NC=$(mktemp -d "${TMPDIR:-/tmp}/depviewer-gomodcache.XXXXXX")
+    GOMODCACHE="$NC" GOTOOLCHAIN=go1.26.1 GOPROXY=https://proxy.golang.org GOFLAGS=-modcacherw \
       dv --trust-project -o "$OUT/fixture-go-network.json" test/fixture-go > "$OUT/fixture-go-network.log" 2>&1
     python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["version"]=="1.26.1" and "example.com/shop" in a[0]["modules"]))' "$OUT/fixture-go-network.json" \
       || { cat "$OUT/fixture-go-network.log"; fail "--trust-project: provenance does not name go1.26.1, the Go that loaded the modules"; }
+    chmod -R u+w "$NC"; rm -rf "$NC"
   else
     skip "skipped: the toolchain switch under --trust-project downloads Go (set DEPVIEWER_CHECK_NETWORK=1)"
   fi
