@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-051-analyse-more-languages]]"]
 building-blocks: []
 priority: Could
-release: m7-more-languages
 lane: backbone
 order: 4
 goal: []

@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: ["[[BB-015-mcp-server]]"]
 priority: Could
-release: delivered
 lane: backbone
 order: 5
 goal: []

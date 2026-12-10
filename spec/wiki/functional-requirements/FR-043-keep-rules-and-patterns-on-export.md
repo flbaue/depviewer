@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-040-show-rule-violations-in-the-viewer]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 3
 goal: []

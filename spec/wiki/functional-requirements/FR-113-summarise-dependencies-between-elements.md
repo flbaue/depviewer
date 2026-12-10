@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: ["[[BB-014-query-commands]]", "[[BB-015-mcp-server]]"]
 priority: Could
-release: unscheduled
 lane: backbone
 order: 10
 goal: ["[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]

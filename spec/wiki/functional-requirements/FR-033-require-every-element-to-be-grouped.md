@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-029-check-the-code-against-architecture-rules]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 4
 goal: []

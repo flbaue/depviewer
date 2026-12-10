@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-021-draw-the-architecture-as-views-and-groups]]"]
 building-blocks: ["[[BB-013-viewer]]", "[[BB-016-go-scanner-core]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 3
 goal: []

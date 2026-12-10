@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-010-dart-extractor]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 5
 goal: []

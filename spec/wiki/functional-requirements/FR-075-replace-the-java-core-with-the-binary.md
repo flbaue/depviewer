@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-001-depviewer-wrapper-script]]", "[[BB-002-scanner-core]]", "[[BB-011-jvm-extractor]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 20
 goal: []

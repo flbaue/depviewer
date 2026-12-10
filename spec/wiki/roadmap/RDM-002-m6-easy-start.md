@@ -1,0 +1,21 @@
+---
+id: RDM-002
+type: roadmap-entry
+title: m6-easy-start
+status: draft
+created: 2026-12-10
+updated: 2026-12-10
+sources: []
+related: []
+tags: [roadmap-entry]
+kind: "release"
+release-key: "m6-easy-start"
+target-date:
+responsible:
+targets: [{"to": "[[FR-085-propose-a-draft-architecture-file]]"}, {"to": "[[FR-086-validate-the-architecture-file-with-a-json-schema]]"}, {"to": "[[FR-087-edit-patterns-and-rules-in-the-viewer]]"}, {"to": "[[FR-094-guide-first-time-users-in-the-viewer]]"}]
+uses: []
+---
+
+# m6-easy-start
+
+**Deliverable.** See the linked requirements for the delivery scope.

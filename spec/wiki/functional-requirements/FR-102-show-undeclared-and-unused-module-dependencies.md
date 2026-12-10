@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-100-compare-declared-and-used-module-dependencies]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Could
-release: m9-build-and-speed
 lane: backbone
 order: 2
 goal: []

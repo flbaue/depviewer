@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler]]"]
 building-blocks: ["[[BB-009-typescript-extractor]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 1
 goal: []

@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-035-run-the-check-from-the-command-line-and-in-ci]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 3
 goal: []

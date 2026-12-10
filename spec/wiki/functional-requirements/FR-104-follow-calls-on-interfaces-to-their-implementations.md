@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-088-explore-and-share-the-picture-beyond-the-tree]]"]
 building-blocks: ["[[BB-013-viewer]]", "[[BB-014-query-commands]]"]
 priority: Could
-release: m8-explore-and-share
 lane: backbone
 order: 7
 goal: []

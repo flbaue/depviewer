@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-053-analyse-go]]"]
 building-blocks: ["[[BB-017-go-extractor]]"]
 priority: Could
-release: delivered
 lane: backbone
 order: 4
 goal: []

@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-025-declare-the-architecture-in-a-file]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 3
 goal: []

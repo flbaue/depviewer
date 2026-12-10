@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-006-analyse-dart-with-the-dart-analyzer]]"]
 building-blocks: ["[[BB-010-dart-extractor]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 1
 goal: []

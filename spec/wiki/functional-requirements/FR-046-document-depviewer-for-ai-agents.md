@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: []
 priority: Should
-release: delivered
 lane: backbone
 order: 2
 goal: []

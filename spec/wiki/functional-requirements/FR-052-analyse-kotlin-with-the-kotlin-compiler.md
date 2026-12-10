@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-051-analyse-more-languages]]"]
 building-blocks: ["[[BB-011-jvm-extractor]]"]
 priority: Should
-release: m7-more-languages
 lane: backbone
 order: 1
 goal: []

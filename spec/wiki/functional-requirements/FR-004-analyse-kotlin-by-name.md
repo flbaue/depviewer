@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-008-kotlin-scanner]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 3
 goal: []

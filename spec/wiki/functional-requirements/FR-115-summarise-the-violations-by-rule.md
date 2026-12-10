@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-035-run-the-check-from-the-command-line-and-in-ci]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-015-mcp-server]]"]
 priority: Could
-release: unscheduled
 lane: backbone
 order: 5
 goal: ["[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]

@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-004-analyse-kotlin-by-name]]"]
 building-blocks: ["[[BB-008-kotlin-scanner]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 1
 goal: []

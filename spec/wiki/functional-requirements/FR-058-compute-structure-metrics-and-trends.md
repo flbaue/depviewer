@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-057-measure-and-compare-structure-over-time]]"]
 building-blocks: []
 priority: Could
-release: unscheduled
 lane: backbone
 order: 1
 goal: []

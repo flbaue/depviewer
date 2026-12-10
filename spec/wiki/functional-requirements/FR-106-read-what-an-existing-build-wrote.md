@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-011-jvm-extractor]]", "[[BB-007-java-scanner]]"]
 priority: Could
-release: delivered
 lane: backbone
 order: 17
 goal: []

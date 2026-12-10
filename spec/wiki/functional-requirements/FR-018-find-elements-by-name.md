@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-013-explore-the-dependency-structure]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 5
 goal: []

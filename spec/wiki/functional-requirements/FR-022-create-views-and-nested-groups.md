@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-021-draw-the-architecture-as-views-and-groups]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 1
 goal: []

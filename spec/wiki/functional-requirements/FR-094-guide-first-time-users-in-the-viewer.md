@@ -13,7 +13,6 @@ level: requirement
 parent: ["[[FR-088-explore-and-share-the-picture-beyond-the-tree]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Could
-release: m6-easy-start
 lane: backbone
 order: 6
 goal: []

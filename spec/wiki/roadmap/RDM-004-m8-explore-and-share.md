@@ -1,0 +1,21 @@
+---
+id: RDM-004
+type: roadmap-entry
+title: m8-explore-and-share
+status: draft
+created: 2026-12-10
+updated: 2026-12-10
+sources: []
+related: []
+tags: [roadmap-entry]
+kind: "release"
+release-key: "m8-explore-and-share"
+target-date:
+responsible:
+targets: [{"to": "[[FR-089-show-an-overview-of-the-whole-structure]]"}, {"to": "[[FR-090-share-the-viewers-state-as-a-link]]"}, {"to": "[[FR-091-export-the-picture-as-an-image]]"}, {"to": "[[FR-092-open-a-reference-in-the-ide]]"}, {"to": "[[FR-093-try-moving-an-element-and-see-the-effect]]"}, {"to": "[[FR-104-follow-calls-on-interfaces-to-their-implementations]]"}]
+uses: []
+---
+
+# m8-explore-and-share
+
+**Deliverable.** See the linked requirements for the delivery scope.
