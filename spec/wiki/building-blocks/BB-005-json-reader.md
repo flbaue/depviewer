@@ -4,7 +4,7 @@ type: building-block
 title: JSON reader
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-10
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: ["[[ISS-002-does-the-json-reader-need-comment-support]]"]
 tags: [building-block]
@@ -12,7 +12,7 @@ parent: "[[BB-011-jvm-extractor]]"
 drivers: ["[[CC-002-extractor-contract]]"]
 decisions: []
 uses: []
-location: src/depviewer/Json.java
+location: extractors/jvm/src/depviewer/Json.java
 state: current
 superseded-by:
 ---

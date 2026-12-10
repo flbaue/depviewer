@@ -39,7 +39,7 @@ depviewer -o myproject.html path/to/your/project
 open myproject.html
 ```
 
-Or from a clone, which needs Go and a JDK: `./depviewer -o myproject.html path/to/your/project`.
+To build it yourself from a clone, see [build it yourself](docs/quick-start.md#build-it-yourself).
 
 The **[quick start](docs/quick-start.md)** walks you through the example project, reading the arcs,
 finding cycles and drawing your architecture as groups.

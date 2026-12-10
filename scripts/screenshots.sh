@@ -14,7 +14,8 @@ done
 [ -n "$CHROME" ] || { echo "no Chrome/Chromium found (set CHROME_BIN)" >&2; exit 1; }
 
 mkdir -p build docs
-./depviewer -o build/fixture.html --views test/fixture-views.json test/fixture 2>/dev/null
+scripts/build.sh >/dev/null
+DEPVIEWER_HOME="$(pwd)" build/depviewer -o build/fixture.html --views test/fixture-views.json test/fixture 2>/dev/null
 url="file://$(pwd)/build/fixture.html"
 for theme in dark:0 light:1; do
   name=${theme%%:*}; scheme=${theme##*:}

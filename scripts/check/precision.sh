@@ -132,7 +132,7 @@ classes_java() {
 # depviewer's own Java sources, built: javac resolves them exactly, so their classes change nothing.
 # A wrong length in the bytecode reader would show here as a dependency the sources do not have.
 J="$OUT/self-classes"
-rm -rf "$J" && mkdir -p "$J" && cp -R src/depviewer "$J/"
+rm -rf "$J" && mkdir -p "$J" && cp -R extractors/jvm/src/depviewer "$J/"
 javac --release 17 -d "$J/target/classes" "$J"/depviewer/*.java
 dv -o "$OUT/self-classes-off.json" "$J" > "$OUT/self-classes.log" 2>&1 && dv -o "$OUT/self-classes-on.json" --classes "$J" >> "$OUT/self-classes.log" 2>&1 \
   || { cat "$OUT/self-classes.log"; fail "scan of depviewer's own classes failed"; }

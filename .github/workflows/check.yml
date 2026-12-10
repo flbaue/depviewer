@@ -180,7 +180,7 @@ jobs:
           cp build/bin/depviewer-linux-amd64 "$RUNNER_TEMP/depviewer"
           cd "$RUNNER_TEMP"
           dart=$(dirname "$(command -v dart)")
-          env -u JAVA_HOME PATH="$dart" /bin/sh -c '! command -v java && ./depviewer -o dart.json "$GITHUB_WORKSPACE/test/fixture-dart"'
+          env -u JAVA_HOME PATH="$dart" /bin/sh -c '! command -v java && "$RUNNER_TEMP/depviewer" -o dart.json "$GITHUB_WORKSPACE/test/fixture-dart"'
           python3 -I "$GITHUB_WORKSPACE/test/checks/dart.py" dart.json
       # The same JDK and the pinned TypeScript as the Windows job: only java, node and npm on the PATH.
       - name: Scan test/fixture and test/fixture-ts

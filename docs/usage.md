@@ -53,7 +53,7 @@ Without a folder, the scan reads the current folder. Each language needs its too
 `depviewer` means the binary from a [release](https://github.com/flbaue/depviewer/releases) (see the
 [quick start](quick-start.md#1-what-you-need)). It needs no JDK of its own. `depviewer --version`
 prints its release, e.g. `v1.2.3`, or `dev (<commit>)` for a build from a clone
-(`go build -o build/depviewer-go ./cmd/depviewer`).
+(`scripts/build.sh`, see [build it yourself](quick-start.md#build-it-yourself)).
 
 The binary carries the viewer and the extractors inside. On first use it unpacks them into
 `depviewer/<hash>/` in the user cache folder (`~/.cache` or `$XDG_CACHE_HOME` on Linux,
@@ -64,19 +64,16 @@ compiled with the chosen `go` into `depviewer/go/<extractor>-<go>-<hash>/` in th
 once per extractor and Go version; its `x/tools` is vendored, so it needs no download. Old folders are
 not removed: delete them by hand after an update.
 
-In a clone, `./depviewer` is a script that takes the same options. It compiles the jvm extractor
-(`src/depviewer/`) with `javac` and builds the scanner core (`cmd/`, `internal/`) with `go build`,
-each on first use and whenever its sources change, and runs the core on the clone's viewer and
-extractors. A clone needs Go and a JDK 17+. The script ignores `DEPVIEWER_JVM_EXTRACTOR`, so a clone
-always runs its own jvm extractor.
-
-Without the script, in a clone:
+To work on a clone without building again after each change to `viewer/` or `extractors/`, run
+`scripts/build.sh` once and then a plain build with the clone as its home:
 
 ```sh
-javac --release 17 -d build/depviewer-classes src/depviewer/*.java
 go build -o build/depviewer-go ./cmd/depviewer
 DEPVIEWER_HOME=. build/depviewer-go ...
 ```
+
+It uses the jar `scripts/build.sh` wrote, `build/depviewer.jar`, unless `DEPVIEWER_JVM_EXTRACTOR`
+names another one.
 
 ### Environment variables
 
@@ -84,7 +81,7 @@ Each resource can come from elsewhere, and then the embedded one is not used:
 
 | Variable | Meaning |
 |---|---|
-| `DEPVIEWER_HOME` | A depviewer folder, e.g. a clone: takes its viewer and extractors instead of the binary's. |
+| `DEPVIEWER_HOME` | A depviewer folder, e.g. a clone: takes its viewer and extractors, and `build/depviewer.jar` as the jvm extractor, instead of the binary's. |
 | `DEPVIEWER_JVM_EXTRACTOR` | A jar or a classes folder: the Java and Kotlin extractor instead of the binary's. |
 | `DEPVIEWER_JAVA` | The `java` to use. Without it, the JDK is chosen from the `java` on the `PATH` and `$JAVA_HOME/bin/java`, in this order ([languages](languages.md)). |
 | `DEPVIEWER_JAVA_OPTS` | Options for that JDK, such as `-Xmx4g`. |
@@ -92,7 +89,7 @@ Each resource can come from elsewhere, and then the embedded one is not used:
 ## Checking the architecture
 
 ```sh
-./depviewer check [--rules <file>] [--view <id>] (<project-dir>... | --model deps.json)
+depviewer check [--rules <file>] [--view <id>] (<project-dir>... | --model deps.json)
                   [--format text|json|sarif] [--out <file>] [--baseline <file>] [--update-baseline]
                   [--before <file>] [--changed <file>] [--fail-on error|warning|never]
                   [--cp <classpath>] [--classes] [--trust-project] [--no-tests] [--title <text>]
@@ -275,7 +272,7 @@ file can hold all views: with `--view`, entries of the other views are kept and 
 ## Describing the architecture
 
 ```sh
-./depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
+depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
 ```
 
 `describe` prints the groups and rules of an architecture file as short text, for a reader who
@@ -288,7 +285,7 @@ elements assigned by hand that put code in it. Then each rule in words, with the
 differ from the defaults (`warning`, `test code too`, `only <kinds>`) and its `description`:
 
 ```
-$ ./depviewer describe --rules test/fixture-architecture.json
+$ depviewer describe --rules test/fixture-architecture.json
 test/fixture-architecture.json, view layers (Layers)
 Groups, with what puts code in them:
   app (Application): package:com.example.app.**, 1 element by hand
@@ -309,11 +306,11 @@ when the text was printed, 2 on invalid arguments or an invalid architecture fil
 ## Querying dependencies
 
 ```sh
-./depviewer query dependents <selector> (<project-dir>... | --model deps.json)
-./depviewer query dependencies <selector> ...
-./depviewer query path <a> <b> ...
-./depviewer query cycles [--level package|file|type] ...
-./depviewer query allowed <a> <b> [--rules <file>] [--view <id>] ...
+depviewer query dependents <selector> (<project-dir>... | --model deps.json)
+depviewer query dependencies <selector> ...
+depviewer query path <a> <b> ...
+depviewer query cycles [--level package|file|type] ...
+depviewer query allowed <a> <b> [--rules <file>] [--view <id>] ...
 ```
 
 `query` answers from a scan, with the scan options `--cp`, `--classes`, `--trust-project`,
@@ -358,7 +355,7 @@ code is marked `by name`. In the text of `path` and `cycles`, a test element is 
 `(test)`.
 
 ```
-$ ./depviewer query path package:com.example.domain package:com.example.service --model deps.json
+$ depviewer query path package:com.example.domain package:com.example.service --model deps.json
 com.example.domain -> com.example.service
   com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double)  call  src/main/java/com/example/domain/Order.java:25
   com.example.domain.Order.total() -> com.example.service.PriceCalculator  uses  src/main/java/com/example/domain/Order.java:25

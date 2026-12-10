@@ -4,7 +4,7 @@ type: external-interface
 title: JDK
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-10
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-009-supported-languages]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
 related: ["[[CTX-001-depviewer-context]]"]
 tags: [external-interface]
@@ -22,6 +22,6 @@ flows:
 
 **Flows.** The jvm extractor passes Java sources and the classpath to javac inside its own process
 and reads the parsed and attributed syntax trees back. Only Java and Kotlin projects need a JDK
-([[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]), and a clone, which compiles the jvm extractor ([[FR-075-replace-the-java-core-with-the-binary]]).
+([[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]), and a build of the binary with the jvm extractor ([[FR-108-build-depviewer-from-a-clone-like-a-release]]).
 
 **Belongs to.** [[CTX-001-depviewer-context]]

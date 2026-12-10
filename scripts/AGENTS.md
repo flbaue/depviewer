@@ -3,6 +3,7 @@
 This file is for AI agents and extends the [AGENTS.md](../AGENTS.md) at the root, whose workflow,
 rules and invariants still apply. Paths in code spans are relative to the repository root unless a list names the files of one folder; links are relative to this file.
 
+- `scripts/build.sh`: builds `build/depviewer.jar` and `build/depviewer`, a release build for this machine ([FR-108](../spec/wiki/functional-requirements/FR-108-build-depviewer-from-a-clone-like-a-release.md)). Without a JDK it builds with the tag `nojvm` and no jar; `--embed` builds only what `scripts/build-binaries.sh` embeds besides `viewer/` and `extractors/`, and fails without a JDK.
 - `scripts/check.sh`: **The** check. Run it before you say you are done. `scripts/check.sh <step>...` runs only the named steps, `--list` shows them. Each step is a function `step_<name>` in `scripts/check/*.sh`; `precision.sh` pins the Kotlin compiler and Lombok, which only the tests use, with their SHA-256 and downloads them into `build/tools`; `needs.sh` builds what several steps need (the fixture models, the views of the UI scenarios) once per run, so that every step also runs alone.
 - `scripts/mutation.sh`, `.golangci.yml`: Mutation testing of the Go core with gremlins, pinned in the script and CI, at least 80 % efficacy and mutant coverage ([QR-012](../spec/wiki/quality-requirements/QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants.md)); slow, so CI runs it in a job of its own. The golangci-lint configuration: default linters and `gocyclo` at most 10 ([QR-011](../spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)), for tests too.
 - `action.yml`: The GitHub Action ([FR-079](../spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md)), a composite action at the repository root: `action.sh install` downloads the release binary for the runner and checks it against `SHA256SUMS`, `check` runs `check --format sarif` with the inputs, the upload uses `github/codeql-action/upload-sarif`, and `result` lists the violations (as workflow-command annotations without the upload) and fails like `check`. The scan's messages and the list of violations are printed between `::stop-commands::` and a random token, and the annotations escape their values, so a name from the scanned code cannot start a workflow command (problem matchers of other steps still read the log, see `docs/code-review.md`). The `action` step of `check.sh` runs the script on a Git copy of the fixture; the CI job `action` runs `uses: ./` on Linux, macOS and Windows runners.
@@ -14,8 +15,8 @@ It fails without Go, or outside a Git clone. On macOS, when the `java` on the `P
 `/usr/bin/java`, with which the scans hang, it puts the JDK `/usr/libexec/java_home` names first on the
 `PATH`, and stops when that is older than 17. A harness that kills long commands can run it step by
 step. It compiles the jvm extractor with `-Xlint:all -Werror`, vets, builds, tests
-and lints the Go core (golangci-lint only at the pinned version), checks that the wrapper rebuilds
-and uses what changed in a clone, builds the release binary for this machine and scans the fixtures
+and lints the Go core (golangci-lint only at the pinned version), checks that `scripts/build.sh` builds a binary that
+scans outside the clone, with and without a JDK, builds the release binary for this machine and scans the fixtures
 with it outside the clone, scans the fixture, checks the model, checks the
 generated HTML, syntax-checks the viewer script (if `node` exists) and loads the generated viewer in
 headless Chrome to confirm it renders rows, arcs and the embedded view (if Chrome exists). CI

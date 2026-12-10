@@ -1,4 +1,4 @@
-# Part of scripts/check.sh, which sources it with the clone as working folder: The extractor contract, the JDK and resources the core finds, the wrapper and the release binary.
+# Part of scripts/check.sh, which sources it with the clone as working folder: The extractor contract, the JDK and resources the core finds and the release binary.
 # Each step is a function step_<name>; its body is not indented.
 
 step_contract() {
@@ -6,7 +6,7 @@ need_pub
 step "extractor contract (spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md)"
 # Every extractor run of a scan, checked as DEPVIEWER_FRAGMENTS keeps it: request and raw fragment.
 C="$OUT/contract"; rm -rf "$C"; mkdir -p "$C/frag"
-DEPVIEWER_FRAGMENTS="$C/frag" ./depviewer -o "$C/all.json" test/fixture ${HAVE_TS:+test/fixture-ts} ${HAVE_DART:+test/fixture-dart} ${HAVE_GO:+test/fixture-go} > "$C/scan.log" 2>&1 \
+dvenv DEPVIEWER_FRAGMENTS="$C/frag" "$DV_GO" -o "$C/all.json" test/fixture ${HAVE_TS:+test/fixture-ts} ${HAVE_DART:+test/fixture-dart} ${HAVE_GO:+test/fixture-go} > "$C/scan.log" 2>&1 \
   || { cat "$C/scan.log"; fail "scan with DEPVIEWER_FRAGMENTS failed"; }
 runs=0
 for r in "$C"/frag/*.request.json; do
@@ -114,6 +114,15 @@ rm -f "$OUT/java-args.log"
 goenv DEPVIEWER_JAVA="$(pwd -P)/$OUT/logjava" DEPVIEWER_JAVA_OPTS="-Xmx300m -Xss4m -XX:+UseSerialGC" "$DV_GO" -o "$G/opts.json" test/fixture > "$G/opts.log" 2>&1 \
   || { cat "$G/opts.log"; fail "Go core: scan with DEPVIEWER_JAVA_OPTS failed"; }
 grep -q -- "^-Xmx300m -Xss4m -XX:+UseSerialGC -cp .* depviewer.JvmExtractor [^-]" "$OUT/java-args.log" || { cat "$OUT/java-args.log"; fail "Go core: DEPVIEWER_JAVA_OPTS did not reach the jvm extractor"; }
+# FR-108: with DEPVIEWER_HOME and no DEPVIEWER_JVM_EXTRACTOR the jar scripts/build.sh wrote, else the named jar.
+need_build
+for jar in "" "$G/named.jar"; do
+  [ -z "$jar" ] || cp "$OUT/depviewer.jar" "$jar"
+  rm -f "$OUT/java-args.log"
+  env -u DEPVIEWER_JVM_EXTRACTOR -u JAVA_HOME DEPVIEWER_HOME="$(pwd -P)" ${jar:+DEPVIEWER_JVM_EXTRACTOR="$jar"} DEPVIEWER_JAVA="$(pwd -P)/$OUT/logjava" \
+    "$DV_GO" -o "$G/jar.json" test/fixture > "$G/jar.log" 2>&1 || { cat "$G/jar.log"; fail "Go core: scan with the jar ${jar:-of DEPVIEWER_HOME} failed"; }
+  grep -q -- "-cp ${jar:-$(pwd -P)/$OUT/depviewer.jar} depviewer.JvmExtractor" "$OUT/java-args.log" || { cat "$OUT/java-args.log"; fail "Go core: the jvm extractor is not ${jar:-build/depviewer.jar in DEPVIEWER_HOME}"; }
+done
 # There is no default home: a plain build names DEPVIEWER_HOME when a scan needs a resource.
 for o in json html; do
   set +e; env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR "$DV_GO" -o "$G/no-home.$o" test/fixture > "$G/no-home.log" 2>&1; got=$?; set -e
@@ -132,38 +141,6 @@ set +e; env -i "$DV_GO" check --model "$OUT/fixture.json" --rules test/fixture-a
 [ "$got" = 1 ] && grep -q '  error  layering  dom -> svc' "$G/no-env.log" || { cat "$G/no-env.log"; fail "Go core: check --model in an empty environment: exit $got, expected 1 and the layering violation"; }
 case $v in dev*) ;; *) fail "Go core: --version of a plain build printed '$v', expected dev" ;; esac
 "$DV_GO" --help | grep -q '^Docs: docs/quick-start.md' || fail "Go core: --help of a plain build does not name docs/quick-start.md (FR-077)"
-echo ok
-}
-
-step_wrapper() {
-step "the wrapper in a clone (spec/wiki/functional-requirements/FR-075-replace-the-java-core-with-the-binary.md)"
-# A copy of the files the wrapper builds from, so a change to them stays out of the clone.
-W="$(pwd -P)/$OUT/wrapper"; rm -rf "$W"; mkdir -p "$W/extractors/typescript"
-cp -R depviewer go.mod files.go embed.go cmd internal src viewer "$W/"
-cp extractors/typescript/extract.mjs extractors/typescript/package.json extractors/typescript/package-lock.json "$W/extractors/typescript/"
-[ ! -d extractors/typescript/node_modules ] || ln -s "$(pwd -P)/extractors/typescript/node_modules" "$W/extractors/typescript/node_modules"
-"$W/depviewer" -o "$W/before.json" test/fixture > "$W/before.log" 2>&1 || { cat "$W/before.log"; fail "wrapper: the scan in the copy failed"; }
-python3 -I test/checks/jvm.py "$W/before.json" > /dev/null
-# A Go file that changes the command line: the wrapper builds the binary again and runs it.
-printf 'package main\n\nimport (\n\t"fmt"\n\t"os"\n)\n\nfunc init() {\n\tif len(os.Args) > 1 && os.Args[1] == "--wrapper-check" {\n\t\tfmt.Println("rebuilt")\n\t\tos.Exit(0)\n\t}\n}\n' > "$W/cmd/depviewer/wrapper_check.go"
-[ "$("$W/depviewer" --wrapper-check 2>&1)" = rebuilt ] || fail "wrapper: a changed Go file did not rebuild the binary"
-rm "$W/cmd/depviewer/wrapper_check.go"
-[ "$("$W/depviewer" --wrapper-check 2>&1)" != rebuilt ] || fail "wrapper: a deleted Go file did not rebuild the binary"
-# The viewer, the jvm extractor and the TypeScript extractor are read from the clone, changed or not.
-echo '<!-- wrapper-check -->' >> "$W/viewer/50-end.html"
-awk '{ print } /public static void main\(String\[\] args\)/ { print "        System.err.println(\"wrapper-check: jvm\");" }' src/depviewer/JvmExtractor.java > "$W/src/depviewer/JvmExtractor.java"
-grep -q 'wrapper-check: jvm' "$W/src/depviewer/JvmExtractor.java" || fail "wrapper: could not change JvmExtractor.java"
-# DEPVIEWER_JVM_EXTRACTOR names the unchanged classes: the wrapper must drop it.
-DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$W/depviewer" -o "$W/after.html" test/fixture > "$W/after.log" 2>&1 || { cat "$W/after.log"; fail "wrapper: the scan after the changes failed"; }
-grep -q '<!-- wrapper-check -->' "$W/after.html" || fail "wrapper: the changed viewer was not used"
-grep -q '^wrapper-check: jvm' "$W/after.log" || { cat "$W/after.log"; fail "wrapper: the changed jvm extractor was not used"; }
-if [ -n "${HAVE_TS:-}" ]; then
-  { printf 'process.stderr.write("wrapper-check: typescript\\n");\n'; cat extractors/typescript/extract.mjs; } > "$W/extractors/typescript/extract.mjs"
-  "$W/depviewer" -o "$W/ts.json" test/fixture-ts > "$W/ts.log" 2>&1 || { cat "$W/ts.log"; fail "wrapper: the TypeScript scan in the copy failed"; }
-  grep -q 'wrapper-check: typescript' "$W/ts.log" || { cat "$W/ts.log"; fail "wrapper: the changed TypeScript extractor was not used"; }
-else
-  skip "TypeScript case skipped: node not installed"
-fi
 echo ok
 }
 

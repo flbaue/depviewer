@@ -5,7 +5,7 @@
 #   scripts/check.sh <step>...     only the named steps, in the order of the list below
 #   scripts/check.sh --list        the steps
 #
-# Every run first compiles the jvm extractor (src/depviewer, javac -Xlint:all -Werror), builds the Go
+# Every run first compiles the jvm extractor (extractors/jvm, javac -Xlint:all -Werror), builds the Go
 # core and joins the viewer from viewer/. A step builds the rest it needs itself, such as the
 # fixture models, but runs no other step's checks: `scripts/check.sh ui` scans the fixture and runs
 # the UI scenarios. Steps whose tool is missing (node, dart, Chrome, Playwright Test, the pinned
@@ -33,7 +33,7 @@ classes|the dependencies of the compiled classes (--classes)
 trust|the opt-in --trust-project
 contract|the extractor contract
 jdk|the JDK and the resources the core finds
-wrapper|the wrapper in a clone
+build|scripts/build.sh, with and without a JDK
 release|the release binary and the Homebrew formula
 html|the generated HTML
 arch|the architecture file, selectors and assignment precedence
@@ -96,7 +96,7 @@ if [ "$(uname -s)" = Darwin ] && [ "$(command -v java)" = /usr/bin/java ]; then
 fi
 
 step "compile the jvm extractor"
-javac -Xlint:all -Werror --release 17 -d "$OUT/classes" src/depviewer/*.java
+javac -Xlint:all -Werror --release 17 -d "$OUT/classes" extractors/jvm/src/depviewer/*.java
 echo ok
 
 step "build the Go core (spec/wiki/building-blocks/BB-016-go-scanner-core.md)"
@@ -107,8 +107,8 @@ go build -o "$OUT/depviewer-go" ./cmd/depviewer
 echo ok
 DV_GO="$(pwd -P)/$OUT/depviewer-go"
 DV_JAVA="$(cd "$(dirname "$(command -v java)")" && pwd -P)/java"
-# dvenv [VAR=value...] <command...>: runs a command in the environment of a scan in this clone, as the
-# wrapper sets it, but with the classes of the first step, or DV_JVM, as the jvm extractor. JAVA_HOME
+# dvenv [VAR=value...] <command...>: runs a command in the environment of a scan in this clone, with
+# DEPVIEWER_HOME set to the clone and the classes of the first step, or DV_JVM, as the jvm extractor. JAVA_HOME
 # is the JDK of the java on the PATH, the last JDK candidate
 # (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md). dv <arguments...> runs the core.
 dvenv() {
@@ -150,6 +150,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/golang.sh
 . scripts/check/precision.sh
 . scripts/check/core.sh
+. scripts/check/build.sh
 . scripts/check/rules.sh
 . scripts/check/agents.sh
 . scripts/check/review.sh

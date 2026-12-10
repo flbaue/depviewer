@@ -23,8 +23,10 @@ binary that runs each language's own toolchain and skips a language whose toolch
 scan runs no code of the project unless you pass `--trust-project`; it keeps Java classes with the
 same name in different modules apart, reads the classpath file a build wrote and, with `--classes`,
 the compiled classes, and names the Android modules of a Flutter app after the app, with saved views
-carried over. The
-78 delivered requirements are listed in the
+carried over. A clone
+[builds depviewer like a release](../spec/wiki/functional-requirements/FR-108-build-depviewer-from-a-clone-like-a-release.md)
+with `scripts/build.sh`, also without a JDK. The
+84 delivered requirements are listed in the
 [functional requirements](../spec/wiki/functional-requirements/) folder with `release: delivered`.
 
 ## Next releases
@@ -40,8 +42,6 @@ from the scanned code, the file is
 the viewer [guides first-time users](../spec/wiki/functional-requirements/FR-094-guide-first-time-users-in-the-viewer.md),
 and patterns and rules can be
 [edited in the viewer](../spec/wiki/functional-requirements/FR-087-edit-patterns-and-rules-in-the-viewer.md).
-A clone [builds depviewer like a release](../spec/wiki/functional-requirements/FR-108-build-depviewer-from-a-clone-like-a-release.md)
-with one script, also without a JDK, and the Java and Kotlin extractor moves next to the others.
 
 ### m7: more languages
 
