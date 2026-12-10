@@ -488,7 +488,7 @@ build. For Java, which javac already resolves exactly, the classes change nothin
   cover your data in it.
 - **`.json`**: the data only. Open it in any viewer depviewer wrote, with *Open…*, by dragging the
   file onto the page, or with `deps.html?data=deps.json` when the viewer is served over HTTP. The
-  format is described in [AGENTS.md](../AGENTS.md#data-model-scanner--viewer-contract).
+  format is described in [AGENTS.md](../internal/AGENTS.md#data-model-scanner--viewer-contract).
 
 ## URL parameters
 

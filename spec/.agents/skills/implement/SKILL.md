@@ -21,5 +21,7 @@ one use-case slice.
    workflow. Wait for explicit human approval of that plan before editing any
    deliverable.
 4. Keep a criterion-by-criterion result/evidence table through implementation;
-   a passing test suite alone is not enough to claim coverage.
+   a passing test suite alone is not enough to claim coverage. Run long checks
+   in the background with their output in a file, and read the failures, not
+   the whole log.
 5. Stop at a PR for human review and merge.

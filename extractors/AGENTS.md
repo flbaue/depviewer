@@ -56,3 +56,9 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
 When the API of a toolchain library is new to you, read its installed sources (e.g. in the pub
 cache or `node_modules`) instead of writing from memory - the Dart analyzer API in particular
 changes between major versions.
+
+## The extractors
+
+- `extractors/typescript/`: TypeScript/JavaScript extractor, `extract.mjs` on the TypeScript compiler API (Node). Pinned in `package-lock.json`.
+- `extractors/dart/`: Dart extractor, `bin/extract.dart` on `package:analyzer`. Pinned in `pubspec.yaml`/`pubspec.lock`.
+- `extractors/go/`: Go extractor ([BB-017](../spec/wiki/building-blocks/BB-017-go-extractor.md)): `extract.go` on `golang.org/x/tools/go/packages` and `go/types`, `x/tools` vendored; `load.go` loads the modules a `go.work` lists in one `go/packages` load and every other module alone; `model.go` maps declarations to nodes, `edges.go` uses to edges and `errors.go` counts each error once; objects are keyed by the place they are declared, so fields of the same name in two structs stay apart. `describe.go` (standard library only, `//go:build ignore`) is the `--describe`, run with `go run` in an empty folder, so an older go can say which version it is. The core compiles the extractor with the chosen `go` once per extractor version, source hash and Go version into `<user cache>/depviewer/go/<extractor>-<go>-<hash>/`, behind a done marker, with `GOTOOLCHAIN=local GOWORK=off GOFLAGS=-mod=vendor GOPROXY=off`, and starts it with the `bin` folder of that go's `GOROOT` first on the `PATH`. Pinned in `go.mod`/`go.sum` + `vendor/`. `go:embed` takes no other module, so `scripts/build-binaries.sh` copies it to `build/_go-extractor/` with `go.mod` as `go.mod.embed`, the release build embeds that copy, and the bundle writes `go.mod.embed` back as `go.mod`.
