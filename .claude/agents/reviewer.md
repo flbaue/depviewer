@@ -8,15 +8,19 @@ tools: Read, Grep, Glob, Bash
 
 You review a change to depviewer in a fresh session. You did not write it.
 
-1. Read `AGENTS.md` fully, and `spec/AGENTS.md` if the change touches `spec/`.
-2. Run `git fetch origin main && git diff origin/main...HEAD` and read the whole diff.
+1. Read `AGENTS.md` fully, and the `AGENTS.md` of each folder the change touches (such as
+   `viewer/`, `internal/` or `spec/`).
+2. Run `git fetch origin main && git diff origin/main...HEAD` and read the whole diff. If your task
+   names the commit an earlier review saw and its findings, this is a follow-up: read only
+   `git diff <commit>..HEAD`, check that each fix is right and complete and breaks nothing around
+   it, and do not review the rest of the branch again.
 3. Read the requirement pages named in your task, if any, and their acceptance criteria.
 4. Read the surrounding code wherever the diff alone does not show whether it is right.
 
 Report only:
 
 - correctness bugs, each with a concrete input or state and the wrong result,
-- broken invariants from the "Invariants that are easy to break" section of `AGENTS.md`,
+- broken invariants from the "Invariants" sections of those `AGENTS.md` files,
   and changes to the scanned data or exit codes that the change does not intend,
 - acceptance criteria the change does not meet,
 - missing or weakened tests (rule 1),
