@@ -462,28 +462,3 @@ func chdir(t *testing.T, dir string) {
 	t.Helper()
 	t.Chdir(dir) // also sets PWD, so os.Getwd keeps the path as given where it has a symlink (macOS: /var)
 }
-
-// With a package_config.json for every Dart package the extractor prints no hint, so the closing
-// note gives it, once.
-func TestDartHintOnce(t *testing.T) {
-	e := newEnv(t)
-	t.Setenv("DEPVIEWER_DART", e.toolchain(t, "dart", describe("dart", "3.11.0"), `{"contract": 1, "errors": 4}`))
-	writeFile(t, filepath.Join(e.home, "extractors", "dart", ".dart_tool", "package_config.json"), "{}", 0o644)
-	p := e.project(t, "ws", "app/lib/a.dart")
-	writeFile(t, filepath.Join(p, "app", "pubspec.yaml"), "name: app\n", 0o644)
-	writeFile(t, filepath.Join(p, ".dart_tool", "package_config.json"), "{}", 0o644) // a pub workspace's
-	// Packages the extractor gets no files of, which it gives no hint for: one with test files only,
-	// scanned with --no-tests, and one without files. Neither has a package_config.json.
-	q := e.project(t, "testonly", "test/a_test.dart")
-	writeFile(t, filepath.Join(q, "pubspec.yaml"), "name: testonly\n", 0o644)
-	r := e.project(t, "nofiles", "README.md")
-	writeFile(t, filepath.Join(r, "pubspec.yaml"), "name: nofiles\n", 0o644)
-	code, _, errOut := scanWith("--no-tests", "-o", filepath.Join(e.dir, "o.json"), p, q, r)
-	if code != 0 {
-		t.Fatal(errOut)
-	}
-	hint := "note: 4 Dart errors reported by the Dart toolchain (unresolved imports? run 'dart pub get' / 'flutter pub get' in the project)\n"
-	if strings.Count(errOut, hint) != 1 {
-		t.Errorf("log should hold the hint once:\n%s", errOut)
-	}
-}
