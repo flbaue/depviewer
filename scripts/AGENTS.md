@@ -1,7 +1,7 @@
 # Scripts, CI and the GitHub Action
 
 This file is for AI agents and extends the [AGENTS.md](../AGENTS.md) at the root, whose workflow,
-rules and invariants still apply. Paths in code spans are relative to the repository root, links to this file.
+rules and invariants still apply. Paths in code spans are relative to the repository root unless a list names the files of one folder; links are relative to this file.
 
 - `scripts/check.sh`: **The** check. Run it before you say you are done. `scripts/check.sh <step>...` runs only the named steps, `--list` shows them. Each step is a function `step_<name>` in `scripts/check/*.sh`; `precision.sh` pins the Kotlin compiler and Lombok, which only the tests use, with their SHA-256 and downloads them into `build/tools`; `needs.sh` builds what several steps need (the fixture models, the views of the UI scenarios) once per run, so that every step also runs alone.
 - `scripts/mutation.sh`, `.golangci.yml`: Mutation testing of the Go core with gremlins, pinned in the script and CI, at least 80 % efficacy and mutant coverage ([QR-012](../spec/wiki/quality-requirements/QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants.md)); slow, so CI runs it in a job of its own. The golangci-lint configuration: default linters and `gocyclo` at most 10 ([QR-011](../spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)), for tests too.
