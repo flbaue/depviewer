@@ -15,8 +15,7 @@ metric: violations that differ between viewer and CLI
 baseline: no check exists (2026-11-27)
 target: "0"
 horizon: "release m1-rules-and-check"
-short_title: Same result everywhere
-tile_claim:
+short-title: Same result everywhere
 ---
 
 # One answer in every interface

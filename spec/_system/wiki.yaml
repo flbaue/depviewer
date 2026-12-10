@@ -8,4 +8,4 @@ tagline: "Requirements and architecture of depviewer"  # one line, shown under t
 default_stereotypes:  # the stereotype new pages get, per type
   functional-requirement: prose
 # brand: brand/                    # optional: a folder with this wiki's marks, favicon and intro; empty → systems42
-dashboard_version: "0.22.0"  # the dashboard release this wiki runs; `./dashboard.sh update` names the newest
+dashboard_version: "0.23.0"  # the dashboard release this wiki runs; `./dashboard.sh update` names the newest

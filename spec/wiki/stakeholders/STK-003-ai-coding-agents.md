@@ -15,7 +15,7 @@ interest: high
 provides: [query and check requests]
 receives: [JSON results]
 nature: person
-context_role: AI coding agent
+context-role: AI coding agent
 ---
 
 # AI coding agents

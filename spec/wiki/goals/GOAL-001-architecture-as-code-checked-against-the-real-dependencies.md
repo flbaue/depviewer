@@ -10,8 +10,7 @@ related: ["[[ISS-015-the-vision-and-the-architecture-rules-spec-are-not-in-the-r
 tags: [goal]
 stereotype: vision
 beneficiary: ["[[STK-001-software-architects]]", "[[STK-002-developers]]", "[[STK-003-ai-coding-agents]]"]
-short_title: Architecture as code
-tile_claim: "Architecture as code, checked against compiler-exact dependencies."
+short-title: Architecture as code
 ---
 
 # Architecture as code, checked against the real dependencies
