@@ -185,7 +185,9 @@ func (e *extractor) joined(m *module, obj types.Object) bool {
 		return false
 	}
 	t := e.moduleOf(filepath.Dir(e.pos(obj.Pos()).Filename))
-	return t != nil && t != m && goWorkUses(e.works[m.goWork], filepath.Dir(m.goWork), t.root)
+	// t must own the package: a skipped member below t's root, or the workspace's vendor/, is not t's
+	return t != nil && t != m && e.ourPkgs[pkgKey(t.group(), obj.Pkg().Path())] == t &&
+		goWorkUses(e.works[m.goWork], filepath.Dir(m.goWork), t.root)
 }
 
 // packageLevelOrMember tells whether an object can have a node: declared at package level, or a
@@ -382,8 +384,11 @@ func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Inf
 // dotImported emits the external of an undefined name that a dot import of a missing package
 // brings, such as Foo with import . "example.com/missing/dot" (FR-109, FR-112).
 func (e *extractor) dotImported(m *module, x *ast.Ident, info *types.Info, parents map[ast.Node]ast.Node, from func(token.Pos) string) {
-	if x.Name == "_" || info.Uses[x] != nil || info.Defs[x] != nil {
+	if x.Name == "_" || info.Uses[x] != nil {
 		return
+	}
+	if _, def := info.Defs[x]; def {
+		return // also the package clause's name and t of switch t := v.(type), whose object is nil
 	}
 	switch pa := parents[x].(type) {
 	case *ast.SelectorExpr: // x.Name or pkg.x: unresolved handles them

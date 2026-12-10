@@ -262,7 +262,7 @@ func (e *extractor) assign(pkgs []*packages.Package, group string) {
 			continue
 		}
 		m := e.moduleOf(p.Dir)
-		if m == nil || m.group() != group || p.Module != nil && p.Module.Path != m.name {
+		if m == nil || m.group() != group || p.Module != nil && p.Module.Dir != "" && !sameDir("", p.Module.Dir, m.root) {
 			continue // also a package of a module below m's root that discovery skipped, such as _examples
 		}
 		m.pkgs = append(m.pkgs, p)

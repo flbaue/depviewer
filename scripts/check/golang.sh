@@ -158,6 +158,23 @@ OLD
   mod sx example.com/sx; printf 'go 1.26.0\n\nuse (\n\t.\n\t./_examples\n)\n' > "$G/sx/go.work"
   printf 'package sx\n\nimport "example.com/sx/examples"\n\nfunc S() { examples.Run() }\n' > "$G/sx/sx.go"
   mod sx/_examples example.com/sx/examples; printf 'package examples\n\nfunc Run() {}\n' > "$G/sx/_examples/run.go"
+  # A call into a skipped member below a sibling module's root is an external; with workspace
+  # vendoring both modules keep their edges into the vendored module; a module name the core reads
+  # differently from go (a comment without a space) keeps its packages.
+  mkdir -p "$G/sib"; printf 'go 1.26.0\n\nuse (\n\t./sa\n\t./sb\n\t./sb/_ex\n)\n' > "$G/sib/go.work"
+  mod sib/sa example.com/sa; printf 'package sa\n\nimport "example.com/exother"\n\nfunc A() { exother.Go() }\n' > "$G/sib/sa/sa.go"
+  mod sib/sb example.com/sb; printf 'package sb\n\nfunc B() {}\n' > "$G/sib/sb/sb.go"
+  mod sib/sb/_ex example.com/exother; printf 'package exother\n\nfunc Go() {}\n' > "$G/sib/sb/_ex/ex.go"
+  VD="$OUT/go-vdep"; rm -rf "$VD"; mkdir -p "$VD"; printf 'module example.com/vdep\n\ngo 1.26.0\n' > "$VD/go.mod"; printf 'package vdep\n\nfunc D() {}\n' > "$VD/d.go"
+  VDABS=$(cd "$VD" && pwd -P)
+  mkdir -p "$G/vw"; printf 'go 1.26.0\n\nuse (\n\t.\n\t./vother\n)\n' > "$G/vw/go.work"
+  for v in vroot vother; do # vroot is the workspace's root module, so vendor/ lies below its root
+    d="vw/$v"; [ $v = vroot ] && d=vw
+    mod $d example.com/$v; printf 'require example.com/vdep v0.0.0\n\nreplace example.com/vdep => %s\n' "$VDABS" >> "$G/$d/go.mod"
+    printf 'package %s\n\nimport "example.com/vdep"\n\nfunc F() { vdep.D() }\n' "$v" > "$G/$d/$v.go"
+  done
+  (cd "$G/vw" && GOFLAGS= GOPROXY=off GOTOOLCHAIN=local "$REALGO" work vendor) > "$OUT/go-vw-vendor.log" 2>&1 || { cat "$OUT/go-vw-vendor.log"; fail "go work vendor failed"; }
+  mkdir -p "$G/cm"; printf 'module example.com/cm// a comment\n\ngo 1.26.0\n' > "$G/cm/go.mod"; printf 'package cm\n\nfunc F() {}\n' > "$G/cm/cm.go"
   # A field of an anonymous struct in another module is no top-level name of it; two inits on one line
   # are two nodes.
   mod anon/lib4 example.com/lib4; printf 'package lib4\n\nvar Config struct{ Port int }\n' > "$G/anon/lib4/lib4.go"
@@ -224,6 +241,13 @@ kinds = d["edgeKinds"]
 blank = [i for i, x in enumerate(n) if x.get("path") == "blank.go"]
 if not blank or sorted({kinds[k] for f, t, k, *_ in d["edges"] if f == blank[0]}) != ["uses"]:
     bad.append("var _ = ... must give uses edges from its file only")
+if n[q.get("example.com/exother.Go", 0)]["k"] != "ext-type" or (q.get("example.com/sa.A"), q.get("example.com/exother.Go")) not in e:
+    bad.append("a call into a skipped member below a sibling module must be an external")
+for src in ("example.com/vroot.F", "example.com/vother.F"):
+    if (q.get(src), q.get("example.com/vdep.D")) not in e:
+        bad.append(src + " must keep its edge into the vendored module")
+if "example.com/cm.F" not in q:
+    bad.append("a module whose go.mod has a comment without a space must keep its packages")
 for src in ("example.com/tb.B", "example.com/tc.C"):
     if (q.get(src), q.get("example.com/ta.A")) not in e or n[q["example.com/ta.A"]]["k"] != "method":
         bad.append(src + " must link to example.com/ta.A, which its go.work joins")
@@ -252,15 +276,15 @@ PY
   printf 'package p\n\ntype T struct{ A int }\ntype T struct{ B int }\n\nfunc (T) M() {}\nfunc (T) M() {}\n\nvar V = 1\nvar V = 2\n' > "$E/p/dup.go"
   printf 'packge p\n' > "$E/p/bad.go"
   # a dot import of a missing package: one error, an external and a hint
-  mkdir -p "$E/d"; printf 'package d\n\nimport . "example.com/missing/dot"\n\nfunc D() { Foo() }\n' > "$E/d/d.go"
+  mkdir -p "$E/d"; printf 'package d\n\nimport . "example.com/missing/dot"\n\nfunc D(v any) int {\n\tFoo()\n\tswitch t := v.(type) {\n\tcase int:\n\t\treturn t\n\t}\n\treturn 0\n}\n' > "$E/d/d.go"
   printf 'package c1\n\nimport "example.com/errs/c2"\n\nvar X = c2.Y\n' > "$E/c1/c1.go"
   printf 'package c2\n\nimport "example.com/errs/c1"\n\nvar Y = c1.X\n' > "$E/c2/c2.go"
   rm -rf "$OUT/go-errs-frag"; mkdir -p "$OUT/go-errs-frag"
   DEPVIEWER_FRAGMENTS="$OUT/go-errs-frag" dv -o "$OUT/go-errs.json" "$E" > "$OUT/go-errs.log" 2>&1
   python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 7)' "$OUT/go-errs.json" \
     || { cat "$OUT/go-errs.log"; fail "each Go error must count once: errors should be 7"; }
-  python3 -I -c 'import json,sys; sys.exit(not any(n.get("q") == "example.com/missing/dot.Foo" and n["k"] == "ext-type" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/go-errs.json" \
-    || { cat "$OUT/go-errs.log"; fail "a name from a missing dot import must be an external"; }
+  python3 -I -c 'import json,sys; sys.exit(sorted(n["q"] for n in json.load(open(sys.argv[1]))["nodes"] if n.get("q", "").startswith("example.com/missing/dot.")) != ["example.com/missing/dot.Foo"])' "$OUT/go-errs.json" \
+    || { cat "$OUT/go-errs.log"; fail "a name from a missing dot import must be the only external of it"; }
   grep -q "^go: example.com/errs: .*hint(s): run 'go mod download' for .*example.com/missing/dot" "$OUT/go-errs.log" \
     || { cat "$OUT/go-errs.log"; fail "a missing dot import gives no hint"; }
   for r in "$OUT"/go-errs-frag/*.request.json; do
