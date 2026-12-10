@@ -40,14 +40,16 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
    `internal/cli/review.go` (SARIF paths and `--changed`), the options `extract` in
    `internal/cli/scan.go` passes (`trust`), the markers and selectors in `internal/cli/help.go`, the
    file badge in `viewer/10-page.html` (a colour in all three `:root` blocks) and `fileLang()` in
-   `viewer/30-analysis.js` with `test/checks/viewer_contrast.py`, and the language lists of
+   `viewer/30-analysis.js` with `test/checks/viewer_contrast.py`, the header label `LANG_LABEL` in
+   `viewer/20-data.js`, `language()` in `internal/arch/graph.go` (rules take `exact` from it), the
+   selectors on the fixture model in `TestSelectorCheckFixture`, and the language lists of
    `README.md`, `docs/quick-start.md`, `docs/usage.md`, `docs/languages.md`, `docs/agents.md`,
-   `docs/roadmap.md`, FR-002, BB-016, CC-002 and CC-009.
+   `docs/roadmap.md`, FR-002, BB-016, BB-006, CC-001, CC-002, CC-009 and CTX-001.
 5. Read the extractor's full output on the fixture for wrong dependencies the checks do not
    cover, and compare a Java-only project against the previous version (must be identical).
 6. Run the fresh-session review (rule 5) once the first version works, not only at the end. The
-   tests of whoever wrote the extractor share their blind spots: the three reviews of Go found 8, 10
-   and 7 real bugs while every check passed.
+   tests of whoever wrote the extractor share their blind spots: the five reviews of Go found 8, 10,
+   7, 8 and 9 real bugs while every check passed.
 
 When the API of a toolchain library is new to you, read its installed sources (e.g. in the pub
 cache or `node_modules`) instead of writing from memory - the Dart analyzer API in particular

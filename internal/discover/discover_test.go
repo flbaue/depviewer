@@ -459,3 +459,24 @@ func TestGoModIgnores(t *testing.T) {
 		t.Errorf("modules = %+v", mods)
 	}
 }
+
+// TestGoModulesOutsideAModule: what go build ignores counts only inside a Go module (FR-110), so a
+// module in _tools/ or .tools/ outside any module is found; node_modules/ is still skipped.
+func TestGoModulesOutsideAModule(t *testing.T) {
+	root := tree(t, map[string]string{
+		"app/go.mod":            "module example.com/app\n",
+		"_tools/go.mod":         "module example.com/tools\n",
+		".dev/go.mod":           "module example.com/dev\n",
+		"node_modules/x/go.mod": "module example.com/npm\n",
+	})
+	mods, err := GoModules(root)
+	must(t, err)
+	var names []string
+	for _, m := range mods {
+		names = append(names, m.Name)
+	}
+	sort.Strings(names)
+	if !reflect.DeepEqual(names, []string{"example.com/app", "example.com/dev", "example.com/tools"}) {
+		t.Errorf("modules = %v", names)
+	}
+}

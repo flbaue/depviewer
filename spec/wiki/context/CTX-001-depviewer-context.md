@@ -4,7 +4,7 @@ type: context
 title: depviewer context
 status: accepted
 created: 2026-11-27
-updated: 2026-12-09
+updated: 2026-12-10
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-051-chat-dependencies-between-maven-modules]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]", "[[SRC-056-chat-go-support]]"]
 related: ["[[EIF-001-scanned-code-base]]", "[[EIF-002-jdk]]", "[[EIF-003-node-js-with-the-typescript-compiler]]", "[[EIF-004-dart-sdk-with-the-dart-analyzer]]", "[[EIF-007-go-toolchain-with-go-packages]]", "[[EIF-005-ci-pipeline]]", "[[EIF-006-package-registries]]", "[[STK-001-software-architects]]", "[[STK-002-developers]]", "[[STK-003-ai-coding-agents]]", "[[FR-104-follow-calls-on-interfaces-to-their-implementations]]", "[[FR-105-run-the-projects-build-only-when-trusted]]"]
 tags: [context]
@@ -17,8 +17,8 @@ diagram: generated
 **Diagram.** _Projected_ from the external interfaces (`EIF.flows`) and the stakeholders'
 `provides:`/`receives:`.
 
-**In scope.** depviewer scans the source code of a project in Java, Kotlin, TypeScript/JavaScript
-or Dart into one model of modules, packages, files, types, members and their dependencies. It shows
+**In scope.** depviewer scans the source code of a project in Java, Kotlin, TypeScript/JavaScript,
+Dart or Go into one model of modules, packages, files, types, members and their dependencies. It shows
 the model in a viewer that is one self-contained HTML file, holds the intended architecture in a
 committed file next to the code and checks the code against it from the command line, in CI and for
 AI agents.

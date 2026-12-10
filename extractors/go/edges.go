@@ -338,25 +338,32 @@ func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Inf
 			return // a variable, whose type may be from a missing module: its method is no package member
 		}
 	}
-	if pn, ok := info.Uses[x].(*types.PkgName); ok && pn.Imported() != nil &&
-		(e.ourPkgs[pkgKey(m.group(), pn.Imported().Path())] != nil || pn.Imported().Scope().Len() > 0) {
-		return // the import resolved: a name it lacks is a type error, not a missing module
+	if pn, ok := info.Uses[x].(*types.PkgName); ok && pn.Imported() != nil {
+		if p := pn.Imported().Path(); e.ourPkgs[pkgKey(m.group(), p)] == nil && pn.Imported().Scope().Len() == 0 {
+			e.missingImport(m, sel, p, parents, from) // go/types knows the import, such as k8s.io/api/core/v1 as v1
+		}
+		return // else the import resolved: a name it lacks is a type error, not a missing module
 	}
-	for _, imp := range e.curAst.Imports {
+	for _, imp := range e.curAst.Imports { // x is undefined: guess its import, such as other for .../other/v2
 		p, _ := strconv.Unquote(imp.Path.Value)
 		if (imp.Name != nil && imp.Name.Name == x.Name) || (imp.Name == nil && guessName(p, x.Name)) {
-			own := p == m.name || strings.HasPrefix(p, m.name+"/") // no download brings a package of the module
-			if !own && !contains(m.missing, p) {
-				m.missing = append(m.missing, p)
-			}
-			kind := "uses"
-			if gp, ok := parents[sel].(*ast.CallExpr); ok && gp.Fun == sel {
-				kind = "call"
-			}
-			e.emitExt(from(sel.Pos()), p, sel.Sel.Name, kind, e.pos(sel.Pos()).Line)
+			e.missingImport(m, sel, p, parents, from)
 			return
 		}
 	}
+}
+
+// missingImport emits the external pkg.Name of an import that did not resolve, and the module's hint.
+func (e *extractor) missingImport(m *module, sel *ast.SelectorExpr, p string, parents map[ast.Node]ast.Node, from func(token.Pos) string) {
+	own := p == m.name || strings.HasPrefix(p, m.name+"/") // no download brings a package of the module
+	if !own && !contains(m.missing, p) {
+		m.missing = append(m.missing, p)
+	}
+	kind := "uses"
+	if gp, ok := parents[sel].(*ast.CallExpr); ok && gp.Fun == sel {
+		kind = "call"
+	}
+	e.emitExt(from(sel.Pos()), p, sel.Sel.Name, kind, e.pos(sel.Pos()).Line)
 }
 
 var (

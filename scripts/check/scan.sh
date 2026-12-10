@@ -227,7 +227,7 @@ if [ -n "$HAVE_GO" ]; then
   grep -q "^go: example.com/toonew: needs go >= 1.99.0, skipped$" "$OUT/fixture-go.log" \
     || { cat "$OUT/fixture-go.log"; fail "the too-new module is not skipped with a note naming the version"; }
   # FR-109: the missing module gives one hint, the vendored module none, cgo and build constraints one note each.
-  grep -q "^go: example.com/shop: 2 hint(s): run 'go mod download' for example.com/missing/thing, example.com/missing/other/v2$" "$OUT/fixture-go.log" \
+  grep -q "^go: example.com/shop: 3 hint(s): run 'go mod download' for example.com/missing/thing, example.com/missing/other/v2, example.com/missing/api/v1$" "$OUT/fixture-go.log" \
     || { cat "$OUT/fixture-go.log"; fail "no hint for the missing module"; }
   grep -q "hint.*strings" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "a typo in a package that resolved gave a hint"; }
   grep -q "example.com/toolkit.*hint" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "the vendored module gave a hint"; }
@@ -264,7 +264,7 @@ if [ -n "$HAVE_GO" ]; then
     || { cat "$OUT/fixture-go-tags.log"; fail "GOOS from the go env file does not apply"; }
   # FR-110: with --no-tests a type error in a test file does not count.
   dv --no-tests -o "$OUT/fixture-go-notests.json" test/fixture-go > "$OUT/fixture-go-notests.log" 2>&1
-  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 4)' "$OUT/fixture-go-notests.json" \
+  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 5)' "$OUT/fixture-go-notests.json" \
     || { cat "$OUT/fixture-go-notests.log"; fail "--no-tests: errors of test files must not count"; }
   # FR-109: the toolchain line of the nested module names go1.99.0 and is not followed.
   grep -q "go1\.99" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "the toolchain line was followed"; }
@@ -359,7 +359,7 @@ OLD
   grep -q "extractor failed" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "the Go extractor failed on the odd modules"; }
   grep -q "^go: example.com/miss: 1 hint(s): run 'go mod download' for example.com/missing/client$" "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "the hint must name the missing module and not the module's own package"; }
-  grep -q "^go: example.com/ok: go/packages failed, skipped: " "$OUT/go-odd.log" \
+  grep -q "^go: example.com/ok: go/packages failed, skipped: .*gone" "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a failed load is not reported"; }
   python3 -I - "$OUT/go-odd.json" <<'PY' || { cat "$OUT/go-odd.log"; fail "the odd Go modules give a wrong model"; }
 import json, sys

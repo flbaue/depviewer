@@ -67,3 +67,15 @@ func TestInnermost(t *testing.T) {
 		}
 	}
 }
+
+func TestLastLine(t *testing.T) {
+	for in, want := range map[string]string{
+		"go: cannot load module gone listed in go.work file: open gone/go.mod: no such file\n\tgo work use\n": "go: cannot load module gone listed in go.work file: open gone/go.mod: no such file",
+		"one\ntwo": "two",
+		"only":     "only",
+	} {
+		if got := lastLine(in); got != want {
+			t.Errorf("lastLine(%q) = %q", in, got)
+		}
+	}
+}

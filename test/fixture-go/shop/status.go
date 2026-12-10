@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"example.com/missing/api/v1"
 	"example.com/missing/other/v2"
 	"example.com/shop/build"
 	"example.com/util"
@@ -26,3 +27,6 @@ func run() {
 
 // typo names a function its package does not have: a type error, but strings resolved, so no hint.
 func typo() bool { return strings.Contans("ab", "a") }
+
+// pod uses a missing package whose name v1 is its last path element, as k8s.io/api/core/v1 (FR-109).
+func pod() string { return v1.Default }

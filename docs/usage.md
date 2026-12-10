@@ -383,7 +383,8 @@ failed scan or a selector that selects nothing.
 
 Each directory is searched for language markers, skipping `node_modules`, `.dart_tool`, build
 output and VCS folders. Inside a Go module only what `go build` ignores is skipped: `vendor/`,
-`testdata/` and names that start with `_` or `.`, so a package in `build/` or `out/` is scanned:
+`testdata/`, names that start with `_` or `.` and the folders an `ignore` directive of `go.mod`
+names, so a package in `build/` or `out/` is scanned:
 
 | Marker | Language | Module name |
 |---|---|---|

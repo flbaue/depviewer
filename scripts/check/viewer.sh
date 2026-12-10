@@ -69,6 +69,7 @@ if [ -n "$CHROME" ]; then
       --window-size=1400,1000 --virtual-time-budget=5000 --dump-dom "file://$(pwd)/$OUT/fixture-go.html?level=4" > "$OUT/fixture-go.dom.html" 2>/dev/null
     grep -q '<span class="nm">cart</span>' "$OUT/fixture-go.dom.html" || fail "Go folder package cart missing"
     grep -q 'class="ic k-file go"' "$OUT/fixture-go.dom.html" || fail "Go file icon missing"
+    grep -Eq '<span id="langs"[^>]*>Go</span>' "$OUT/fixture-go.dom.html" || fail "the header must name the language Go"
     grep -Eq '<span class="nm[^"]*">Cart</span>' "$OUT/fixture-go.dom.html" || fail "Go type Cart missing"
     grep -Eq 'data-arcs="[1-9]' "$OUT/fixture-go.dom.html" || fail "the Go fixture has no arcs"
     echo "ok (Go fixture renders)"

@@ -79,9 +79,16 @@ func (e *extractor) trustedVersion(m *module) bool {
 	return true
 }
 
+// lastLine is the last line of go's message that says why: the indented lines below it, such as
+// "\tgo work use", are hints.
 func lastLine(s string) string {
 	lines := strings.Split(strings.TrimSpace(s), "\n")
-	return lines[len(lines)-1]
+	for i := len(lines) - 1; i > 0; i-- {
+		if l := lines[i]; l != "" && l[0] != '\t' && l[0] != ' ' {
+			return l
+		}
+	}
+	return lines[0]
 }
 
 // workOf is the go.work that lists the module at root, and its content: the nearest one above root,

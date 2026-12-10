@@ -18,7 +18,7 @@ CART, MAIN, COST = SHOP + "/cart", SHOP + ".main", SHOP + ".cost"
 c.analysis("go", [SHOP, UTIL, TOOL, NEST], "go", True, "depviewer-go-extractor")
 # the two missing modules, "undefined: other" (go/types cannot know the name of a missing .../v2) and
 # the typo strings.Contans and undefinedInTest in cart/typo_test.go
-check(c.data.get("errors") == 5, f"errors should be 5, got {c.data.get('errors')}")
+check(c.data.get("errors") == 6, f"errors should be 6, got {c.data.get('errors')}")
 check(c.data.get("edgeKinds") == ["uses", "extends", "implements", "call", "new", "access"], "edgeKinds changed")
 for m in (SHOP, UTIL, TOOL, NEST):
     check(nodes[node(m, "module")].get("p") is None, f"module {m} must be a root")
@@ -37,7 +37,7 @@ for absent in ("cart/windows.go", "cart/cgo.go", "cart/testdata/ignored.go", "ca
     check(absent not in c.by_q, f"{absent} must not be in the model")
 check("example.com/toonew" not in c.by_q, "the module whose go line needs a newer Go must be skipped")
 node("broken/ok.go", "file")          # the rest of the broken package is in the model
-node("nested.go", "file")      # the nested module is not part of the enclosing one
+check(nodes[node("nested.go", "file")]["p"] == node(NEST, "module"), "nested.go must sit in its own module, not in example.com/shop")
 
 # --- FR-111: declarations map to model elements --------------------------------
 node(CART + ".Cart", "class")
@@ -159,6 +159,9 @@ edge(SHOP + ".status", "net/http.Response", "access")
 edge(SHOP + ".replace", "strings.Replacer", "call")
 check("net/http.StatusCode" not in c.by_q and "strings.Replace" not in c.by_q, "external members must be named by their type")
 node("example.com/missing/other/v2.Name", "ext-type")              # a missing module with a major version suffix
+node("example.com/missing/api/v1.Default", "ext-type")             # a missing package named by its last element, v1
+check(sorted((c.qname(n), k) for n, k in edges_from(UTIL + ".Sum")) == [(UTIL + ".MaxItems", "access")],
+      f"util.Sum must only read MaxItems (a local variable gives no edge), got {edges_from(UTIL + '.Sum')}")
 check(not any(c.qname(c.nodes[t]) in ("error", "builtin.error") for _, t, _ in c.edges), "predeclared identifiers give no edge")
 
 c.finish("go")

@@ -33,3 +33,9 @@ func init() {}
 
 // init32 is no init, though its name is "init" and the line of the init above (FR-111).
 func init32() {}
+
+// Sum reads MaxItems into a local variable: the local gives no edge (FR-112).
+func Sum() int {
+	total := MaxItems
+	return total
+}

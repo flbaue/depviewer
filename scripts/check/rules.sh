@@ -74,6 +74,12 @@ else
   goport TestSelectorCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" || fail "the selectors on the fixture model failed"
   skip "folder-based packages skipped: node not installed"
 fi
+if [ -n "$HAVE_GO" ]; then
+  need_go
+  goport TestSelectorCheckFixture DEPVIEWER_MODEL_GO="$(pwd -P)/$OUT/fixture-go.json" || fail "the selectors on the Go fixture model failed"
+else
+  skip "Go selectors skipped: no go"
+fi
 printf '{"views": [{"id": "a", "groups": [{"id": "g", "match": ["package:com.**", "klass:Foo"]}]}]}' > "$A/badsel.json"
 expect 2 'group "g": unknown selector kind "klass"' --rules "$A/badsel.json" test/fixture
 printf '{"views": [{"id": "a", "groups": [{"id": "g", "match": "package:com.**"}]}]}' > "$A/badmatch.json"

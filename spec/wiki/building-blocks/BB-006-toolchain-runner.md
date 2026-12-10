@@ -4,7 +4,7 @@ type: building-block
 title: Toolchain runner
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-10
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-003-adr-0001-architecture-for-language-support]]"]
 related: ["[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]"]
 tags: [building-block]
@@ -23,7 +23,7 @@ superseded-by: "[[BB-016-go-scanner-core]]"
 
 ## Purpose / Responsibility
 
-`Toolchain`: for Java and Kotlin ([[BB-011-jvm-extractor]]), TypeScript and Dart: chooses a language's toolchain in a fixed order and asks the extractor with `--describe` whether it supports it ([[FR-010-choose-the-toolchain-in-a-fixed-order]]), installs the extractor's pinned dependencies on first use, runs the extractor, merges its fragment and records its provenance ([[FR-011-record-the-provenance-of-every-language-and-module]]).
+`Toolchain`: for Java and Kotlin ([[BB-011-jvm-extractor]]), TypeScript, Dart and Go ([[BB-017-go-extractor]]): chooses a language's toolchain in a fixed order and asks the extractor with `--describe` whether it supports it ([[FR-010-choose-the-toolchain-in-a-fixed-order]]), installs the extractor's pinned dependencies on first use, runs the extractor, merges its fragment and records its provenance ([[FR-011-record-the-provenance-of-every-language-and-module]]).
 
 Deleted with the Java core ([[FR-075-replace-the-java-core-with-the-binary]]). Its responsibilities are in [[BB-016-go-scanner-core]], in `internal/toolchain` and `internal/bundle`.
 

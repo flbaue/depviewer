@@ -20,7 +20,7 @@ func GoModules(in string) ([]Module, error) {
 			return nil
 		}
 		// inside a Go module only what go build ignores is skipped, so build/tools/go.mod is found
-		if base := filepath.Base(path); path != in && (goSkipped(base) || SkipDirs[base] && !inside(mods, path) || ignoredIn(mods, path)) {
+		if path != in && skipGoDir(mods, path) {
 			return fs.SkipDir
 		}
 		if isRegular(filepath.Join(path, "go.mod")) {
@@ -33,6 +33,16 @@ func GoModules(in string) ([]Module, error) {
 		return nil
 	})
 	return mods, err
+}
+
+// skipGoDir tells whether the search for modules skips a folder: inside a Go module only what go
+// build ignores, so build/tools/go.mod is found; outside one the folders all languages skip.
+func skipGoDir(mods []Module, path string) bool {
+	base := filepath.Base(path)
+	if !inside(mods, path) {
+		return SkipDirs[base]
+	}
+	return goSkipped(base) || ignoredIn(mods, path)
 }
 
 // ignoredIn tells whether a folder is one that the go.mod of a module above it ignores.
