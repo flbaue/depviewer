@@ -28,7 +28,8 @@ level `requirement`; a feature is planned through its requirements. A requiremen
 entry is unscheduled.
 
 - Start at `_system/index.md`, the catalog of every page. `_system/log.md` records how the wiki was
-  filled.
+  filled until 2026-12-10 and is frozen since; commits and PRs are the trail now.
+  `_system/retired-ids.md` lists the IDs of deleted pages.
 - Every page was captured from the existing documentation on 2026-11-27 and is `draft` until the
   maintainer promotes it. Open questions are in `wiki/issues/`.
 - `raw/sources/` records where each statement came from. Paths there are relative to this folder.

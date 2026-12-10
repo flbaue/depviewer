@@ -1,7 +1,7 @@
 ---
 id: RDM-003
 type: roadmap-entry
-title: m7-more-languages
+title: "m7: more languages"
 status: draft
 created: 2026-12-10
 updated: 2026-12-10
@@ -11,11 +11,11 @@ tags: [roadmap-entry]
 kind: "release"
 release-key: "m7-more-languages"
 target-date:
-responsible:
+responsible: "[[STK-004-maintainer]]"
 targets: [{"to": "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"}, {"to": "[[FR-054-analyse-c]]"}, {"to": "[[FR-055-analyse-python]]"}, {"to": "[[FR-056-analyse-swift]]"}]
 uses: []
 ---
 
-# m7-more-languages
+# m7: more languages
 
-**Deliverable.** See the linked requirements for the delivery scope.
+**Deliverable.** The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift.

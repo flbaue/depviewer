@@ -41,8 +41,7 @@ there, and that comment, linked in the PR, is the approval `sys42-implement` ask
   [spec/AGENTS.md](spec/AGENTS.md)). Its source goes into `spec/raw/`, which the human owns. Write
   no code for it until the maintainer selects the requirement.
 - **Building a requirement** runs the [sys42-implement](.claude/skills/sys42-implement/SKILL.md) skill: readiness, a plan the maintainer approves,
-  the `Implements:` trailer, a criterion-by-criterion evidence table, the `delivery` fields, the
-  log entry ([spec conventions](spec/custom/conventions.md)) and one PR the maintainer merges. Implement only requirements merged to `main`. If
+  the `Implements:` trailer, a criterion-by-criterion evidence table, the `delivery` fields and one PR the maintainer merges. Implement only requirements merged to `main`. If
   the maintainer names one whose capture PR is still open, say so and wait for the merge. If an
   open PR changes the selected page, ask the maintainer which version to build.
 - **A small bug fix** that changes no specified behaviour skips both, but not the rules below.
@@ -66,9 +65,9 @@ Inside that loop, depviewer adds these rules:
    data differs.
 4. **Update the docs and the wiki**: `docs/usage.md`, `languages.md`, `viewer.md`, `agents.md`,
    `quick-start.md` (the README only for the overview), the `AGENTS.md` files if behaviour or
-   invariants changed, on the roadmap the requirement as a target of the `delivered` entry
-   ([RDM-001](spec/wiki/roadmap/RDM-001-delivered.md)) instead of its planned release, and affected
-   child requirements, which `sys42-implement` does not cover.
+   invariants changed, and on the requirement pages affected child requirements, which
+   `sys42-implement` does not cover. A delivered requirement stays a target of its release on the
+   [roadmap](spec/wiki/roadmap/); its `delivery` field says it is built.
 5. **Review in a fresh agent session** (for AI-assisted changes) after rules 1 to 4 (in an
    `implement` run, after its criterion check in step 5) and before the PR. Commit everything
    first, so the diff below holds the whole change. Start a new session, or a subagent that does
@@ -146,7 +145,9 @@ Each area's `AGENTS.md` lists its own. The ones a change anywhere can break:
 
 ## Commits and pull requests
 
-- One logical change per commit, imperative subject line, body explains *why*.
+- One logical change per commit, imperative subject line, body explains *why*. A commit of a
+  `sys42-*` skill run starts its subject with the operation, as the skill says
+  (`Capture: …`, `Implement: FR-NNN …`, `Inspect: …`, `Resolve: …`, `Sync: …`).
 - Disclose AI assistance with a trailer, e.g. `Co-Authored-By: <Model name> <noreply@…>` or
   `Assisted-by: <tool>` — see CONTRIBUTING.md.
 - PR description: what changed, why, how it was verified (paste the `check.sh` result; say what you

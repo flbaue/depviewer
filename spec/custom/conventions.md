@@ -27,29 +27,31 @@ status promotion and in the PR.
 
 This holds for every skill: a `sys42-implement` verify run also goes into a PR,
 never directly to `main`, and the human's confirmation in the conversation does
-not replace the PR review. Commit subjects are imperative, as the repository's
-root `AGENTS.md` asks, without an `<Operation>:` prefix such as `Implement:`; an
-implement commit still carries the `Implements: FR-NNN` trailer.
+not replace the PR review. Commit subjects follow the skills
+(`<Operation>: <subject> (<IDs>)`).
 
 ## IDs across parallel pull requests
 
-An ID is never reused once it is merged to `main`. Two open PRs can claim the
-same ID. When you assign one, the highest ID ever used includes every remote
-branch: run `git fetch origin` and check the page files and the retirements in
-`_system/log.md` on `main` and on each `origin/*` branch
+An ID is never reused once it is merged to `main`. When you delete a page
+instead of deprecating it, add its ID to `_system/retired-ids.md`; the
+repository's check fails on a page that takes a retired ID. Two open PRs can
+claim the same ID. When you assign one, the highest ID ever used includes every
+remote branch: run `git fetch origin` and check the page files and
+`_system/retired-ids.md` on `main` and on each `origin/*` branch
 (`git ls-tree -r --name-only <branch> -- wiki` and
-`git show <branch>:_system/log.md`). When you ask for merge, and whenever the
+`git show <branch>:_system/retired-ids.md`). When you ask for merge, and whenever the
 human asks you to update the PR, update it from `main` and renumber any ID
 taken in the meantime: the filename, the `id:` field, every link to it, its
-`_system/index.md` entry, the source's `ingested-pages:` and your log entry.
+`_system/index.md` entry and the source's `ingested-pages:`.
 The repository's `scripts/check.sh` fails on a duplicate ID or an `id:` that
 does not match its filename. CI runs it on every PR and again on `main` after
 each merge.
 
-## The log stays
+## The log is frozen
 
-`_system/log.md` stays in use: every run appends one entry to it, as before,
-and it records retired IDs. The PR is the review trail.
+`_system/log.md` holds the runs up to 2026-12-10. Append nothing to it: as
+upstream says, the commit messages, the PR, the source record and the delivery
+fields are the trail. Retired IDs are in `_system/retired-ids.md`.
 
 ## Language
 

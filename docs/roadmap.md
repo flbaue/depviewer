@@ -27,8 +27,9 @@ the compiled classes, and names the Android modules of a Flutter app after the a
 carried over. A clone
 [builds depviewer like a release](../spec/wiki/functional-requirements/FR-108-build-depviewer-from-a-clone-like-a-release.md)
 with `scripts/build.sh`, also without a JDK. The
-74 delivered requirements are the targets of the roadmap entry
-[delivered](../spec/wiki/roadmap/RDM-001-delivered.md).
+74 delivered requirements are the
+[functional requirements](../spec/wiki/functional-requirements/) with `delivery: implemented` or
+`outdated`.
 
 ## Next releases
 
