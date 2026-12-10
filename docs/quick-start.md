@@ -9,31 +9,25 @@ From zero to "where are the cycles in my code?" in about five minutes. The refer
   18+ for TypeScript/JavaScript, the Dart SDK 3.11+ (or Flutter) for Dart, Go 1.26+ for Go. Languages whose
   toolchain is missing are skipped with a note, so a mixed repository still works. Java and Kotlin
   are the exception: without a JDK the scan stops with an error.
-- **depviewer** itself, one of:
-  - **The binary.** Download `depviewer-<os>-<arch>` for your system from the
+- **depviewer** itself: download `depviewer-<os>-<arch>` for your system from the
     [latest release](https://github.com/flbaue/depviewer/releases/latest), rename it to
-    `depviewer` (`depviewer.exe` on Windows) and put it on your `PATH`. On macOS and Linux,
-    `brew install flbaue/depviewer/depviewer` does all of that. The binaries are not signed:
-    - macOS blocks a download from a browser. Run `xattr -d com.apple.quarantine depviewer` once,
-      or open it once from Finder with right-click > Open. The Homebrew install needs neither.
-    - Windows SmartScreen warns about an unknown publisher: choose *More info* > *Run anyway*.
-    - On macOS and Linux, make a download executable: `chmod +x depviewer`.
-  - **A clone**, for contributors, which always needs Go 1.27.4+ and a JDK 17+, also for
-    TypeScript, Dart and Go. The `depviewer` script builds the scanner on first use and whenever its
-    sources change, so there is nothing to build by hand:
-    ```sh
-    git clone https://github.com/flbaue/depviewer.git
-    cd depviewer
-    ```
+  `depviewer` (`depviewer.exe` on Windows) and put it on your `PATH`. On macOS and Linux,
+  `brew install flbaue/depviewer/depviewer` does all of that. The binaries are not signed:
+  - macOS blocks a download from a browser. Run `xattr -d com.apple.quarantine depviewer` once,
+    or open it once from Finder with right-click > Open. The Homebrew install needs neither.
+  - Windows SmartScreen warns about an unknown publisher: choose *More info* > *Run anyway*.
+  - On macOS and Linux, make a download executable: `chmod +x depviewer`.
+
+  Or [build it yourself](#build-it-yourself).
 - A browser. The viewer is a single HTML file that works offline.
 
-The examples below run `./depviewer` in a clone. With the binary, write `depviewer` and the full
-path of the example, `test/fixture` in a clone, or scan your own project right away.
+The example in step 2 is `test/fixture` in the
+[depviewer repository](https://github.com/flbaue/depviewer): clone it, or scan your own project right away.
 
 ## 2. Try it on the example
 
 ```sh
-./depviewer -o example-fixture.html --views test/fixture-views.json test/fixture
+depviewer -o example-fixture.html --views test/fixture-views.json test/fixture
 open example-fixture.html          # Linux: xdg-open example-fixture.html
 ```
 
@@ -45,7 +39,7 @@ Kotlin code, which is matched by name).
 ## 3. Scan your project
 
 ```sh
-./depviewer -o myproject.html path/to/myproject
+depviewer -o myproject.html path/to/myproject
 open myproject.html
 ```
 
@@ -123,7 +117,7 @@ copy, rename or delete views; keep several, e.g. one for layers and one for feat
   you scan, so everyone opens the HTML with your views already in place:
 
   ```sh
-  ./depviewer -o myproject.html --views myproject-views.json path/to/myproject
+  depviewer -o myproject.html --views myproject-views.json path/to/myproject
   ```
 
 - The generated HTML contains everything and works offline: send it, attach it to a ticket or
@@ -139,3 +133,20 @@ copy, rename or delete views; keep several, e.g. one for layers and one for feat
 - Kotlin references are resolved by name, so a few can be missing; Java, TypeScript, Dart and Go are
   resolved by their compilers. Details are in the [requirements wiki](../spec/).
 - Something looks wrong? Please open an issue with a small snippet that reproduces it.
+
+## Build it yourself
+
+You need Go 1.27.4+, and a JDK 17+ for Java and Kotlin:
+
+```sh
+git clone https://github.com/flbaue/depviewer.git
+cd depviewer
+scripts/build.sh
+build/depviewer --version
+```
+
+`scripts/build.sh` builds the binary for your machine into `build/depviewer`, like a release, with
+the viewer and the extractors inside. It takes the JDK from `javac` on the `PATH`, else from
+`JAVA_HOME`. Without a JDK it prints a note and builds a binary without the Java and Kotlin
+extractor: that binary scans every other language and stops on a project with Java or Kotlin.
+On Windows, run it in Git Bash, where it writes `build/depviewer.exe`, or in WSL, where it builds the Linux binary `build/depviewer`.

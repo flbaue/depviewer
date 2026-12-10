@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Build depviewer from a clone like a release"
 status: draft
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-10
 sources: ["[[SRC-055-chat-the-jvm-extractor-in-extractors-and-building-depviewer-yourself]]"]
 related: []
 tags: [functional-requirement]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 building-blocks: ["[[BB-011-jvm-extractor]]", "[[BB-001-depviewer-wrapper-script]]", "[[BB-016-go-scanner-core]]", "[[BB-004-model-and-json-writer]]", "[[BB-005-json-reader]]", "[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]"]
 priority: Should
-release: m6-easy-start
+release: delivered
 lane: backbone
 order: 7
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-10T14:53:58Z"
 ---
 
 # Build depviewer from a clone like a release
@@ -41,13 +41,13 @@ Without `javac` on the `PATH` and in `JAVA_HOME`, `scripts/build.sh` prints a no
 
 ## Acceptance criteria
 
-- [ ] `src/` and the `depviewer` script are gone, the jvm extractor's sources are in `extractors/jvm/src/depviewer/`, and `scripts/check.sh` passes.
-- [ ] With Go and a JDK 17+, `scripts/build.sh` writes `build/depviewer`, which, copied outside the clone with no `DEPVIEWER_HOME`, scans `test/fixture`.
-- [ ] Built with no `javac` on the `PATH` and `JAVA_HOME` unset, `build/depviewer` scans `test/fixture-ts`. With a JDK 17 on the `PATH`, its scan of `test/fixture` exits 1, writes no model and names the missing jvm extractor, and its `check` of `test/fixture` exits 2.
-- [ ] Without a JDK, `scripts/build-binaries.sh` exits non-zero and writes no binary.
-- [ ] A Java-only project scans to the same JSON, apart from `generated`, with the binary built before and after the move ([[QR-006-internal-refactors-do-not-change-the-output]]).
-- [ ] A plain `go build` with `DEPVIEWER_HOME` set to a clone after `scripts/build.sh` uses `build/depviewer.jar` and the clone's `viewer/` and `extractors/`. With `DEPVIEWER_JVM_EXTRACTOR` set to a jar, it uses that jar.
-- [ ] The commands of "Build it yourself" run as written, and no doc, script or message names `./depviewer`, `src/depviewer/` or `build/depviewer-classes`.
+- [x] `src/` and the `depviewer` script are gone, the jvm extractor's sources are in `extractors/jvm/src/depviewer/`, and `scripts/check.sh` passes.
+- [x] With Go and a JDK 17+, `scripts/build.sh` writes `build/depviewer`, which, copied outside the clone with no `DEPVIEWER_HOME`, scans `test/fixture`.
+- [x] Built with no `javac` on the `PATH` and `JAVA_HOME` unset, `build/depviewer` scans `test/fixture-ts`. With a JDK 17 on the `PATH`, its scan of `test/fixture` exits 1, writes no model and names the missing jvm extractor, and its `check` of `test/fixture` exits 2.
+- [x] Without a JDK, `scripts/build-binaries.sh` exits non-zero and writes no binary.
+- [x] A Java-only project scans to the same JSON, apart from `generated`, with the binary built before and after the move ([[QR-006-internal-refactors-do-not-change-the-output]]).
+- [x] A plain `go build` with `DEPVIEWER_HOME` set to a clone after `scripts/build.sh` uses `build/depviewer.jar` and the clone's `viewer/` and `extractors/`. With `DEPVIEWER_JVM_EXTRACTOR` set to a jar, it uses that jar.
+- [x] The commands of "Build it yourself" run as written, and no doc, script or message names `./depviewer`, `src/depviewer/` or `build/depviewer-classes`.
 
 ## Hierarchy
 

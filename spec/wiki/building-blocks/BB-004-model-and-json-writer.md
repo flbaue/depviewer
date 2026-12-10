@@ -4,7 +4,7 @@ type: building-block
 title: Model and JSON writer
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-10
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]"]
 related: []
 tags: [building-block]
@@ -12,7 +12,7 @@ parent: "[[BB-011-jvm-extractor]]"
 drivers: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 decisions: []
 uses: []
-location: src/depviewer/Model.java
+location: extractors/jvm/src/depviewer/Model.java
 state: current
 superseded-by:
 ---

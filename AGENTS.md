@@ -11,17 +11,16 @@ depviewer shows the dependencies of a Java code base as arcs next to a collapsib
 module › package › file › type › member tree, levelizes siblings, highlights cycles and lets users
 define their own groupings (views). It is deliberately small: **no build tool, no dependencies,
 no frameworks** — the depviewer binary, the toolchain of the scanned language and a browser are
-all a user needs. A clone needs Go and a JDK 17+.
+all a user needs. Building it yourself needs Go, and a JDK 17+ for Java and Kotlin.
 
 | Area | Role | Guide |
 |---|---|---|
 | `spec/` | **The spec and the backlog**: requirements and architecture as a [systems42](https://systems42.org) wiki (req42 + arc42). Start here for any change. Its `capture` and `implement` workflows govern every change, and its [writing style](spec/_system/writing-style.md) binds all text in the repository, including code comments, UI text and PR descriptions. Its content and commit rules apply inside `spec/`, its source and Issue rules to the wiki only. ADR 0001 is [DR-001](spec/wiki/decisions/DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract.md). Skills live in [`.claude/skills/`](.claude/skills/). The old `docs/specs/`, `docs/adr/` and GitHub issues are archived in `spec/raw/ingested/` ([ISS-014](spec/wiki/issues/ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr.md)). | [spec/AGENTS.md](spec/AGENTS.md) |
-| `go.mod`, `cmd/depviewer/`, `internal/`, `embed.go`, `files.go` | **The scanner core** in Go, standard library only ([BB-016](spec/wiki/building-blocks/BB-016-go-scanner-core.md)): discovery, toolchains, extractor runs and merge, views, `check`, `query`, `describe`, the MCP server, the release build. | [internal/AGENTS.md](internal/AGENTS.md) |
-| `src/depviewer/` | The jvm extractor for Java and Kotlin ([BB-011](spec/wiki/building-blocks/BB-011-jvm-extractor.md)), Java 17, JDK only. | [src/AGENTS.md](src/AGENTS.md) |
+| `go.mod`, `cmd/depviewer/`, `internal/`, `embed.go`, `embed_nojvm.go`, `files.go` | **The scanner core** in Go, standard library only ([BB-016](spec/wiki/building-blocks/BB-016-go-scanner-core.md)): discovery, toolchains, extractor runs and merge, views, `check`, `query`, `describe`, the MCP server, the release build. | [internal/AGENTS.md](internal/AGENTS.md) |
+| `extractors/jvm/` | The jvm extractor for Java and Kotlin ([BB-011](spec/wiki/building-blocks/BB-011-jvm-extractor.md)), Java 17, JDK only. | [extractors/jvm/AGENTS.md](extractors/jvm/AGENTS.md) |
 | `extractors/` | The TypeScript/JavaScript extractor on the TypeScript compiler API (Node), the Dart extractor on `package:analyzer` and the Go extractor on `go/packages` and `go/types` ([BB-017](spec/wiki/building-blocks/BB-017-go-extractor.md)), each with pinned dependencies. | [extractors/AGENTS.md](extractors/AGENTS.md) |
 | `viewer/` | The viewer template in parts, joined into one self-contained HTML file. | [viewer/AGENTS.md](viewer/AGENTS.md) |
-| `depviewer` | POSIX shell wrapper for a clone ([BB-001](spec/wiki/building-blocks/BB-001-depviewer-wrapper-script.md)): builds `src/` and the core when they changed, then runs the core. Users download the binary instead. | [internal/AGENTS.md](internal/AGENTS.md#the-wrapper-depviewer) |
-| `scripts/`, `action.yml`, `.github/`, `.golangci.yml` | **The** check `scripts/check.sh`, CI, mutation tests and the lint settings, the GitHub Action, release and screenshots. | [scripts/AGENTS.md](scripts/AGENTS.md) |
+| `scripts/`, `action.yml`, `.github/`, `.golangci.yml` | `scripts/build.sh` builds `build/depviewer` like a release ([FR-108](spec/wiki/functional-requirements/FR-108-build-depviewer-from-a-clone-like-a-release.md)); **the** check `scripts/check.sh`, CI, mutation tests and the lint settings, the GitHub Action, release and screenshots. | [scripts/AGENTS.md](scripts/AGENTS.md) |
 | `test/` | Fixtures per language, the model and viewer assertions in `test/checks/`, the UI scenarios in `test/ui/`. | [test/AGENTS.md](test/AGENTS.md) |
 | `.claude/agents/`, `.claude/skills/`, `.agents/skills/` | Claude Code subagents, each on the model its task needs: [reviewer](.claude/agents/reviewer.md) (Opus, high effort) for the fresh-session review of rule 5, [check-runner](.claude/agents/check-runner.md) (Sonnet) runs `check.sh` and reports failures, [code-search](.claude/agents/code-search.md) (Haiku) answers read-only lookups; the main session keeps the model it was started with. The spec-wiki skills are symlinked from `spec/.agents/skills/` into `.agents/skills/`, so Vibe finds them by default, and into `.claude/skills/`. | |
 
@@ -61,7 +60,7 @@ Inside that loop, depviewer adds these rules:
    commit. Do not weaken a test to make an implementation pass.
 2. **Implement until green**, then run the whole `scripts/check.sh`.
 3. **Check for regressions on real code**: rescan a larger project with the previous scanner
-   version (`git archive HEAD | tar -x -C <tmp>`, build the core and compile `src/` there) and the
+   version (`git archive HEAD | tar -x -C <tmp>`, run `scripts/build.sh` there) and the
    new one and compare the two JSON files without `generated` byte for byte
    ([QR-006](spec/wiki/quality-requirements/QR-006-internal-refactors-do-not-change-the-output.md)).
    Differences must be intended. `test/checks/same_data.py json` shows the first place where the

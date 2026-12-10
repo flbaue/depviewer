@@ -180,7 +180,7 @@ jobs:
           cp build/bin/depviewer-linux-amd64 "$RUNNER_TEMP/depviewer"
           cd "$RUNNER_TEMP"
           dart=$(dirname "$(command -v dart)")
-          env -u JAVA_HOME PATH="$dart" /bin/sh -c '! command -v java && ./depviewer -o dart.json "$GITHUB_WORKSPACE/test/fixture-dart"'
+          env -u JAVA_HOME PATH="$dart" /bin/sh -c '! command -v java && "$RUNNER_TEMP/depviewer" -o dart.json "$GITHUB_WORKSPACE/test/fixture-dart"'
           python3 -I "$GITHUB_WORKSPACE/test/checks/dart.py" dart.json
       # The same JDK and the pinned TypeScript as the Windows job: only java, node and npm on the PATH.
       - name: Scan test/fixture and test/fixture-ts
@@ -346,6 +346,15 @@ jobs:
           for p in fixture fixture-ts; do
             python test/checks/same_data.py json-unordered "build/linux/$p.json" "build/$p.json"
           done
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      # FR-108: scripts/build.sh in Git Bash writes a Windows binary with .exe, which runs.
+      - name: Build it yourself in Git Bash
+        run: |
+          scripts/build.sh
+          build/depviewer.exe --version | grep '^dev'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

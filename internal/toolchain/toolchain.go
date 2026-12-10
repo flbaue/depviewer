@@ -30,6 +30,8 @@ func (f *Failed) Error() string { return f.Msg }
 type Resources struct {
 	Home, JVMExtractor string
 	Bundle             func() (string, error)
+	// NoJar: the embedded files hold no jvm extractor, the build had no JDK (FR-108).
+	NoJar bool
 }
 
 // NoHome is the error for a resource that has no source: there is no default home, and a plain
@@ -193,23 +195,39 @@ func (t *Toolchain) checkResources() error {
 	case t.res.Bundle == nil:
 		return NoHome(t.Label + " extractor")
 	}
+	return t.useBundle()
+}
+
+// useBundle takes the extractor from the embedded files, unpacked on first use. A build without a
+// JDK embeds no jar (FR-108), and a cache folder can lose it: Java and Kotlin then stop the scan.
+func (t *Toolchain) useBundle() error {
 	dir, err := t.res.Bundle()
 	if err != nil {
 		return &Failed{"could not unpack the embedded extractors: " + err.Error()}
 	}
 	t.dir, t.bundled, t.jvm = dir, true, filepath.Join(dir, "build", "depviewer.jar")
+	switch {
+	case t.Language != "jvm":
+		return nil
+	case t.res.NoJar:
+		return &Failed{"Java/Kotlin: this build has no jvm extractor, it was built without a JDK; " +
+			"use a release binary, or build with a JDK 17+ (scripts/build.sh)"}
+	case !exists(t.jvm):
+		return &Failed{"Java/Kotlin: the jvm extractor is missing in the cache folder " + dir +
+			"; delete that folder, and the next scan unpacks it again"}
+	}
 	return nil
 }
 
 // missingExtractor reports a jvm extractor (one jar or classes folder) that does not exist: in a
-// clone, the wrapper builds build/depviewer-classes on first use. A class path of several entries
+// clone, scripts/build.sh builds build/depviewer.jar. A class path of several entries
 // is left to java, which skips the missing ones.
 func missingExtractor(cp string) error {
 	if len(filepath.SplitList(cp)) != 1 || exists(cp) {
 		return nil
 	}
 	return &Failed{"Java/Kotlin: the jvm extractor is missing: " + cp +
-		" does not exist; set DEPVIEWER_JVM_EXTRACTOR, or run ./depviewer once to build it in DEPVIEWER_HOME"}
+		" does not exist; set DEPVIEWER_JVM_EXTRACTOR, or run scripts/build.sh with a JDK 17+ to build it in DEPVIEWER_HOME"}
 }
 
 func (t *Toolchain) home(parts ...string) string {

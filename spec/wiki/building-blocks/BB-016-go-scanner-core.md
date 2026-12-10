@@ -4,7 +4,7 @@ type: building-block
 title: Go scanner core
 status: accepted
 created: 2026-11-27
-updated: 2026-12-09
+updated: 2026-12-10
 sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]", "[[SRC-056-chat-go-support]]"]
 related: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 tags: [building-block]
@@ -23,7 +23,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-The static `depviewer` binary that replaced [[BB-002-scanner-core]] ([[FR-075-replace-the-java-core-with-the-binary]]) and that [[BB-001-depviewer-wrapper-script]] builds and runs in a clone. It discovers modules, runs the extractors, merges their fragments into one model, resolves selectors and writes the viewer or the JSON. Contains no language analysis.
+The static `depviewer` binary that replaced [[BB-002-scanner-core]] ([[FR-075-replace-the-java-core-with-the-binary]]) and that `scripts/build.sh` builds in a clone ([[FR-108-build-depviewer-from-a-clone-like-a-release]]). It discovers modules, runs the extractors, merges their fragments into one model, resolves selectors and writes the viewer or the JSON. Contains no language analysis.
 
 ## Interfaces
 

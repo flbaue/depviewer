@@ -291,13 +291,15 @@ func resources() toolchain.Resources {
 	r := toolchain.Resources{}
 	if h := os.Getenv("DEPVIEWER_HOME"); h != "" {
 		r.Home = absolute(h)
-		r.JVMExtractor = filepath.Join(r.Home, "build", "depviewer-classes")
+		r.JVMExtractor = filepath.Join(r.Home, "build", "depviewer.jar")
 	}
 	if j := os.Getenv("DEPVIEWER_JVM_EXTRACTOR"); j != "" {
 		r.JVMExtractor = j
 	}
 	if Embedded != nil {
 		r.Bundle = unpacked(Embedded)
+		_, err := fs.Stat(Embedded, "build/depviewer.jar")
+		r.NoJar = err != nil
 	}
 	return r
 }

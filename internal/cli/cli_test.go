@@ -81,7 +81,8 @@ func newEnv(t *testing.T) *env {
 	}
 	t.Setenv("PATH", tools)
 	t.Setenv("DEPVIEWER_HOME", e.home)
-	must(t, os.MkdirAll(filepath.Join(e.home, "build", "depviewer-classes"), 0o755))
+	must(t, os.MkdirAll(filepath.Join(e.home, "build"), 0o755))
+	must(t, os.WriteFile(filepath.Join(e.home, "build", "depviewer.jar"), nil, 0o644))
 	t.Setenv("DEPVIEWER_JAVA", e.toolchain(t, "java", describe("java", "17"), `{"contract": 1, "packageSep": ".", "errors": 1,
 	  "nodes": [{"id": "f", "kind": "file", "path": "src/main/java/A.java", "package": "a"},
 	            {"id": "a.A", "kind": "class", "name": "A", "parent": "f", "line": 1},
@@ -312,7 +313,7 @@ func TestResources(t *testing.T) {
 	t.Setenv("DEPVIEWER_HOME", "rel")
 	t.Setenv("DEPVIEWER_JVM_EXTRACTOR", "")
 	r := resources()
-	if r.Home != absolute("rel") || r.JVMExtractor != filepath.Join(absolute("rel"), "build", "depviewer-classes") {
+	if r.Home != absolute("rel") || r.JVMExtractor != filepath.Join(absolute("rel"), "build", "depviewer.jar") {
 		t.Errorf("resources = %+v", r)
 	}
 	t.Setenv("DEPVIEWER_JVM_EXTRACTOR", "x.jar")

@@ -20,6 +20,8 @@ func TestEmbeddedFilesAreTheLastFallback(t *testing.T) {
 	r := newRig(t, "jvm", "Java/Kotlin")
 	calls := 0
 	unpacked := filepath.Join(r.dir, "cache", "abc")
+	must(t, os.MkdirAll(filepath.Join(unpacked, "build"), 0o755))
+	must(t, os.WriteFile(filepath.Join(unpacked, "build", "depviewer.jar"), nil, 0o644))
 	bundled(r, unpacked, &calls)
 	must(t, r.tc.checkResources())
 	if r.tc.jvm != filepath.Join(unpacked, "build", "depviewer.jar") || !r.tc.bundled || calls != 1 {
@@ -32,6 +34,28 @@ func TestEmbeddedFilesAreTheLastFallback(t *testing.T) {
 	must(t, r.tc.checkResources())
 	if r.tc.jvm != r.dir || r.tc.bundled || calls != 0 {
 		t.Errorf("jvm with DEPVIEWER_JVM_EXTRACTOR: %s, bundled %v, %d unpacks", r.tc.jvm, r.tc.bundled, calls)
+	}
+}
+
+// FR-108: a build without a JDK embeds no jar; Java and Kotlin then stop the scan like a missing JDK.
+func TestABuildWithoutTheJarStopsJavaAndKotlin(t *testing.T) {
+	r := newRig(t, "jvm", "Java/Kotlin")
+	calls := 0
+	unpacked := filepath.Join(r.dir, "cache", "abc")
+	bundled(r, unpacked, &calls)
+	r.tc.res.NoJar = true
+	err := r.tc.Scan([]discover.Module{module("a", "/a")}, true)
+	var f *Failed
+	if !errors.As(err, &f) || f.Msg != "Java/Kotlin: this build has no jvm extractor, it was built without a JDK; "+
+		"use a release binary, or build with a JDK 17+ (scripts/build.sh)" {
+		t.Errorf("built without a JDK: Scan = %v", err)
+	}
+	// A build with the jar whose cache folder lost it names the folder, not a build without a JDK.
+	r.tc.res.NoJar = false
+	err = r.tc.Scan([]discover.Module{module("a", "/a")}, true)
+	if !errors.As(err, &f) || f.Msg != "Java/Kotlin: the jvm extractor is missing in the cache folder "+unpacked+
+		"; delete that folder, and the next scan unpacks it again" {
+		t.Errorf("a cache folder without the jar: Scan = %v", err)
 	}
 }
 

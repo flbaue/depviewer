@@ -33,7 +33,7 @@ func (e *invalid) Error() string { return e.msg }
 func bad(msg string) error { return &invalid{msg} }
 
 // checkCommand tells whether the command line is a check: then it returns the arguments from "check"
-// on and the template the wrapper puts before it.
+// on and a --template given before it.
 func checkCommand(args []string) ([]string, string, bool) {
 	if len(args) > 2 && args[0] == "--template" && args[2] == "check" {
 		return args[2:], args[1], true

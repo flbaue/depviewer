@@ -4,7 +4,7 @@ type: crosscutting-concept
 title: Extractor contract
 status: accepted
 created: 2026-11-27
-updated: 2026-12-09
+updated: 2026-12-10
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor]]"]
 related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]"]
 tags: [crosscutting-concept]
@@ -52,6 +52,6 @@ The core rejects a fragment whose `contract` is not 1 and skips the run's module
 
 **Diagnostics.** Lines on stderr start with the fragment's language, e.g. `dart: shop_app: 1 file(s) skipped`. Errors the toolchain reports are counted in the fragment's `errors`. A non-zero exit skips the run with a note. A fragment the core cannot read (not an object; `packages`, `nodes`, `externals` or `edges` present but not a list of objects; `lines` that are not numbers) is skipped whole, so nothing of it enters the model.
 
-**Required extractor.** The jvm extractor ([[BB-011-jvm-extractor]]) is the exception to every "skipped" above: a scan or `check` without Java and Kotlin would look clean. If no JDK can run it, it speaks another contract, fails or prints a fragment the core rejects, the scan stops with an error and writes no model, and `check` exits 2.
+**Required extractor.** The jvm extractor ([[BB-011-jvm-extractor]]) is the exception to every "skipped" above: a scan or `check` without Java and Kotlin would look clean. If no JDK can run it, the binary was built without it ([[FR-108-build-depviewer-from-a-clone-like-a-release]]), it speaks another contract, fails or prints a fragment the core rejects, the scan stops with an error and writes no model, and `check` exits 2.
 
 **Conformance.** `DEPVIEWER_FRAGMENTS=<folder>` keeps every run's request and raw fragment. `test/checks/contract.py <request> <fragment>` checks one run without knowing its language: the contract version, the shape, unique ids, parents before children, allowed node and edge kinds, every edge endpoint known, lines inside their file, and every file in a module and a file of the request. `scripts/check.sh` runs it on every extractor's run over its fixture, and first on broken fragments it must reject.

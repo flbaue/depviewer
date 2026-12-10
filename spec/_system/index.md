@@ -173,7 +173,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[FR-105-run-the-projects-build-only-when-trusted]] Run the project's build only when trusted (requirement, Could, delivered, review)
 - [[FR-106-read-what-an-existing-build-wrote]] Read what an existing build wrote (requirement, Could, delivered, review)
 - [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] Carry saved views over to the renamed Android module (requirement, Should, delivered, review)
-- [[FR-108-build-depviewer-from-a-clone-like-a-release]] Build depviewer from a clone like a release (requirement, Should, m6-easy-start, draft)
+- [[FR-108-build-depviewer-from-a-clone-like-a-release]] Build depviewer from a clone like a release (requirement, Should, delivered, draft)
 - [[FR-109-load-go-modules-without-running-the-projects-code]] Load Go modules without running the project's code (requirement, Could, m7-more-languages, draft)
 - [[FR-110-find-go-modules-packages-and-files]] Find Go modules, packages and files (requirement, Could, m7-more-languages, draft)
 - [[FR-111-map-go-declarations-to-model-elements]] Map Go declarations to model elements (requirement, Could, m7-more-languages, draft)
@@ -224,7 +224,7 @@ every capture (`_system/workflows/capture.md`, step 7).
 
 ## Building blocks
 
-- [[BB-001-depviewer-wrapper-script]] depviewer wrapper script (current, review)
+- [[BB-001-depviewer-wrapper-script]] depviewer wrapper script (outdated, review)
 - [[BB-002-scanner-core]] Scanner core (outdated, superseded by BB-016, accepted)
 - [[BB-003-cli-and-orchestration]] CLI and orchestration (outdated, superseded by BB-016, accepted)
 - [[BB-004-model-and-json-writer]] Model and JSON writer (current, accepted)
