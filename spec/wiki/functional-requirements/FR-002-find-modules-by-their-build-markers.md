@@ -8,12 +8,11 @@ updated: 2026-12-09
 sources: ["[[SRC-008-usage-reference]]", "[[SRC-011-spec-multi-language-architecture]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 1
 goal: []

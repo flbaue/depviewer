@@ -8,12 +8,11 @@ updated: 2026-11-28
 sources: ["[[SRC-013-spec-typescript-and-javascript-support]]", "[[SRC-009-supported-languages]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-009-typescript-extractor]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 4
 goal: []

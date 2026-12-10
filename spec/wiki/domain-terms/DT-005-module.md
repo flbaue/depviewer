@@ -12,10 +12,6 @@ aliases: []
 bounded-context: depviewer
 agreed: false
 stereotype:
-parent: []
-source-of-truth:
-attributes: []
-relationships: []
 ---
 
 # Module

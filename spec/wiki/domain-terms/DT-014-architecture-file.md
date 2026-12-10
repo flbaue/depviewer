@@ -12,10 +12,6 @@ aliases: [architecture.json, rules file]
 bounded-context: depviewer
 agreed: false
 stereotype:
-parent: []
-source-of-truth:
-attributes: []
-relationships: []
 ---
 
 # Architecture file

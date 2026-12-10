@@ -15,8 +15,7 @@ metric: check duration on a real project with tens of thousands of dependencies
 baseline: no check exists (2026-11-27)
 target: at most 1.2 times the duration of a scan
 horizon: "release m1-rules-and-check"
-short_title: New violations fail CI
-tile_claim:
+short-title: New violations fail CI
 ---
 
 # Teams hold new code to their architecture in CI

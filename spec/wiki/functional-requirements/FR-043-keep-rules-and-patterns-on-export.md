@@ -8,12 +8,11 @@ updated: 2026-12-06
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-087-edit-patterns-and-rules-in-the-viewer]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-040-show-rule-violations-in-the-viewer]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 3
 goal: []

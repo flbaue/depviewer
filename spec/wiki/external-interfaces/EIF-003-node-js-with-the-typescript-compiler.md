@@ -10,7 +10,7 @@ related: ["[[CTX-001-depviewer-context]]"]
 tags: [external-interface]
 partner: Node.js 18+ and the typescript package
 tier:
-short_title: Node + tsc
+short-title: Node + tsc
 flows:
   - {data: module folder and file list, direction: outbound, format: process arguments, trigger: scan with a package.json module, label: files}
   - {data: fragment, direction: inbound, format: JSON on stdout, label: fragment}

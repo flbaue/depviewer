@@ -6,10 +6,10 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-10
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: ["[[ISS-002-does-the-json-reader-need-comment-support]]"]
+related: ["[[ISS-002-does-the-json-reader-need-comment-support]]", "[[CC-002-extractor-contract]]"]
 tags: [building-block]
 parent: "[[BB-011-jvm-extractor]]"
-drivers: ["[[CC-002-extractor-contract]]"]
+drivers: []
 decisions: []
 uses: []
 location: extractors/jvm/src/depviewer/Json.java

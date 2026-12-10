@@ -12,10 +12,6 @@ aliases: [exactness, name-based]
 bounded-context: depviewer
 agreed: false
 stereotype:
-parent: []
-source-of-truth:
-attributes: []
-relationships: []
 ---
 
 # Exact

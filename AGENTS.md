@@ -15,35 +15,33 @@ all a user needs. Building it yourself needs Go, and a JDK 17+ for Java and Kotl
 
 | Area | Role | Guide |
 |---|---|---|
-| `spec/` | **The spec and the backlog**: requirements and architecture as a [systems42](https://systems42.org) wiki (req42 + arc42). Start here for any change. Its `capture` and `implement` workflows govern every change, and its [writing style](spec/_system/writing-style.md) binds all text in the repository, including code comments, UI text and PR descriptions. Its content and commit rules apply inside `spec/`, its source and Issue rules to the wiki only. ADR 0001 is [DR-001](spec/wiki/decisions/DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract.md). Skills live in [`.claude/skills/`](.claude/skills/). The old `docs/specs/`, `docs/adr/` and GitHub issues are archived in `spec/raw/ingested/` ([ISS-014](spec/wiki/issues/ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr.md)). | [spec/AGENTS.md](spec/AGENTS.md) |
+| `spec/` | **The spec and the backlog**: requirements and architecture as a [systems42](https://systems42.org) wiki (req42 + arc42). Start here for any change. Its `sys42-capture` and `sys42-implement` skills govern every change, its own rules are in [`spec/custom/conventions.md`](spec/custom/conventions.md), and its [writing style](spec/_system/writing-style.md) binds all text in the repository, including code comments, UI text and PR descriptions. Its content and commit rules apply inside `spec/`, its source and Issue rules to the wiki only. ADR 0001 is [DR-001](spec/wiki/decisions/DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract.md). Skills live in [`.claude/skills/`](.claude/skills/); the method comes from [systems42 meta](https://github.com/systems42-org/meta) and is refreshed with its `new-project.sh sync`, after which the local fixes that [`spec/custom/conventions.md`](spec/custom/conventions.md) lists are applied again. The old `docs/specs/`, `docs/adr/` and GitHub issues are archived in `spec/raw/ingested/` ([ISS-014](spec/wiki/issues/ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr.md)). | [spec/AGENTS.md](spec/AGENTS.md) |
 | `go.mod`, `cmd/depviewer/`, `internal/`, `embed.go`, `embed_nojvm.go`, `files.go` | **The scanner core** in Go, standard library only ([BB-016](spec/wiki/building-blocks/BB-016-go-scanner-core.md)): discovery, toolchains, extractor runs and merge, views, `check`, `query`, `describe`, the MCP server, the release build. | [internal/AGENTS.md](internal/AGENTS.md) |
 | `extractors/jvm/` | The jvm extractor for Java and Kotlin ([BB-011](spec/wiki/building-blocks/BB-011-jvm-extractor.md)), Java 17, JDK only. | [extractors/jvm/AGENTS.md](extractors/jvm/AGENTS.md) |
 | `extractors/` | The TypeScript/JavaScript extractor on the TypeScript compiler API (Node), the Dart extractor on `package:analyzer` and the Go extractor on `go/packages` and `go/types` ([BB-017](spec/wiki/building-blocks/BB-017-go-extractor.md)), each with pinned dependencies. | [extractors/AGENTS.md](extractors/AGENTS.md) |
 | `viewer/` | The viewer template in parts, joined into one self-contained HTML file. | [viewer/AGENTS.md](viewer/AGENTS.md) |
 | `scripts/`, `action.yml`, `.github/`, `.golangci.yml` | `scripts/build.sh` builds `build/depviewer` like a release ([FR-108](spec/wiki/functional-requirements/FR-108-build-depviewer-from-a-clone-like-a-release.md)); **the** check `scripts/check.sh`, CI, mutation tests and the lint settings, the GitHub Action, release and screenshots. | [scripts/AGENTS.md](scripts/AGENTS.md) |
 | `test/` | Fixtures per language, the model and viewer assertions in `test/checks/`, the UI scenarios in `test/ui/`. | [test/AGENTS.md](test/AGENTS.md) |
-| `.claude/agents/`, `.claude/skills/`, `.agents/skills/` | Claude Code subagents, each on the model its task needs: [reviewer](.claude/agents/reviewer.md) (Opus, high effort) for the fresh-session review of rule 5, [check-runner](.claude/agents/check-runner.md) (Sonnet) runs `check.sh` and reports failures, [code-search](.claude/agents/code-search.md) (Haiku) answers read-only lookups; the main session keeps the model it was started with. The spec-wiki skills are symlinked from `spec/.agents/skills/` into `.agents/skills/`, so Vibe finds them by default, and into `.claude/skills/`. | |
+| `.claude/agents/`, `.claude/skills/`, `.agents/skills/` | Claude Code subagents, each on the model its task needs: [reviewer](.claude/agents/reviewer.md) (Opus, high effort) for the fresh-session review of rule 5, [check-runner](.claude/agents/check-runner.md) (Sonnet) runs `check.sh` and reports failures, [code-search](.claude/agents/code-search.md) (Haiku) answers read-only lookups; the main session keeps the model it was started with. The spec-wiki skills (`sys42-capture`, `-implement`, `-inspect`, `-recover`, `-report`, `-resolve`) are symlinked from `spec/.agents/skills/` into `.agents/skills/`, so Vibe finds them by default, and into `.claude/skills/`. | |
 
 ## Workflow: spec first, then test-driven
 
 The spec in `spec/` drives every change, and its workflows are the process. Do not restate them
-here or work around them. Paths in `spec/AGENTS.md`, its workflows and its skills are relative to
+here or work around them. Paths in `spec/AGENTS.md` and its skills are relative to
 `spec/`, so run their scripts from there.
 
 Every change goes on a feature branch and into a PR that the maintainer merges, wiki changes
-included ([commit policy](spec/AGENTS.md#commit-policy)). A branch name your harness requires
+included ([spec conventions](spec/custom/conventions.md)). A branch name your harness requires
 replaces `implement/<id>-<slug>`. For a feature or behaviour change, outside contributors open a
 GitHub issue first (see [CONTRIBUTING.md](CONTRIBUTING.md)). The maintainer approves their plan
-there, and that comment, linked in the PR, is the approval `implement.md` asks for.
+there, and that comment, linked in the PR, is the approval `sys42-implement` asks for.
 
-- **A new idea or changed behaviour** becomes requirements with the [capture](.claude/skills/capture/SKILL.md) skill
-  ([capture.md](spec/_system/workflows/capture.md), grill-gated, see
+- **A new idea or changed behaviour** becomes requirements with the [sys42-capture](.claude/skills/sys42-capture/SKILL.md) skill
+  (gated by its opening round, see
   [spec/AGENTS.md](spec/AGENTS.md)). Its source goes into `spec/raw/`, which the human owns. Write
   no code for it until the maintainer selects the requirement.
-- **Building a requirement** runs the [implement](.claude/skills/implement/SKILL.md) skill
-  ([implement.md](spec/_system/workflows/implement.md)): readiness, a plan the maintainer approves,
-  the `Implements:` trailer, a criterion-by-criterion evidence table, the `delivery` fields, the
-  log entry and one PR the maintainer merges. Implement only requirements merged to `main`. If
+- **Building a requirement** runs the [sys42-implement](.claude/skills/sys42-implement/SKILL.md) skill: readiness, a plan the maintainer approves,
+  the `Implements:` trailer, a criterion-by-criterion evidence table, the `delivery` fields and one PR the maintainer merges. Implement only requirements merged to `main`. If
   the maintainer names one whose capture PR is still open, say so and wait for the merge. If an
   open PR changes the selected page, ask the maintainer which version to build.
 - **A small bug fix** that changes no specified behaviour skips both, but not the rules below.
@@ -67,8 +65,9 @@ Inside that loop, depviewer adds these rules:
    data differs.
 4. **Update the docs and the wiki**: `docs/usage.md`, `languages.md`, `viewer.md`, `agents.md`,
    `quick-start.md` (the README only for the overview), the `AGENTS.md` files if behaviour or
-   invariants changed, and on the requirement pages `release` (e.g. `delivered`) and affected child
-   requirements, which `implement.md` does not cover.
+   invariants changed, and on the requirement pages affected child requirements, which
+   `sys42-implement` does not cover. A requirement stays a target of its release on the
+   [roadmap](spec/wiki/roadmap/) once delivered; its `delivery` field says it is built.
 5. **Review in a fresh agent session** (for AI-assisted changes) after rules 1 to 4 (in an
    `implement` run, after its criterion check in step 5) and before the PR. Commit everything
    first, so the diff below holds the whole change. Start a new session, or a subagent that does
@@ -82,7 +81,7 @@ Inside that loop, depviewer adds these rules:
    the last review saw and its findings, and have it read only `git diff <commit>..HEAD`; a
    follow-up does not review the whole branch again. In an `implement` run, if a fix changes
    the approved outcome, ask for renewed approval and update the criterion table first
-   (`implement.md` step 4). Without a way to start a fresh session, say so in the PR instead of
+   (step 4 of `sys42-implement`). Without a way to start a fresh session, say so in the PR instead of
    calling your own review independent.
 
 ## How to verify your change
@@ -146,10 +145,12 @@ Each area's `AGENTS.md` lists its own. The ones a change anywhere can break:
 
 ## Commits and pull requests
 
-- One logical change per commit, imperative subject line, body explains *why*.
+- One logical change per commit, imperative subject line, body explains *why*. A commit of a
+  `sys42-*` skill run starts its subject with the operation, as the skill says
+  (`Capture: …`, `Implement: FR-NNN …`, `Inspect: …`, `Resolve: …`, `Sync: …`).
 - Disclose AI assistance with a trailer, e.g. `Co-Authored-By: <Model name> <noreply@…>` or
   `Assisted-by: <tool>` — see CONTRIBUTING.md.
 - PR description: what changed, why, how it was verified (paste the `check.sh` result; say what you
   tried by hand in the browser and what you did not), and the fresh-session review: each finding
-  and whether it was fixed or why not. For a requirement, it also holds what `implement.md`
+  and whether it was fixed or why not. For a requirement, it also holds what `sys42-implement`
   asks for (the approved plan and the criterion table).

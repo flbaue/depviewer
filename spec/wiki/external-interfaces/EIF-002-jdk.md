@@ -10,7 +10,7 @@ related: ["[[CTX-001-depviewer-context]]"]
 tags: [external-interface]
 partner: "JDK 17 or newer with javac (Trees API)"
 tier:
-short_title: JDK
+short-title: JDK
 flows:
   - {data: Java sources and classpath, direction: outbound, format: "javac API, in process", trigger: scan of a Java module, label: compile}
   - {data: attributed syntax trees, direction: inbound, format: "javac API, in process", label: trees}

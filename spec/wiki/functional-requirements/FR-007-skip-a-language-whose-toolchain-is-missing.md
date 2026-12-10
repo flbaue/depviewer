@@ -4,21 +4,20 @@ type: functional-requirement
 title: Skip a language whose toolchain is missing
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-10
 sources: ["[[SRC-011-spec-multi-language-architecture]]", "[[SRC-008-usage-reference]]"]
-related: []
+related: ["[[CC-009-fragment-format]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 6
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-06T17:42:54Z"
+delivery-checked: "2026-12-10T18:33:02Z"
 ---
 
 # Skip a language whose toolchain is missing

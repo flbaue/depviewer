@@ -12,10 +12,6 @@ aliases: [completeness, incomplete]
 bounded-context: depviewer
 agreed: false
 stereotype:
-parent: []
-source-of-truth:
-attributes: []
-relationships: []
 ---
 
 # Complete

@@ -8,12 +8,11 @@ updated: 2026-12-06
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: feature
 parent: []
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Could
-release: m8-explore-and-share
 lane: backbone
 order: 17
 goal: ["[[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]]"]

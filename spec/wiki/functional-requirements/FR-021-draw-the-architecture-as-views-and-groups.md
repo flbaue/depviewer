@@ -8,12 +8,11 @@ updated: 2026-11-28
 sources: ["[[SRC-010-viewer-reference]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: feature
 parent: []
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 3
 goal: ["[[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]

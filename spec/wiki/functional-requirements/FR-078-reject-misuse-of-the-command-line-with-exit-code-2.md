@@ -8,12 +8,11 @@ updated: 2026-12-07
 sources: ["[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-009-write-the-viewer-or-the-model]]", "[[FR-036-provide-the-check-command-and-its-exit-codes]]", "[[FR-077-explain-each-command-in-its-help]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 4
 goal: []

@@ -8,12 +8,11 @@ updated: 2026-12-07
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: delivered
 lane: backbone
 order: 8
 goal: []

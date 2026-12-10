@@ -4,16 +4,15 @@ type: functional-requirement
 title: Choose the toolchain in a fixed order
 status: accepted
 created: 2026-11-27
-updated: 2026-12-09
+updated: 2026-12-10
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-028-github-issue-12-toolchain-selection-user-s-first-pinned-fallback-and-analysis-prov]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
-related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-009-results-can-differ-between-machines]]", "[[FR-105-run-the-projects-build-only-when-trusted]]", "[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]"]
+related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-009-results-can-differ-between-machines]]", "[[FR-105-run-the-projects-build-only-when-trusted]]", "[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[CC-002-extractor-contract]]", "[[SOL-002-each-language-is-analysed-by-its-own-toolchain]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 9
 goal: []

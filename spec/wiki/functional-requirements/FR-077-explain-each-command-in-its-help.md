@@ -8,12 +8,11 @@ updated: 2026-12-07
 sources: ["[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-046-document-depviewer-for-ai-agents]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 3
 goal: []

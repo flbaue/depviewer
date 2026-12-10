@@ -8,12 +8,11 @@ updated: 2026-12-07
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-022-github-issue-6-architecture-checks-for-ai-agents-rules-for-forbidden-layer-module]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: feature
 parent: []
 building-blocks: ["[[BB-014-query-commands]]", "[[BB-015-mcp-server]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 8
 goal: ["[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]

@@ -1,7 +1,7 @@
 # Index
 
 Content catalog, one line per page, grouped by type. The agent updates this on
-every capture (`_system/workflows/capture.md`, step 7).
+every capture (the `sys42-capture` skill).
 
 ## Domain terms
 
@@ -226,6 +226,13 @@ every capture (`_system/workflows/capture.md`, step 7).
 - [[SOL-002-each-language-is-analysed-by-its-own-toolchain]] Each language is analysed by its own toolchain (target, accepted)
 - [[SOL-003-zero-setup-and-small-enough-to-inspect]] Zero setup and small enough to inspect (current, accepted)
 - [[SOL-004-architecture-as-code-with-a-ratchet]] Architecture as code with a ratchet (current, accepted)
+
+## Roadmap
+
+- [[RDM-002-m6-easy-start]] m6: easy start (release, draft)
+- [[RDM-003-m7-more-languages]] m7: more languages (release, draft)
+- [[RDM-004-m8-explore-and-share]] m8: explore and share (release, draft)
+- [[RDM-005-m9-build-and-speed]] m9: build and speed (release, draft)
 
 ## Building blocks
 

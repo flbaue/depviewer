@@ -8,12 +8,11 @@ updated: 2026-12-10
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: m6-easy-start
 lane: backbone
 order:
 goal: []

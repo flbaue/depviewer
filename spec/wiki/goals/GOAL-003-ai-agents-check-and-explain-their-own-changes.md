@@ -15,8 +15,7 @@ metric: agent finds and explains a violation using only the CLI and its docs
 baseline: no check exists (2026-11-27)
 target: "yes"
 horizon: "release m3-agent-interface"
-short_title: Agents check their changes
-tile_claim:
+short-title: Agents check their changes
 ---
 
 # AI agents check and explain their own changes

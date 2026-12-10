@@ -1,6 +1,8 @@
 # Log
 
-Append-only. One entry per operation. Keep the prefix exact so the log is
+**Frozen on 2026-12-10.** Nothing is appended any more: commits and PRs are the trail, and
+`retired-ids.md` lists retired IDs (`custom/conventions.md`). Until then: append-only, one entry
+per operation. Keep the prefix exact so the log is
 greppable: `grep '^## \[' _system/log.md | tail -5`.
 
 <!-- Format (indented so the grep above does not match it):
@@ -1043,6 +1045,13 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - [[FR-108-build-depviewer-from-a-clone-like-a-release]] implemented, `release: delivered`: the jvm extractor is in `extractors/jvm/`, the wrapper script and `src/` are gone, `scripts/build.sh` builds `build/depviewer` like a release, also without a JDK (tag `nojvm`, no jar), and `DEPVIEWER_HOME` falls back to `build/depviewer.jar`.
 - Updated for the new layout: [[BB-001-depviewer-wrapper-script]] (`state: outdated`), [[BB-004-model-and-json-writer]], [[BB-005-json-reader]], [[BB-007-java-scanner]], [[BB-008-kotlin-scanner]], [[BB-011-jvm-extractor]], [[BB-016-go-scanner-core]], [[DN-001-developer-machine]], [[DN-006-ci-runner]], [[RS-004-draw-groups-in-the-viewer-and-share-them]], [[EIF-002-jdk]], [[CC-002-extractor-contract]].
 
+## [2026-12-10] migrate | method from systems42 meta bd92a6e (metamodel 0.1 to 0.7, dashboard 0.25.0)
+- Ran meta's `migrate-stereotypes`, `migrate-keys` and `migrate-roadmap`, then `sync`. Functional requirements carry `stereotype: prose`; `short_title` and `context_role` are kebab-case; `tile_claim` is gone (GOAL-001 lost "Architecture as code, checked against compiler-exact dependencies."). The loops are the `sys42-*` skills; `_system/workflows/`, `_templates/` and the old skills are gone.
+- Created: RDM-001 `delivered` (deleted and retired the same day), [[RDM-002-m6-easy-start]], [[RDM-003-m7-more-languages]], [[RDM-004-m8-explore-and-share]], [[RDM-005-m9-build-and-speed]], one roadmap entry per release, targeting the requirements whose `release` named it. The `release` field is gone; `unscheduled` requirements have no entry. Features lost their `release`, which repeated their children's.
+- Moved from `drivers` to `related`, both ways, as metamodel 0.7 allows them no more in `drivers`: [[BB-005-json-reader]] to CC-002, [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] to GOAL-004, [[CC-002-extractor-contract]] to FR-010 and FR-012, [[CC-006-exactness-before-completeness]] to FR-011, [[CC-009-fragment-format]] to FR-012 and FR-007, [[DR-002-the-scanner-core-is-a-static-go-binary]] to STK-003, [[SOL-002-each-language-is-analysed-by-its-own-toolchain]] to FR-010 and FR-012.
+- The project's own rules moved from `AGENTS.md` to `custom/conventions.md`. Kept as local fixes until upstream has them: `delivery.py` on a vault in a subfolder, the date message in the roadmap test of `test_metamodel_lint.py`.
+- Review findings: [[FR-007-skip-a-language-whose-toolchain-is-missing]] and [[FR-012-link-the-modules-of-a-monorepo]] are delivered and gained a `related` back-link, which `delivery.py` reports as drift; the maintainer refreshes their `delivery-checked` (no behaviour changed). `custom/conventions.md` now also overrides skill steps (PR for verify runs, imperative subjects), keeps the English language rule and lists the local fixes to apply again after a sync.
+
 ## [2026-12-10] capture | Findings from scanning depviewer with itself
 - Source: [[SRC-058-findings-from-scanning-depviewer-with-itself]] (depviewer v0.4.0 on its own repository, with and without `--trust-project`, before and after `dart pub get`).
 - Created: [[FR-116-exclude-folders-from-a-scan]], [[FR-117-scan-java-and-kotlin-files-outside-every-source-root]], [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]], [[FR-119-count-errors-per-language-and-mark-incomplete-languages]] (all Should, m6-easy-start), [[DT-026-complete]].
@@ -1054,4 +1063,5 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Fresh-session review: 14 findings, all fixed after a second closing round with the maintainer.
 - Scoped review of the fixes: 8 findings, all fixed after a third closing round. Every scanning command reads `exclude` from the architecture file, and an unreadable file only warns the scan. A file whose folder does not match its package joins the nearest plain root above it, and no root takes in another. Two files on one path in a merged module keep the first, with a note. javac errors without a source file count for Java. Only `src/<set>/resources` is skipped for loose files. FR-118 names baseline fingerprints among the changed keys.
 - Second scoped review: 8 findings, all fixed after a fourth closing round. Every `query` accepts `--rules`. Without an architecture file there is no message, a file given with `--views` or `--rules` fails as today, and only the scan without `--views` and the queries other than `allowed` warn on an `architecture.json` they find on their own. `--exclude` with `--model` exits 2. Only the `src/<set>/resources` of a project with source sets is skipped. Roots form from files that match their package first, then other files join the nearest root above, then the rest make roots shallowest first. In a merged module the first file by sorted path wins and the other is dropped before extraction. Further design detail goes into the implement plan.
+- Merged `main` after the migration to metamodel 0.7: FR-116 to FR-119 carry `stereotype: prose` and no `release`, [[RDM-002-m6-easy-start]] targets them and names them in its deliverable, and [[DT-026-complete]] drops the structure fields metamodel 0.7 removed.
 - No Issues: the maintainer answered every question.

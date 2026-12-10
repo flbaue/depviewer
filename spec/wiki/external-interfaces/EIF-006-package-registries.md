@@ -10,7 +10,7 @@ related: ["[[CTX-001-depviewer-context]]", "[[FR-105-run-the-projects-build-only
 tags: [external-interface]
 partner: npm registry and pub.dev
 tier:
-short_title: npm / pub.dev
+short-title: npm / pub.dev
 flows:
   - {data: extractor dependencies, direction: inbound, format: "npm ci, dart pub get", trigger: first use of an extractor, label: packages}
 ---

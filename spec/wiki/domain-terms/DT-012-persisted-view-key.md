@@ -12,10 +12,6 @@ aliases: [view key]
 bounded-context: depviewer
 agreed: false
 stereotype:
-parent: []
-source-of-truth:
-attributes: []
-relationships: []
 ---
 
 # Persisted view key

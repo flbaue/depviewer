@@ -10,7 +10,7 @@ related: ["[[CTX-001-depviewer-context]]"]
 tags: [external-interface]
 partner: "The team's CI system, for example GitHub Actions"
 tier:
-short_title: CI
+short-title: CI
 flows:
   - {data: check command, direction: inbound, format: command line, trigger: every push or pull request, label: check}
   - {data: exit code and report, direction: outbound, format: "exit code, text, JSON, SARIF", label: result}

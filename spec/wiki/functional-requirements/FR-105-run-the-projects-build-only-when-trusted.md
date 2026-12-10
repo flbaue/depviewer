@@ -8,12 +8,11 @@ updated: 2026-12-09
 sources: ["[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
 related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[CON-003-no-network-access-during-a-scan]]", "[[FR-101-read-declared-module-dependencies-from-build-files]]", "[[FR-106-read-what-an-existing-build-wrote]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[CTX-001-depviewer-context]]", "[[EIF-006-package-registries]]", "[[DT-025-trusted-project]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-011-jvm-extractor]]"]
 priority: Could
-release: delivered
 lane: backbone
 order: 16
 goal: []
