@@ -347,7 +347,8 @@ func TestToolchainNotes(t *testing.T) {
 		"Scanning 2 TypeScript/JavaScript files in 1 module(s), 1 Dart files in 2 module(s)...\n",
 		"TypeScript/JavaScript: typescript 5.9.3 (override: /t) for web\n",
 		"note: 2 TypeScript/JavaScript errors reported by the TypeScript/JavaScript toolchain\n",
-		"note: 4 Dart errors reported by the Dart toolchain (unresolved imports? run 'dart pub get' / 'flutter pub get' in the project)\n",
+		// app has no package_config.json, so the extractor already printed the hint for it.
+		"note: 4 Dart errors reported by the Dart toolchain\n",
 	} {
 		if !strings.Contains(errOut, want) {
 			t.Errorf("log lacks %q:\n%s", want, errOut)
@@ -460,4 +461,23 @@ func TestParseDefaults(t *testing.T) {
 func chdir(t *testing.T, dir string) {
 	t.Helper()
 	t.Chdir(dir) // also sets PWD, so os.Getwd keeps the path as given where it has a symlink (macOS: /var)
+}
+
+// With a package_config.json for every Dart package the extractor prints no hint, so the closing
+// note gives it, once.
+func TestDartHintOnce(t *testing.T) {
+	e := newEnv(t)
+	t.Setenv("DEPVIEWER_DART", e.toolchain(t, "dart", describe("dart", "3.11.0"), `{"contract": 1, "errors": 4}`))
+	writeFile(t, filepath.Join(e.home, "extractors", "dart", ".dart_tool", "package_config.json"), "{}", 0o644)
+	p := e.project(t, "ws", "app/lib/a.dart")
+	writeFile(t, filepath.Join(p, "app", "pubspec.yaml"), "name: app\n", 0o644)
+	writeFile(t, filepath.Join(p, ".dart_tool", "package_config.json"), "{}", 0o644) // a pub workspace's
+	code, _, errOut := scanWith("-o", filepath.Join(e.dir, "o.json"), p)
+	if code != 0 {
+		t.Fatal(errOut)
+	}
+	hint := "note: 4 Dart errors reported by the Dart toolchain (unresolved imports? run 'dart pub get' / 'flutter pub get' in the project)\n"
+	if strings.Count(errOut, hint) != 1 {
+		t.Errorf("log should hold the hint once:\n%s", errOut)
+	}
 }
