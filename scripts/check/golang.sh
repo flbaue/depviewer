@@ -165,13 +165,13 @@ OLD
   mod sib/sa example.com/sa; printf 'package sa\n\nimport "example.com/exother"\n\nfunc A() { exother.Go() }\n' > "$G/sib/sa/sa.go"
   mod sib/sb example.com/sb; printf 'package sb\n\nfunc B() {}\n' > "$G/sib/sb/sb.go"
   mod sib/sb/_ex example.com/exother; printf 'package exother\n\nfunc Go() {}\n' > "$G/sib/sb/_ex/ex.go"
-  VD="$OUT/go-vdep"; rm -rf "$VD"; mkdir -p "$VD"; printf 'module example.com/vdep\n\ngo 1.26.0\n' > "$VD/go.mod"; printf 'package vdep\n\nfunc D() {}\n' > "$VD/d.go"
+  VD="$OUT/go-vdep"; rm -rf "$VD"; mkdir -p "$VD"; printf 'module example.com/vroot/vx\n\ngo 1.26.0\n' > "$VD/go.mod"; printf 'package vx\n\nfunc D() {}\n' > "$VD/d.go"
   VDABS=$(cd "$VD" && pwd -P)
   mkdir -p "$G/vw"; printf 'go 1.26.0\n\nuse (\n\t.\n\t./vother\n)\n' > "$G/vw/go.work"
   for v in vroot vother; do # vroot is the workspace's root module, so vendor/ lies below its root
     d="vw/$v"; [ $v = vroot ] && d=vw
-    mod $d example.com/$v; printf 'require example.com/vdep v0.0.0\n\nreplace example.com/vdep => %s\n' "$VDABS" >> "$G/$d/go.mod"
-    printf 'package %s\n\nimport "example.com/vdep"\n\nfunc F() { vdep.D() }\n' "$v" > "$G/$d/$v.go"
+    mod $d example.com/$v; printf 'require example.com/vroot/vx v0.0.0\n\nreplace example.com/vroot/vx => %s\n' "$VDABS" >> "$G/$d/go.mod"
+    printf 'package %s\n\nimport "example.com/vroot/vx"\n\nfunc F() { vx.D() }\n' "$v" > "$G/$d/$v.go"
   done
   (cd "$G/vw" && GOFLAGS= GOPROXY=off GOTOOLCHAIN=local "$REALGO" work vendor) > "$OUT/go-vw-vendor.log" 2>&1 || { cat "$OUT/go-vw-vendor.log"; fail "go work vendor failed"; }
   mkdir -p "$G/cm"; printf 'module example.com/cm// a comment\n\ngo 1.26.0\n' > "$G/cm/go.mod"; printf 'package cm\n\nfunc F() {}\n' > "$G/cm/cm.go"
@@ -244,8 +244,8 @@ if not blank or sorted({kinds[k] for f, t, k, *_ in d["edges"] if f == blank[0]}
 if n[q.get("example.com/exother.Go", 0)]["k"] != "ext-type" or (q.get("example.com/sa.A"), q.get("example.com/exother.Go")) not in e:
     bad.append("a call into a skipped member below a sibling module must be an external")
 for src in ("example.com/vroot.F", "example.com/vother.F"):
-    if (q.get(src), q.get("example.com/vdep.D")) not in e:
-        bad.append(src + " must keep its edge into the vendored module")
+    if (q.get(src), q.get("example.com/vroot/vx.D")) not in e or n[q["example.com/vroot/vx.D"]]["k"] != "ext-type":
+        bad.append(src + " must keep its edge into the vendored module, an external below the root module's path")
 if "example.com/cm.F" not in q:
     bad.append("a module whose go.mod has a comment without a space must keep its packages")
 for src in ("example.com/tb.B", "example.com/tc.C"):

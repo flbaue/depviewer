@@ -262,8 +262,8 @@ func (e *extractor) assign(pkgs []*packages.Package, group string) {
 			continue
 		}
 		m := e.moduleOf(p.Dir)
-		if m == nil || m.group() != group || p.Module != nil && p.Module.Dir != "" && !sameDir("", p.Module.Dir, m.root) {
-			continue // also a package of a module below m's root that discovery skipped, such as _examples
+		if m == nil || m.group() != group || p.Module != nil && (!p.Module.Main || !sameDir("", p.Module.Dir, m.root)) {
+			continue // a dependency, also a vendored one (no Dir), or a module below m's root that discovery skipped
 		}
 		m.pkgs = append(m.pkgs, p)
 		e.ourPkgs[pkgKey(group, p.Types.Path())] = m
