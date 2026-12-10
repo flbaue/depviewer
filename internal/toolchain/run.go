@@ -82,6 +82,11 @@ func (t *Toolchain) run(r *run, tests bool) error {
 	if frag == nil || err != nil {
 		return err
 	}
+	for _, m := range r.modules {
+		if len(requestFiles(m, tests)) > 0 {
+			t.Sent = append(t.Sent, m.Dir)
+		}
+	}
 	t.merge(r.modules[0].Name, frag)
 	// One provenance entry per source, so each module's source is recorded (spec FR-011).
 	sources, bySource := r.group(func(c *choice) string { return jsonv.Key(c.source) })

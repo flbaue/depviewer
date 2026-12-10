@@ -62,7 +62,7 @@ func scan(o *options, log io.Writer) error {
 	if o.internal {
 		out = ""
 	}
-	summary(log, m, out, tcs, f.dartHinted())
+	summary(log, m, out, tcs, dartHinted(tcs))
 	return nil
 }
 
@@ -91,21 +91,28 @@ func summary(log io.Writer, m *model.Model, out string, tcs []*toolchain.Toolcha
 	}
 }
 
-// dartHinted tells whether a Dart package with files has no .dart_tool/package_config.json in its
-// folder or a parent, for which the Dart extractor prints the pub get hint itself.
-func (f *found) dartHinted() bool {
-	for _, mod := range f.dart {
-		if len(mod.Files) > 0 && !hasPackageConfig(mod.Dir) {
-			return true
+// dartHinted tells whether a Dart package the extractor received files of has no
+// .dart_tool/package_config.json in its folder or a parent, for which the extractor prints the pub
+// get hint itself.
+func dartHinted(tcs []*toolchain.Toolchain) bool {
+	for _, tc := range tcs {
+		if tc.Language != "dart" {
+			continue
+		}
+		for _, dir := range tc.Sent {
+			if !hasPackageConfig(dir) {
+				return true
+			}
 		}
 	}
 	return false
 }
 
-// hasPackageConfig is the Dart extractor's test: a package_config.json in dir or a parent folder.
+// hasPackageConfig is the Dart extractor's test: a package_config.json in dir or a parent folder,
+// anything but a folder, as Dart's File.existsSync sees it.
 func hasPackageConfig(dir string) bool {
 	for d := dir; ; d = filepath.Dir(d) {
-		if info, err := os.Stat(filepath.Join(d, ".dart_tool", "package_config.json")); err == nil && info.Mode().IsRegular() {
+		if info, err := os.Stat(filepath.Join(d, ".dart_tool", "package_config.json")); err == nil && !info.IsDir() {
 			return true
 		}
 		if filepath.Dir(d) == d {

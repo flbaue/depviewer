@@ -472,7 +472,13 @@ func TestDartHintOnce(t *testing.T) {
 	p := e.project(t, "ws", "app/lib/a.dart")
 	writeFile(t, filepath.Join(p, "app", "pubspec.yaml"), "name: app\n", 0o644)
 	writeFile(t, filepath.Join(p, ".dart_tool", "package_config.json"), "{}", 0o644) // a pub workspace's
-	code, _, errOut := scanWith("-o", filepath.Join(e.dir, "o.json"), p)
+	// Packages the extractor gets no files of, which it gives no hint for: one with test files only,
+	// scanned with --no-tests, and one without files. Neither has a package_config.json.
+	q := e.project(t, "testonly", "test/a_test.dart")
+	writeFile(t, filepath.Join(q, "pubspec.yaml"), "name: testonly\n", 0o644)
+	r := e.project(t, "nofiles", "README.md")
+	writeFile(t, filepath.Join(r, "pubspec.yaml"), "name: nofiles\n", 0o644)
+	code, _, errOut := scanWith("--no-tests", "-o", filepath.Join(e.dir, "o.json"), p, q, r)
 	if code != 0 {
 		t.Fatal(errOut)
 	}
