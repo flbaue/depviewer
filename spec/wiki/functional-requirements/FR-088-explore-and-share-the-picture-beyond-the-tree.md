@@ -13,7 +13,6 @@ level: feature
 parent: []
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Could
-release: m8-explore-and-share
 lane: backbone
 order: 17
 goal: ["[[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]]"]

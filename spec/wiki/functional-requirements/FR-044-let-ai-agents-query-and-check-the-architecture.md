@@ -13,7 +13,6 @@ level: feature
 parent: []
 building-blocks: ["[[BB-014-query-commands]]", "[[BB-015-mcp-server]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 8
 goal: ["[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]

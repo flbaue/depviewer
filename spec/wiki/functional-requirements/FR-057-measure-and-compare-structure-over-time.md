@@ -13,7 +13,6 @@ level: feature
 parent: []
 building-blocks: []
 priority: Could
-release: unscheduled
 lane: backbone
 order: 11
 goal: ["[[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]]"]

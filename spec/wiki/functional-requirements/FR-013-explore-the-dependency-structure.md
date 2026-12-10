@@ -13,7 +13,6 @@ level: feature
 parent: []
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 2
 goal: ["[[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]]"]

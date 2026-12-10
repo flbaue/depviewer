@@ -13,7 +13,6 @@ level: feature
 parent: []
 building-blocks: ["[[BB-013-viewer]]", "[[BB-016-go-scanner-core]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 7
 goal: ["[[GOAL-004-one-answer-in-every-interface]]"]

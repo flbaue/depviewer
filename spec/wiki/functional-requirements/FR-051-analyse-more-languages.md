@@ -13,7 +13,6 @@ level: feature
 parent: []
 building-blocks: ["[[BB-011-jvm-extractor]]"]
 priority: Should
-release: m7-more-languages
 lane: backbone
 order: 10
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]"]
