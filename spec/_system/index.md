@@ -30,6 +30,7 @@ every capture (the `sys42-capture` skill).
 - [[DT-023-provenance]] Provenance (depviewer, accepted)
 - [[DT-024-exact]] Exact (depviewer, accepted)
 - [[DT-025-trusted-project]] Trusted project (depviewer, review)
+- [[DT-026-complete]] Complete (depviewer, draft)
 
 ## Goals
 
@@ -181,6 +182,10 @@ every capture (the `sys42-capture` skill).
 - [[FR-113-summarise-dependencies-between-elements]] Summarise dependencies between elements (requirement, Could, unscheduled, draft)
 - [[FR-114-show-cycles-in-short]] Show cycles in short (requirement, Could, unscheduled, draft)
 - [[FR-115-summarise-the-violations-by-rule]] Summarise the violations by rule (requirement, Could, unscheduled, draft)
+- [[FR-116-exclude-folders-from-a-scan]] Exclude folders from a scan (requirement, Should, m6-easy-start, draft)
+- [[FR-117-scan-java-and-kotlin-files-outside-every-source-root]] Scan Java and Kotlin files outside every source root (requirement, Should, m6-easy-start, draft)
+- [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]] Name a plain source root's module after its project folder (requirement, Should, m6-easy-start, draft)
+- [[FR-119-count-errors-per-language-and-mark-incomplete-languages]] Count errors per language and mark incomplete languages (requirement, Should, m6-easy-start, draft)
 
 ## Quality requirements
 
@@ -363,3 +368,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-055-chat-the-jvm-extractor-in-extractors-and-building-depviewer-yourself]] Chat: the jvm extractor in extractors/ and building depviewer yourself (ingested)
 - [[SRC-056-chat-go-support]] Chat: Go support (ingested)
 - [[SRC-057-chat-query-and-check-output-an-agent-can-read-at-a-glance]] Chat: query and check output an agent can read at a glance (ingested)
+- [[SRC-058-findings-from-scanning-depviewer-with-itself]] Findings from scanning depviewer with itself (ingested)

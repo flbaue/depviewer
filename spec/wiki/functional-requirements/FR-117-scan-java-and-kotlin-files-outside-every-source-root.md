@@ -1,0 +1,51 @@
+---
+id: FR-117
+type: functional-requirement
+title: "Scan Java and Kotlin files outside every source root"
+status: draft
+created: 2026-12-10
+updated: 2026-12-10
+sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
+related: []
+tags: [functional-requirement]
+stereotype: prose
+level: requirement
+parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]"]
+priority: Should
+lane: backbone
+order:
+goal: []
+delivery:
+delivery-checked:
+---
+
+# Scan Java and Kotlin files outside every source root
+
+## Rationale
+
+Discovery scans a folder as one plain source root only when no `src/{main,test}/{java,kotlin}` folder exists anywhere below it. In depviewer's repository one fixture's `src/main/java` was enough to drop the 14 files of `extractors/jvm/src/`, and with them 2,623 dependencies, without a message.
+
+This changes [[FR-002-find-modules-by-their-build-markers]], whose text states the old rule. The implement run of this requirement rewrites FR-002.
+
+## Requirement
+
+Every `src/<set>/{java,kotlin}` folder is a source root of its project, not only `main` and `test`. It carries the test flag when the set's name contains `test` or `Test`, as in `integrationTest`, `testFixtures` and `androidTest`.
+
+`.java` and `.kt` files outside every such folder are scanned too, unless they lie in a folder discovery skips, in a resource folder `src/<name>/resources` of a project that has any `src/<set>/{java,kotlin}` folder, or in something [[FR-116-exclude-folders-from-a-scan]] excludes. They form plain source roots, one per root folder their package clauses give ([[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]). The scan prints one note per plain root found this way, with its folder and number of files.
+
+A tree without any `src/<set>/{java,kotlin}` folder scans the same files as before.
+
+## Acceptance criteria
+
+- [ ] A tree with `app/src/main/java/a/A.java` and `tools/gen/src/g/Gen.java` (`package g`) gives the modules `app` and `gen`, and the scan prints a note naming `tools/gen/src` with 1 file.
+- [ ] `depviewer --no-tests .` on depviewer's repository, whose fixtures hold `src/main/java` folders, has the 14 files of `extractors/jvm/src/` in the module `jvm`.
+- [ ] With `--exclude tools`, the first tree gives only `app` and prints no note.
+- [ ] `app/src/integrationTest/java/a/ItA.java` is in the module `app` with the test flag, and `--no-tests` leaves it out.
+- [ ] Next to `app/src/main/java/a/A.java`, `app/src/test/resources/fixtures/Broken.java` is not in the model, and `api/com/example/resources/UserResource.java` with `package com.example.resources` is.
+- [ ] A tree without `src/<set>/{java,kotlin}` folders that holds `tool/src/acme/resources/Loader.java` with `package acme.resources` has `Loader.java` in the model.
+
+## Hierarchy
+
+- **Parent:** [[FR-001-scan-a-code-base-into-one-model]]
+- **Children:** none.
