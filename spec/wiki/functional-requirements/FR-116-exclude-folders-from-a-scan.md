@@ -25,19 +25,20 @@ delivery-checked:
 
 ## Rationale
 
-A scan of depviewer's own repository root found 21 modules, 16 of them test fixtures below `test/`. `--no-tests` skips test source folders, not whole projects that serve as fixtures, and the only workaround was to scan a copy with `test/` deleted.
+A scan of depviewer's own repository root with `--no-tests` found 21 modules: 17 below `test/` and only 4 of depviewer's own. `--no-tests` skips test source folders, not whole projects that serve as fixtures, and the only workaround was to scan a copy with `test/` deleted. Inside a Go module, discovery also walks `build/`, where depviewer's checks leave Go projects.
 
 ## Requirement
 
-The scan, `check`, `query` and the MCP tools ([[FR-047-serve-scan-query-and-check-over-mcp]]) take a repeatable `--exclude <glob>`, and the [[DT-014-architecture-file|architecture file]] takes a top-level `"exclude"` list of the same globs. Both lists apply together.
+The scan, `check` and `query` take a repeatable `--exclude <glob>`, and their MCP tools ([[FR-047-serve-scan-query-and-check-over-mcp]]) take an `exclude` list. The [[DT-014-architecture-file|architecture file]] takes a top-level `"exclude"` list of the same globs. `check` and `query` read it from the file they already use. The scan reads it from the file given with `--views`, else from `architecture.json` in the first scanned folder. All lists apply together.
 
-A glob matches `/`-separated paths relative to each scanned folder: `*` within one folder or file name, `**` across folders. A matched file is left out, and a matched folder is skipped whole, with its build markers ([[FR-002-find-modules-by-their-build-markers]]). The folders [[FR-002-find-modules-by-their-build-markers]] already skips stay skipped.
+A glob matches `/`-separated paths: `*` within one folder or file name, `**` across folders. Globs from the command line are relative to each scanned folder, globs from the architecture file to that file's folder. A matched file is left out, and a matched folder is skipped whole, with its build markers ([[FR-002-find-modules-by-their-build-markers]]). The folders discovery already skips stay skipped.
 
 ## Acceptance criteria
 
-- [ ] `depviewer --no-tests --exclude 'test/**' .` on depviewer's repository gives only its own modules: `depviewer-typescript-extractor`, `depviewer_dart_extractor`, `github.com/flbaue/depviewer`, `depviewer-go-extractor` and the jvm extractor's module ([[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]).
-- [ ] An architecture file with `"exclude": ["packages/app"]` next to `test/fixture-ts-mono/` leaves `@acme/app` out of the scan, `check` and `query`, and `--exclude packages/core` on the command line leaves `@acme/core` out as well.
-- [ ] `--exclude '**/*.g.dart'` leaves the generated Dart files of a fixture out of the model.
+- [ ] `depviewer --no-tests --exclude 'test/**' --exclude build .` on depviewer's repository gives only its own five modules: `depviewer-typescript-extractor`, `depviewer_dart_extractor`, `github.com/flbaue/depviewer`, `depviewer-go-extractor` and `jvm` ([[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]).
+- [ ] With `test/fixture-ts-mono/architecture.json` holding `"exclude": ["packages/app"]`, the scan of `test/fixture-ts-mono/`, `check` and `query` leave `@acme/app` out. Adding `--exclude packages/core` leaves `@acme/core` out as well.
+- [ ] `--exclude 'packages/core/src/price.ts'` leaves `price.ts` out of the model of `test/fixture-ts-mono/`, and `packages/core/src/index.ts` stays.
+- [ ] The MCP tools for the scan and `query` with `exclude: ["packages/app"]` give the same model and answers as the CLI with `--exclude packages/app`.
 
 ## Hierarchy
 

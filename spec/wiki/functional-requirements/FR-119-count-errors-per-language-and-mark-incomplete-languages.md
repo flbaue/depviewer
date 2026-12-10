@@ -11,7 +11,7 @@ tags: [functional-requirement]
 notation: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
-building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
+building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-011-jvm-extractor]]", "[[BB-013-viewer]]"]
 priority: Should
 release: m6-easy-start
 lane: backbone
@@ -29,7 +29,7 @@ A Dart package without `.dart_tool/package_config.json` gave 108 errors for 2 fi
 
 ## Requirement
 
-Each entry of the `analysis` list ([[FR-011-record-the-provenance-of-every-language-and-module]]) carries `errors`: the errors its toolchain reported for its modules. The field is left out at 0, as every default is. The model's overall `errors` stays the sum.
+Each entry of the `analysis` list ([[FR-011-record-the-provenance-of-every-language-and-module]]) carries `errors`: the errors its toolchain reported for its language and modules. The field is left out at 0, as every default is. The model's overall `errors` stays the sum. An extractor that covers several languages reports its errors per language through the extractor contract ([[CC-002-extractor-contract]]): the jvm extractor counts the errors of `.java` files for Java and those of `.kt` files for Kotlin.
 
 The viewer's header marks a language with errors as incomplete and shows the count, next to the mark for name-based languages. Whether a language is [[DT-024-exact|exact]] does not change.
 
@@ -37,6 +37,7 @@ The viewer's header marks a language with errors as incomplete and shows the cou
 
 - [ ] A scan of a copy of `test/fixture-dart/` without `.dart_tool/` has a `dart` entry with `errors` above 0 and `exact: true`, and the viewer's header marks Dart as incomplete with that count.
 - [ ] After `dart pub get` in that copy, the `dart` entry has no `errors` field and the header shows no mark.
+- [ ] In a scan of `test/fixture/` with one unresolvable import added to a `.java` file, the `java` entry's `errors` is 1 higher and the `kotlin` entry's is unchanged.
 - [ ] In every scan, the sum of the entries' `errors` equals the model's `errors`.
 
 ## Hierarchy
