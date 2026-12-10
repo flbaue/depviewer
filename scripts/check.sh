@@ -147,6 +147,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/needs.sh
 . scripts/check/basics.sh
 . scripts/check/scan.sh
+. scripts/check/golang.sh
 . scripts/check/precision.sh
 . scripts/check/core.sh
 . scripts/check/rules.sh
