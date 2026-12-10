@@ -4,9 +4,9 @@ type: goal
 title: One answer in every interface
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-10
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
-related: []
+related: ["[[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]"]
 tags: [goal]
 stereotype: objective
 parent: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]"]

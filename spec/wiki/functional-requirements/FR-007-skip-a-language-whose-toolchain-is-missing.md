@@ -4,9 +4,9 @@ type: functional-requirement
 title: Skip a language whose toolchain is missing
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-10
 sources: ["[[SRC-011-spec-multi-language-architecture]]", "[[SRC-008-usage-reference]]"]
-related: []
+related: ["[[CC-009-fragment-format]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
