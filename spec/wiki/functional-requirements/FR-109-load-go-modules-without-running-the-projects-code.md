@@ -31,7 +31,7 @@ delivery-checked: "2026-12-09T18:33:54Z"
 
 Without `--trust-project`, the extractor loads with `GOTOOLCHAIN=local`, `CGO_ENABLED=0` and `GOPROXY=off`, and never runs `go generate`. A `toolchain` line in `go.mod` is not followed. It passes `-mod=vendor` where `vendor/modules.txt` exists and `-mod=readonly` elsewhere, as a flag on top of the user's `GOFLAGS`, so vendored modules resolve from `vendor/` and `go.mod` never changes.
 
-A module whose `go` line, or a `go.work` whose `go` line, needs a newer Go than the chosen one is skipped with a note naming that version, and the other modules still scan.
+A module whose `go` line, or a `go.work` whose `go` line, needs a newer Go than the chosen one is skipped with a note naming that version, and the other modules still scan, also those of a `go.work` that lists it (they then load alone).
 
 A module that is neither in the module cache nor vendored is still scanned: its imports become externals named by import path ([[FR-112-derive-go-dependencies-from-the-type-checker]]), and one hint per module says to run `go mod download`. Files with `import "C"` are left out with one note per module.
 

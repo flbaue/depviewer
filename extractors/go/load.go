@@ -150,27 +150,20 @@ func (e *extractor) load() {
 	}
 	for _, g := range groups {
 		ms := members[g]
-		cfg := &packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
-			packages.NeedImports | packages.NeedDeps | packages.NeedTypes | packages.NeedSyntax |
-			packages.NeedTypesInfo | packages.NeedModule, Fset: e.fset, Tests: true, Dir: ms[0].root,
-			Env: e.env(ms[0])}
-		var patterns []string
-		for _, m := range ms {
-			patterns = append(patterns, m.name+"/...")
-		}
-		if ms[0].goWork == "" {
-			patterns = []string{"./..."} // a module alone: its folder, whatever its go.mod says
-		}
-		pkgs, err := packages.Load(cfg, patterns...)
-		if err != nil {
+		err := e.loadGroup(ms)
+		if err != nil && ms[0].goWork != "" {
+			// one module the go.work lists fails the whole workspace, such as one that needs a newer
+			// Go (FR-109): its other modules load alone, so they still scan
 			for _, m := range ms {
-				note("%s: go/packages failed, skipped: %s", m.name, lastLine(err.Error()))
-				m.failed = true
-				e.errors++
+				note("%s: its go.work does not load, so it loads alone: %s", m.name, lastLine(err.Error()))
+				m.goWork = ""
+				e.loadAlone(m)
 			}
 			continue
 		}
-		e.assign(pkgs, g)
+		if err != nil {
+			e.failAll(ms, err)
+		}
 	}
 	kept := e.modules[:0]
 	for _, m := range e.modules {
@@ -179,6 +172,44 @@ func (e *extractor) load() {
 		}
 	}
 	e.modules = kept
+}
+
+// loadGroup loads the modules of one group, those of one go.work or one module alone, and assigns
+// their packages.
+func (e *extractor) loadGroup(ms []*module) error {
+	cfg := &packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
+		packages.NeedImports | packages.NeedDeps | packages.NeedTypes | packages.NeedSyntax |
+		packages.NeedTypesInfo | packages.NeedModule, Fset: e.fset, Tests: true, Dir: ms[0].root,
+		Env: e.env(ms[0])}
+	var patterns []string
+	for _, m := range ms {
+		patterns = append(patterns, m.name+"/...")
+	}
+	if ms[0].goWork == "" {
+		patterns = []string{"./..."} // a module alone: its folder, whatever its go.mod says
+	}
+	pkgs, err := packages.Load(cfg, patterns...)
+	if err != nil {
+		return err
+	}
+	e.assign(pkgs, ms[0].group())
+	return nil
+}
+
+// loadAlone loads one module without its go.work.
+func (e *extractor) loadAlone(m *module) {
+	if err := e.loadGroup([]*module{m}); err != nil {
+		e.failAll([]*module{m}, err)
+	}
+}
+
+// failAll reports, counts and drops modules whose load failed.
+func (e *extractor) failAll(ms []*module, err error) {
+	for _, m := range ms {
+		note("%s: go/packages failed, skipped: %s", m.name, lastLine(err.Error()))
+		m.failed = true
+		e.errors++
+	}
 }
 
 // assign hands the loaded packages to the modules of the group that hold them.
@@ -241,7 +272,7 @@ func (e *extractor) userGoEnv() {
 	cmd.Dir = os.TempDir() // no go.mod here that the chosen go could refuse
 	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOWORK=off")
 	out, err := cmd.Output()
-	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	lines := strings.Split(strings.TrimSuffix(string(out), "\n"), "\n") // an unset GOFLAGS is an empty first line
 	if err != nil || len(lines) != 2 {
 		return
 	}

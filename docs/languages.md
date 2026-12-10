@@ -108,9 +108,10 @@ if set, else the `go` on the `PATH`; Go 1.26 or later is used, with no upper bou
 supported `go` the language is skipped with a note. Each folder with a `go.mod` is one module, named
 by its module path. The modules a `go.work` lists are loaded together in workspace mode, so an
 import between them links to the real declaration; every other module is loaded alone with its own
-`vendor/`. Without `--trust-project` the scan runs no code of the project and downloads nothing
+`vendor/`. When a `go.work` does not load, for instance because it lists a module that needs a newer
+Go, its modules are loaded alone, with a note. Without `--trust-project` the scan runs no code of the project and downloads nothing
 (`GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `GOPROXY=off`, `-mod=vendor` or `-mod=readonly`), and the
-platform is `linux/amd64` unless you set `GOOS`/`GOARCH`, so the model is the same on every machine.
+platform is `linux/amd64` unless you set `GOOS`/`GOARCH` (also with `go env -w`), so the model is the same on every machine.
 Build tags in your `GOFLAGS`, also those set with `go env -w`, apply. With `--trust-project` cgo
 files load, and a module that needs a newer Go switches to it as your `GOTOOLCHAIN` allows; the
 provenance names the Go version that loaded it. Packages follow folders; a type is

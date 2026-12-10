@@ -19,7 +19,7 @@ From zero to "where are the cycles in my code?" in about five minutes. The refer
     - Windows SmartScreen warns about an unknown publisher: choose *More info* > *Run anyway*.
     - On macOS and Linux, make a download executable: `chmod +x depviewer`.
   - **A clone**, for contributors, which always needs Go 1.27.4+ and a JDK 17+, also for
-    TypeScript and Dart. The `depviewer` script builds the scanner on first use and whenever its
+    TypeScript, Dart and Go. The `depviewer` script builds the scanner on first use and whenever its
     sources change, so there is nothing to build by hand:
     ```sh
     git clone https://github.com/flbaue/depviewer.git

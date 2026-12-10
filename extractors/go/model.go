@@ -78,16 +78,6 @@ func (e *extractor) objKey(o types.Object) string {
 	return o.Pkg().Path() + "@" + p.Filename + ":" + strconv.Itoa(p.Offset)
 }
 
-func recvStr(t types.Type) string {
-	if p, ok := t.(*types.Pointer); ok {
-		t = p.Elem()
-	}
-	if n, ok := t.(*types.Named); ok {
-		return n.Obj().Name()
-	}
-	return t.String()
-}
-
 func visOf(name string) string {
 	if ast.IsExported(name) {
 		return "+"
@@ -191,7 +181,8 @@ func (e *extractor) memberNodes(m *module, abs string, p *packages.Package, af *
 				parent = fileID
 				if d.Name.Name == "init" { // every init is kept; they share one q, which is no key
 					q = p.PkgPath + ".init"
-					id = fileID + "#init:" + strconv.Itoa(e.pos(d.Pos()).Line) // no Go name has a colon
+					at := e.pos(d.Pos()) // no Go name has a colon; two inits can share a line
+					id = fileID + "#init:" + strconv.Itoa(at.Line) + ":" + strconv.Itoa(at.Column)
 				} else {
 					q = p.PkgPath + "." + d.Name.Name
 					id = fileID + "#" + d.Name.Name

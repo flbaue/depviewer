@@ -166,7 +166,9 @@ func (e *extractor) identEdge(m *module, ident *ast.Ident, info *types.Info, par
 		return // without a node: declared in a file that was skipped
 	}
 	// another package, or a module no go.work joins with this one: an external, as go build sees it
-	e.emitExt(from(ident.Pos()), target.Pkg().Path(), topLevelName(target, ident, parents, info), kind, line)
+	if name := topLevelName(target, ident, parents, info); name != "" {
+		e.emitExt(from(ident.Pos()), target.Pkg().Path(), name, kind, line)
+	}
 }
 
 // packageLevelOrMember tells whether an object can have a node: declared at package level, or a
@@ -264,31 +266,34 @@ func climb(expr ast.Node, parents map[ast.Node]ast.Node) ast.Node {
 }
 
 // topLevelName is the name an external carries: the object's own for a package-level object, its
-// type's for a method or a field (FR-112).
+// type's for a method or a field (FR-112), and "" for a member of an anonymous struct or interface,
+// which has no top-level name (cpu.X86.HasAVX2: the edge to cpu.X86 is the one that counts).
 func topLevelName(obj types.Object, ident *ast.Ident, parents map[ast.Node]ast.Node, info *types.Info) string {
 	switch o := obj.(type) {
 	case *types.Func:
 		if sig, ok := o.Type().(*types.Signature); ok && sig.Recv() != nil {
-			return recvStr(sig.Recv().Type())
+			return namedOf(sig.Recv().Type())
 		}
 	case *types.Var:
-		if !o.IsField() {
-			break
-		}
-		if sel, ok := parents[ident].(*ast.SelectorExpr); ok && info.Selections[sel] != nil {
-			if n := declaringStruct(info.Selections[sel]); n != "" {
-				return n
-			}
-		}
-		if kv, ok := parents[ident].(*ast.KeyValueExpr); ok {
-			if lit, ok := parents[kv].(*ast.CompositeLit); ok {
-				if n := namedOf(info.TypeOf(lit)); n != "" {
-					return n
-				}
-			}
+		if o.IsField() {
+			return fieldOwner(ident, parents, info)
 		}
 	}
 	return obj.Name()
+}
+
+// fieldOwner is the name of the named struct type that declares a selected field or a field of a
+// composite literal, "" when there is none.
+func fieldOwner(ident *ast.Ident, parents map[ast.Node]ast.Node, info *types.Info) string {
+	if sel, ok := parents[ident].(*ast.SelectorExpr); ok && info.Selections[sel] != nil {
+		return declaringStruct(info.Selections[sel])
+	}
+	if kv, ok := parents[ident].(*ast.KeyValueExpr); ok {
+		if lit, ok := parents[kv].(*ast.CompositeLit); ok {
+			return namedOf(info.TypeOf(lit))
+		}
+	}
+	return ""
 }
 
 // declaringStruct is the name of the struct type that declares the selected field, following

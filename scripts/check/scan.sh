@@ -287,6 +287,11 @@ OLD
     || { cat "$OUT/fixture-go-old.log"; fail "an old go is not reported as not supported"; }
   python3 -I -c 'import json,sys; a=[x["language"] for x in json.load(open(sys.argv[1]))["analysis"]]; sys.exit(not ("go" not in a and "java" in a))' "$OUT/fixture-go-old.json" \
     || { cat "$OUT/fixture-go-old.log"; fail "with an old go, Go must be skipped and Java kept"; }
+  # FR-110: GOOS from the go env file applies also when it sets no GOFLAGS.
+  printf 'GOOS=windows\n' > "$OUT/goenv-goos"
+  GOENV="$OUT/goenv-goos" dv -o "$OUT/fixture-go-goos.json" test/fixture-go > "$OUT/fixture-go-goos.log" 2>&1
+  python3 -I -c 'import json,sys; sys.exit(not any(n.get("path") == "cart/windows.go" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-goos.json" \
+    || { cat "$OUT/fixture-go-goos.log"; fail "GOOS from a go env file without GOFLAGS does not apply"; }
   # FR-109: with --trust-project on linux/amd64 with a C compiler, the cgo file is in the model.
   if [ "$("$GO_BIN" env GOHOSTOS GOHOSTARCH | tr '\n' ' ')" = "linux amd64 " ] && command -v cc > /dev/null 2>&1; then
     dv --trust-project -o "$OUT/fixture-go-trust.json" test/fixture-go > "$OUT/fixture-go-trust.log" 2>&1
@@ -324,7 +329,8 @@ OLD
   [ -z "$(ls -A "$EMPTY")" ] || { ls -R "$EMPTY" | head; fail "the scan wrote to the module cache"; }
   # Modules that only odd repositories have: one module path in two folders, an import of a scanned
   # module no go.work or replace joins (an external with a hint, as when scanned alone), a go.work
-  # with bare use lines, and a go.work whose load fails.
+  # with bare use lines, a go.work whose load fails (its modules load alone), a go.work with a module
+  # that needs a newer Go, and a module whose load fails.
   G="$OUT/go-odd"; rm -rf "$G"
   mod() { mkdir -p "$G/$1"; printf 'module %s\n\ngo 1.26.0\n' "$2" > "$G/$1/go.mod"; }
   mod dup/a example.com/a; printf 'package a\n\ntype MyInt int\n\nfunc Sum() MyInt { return 0 }\n' > "$G/dup/a/a.go"
@@ -336,6 +342,15 @@ OLD
   mod work/y2 example.com/y2; printf 'package y2\n\nfunc Y() {}\n' > "$G/work/y2/y2.go"
   mkdir -p "$G/broken"; printf 'go 1.26.0\n\nuse ./ok\nuse ./gone\n' > "$G/broken/go.work"
   mod broken/ok example.com/ok; printf 'package ok\n\nfunc OK() {}\n' > "$G/broken/ok/ok.go"
+  mkdir -p "$G/newer"; printf 'go 1.26.0\n\nuse (\n\t./cur\n\t./next\n)\n' > "$G/newer/go.work"
+  mod newer/cur example.com/cur; printf 'package cur\n\nfunc C() {}\n' > "$G/newer/cur/cur.go"
+  mkdir -p "$G/newer/next"; printf 'module example.com/next\n\ngo 1.99.0\n' > "$G/newer/next/go.mod"; printf 'package next\n' > "$G/newer/next/next.go"
+  mod badmod example.com/badmod; printf 'require bogus\n' >> "$G/badmod/go.mod"; printf 'package badmod\n\nfunc B() {}\n' > "$G/badmod/b.go"
+  # A field of an anonymous struct in another module is no top-level name of it; two inits on one line
+  # are two nodes.
+  mod anon/lib4 example.com/lib4; printf 'package lib4\n\nvar Config struct{ Port int }\n' > "$G/anon/lib4/lib4.go"
+  mod anon/app4 example.com/app4; printf 'require example.com/lib4 v0.0.0\n\nreplace example.com/lib4 => ../lib4\n' >> "$G/anon/app4/go.mod"
+  printf 'package app4\n\nimport "example.com/lib4"\n\nfunc init() {}; func init() {}\n\nfunc Port() int { return lib4.Config.Port }\n' > "$G/anon/app4/app4.go"
   # A go.work that uses a module outside its folder joins it; a go.mod ignore directive keeps a
   # folder out, with a module in it.
   mkdir -p "$G/ws/w"; printf 'go 1.26.0\n\nuse (\n\t./x3\n\t../lib3\n)\n' > "$G/ws/w/go.work"
@@ -359,8 +374,10 @@ OLD
   grep -q "extractor failed" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "the Go extractor failed on the odd modules"; }
   grep -q "^go: example.com/miss: 1 hint(s): run 'go mod download' for example.com/missing/client$" "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "the hint must name the missing module and not the module's own package"; }
-  grep -q "^go: example.com/ok: go/packages failed, skipped: .*gone" "$OUT/go-odd.log" \
+  grep -q "^go: example.com/badmod: go/packages failed, skipped: " "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a failed load is not reported"; }
+  grep -q "^go: example.com/ok: its go.work does not load, so it loads alone: .*gone" "$OUT/go-odd.log" \
+    || { cat "$OUT/go-odd.log"; fail "a go.work whose load fails is not reported"; }
   python3 -I - "$OUT/go-odd.json" <<'PY' || { cat "$OUT/go-odd.log"; fail "the odd Go modules give a wrong model"; }
 import json, sys
 d = json.load(open(sys.argv[1]))
@@ -376,8 +393,16 @@ if n[q.get("example.com/y.Y", 0)]["k"] != "ext-type":
     bad.append("example.com/x must see example.com/y.Y as an external")
 if (q.get("example.com/x2.X"), q.get("example.com/y2.Y")) not in e or n[q["example.com/y2.Y"]]["k"] != "method":
     bad.append("bare use lines must join x2 and y2 in one workspace")
-if any("example.com/ok" in a["modules"] for a in d["analysis"]) or "example.com/ok.OK" in q or d["errors"] < 1:
+if any("example.com/badmod" in a["modules"] for a in d["analysis"]) or "example.com/badmod.B" in q or d["errors"] < 1:
     bad.append("a module whose load failed must give no provenance, no nodes and an error")
+if "example.com/ok.OK" not in q:
+    bad.append("a module of a go.work whose load fails must load alone")
+if "example.com/cur.C" not in q:
+    bad.append("a module of a go.work that lists a module needing a newer Go must still scan")
+if sorted(n[t].get("q") for f, t in e if f == q.get("example.com/app4.Port")) != ["example.com/lib4.Config"]:
+    bad.append("a field of an anonymous struct must give the edge to its variable only")
+if sum(1 for x in n if x["n"] == "init()" and n[x["p"]].get("path") == "app4.go") != 2:
+    bad.append("two inits on one line must be two nodes")
 if (q.get("example.com/x3.X"), q.get("example.com/lib3.L")) not in e or n[q["example.com/lib3.L"]]["k"] != "method":
     bad.append("a go.work that uses ../lib3 must join it")
 if any(x["n"] == "example.com/other" for x in n) or any("example.com/other" in a["modules"] for a in d["analysis"]):
