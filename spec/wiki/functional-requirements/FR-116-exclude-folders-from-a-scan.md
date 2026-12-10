@@ -29,16 +29,20 @@ A scan of depviewer's own repository root with `--no-tests` found 21 modules: 17
 
 ## Requirement
 
-The scan, `check` and `query` take a repeatable `--exclude <glob>`, and their MCP tools ([[FR-047-serve-scan-query-and-check-over-mcp]]) take an `exclude` list. The [[DT-014-architecture-file|architecture file]] takes a top-level `"exclude"` list of the same globs. Every command that scans reads it: the scan from the file given with `--views`, `check` and every `query` from the file given with `--rules`, and all of them else from `architecture.json` in the first scanned folder. All lists apply together. With `--model` nothing is scanned, so no list applies. The scan reads only `exclude` from the file: when the file cannot be read, it prints a warning and goes on, so its exit code does not change.
+The scan, `check` and `query` take a repeatable `--exclude <glob>`, and their MCP tools ([[FR-047-serve-scan-query-and-check-over-mcp]]) take an `exclude` list. The [[DT-014-architecture-file|architecture file]] takes a top-level `"exclude"` list of the same globs. Every command that scans reads it: the scan from the file given with `--views`, `check` and every `query` from the file given with `--rules`, and all of them else from `architecture.json` in the first scanned folder. Every `query` command accepts `--rules`. All lists apply together.
+
+Without an architecture file there is no list and no message. A file given with `--views` or `--rules` is read as today, so `check`, `query allowed` and a scan with `--views` still fail on a file they cannot read. A scan without `--views` and the `query` commands other than `allowed` read only `exclude`: when that file cannot be read, they print a warning and go on with their usual exit code. With `--model` nothing is scanned, and `--exclude` together with `--model` exits 2, as the other scan options do.
 
 A glob matches `/`-separated paths: `*` within one folder or file name, `**` across folders. Globs from the command line are relative to each scanned folder, globs from the architecture file to that file's folder. A matched file is left out, and a matched folder is skipped whole, with its build markers ([[FR-002-find-modules-by-their-build-markers]]). The folders discovery already skips stay skipped.
 
 ## Acceptance criteria
 
 - [ ] `depviewer --no-tests --exclude 'test/**' --exclude build .` on depviewer's repository gives only its own five modules: `depviewer-typescript-extractor`, `depviewer_dart_extractor`, `github.com/flbaue/depviewer`, `depviewer-go-extractor` and `jvm` ([[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]).
-- [ ] With `test/fixture-ts-mono/architecture.json` holding `"exclude": ["packages/app"]`, the scan of `test/fixture-ts-mono/`, `check`, `query cycles` and `query dependents module:@acme/core` leave `@acme/app` out. Adding `--exclude packages/core` leaves `@acme/core` out as well.
+- [ ] With `test/fixture-ts-mono/architecture.json` holding `"exclude": ["packages/app"]`, the scan of `test/fixture-ts-mono/`, `check`, `query cycles` and `query dependents module:@acme/core` leave `@acme/app` out. Adding `--exclude packages/core` leaves `@acme/core` out of the scan, and `query dependents module:@acme/core` then exits 2 with "selects nothing".
 - [ ] `--exclude 'packages/core/src/price.ts'` leaves `price.ts` out of the model of `test/fixture-ts-mono/`, and `packages/core/src/index.ts` stays.
-- [ ] A scan next to an `architecture.json` that is not valid JSON prints a warning and exits 0, as it does today.
+- [ ] A scan without `--views` and `query cycles`, next to an `architecture.json` that is not valid JSON, each print a warning and exit 0. `check` there exits 2.
+- [ ] Without an `architecture.json`, the scan prints no warning.
+- [ ] `query cycles --model deps.json --exclude test` exits 2.
 - [ ] The MCP tools for the scan and `query` with `exclude: ["packages/app"]` give the same model and answers as the CLI with `--exclude packages/app`.
 
 ## Hierarchy
