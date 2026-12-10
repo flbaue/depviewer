@@ -12,7 +12,11 @@ From zero to "where are the cycles in my code?" in about five minutes. The refer
 - **depviewer** itself: download `depviewer-<os>-<arch>` for your system from the
     [latest release](https://github.com/flbaue/depviewer/releases/latest), rename it to
   `depviewer` (`depviewer.exe` on Windows) and put it on your `PATH`. On macOS and Linux,
-  `brew install flbaue/depviewer/depviewer` does all of that. The binaries are not signed:
+  `brew install flbaue/depviewer/depviewer` does all of that, and
+  `brew upgrade flbaue/depviewer/depviewer` updates it. Keep the full name: since Homebrew 6, a
+  formula from a tap needs trust, and installing it by the full name trusts it. After `brew tap
+  flbaue/depviewer`, a short `brew install depviewer` needs
+  `brew trust --formula flbaue/depviewer/depviewer` first. The binaries are not signed:
   - macOS blocks a download from a browser. Run `xattr -d com.apple.quarantine depviewer` once,
     or open it once from Finder with right-click > Open. The Homebrew install needs neither.
   - Windows SmartScreen warns about an unknown publisher: choose *More info* > *Run anyway*.
