@@ -7,22 +7,24 @@ review and AI agents read before they change code.
 | Section | Folder |
 |---|---|
 | R1 Vision & Goals | `wiki/goals/` |
-| R3 Functional Requirements | `wiki/functional-requirements/` (prose notation: features and requirements with acceptance criteria) |
+| R2 Functional Requirements | `wiki/functional-requirements/` (prose stereotype: features and requirements with acceptance criteria) |
+| R3 Supporting Models | `wiki/diagrams/` |
+| R5 Roadmap | `wiki/roadmap/`: one entry per release, which targets its requirements |
 | A1 Solution Strategy | `wiki/solution-strategy/` |
 | A2 Building Block View | `wiki/building-blocks/` |
 | A3 Deployment View | `wiki/deployment-nodes/` |
 | A4 Runtime View | `wiki/runtime-scenarios/` |
 | A5 Crosscutting Concepts | `wiki/crosscutting-concepts/` |
-| C1 Quality Requirements | `wiki/quality-requirements/` |
-| C2 Constraints | `wiki/constraints/` |
-| C3 Scope & Context | `wiki/context/`, `wiki/external-interfaces/` |
+| C1 Scope & Context | `wiki/context/`, `wiki/external-interfaces/` |
+| C2 Quality Requirements | `wiki/quality-requirements/` |
+| C3 Constraints | `wiki/constraints/` |
 | C4 Stakeholders | `wiki/stakeholders/` |
 | C5 Domain Terms | `wiki/domain-terms/` |
-| C6 Issues and risks | `wiki/issues/` |
-| C7 Decisions | `wiki/decisions/` |
+| C6 Decisions | `wiki/decisions/` |
+| C7 Risks & Assumptions | `wiki/issues/` |
 
-R2, R5 and R6 (resources, team, roadmap) are project management and not captured. The roadmap is
-the `release` field of the functional requirements.
+R4 (resources and teams) is project management and not captured. A requirement without a roadmap
+entry is unscheduled.
 
 - Start at `_system/index.md`, the catalog of every page. `_system/log.md` records how the wiki was
   filled.
@@ -31,6 +33,6 @@ the `release` field of the functional requirements.
 - `raw/sources/` records where each statement came from. Paths there are relative to this folder.
 - Browse it with the systems42 dashboard: `./dashboard.sh up` (Docker) or `./dashboard.sh uv`.
   It reads the pinned version from `_system/wiki.yaml` and never writes to the wiki.
-- Agents: `AGENTS.md` in this folder is the schema for working on the wiki, with the workflows in
-  `_system/workflows/`. The method files come from
-  [systems42-dashboard](https://github.com/systems42-org/systems42-dashboard) @ daa2285.
+- Agents: `AGENTS.md` in this folder is the schema for working on the wiki, with the loops as the
+  `sys42-*` skills in `.agents/skills/`. The project's own rules are in `custom/conventions.md`. The method files come from
+  [systems42 meta](https://github.com/systems42-org/meta) @ bd92a6e (metamodel 0.7, dashboard 0.25.0).

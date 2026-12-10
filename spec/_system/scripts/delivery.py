@@ -28,6 +28,9 @@ except ImportError:  # pragma: no cover
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fr_hierarchy  # noqa: E402
+import metamodel  # noqa: E402
+import roadmap  # noqa: E402
+import stereotype_migration  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 WIKI = ROOT / "wiki" / "functional-requirements"
@@ -53,6 +56,11 @@ def metadata(text: str) -> dict:
     if not isinstance(data, dict):
         raise ValueError("page frontmatter is not a YAML mapping")
     return data
+
+
+def metadata_text(text: str) -> str:
+    m = FM.match(text)
+    return m.group(1) if m else ""
 
 
 def strip_delivery_lines(text: str) -> str:
@@ -169,6 +177,17 @@ def inspect_page(path: Path, dry_run: bool, root: Path) -> tuple[bool, str]:
     except RuntimeError as exc:
         return True, f"ERROR {requirement_id}: cannot read baseline {baseline[:12]}: {exc}"
 
+    # A baseline from before migrate-stereotypes is compared as the migration
+    # would have rewritten it: its own changes are no drift (DR-044 point 28).
+    if re.search(r"^notation:", metadata_text(baseline_text), re.M):
+        baseline_text = stereotype_migration.migrate_page(baseline_text, metamodel.Metamodel(root))
+    if "release" not in data:
+        # A roadmap migration moves planning data off the page without
+        # changing what the delivered requirement says.
+        try:
+            _, baseline_text = roadmap.remove_legacy_release(baseline_text)
+        except (ValueError, yaml.YAMLError):
+            pass  # An unsupported historical value remains visible in the diff.
     old = strip_delivery_lines(baseline_text).splitlines(keepends=True)
     current = strip_delivery_lines(text).splitlines(keepends=True)
     if old == current:
@@ -204,7 +223,7 @@ def refining_stories_of(selected: set[str], pages: dict[str, dict]) -> set[str]:
     children = fr_hierarchy.agile_children(pages)
     out: set[str] = set()
     for stem in selected:
-        if str(pages.get(stem, {}).get("notation") or "") == "use-case":
+        if str(pages.get(stem, {}).get("stereotype") or "") == "use-case":
             out |= set(fr_hierarchy.refining_stories(stem, pages, children)[0])
     return out
 
@@ -220,7 +239,7 @@ def use_cases_to_recheck(pages: dict[str, dict], drifted: set[str],
     children = fr_hierarchy.agile_children(pages)
     out = []
     for stem, data in pages.items():
-        if (str(data.get("notation") or "") != "use-case"
+        if (str(data.get("stereotype") or "") != "use-case"
                 or data.get("delivery") not in {"implemented", "partial"}):
             continue
         stories = fr_hierarchy.refining_stories(stem, pages, children)[0]
@@ -238,17 +257,13 @@ def use_cases_to_recheck(pages: dict[str, dict], drifted: set[str],
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("requirements", nargs="*", help="FR IDs; default checks all delivered pages")
-    parser.add_argument("--root", type=Path, default=ROOT, help="vault folder (default: the folder above _system/)")
+    parser.add_argument("--root", type=Path, default=ROOT, help="vault Git root (default: repo root)")
     parser.add_argument("--dry-run", action="store_true", help="report drift without changing pages")
     args = parser.parse_args()
     root = args.root.resolve()
     wiki = root / "wiki" / "functional-requirements"
-    # The vault may be a subfolder of a larger repository; Git paths are
-    # relative to the repository's top level, not to the vault.
-    try:
-        top = Path(git("rev-parse", "--show-toplevel", root=root).strip()).resolve()
-    except RuntimeError:
-        print(f"ERROR: {root} is not inside a Git worktree", file=sys.stderr)
+    if not (root / ".git").exists():
+        print(f"ERROR: {root} is not a Git worktree", file=sys.stderr)
         return 2
     if args.requirements:
         paths = []
@@ -271,7 +286,7 @@ def main() -> int:
     drifted: set[str] = set()
     for path in paths:
         try:
-            finding, output = inspect_page(path.resolve(), args.dry_run, top)
+            finding, output = inspect_page(path, args.dry_run, root)
         except (OSError, ValueError, yaml.YAMLError, RuntimeError) as exc:
             finding, output = True, f"ERROR {path.name}: {exc}"
         print(output)

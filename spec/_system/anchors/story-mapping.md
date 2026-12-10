@@ -20,14 +20,14 @@ hierarchy (Hruschka cites Patton).
 - **Swim-lanes** = releases. The top row across the whole map is the **walking skeleton /
   MVP** — the smallest end-to-end system. You don't prioritise the backbone against
   itself; you prioritise the ribs.
-- **Naming (convention A):** backbone items (epics) and features are **noun
-  phrases** naming an outcome; the ribs (stories) and use cases are **verb + object**
-  (active goal). The word class signals the granularity.
+- **Naming:** every item is **verb + object** (active goal): backbone items
+  (epics), features, the ribs (stories) and use cases. The title says what a
+  person does or gets. The `level:` field carries the granularity.
 
 **In this vault.** A story map is a **projection / report over the Epic → Feature →
 Story tree**, not a separate content type. The tree gives membership; the map adds two
 things, so the FR nodes must carry them: **sibling order** (backbone narrative
-order) and **priority / release** ([[MoSCoW]] + a release tag). With those, the map is
+order), **priority** ([[MoSCoW]]) and release assignments in [[type.roadmap-entry|R5 (Roadmap)]]. With those, the map is
 fully derivable — render it as a report; don't store it as data.
 
 ## Representation (markdown)
@@ -54,7 +54,7 @@ examples: `docs/methods/story-mapping.md`.
       (`goal: []` with `lane: platform`/`display`). Goal-Coverage projects from
       this field; missing goals on a backbone/feature item ⇒ flag as
       `[[ISS-...]]`.
-- [ ] Naming grammar — epics/features noun phrases, stories verb+object (convention A)?
+- [ ] Naming grammar: is every title verb + object, on epics, features and stories?
 
 A set of functional requirements that is a flat list with no backbone → suggest mapping it; raise an `ISS-NNN`
 if scope-completeness is in doubt.
