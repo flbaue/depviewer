@@ -4,6 +4,8 @@ Download the binary for your system, or install it with Homebrew on macOS and Li
 brew install flbaue/depviewer/depviewer
 ```
 
+Update an earlier Homebrew install with `brew upgrade flbaue/depviewer/depviewer`.
+
 Check a download against `SHA256SUMS`: `sha256sum -c SHA256SUMS --ignore-missing` (on macOS `shasum -a 256 -c SHA256SUMS --ignore-missing`).
 
 The binaries are not signed:
