@@ -5,8 +5,8 @@ title: Exact
 status: accepted
 created: 2026-11-27
 updated: 2026-12-10
-sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-009-supported-languages]]"]
-related: []
+sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-009-supported-languages]]", "[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
+related: ["[[DT-026-complete]]"]
 tags: [domain-term]
 aliases: [exactness, name-based]
 bounded-context: depviewer
@@ -24,4 +24,4 @@ relationships: []
 
 **In context.** Java, TypeScript/JavaScript, Dart and Go are exact. Kotlin is name-based until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]]. A violation carries `exact: false` when its source is name-based.
 
-**Distinguish from.** Complete: an exact scan can still miss references to libraries that are not on the classpath.
+**Distinguish from.** [[DT-026-complete]]: an exact scan can still miss references to libraries that are not on the classpath.
