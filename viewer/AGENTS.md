@@ -1,9 +1,9 @@
 # The viewer
 
 This file is for AI agents and extends the [AGENTS.md](../AGENTS.md) at the root, whose workflow,
-rules and invariants still apply. Paths in code spans are relative to the repository root.
+rules and invariants still apply. Paths in code spans are relative to the repository root, links to this file.
 
-Viewer template in parts ([QR-013](spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `30-analysis.js` and `40-panel.js` (one IIFE across the three) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
+Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `30-analysis.js` and `40-panel.js` (one IIFE across the three) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
 
 ## Invariants
 
@@ -25,14 +25,14 @@ Viewer template in parts ([QR-013](spec/wiki/quality-requirements/QR-013-hand-wr
 - The two template markers must stay in `viewer/` exactly once each (`check.sh` enforces it).
 - The license notice at the top of `viewer/10-page.html` must stay in the first lines: the license, the
   copyright holder, the repository and that the license does not cover the embedded data
-  ([CON-008](spec/wiki/constraints/CON-008-depviewer-is-open-source-under-the-agpl.md); `check.sh` enforces it).
+  ([CON-008](../spec/wiki/constraints/CON-008-depviewer-is-open-source-under-the-agpl.md); `check.sh` enforces it).
 - Everything inserted with `innerHTML` goes through `esc()`. Names come from scanned code and
   user input — never interpolate them raw. The core's JSON writer (`internal/jsonv`) escapes `<`,
   `>` and `&` so the data cannot close the `<script>` element. A `json.RawMessage` it writes as it is,
   unescaped: keep that for the MCP server's request ids and never put one in the viewer.
 - `document.body.dataset.rows/arcs/view/labels` (and `bench` with `?bench`) are read by the smoke
   test; keep them. `rows`/`arcs` count the whole tree, not what is in the DOM.
-- Rows and arcs are virtualised ([CC-007](spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md)): only rows `win.lo..win.hi`
+- Rows and arcs are virtualised ([CC-007](../spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md)): only rows `win.lo..win.hi`
   are in `#rows`. Never map DOM children to `rows` by index; use `data-r` / `rowEl(r)`, and expect
   `rowEl` to return `null` for rows outside the window.
 

@@ -19,7 +19,8 @@ the backlog, and the issue is closed with a link to its requirement.
    approves your plan in the issue. Link that approval in your PR.
 2. Fork and branch from `main`.
 3. Read [AGENTS.md](AGENTS.md) — it is the technical guide for humans and AI agents alike
-   (structure, data model, invariants, conventions). Add tests that fail, then implement (see
+   (structure, workflow, invariants, conventions), with one `AGENTS.md` per area for the details
+   (such as the data model in [internal/AGENTS.md](internal/AGENTS.md)). Add tests that fail, then implement (see
    "Workflow" in AGENTS.md). AI-assisted changes also get a review in a fresh agent session before the PR.
    Make a focused change, and add no new dependencies or build tooling without discussing it
    first.

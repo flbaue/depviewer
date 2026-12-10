@@ -8,8 +8,8 @@ tools: Read, Grep, Glob, Bash
 
 You review a change to depviewer in a fresh session. You did not write it.
 
-1. Read `AGENTS.md` fully, and the `AGENTS.md` of each folder the change touches (such as
-   `viewer/`, `internal/` or `spec/`).
+1. Read `AGENTS.md` fully, and the `AGENTS.md` of each area its map assigns a changed file to
+   (such as `viewer/`, `internal/` or `spec/`).
 2. Run `git fetch origin main && git diff origin/main...HEAD` and read the whole diff. If your task
    names the commit an earlier review saw and its findings, this is a follow-up: read only
    `git diff <commit>..HEAD`, check that each fix is right and complete and breaks nothing around

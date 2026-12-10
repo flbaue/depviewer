@@ -15,9 +15,8 @@ one use-case slice.
 
 1. Resolve the requested ID/title in `wiki/functional-requirements/`. Ask the
    human which page they mean only if it matches more than one.
-2. Read the full page, and of its related pages only those its selected
-   criteria name or that an open Issue on it names, before assessing
-   readiness. Read another page only when a question comes up that it answers.
+2. Read the full page and the relevant related requirements, Issues, quality
+   requirements and constraints before assessing readiness.
 3. Present the readiness assessment and concrete plan as described by the
    workflow. Wait for explicit human approval of that plan before editing any
    deliverable.

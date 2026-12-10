@@ -2,7 +2,8 @@
 
 This file is for AI agents (Claude Code, Codex, Copilot, Cursor, …) and for humans who want the
 short version. Read it fully before changing anything. `CLAUDE.md` just imports this file. Each
-area below has an `AGENTS.md` of its own: read it before you change something there.
+area below has an `AGENTS.md` of its own: read it before you change something in that area, also
+a file at the root that the map below assigns to it.
 
 ## What this is
 
@@ -14,15 +15,15 @@ all a user needs. A clone needs Go and a JDK 17+.
 
 | Area | Role | Guide |
 |---|---|---|
-| `spec/` | **The spec and the backlog**: requirements and architecture as a [systems42](https://systems42.org) wiki (req42 + arc42). Start here for any change. Its `capture` and `implement` workflows govern every change, and its [writing style](spec/_system/writing-style.md) binds all text in the repository, including code comments, UI text and PR descriptions. The old `docs/specs/`, `docs/adr/` and GitHub issues are archived in `spec/raw/ingested/`. | [spec/AGENTS.md](spec/AGENTS.md) |
-| `go.mod`, `cmd/depviewer/`, `internal/` | **The scanner core** in Go, standard library only ([BB-016](spec/wiki/building-blocks/BB-016-go-scanner-core.md)): discovery, toolchains, extractor runs and merge, views, `check`, `query`, `describe`, the MCP server, the release build. | [internal/AGENTS.md](internal/AGENTS.md) |
+| `spec/` | **The spec and the backlog**: requirements and architecture as a [systems42](https://systems42.org) wiki (req42 + arc42). Start here for any change. Its `capture` and `implement` workflows govern every change, and its [writing style](spec/_system/writing-style.md) binds all text in the repository, including code comments, UI text and PR descriptions. Its content and commit rules apply inside `spec/`, its source and Issue rules to the wiki only. ADR 0001 is [DR-001](spec/wiki/decisions/DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract.md). Skills live in [`.claude/skills/`](.claude/skills/). The old `docs/specs/`, `docs/adr/` and GitHub issues are archived in `spec/raw/ingested/` ([ISS-014](spec/wiki/issues/ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr.md)). | [spec/AGENTS.md](spec/AGENTS.md) |
+| `go.mod`, `cmd/depviewer/`, `internal/`, `embed.go`, `files.go` | **The scanner core** in Go, standard library only ([BB-016](spec/wiki/building-blocks/BB-016-go-scanner-core.md)): discovery, toolchains, extractor runs and merge, views, `check`, `query`, `describe`, the MCP server, the release build. | [internal/AGENTS.md](internal/AGENTS.md) |
 | `src/depviewer/` | The jvm extractor for Java and Kotlin ([BB-011](spec/wiki/building-blocks/BB-011-jvm-extractor.md)), Java 17, JDK only. | [src/AGENTS.md](src/AGENTS.md) |
-| `extractors/` | The TypeScript/JavaScript (`extract.mjs`, Node) and Dart (`bin/extract.dart`) extractors, pinned in their lock files. | "Adding a language" below |
+| `extractors/` | The TypeScript/JavaScript extractor `extractors/typescript/extract.mjs` on the TypeScript compiler API (Node), pinned in `package-lock.json`, and the Dart extractor `extractors/dart/bin/extract.dart` on `package:analyzer`, pinned in `pubspec.yaml`/`pubspec.lock`. | "Adding a language" below |
 | `viewer/` | The viewer template in parts, joined into one self-contained HTML file. | [viewer/AGENTS.md](viewer/AGENTS.md) |
-| `depviewer` | POSIX shell wrapper for a clone ([BB-001](spec/wiki/building-blocks/BB-001-depviewer-wrapper-script.md)): builds `src/` and the core when they changed, then runs the core. Users download the binary instead. | |
+| `depviewer` | POSIX shell wrapper for a clone ([BB-001](spec/wiki/building-blocks/BB-001-depviewer-wrapper-script.md)): builds `src/` and the core when they changed, then runs the core. Users download the binary instead. | [internal/AGENTS.md](internal/AGENTS.md#the-wrapper-depviewer) |
 | `scripts/`, `action.yml`, `.github/` | **The** check `scripts/check.sh`, CI, mutation tests and lint, the GitHub Action, release and screenshots. | [scripts/AGENTS.md](scripts/AGENTS.md) |
 | `test/` | Fixtures per language, the model and viewer assertions in `test/checks/`, the UI scenarios in `test/ui/`. | [test/AGENTS.md](test/AGENTS.md) |
-| `.claude/agents/`, `.claude/skills/`, `.agents/skills/` | Claude Code subagents ([reviewer](.claude/agents/reviewer.md), [check-runner](.claude/agents/check-runner.md), [code-search](.claude/agents/code-search.md)), each on the model its task needs (Opus, Sonnet, Haiku), and the spec-wiki skills, symlinked from `spec/.agents/skills/`. | |
+| `.claude/agents/`, `.claude/skills/`, `.agents/skills/` | Claude Code subagents, each on the model its task needs: [reviewer](.claude/agents/reviewer.md) (Opus, high effort) for the fresh-session review of rule 5, [check-runner](.claude/agents/check-runner.md) (Sonnet) runs `check.sh` and reports failures, [code-search](.claude/agents/code-search.md) (Haiku) answers read-only lookups; the main session keeps the model it was started with. The spec-wiki skills are symlinked from `spec/.agents/skills/` into `.agents/skills/`, so Vibe finds them by default, and into `.claude/skills/`. | |
 
 ## Workflow: spec first, then test-driven
 
@@ -92,14 +93,10 @@ scripts/check.sh
 ```
 
 While you work, run only the steps your change touches, e.g. `scripts/check.sh rules ui`
-(`--list` shows the steps), and finish with the whole run. Read the list of what did not run at
-its end before you call a change verified: a check whose toolchain is missing is skipped, not
-failed. Toolchains from a version manager (fnm, nvm, sdkman, asdf) are often not on the `PATH` of
-a non-interactive agent shell; activate them first, e.g. `eval "$(fnm env)"`. Only one run per
-clone: agents that work in parallel each use a `git worktree` of their own (`git worktree add
-../depviewer-<slug> -b <branch> origin/main`). The whole run takes several minutes; run it in the
-background with its output in a file and read the failures, not the whole log. What it checks,
-CI and the pull-request jobs: [scripts/AGENTS.md](scripts/AGENTS.md).
+(`scripts/check.sh --list` shows the steps). A step builds what it needs, but runs no other step's
+checks, so finish with the whole run. The whole run takes several minutes; run it in the background
+with its output in a file and read the failures, not the whole log. It fails without Go, or outside
+a Git clone. What it checks, CI and the pull-request jobs: [scripts/AGENTS.md](scripts/AGENTS.md).
 
 **For any change to the viewer's behaviour or looks, also open `build/fixture.html` in a browser
 and try the feature yourself** ([viewer/AGENTS.md](viewer/AGENTS.md)).
