@@ -66,8 +66,8 @@ Inside that loop, depviewer adds these rules:
 4. **Update the docs and the wiki**: `docs/usage.md`, `languages.md`, `viewer.md`, `agents.md`,
    `quick-start.md` (the README only for the overview), the `AGENTS.md` files if behaviour or
    invariants changed, and on the requirement pages affected child requirements, which
-   `sys42-implement` does not cover. A delivered requirement stays a target of its release on the
-   [roadmap](spec/wiki/roadmap/); its `delivery` field says it is built.
+   `sys42-implement` does not cover. A requirement stays a target of its release on the
+   [roadmap](spec/wiki/roadmap/) once delivered; its `delivery` field says it is built.
 5. **Review in a fresh agent session** (for AI-assisted changes) after rules 1 to 4 (in an
    `implement` run, after its criterion check in step 5) and before the PR. Commit everything
    first, so the diff below holds the whole change. Start a new session, or a subagent that does

@@ -3,7 +3,8 @@
 What depviewer does today and what comes next. The source of truth is the spec: every item below
 is a functional requirement in the [spec wiki](../spec/README.md). An entry of its
 [roadmap](../spec/wiki/roadmap/) places each requirement in a release, and a feature is in the
-releases of its requirements. A requirement on no entry is unscheduled. The releases after the current one are plans, not promises: their content and order
+releases of its requirements. The roadmap starts with m6: what shipped before is on no entry. A
+requirement that is not built and on no entry is unscheduled. The releases after the current one are plans, not promises: their content and order
 can change. Nothing on this page changes the spec; it only restates it in plain words.
 
 ## Shipped

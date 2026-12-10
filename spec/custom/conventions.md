@@ -27,8 +27,8 @@ status promotion and in the PR.
 
 This holds for every skill: a `sys42-implement` verify run also goes into a PR,
 never directly to `main`, and the human's confirmation in the conversation does
-not replace the PR review. Commit subjects follow the skills
-(`<Operation>: <subject> (<IDs>)`).
+not replace the PR review. A commit subject takes the form the skill being run gives, for example
+`Implement: FR-NNN <title>` or `Sync: method from Systems42 <commit>`.
 
 ## IDs across parallel pull requests
 
@@ -39,7 +39,7 @@ claim the same ID. When you assign one, the highest ID ever used includes every
 remote branch: run `git fetch origin` and check the page files and
 `_system/retired-ids.md` on `main` and on each `origin/*` branch
 (`git ls-tree -r --name-only <branch> -- wiki` and
-`git show <branch>:_system/retired-ids.md`). When you ask for merge, and whenever the
+`git show <branch>:./_system/retired-ids.md`, run from `spec/`). When you ask for merge, and whenever the
 human asks you to update the PR, update it from `main` and renumber any ID
 taken in the meantime: the filename, the `id:` field, every link to it, its
 `_system/index.md` entry and the source's `ingested-pages:`.

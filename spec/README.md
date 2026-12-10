@@ -24,8 +24,9 @@ review and AI agents read before they change code.
 | C7 Risks & Assumptions | `wiki/issues/` |
 
 R4 (resources and teams) is project management and not captured. Roadmap entries target pages of
-level `requirement`; a feature is planned through its requirements. A requirement on no roadmap
-entry is unscheduled.
+level `requirement`; a feature is planned through its requirements. The roadmap starts with m6:
+what was delivered before is on no entry, and its `delivery` field says it is built. A requirement
+that is not built and on no entry is unscheduled.
 
 - Start at `_system/index.md`, the catalog of every page. `_system/log.md` records how the wiki was
   filled until 2026-12-10 and is frozen since; commits and PRs are the trail now.
