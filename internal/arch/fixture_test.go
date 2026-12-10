@@ -86,7 +86,7 @@ func selectGo(t *testing.T, nodes []any) {
 	t.Helper()
 	expectSelect(t, nodes, []string{"module:example.com/*"}, "example.com/shop", "example.com/shop/nested", "example.com/toolkit", "example.com/util")
 	expectSelect(t, nodes, []string{"module:example.com/*/nested"}, "example.com/shop/nested")
-	expectSelect(t, nodes, []string{"package:cart/*"}, "cart/_hidden", "cart/testdata")
+	expectSelect(t, nodes, []string{"package:cart/*"}) // _hidden and testdata are no packages
 	expectSelect(t, nodes, []string{"package:cart"}, "cart")
 	expectSelect(t, nodes, []string{"type:**.Cart"}, "example.com/shop/cart.Cart")
 	expectSelect(t, nodes, []string{"path:cart/*_test.go"}, "cart/cart_test.go", "cart/ext_test.go", "cart/typo_test.go")
