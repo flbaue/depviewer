@@ -8,7 +8,7 @@ updated: 2026-12-09
 sources: ["[[SRC-057-chat-query-and-check-output-an-agent-can-read-at-a-glance]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: ["[[BB-014-query-commands]]", "[[BB-015-mcp-server]]"]

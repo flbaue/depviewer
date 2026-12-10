@@ -8,7 +8,7 @@ updated: 2026-12-06
 sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]"]
 related: ["[[FR-103-check-module-dependencies-against-the-build-files]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-100-compare-declared-and-used-module-dependencies]]"]
 building-blocks: ["[[BB-013-viewer]]"]

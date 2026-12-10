@@ -8,7 +8,7 @@ updated: 2026-11-28
 sources: ["[[SRC-013-spec-typescript-and-javascript-support]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler]]"]
 building-blocks: ["[[BB-009-typescript-extractor]]"]

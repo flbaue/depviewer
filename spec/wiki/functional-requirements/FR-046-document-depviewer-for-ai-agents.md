@@ -8,7 +8,7 @@ updated: 2026-12-06
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-001-vision-and-goal-of-depviewer]]"]
 related: ["[[FR-077-explain-each-command-in-its-help]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-044-let-ai-agents-query-and-check-the-architecture]]"]
 building-blocks: []

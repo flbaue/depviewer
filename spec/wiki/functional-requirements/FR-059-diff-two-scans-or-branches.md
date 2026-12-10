@@ -8,7 +8,7 @@ updated: 2026-12-06
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-080-mark-the-new-dependencies-of-a-grown-cycle]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-057-measure-and-compare-structure-over-time]]"]
 building-blocks: []

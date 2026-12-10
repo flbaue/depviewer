@@ -8,7 +8,7 @@ updated: 2026-12-06
 sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: feature
 parent: []
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]

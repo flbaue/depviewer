@@ -12,10 +12,6 @@ aliases: [--trust-project, trusted scan]
 bounded-context: depviewer
 agreed: false
 stereotype:
-parent: []
-source-of-truth:
-attributes: []
-relationships: []
 ---
 
 # Trusted project

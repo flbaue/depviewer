@@ -8,7 +8,7 @@ updated: 2026-11-28
 sources: ["[[SRC-014-spec-dart-support]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-006-analyse-dart-with-the-dart-analyzer]]"]
 building-blocks: ["[[BB-010-dart-extractor]]"]

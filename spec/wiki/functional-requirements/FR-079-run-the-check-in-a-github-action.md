@@ -8,7 +8,7 @@ updated: 2026-12-08
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-049-report-violations-as-sarif]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-048-review-only-what-a-change-touches]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]

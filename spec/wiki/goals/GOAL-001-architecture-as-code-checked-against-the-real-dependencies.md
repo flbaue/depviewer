@@ -9,12 +9,7 @@ sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-005-readme-of-depvi
 related: ["[[ISS-015-the-vision-and-the-architecture-rules-spec-are-not-in-the-repository]]"]
 tags: [goal]
 stereotype: vision
-parent: []
 beneficiary: ["[[STK-001-software-architects]]", "[[STK-002-developers]]", "[[STK-003-ai-coding-agents]]"]
-metric:
-baseline:
-target:
-horizon:
 short_title: Architecture as code
 tile_claim: "Architecture as code, checked against compiler-exact dependencies."
 ---

@@ -8,7 +8,7 @@ updated: 2026-12-05
 sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-009-supported-languages]]"]
 related: ["[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-008-kotlin-scanner]]"]

@@ -8,7 +8,7 @@ updated: 2026-12-09
 sources: ["[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
 related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[FR-105-run-the-projects-build-only-when-trusted]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-011-jvm-extractor]]", "[[BB-007-java-scanner]]"]

@@ -8,7 +8,7 @@ updated: 2026-11-28
 sources: ["[[SRC-010-viewer-reference]]", "[[SRC-005-readme-of-depviewer]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: feature
 parent: []
 building-blocks: ["[[BB-013-viewer]]"]

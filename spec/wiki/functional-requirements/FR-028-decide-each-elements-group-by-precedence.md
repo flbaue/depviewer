@@ -8,7 +8,7 @@ updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: ["[[ISS-016-may-a-group-have-the-empty-id]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-025-declare-the-architecture-in-a-file]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]

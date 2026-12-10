@@ -8,7 +8,7 @@ updated: 2026-12-06
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-033-github-issue-17-language-swift]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-051-analyse-more-languages]]"]
 building-blocks: []

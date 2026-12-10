@@ -8,7 +8,7 @@ updated: 2026-12-06
 sources: ["[[SRC-034-quick-start-guide]]", "[[SRC-008-usage-reference]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-013-explore-the-dependency-structure]]"]
 building-blocks: ["[[BB-013-viewer]]"]

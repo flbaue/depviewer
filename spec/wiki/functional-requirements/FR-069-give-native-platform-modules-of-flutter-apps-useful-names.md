@@ -8,7 +8,7 @@ updated: 2026-12-09
 sources: ["[[SRC-019-github-issue-3-flutter-projects-native-platform-code-shows-up-as-an-unhelpful-app]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
 related: ["[[FR-107-carry-saved-views-over-to-the-renamed-android-module]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]

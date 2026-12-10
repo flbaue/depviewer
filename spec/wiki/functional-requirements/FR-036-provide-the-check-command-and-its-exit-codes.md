@@ -8,7 +8,7 @@ updated: 2026-12-06
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-045-chat-decisions-on-the-plan-and-the-reviews-of-fr-074]]"]
 related: ["[[ISS-001-should-check-find-architecture-json-on-its-own]]", "[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-035-run-the-check-from-the-command-line-and-in-ci]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]

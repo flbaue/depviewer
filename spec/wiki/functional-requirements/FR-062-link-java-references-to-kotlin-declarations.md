@@ -8,7 +8,7 @@ updated: 2026-11-28
 sources: ["[[SRC-012-spec-kotlin-support]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-004-analyse-kotlin-by-name]]"]
 building-blocks: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]"]

@@ -8,7 +8,7 @@ updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-035-run-the-check-from-the-command-line-and-in-ci]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]

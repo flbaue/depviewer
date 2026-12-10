@@ -8,7 +8,7 @@ updated: 2026-12-09
 sources: ["[[SRC-056-chat-go-support]]"]
 related: ["[[FR-104-follow-calls-on-interfaces-to-their-implementations]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-053-analyse-go]]"]
 building-blocks: ["[[BB-017-go-extractor]]"]

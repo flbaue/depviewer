@@ -8,7 +8,7 @@ updated: 2026-12-06
 sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]"]
 related: ["[[FR-102-show-undeclared-and-unused-module-dependencies]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-100-compare-declared-and-used-module-dependencies]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]

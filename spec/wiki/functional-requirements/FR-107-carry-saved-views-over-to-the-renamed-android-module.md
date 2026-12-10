@@ -8,7 +8,7 @@ updated: 2026-12-09
 sources: ["[[SRC-054-chat-the-open-gaps-of-m5]]"]
 related: ["[[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-021-draw-the-architecture-as-views-and-groups]]"]
 building-blocks: ["[[BB-013-viewer]]"]

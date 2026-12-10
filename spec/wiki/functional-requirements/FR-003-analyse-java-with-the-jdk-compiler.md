@@ -8,7 +8,7 @@ updated: 2026-11-28
 sources: ["[[SRC-009-supported-languages]]", "[[SRC-004-guide-for-ai-coding-agents]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-007-java-scanner]]"]

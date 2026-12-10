@@ -8,7 +8,7 @@ updated: 2026-12-06
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: feature
 parent: []
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]

@@ -8,7 +8,7 @@ updated: 2026-11-28
 sources: ["[[SRC-010-viewer-reference]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-021-draw-the-architecture-as-views-and-groups]]"]
 building-blocks: ["[[BB-013-viewer]]"]

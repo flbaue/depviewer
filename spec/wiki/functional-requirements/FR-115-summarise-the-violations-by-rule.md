@@ -8,7 +8,7 @@ updated: 2026-12-09
 sources: ["[[SRC-057-chat-query-and-check-output-an-agent-can-read-at-a-glance]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-035-run-the-check-from-the-command-line-and-in-ci]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-015-mcp-server]]"]

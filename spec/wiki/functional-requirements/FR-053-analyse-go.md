@@ -8,7 +8,7 @@ updated: 2026-12-09
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-030-github-issue-14-language-go]]", "[[SRC-056-chat-go-support]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-051-analyse-more-languages]]"]
 building-blocks: ["[[BB-017-go-extractor]]", "[[BB-016-go-scanner-core]]"]
