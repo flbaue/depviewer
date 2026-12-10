@@ -149,4 +149,4 @@ build/depviewer --version
 the viewer and the extractors inside. It takes the JDK from `javac` on the `PATH`, else from
 `JAVA_HOME`. Without a JDK it prints a note and builds a binary without the Java and Kotlin
 extractor: that binary scans every other language and stops on a project with Java or Kotlin.
-On Windows, run it in Git Bash or WSL; there it writes `build/depviewer.exe`.
+On Windows, run it in Git Bash, where it writes `build/depviewer.exe`, or in WSL, where it builds the Linux binary `build/depviewer`.

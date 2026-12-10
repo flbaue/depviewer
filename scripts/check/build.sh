@@ -56,6 +56,11 @@ set +e; (cd "$B/nojvm" && userenv "$B/nojvm" PATH="$B/jdk:/usr/bin:/bin" ./depvi
   || { cat "$B/java.log"; fail "build.sh without a JDK: scan of test/fixture: exit $got, expected 1, no model and the missing jvm extractor named"; }
 set +e; (cd "$B/nojvm" && userenv "$B/nojvm" PATH="$B/jdk:/usr/bin:/bin" ./depviewer check --rules "$root/test/fixture-architecture.json" "$root/test/fixture") > "$B/check.log" 2>&1; got=$?; set -e
 [ "$got" = 2 ] && grep -q "this build has no jvm extractor" "$B/check.log" || { cat "$B/check.log"; fail "build.sh without a JDK: check of test/fixture: exit $got, expected 2"; }
+# A javac linked alone into a folder: jar comes from the PATH.
+JAVAC_REAL=$(command -v javac); mkdir -p "$B/javac-only" && ln -s "$JAVAC_REAL" "$B/javac-only/javac"
+rm -f "$W/build/depviewer.jar"
+(cd "$W" && env -u JAVA_HOME PATH="$B/javac-only:$B/nojdk:$(dirname "$JAVAC_REAL")" /bin/sh scripts/build.sh) > "$B/javac-only.log" 2>&1 \
+  && [ -s "$W/build/depviewer.jar" ] || { cat "$B/javac-only.log"; fail "build.sh with a javac linked alone did not build the jar"; }
 # build-binaries.sh never builds a release without the jar.
 set +e; (cd "$W" && cp "$root/scripts/build-binaries.sh" scripts/ && env -u JAVA_HOME PATH="$B/nojdk" /bin/sh scripts/build-binaries.sh "$B/bin") > "$B/bin.log" 2>&1; got=$?; set -e
 [ "$got" != 0 ] && [ -z "$(ls "$B/bin" 2>/dev/null)" ] || { cat "$B/bin.log"; fail "build-binaries.sh without a JDK: exit $got and $(ls "$B/bin" 2>/dev/null | wc -l) binaries, expected a failure and none"; }
