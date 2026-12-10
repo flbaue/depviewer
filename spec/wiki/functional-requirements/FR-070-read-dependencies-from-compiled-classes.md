@@ -8,12 +8,11 @@ updated: 2026-12-09
 sources: ["[[SRC-021-github-issue-5-idea-exact-mode-from-compiled-classes-classes-for-java-and-kotlin]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
 related: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-106-read-what-an-existing-build-wrote]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-011-jvm-extractor]]", "[[BB-016-go-scanner-core]]"]
 priority: Could
-release: delivered
 lane: backbone
 order: 14
 goal: []

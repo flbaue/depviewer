@@ -10,7 +10,7 @@ related: ["[[CTX-001-depviewer-context]]"]
 tags: [external-interface]
 partner: "Go (lower bound only, FR-053) and golang.org/x/tools/go/packages"
 tier:
-short_title: Go toolchain
+short-title: Go toolchain
 flows:
   - {data: modules and file lists, direction: outbound, format: request file, trigger: scan with a go.mod module, label: files}
   - {data: fragment, direction: inbound, format: JSON on stdout, label: fragment}

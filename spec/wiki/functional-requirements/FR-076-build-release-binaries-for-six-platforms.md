@@ -8,12 +8,11 @@ updated: 2026-12-06
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-046-chat-decisions-on-the-plan-of-fr-076]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-098-remove-old-cache-folders]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 19
 goal: []

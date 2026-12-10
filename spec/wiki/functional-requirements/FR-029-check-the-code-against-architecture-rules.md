@@ -8,12 +8,11 @@ updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-022-github-issue-6-architecture-checks-for-ai-agents-rules-for-forbidden-layer-module]]"]
 related: ["[[ISS-003-how-does-ungrouped-code-relate-to-a-layers-rule]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: feature
 parent: []
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Must
-release: delivered
 lane: backbone
 order: 5
 goal: ["[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]

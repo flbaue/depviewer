@@ -1,4 +1,4 @@
-"""Deterministic inspect checks of the spec wiki (spec/_system/workflows/inspect.md, relations.md).
+"""Deterministic inspect checks of the spec wiki (spec/.agents/skills/sys42-inspect/).
 
 - Broken links: every [[link]] on a wiki page or source record names a page, a source record or
   another Markdown file of the vault, by its filename or one of its `aliases:`.

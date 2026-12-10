@@ -8,12 +8,11 @@ updated: 2026-12-10
 sources: ["[[SRC-056-chat-go-support]]"]
 related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-053-analyse-go]]"]
 building-blocks: ["[[BB-017-go-extractor]]"]
 priority: Could
-release: delivered
 lane: backbone
 order: 1
 goal: []

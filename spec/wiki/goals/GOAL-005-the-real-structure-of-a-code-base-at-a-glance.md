@@ -15,8 +15,7 @@ metric: steps from a checkout to a viewer that marks every package cycle
 baseline: one command with only a JDK, cycles marked on first open (2026-11-27)
 target: one depviewer command with only the depviewer binary and the project's own toolchain, every package cycle marked on first open without a click
 horizon: "release delivered"
-short_title: Structure at a glance
-tile_claim:
+short-title: Structure at a glance
 ---
 
 # The real structure of a code base at a glance

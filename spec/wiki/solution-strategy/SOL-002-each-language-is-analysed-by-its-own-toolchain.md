@@ -4,11 +4,11 @@ type: solution-strategy
 title: Each language is analysed by its own toolchain
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-10
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]"]
-related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
+related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-012-link-the-modules-of-a-monorepo]]"]
 tags: [solution-strategy]
-drivers: ["[[QR-004-no-dependency-is-invented]]", "[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-012-link-the-modules-of-a-monorepo]]"]
+drivers: ["[[QR-004-no-dependency-is-invented]]", "[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]"]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
 state: target
 superseded-by:

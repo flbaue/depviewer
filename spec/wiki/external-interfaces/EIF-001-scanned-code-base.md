@@ -10,7 +10,7 @@ related: ["[[CTX-001-depviewer-context]]"]
 tags: [external-interface]
 partner: "The project being scanned, on the local disk"
 tier:
-short_title: Code base
+short-title: Code base
 flows:
   - {data: source files and build markers, direction: inbound, format: files on disk, trigger: every scan, label: sources}
   - {data: architecture file and baseline, direction: inbound, format: JSON, trigger: depviewer check, label: rules}

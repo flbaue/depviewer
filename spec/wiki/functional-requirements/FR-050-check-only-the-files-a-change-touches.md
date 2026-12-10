@@ -8,12 +8,11 @@ updated: 2026-12-08
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-048-review-only-what-a-change-touches]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: delivered
 lane: backbone
 order: 2
 goal: []

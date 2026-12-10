@@ -15,7 +15,7 @@ interest: high
 provides: ["intended architecture (views, groups, rules)"]
 receives: [dependency structure, violations]
 nature: person
-context_role: Architect
+context-role: Architect
 ---
 
 # Software architects

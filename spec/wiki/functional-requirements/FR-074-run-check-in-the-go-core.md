@@ -8,12 +8,11 @@ updated: 2026-12-05
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-045-chat-decisions-on-the-plan-and-the-reviews-of-fr-074]]"]
 related: ["[[ISS-016-may-a-group-have-the-empty-id]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 18
 goal: []

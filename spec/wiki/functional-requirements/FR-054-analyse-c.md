@@ -8,12 +8,11 @@ updated: 2026-12-06
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-031-github-issue-15-language-c-sharp]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-051-analyse-more-languages]]"]
 building-blocks: []
 priority: Could
-release: m7-more-languages
 lane: backbone
 order: 3
 goal: []

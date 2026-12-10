@@ -6,11 +6,11 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-10
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
-related: []
+related: ["[[GOAL-004-one-answer-in-every-interface]]"]
 tags: [crosscutting-concept]
 category: domain
 applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]", "[[BB-014-query-commands]]"]
-drivers: ["[[GOAL-004-one-answer-in-every-interface]]"]
+drivers: []
 decisions: []
 state: current
 superseded-by:

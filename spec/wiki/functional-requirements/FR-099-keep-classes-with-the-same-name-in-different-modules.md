@@ -8,12 +8,11 @@ updated: 2026-12-09
 sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
 related: ["[[FR-101-read-declared-module-dependencies-from-build-files]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-001-scan-a-code-base-into-one-model]]"]
 building-blocks: ["[[BB-011-jvm-extractor]]", "[[BB-007-java-scanner]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 15
 goal: []

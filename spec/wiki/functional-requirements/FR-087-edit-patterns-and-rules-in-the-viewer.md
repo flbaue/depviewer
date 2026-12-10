@@ -8,12 +8,11 @@ updated: 2026-12-06
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[CON-005-selectors-are-resolved-only-in-the-scanner-core]]", "[[FR-024-share-views-as-a-file]]", "[[FR-043-keep-rules-and-patterns-on-export]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-084-start-and-maintain-the-architecture-file-easily]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Could
-release: m6-easy-start
 lane: backbone
 order: 3
 goal: []

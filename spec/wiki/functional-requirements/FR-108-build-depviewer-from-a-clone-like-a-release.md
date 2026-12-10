@@ -8,12 +8,11 @@ updated: 2026-12-10
 sources: ["[[SRC-055-chat-the-jvm-extractor-in-extractors-and-building-depviewer-yourself]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
 building-blocks: ["[[BB-011-jvm-extractor]]", "[[BB-001-depviewer-wrapper-script]]", "[[BB-016-go-scanner-core]]", "[[BB-004-model-and-json-writer]]", "[[BB-005-json-reader]]", "[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]"]
 priority: Should
-release: delivered
 lane: backbone
 order: 7
 goal: []

@@ -8,12 +8,11 @@ updated: 2026-12-06
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-076-build-release-binaries-for-six-platforms]]"]
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-076-build-release-binaries-for-six-platforms]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]"]
 priority: Could
-release: m9-build-and-speed
 lane: backbone
 order: 1
 goal: []

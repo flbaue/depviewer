@@ -8,12 +8,11 @@ updated: 2026-11-27
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
 related: []
 tags: [functional-requirement]
-notation: prose
+stereotype: prose
 level: requirement
 parent: ["[[FR-057-measure-and-compare-structure-over-time]]"]
 building-blocks: []
 priority: Could
-release: unscheduled
 lane: backbone
 order: 1
 goal: []

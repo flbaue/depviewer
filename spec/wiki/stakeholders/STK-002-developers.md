@@ -15,7 +15,7 @@ interest: high
 provides: [scan and check commands]
 receives: [violations with file and line]
 nature: person
-context_role: Developer
+context-role: Developer
 ---
 
 # Developers

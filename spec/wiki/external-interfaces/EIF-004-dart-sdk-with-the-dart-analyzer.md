@@ -10,7 +10,7 @@ related: ["[[CTX-001-depviewer-context]]"]
 tags: [external-interface]
 partner: "Dart SDK 3.11+ and package:analyzer"
 tier:
-short_title: Dart SDK
+short-title: Dart SDK
 flows:
   - {data: packages and file lists, direction: outbound, format: process arguments, trigger: scan with a pubspec.yaml module, label: files}
   - {data: fragment, direction: inbound, format: JSON on stdout, label: fragment}

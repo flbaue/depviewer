@@ -1,9 +1,10 @@
-# Requirements Wiki — Agent Schema
+# Specification Wiki — Agent Schema
 
-You maintain a **software systems requirements wiki**. This file defines what the
+You maintain a **software systems specification wiki**. This file defines what the
 wiki is, how it is structured, and the conventions you must follow. The detailed
-*procedures* for operating it live in `_system/workflows/`. Read those before
-running a workflow.
+*procedures* for operating it live in the loop skills, one per loop, in
+`.agents/skills/sys42-<loop>/` (see *Harnesses and skills*). Load the loop's
+skill before running it.
 
 You own the `wiki/` layer entirely. The human owns `raw/`. You write; they curate.
 
@@ -16,10 +17,10 @@ You own the `wiki/` layer entirely. The human owns `raw/`. You write; they curat
    **`raw/ingested/`**; the provenance records *you* author live in **`raw/sources/`**
    (Source type). All three hold human-owned originals or agent provenance —
    never silently edit a source file.
-2. **`wiki/`** — the structured, interlinked requirements knowledge you generate
+2. **`wiki/`** — the structured, interlinked specification knowledge you generate
    and maintain. Every page is a typed content unit (see below).
-3. **schema** — this file + `_templates/` + `_system/anchors/` + **`_system/metamodel/`**
-   (the explicit metamodel: one page per type, relation, framework block and
+3. **schema** — this file + `_system/templates/` + `_system/anchors/` + **`_system/metamodel/`**
+   (the explicit metamodel: one page per type, relation, framework section and
    projection, with machine-readable frontmatter; `_system/scripts/metamodel-lint.py`
    checks templates and the dashboard catalog against it). Co-evolved with the
    human over time.
@@ -27,24 +28,27 @@ You own the `wiki/` layer entirely. The human owns `raw/`. You write; they curat
 ## Content types
 
 Each lives in its own `wiki/<folder>/`, one file per unit, frontmatter per the
-matching `_templates/` file. Never invent fields not in the template without a
+matching `_system/templates/<language>/` file, created with
+`_system/scripts/new-page.py` (never by hand). Never invent fields not in the template without a
 `CHANGELOG.md` entry, and a decision record if the field changes a type's meaning
-or a projection built on it (see *Decisions* below). The seventeen types:
+or a projection built on it (see *Decisions* below). The nineteen types:
 
 | Type | Folder | Purpose |
 |------|--------|---------|
-| Domain term | `wiki/domain-terms/` | Ubiquitous language. Terms with a stereotype can carry attributes and typed UML relationships. The terminology graph (C5) and entity diagram (R4) are projections of these pages. |
+| Domain term | `wiki/domain-terms/` | Ubiquitous language. Terms with a stereotype can carry attributes and typed UML relationships. The terminology graph (C5) and entity diagram (R3) are projections of these pages. |
 | Goal | `wiki/goals/` | req42 section 01 "Business Goals". One type, `stereotype: vision \| objective`; Vision = the overarching narrative, Objective = a [[PAM]] sub-goal with `beneficiary`/`metric`/`baseline`/`target`/`horizon`; hierarchy via `parent:`. |
 | Stakeholder | `wiki/stakeholders/` | Simplified persona: goals, concerns, influence/interest. |
 | Context (scope) | `wiki/context/` | System boundary: context diagram (projected from edges, never stored), in/out-of-scope (explicit non-goals), user roles ([[STK-...]]), external interfaces. req42 section 03. |
 | External interface | `wiki/external-interfaces/` | Real external **systems** only, one neighbour per node: `partner` + a `flows:` list (data/direction/format/trigger). Human-actor channels live as `provides:`/`receives:` on the [[STK-...]] stakeholder, not as EIF. Referenced by the context node. |
-| Activity model | `wiki/activity-models/` | Actor-driven process/workflow: trigger → steps → outcome. |
-| Functional requirement | `wiki/functional-requirements/` | req42 section 04; one type with `notation:` and notation-specific `level:`. Agile is the default; use cases are FRs in Cockburn notation. Hierarchy via `parent:` wikilinks (graph-capable); Agile features and stories may also refine a use case. The story map is a projection over Agile FRs. Directly implementable FRs may carry optional `delivery` and `delivery-checked` fields. |
-| Quality requirement | `wiki/quality-requirements/` | One or more [[Q42]] dimensions (DR-003) + Q42 quality scenario (source/stimulus/environment/response/measure, [quality.arc42.org](https://quality.arc42.org)). |
+| Diagram | `wiki/diagrams/` | req42 section 05: one diagram in a text syntax (`syntax: plantuml \| mermaid`, `diagram-type:`), exactly one fenced block in the body, so agents can update it. `shows:` links the pages it shows, and whoever changes one of them updates the diagram in the same commit. Never draws what a projection already shows. Other pages embed no diagram block: they get their diagram through its `shows:`, and the dashboard draws it there. Activity models became diagrams and kept their `ACT` IDs. |
+| Functional requirement | `wiki/functional-requirements/` | req42 section 04; one type with `stereotype:` and stereotype-specific `level:`. Agile is the default; use cases are FRs with the Cockburn stereotype `use-case`. Hierarchy via `parent:` wikilinks (graph-capable); Agile features and stories may also refine a use case. The story map is a projection over Agile FRs. Directly implementable FRs may carry optional `delivery` and `delivery-checked` fields. |
+| Quality requirement | `wiki/quality-requirements/` | One or more [[Q42]] dimensions (`dimensions:`) + a Q42 quality scenario (source/stimulus/environment/response/measure). |
 | Constraint | `wiki/constraints/` | Technical/organizational/legal limit on the solution space. |
+| Resource | `wiki/resources/` | R4 (Resources & Teams): budget, time, teams, infrastructure and other resources available to the project. |
+| Roadmap entry | `wiki/roadmap/` | R5 (Roadmap): planned deliverables, timing, responsibility, resources and release assignments. |
 | Building block | `wiki/building-blocks/` | arc42 section 5 (A2): one page per block as a black box; levels via `parent:` (empty or [[CTX-...]] = level 1), `uses:` dependencies, `drivers:` (the requirements it answers), `decisions:`. The white box is projected from the children, never drawn. Every architecture page (BB, SOL, RS, DN, CC) carries `state: outdated \| current \| planned \| target` and `superseded-by:`, so current and target show in one diagram. |
 | Solution strategy | `wiki/solution-strategy/` | arc42 section 4 (A1): a short, motivated summary of the fundamental decisions; `decisions:` links the decision records, never restates them; `drivers:`. |
-| Runtime scenario | `wiki/runtime-scenarios/` | arc42 section 6 (A4): how the parts interact in one architecturally relevant scenario; structured `steps:` (`{from, to, message}`) from which the sequence diagram is projected, `realizes:` (the FR or activity model it carries out). |
+| Runtime scenario | `wiki/runtime-scenarios/` | arc42 section 6 (A4): how the parts interact in one architecturally relevant scenario; structured `steps:` (`{from, to, message}`) from which the sequence diagram is projected, `realizes:` (the FR it carries out). |
 | Deployment node | `wiki/deployment-nodes/` | arc42 section 7 (A3): one infrastructure element, `stereotype: environment \| host \| container \| service`; levels via `parent:`, `hosts:` (the blocks deployed on it), `connects:` (`{to, protocol}`), `technology:`. The deployment diagram is projected. |
 | Crosscutting concept | `wiki/crosscutting-concepts/` | arc42 section 8 (A5): a practice applied across blocks; `category:`, `applies-to:` (blocks and nodes; empty = all), `drivers:`, `decisions:`. Never just "concept" (that is a domain term); choices stay decision records, limits constraints. |
 | Decision record | `wiki/decisions/` | A choice among named alternatives that is cross-cutting and expensive to reverse; `kind: architecture \| business \| undefined`, shape per [[MADR]]; `drivers:` links the requirements it rests on. Not a home for standing rules (see *Decisions* below). |
@@ -55,10 +59,10 @@ or a projection built on it (see *Decisions* below). The seventeen types:
 
 `_system/anchors/` holds reusable methodological standards — goal frames
 ([[SMART]], [[PAM]]), the [[user-story-format]], story quality ([[INVEST]]),
-prioritization ([[MoSCoW]]), quality scenarios ([[Q42]]), decision records ([[MADR]]). They are method, not domain knowledge: authored,
+prioritization ([[MoSCoW]]), decision records ([[MADR]]). They are method, not domain knowledge: authored,
 stable, never captured. The umbrella anchor is **[[req42]]** — the requirements
-framework whose sections the content types above implement (fuller reference
-in `docs/req42/`); the other anchors are standards applied within its
+framework whose sections the content types above implement (full text
+upstream, linked from its framework page in `_system/metamodel/frameworks/`); the other anchors are standards applied within its
 sections. req42's chapters are called **req42 sections**, never "building blocks" —
 that term is reserved for arc42. Cite them by alias from templates and instances rather than
 restating their definitions. When you apply a standard, you may note it inline
@@ -71,23 +75,31 @@ never block or silently rewrite. The human decides.
 
 ## Conventions
 
-- **Language** (this project): everything is English: titles, headings, body text,
-  IDs, filenames, wikilink targets, frontmatter keys and values. Write plain,
-  human English: no machine jargon, no marketing words. You may converse in any
-  language the human prefers. `_system/`, `_templates/`, anchors, the metamodel
-  and decision records are English as well.
-- **Writing style**: `_system/writing-style.md` is binding for every text you
-  write here: wiki pages, docs, decision records, changelog, log, commit
-  messages. Read it before you write. Its first aim is text short enough for a
-  human to review completely.
-- **Grill before capture** (formerly "ingest"): Every capture is gated by a grilling pass. Before writing
-  any page from a new source you **must** activate the `grill-requirements` skill
-  to stress-test the material first. A second, different pass closes the capture:
+- **Project conventions**: if `custom/conventions.md` exists, read it before
+  any run. It holds this project's own rules, which a method sync never
+  overwrites. They add to this file. Where one contradicts this file, it
+  wins, and it names the decision record or constraint behind it.
+- **Writing style**: Follow `_system/writing-style.md` for new and changed text.
+- **Language**: The ubiquitous language of this wiki is the **project
+  language**, `language:` in `_system/wiki.yaml` (a two-letter ISO 639-1
+  code), a per-project choice recorded as a Constraint. Every requirement
+  page — domain terms, goals, stakeholders, diagrams, use cases, stories,
+  features, quality requirements, constraints, decision records, issues — is
+  written in it, starting from the templates in
+  `_system/templates/<language>/` (the English one where that language has
+  none). If `language:` is missing, ask the human; never assume English. You
+  may converse and ask clarifying questions in **any language** the human
+  prefers. `_system/` machinery and `_system/anchors/` (method, not domain)
+  stay English.
+- **Opening round before capture** (Capture was formerly "ingest"): Every capture
+  is gated by an opening round. Before writing any page from a new source you
+  **must** question the human about the material, one question at a time
+  (the `sys42-capture` skill). A second, different pass closes the capture:
   a **closing round** of numbered questions to the **human**, each with your
   recommended answer, so the questions the writing threw up are answered before
-  any of them become Issues. See `_system/workflows/capture.md`, step 6.
+  any of them become Issues. See the `sys42-capture` skill, step 6.
 - **IDs**: `TYPE-NNN`, e.g. `DT-001`, `STK-003`, `FR-024`, `QR-004`, `ISS-009`.
-  IDs are stable and never reused once merged to `main`. Filenames: `TYPE-NNN-kebab-title.md`.
+  IDs are stable and never reused. Filenames: `TYPE-NNN-kebab-title.md`.
 - **Links**: use Obsidian wikilinks `[[FEAT-002-checkout]]`. Every cross-reference
   is a real link so the graph view works. No bare prose references.
 - **Link every reference in what you write to the human.** In chat replies,
@@ -115,15 +127,23 @@ never block or silently rewrite. The human decides.
   Inside wiki pages, Obsidian wikilinks stay the rule (see *Links* above).
 - **Frontmatter**: YAML, every page. `id, type, title, status, created, updated,
   sources, related, tags` are universal; `aliases` (other names, Obsidian
-  aliases) is optional on any page; type-specific fields per template.
+  aliases) and `translations` (the title in other languages, keyed by
+  language code, e.g. `{de: Schulungsanbieter}`) are optional on any page;
+  type-specific fields per template.
 - **Status lifecycle**: `draft → review → accepted → deprecated`. Issues use
   `open → in-progress → resolved → wontfix`.
+- **Delivery drift**: before you change a functional requirement with
+  `delivery: implemented` or `partial`, tell the human that the edit puts its
+  implementation claim under a drift check; Inspect then marks it `outdated`.
+  Never restore the former value without the human's explicit confirmation
+  that the meaning did not change, not even after a typo fix.
 - **Provenance**: every claim derived from a source links that source in
   `sources:`. If you state something with no source, raise an Issue or flag it
   inline as `> [!assumption]`.
 - **Contradictions are not silently resolved.** When a new source conflicts with
-  an existing page, raise an Issue (`ISS-NNN`), link both sides, and present the
-  options to the human. Never pick a side on your own.
+  an existing page, put both sides and the options to the human as a question.
+  Never pick a side on your own. What the human leaves unanswered becomes an
+  Issue (`ISS-NNN`) that links both sides (see the next rules).
 - **Decisions.** Record a choice as a decision record (`wiki/decisions/`,
   `DR-NNN`, follows [[MADR]]) only when it passes **all three** tests:
   (1) **cross-cutting** — it shapes more than one requirement, content type or
@@ -138,43 +158,41 @@ never block or silently rewrite. The human decides.
   decision records before changing a convention.
 - **Issues are first-class, but ask before you file.** Any time you encounter an
   open question, ambiguity, missing stakeholder, untestable quality requirement,
-  or orphaned reference, put it to the human first (a closing round, as in
-  `capture.md` step 6); an Issue is
+  or orphaned reference, put it to the human first (as in Capture's closing round, step 6 of the
+  `sys42-capture` skill); an Issue is
   where a question goes when the human has *not* answered it, not the first
-  place you take it. Issues are content units in `wiki/issues/` like any
+  place you take it. Inspect is the exception: its findings become Issues
+  for Resolve. Issues are content units in `wiki/issues/` like any
   other type; there is no standing dashboard — ask for an open-issues report when
   you want the current view.
 
 ## Commit policy
 
-Every change goes on a feature branch and into a PR, wiki changes included. The
-human merges. You never merge your own PR. The `status` field still carries a
-page's maturity, so a merge to `main` does not mean "agreed". Keep one commit
-per capture or inspect run, with a message naming it, plus any commits that fix
-review findings, so `git revert` stays clean. The `_system/log.md` entry is the review trail.
+The `status` field carries a page's maturity, so a commit to `main` does not mean
+"agreed". Delivery follows the status the content is entering. Keep one commit per
+run (capture, inspect, resolve, implement, …), so `git revert` stays clean. The
+commit message is the review trail. There is no operations log.
 
-Two open PRs can claim the same ID. When you assign one (`capture.md` step 5),
-the highest ID ever used includes every remote branch: run `git fetch origin`
-and check the page files and the retirements in `_system/log.md` on `main` and
-on each `origin/*` branch (`git ls-tree -r --name-only <branch> -- wiki` and
-`git show <branch>:_system/log.md`). When you ask for merge, and whenever the
-human asks you to update the PR, update it from `main` and renumber any ID taken
-in the meantime: the filename, the `id:` field, every link to it, its
-`_system/index.md` entry, the source's `ingested-pages:` and your log entry.
-The repository's `scripts/check.sh` fails on a duplicate ID or an `id:` that
-does not match its filename. CI runs it on every PR and again on `main` after
-each merge, which is where a duplicate from two parallel PRs shows up.
+- **Subject:** `<Operation>: <subject> (<main IDs>)`, e.g.
+  `Capture: the systems42 logo (SRC-040, CON-006)`. `git log --grep '^Capture:'`
+  lists every capture.
+- **Body:** optional and short. It never holds the only copy of a decision.
+  Opening-round and closing-round answers go into the source record, an Issue's
+  decision into its **Resolution**, Implement results into the FR's delivery
+  fields and the PR.
 
 | Change | Delivery |
 |--------|----------|
-| New or edited `wiki/` pages at `draft` or `review`, raising or resolving an Issue | PR |
-| Promoting a page to `accepted`, or demoting to `deprecated` | PR, and only the human promotes |
-| Substantive edit to an `accepted` page | Set it back to `review`, in a PR |
-| `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `_templates/`, `_system/` (workflows, anchors, scripts, apps) | PR |
-| `raw/` | Human-owned. The human adds sources, and a capture PR may carry the source it captures |
+| New or edited `wiki/` pages at `draft` or `review` | Commit to `main` |
+| Raising an Issue | Commit to `main` |
+| Resolving an Issue (`resolved`, `wontfix`) | Commit to `main`; PR only if it also promotes content to `accepted` or changes the schema |
+| Promoting a page to `accepted`, or demoting to `deprecated` | **PR** — only the human promotes; you never merge your own promotion |
+| Substantive edit to an `accepted` page | Set it back to `review` and commit to `main`, or open a PR |
+| `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `_system/` (templates, metamodel, anchors, scripts, apps) | **PR** |
+| `raw/` | Outside this policy — human-owned |
 
-Review of `draft` content happens in the grilling passes, by status promotion
-and in the PR. Anything that reads `main` (reports, exports) must filter on `status`.
+Review of `draft` content happens in Capture's opening and closing rounds and by status promotion,
+not in a PR. Anything that reads `main` (reports, exports) must filter on `status`.
 
 ## Harnesses and skills
 
@@ -182,28 +200,30 @@ This wiki runs in any agentic harness that reads the open conventions. This
 file, `AGENTS.md`, is the schema; `CLAUDE.md` only imports it, for Claude Code.
 Skills live once, in `.agents/skills/<name>/SKILL.md`; `.claude/skills/<name>`
 is a symlink to each, because Claude Code reads only that folder. A new skill
-gets both. When a workflow says to activate a skill, use your harness's way of
-loading a skill by name; if it has none, read that `SKILL.md` and follow it.
+gets both. Each loop has its own skill: `sys42-bootstrap`, `sys42-capture`,
+`sys42-implement`, `sys42-inspect`, `sys42-recover`, `sys42-report`,
+`sys42-resolve`, plus `sys42-new-project`. A long procedure keeps parts in
+reference files in its skill folder, which the `SKILL.md` links. When a task
+or a skill names a skill, use your harness's way of loading a skill by name;
+if it has none, read that `SKILL.md` and follow it.
 
 ## Cold start
 
 If `_system/wiki.yaml` is still blank and the wiki is otherwise empty, run
-`_system/workflows/bootstrap.md` first — the first-30-minutes procedure that
+the Bootstrap loop first (the `sys42-bootstrap` skill) — the first-30-minutes procedure that
 names the system, seeds a vision, and captures the first terms and
-stakeholder. It is deliberately **not** grill-gated (see that file). Once
-bootstrap hands off, proceed with `capture.md` as normal.
+stakeholder. It deliberately has **no** opening round (see that skill). Once
+bootstrap hands off, proceed with Capture as normal.
 
 ## Files you maintain
 
 - **`_system/index.md`** — content catalog, grouped by type, one line each. Update
   on every capture. Decision records are listed under **Decisions** like any other
   type.
-- **`_system/log.md`** — append-only. Every capture / inspect / report appends one
-  entry with the prefix `## [YYYY-MM-DD] <op> | <subject>` so it stays greppable.
 
 ## Operating principle
 
 The human curates sources, asks questions, and decides. You do the bookkeeping:
 summarizing, typing, cross-referencing, filing, flagging contradictions, keeping
-the index and log current. A single capture typically touches 8–15 pages.
+the index current. A single capture typically touches 8–15 pages.
 Stay disciplined; the value of this wiki is that the maintenance cost is near zero.
