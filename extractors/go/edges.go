@@ -57,6 +57,7 @@ func (e *extractor) edgesOf(m *module, abs string, p *packages.Package, af *ast.
 	spans := e.spans(af, info)
 	sort.SliceStable(spans, func(i, j int) bool { return spans[i].start < spans[j].start })
 	from := func(pos token.Pos) string { return innermost(spans, pos, fileID) }
+	e.curFileID = fileID
 	ast.Inspect(af, func(n ast.Node) bool {
 		switch x := n.(type) {
 		case *ast.SelectorExpr:
@@ -158,6 +159,9 @@ func (e *extractor) identEdge(m *module, ident *ast.Ident, info *types.Info, par
 		return // an embedded field's only edge is the extends edge of its struct (FR-111)
 	}
 	kind, target := kindOf(ident, obj, parents, info)
+	if from(ident.Pos()) == e.curFileID {
+		kind = "uses" // var _ I = T{}: a compile-time check, no call or creation at run time (FR-112)
+	}
 	line := e.pos(ident.Pos()).Line
 	if owner := e.ourPkgs[pkgKey(m.group(), target.Pkg().Path())]; owner != nil {
 		if id, ok := e.declObj[e.objKey(target)]; ok {
@@ -363,8 +367,14 @@ func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Inf
 }
 
 // missingImport emits the external pkg.Name of an import that did not resolve, and the module's hint.
+// within tells whether an import path is the module path mod or below it.
+func within(p, mod string) bool { return p == mod || strings.HasPrefix(p, mod+"/") }
+
 func (e *extractor) missingImport(m *module, sel *ast.SelectorExpr, p string, parents map[ast.Node]ast.Node, from func(token.Pos) string) {
-	own := p == m.name || strings.HasPrefix(p, m.name+"/")  // no download brings a package of the module
+	own := within(p, m.name) // no download brings a package of the module, but one of a module it requires
+	for _, r := range m.requires {
+		own = own && !within(p, r)
+	}
 	std := !strings.Contains(strings.Split(p, "/")[0], ".") // nor one of the standard library, such as fmt
 	if !own && !std && !contains(m.missing, p) {
 		m.missing = append(m.missing, p)

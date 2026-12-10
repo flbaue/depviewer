@@ -4,7 +4,7 @@ type: constraint
 title: A scan runs no code of the scanned project
 status: review
 created: 2026-12-06
-updated: 2026-12-09
+updated: 2026-12-10
 sources: ["[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]", "[[SRC-056-chat-go-support]]"]
 related: ["[[FR-105-run-the-projects-build-only-when-trusted]]", "[[CON-003-no-network-access-during-a-scan]]", "[[FR-106-read-what-an-existing-build-wrote]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[DT-025-trusted-project]]", "[[FR-109-load-go-modules-without-running-the-projects-code]]"]
 tags: [constraint]

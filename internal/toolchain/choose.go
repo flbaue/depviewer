@@ -30,10 +30,17 @@ func (t *Toolchain) choose(m *discover.Module) (*choice, error) {
 			return ch, err
 		}
 	}
+	if t.Required && t.unprepared {
+		return nil, &Failed{fmt.Sprintf("%s: the extractor could not be prepared for %s (see above); no model written", t.Label, m.Name)}
+	}
 	if t.Required {
 		return nil, &Failed{fmt.Sprintf("%s: no supported %s found for %s (%s); no model written", t.Label, t.toolName(), m.Name, t.hint())}
 	}
-	t.printf("%s: skipped %s - no supported %s found (%s).\n", t.Label, m.Name, t.toolName(), t.hint())
+	why := fmt.Sprintf("no supported %s found (%s)", t.toolName(), t.hint())
+	if t.unprepared {
+		why = "the extractor could not be prepared (see above)"
+	}
+	t.printf("%s: skipped %s - %s.\n", t.Label, m.Name, why)
 	return nil, nil
 }
 
@@ -52,8 +59,10 @@ func (t *Toolchain) try(c candidate) (ch *choice, done bool, err error) {
 	}
 	if tc != nil && tc.Get("supported") == true {
 		command := t.extractorCommand(c, d, tc)
-		if command == nil {
-			return nil, false, nil // reported by extractorCommand
+		if command == nil { // reported by extractorCommand, once: the next module does not try it again
+			t.reported[c.key()] = true
+			t.unprepared = true
+			return nil, false, nil
 		}
 		ch = newChoice(d, command)
 		ch.env, t.nextEnv = t.nextEnv, nil

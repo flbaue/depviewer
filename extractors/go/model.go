@@ -40,6 +40,10 @@ func (e *extractor) fileNode(m *module, abs string, af *ast.File) {
 // addNode appends a node and remembers the object it declares. The key is the package-qualified
 // name, not the object pointer: each module's load creates its own instances of a shared package.
 func (e *extractor) addNode(id, kind, name, parent, q, vis string, pos, end token.Pos, obj types.Object) {
+	if e.nodeIDs[id] {
+		return // a redeclaration, a type error: the first declaration is the node
+	}
+	e.nodeIDs[id] = true
 	line := e.pos(pos).Line
 	e.nodes = append(e.nodes, &fnode{ID: id, Kind: kind, Name: name, Parent: parent, Q: q, Vis: vis,
 		Line: line, Loc: e.pos(end).Line - line + 1})

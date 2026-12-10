@@ -4,7 +4,7 @@ type: quality-requirement
 title: The Go core passes golangci-lint with complexity at most 10
 status: accepted
 created: 2026-11-28
-updated: 2026-12-06
+updated: 2026-12-10
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]]"]
 related: ["[[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]]", "[[QR-013-hand-written-files-have-at-most-500-lines]]"]
 tags: [quality-requirement]

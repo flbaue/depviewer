@@ -44,7 +44,8 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
    `viewer/20-data.js`, `language()` in `internal/arch/graph.go` (rules take `exact` from it), the
    selectors on the fixture model in `TestSelectorCheckFixture`, and the language lists of
    `README.md`, `docs/quick-start.md`, `docs/usage.md`, `docs/languages.md`, `docs/agents.md`,
-   `docs/roadmap.md`, FR-002, BB-016, BB-006, CC-001, CC-002, CC-009 and CTX-001.
+   `docs/roadmap.md`, FR-002, FR-068 (file badges), BB-016, BB-006, CC-001, CC-002, CC-009, CTX-001,
+   DT-019 and DT-024, and the tensions of QR-011 and QR-012.
 5. Read the extractor's full output on the fixture for wrong dependencies the checks do not
    cover, and compare a Java-only project against the previous version (must be identical).
 6. Run the fresh-session review (rule 5) once the first version works, not only at the end. The

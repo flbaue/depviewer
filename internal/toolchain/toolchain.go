@@ -59,6 +59,7 @@ type Toolchain struct {
 	node        string             // TypeScript: the Node.js that runs the extractor
 	described   map[string]*choice // by candidate
 	reported    map[string]bool    // unsupported candidates, already reported
+	unprepared  bool               // a supported toolchain whose extractor could not be compiled
 	pinnedReady *bool
 	pubGet      map[string]bool // Dart: SDK -> extractor dependencies installed
 	nextEnv     []string        // the extra environment extractorCommand set up, which try moves into the choice

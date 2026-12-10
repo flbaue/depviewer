@@ -30,6 +30,7 @@ func (e *extractor) collectModules() {
 			note("%s: no go.mod, skipped", rm.Name)
 			continue
 		}
+		m.requires = goModRequires(data)
 		var workData []byte
 		m.goWork, workData = e.workOf(rm.Root)
 		if e.trust && !e.trustedVersion(m) || !e.trust && (e.tooNew(m, "", data) || (m.goWork != "" && e.tooNew(m, "go.work ", workData))) {
@@ -45,6 +46,30 @@ func (e *extractor) collectModules() {
 		e.modules = append(e.modules, m)
 		e.byRoot[m.root] = m
 	}
+}
+
+// goModRequires lists the module paths of the require directives of a go.mod, one line or a block.
+func goModRequires(data []byte) []string {
+	var out []string
+	in := false
+	for _, line := range strings.Split(string(data), "\n") {
+		if i := strings.Index(line, "//"); i >= 0 {
+			line = line[:i]
+		}
+		f := strings.Fields(line)
+		switch {
+		case len(f) == 0:
+		case in && f[0] == ")":
+			in = false
+		case in:
+			out = append(out, strings.Trim(f[0], "\"`"))
+		case f[0] == "require" && len(f) > 1 && f[1] == "(":
+			in = true
+		case f[0] == "require" && len(f) > 1:
+			out = append(out, strings.Trim(f[1], "\"`"))
+		}
+	}
+	return out
 }
 
 // tooNew tells whether a module is skipped because its go.mod or go.work (what) needs a newer Go than
@@ -216,11 +241,25 @@ func (e *extractor) failAll(ms []*module, err error) {
 	}
 }
 
+// isTestMain tells whether a package is the generated main of a test binary, pkg.test, whose files
+// are in the build cache; example.test or a folder e2e.test is a package of the module.
+func (e *extractor) isTestMain(p *packages.Package) bool {
+	if p.Name != "main" || !strings.HasSuffix(p.PkgPath, ".test") {
+		return false
+	}
+	for _, f := range p.CompiledGoFiles {
+		if e.ourFiles[f] {
+			return false
+		}
+	}
+	return true
+}
+
 // assign hands the loaded packages to the modules of the group that hold them.
 func (e *extractor) assign(pkgs []*packages.Package, group string) {
 	for _, p := range pkgs {
-		if strings.HasSuffix(p.PkgPath, ".test") || p.Types == nil {
-			continue // the test binary
+		if p.Types == nil || e.isTestMain(p) {
+			continue
 		}
 		m := e.moduleOf(p.Dir)
 		if m == nil || m.group() != group {

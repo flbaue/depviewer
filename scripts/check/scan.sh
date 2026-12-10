@@ -350,6 +350,14 @@ OLD
   mkdir -p "$G/absw"; printf 'go 1.26.0\n\nuse (\n\t%s\n\t./b5\n)\n' "$(cd "$G/absw" && pwd -P)/a5" > "$G/absw/go.work"
   mod absw/a5 example.com/a5; printf 'package a5\n\nimport "example.com/b5"\n\nfunc A() { b5.B() }\n' > "$G/absw/a5/a5.go"
   mod absw/b5 example.com/b5; printf 'package b5\n\nfunc B() {}\n' > "$G/absw/b5/b5.go"
+  # A module whose path ends in .test and a folder e2e.test are packages, not test binaries; var _ = ...
+  # gives uses edges only; a nested module the go.mod requires gets a download hint.
+  mod dottest example.test; printf 'package main\n\nfunc main() { helper() }\n\nfunc helper() {}\n' > "$G/dottest/main.go"
+  mkdir -p "$G/dottest/e2e.test"; printf 'package e2e\n\nfunc Run() {}\n' > "$G/dottest/e2e.test/run.go"
+  mod blank example.com/blank
+  printf 'package blank\n\ntype I interface{ M() }\n\ntype T struct{}\n\nfunc (T) M() {}\n\nfunc f() int { return 1 }\n\nvar V = 1\n\nvar _ I = T{}\nvar _ = f()\nvar _ = V\n' > "$G/blank/blank.go"
+  mod req example.com/req; printf 'require example.com/req/api v1.0.0\n' >> "$G/req/go.mod"
+  printf 'package req\n\nimport "example.com/req/api"\n\nfunc R() { api.Call() }\n' > "$G/req/req.go"
   # A field of an anonymous struct in another module is no top-level name of it; two inits on one line
   # are two nodes.
   mod anon/lib4 example.com/lib4; printf 'package lib4\n\nvar Config struct{ Port int }\n' > "$G/anon/lib4/lib4.go"
@@ -380,6 +388,8 @@ OLD
     || { cat "$OUT/go-odd.log"; fail "the hint must name the missing module and not the module's own package"; }
   grep -q "^go: example.com/badmod: go/packages failed, skipped: " "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a failed load is not reported"; }
+  grep -q "^go: example.com/req: 1 hint(s): run 'go mod download' for example.com/req/api$" "$OUT/go-odd.log" \
+    || { cat "$OUT/go-odd.log"; fail "a nested module the go.mod requires gets no download hint"; }
   grep -q "hint.*for fmt" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "a standard-library package gave a download hint"; }
   grep -q "^go: example.com/ok: its go.work does not load, so it loads alone: .*gone" "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a go.work whose load fails is not reported"; }
@@ -408,6 +418,12 @@ if sorted(n[t].get("q") for f, t in e if f == q.get("example.com/app4.Port")) !=
     bad.append("a field of an anonymous struct must give the edge to its variable only")
 if (q.get("example.com/a5.A"), q.get("example.com/b5.B")) not in e or n[q["example.com/b5.B"]]["k"] != "method":
     bad.append("a go.work with an absolute use path must join its module")
+if (q.get("example.test.main"), q.get("example.test.helper")) not in e or "example.test/e2e.test.Run" not in q:
+    bad.append("a module example.test and a folder e2e.test must be in the model")
+kinds = d["edgeKinds"]
+blank = [i for i, x in enumerate(n) if x.get("path") == "blank.go"]
+if not blank or sorted({kinds[k] for f, t, k, *_ in d["edges"] if f == blank[0]}) != ["uses"]:
+    bad.append("var _ = ... must give uses edges from its file only")
 if sum(1 for x in n if x["n"] == "init()" and n[x["p"]].get("path") == "app4.go") != 2:
     bad.append("two inits on one line must be two nodes")
 if (q.get("example.com/x3.X"), q.get("example.com/lib3.L")) not in e or n[q["example.com/lib3.L"]]["k"] != "method":
@@ -427,12 +443,19 @@ PY
   E="$OUT/go-errs"; rm -rf "$E"; mkdir -p "$E/p" "$E/c1" "$E/c2"
   printf 'module example.com/errs\n\ngo 1.26.0\n' > "$E/go.mod"
   printf 'package p\n\nimport "example.com/missing/other/v2"\n\nfunc F() {}\nfunc F() {}\n\nfunc G() { other.A(); other.B(); other.C() }\n' > "$E/p/p.go"
+  # redeclarations: each is one error, and the fragment still has each id once (CC-002)
+  printf 'package p\n\ntype T struct{ A int }\ntype T struct{ B int }\n\nfunc (T) M() {}\nfunc (T) M() {}\n\nvar V = 1\nvar V = 2\n' > "$E/p/dup.go"
   printf 'packge p\n' > "$E/p/bad.go"
   printf 'package c1\n\nimport "example.com/errs/c2"\n\nvar X = c2.Y\n' > "$E/c1/c1.go"
   printf 'package c2\n\nimport "example.com/errs/c1"\n\nvar Y = c1.X\n' > "$E/c2/c2.go"
-  dv -o "$OUT/go-errs.json" "$E" > "$OUT/go-errs.log" 2>&1
-  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 3)' "$OUT/go-errs.json" \
-    || { cat "$OUT/go-errs.log"; fail "each Go error must count once: errors should be 3"; }
+  rm -rf "$OUT/go-errs-frag"; mkdir -p "$OUT/go-errs-frag"
+  DEPVIEWER_FRAGMENTS="$OUT/go-errs-frag" dv -o "$OUT/go-errs.json" "$E" > "$OUT/go-errs.log" 2>&1
+  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 6)' "$OUT/go-errs.json" \
+    || { cat "$OUT/go-errs.log"; fail "each Go error must count once: errors should be 6"; }
+  for r in "$OUT"/go-errs-frag/*.request.json; do
+    python3 -I test/checks/contract.py "$r" "${r%.request.json}.fragment.json" > "$OUT/go-errs-contract.log" 2>&1 \
+      || { cat "$OUT/go-errs-contract.log"; fail "redeclarations break the extractor contract"; }
+  done
   # FR-110: in a file with //line directives (goyacc) a type error counts and a file that does not
   # parse is skipped with a note; a folder whose name is no import path is named as the reason; a
   # pre-release go line is named as it is.

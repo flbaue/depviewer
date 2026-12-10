@@ -82,3 +82,17 @@ func TestLastLine(t *testing.T) {
 		}
 	}
 }
+
+func TestGoModRequires(t *testing.T) {
+	mod := []byte("module example.com/app\n\ngo 1.26.0\n\nrequire example.com/app/api v1.0.0 // indirect\n\nrequire (\n\tgithub.com/google/uuid v1.6.0\n\t\"example.com/q\" v0.1.0\n)\n")
+	got := goModRequires(mod)
+	want := []string{"example.com/app/api", "github.com/google/uuid", "example.com/q"}
+	if len(got) != len(want) {
+		t.Fatalf("requires = %v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("requires = %v", got)
+		}
+	}
+}

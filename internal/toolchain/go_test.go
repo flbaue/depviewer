@@ -106,9 +106,13 @@ func hasEnv(t *testing.T, env string, vars ...string) {
 func TestGoCompileThatFails(t *testing.T) {
 	r, gobin := goRig(t)
 	t.Setenv("BUILD_EXIT", "1")
-	must(t, r.tc.Scan([]discover.Module{module("example.com/a", "/a")}, true))
-	if !strings.Contains(r.log.String(), "Go: compiling the extractor with "+gobin+" failed (exit 1)") {
+	must(t, r.tc.Scan([]discover.Module{module("example.com/a", "/a"), module("example.com/b", "/b")}, true))
+	if !strings.Contains(r.log.String(), "Go: compiling the extractor with "+gobin+" failed (exit 1)") ||
+		!strings.Contains(r.log.String(), "Go: skipped example.com/b - the extractor could not be prepared (see above).") {
 		t.Errorf("log =\n%s", r.log.String())
+	}
+	if got := read(t, filepath.Join(r.dir, "builds")); got != "build\n" {
+		t.Errorf("a compile that failed must not be tried again for the next module, builds: %q", got)
 	}
 	if exists(filepath.Join(r.dir, "request.json")) {
 		t.Error("an extractor that did not compile must not run")

@@ -4,7 +4,7 @@ type: domain-term
 title: Module
 status: accepted
 created: 2026-11-27
-updated: 2026-12-09
+updated: 2026-12-10
 sources: ["[[SRC-008-usage-reference]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-056-chat-go-support]]"]
 related: []
 tags: [domain-term]

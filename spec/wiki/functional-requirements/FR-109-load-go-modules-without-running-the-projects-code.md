@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Load Go modules without running the project's code"
 status: accepted
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-10
 sources: ["[[SRC-056-chat-go-support]]"]
 related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]"]
 tags: [functional-requirement]

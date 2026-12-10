@@ -105,11 +105,12 @@ type module struct {
 	failed             bool   // go/packages failed: no files, no provenance
 	files              []reqFile
 	pkgs               []*packages.Package
-	built              []pass // the files that are in the model, with their package
-	excluded           int    // files the build left out by constraints
-	cgo                int    // files with import "C"
-	badDir             int    // files in a folder whose name is no valid import path
-	unparsed           int    // files that do not parse
+	built              []pass   // the files that are in the model, with their package
+	excluded           int      // files the build left out by constraints
+	cgo                int      // files with import "C"
+	requires           []string // the module paths go.mod requires
+	badDir             int      // files in a folder whose name is no valid import path
+	unparsed           int      // files that do not parse
 	missing            []string
 }
 
@@ -147,7 +148,9 @@ type extractor struct {
 	ourFiles  map[string]bool    // the absolute paths of the requested files
 	errors    int
 	seenErr   map[string]bool
+	nodeIDs   map[string]bool
 	curFile   string
+	curFileID string // the file node whose edges are built: an edge from it is a var _ = ..., always uses
 	curAst    *ast.File
 }
 
@@ -223,7 +226,7 @@ func main() {
 	}
 	e := &extractor{req: &req, toolVer: strings.TrimPrefix(req.Toolchain.Version, "go"), trust: req.Options.Trust,
 		fset: token.NewFileSet(), declObj: map[string]string{}, objFile: map[string]string{},
-		ourPkgs: map[string]*module{}, ourFiles: map[string]bool{}, fileEnv: map[string]string{}, seenErr: map[string]bool{}, extIDs: map[string]bool{},
+		ourPkgs: map[string]*module{}, ourFiles: map[string]bool{}, fileEnv: map[string]string{}, seenErr: map[string]bool{}, nodeIDs: map[string]bool{}, extIDs: map[string]bool{},
 		edges: map[[3]string]*fedge{}, byRoot: map[string]*module{},
 		nodes: []*fnode{}, externals: []*fexternal{}}
 	if len(req.Modules) == 0 {

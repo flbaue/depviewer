@@ -113,7 +113,7 @@ Go, its modules are loaded alone, with a note. Without `--trust-project` the sca
 (`GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `GOPROXY=off`, `-mod=vendor` or `-mod=readonly`), and the
 platform is `linux/amd64` unless you set `GOOS`/`GOARCH` (also with `go env -w`), so the model is the same on every machine.
 Build tags in your `GOFLAGS`, also those set with `go env -w`, apply. With `--trust-project` cgo
-files load, and a module that needs a newer Go switches to it as your `GOTOOLCHAIN` allows; the
+files load with the C compiler (on a `linux/amd64` host, or with `GOOS` and `GOARCH` set), and a module that needs a newer Go switches to it as your `GOTOOLCHAIN` allows; the
 provenance names the Go version that loaded it. Packages follow folders; a type is
 `<import path>.<Name>`, and a method declared in another file than its type is a top-level `T.M()`
 of its own file. An import that resolves to no module becomes an external named by its import path, with a hint to
