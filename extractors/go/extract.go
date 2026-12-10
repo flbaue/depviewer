@@ -23,6 +23,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -107,6 +108,7 @@ type module struct {
 	built              []pass // the files that are in the model, with their package
 	excluded           int    // files the build left out by constraints
 	cgo                int    // files with import "C"
+	badDir             int    // files in a folder whose name is no valid import path
 	unparsed           int    // files that do not parse
 	missing            []string
 }
@@ -150,9 +152,10 @@ type extractor struct {
 }
 
 var (
-	goModGo   = regexp.MustCompile(`(?m)^go\s+(\d+\.\d+(?:\.\d+)?)`)
-	cgoImport = regexp.MustCompile(`(?s)import\s*(\([^)]*"C"|"C")`)
-	errPos    = regexp.MustCompile(`^(.*?)(?::\d+){1,2}$`) // file:line[:col], with a drive letter on Windows
+	importElem = regexp.MustCompile(`^[A-Za-z0-9_~+-][A-Za-z0-9._~+-]*$`)
+	goModGo    = regexp.MustCompile(`(?m)^go\s+(\d+\.\d+(?:\.\d+|(?:rc|beta)\d+)?)`)
+	cgoImport  = regexp.MustCompile(`(?s)import\s*(\([^)]*"C"|"C")`)
+	errPos     = regexp.MustCompile(`^(.*?)(?::\d+){1,2}$`) // file:line[:col], with a drive letter on Windows
 )
 
 // sameDir tells whether use, relative to workDir unless absolute, is the folder root, also when one
@@ -233,58 +236,6 @@ func main() {
 	e.write()
 }
 
-// countErrors counts the load's and the type checker's errors of a module, each once; the errors
-// of a file that does not parse are only a note, never an error (FR-110, FR-112).
-func (e *extractor) countErrors(m *module, unparsed map[string]bool) {
-	for _, p := range m.pkgs {
-		failed := map[string]bool{} // file + name of each import that failed: its "undefined: name" is no new error
-		for _, err := range p.Errors {
-			if path, ok := strings.CutPrefix(err.Msg, "could not import "); ok {
-				failed[errFile(err.Pos)+"\x00"+strings.Fields(path)[0]] = true
-			}
-		}
-		for _, err := range p.Errors {
-			key := err.Pos + " " + err.Msg
-			if e.seenErr[key] || !e.counts(err, errFile(err.Pos), unparsed, failed) {
-				continue
-			}
-			e.seenErr[key] = true
-			e.errors++
-		}
-	}
-}
-
-// counts tells whether an error is one of its own: not the indented second line of another
-// ("\tother declaration of F"), not the type checker's copy of an import cycle the load reports, not
-// the "undefined: other" of an import that failed, and not in a file the scan left out or that does
-// not parse ("-" is the package clause of such a file).
-func (e *extractor) counts(err packages.Error, file string, unparsed, failed map[string]bool) bool {
-	switch {
-	case strings.HasPrefix(err.Msg, "\t"), strings.Contains(err.Msg, "(import cycle"):
-		return false
-	case err.Pos == "-":
-		return len(unparsed) == 0
-	case unparsed[file] || file != "" && !e.ourFiles[file]:
-		return false // a file the scan left out, such as a test file with --no-tests
-	}
-	if name, ok := strings.CutPrefix(err.Msg, "undefined: "); ok {
-		for k := range failed {
-			if f, path, _ := strings.Cut(k, "\x00"); f == file && guessName(path, name) {
-				return false
-			}
-		}
-	}
-	return true
-}
-
-// errFile is the file of an error position "file:line:col", "" without one.
-func errFile(pos string) string {
-	if m := errPos.FindStringSubmatch(pos); m != nil {
-		return m[1]
-	}
-	return ""
-}
-
 // build creates the nodes of every module first and then the edges, so that an edge into a module
 // built later still finds its target (FR-053).
 func (e *extractor) build() {
@@ -310,6 +261,20 @@ func (e *extractor) build() {
 	}
 }
 
+// importPathOK tells whether every element of a folder, relative to its module, may be part of an
+// import path, as go list wants: letters, digits and -._~+, not starting with a dot.
+func importPathOK(dir string) bool {
+	if dir == "." {
+		return true
+	}
+	for _, el := range strings.Split(dir, "/") {
+		if !importElem.MatchString(el) {
+			return false
+		}
+	}
+	return true
+}
+
 // classify sorts a module's files into those in the model and those skipped, with one note per
 // reason (FR-109, FR-110). A file that does not parse is skipped and never fails the module.
 func (e *extractor) classify(m *module) {
@@ -320,9 +285,11 @@ func (e *extractor) classify(m *module) {
 			name := e.pos(f.Package).Filename
 			inPkg[name] = pass{name, p, f}
 		}
-		for _, err := range p.Errors {
-			if err.Kind == packages.ParseError {
-				unparsed[errFile(err.Pos)] = true
+		if hasParseError(p) { // its error names the place a //line directive gives: parse each file again
+			for _, f := range p.CompiledGoFiles {
+				if !parses(f) {
+					unparsed[f] = true
+				}
 			}
 		}
 	}
@@ -334,9 +301,11 @@ func (e *extractor) classify(m *module) {
 			unparsed[abs] = true
 			continue
 		}
-		if !ok { // left out by build constraints, or cgo without --trust-project
+		if !ok { // left out by build constraints, cgo without --trust-project, or ./... skipped its folder
 			if data, err := os.ReadFile(abs); err == nil && cgoImport.Match(data) {
 				m.cgo++
+			} else if !importPathOK(path.Dir(f.Path)) {
+				m.badDir++
 			} else {
 				m.excluded++
 			}
@@ -347,6 +316,9 @@ func (e *extractor) classify(m *module) {
 	e.countErrors(m, unparsed)
 	if m.excluded > 0 {
 		note("%s: %d file(s) skipped - excluded by build constraints", m.name, m.excluded)
+	}
+	if m.badDir > 0 {
+		note("%s: %d file(s) skipped - folder name is no valid import path", m.name, m.badDir)
 	}
 	if m.cgo > 0 {
 		note("%s: %d file(s) skipped - cgo (import \"C\")", m.name, m.cgo)

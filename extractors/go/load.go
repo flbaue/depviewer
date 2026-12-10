@@ -237,6 +237,7 @@ func (e *extractor) assign(pkgs []*packages.Package, group string) {
 func (e *extractor) env(m *module) []string {
 	env := os.Environ()
 	set := func(k, v string) { env = append(env, k+"="+v) }
+	set("GO111MODULE", "on") // GO111MODULE=off, also from go env -w, would load GOPATH packages instead
 	if os.Getenv("GOOS") == "" && e.fileEnv["GOOS"] == "" {
 		set("GOOS", "linux")
 	}

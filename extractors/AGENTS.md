@@ -48,8 +48,9 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
 5. Read the extractor's full output on the fixture for wrong dependencies the checks do not
    cover, and compare a Java-only project against the previous version (must be identical).
 6. Run the fresh-session review (rule 5) once the first version works, not only at the end. The
-   tests of whoever wrote the extractor share their blind spots: the five reviews of Go found 8, 10,
-   7, 8 and 9 real bugs while every check passed.
+   tests of whoever wrote the extractor share their blind spots: the eight reviews of Go found 8, 10,
+   7, 8, 9, 4, 6 and 5 real bugs while every check passed, most in odd inputs such as `//line` files,
+   `GO111MODULE=off` or a `go.work` that does not load.
 
 When the API of a toolchain library is new to you, read its installed sources (e.g. in the pub
 cache or `node_modules`) instead of writing from memory - the Dart analyzer API in particular

@@ -365,7 +365,7 @@ OLD
   mod ign/web/node_modules/other example.com/other; printf 'package other\n' > "$G/ign/web/node_modules/other/o.go"
   # A file whose package clause differs from its folder's: a type error, never a failed module.
   mod mixed example.com/mixed; mkdir -p "$G/mixed/p"
-  printf 'package x\n\nfunc X() {}\n' > "$G/mixed/p/x.go"; printf 'package y\n\nfunc Y() {}\n' > "$G/mixed/p/y.go"
+  printf 'package x\n\nfunc X() {}\n' > "$G/mixed/p/x.go"; printf 'package y\n\nimport "fmt"\n\nfunc Y() { fmt.Println() }\n' > "$G/mixed/p/y.go"
   # A method of a variable whose type comes from a missing module is no member of that module, and
   # an import of a package of the module itself that has no files gives no download hint.
   mod miss example.com/miss
@@ -380,6 +380,7 @@ OLD
     || { cat "$OUT/go-odd.log"; fail "the hint must name the missing module and not the module's own package"; }
   grep -q "^go: example.com/badmod: go/packages failed, skipped: " "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a failed load is not reported"; }
+  grep -q "hint.*for fmt" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "a standard-library package gave a download hint"; }
   grep -q "^go: example.com/ok: its go.work does not load, so it loads alone: .*gone" "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a go.work whose load fails is not reported"; }
   python3 -I - "$OUT/go-odd.json" <<'PY' || { cat "$OUT/go-odd.log"; fail "the odd Go modules give a wrong model"; }
@@ -432,6 +433,26 @@ PY
   dv -o "$OUT/go-errs.json" "$E" > "$OUT/go-errs.log" 2>&1
   python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 3)' "$OUT/go-errs.json" \
     || { cat "$OUT/go-errs.log"; fail "each Go error must count once: errors should be 3"; }
+  # FR-110: in a file with //line directives (goyacc) a type error counts and a file that does not
+  # parse is skipped with a note; a folder whose name is no import path is named as the reason; a
+  # pre-release go line is named as it is.
+  L="$OUT/go-line"; rm -rf "$L"; mkdir -p "$L/a" "$L/my dir" "$L/rc"
+  printf 'module example.com/line\n\ngo 1.26.0\n' > "$L/go.mod"
+  printf 'package a\n\n//line parser.y:100\nfunc Gen() int { return undefinedThing }\n' > "$L/a/gen.go"
+  printf 'package a\n\n//line other.y:10\nfunc Broken( {\n' > "$L/a/gen2.go"
+  printf 'package a\n\nfunc OK() {}\n' > "$L/a/ok.go"
+  printf 'package dir\n\nfunc D() {}\n' > "$L/my dir/d.go"
+  printf 'module example.com/rc\n\ngo 1.99rc1\n' > "$L/rc/go.mod"; printf 'package rc\n' > "$L/rc/rc.go"
+  dv -o "$OUT/go-line.json" "$L" > "$OUT/go-line.log" 2>&1
+  python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(not (d["errors"] == 1 and not any(n.get("path") == "a/gen2.go" for n in d["nodes"])))' "$OUT/go-line.json" \
+    || { cat "$OUT/go-line.log"; fail "//line files: one type error counts, the file that does not parse is skipped"; }
+  grep -q "^go: example.com/line: 1 file(s) skipped - does not parse$" "$OUT/go-line.log" || { cat "$OUT/go-line.log"; fail "//line files: no note for the file that does not parse"; }
+  grep -q "^go: example.com/line: 1 file(s) skipped - folder name is no valid import path$" "$OUT/go-line.log" || { cat "$OUT/go-line.log"; fail "a folder that is no import path is not named as the reason"; }
+  grep -q "^go: example.com/rc: needs go >= 1.99rc1, skipped$" "$OUT/go-line.log" || { cat "$OUT/go-line.log"; fail "a pre-release go line is not named as it is"; }
+  # FR-109: GO111MODULE=off does not change the model.
+  GO111MODULE=off dv -o "$OUT/fixture-go-gopath.json" test/fixture-go > "$OUT/fixture-go-gopath.log" 2>&1
+  python3 -I test/checks/same_data.py json "$OUT/fixture-go.json" "$OUT/fixture-go-gopath.json" \
+    || { cat "$OUT/fixture-go-gopath.log"; fail "GO111MODULE=off changes the Go model"; }
   # FR-109: a devel Go under --trust-project loads the modules (it reports devel go1.28-abc123). The
   # fake is its own GOROOT, so the extractor, which runs the go in GOROOT/bin, asks it too.
   rm -rf "$OUT/develgo"; mkdir -p "$OUT/develgo/bin"; DEVROOT=$(cd "$OUT/develgo" && pwd -P)
