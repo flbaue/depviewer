@@ -29,7 +29,7 @@ Requested in [[SRC-032-github-issue-16-language-python|issue #16]].
 
 ## Requirement
 
-Python is analysed by an extractor with a Python toolchain still to be chosen, following the checklist "Adding a language" in AGENTS.md.
+Python is analysed by an extractor with a Python toolchain still to be chosen, following the checklist "Adding a language" in `extractors/AGENTS.md`.
 
 ## Acceptance criteria
 

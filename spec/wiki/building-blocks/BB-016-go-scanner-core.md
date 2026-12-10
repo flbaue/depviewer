@@ -28,7 +28,7 @@ The static `depviewer` binary that replaced [[BB-002-scanner-core]] ([[FR-075-re
 ## Interfaces
 
 - **Provides:** the command line of [[FR-009-write-the-viewer-or-the-model]], [[FR-036-provide-the-check-command-and-its-exit-codes]] with [[FR-080-mark-the-new-dependencies-of-a-grown-cycle]], [[FR-049-report-violations-as-sarif]] and [[FR-050-check-only-the-files-a-change-touches]], [[FR-045-query-dependents-dependencies-paths-and-cycles]] (through [[BB-014-query-commands]]), [[FR-082-describe-the-architecture-in-a-few-lines]] and [[FR-047-serve-scan-query-and-check-over-mcp]] (through [[BB-015-mcp-server]]).
-- **Needs:** the extractors, started as child processes. Embeds `viewer/`, the jar of [[BB-011-jvm-extractor]], which it runs with the chosen JDK, and the TypeScript and Dart extractors ([[FR-076-build-release-binaries-for-six-platforms]]). Each resource is looked up as [[FR-072-scan-with-the-go-core]] says, and an embedded file is the last fallback. The Go extractor ([[BB-017-go-extractor]], planned) is compiled with the chosen `go` into the user cache before its first run ([[FR-053-analyse-go]]).
+- **Needs:** the extractors, started as child processes. Embeds `viewer/`, the jar of [[BB-011-jvm-extractor]], which it runs with the chosen JDK, and the TypeScript, Dart and Go extractors ([[FR-076-build-release-binaries-for-six-platforms]]). Each resource is looked up as [[FR-072-scan-with-the-go-core]] says, and an embedded file is the last fallback. The Go extractor ([[BB-017-go-extractor]]) is compiled with the chosen `go` into the user cache before its first run ([[FR-053-analyse-go]]).
 
 ## Quality / Performance
 

@@ -456,3 +456,13 @@ func TestResolvedViews(t *testing.T) {
 		t.Errorf("resolved views = %s", out)
 	}
 }
+
+// TestLanguage: the language of a source file, as the provenance names it, so a rule takes exact
+// from the right entry.
+func TestLanguage(t *testing.T) {
+	for path, want := range map[string]string{"A.java": "java", "a.kt": "kotlin", "a.dart": "dart", "a.ts": "typescript", "cart/cart.go": "go"} {
+		if got := language(path); got != want {
+			t.Errorf("language(%s) = %q", path, got)
+		}
+	}
+}

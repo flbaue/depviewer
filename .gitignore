@@ -4,7 +4,7 @@ deps.json
 example-*.html
 *-views.json
 .DS_Store
-build/
+/build/
 !test/fixture-views.json
 extractors/typescript/node_modules/
 test/ui/node_modules/

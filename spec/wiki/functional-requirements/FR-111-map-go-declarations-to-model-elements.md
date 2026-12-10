@@ -2,7 +2,7 @@
 id: FR-111
 type: functional-requirement
 title: "Map Go declarations to model elements"
-status: draft
+status: accepted
 created: 2026-12-09
 updated: 2026-12-09
 sources: ["[[SRC-056-chat-go-support]]"]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-053-analyse-go]]"]
 building-blocks: ["[[BB-017-go-extractor]]"]
 priority: Could
-release: m7-more-languages
+release: delivered
 lane: backbone
 order: 3
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-09T18:33:54Z"
 ---
 
 # Map Go declarations to model elements

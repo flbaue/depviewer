@@ -102,7 +102,7 @@ func (f *found) moduleDirs() map[string][]string {
 	for _, r := range f.roots {
 		add(r.Module, r.ProjectDir)
 	}
-	for _, ms := range [][]discover.Module{f.ts, f.dart} {
+	for _, ms := range [][]discover.Module{f.ts, f.dart, f.goMods} {
 		for _, m := range ms {
 			add(m.Name, m.Dir)
 		}

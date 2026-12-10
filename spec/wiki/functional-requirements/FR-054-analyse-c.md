@@ -29,7 +29,7 @@ Requested in [[SRC-031-github-issue-15-language-c-sharp|issue #15]].
 
 ## Requirement
 
-C# is analysed by an extractor with the .NET toolchain, following the checklist "Adding a language" in AGENTS.md.
+C# is analysed by an extractor with the .NET toolchain, following the checklist "Adding a language" in `extractors/AGENTS.md`.
 
 ## Acceptance criteria
 

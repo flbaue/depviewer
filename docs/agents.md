@@ -11,7 +11,7 @@ alone, and then how to run that check from hooks, a skill or MCP. The full refer
 - `depviewer` on the `PATH` (a [release binary](usage.md#the-release-binary)), or the `depviewer`
   script of a clone, called by its path. Both take the same arguments.
 - The toolchain of the scanned language: a JDK 17+ for Java and Kotlin, Node.js for TypeScript, the
-  Dart SDK for Dart ([languages](languages.md)). Commands that read a saved model with `--model`
+  Dart SDK for Dart, Go 1.26+ for Go ([languages](languages.md)). Commands that read a saved model with `--model`
   need none.
 - An architecture file with rules, usually `architecture.json` in the project root
   ([checking the architecture](usage.md#checking-the-architecture)). Without rules, `check` prints
@@ -232,7 +232,7 @@ A `key` from the report becomes a selector like this:
 | `T:<module>:<qualified name>` | `type:<qualified name>` |
 | `XP:<package>`, `XT:<type>` | `ext:<package>`, `ext:<type>` |
 
-For TypeScript and Dart types, see [selectors](usage.md#selectors).
+For TypeScript, Dart and Go types, see [selectors](usage.md#selectors).
 
 ### 6. Fix or report
 

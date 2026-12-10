@@ -42,11 +42,11 @@ func readFile(t *testing.T, path string) string {
 }
 
 // TestSelectorCheckFixture checks the selectors on the fixture models. Usage: DEPVIEWER_MODEL=<fixture.json>
-// [DEPVIEWER_MODEL_TS=<fixture-ts.json>] go test -run TestSelectorCheckFixture.
+// [DEPVIEWER_MODEL_TS=<fixture-ts.json>] [DEPVIEWER_MODEL_GO=<fixture-go.json>] go test -run TestSelectorCheckFixture.
 func TestSelectorCheckFixture(t *testing.T) {
 	model, tsModel := os.Getenv("DEPVIEWER_MODEL"), os.Getenv("DEPVIEWER_MODEL_TS")
-	if model == "" && tsModel == "" {
-		t.Skip("DEPVIEWER_MODEL/DEPVIEWER_MODEL_TS not set")
+	if model == "" && tsModel == "" && os.Getenv("DEPVIEWER_MODEL_GO") == "" {
+		t.Skip("DEPVIEWER_MODEL/DEPVIEWER_MODEL_TS/DEPVIEWER_MODEL_GO not set")
 	}
 	if model != "" {
 		jvm := nodesFromFile(t, model)
@@ -75,6 +75,21 @@ func TestSelectorCheckFixture(t *testing.T) {
 		expectSelect(t, nodes, []string{"package:src/*"}, "src/__tests__", "src/features", "src/model", "src/services", "src/util")
 		expectSelect(t, nodes, []string{"package:src.**"})
 	}
+	if goModel := os.Getenv("DEPVIEWER_MODEL_GO"); goModel != "" {
+		selectGo(t, nodesFromFile(t, goModel))
+	}
+}
+
+// selectGo: module names split at ".", packages are folders split at "/", and a type is
+// <import path>.<Name> (FR-110).
+func selectGo(t *testing.T, nodes []any) {
+	t.Helper()
+	expectSelect(t, nodes, []string{"module:example.com/*"}, "example.com/shop", "example.com/shop/nested", "example.com/toolkit", "example.com/util")
+	expectSelect(t, nodes, []string{"module:example.com/*/nested"}, "example.com/shop/nested")
+	expectSelect(t, nodes, []string{"package:cart/*"}) // _hidden and testdata are no packages
+	expectSelect(t, nodes, []string{"package:cart"}, "cart")
+	expectSelect(t, nodes, []string{"type:**.Cart"}, "example.com/shop/cart.Cart")
+	expectSelect(t, nodes, []string{"path:cart/*_test.go"}, "cart/cart_test.go", "cart/ext_test.go", "cart/typo_test.go")
 }
 
 // TestAssignCheckFixture checks the groups of the fixture's architecture file. Usage: DEPVIEWER_MODEL=<fixture.json>

@@ -38,7 +38,7 @@ Without a folder, the scan reads the current folder. Each language needs its too
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--classes` | Also read the compiled classes of a build for the Java/Kotlin dependencies they hold (see [below](#compiled-classes-java-kotlin)). |
-| `--trust-project` | Let code of the project run: its own toolchains and javac's annotation processors (see [below](#trusting-the-project)). |
+| `--trust-project` | Let code of the project run: its own toolchains, javac's annotation processors and Go's cgo (see [below](#trusting-the-project)). |
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in the clone's `viewer/`, or the binary's own). |
 | `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help` and `mcp --help` show the page of that command. |
 
@@ -59,8 +59,10 @@ The binary carries the viewer and the extractors inside. On first use it unpacks
 `depviewer/<hash>/` in the user cache folder (`~/.cache` or `$XDG_CACHE_HOME` on Linux,
 `~/Library/Caches` on macOS, `%LocalAppData%` on Windows), one folder per release. There it installs
 the pinned TypeScript with `npm ci` when no other TypeScript is found, and the Dart extractor's
-packages with `dart pub get`, once each, from the npm and pub registries. Old folders are not
-removed: delete them by hand after an update.
+packages with `dart pub get`, once each, from the npm and pub registries. The Go extractor is
+compiled with the chosen `go` into `depviewer/go/<extractor>-<go>-<hash>/` in the same cache folder,
+once per extractor and Go version; its `x/tools` is vendored, so it needs no download. Old folders are
+not removed: delete them by hand after an update.
 
 In a clone, `./depviewer` is a script that takes the same options. It compiles the jvm extractor
 (`src/depviewer/`) with `javac` and builds the scanner core (`cmd/`, `internal/`) with `go build`,
@@ -140,8 +142,8 @@ A group can select its elements by pattern instead of by hand. `match` lists sel
 
 | Kind | Selects | Separator |
 |---|---|---|
-| `module:` | modules by name | — |
-| `package:` | packages by full name | `.`, or `/` for folder-based packages (TypeScript, Dart) |
+| `module:` | modules by name | `.` (`module:github.com/acme/*` selects `github.com/acme/shop`) |
+| `package:` | packages by full name | `.`, or `/` for folder-based packages (TypeScript, Dart, Go) |
 | `path:` | files by path inside their module | `/` |
 | `type:` | types by qualified name; `@<kind>` (e.g. `@interface`) also checks the kind | `.` |
 | `ext:` | external packages and types | `.` |
@@ -149,7 +151,8 @@ A group can select its elements by pattern instead of by hand. `match` lists sel
 `*` matches within one segment, `**` across any number of segments, including none:
 `package:com.example.domain.**` selects `com.example.domain` and every package below it. A leading
 `!` removes what an earlier selector of the same group selected; selectors apply in order. A
-TypeScript or Dart type is named `<path>#<Name>`, so select it with `type:**Name`. An unknown kind,
+TypeScript or Dart type is named `<path>#<Name>`, so select it with `type:**Name`; a Go type is
+named `<import path>.<Name>`, so select it with `type:**.Name`. An unknown kind,
 an unknown `@<kind>` or `@` on any other kind than `type:` is rejected with exit code 2.
 
 ### Which group an element is in
@@ -379,13 +382,16 @@ failed scan or a selector that selects nothing.
 ## What gets scanned
 
 Each directory is searched for language markers, skipping `node_modules`, `.dart_tool`, build
-output and VCS folders:
+output and VCS folders. Inside a Go module only what `go build` ignores is skipped: `vendor/`,
+`testdata/`, names that start with `_` or `.` and the folders an `ignore` directive of `go.mod`
+names, so a package in `build/` or `out/` is scanned:
 
 | Marker | Language | Module name |
 |---|---|---|
 | `src/{main,test}/{java,kotlin}` | Java / Kotlin | `artifactId` from `pom.xml`, else the folder name; in `android/app` of a Flutter app `android (<name from pubspec.yaml>)`, in another folder below `android/` `<folder> (<name>)` |
 | `package.json` | TypeScript / JavaScript | `name` from `package.json`, else the folder name |
 | `pubspec.yaml` | Dart | `name` from `pubspec.yaml`, else the folder name |
+| `go.mod` | Go | the `module` path in `go.mod` |
 
 A directory without any marker is scanned as a plain Java/Kotlin source root. Several markers in
 one tree (a monorepo, a Flutter app next to a backend) give several modules in one model. A
@@ -442,7 +448,10 @@ project folder, such as `node_modules/typescript` or a Flutter SDK that `.fvm/` 
 - javac runs the annotation processors on the classpath, so a call of a getter Lombok generates
   links to its class instead of being unresolved. Generated members stay out of the model, and so
   do classes a processor writes as new files (such as MapStruct's or Dagger's): a reference to one
-  is left out.
+  is left out;
+- Go runs as your environment says: cgo files load with the C compiler (on a `linux/amd64` host, or
+  with `GOOS` and `GOARCH` set), a module that needs a newer Go switches to it as `GOTOOLCHAIN`
+  allows, and missing modules download. `analysis` names the Go version that loaded each module.
 
 The scan says so on stderr, and every entry of `analysis` records `"trusted": true`. Use it only on
 code you trust.

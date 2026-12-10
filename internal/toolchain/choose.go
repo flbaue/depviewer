@@ -30,10 +30,17 @@ func (t *Toolchain) choose(m *discover.Module) (*choice, error) {
 			return ch, err
 		}
 	}
+	if t.Required && t.unprepared {
+		return nil, &Failed{fmt.Sprintf("%s: the extractor could not be prepared for %s (see above); no model written", t.Label, m.Name)}
+	}
 	if t.Required {
 		return nil, &Failed{fmt.Sprintf("%s: no supported %s found for %s (%s); no model written", t.Label, t.toolName(), m.Name, t.hint())}
 	}
-	t.printf("%s: skipped %s - no supported %s found (%s).\n", t.Label, m.Name, t.toolName(), t.hint())
+	why := fmt.Sprintf("no supported %s found (%s)", t.toolName(), t.hint())
+	if t.unprepared {
+		why = "the extractor could not be prepared (see above)"
+	}
+	t.printf("%s: skipped %s - %s.\n", t.Label, m.Name, why)
 	return nil, nil
 }
 
@@ -51,11 +58,14 @@ func (t *Toolchain) try(c candidate) (ch *choice, done bool, err error) {
 		return nil, true, t.incompatible(d)
 	}
 	if tc != nil && tc.Get("supported") == true {
-		command := t.extractorCommand(c)
-		if command == nil {
-			return nil, false, nil // reported by extractorCommand
+		command := t.extractorCommand(c, d, tc)
+		if command == nil { // reported by extractorCommand, once: the next module does not try it again
+			t.reported[c.key()] = true
+			t.unprepared = true
+			return nil, false, nil
 		}
 		ch = newChoice(d, command)
+		ch.env, t.nextEnv = t.nextEnv, nil
 		t.described[c.key()] = ch
 		return ch, true, nil
 	}
@@ -134,6 +144,8 @@ func (t *Toolchain) candidates(m *discover.Module) ([]candidate, error) {
 		return jvmCandidates(), nil
 	case "typescript":
 		return t.tsCandidates(m)
+	case "go":
+		return goCandidates(), nil
 	}
 	return t.dartCandidates(m), nil
 }
@@ -301,6 +313,8 @@ func (t *Toolchain) describe(c candidate) any {
 		cmd = []string{c.location, "-cp", t.jvm, "depviewer.JvmExtractor", "--describe"}
 	case "typescript":
 		cmd = []string{t.node, t.home("extractors", "typescript", "extract.mjs"), "--describe", c.location}
+	case "go":
+		return t.describeGo(c, c.source)
 	default:
 		// describe.dart imports nothing, so an SDK too old for the analyzer can still say which version it is.
 		if !works(c.location, "--version") {

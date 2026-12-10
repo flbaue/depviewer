@@ -4,12 +4,12 @@ type: crosscutting-concept
 title: Fragment format
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-09
 sources: ["[[SRC-011-spec-multi-language-architecture]]", "[[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor]]"]
 related: ["[[DT-020-fragment]]"]
 tags: [crosscutting-concept]
 category: patterns
-applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]"]
+applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]", "[[BB-017-go-extractor]]"]
 drivers: ["[[FR-012-link-the-modules-of-a-monorepo]]", "[[FR-007-skip-a-language-whose-toolchain-is-missing]]"]
 decisions: []
 state: current

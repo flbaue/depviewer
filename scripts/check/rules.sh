@@ -59,7 +59,7 @@ for f in rule-kind no-kind no-level null-kind latin1 folder missing broken empty
   want=1; [ "$f" != missing ] || want=2   # a file that does not exist is an invalid argument (FR-078)
   [ "$got" = "$want" ] && [ ! -e "$A/$f.html" ] || { cat "$OUT/check.log"; fail "--views $f.json: exit $got, expected $want and no viewer"; }
 done
-[ -n "$locked" ] || echo "unreadable --views file skipped: root reads it anyway"
+[ -n "$locked" ] || skip "unreadable --views file skipped: root reads it anyway"
 dv -o "$A/globs.html" --views "$A/globs.json" test/fixture > "$OUT/check.log" 2>&1 || { cat "$OUT/check.log"; fail "--views globs.json failed"; }
 grep -q '"matched":{[^}]*Main.java":"main"' "$A/globs.html" || fail "--views: path:**/Main.java selected nothing"
 echo ok
@@ -72,7 +72,13 @@ if [ -n "$HAVE_TS" ]; then
     || fail "the selectors on the fixture models failed"
 else
   goport TestSelectorCheckFixture DEPVIEWER_MODEL="$(pwd -P)/$OUT/fixture.json" || fail "the selectors on the fixture model failed"
-  echo "folder-based packages skipped: node not installed"
+  skip "folder-based packages skipped: node not installed"
+fi
+if [ -n "$HAVE_GO" ]; then
+  need_go
+  goport TestSelectorCheckFixture DEPVIEWER_MODEL_GO="$(pwd -P)/$OUT/fixture-go.json" || fail "the selectors on the Go fixture model failed"
+else
+  skip "Go selectors skipped: no go"
 fi
 printf '{"views": [{"id": "a", "groups": [{"id": "g", "match": ["package:com.**", "klass:Foo"]}]}]}' > "$A/badsel.json"
 expect 2 'group "g": unknown selector kind "klass"' --rules "$A/badsel.json" test/fixture
@@ -95,7 +101,7 @@ goport TestDecideCases DEPVIEWER_DECIDE_MODEL="$(pwd -P)/$OUT/fixture.json" DEPV
 if command -v node >/dev/null 2>&1; then
   node test/checks/viewer_decide.mjs "$VIEWER" "$OUT/fixture.json" "$OUT/decide-cases.json"
 else
-  echo "viewer comparison skipped: node not installed"
+  skip "viewer comparison skipped: node not installed"
 fi
 sed 's/@interface//' test/fixture-architecture.json > "$A/overlap.json"
 expect 1 'warning  overlap  T:fixture:com.example.infra.InMemoryOrderRepository  selected by dom and by infra through F:fixture:src/main/java/com/example/infra/InMemoryOrderRepository.java, goes to dom (view layers)' --rules "$A/overlap.json" test/fixture

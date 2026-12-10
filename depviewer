@@ -19,7 +19,8 @@ if [ ! -f "$STAMP" ] || [ -n "$(find "$DIR/src" \( -name '*.java' -o -type d \) 
 fi
 BIN="$DIR/build/depviewer-go"
 if [ ! -x "$BIN" ] || [ -n "$(find "$DIR/go.mod" "$DIR"/*.go "$DIR/cmd" "$DIR/internal" \( -name '*.go' -o -name go.mod -o -type d \) -newer "$BIN" | head -1)" ]; then
-  (cd "$DIR" && go build -o "$BIN" ./cmd/depviewer) >&2
+  # for this machine, even when GOOS/GOARCH are set to analyse Go for another platform (FR-110)
+  (unset GOOS GOARCH; cd "$DIR" && go build -o "$BIN" ./cmd/depviewer) >&2
   touch "$BIN"   # go build leaves an up-to-date binary as it is
 fi
 unset DEPVIEWER_JVM_EXTRACTOR

@@ -2,9 +2,9 @@
 id: FR-109
 type: functional-requirement
 title: "Load Go modules without running the project's code"
-status: draft
+status: accepted
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-10
 sources: ["[[SRC-056-chat-go-support]]"]
 related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]"]
 tags: [functional-requirement]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-053-analyse-go]]"]
 building-blocks: ["[[BB-017-go-extractor]]"]
 priority: Could
-release: m7-more-languages
+release: delivered
 lane: backbone
 order: 1
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-09T18:33:54Z"
 ---
 
 # Load Go modules without running the project's code
@@ -31,7 +31,7 @@ delivery-checked:
 
 Without `--trust-project`, the extractor loads with `GOTOOLCHAIN=local`, `CGO_ENABLED=0` and `GOPROXY=off`, and never runs `go generate`. A `toolchain` line in `go.mod` is not followed. It passes `-mod=vendor` where `vendor/modules.txt` exists and `-mod=readonly` elsewhere, as a flag on top of the user's `GOFLAGS`, so vendored modules resolve from `vendor/` and `go.mod` never changes.
 
-A module whose `go` line, or a `go.work` whose `go` line, needs a newer Go than the chosen one is skipped with a note naming that version, and the other modules still scan.
+A module whose `go` line, or a `go.work` whose `go` line, needs a newer Go than the chosen one is skipped with a note naming that version, and the other modules still scan, also those of a `go.work` that lists it (they then load alone).
 
 A module that is neither in the module cache nor vendored is still scanned: its imports become externals named by import path ([[FR-112-derive-go-dependencies-from-the-type-checker]]), and one hint per module says to run `go mod download`. Files with `import "C"` are left out with one note per module.
 

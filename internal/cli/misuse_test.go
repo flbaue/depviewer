@@ -80,7 +80,7 @@ func TestOutputNames(t *testing.T) {
 func TestScanFailureExits1(t *testing.T) {
 	e := newEnv(t)
 	code, _, errOut := scanWith(e.project(t, "empty", "README.md"))
-	if code != 1 || errOut != "depviewer: no source files found (.java, .kt, .ts/.js, .dart)\n" {
+	if code != 1 || errOut != "depviewer: no source files found (.java, .kt, .ts/.js, .dart, .go)\n" {
 		t.Errorf("no sources: %d %q", code, errOut)
 	}
 	p := e.project(t, "shop", "A.java")

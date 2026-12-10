@@ -95,6 +95,37 @@ jobs:
           test -d test/ui/node_modules/@playwright/test
           python3 -I -c 'import yaml'   # else check.sh skips the wiki scripts
       - run: scripts/check.sh
+        env:
+          DEPVIEWER_CHECK_NETWORK: "1"   # the Go toolchain switch under --trust-project downloads Go
+
+  # The Go fixture with the oldest supported Go and the latest Go release (FR-053). The core builds
+  # with the Go its go.mod names; the scans run with the Go of the matrix, through DEPVIEWER_GO.
+  go-versions:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go-version: ["1.26.0", "stable"]   # the oldest supported release exactly, and the latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go-version }}
+          cache: false
+      - name: Scan with the Go of the matrix
+        run: |
+          echo "DEPVIEWER_GO=$(go env GOROOT)/bin/go" >> "$GITHUB_ENV"
+          go version
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: scripts/check.sh golang
 
   # Mutation testing of the Go core (spec/wiki/quality-requirements/QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants.md),
   # in a job of its own because it is slow. gremlins is pinned here and in scripts/mutation.sh.
@@ -214,6 +245,16 @@ jobs:
           cp -R test/fixture build/action-fixture
           cp test/fixture-architecture.json build/action-fixture/architecture.json
           "$bin" check --baseline build/action-fixture/baseline.json --update-baseline build/action-fixture
+      # The release binary scans test/fixture-go on each runner OS (FR-053, FR-110: the embedded
+      # extractor compiles and starts, and the //go:build windows file stays out with a note).
+      - name: Scan test/fixture-go
+        env:
+          PYTHON: ${{ steps.build.outputs.python }}
+          BIN: ${{ steps.build.outputs.bin }}
+        run: |
+          env -u DEPVIEWER_HOME "$BIN" -o build/fixture-go.json test/fixture-go 2>&1 | tee build/fixture-go.log
+          "$PYTHON" -I test/checks/go.py build/fixture-go.json
+          grep -q "^go: example.com/shop: 1 file(s) skipped - excluded by build constraints" build/fixture-go.log
       - name: The action without a change
         id: clean
         uses: ./
@@ -272,9 +313,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fail if the checkout has CRLF anyway
         run: |
-          if grep -rlq $'\r' test/fixture test/fixture-ts; then
+          if grep -rlq $'\r' test/fixture test/fixture-ts test/fixture-go; then
             echo "CRLF in the checked out fixtures" >&2
-            grep -rl $'\r' test/fixture test/fixture-ts >&2
+            grep -rl $'\r' test/fixture test/fixture-ts test/fixture-go >&2
             exit 1
           fi
       - uses: actions/setup-java@v4

@@ -3,7 +3,7 @@
 See the real dependency structure of your code base, and check it against the architecture your
 team intended.
 
-depviewer scans a Java, Kotlin, TypeScript/JavaScript or Dart project and turns it into a single
+depviewer scans a Java, Kotlin, TypeScript/JavaScript, Dart or Go project and turns it into a single
 HTML page: your code as a tree (module › package › file › type › member) with every dependency
 drawn as an arc. It orders the code by its dependencies, highlights cycles, and lets you draw your
 architecture — layers, components, bounded contexts — as groups on top of the real code. Every
@@ -31,7 +31,8 @@ arc that goes against the order you defined stands out.
 
 Download the binary for your system from the [latest release](https://github.com/flbaue/depviewer/releases/latest),
 or install it with `brew install flbaue/depviewer/depviewer`. It needs only the toolchain of your
-project's language: a JDK for Java and Kotlin, Node.js for TypeScript, the Dart SDK for Dart.
+project's language: a JDK for Java and Kotlin, Node.js for TypeScript, the Dart SDK for Dart, Go
+for Go.
 
 ```sh
 depviewer -o myproject.html path/to/your/project

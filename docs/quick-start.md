@@ -6,7 +6,7 @@ From zero to "where are the cycles in my code?" in about five minutes. The refer
 ## 1. What you need
 
 - **The toolchain of your project's language**: a JDK 17 or newer for Java and Kotlin, Node.js
-  18+ for TypeScript/JavaScript, the Dart SDK 3.11+ (or Flutter) for Dart. Languages whose
+  18+ for TypeScript/JavaScript, the Dart SDK 3.11+ (or Flutter) for Dart, Go 1.26+ for Go. Languages whose
   toolchain is missing are skipped with a note, so a mixed repository still works. Java and Kotlin
   are the exception: without a JDK the scan stops with an error.
 - **depviewer** itself, one of:
@@ -19,7 +19,7 @@ From zero to "where are the cycles in my code?" in about five minutes. The refer
     - Windows SmartScreen warns about an unknown publisher: choose *More info* > *Run anyway*.
     - On macOS and Linux, make a download executable: `chmod +x depviewer`.
   - **A clone**, for contributors, which always needs Go 1.27.4+ and a JDK 17+, also for
-    TypeScript and Dart. The `depviewer` script builds the scanner on first use and whenever its
+    TypeScript, Dart and Go. The `depviewer` script builds the scanner on first use and whenever its
     sources change, so there is nothing to build by hand:
     ```sh
     git clone https://github.com/flbaue/depviewer.git
@@ -58,6 +58,7 @@ open myproject.html
   references end up under *External › (unresolved)* and the scan prints a note with the number
   of compile errors; dependencies between your own classes are still found.
 - **Dart/Flutter**: run `dart pub get` / `flutter pub get` in your project first.
+- **Go**: Go 1.26+ on the `PATH` (or `DEPVIEWER_GO`); run `go mod download` in modules whose dependencies are not vendored.
 - Large projects take up to about a minute to scan.
 - All options and what gets scanned: [usage](usage.md); per-language details: [languages](languages.md).
 
@@ -135,6 +136,6 @@ copy, rename or delete views; keep several, e.g. one for layers and one for feat
 ## Tips
 
 - Add `?level=1` … `?level=4` to the HTML's URL to open it at Packages, Files, Types or Members.
-- Kotlin references are resolved by name, so a few can be missing; Java, TypeScript and Dart are
+- Kotlin references are resolved by name, so a few can be missing; Java, TypeScript, Dart and Go are
   resolved by their compilers. Details are in the [requirements wiki](../spec/).
 - Something looks wrong? Please open an issue with a small snippet that reproduces it.
