@@ -1,0 +1,52 @@
+# The viewer
+
+This file is for AI agents and extends the [AGENTS.md](../AGENTS.md) at the root, whose workflow,
+rules and invariants still apply. Paths in code spans are relative to the repository root.
+
+Viewer template in parts ([QR-013](spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `30-analysis.js` and `40-panel.js` (one IIFE across the three) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
+
+## Invariants
+
+- **Persisted view keys.** User views (localStorage, exported JSON, `--views`) assign elements by
+  key: `R:<module>`, `P:<module>:<package>`, `F:<module>:<path>`, `X`, `XP:<package>`,
+  `XT:<qualified type>`. Changing how these are built silently breaks everyone's saved views. If
+  you must, add a migration in `loadViews()`.
+- Exported view format: `{ "version"?: 1, "current"?: id, "views": [ { id, name, groups: [{id, name, color, parent?: groupId, match?: [selector]}], assign: { key: groupId | "" }, rules?: [rule] } ] }`;
+  `""` means "explicitly ungrouped" (overrides an assigned ancestor), so a group id must not be `""`
+  (the core rejects it in an architecture file and in `--views`). `parent` nests a group; a
+  missing parent or a parent loop (hand-edited files) must degrade to a top-level group, never hang
+  or crash — `inGroup()` guards the walks.
+- Embedded views may also carry what the scanner resolved: `matched` (`{ key: groupId }`, the first
+  group whose pattern selects the element itself), `excluded` (`{ key: [groupId] }`, groups a `!` selector keeps the element out
+  of, which it then never inherits) and `violations` (`[{ rule, severity, exact, kind, edges: [[from, to]] }]`,
+  node indices of this model; `no-ungrouped` has `keys` instead of `edges`). They never go into localStorage or an export, and a manual `assign`
+  entry wins over a `matched` entry on the same element (`decide()`, which mirrors
+  `arch.Resolve` in `internal/arch`).
+- The two template markers must stay in `viewer/` exactly once each (`check.sh` enforces it).
+- The license notice at the top of `viewer/10-page.html` must stay in the first lines: the license, the
+  copyright holder, the repository and that the license does not cover the embedded data
+  ([CON-008](spec/wiki/constraints/CON-008-depviewer-is-open-source-under-the-agpl.md); `check.sh` enforces it).
+- Everything inserted with `innerHTML` goes through `esc()`. Names come from scanned code and
+  user input — never interpolate them raw. The core's JSON writer (`internal/jsonv`) escapes `<`,
+  `>` and `&` so the data cannot close the `<script>` element. A `json.RawMessage` it writes as it is,
+  unescaped: keep that for the MCP server's request ids and never put one in the viewer.
+- `document.body.dataset.rows/arcs/view/labels` (and `bench` with `?bench`) are read by the smoke
+  test; keep them. `rows`/`arcs` count the whole tree, not what is in the DOM.
+- Rows and arcs are virtualised ([CC-007](spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md)): only rows `win.lo..win.hi`
+  are in `#rows`. Never map DOM children to `rows` by index; use `data-r` / `rowEl(r)`, and expect
+  `rowEl` to return `null` for rows outside the window.
+
+## Conventions
+
+- Viewer: vanilla JS in one IIFE, no external scripts, fonts or CDNs (it must work offline from
+  `file://`). Colours are CSS variables on `:root` with light and dark variants — add new colours
+  to all three blocks. Browser storage access stays wrapped in `try/catch` (it throws in some
+  contexts, e.g. sandboxed previews).
+
+## Trying a change
+
+The UI scenarios in `test/ui/` click through the viewer, but they cannot judge how it looks. **For any change to the viewer's behaviour or looks,
+also open `build/fixture.html` in a browser and try the feature yourself** — if you can drive a
+browser, do it; otherwise say plainly in your summary that the UI was not tried. Check both light
+and dark mode and a narrow (phone) width if you touched layout or CSS.
+After visible UI changes run `scripts/screenshots.sh` and look at `docs/screenshot-{light,dark}.png`.

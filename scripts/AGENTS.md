@@ -1,0 +1,28 @@
+# Scripts, CI and the GitHub Action
+
+This file is for AI agents and extends the [AGENTS.md](../AGENTS.md) at the root, whose workflow,
+rules and invariants still apply. Paths in code spans are relative to the repository root.
+
+- `scripts/check.sh`: **The** check. Run it before you say you are done. `scripts/check.sh <step>...` runs only the named steps, `--list` shows them. Each step is a function `step_<name>` in `scripts/check/*.sh`; `precision.sh` pins the Kotlin compiler and Lombok, which only the tests use, with their SHA-256 and downloads them into `build/tools`; `needs.sh` builds what several steps need (the fixture models, the views of the UI scenarios) once per run, so that every step also runs alone.
+- `scripts/mutation.sh`: Mutation testing of the Go core with gremlins, pinned in the script and CI, at least 80 % efficacy and mutant coverage ([QR-012](spec/wiki/quality-requirements/QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants.md)); slow, so CI runs it in a job of its own. The golangci-lint configuration: default linters and `gocyclo` at most 10 ([QR-011](spec/wiki/quality-requirements/QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10.md)), for tests too.
+- `action.yml`: The GitHub Action ([FR-079](spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md)), a composite action at the repository root: `action.sh install` downloads the release binary for the runner and checks it against `SHA256SUMS`, `check` runs `check --format sarif` with the inputs, the upload uses `github/codeql-action/upload-sarif`, and `result` lists the violations (as workflow-command annotations without the upload) and fails like `check`. The scan's messages and the list of violations are printed between `::stop-commands::` and a random token, and the annotations escape their values, so a name from the scanned code cannot start a workflow command (problem matchers of other steps still read the log, see `docs/code-review.md`). The `action` step of `check.sh` runs the script on a Git copy of the fixture; the CI job `action` runs `uses: ./` on Linux, macOS and Windows runners.
+- `scripts/screenshots.sh`: Regenerates `docs/screenshot-{light,dark}.png` for the README. Run it after visible UI changes and look at the result.
+
+## What `check.sh` checks, and CI
+
+It fails without Go, or outside a Git clone. It compiles the jvm extractor with `-Xlint:all -Werror`, vets, builds, tests
+and lints the Go core (golangci-lint only at the pinned version), checks that the wrapper rebuilds
+and uses what changed in a clone, builds the release binary for this machine and scans the fixtures
+with it outside the clone, scans the fixture, checks the model, checks the
+generated HTML, syntax-checks the viewer script (if `node` exists) and loads the generated viewer in
+headless Chrome to confirm it renders rows, arcs and the embedded view (if Chrome exists). CI
+(`.github/workflows/check.yml`) runs everything on every push to `main`, with nothing skipped, and
+in more jobs builds the six release binaries, compares a Windows scan with a Linux one and runs the
+GitHub Action of `action.yml` on a copy of the fixture. On a
+pull request, `scripts/ci-changes.sh` picks the jobs from the changed files: a change only to `spec/`
+runs just the steps `wiki` and `sizes`, the mutation tests run only for a change to the Go module or
+its lint and mutation settings, and the binaries and the action only for a change outside `spec/`, `docs/`,
+`test/ui/` and the top-level Markdown files. A change to the workflows or to that script runs every
+job. The step `wiki` also runs `test/checks/wiki_links.py`, the tests of `spec/_system/scripts/`,
+`metamodel-lint.py` (these two need PyYAML), and the classifier's self-test. Delivery drift
+(`delivery.py`) stays with the manual inspect run.
