@@ -2,7 +2,7 @@
 id: FR-112
 type: functional-requirement
 title: "Derive Go dependencies from the type checker"
-status: draft
+status: accepted
 created: 2026-12-09
 updated: 2026-12-09
 sources: ["[[SRC-056-chat-go-support]]"]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-053-analyse-go]]"]
 building-blocks: ["[[BB-017-go-extractor]]"]
 priority: Could
-release: m7-more-languages
+release: delivered
 lane: backbone
 order: 4
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-09T18:33:54Z"
 ---
 
 # Derive Go dependencies from the type checker

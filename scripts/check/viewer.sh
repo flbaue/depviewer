@@ -5,6 +5,7 @@ step_browser() {
 need_model
 need_ts
 need_dart
+need_go
 step "viewer smoke test (headless browser)"
 CHROME=""
 for c in "${CHROME_BIN:-}" google-chrome google-chrome-stable chromium chromium-browser \
@@ -63,8 +64,18 @@ if [ -n "$CHROME" ]; then
     grep -q 'class="ic k-extension"' "$OUT/fixture-dart.dom.html" || fail "extension row missing"
     echo "ok (Dart fixture renders)"
   fi
+  if [ -n "$HAVE_GO" ]; then
+    "$CHROME" --headless=new --disable-gpu --no-sandbox --no-first-run --user-data-dir="$OUT/chrome-profile" \
+      --window-size=1400,1000 --virtual-time-budget=5000 --dump-dom "file://$(pwd)/$OUT/fixture-go.html?level=4" > "$OUT/fixture-go.dom.html" 2>/dev/null
+    grep -q '<span class="nm">cart</span>' "$OUT/fixture-go.dom.html" || fail "Go folder package cart missing"
+    grep -q 'class="ic k-file go"' "$OUT/fixture-go.dom.html" || fail "Go file icon missing"
+    grep -Eq '<span id="langs"[^>]*>Go</span>' "$OUT/fixture-go.dom.html" || fail "the header must name the language Go"
+    grep -Eq '<span class="nm[^"]*">Cart</span>' "$OUT/fixture-go.dom.html" || fail "Go type Cart missing"
+    grep -Eq 'data-arcs="[1-9]' "$OUT/fixture-go.dom.html" || fail "the Go fixture has no arcs"
+    echo "ok (Go fixture renders)"
+  fi
 else
-  echo "skipped: no Chrome/Chromium found (set CHROME_BIN)"
+  skip "skipped: no Chrome/Chromium found (set CHROME_BIN)"
 fi
 }
 
@@ -103,6 +114,6 @@ if command -v node >/dev/null 2>&1 && [ -d test/ui/node_modules/@playwright/test
   B="$(pwd)/$OUT"
   (cd test/ui && DEPVIEWER_BUILD="$B" npx playwright test --output "$B/ui-results")
 else
-  echo "skipped: Playwright Test not installed (run 'npm ci' in test/ui)"
+  skip "skipped: Playwright Test not installed (run 'npm ci' in test/ui)"
 fi
 }

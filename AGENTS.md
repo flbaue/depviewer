@@ -18,7 +18,7 @@ all a user needs. A clone needs Go and a JDK 17+.
 | `spec/` | **The spec and the backlog**: requirements and architecture as a [systems42](https://systems42.org) wiki (req42 + arc42). Start here for any change. Its `capture` and `implement` workflows govern every change, and its [writing style](spec/_system/writing-style.md) binds all text in the repository, including code comments, UI text and PR descriptions. Its content and commit rules apply inside `spec/`, its source and Issue rules to the wiki only. ADR 0001 is [DR-001](spec/wiki/decisions/DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract.md). Skills live in [`.claude/skills/`](.claude/skills/). The old `docs/specs/`, `docs/adr/` and GitHub issues are archived in `spec/raw/ingested/` ([ISS-014](spec/wiki/issues/ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr.md)). | [spec/AGENTS.md](spec/AGENTS.md) |
 | `go.mod`, `cmd/depviewer/`, `internal/`, `embed.go`, `files.go` | **The scanner core** in Go, standard library only ([BB-016](spec/wiki/building-blocks/BB-016-go-scanner-core.md)): discovery, toolchains, extractor runs and merge, views, `check`, `query`, `describe`, the MCP server, the release build. | [internal/AGENTS.md](internal/AGENTS.md) |
 | `src/depviewer/` | The jvm extractor for Java and Kotlin ([BB-011](spec/wiki/building-blocks/BB-011-jvm-extractor.md)), Java 17, JDK only. | [src/AGENTS.md](src/AGENTS.md) |
-| `extractors/` | The TypeScript/JavaScript extractor `extractors/typescript/extract.mjs` on the TypeScript compiler API (Node), pinned in `package-lock.json`, and the Dart extractor `extractors/dart/bin/extract.dart` on `package:analyzer`, pinned in `pubspec.yaml`/`pubspec.lock`. | "Adding a language" below |
+| `extractors/` | The TypeScript/JavaScript extractor on the TypeScript compiler API (Node), the Dart extractor on `package:analyzer` and the Go extractor on `go/packages` and `go/types` ([BB-017](spec/wiki/building-blocks/BB-017-go-extractor.md)), each with pinned dependencies. | [extractors/AGENTS.md](extractors/AGENTS.md) |
 | `viewer/` | The viewer template in parts, joined into one self-contained HTML file. | [viewer/AGENTS.md](viewer/AGENTS.md) |
 | `depviewer` | POSIX shell wrapper for a clone ([BB-001](spec/wiki/building-blocks/BB-001-depviewer-wrapper-script.md)): builds `src/` and the core when they changed, then runs the core. Users download the binary instead. | [internal/AGENTS.md](internal/AGENTS.md#the-wrapper-depviewer) |
 | `scripts/`, `action.yml`, `.github/`, `.golangci.yml` | **The** check `scripts/check.sh`, CI, mutation tests and the lint settings, the GitHub Action, release and screenshots. | [scripts/AGENTS.md](scripts/AGENTS.md) |
@@ -96,7 +96,14 @@ While you work, run only the steps your change touches, e.g. `scripts/check.sh r
 (`scripts/check.sh --list` shows the steps). A step builds what it needs, but runs no other step's
 checks, so finish with the whole run. The whole run takes several minutes; run it in the background
 with its output in a file and read the failures, not the whole log. It fails without Go, or outside
-a Git clone. What it checks, CI and the pull-request jobs: [scripts/AGENTS.md](scripts/AGENTS.md).
+a Git clone. A check whose toolchain is missing is skipped, not failed, and so is the one that
+downloads (set `DEPVIEWER_CHECK_NETWORK=1` to run it), and the run ends with the list of what did
+not run: read it before you call a change verified. Toolchains from a version manager (fnm, nvm,
+sdkman, asdf) are often not on the `PATH` of a non-interactive agent shell; activate them first,
+e.g. `eval "$(fnm env)"`. Only one run per clone: the steps share `build/`, so a second run stops
+at once. Agents that work in parallel each use a `git worktree` of their own (`git worktree add
+../depviewer-<slug> -b <branch> origin/main`), which also keeps them from switching the branch
+under one another. What it checks, CI and the pull-request jobs: [scripts/AGENTS.md](scripts/AGENTS.md).
 
 **For any change to the viewer's behaviour or looks, also open `build/fixture.html` in a browser
 and try the feature yourself** ([viewer/AGENTS.md](viewer/AGENTS.md)).
@@ -107,32 +114,9 @@ When you fix a scanner bug, add the case to the fixture and a check that fails w
 
 ## Adding a language
 
-Read the accepted decision [DR-001](spec/wiki/decisions/DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract.md),
-[CC-009](spec/wiki/crosscutting-concepts/CC-009-fragment-format.md) (fragment format) and
-[CC-002](spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md) (contract) first (every language is an extractor, run once per scan and chosen
-toolchain, using the user's toolchain first; Java and Kotlin, TypeScript and Dart already are), then follow the workflow above:
-
-1. Requirements in `spec/` (from a source in `spec/raw/`, with `capture`, then `implement` once
-   the maintainer selects a child): refine the language's FR (e.g. [FR-053](spec/wiki/functional-requirements/FR-053-analyse-go.md))
-   into child requirements for toolchain, sources, model mapping, dependency rules and fixture
-   expectations, as [FR-006](spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md) does for Dart.
-2. Fixture `test/fixture-<language>/` and `test/checks/<language>.py`; add both to
-   `scripts/check.sh` as a step: an entry in its `STEPS`, a function `step_<language>` in
-   `scripts/check/` (skip with a note when the toolchain is missing) and a `need_<language>` in
-   `needs.sh` for the scan that other steps (`contract`, `release`, `browser`) use. Add the
-   toolchain to the CI workflow. Watch the checks fail.
-3. Extractor in `extractors/<language>/`, written against the language's official tooling, with
-   pinned dependencies, speaking the contract: `--describe`, the request file, the fragment with
-   `contract: 1`. Discovery, toolchain candidates and the extractor command go into the core
-   (`internal/discover`, `internal/toolchain`). File lists and test flags are computed in the core
-   and passed to the extractor.
-   `check.sh` runs `test/checks/contract.py` on every run; add the language's fixture to that step.
-4. Read the extractor's full output on the fixture for wrong dependencies the checks do not
-   cover, and compare a Java-only project against the previous version (must be identical).
-
-When the API of a toolchain library is new to you, read its installed sources (e.g. in the pub
-cache or `node_modules`) instead of writing from memory - the Dart analyzer API in particular
-changes between major versions.
+Every language is an extractor in `extractors/`. To add one, follow
+[extractors/AGENTS.md](extractors/AGENTS.md): the steps, the places that list languages by hand, and
+what the Go extractor's reviews taught.
 
 ## Invariants that are easy to break
 

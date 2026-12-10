@@ -94,6 +94,9 @@ func write(fsys fs.FS, dir string) error {
 		if err != nil {
 			return err
 		}
+		if d.Name() == "go.mod.embed" { // a Go module, which go:embed only takes under another name
+			to = filepath.Join(filepath.Dir(to), "go.mod")
+		}
 		return os.WriteFile(to, data, 0o644)
 	})
 }

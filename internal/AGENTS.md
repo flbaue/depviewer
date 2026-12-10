@@ -33,7 +33,7 @@ POSIX shell wrapper for a clone ([BB-001](../spec/wiki/building-blocks/BB-001-de
 ```jsonc
 {
   "title": "…", "generated": "yyyy-MM-dd HH:mm", "errors": 0,
-  "analysis": [ { "language": "java|kotlin|typescript|dart", "modules": ["name"], "tool": "javac", "version": "21.0.5",
+  "analysis": [ { "language": "java|kotlin|typescript|dart|go", "modules": ["name"], "tool": "javac", "version": "21.0.5",
                   "source": "override|project|path|pinned", "exact": true, "extractor": { "name": "…", "version": "…" },
                   "trusted": true /* only with --trust-project */ } ],
   "edgeKinds": ["uses", "extends", "implements", "call", "new", "access"],
@@ -45,8 +45,8 @@ POSIX shell wrapper for a clone ([BB-001](../spec/wiki/building-blocks/BB-001-de
 
 - Node kinds: `module`, `package` (one node per name segment; the viewer merges chains),
   `file`, `class|interface|enum|record|annotation|object|typealias|namespace|mixin|extension`,
-  `ctor|method|field|enumconst` (top-level functions/variables of Kotlin, TypeScript and Dart are
-  direct children of their `file`); folder-based packages (TypeScript, Dart) carry `"sep": "/"`,
+  `ctor|method|field|enumconst` (top-level functions/variables of Kotlin, TypeScript, Dart and Go are
+  direct children of their `file`); folder-based packages (TypeScript, Dart, Go) carry `"sep": "/"`,
   `ext-root`, `ext-package`, `ext-type`. Optional fields are omitted when empty/default.
 - **Parents always come before children** in `nodes`; the viewer relies on it.
 - Edges go from the innermost declaring element (member, or type for `extends`/annotations) to the

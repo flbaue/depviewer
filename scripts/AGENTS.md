@@ -10,7 +10,10 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 
 ## What `check.sh` checks, and CI
 
-It fails without Go, or outside a Git clone. It compiles the jvm extractor with `-Xlint:all -Werror`, vets, builds, tests
+It fails without Go, or outside a Git clone. On macOS, when the `java` on the `PATH` is the stub
+`/usr/bin/java`, with which the scans hang, it puts the JDK `/usr/libexec/java_home` names first on the
+`PATH`, and stops when that is older than 17. A harness that kills long commands can run it step by
+step. It compiles the jvm extractor with `-Xlint:all -Werror`, vets, builds, tests
 and lints the Go core (golangci-lint only at the pinned version), checks that the wrapper rebuilds
 and uses what changed in a clone, builds the release binary for this machine and scans the fixtures
 with it outside the clone, scans the fixture, checks the model, checks the

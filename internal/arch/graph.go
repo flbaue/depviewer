@@ -210,6 +210,8 @@ func language(path string) string {
 		return "kotlin"
 	case strings.HasSuffix(path, ".dart"):
 		return "dart"
+	case strings.HasSuffix(path, ".go"):
+		return "go"
 	case tsFileExt.MatchString(path):
 		return "typescript"
 	}

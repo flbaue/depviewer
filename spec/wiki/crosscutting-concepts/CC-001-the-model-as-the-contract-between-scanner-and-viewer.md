@@ -4,7 +4,7 @@ type: crosscutting-concept
 title: The model as the contract between scanner and viewer
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-10
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
 related: []
 tags: [crosscutting-concept]
@@ -35,6 +35,6 @@ The model is one JSON document:
 
 - Parents always come before children. The viewer relies on it.
 - Edges go from the innermost declaring element to the most specific target in the model: member, then type, then external top-level type.
-- Optional fields are omitted when empty. Folder-based packages (TypeScript, Dart) carry `"sep": "/"`.
+- Optional fields are omitted when empty. Folder-based packages (TypeScript, Dart, Go) carry `"sep": "/"`.
 - `/*DEPS_DATA*/null` and `/*DEPS_VIEWS*/null` appear exactly once in the viewer's parts in `viewer/`. `scripts/check.sh` enforces it.
 - Planned additions: `analysis` ([[FR-011-record-the-provenance-of-every-language-and-module]]), resolved assignments and violations ([[FR-041-show-pattern-assignments-as-by-pattern]], [[FR-042-mark-arcs-that-violate-a-rule]]).

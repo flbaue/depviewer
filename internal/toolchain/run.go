@@ -97,6 +97,9 @@ func (t *Toolchain) fragment(r *run, request string) (*jsonv.Object, error) {
 	cmd := append(append([]string{}, r.choices[0].command...), request)
 	c := command(cmd[0], cmd[1:]...)
 	c.Stderr = t.log
+	if env := r.choices[0].env; len(env) > 0 { // Go: the chosen go's bin folder first on the PATH (FR-053)
+		c.Env = append(os.Environ(), env...)
+	}
 	raw, err := c.Output()
 	out := string(raw)
 	code, err := exitCode(err)
@@ -263,8 +266,8 @@ func (t *Toolchain) keep(request, fragment string) error {
 }
 
 // extractorCommand is the command that runs the extractor with a candidate's toolchain, or nil if
-// it cannot be set up.
-func (t *Toolchain) extractorCommand(c candidate) []string {
+// it cannot be set up. d is the --describe output, tc its toolchain object.
+func (t *Toolchain) extractorCommand(c candidate, d, tc *jsonv.Object) []string {
 	switch t.Language {
 	case "jvm":
 		// Heap and stack options for the analysis, which runs there (FR-072): every word, no quoting.
@@ -277,6 +280,8 @@ func (t *Toolchain) extractorCommand(c candidate) []string {
 		return append(cmd, "-cp", t.jvm, "depviewer.JvmExtractor")
 	case "typescript":
 		return []string{t.node, t.home("extractors", "typescript", "extract.mjs")}
+	case "go":
+		return t.goExtractor(c, jsonv.Show(d.Get("version")), jsonv.Show(tc.Get("version")))
 	}
 	return t.dartCommand(c.location)
 }
@@ -406,8 +411,12 @@ func works(exe, arg string) bool {
 
 // capture runs a command and returns its stdout, stderr and exit code; the error is set only if it did not run.
 func capture(cmd []string) (stdout, stderr []byte, code int, err error) {
+	return captureCmd(command(cmd[0], cmd[1:]...))
+}
+
+// captureCmd is capture for a prepared command, e.g. one with its own folder and environment.
+func captureCmd(c *exec.Cmd) (stdout, stderr []byte, code int, err error) {
 	var errBuf bytes.Buffer
-	c := command(cmd[0], cmd[1:]...)
 	c.Stderr = &errBuf
 	out, err := c.Output()
 	code, err = exitCode(err)

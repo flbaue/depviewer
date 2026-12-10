@@ -45,6 +45,7 @@ type File struct {
 type Module struct {
 	Dir, Name string
 	Files     []File
+	ignore    []string // Go: the ignore directives of its go.mod
 }
 
 // visit is called for every entry below the start of a walk; for a folder it may return fs.SkipDir.

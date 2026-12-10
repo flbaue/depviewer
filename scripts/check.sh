@@ -28,6 +28,7 @@ same-data|test/checks/same_data.py on planted models
 jvm|scan of the Java/Kotlin fixture, its model and the choice of the JDK
 ts|scans of the TypeScript fixtures and the choice of TypeScript
 dart|scan of the Dart fixture and the choice of the Dart SDK
+golang|scan of the Go fixture and the choice of the go toolchain
 classes|the dependencies of the compiled classes (--classes)
 trust|the opt-in --trust-project
 contract|the extractor contract
@@ -62,7 +63,37 @@ WANT=$(if [ -n "$ALL" ]; then printf '%s\n' "$names"; else printf '%s\n' "$@"; f
 OUT=build
 mkdir -p "$OUT"
 fail() { echo "FAIL: $*" >&2; exit 1; }
-step() { printf '\n== %s\n' "$*"; }
+# One run per clone: the steps share build/, and a second run recompiles the classes and binaries the
+# first one is using, which then fails in odd ways. A lock left by a killed run is taken over.
+LOCK="$OUT/check.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  pid=$(cat "$LOCK/pid" 2>/dev/null || true)
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    fail "another scripts/check.sh (pid $pid) is running in this clone; wait for it, or run in a git worktree of its own"
+  fi
+  rm -rf "$LOCK"; mkdir "$LOCK"
+fi
+echo $$ > "$LOCK/pid"
+trap 'rm -rf "$LOCK"' EXIT
+trap 'exit 130' INT TERM   # so that the EXIT trap removes the lock
+step() { printf '\n== %s\n' "$*"; STEP=${*%% (*}; }
+# skip <message>: says that a check did not run, and why; the run ends with the list of them, so a
+# missing toolchain (e.g. Node from a version manager that is not on the PATH) is not mistaken for a pass.
+SKIPPED= STEP=
+skip() { echo "$*"; SKIPPED="$SKIPPED
+  - $STEP: $*"; }
+
+# On macOS /usr/bin/java is a stub that picks a JDK itself. dvenv would set JAVA_HOME=/usr from it, and
+# the stub then spins forever instead of running the jvm extractor: use the JDK the stub would pick,
+# first on the PATH, and stop when there is none of version 17 or later.
+if [ "$(uname -s)" = Darwin ] && [ "$(command -v java)" = /usr/bin/java ]; then
+  JDK=$(/usr/libexec/java_home 2>/dev/null) || JDK=
+  spec=$( [ -z "$JDK" ] || "$JDK/bin/java" -XshowSettings:properties -version 2>&1 | sed -n 's/.*java.specification.version = //p')
+  [ "${spec:-0}" -ge 17 ] 2>/dev/null \
+    || fail "the java on the PATH is the macOS stub /usr/bin/java and there is no JDK 17 or later for it; install one, or put it first on the PATH"
+  echo "java on the PATH is the macOS stub /usr/bin/java: using $JDK"
+  PATH="$JDK/bin:$PATH"; export PATH
+fi
 
 step "compile the jvm extractor"
 javac -Xlint:all -Werror --release 17 -d "$OUT/classes" src/depviewer/*.java
@@ -110,10 +141,13 @@ NODE_BIN=${DEPVIEWER_NODE:-node}
 HAVE_TS=; ! command -v "$NODE_BIN" >/dev/null 2>&1 || HAVE_TS=1
 DART_BIN=${DEPVIEWER_DART:-dart}
 HAVE_DART=; ! command -v "$DART_BIN" >/dev/null 2>&1 || HAVE_DART=1
+GO_BIN=${DEPVIEWER_GO:-go}
+HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 
 . scripts/check/needs.sh
 . scripts/check/basics.sh
 . scripts/check/scan.sh
+. scripts/check/golang.sh
 . scripts/check/precision.sh
 . scripts/check/core.sh
 . scripts/check/rules.sh
@@ -142,4 +176,8 @@ if [ -n "$ALL" ]; then
   echo ok
 fi
 
-printf '\nAll checks passed.\n'
+if [ -n "$SKIPPED" ]; then
+  printf '\nAll checks passed, but these did not run (CI runs them all):%s\n' "$SKIPPED"
+else
+  printf '\nAll checks passed.\n'
+fi

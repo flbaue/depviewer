@@ -43,7 +43,7 @@ PAIRS = (
     + [("ic-fg", b) for b in ("mod", "pkg", "ext", "cls", "ifc", "enm", "rec", "obj",
                               "tal", "ns", "mix", "xtn", "ann", "priv")]
     # file icons: a coloured letter on the page background
-    + [(f, "bg") for f in ("file", "kt", "ts", "jsf", "dart")]
+    + [(f, "bg") for f in ("file", "kt", "ts", "jsf", "dart", "go")]
     # selected segment button and the cycle badge in the details
     + [("on-fg", "accent"), ("on-fg", "cyc")]
 )

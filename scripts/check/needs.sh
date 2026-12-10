@@ -35,6 +35,14 @@ need_dart() {
   HAVE_DART_MODEL=1
 }
 
+# need_go: build/fixture-go.json, its log build/fixture-go.log and build/fixture-go.html, if go is installed.
+need_go() {
+  [ -n "$HAVE_GO" ] && [ -z "${HAVE_GO_MODEL:-}" ] || return 0
+  dv -o "$OUT/fixture-go.json" test/fixture-go 2> "$OUT/fixture-go.log" || { cat "$OUT/fixture-go.log"; fail "Go scan failed"; }
+  dv -o "$OUT/fixture-go.html" test/fixture-go 2>/dev/null
+  HAVE_GO_MODEL=1
+}
+
 # need_javas: build/badjava/java, a java that cannot run, and build/logjava, the real java logging
 # its arguments to build/java-args.log; J is the real java.
 need_javas() {

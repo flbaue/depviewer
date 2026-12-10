@@ -7,7 +7,7 @@ can change. Nothing on this page changes the spec; it only restates it in plain 
 
 ## Shipped
 
-depviewer today scans a Java, Kotlin, TypeScript/JavaScript or Dart project into one model and
+depviewer today scans a Java, Kotlin, TypeScript/JavaScript, Dart or Go project into one model and
 writes it as one self-contained HTML file. The viewer shows the code as a collapsible
 module › package › file › type › member tree with every dependency as an arc, orders siblings by
 their dependencies, highlights cycles, and lets you draw your architecture as views and groups.
@@ -47,8 +47,7 @@ with one script, also without a JDK, and the Java and Kotlin extractor moves nex
 
 The extractors grow from name-based Kotlin to real compilers and to new languages:
 [Kotlin through the Kotlin compiler](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md),
-then [Go](../spec/wiki/functional-requirements/FR-053-analyse-go.md),
-[C#](../spec/wiki/functional-requirements/FR-054-analyse-c.md),
+then [C#](../spec/wiki/functional-requirements/FR-054-analyse-c.md),
 [Python](../spec/wiki/functional-requirements/FR-055-analyse-python.md) and
 [Swift](../spec/wiki/functional-requirements/FR-056-analyse-swift.md), under the goal to
 [analyse more languages](../spec/wiki/functional-requirements/FR-051-analyse-more-languages.md).

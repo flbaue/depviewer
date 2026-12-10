@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +12,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/flbaue/depviewer/internal/model"
+	"github.com/flbaue/depviewer/internal/toolchain"
 )
 
 func must(t *testing.T, err error) {
@@ -147,7 +151,7 @@ func TestBadArguments(t *testing.T) {
 		}
 	}
 	// Without arguments: a scan of the current folder, which holds no sources (FR-078).
-	if code, _, errOut := scanWith(); code != 1 || errOut != "depviewer: no source files found (.java, .kt, .ts/.js, .dart)\n" {
+	if code, _, errOut := scanWith(); code != 1 || errOut != "depviewer: no source files found (.java, .kt, .ts/.js, .dart, .go)\n" {
 		t.Errorf("no arguments: %d %q", code, errOut)
 	}
 }
@@ -155,7 +159,7 @@ func TestBadArguments(t *testing.T) {
 func TestNoSourceFiles(t *testing.T) {
 	e := newEnv(t)
 	code, _, errOut := scanWith(e.project(t, "empty", "README.md"))
-	if code != 1 || errOut != "depviewer: no source files found (.java, .kt, .ts/.js, .dart)\n" {
+	if code != 1 || errOut != "depviewer: no source files found (.java, .kt, .ts/.js, .dart, .go)\n" {
 		t.Errorf("%d %q", code, errOut)
 	}
 }
@@ -253,6 +257,19 @@ func TestTrustProject(t *testing.T) {
 	if code != 0 || strings.Contains(errOut, "trust") || strings.Contains(read(t, filepath.Join(e.dir, "request-java.json")), "trust") ||
 		strings.Contains(read(t, out), "trusted") {
 		t.Errorf("without --trust-project: %d %s %s", code, errOut, read(t, out))
+	}
+}
+
+// TestTrustReachesTheJvmAndGoExtractors: --trust-project is an option of the jvm and Go requests
+// (FR-105, FR-109), and every toolchain may then run one from the project folder.
+func TestTrustReachesTheJvmAndGoExtractors(t *testing.T) {
+	for _, trust := range []bool{true, false} {
+		for _, tc := range toolchains(&options{trust: trust}, &found{}, toolchain.Resources{}, model.New(), io.Discard) {
+			want := trust && (tc.Language == "jvm" || tc.Language == "go")
+			if got := tc.Options.Get("trust") == true; got != want || tc.Trusted != trust {
+				t.Errorf("trust %v: %s has the option %v, Trusted %v", trust, tc.Language, got, tc.Trusted)
+			}
+		}
 	}
 }
 

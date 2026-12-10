@@ -62,7 +62,7 @@ function load(data) {
 
 // ------------------------------------------------------------------ provenance (spec FR-011)
 
-const LANG_LABEL = { java: 'Java', kotlin: 'Kotlin', typescript: 'TypeScript/JavaScript', dart: 'Dart' };
+const LANG_LABEL = { java: 'Java', kotlin: 'Kotlin', typescript: 'TypeScript/JavaScript', dart: 'Dart', go: 'Go' };
 const SOURCE_LABEL = { override: 'override', project: 'from the project', path: 'from the PATH', pinned: 'pinned' };
 const langLabel = l => LANG_LABEL[l] || String(l);
 

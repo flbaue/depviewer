@@ -90,6 +90,22 @@ func TestDirUnpacksAllFiles(t *testing.T) {
 	}
 }
 
+// A Go module is embedded with its go.mod as go.mod.embed, because go:embed takes no other module.
+func TestDirWritesGoModEmbedAsGoMod(t *testing.T) {
+	fsys := fstest.MapFS{"build/_go-extractor/go.mod.embed": {Data: []byte("module x\n")}}
+	dir, err := Dir(fsys, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "build", "_go-extractor", "go.mod"))
+	if err != nil || string(got) != "module x\n" {
+		t.Errorf("go.mod: %q, %v", got, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "build", "_go-extractor", "go.mod.embed")); err == nil {
+		t.Error("go.mod.embed is written as it is")
+	}
+}
+
 func TestDirKeepsAnUnpackedFolder(t *testing.T) {
 	root := t.TempDir()
 	dir, _ := Dir(files(), root)

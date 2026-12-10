@@ -4,7 +4,7 @@ type: functional-requirement
 title: Find modules by their build markers
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-09
 sources: ["[[SRC-008-usage-reference]]", "[[SRC-011-spec-multi-language-architecture]]"]
 related: []
 tags: [functional-requirement]
@@ -29,7 +29,7 @@ Mixed repositories and monorepos hold several modules in several languages, and 
 
 ## Requirement
 
-Each input directory is searched, skipping `node_modules`, `.dart_tool`, build output and VCS folders, for `src/{main,test}/{java,kotlin}`, `package.json` and `pubspec.yaml`. Each marker gives a [[DT-005-module]] named after `artifactId` from `pom.xml`, the `name` in `package.json` or `pubspec.yaml`, else the folder. A directory without any marker is scanned as a plain Java/Kotlin source root.
+Each input directory is searched, skipping `node_modules`, `.dart_tool`, build output and VCS folders, for `src/{main,test}/{java,kotlin}`, `package.json`, `pubspec.yaml` and `go.mod`. Each marker gives a [[DT-005-module]] named after `artifactId` from `pom.xml`, the `name` in `package.json` or `pubspec.yaml`, the module path in `go.mod` ([[FR-110-find-go-modules-packages-and-files]]), else the folder. A directory without any marker is scanned as a plain Java/Kotlin source root.
 
 ## Acceptance criteria
 

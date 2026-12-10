@@ -2,7 +2,7 @@
 id: FR-053
 type: functional-requirement
 title: Analyse Go
-status: draft
+status: accepted
 created: 2026-11-27
 updated: 2026-12-09
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-030-github-issue-14-language-go]]", "[[SRC-056-chat-go-support]]"]
@@ -13,12 +13,12 @@ level: requirement
 parent: ["[[FR-051-analyse-more-languages]]"]
 building-blocks: ["[[BB-017-go-extractor]]", "[[BB-016-go-scanner-core]]"]
 priority: Could
-release: m7-more-languages
+release: delivered
 lane: backbone
 order: 2
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-09T18:33:54Z"
 ---
 
 # Analyse Go

@@ -236,6 +236,57 @@ func TestToolchainModules(t *testing.T) {
 	}
 }
 
+func TestGoModules(t *testing.T) {
+	root := tree(t, map[string]string{
+		"shop/go.mod":                       "module example.com/shop\n\ngo 1.26.0\n",
+		"shop/main.go":                      "",
+		"shop/cart/cart.go":                 "",
+		"shop/cart/cart_test.go":            "",
+		"shop/cart/windows.go":              "",
+		"shop/build/build.go":               "",
+		"shop/internal/out/out.go":          "",
+		"shop/target/t.go":                  "",
+		"shop/_skip.go":                     "",
+		"shop/.hidden.go":                   "",
+		"shop/build/tools/go.mod":           "module example.com/tools\n",
+		"shop/build/tools/tools.go":         "",
+		"node_modules/x/go.mod":             "module example.com/npm\n",
+		"shop/cart/testdata/ignored.go":     "",
+		"shop/cart/_hidden/hidden.go":       "",
+		"shop/vendor/vendored/v.go":         "",
+		"shop/nested/go.mod":                "module example.com/shop/nested\n",
+		"shop/nested/nested.go":             "",
+		"toolkit/go.mod":                    "module example.com/toolkit\n",
+		"toolkit/toolkit.go":                "",
+		"toolkit/vendor/example.com/x/x.go": "",
+		"quoted/go.mod":                     "module \"example.com/quoted\" // a quoted path\n",
+		"shop/notgo.txt":                    "",
+	})
+	mods, err := GoModules(root)
+	must(t, err)
+	byName := map[string]Module{}
+	for _, m := range mods {
+		byName[m.Name] = m
+	}
+	// a module below build/ inside a module is found; one in node_modules outside any is not
+	if len(mods) != 5 || byName["example.com/quoted"].Dir == "" || byName["example.com/tools"].Dir == "" {
+		t.Fatalf("modules = %v", keys(byName))
+	}
+	shop := byName["example.com/shop"]
+	// folders other languages skip as build output, such as build/, out/ and target/, are packages here
+	want := []File{{Path: "build/build.go"}, {Path: "cart/cart.go"}, {Path: "cart/cart_test.go", Test: true}, {Path: "cart/windows.go"},
+		{Path: "internal/out/out.go"}, {Path: "main.go"}, {Path: "target/t.go"}}
+	if !reflect.DeepEqual(shop.Files, want) {
+		t.Errorf("shop files = %+v", shop.Files) // no vendor/, testdata/, _hidden/, nested module
+	}
+	if tk := byName["example.com/toolkit"]; !reflect.DeepEqual(tk.Files, []File{{Path: "toolkit.go"}}) {
+		t.Errorf("toolkit files = %+v", tk.Files)
+	}
+	if n := byName["example.com/shop/nested"]; !reflect.DeepEqual(n.Files, []File{{Path: "nested.go"}}) {
+		t.Errorf("nested files = %+v", n.Files)
+	}
+}
+
 // A package.json only the former Java core's reader accepted is malformed for the Go core, an intended
 // difference of FR-072: the module is named after its folder.
 func TestPackageJSONOnlyJavaAccepts(t *testing.T) {
@@ -384,5 +435,48 @@ func TestFlutterAndroidModule(t *testing.T) {
 	}
 	if !reflect.DeepEqual(names, wantFiles) {
 		t.Errorf("java = %v", names)
+	}
+}
+
+// TestGoModIgnores: the ignore directives of a go.mod (Go 1.25) keep folders, and modules in them,
+// out of the model (FR-110).
+func TestGoModIgnores(t *testing.T) {
+	got := goModIgnores("module m\n\nignore ./web // the frontend\nignore (\n\tstatic\n\t\"./docs\"\n)\n")
+	if !reflect.DeepEqual(got, []string{"./web", "static", "./docs"}) {
+		t.Errorf("ignores = %q", got)
+	}
+	root := tree(t, map[string]string{
+		"go.mod":                        "module example.com/m\n\nignore ./web\nignore static\n",
+		"m.go":                          "",
+		"web/node_modules/pkg/g.go":     "",
+		"web/node_modules/other/go.mod": "module example.com/other\n",
+		"a/static/s.go":                 "",
+		"a/web/w.go":                    "", // ./web is the root's web only
+	})
+	mods, err := GoModules(root)
+	must(t, err)
+	if len(mods) != 1 || !reflect.DeepEqual(mods[0].Files, []File{{Path: "a/web/w.go"}, {Path: "m.go"}}) {
+		t.Errorf("modules = %+v", mods)
+	}
+}
+
+// TestGoModulesOutsideAModule: what go build ignores counts only inside a Go module (FR-110), so a
+// module in _tools/ or .tools/ outside any module is found; node_modules/ is still skipped.
+func TestGoModulesOutsideAModule(t *testing.T) {
+	root := tree(t, map[string]string{
+		"app/go.mod":            "module example.com/app\n",
+		"_tools/go.mod":         "module example.com/tools\n",
+		".dev/go.mod":           "module example.com/dev\n",
+		"node_modules/x/go.mod": "module example.com/npm\n",
+	})
+	mods, err := GoModules(root)
+	must(t, err)
+	var names []string
+	for _, m := range mods {
+		names = append(names, m.Name)
+	}
+	sort.Strings(names)
+	if !reflect.DeepEqual(names, []string{"example.com/app", "example.com/dev", "example.com/tools"}) {
+		t.Errorf("modules = %v", names)
 	}
 }
