@@ -1,4 +1,4 @@
-"""Unique IDs in the spec wiki (spec/AGENTS.md, Commit policy).
+"""Unique IDs in the spec wiki (spec/custom/conventions.md).
 
 Every page in spec/wiki/ and every source record in spec/raw/sources/ must carry an `id:` that
 matches its filename prefix (`FR-060-foo.md` holds `id: FR-060`), and no ID may appear twice.

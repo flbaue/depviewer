@@ -47,10 +47,10 @@ fi
 
 
 step_wiki() {
-step "wiki IDs (spec/AGENTS.md, Commit policy)"
+step "wiki IDs (spec/custom/conventions.md)"
 python3 -I test/checks/wiki_ids.py --self-test
 python3 -I test/checks/wiki_ids.py spec
-# The deterministic steps of spec/_system/workflows/inspect.md: links, related, source drift
+# The deterministic steps of the sys42-inspect skill: links, related, source drift
 # and the metamodel. Delivery drift stays with the manual inspect run.
 python3 -I test/checks/wiki_links.py --self-test
 python3 -I test/checks/wiki_links.py spec

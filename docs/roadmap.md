@@ -1,8 +1,8 @@
 # Roadmap
 
 What depviewer does today and what comes next. The source of truth is the spec: every item below
-is a functional requirement in the [spec wiki](../spec/README.md) whose `release` field places it
-in a release. The releases after the current one are plans, not promises: their content and order
+is a functional requirement in the [spec wiki](../spec/README.md) that an entry of its
+[roadmap](../spec/wiki/roadmap/) places in a release. The releases after the current one are plans, not promises: their content and order
 can change. Nothing on this page changes the spec; it only restates it in plain words.
 
 ## Shipped
@@ -26,8 +26,8 @@ the compiled classes, and names the Android modules of a Flutter app after the a
 carried over. A clone
 [builds depviewer like a release](../spec/wiki/functional-requirements/FR-108-build-depviewer-from-a-clone-like-a-release.md)
 with `scripts/build.sh`, also without a JDK. The
-84 delivered requirements are listed in the
-[functional requirements](../spec/wiki/functional-requirements/) folder with `release: delivered`.
+74 delivered requirements are the targets of the roadmap entry
+[delivered](../spec/wiki/roadmap/RDM-001-delivered.md).
 
 ## Next releases
 

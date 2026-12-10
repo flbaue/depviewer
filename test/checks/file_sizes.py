@@ -21,8 +21,8 @@ LIST = "test/checks/oversized.txt"
 # Out of scope (QR-013): not written by hand here, or with a format that belongs to systems42.
 EXCLUDED = re.compile(
     r"^(LICENSE|go\.sum|.*package-lock\.json|.*\.lock"
-    r"|test/fixture[^/]*/.*|extractors/go/vendor/.*|spec/raw/.*|spec/_system/.*|spec/_templates/.*|spec/\.agents/.*"
-    r"|spec/dashboard\.sh)$"
+    r"|test/fixture[^/]*/.*|extractors/go/vendor/.*|spec/raw/.*|spec/_system/.*|spec/docs/.*|spec/\.agents/.*|spec/\.claude/.*"
+    r"|spec/custom/(stereotypes|templates)/.*|spec/dashboard\.sh|spec/Makefile)$"
 )
 
 
@@ -126,7 +126,7 @@ def self_test():
         plant("big.txt", 502)
         plant("bin.dat", 900, "\0")
         for path in ["LICENSE", "test/fixture/A.java", "test/fixture-ts/a.ts", "spec/raw/s.md",
-                     "spec/_system/log.md", "spec/_templates/t.md", "spec/.agents/a.md",
+                     "spec/_system/log.md", "spec/docs/t.md", "spec/.agents/a.md", "spec/Makefile",
                      "spec/dashboard.sh", "extractors/x/package-lock.json", "x/pubspec.lock",
                      "go.sum"]:
             plant(path, 600)
@@ -134,7 +134,8 @@ def self_test():
         (root / ".gitignore").write_text("build/\n")
         plant("build/viewer.html", 900)
         expect("files within the limit, excluded, ignored, binary or a symlink", None)
-        for path in ["test/fixture-views.json", "spec/AGENTS.md", "spec/wiki/x.md", "LICENSE.md"]:
+        for path in ["test/fixture-views.json", "spec/AGENTS.md", "spec/wiki/x.md", "spec/custom/conventions.md",
+                     "LICENSE.md"]:
             plant(path, 501)
             expect(f"{path} is in scope", f"{path} has 501 lines")
             (root / path).unlink()
