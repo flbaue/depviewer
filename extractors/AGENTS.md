@@ -9,7 +9,7 @@ Read the accepted decision [DR-001](../spec/wiki/decisions/DR-001-every-language
 [CC-002](../spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md) (contract) first (every language is an extractor, run once per scan and chosen
 toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart and Go already are), then follow the [workflow](../AGENTS.md#workflow-spec-first-then-test-driven):
 
-1. Requirements in `spec/` (from a source in `spec/raw/`, with `capture`, then `implement` once
+1. Requirements in `spec/` (from a source in `spec/raw/`, with `sys42-capture`, then `sys42-implement` once
    the maintainer selects a child): refine the language's FR (e.g. [FR-053](../spec/wiki/functional-requirements/FR-053-analyse-go.md))
    into child requirements for toolchain, sources, model mapping, dependency rules and fixture
    expectations, as [FR-006](../spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md) does for Dart.

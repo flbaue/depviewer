@@ -1,7 +1,8 @@
 # depviewer conventions
 
 The spec lives in `spec/` of the depviewer repository. These rules add to
-`AGENTS.md` and win where they differ. The reason for each is
+`AGENTS.md` and to the `sys42-*` skills, and win where they differ, also over
+a skill's step. The reason for each is
 [[CC-005-spec-first-then-test-driven]] and the repository's root `AGENTS.md`.
 
 ## Every change goes through a pull request
@@ -24,6 +25,12 @@ clean.
 Review of `draft` content happens in Capture's opening and closing rounds, by
 status promotion and in the PR.
 
+This holds for every skill: a `sys42-implement` verify run also goes into a PR,
+never directly to `main`, and the human's confirmation in the conversation does
+not replace the PR review. Commit subjects are imperative, as the repository's
+root `AGENTS.md` asks, without an `<Operation>:` prefix such as `Implement:`; an
+implement commit still carries the `Implements: FR-NNN` trailer.
+
 ## IDs across parallel pull requests
 
 An ID is never reused once it is merged to `main`. Two open PRs can claim the
@@ -44,10 +51,31 @@ each merge.
 `_system/log.md` stays in use: every run appends one entry to it, as before,
 and it records retired IDs. The PR is the review trail.
 
+## Language
+
+Everything in the wiki is English: page text, IDs, filenames, wikilink targets,
+and frontmatter keys and values. `language: en` in `_system/wiki.yaml` says so
+for the dashboard and the skills.
+
 ## Acceptance criteria
 
 A checkbox's state in the acceptance criteria means nothing: `delivery` says
 whether a requirement is built, and its evidence is in the delivery PR.
+
+## After a method sync
+
+`new-project.sh sync` from systems42 meta overwrites `_system/scripts/`. Two
+local fixes live there until upstream has them; apply them again after each
+sync and keep their tests:
+
+- `delivery.py` finds the Git top level above the vault, so it runs on `spec/`
+  inside this repository (test: `test_vault_in_a_subfolder_of_the_repository`
+  in `tests/test_delivery.py`). Without it, `delivery.py` exits 2 here.
+- `tests/test_metamodel_lint.py` accepts the date error of Python before 3.14
+  (`RDM-006-invalid-yaml-date.md: day `).
+
+Leave out the `.obsidian/` folder a sync adds: it holds third-party plugins
+([[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]]).
 
 ## Implement
 

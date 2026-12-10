@@ -23,7 +23,8 @@ review and AI agents read before they change code.
 | C6 Decisions | `wiki/decisions/` |
 | C7 Risks & Assumptions | `wiki/issues/` |
 
-R4 (resources and teams) is project management and not captured. A requirement without a roadmap
+R4 (resources and teams) is project management and not captured. Roadmap entries target pages of
+level `requirement`; a feature is planned through its requirements. A requirement on no roadmap
 entry is unscheduled.
 
 - Start at `_system/index.md`, the catalog of every page. `_system/log.md` records how the wiki was

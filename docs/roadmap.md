@@ -1,8 +1,9 @@
 # Roadmap
 
 What depviewer does today and what comes next. The source of truth is the spec: every item below
-is a functional requirement in the [spec wiki](../spec/README.md) that an entry of its
-[roadmap](../spec/wiki/roadmap/) places in a release. The releases after the current one are plans, not promises: their content and order
+is a functional requirement in the [spec wiki](../spec/README.md). An entry of its
+[roadmap](../spec/wiki/roadmap/) places each requirement in a release, and a feature is in the
+releases of its requirements. A requirement on no entry is unscheduled. The releases after the current one are plans, not promises: their content and order
 can change. Nothing on this page changes the spec; it only restates it in plain words.
 
 ## Shipped
@@ -75,7 +76,11 @@ so the [scan loop stays short](../spec/wiki/functional-requirements/FR-095-keep-
 
 ## Ideas, not plans
 
-Three requirements are unscheduled because it is not yet clear they should be built:
+These are unscheduled because it is not yet clear they should be built:
 [measure and compare structure over time](../spec/wiki/functional-requirements/FR-057-measure-and-compare-structure-over-time.md),
 [structure metrics and trends](../spec/wiki/functional-requirements/FR-058-compute-structure-metrics-and-trends.md)
 and [a diff of two scans or branches](../spec/wiki/functional-requirements/FR-059-diff-two-scans-or-branches.md).
+Three newer requirements have no release yet either:
+[summarise dependencies between elements](../spec/wiki/functional-requirements/FR-113-summarise-dependencies-between-elements.md),
+[show cycles in short](../spec/wiki/functional-requirements/FR-114-show-cycles-in-short.md)
+and [summarise the violations by rule](../spec/wiki/functional-requirements/FR-115-summarise-the-violations-by-rule.md).

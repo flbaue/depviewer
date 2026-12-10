@@ -22,7 +22,7 @@ LIST = "test/checks/oversized.txt"
 EXCLUDED = re.compile(
     r"^(LICENSE|go\.sum|.*package-lock\.json|.*\.lock"
     r"|test/fixture[^/]*/.*|extractors/go/vendor/.*|spec/raw/.*|spec/_system/.*|spec/docs/.*|spec/\.agents/.*|spec/\.claude/.*"
-    r"|spec/custom/(stereotypes|templates)/.*|spec/dashboard\.sh|spec/Makefile)$"
+    r"|spec/custom/(stereotypes|templates)/README\.md|spec/dashboard\.sh|spec/Makefile)$"
 )
 
 
