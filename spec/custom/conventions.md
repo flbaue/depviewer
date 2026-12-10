@@ -1,0 +1,55 @@
+# depviewer conventions
+
+The spec lives in `spec/` of the depviewer repository. These rules add to
+`AGENTS.md` and win where they differ. The reason for each is
+[[CC-005-spec-first-then-test-driven]] and the repository's root `AGENTS.md`.
+
+## Every change goes through a pull request
+
+This replaces the delivery table of the commit policy in `AGENTS.md`. Every
+change goes on a feature branch and into a PR, wiki changes included. The
+human merges. You never merge your own PR. The `status` field still carries a
+page's maturity, so a merge to `main` does not mean "agreed". Keep one commit
+per run, plus any commits that fix review findings, so `git revert` stays
+clean.
+
+| Change | Delivery |
+|--------|----------|
+| New or edited `wiki/` pages at `draft` or `review`, raising or resolving an Issue | PR |
+| Promoting a page to `accepted`, or demoting to `deprecated` | PR, and only the human promotes |
+| Substantive edit to an `accepted` page | Set it back to `review`, in a PR |
+| `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `custom/`, `_system/` | PR |
+| `raw/` | Human-owned. The human adds sources, and a capture PR may carry the source it captures |
+
+Review of `draft` content happens in Capture's opening and closing rounds, by
+status promotion and in the PR.
+
+## IDs across parallel pull requests
+
+An ID is never reused once it is merged to `main`. Two open PRs can claim the
+same ID. When you assign one, the highest ID ever used includes every remote
+branch: run `git fetch origin` and check the page files and the retirements in
+`_system/log.md` on `main` and on each `origin/*` branch
+(`git ls-tree -r --name-only <branch> -- wiki` and
+`git show <branch>:_system/log.md`). When you ask for merge, and whenever the
+human asks you to update the PR, update it from `main` and renumber any ID
+taken in the meantime: the filename, the `id:` field, every link to it, its
+`_system/index.md` entry, the source's `ingested-pages:` and your log entry.
+The repository's `scripts/check.sh` fails on a duplicate ID or an `id:` that
+does not match its filename. CI runs it on every PR and again on `main` after
+each merge.
+
+## The log stays
+
+`_system/log.md` stays in use: every run appends one entry to it, as before,
+and it records retired IDs. The PR is the review trail.
+
+## Acceptance criteria
+
+A checkbox's state in the acceptance criteria means nothing: `delivery` says
+whether a requirement is built, and its evidence is in the delivery PR.
+
+## Implement
+
+Run long checks such as `scripts/check.sh` in the background with their output
+in a file, and read the failures, not the whole log.
