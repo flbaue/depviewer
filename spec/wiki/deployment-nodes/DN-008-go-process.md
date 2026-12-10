@@ -15,7 +15,7 @@ connects: []
 technology: "Go (lower bound only), vendored golang.org/x/tools"
 drivers: []
 decisions: []
-state: planned
+state: current
 superseded-by:
 ---
 

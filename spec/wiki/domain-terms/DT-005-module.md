@@ -22,6 +22,6 @@ relationships: []
 
 **Definition.** A unit of code found by its build marker: `src/{main,test}/{java,kotlin}`, `package.json` or `pubspec.yaml`, and `go.mod` once [[FR-110-find-go-modules-packages-and-files]] is built.
 
-**In context.** Named after `artifactId`, the `name` in `package.json` or `pubspec.yaml`, the module path in `go.mod` (planned), else its folder. One scan can hold several modules in several languages.
+**In context.** Named after `artifactId`, the `name` in `package.json` or `pubspec.yaml`, the module path in `go.mod`, else its folder. One scan can hold several modules in several languages.
 
 **Distinguish from.** [[DT-021-ecosystem]], which groups languages, not code.

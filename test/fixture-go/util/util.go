@@ -39,3 +39,9 @@ func Sum() int {
 	total := MaxItems
 	return total
 }
+
+// Limit is a package-level variable.
+var Limit = 3
+
+// NewLimit copies Limit with new(expr) of Go 1.26: it reads Limit, it creates no Limit (FR-112).
+func NewLimit() *int { return new(Limit) }

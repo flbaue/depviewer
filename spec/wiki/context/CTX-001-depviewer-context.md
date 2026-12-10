@@ -36,7 +36,7 @@ AI agents.
 
 **External interfaces.**
 - [[EIF-001-scanned-code-base]]: the project being scanned, inbound sources and rules.
-- [[EIF-002-jdk]], [[EIF-003-node-js-with-the-typescript-compiler]], [[EIF-004-dart-sdk-with-the-dart-analyzer]], [[EIF-007-go-toolchain-with-go-packages]] (planned): the language toolchains that resolve references.
+- [[EIF-002-jdk]], [[EIF-003-node-js-with-the-typescript-compiler]], [[EIF-004-dart-sdk-with-the-dart-analyzer]], [[EIF-007-go-toolchain-with-go-packages]]: the language toolchains that resolve references.
 - [[EIF-005-ci-pipeline]]: runs the check and reads its result.
 - [[EIF-006-package-registries]]: one-time install of extractor dependencies.
 

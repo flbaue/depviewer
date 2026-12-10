@@ -16,9 +16,9 @@ CART, MAIN, COST = SHOP + "/cart", SHOP + ".main", SHOP + ".cost"
 
 # --- provenance and structure --------------------------------------------------
 c.analysis("go", [SHOP, UTIL, TOOL, NEST], "go", True, "depviewer-go-extractor")
-# the two missing modules, "undefined: other" (go/types cannot know the name of a missing .../v2) and
-# the typo strings.Contans and undefinedInTest in cart/typo_test.go
-check(c.data.get("errors") == 6, f"errors should be 6, got {c.data.get('errors')}")
+# the three missing packages (each once, also .../v2, whose name go/types cannot know), the typo
+# strings.Contans in status.go and undefinedInTest in cart/typo_test.go
+check(c.data.get("errors") == 5, f"errors should be 5, got {c.data.get('errors')}")
 check(c.data.get("edgeKinds") == ["uses", "extends", "implements", "call", "new", "access"], "edgeKinds changed")
 for m in (SHOP, UTIL, TOOL, NEST):
     check(nodes[node(m, "module")].get("p") is None, f"module {m} must be a root")
@@ -162,6 +162,9 @@ node("example.com/missing/other/v2.Name", "ext-type")              # a missing m
 node("example.com/missing/api/v1.Default", "ext-type")             # a missing package named by its last element, v1
 check(sorted((c.qname(n), k) for n, k in edges_from(UTIL + ".Sum")) == [(UTIL + ".MaxItems", "access")],
       f"util.Sum must only read MaxItems (a local variable gives no edge), got {edges_from(UTIL + '.Sum')}")
+check(sorted((c.qname(n), k) for n, k in edges_from(UTIL + ".NewLimit")) == [(UTIL + ".Limit", "access")],
+      f"new(Limit) reads Limit and creates nothing, got {edges_from(UTIL + '.NewLimit')}")
+edge(SHOP + ".method", "net/http.Request", "access")                 # a field read through an alias of *http.Request
 check(not any(c.qname(c.nodes[t]) in ("error", "builtin.error") for _, t, _ in c.edges), "predeclared identifiers give no edge")
 
 c.finish("go")

@@ -2,18 +2,21 @@ package main
 
 import (
 	"go/token"
+	"path/filepath"
 	"testing"
 )
 
 func TestGoWorkUses(t *testing.T) {
-	work := []byte("go 1.26.0\n\nuse ./shop // the shop\nuse util\nuse (\n\t\"./quoted\"\n\tblock\n)\nuse(./tight)\n")
-	for _, dir := range []string{"shop", "./util", "quoted", "block", "tight"} {
-		if !goWorkUses(work, dir) {
+	w := filepath.Join(t.TempDir(), "w")
+	work := []byte("go 1.26.0\n\nuse ./shop // the shop\nuse util\nuse (\n\t\"./quoted\"\n\tblock\n\t" +
+		filepath.ToSlash(filepath.Join(w, "abs")) + "\n\t../lib\n)\nuse(./tight)\n")
+	for _, dir := range []string{"shop", "util", "quoted", "block", "tight", "abs", "../lib"} {
+		if !goWorkUses(work, w, filepath.Join(w, dir)) {
 			t.Errorf("%s is listed", dir)
 		}
 	}
-	for _, dir := range []string{"go", "1.26.0", "other", "the"} {
-		if goWorkUses(work, dir) {
+	for _, dir := range []string{"go", "1.26.0", "other", "the", "lib"} {
+		if goWorkUses(work, w, filepath.Join(w, dir)) {
 			t.Errorf("%s is not listed", dir)
 		}
 	}

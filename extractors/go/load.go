@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -57,16 +58,19 @@ func (e *extractor) tooNew(m *module, what string, data []byte) bool {
 	return true
 }
 
+// goVersionIn finds a Go version such as go1.27.4, go1.28 or go1.28rc1 in go's output.
+var goVersionIn = regexp.MustCompile(`go\d+\.\d+(?:\.\d+|(?:rc|beta)\d+)?`)
+
 // trustedVersion asks the go which Go loads the module under --trust-project, where it switches
 // toolchains as the module's go and toolchain lines and the user's GOTOOLCHAIN say, and records it
 // when it is not the chosen one (FR-109). A module whose Go cannot be started is skipped with a note.
 func (e *extractor) trustedVersion(m *module) bool {
 	cmd := exec.Command("go", "env", "GOVERSION")
 	cmd.Dir, cmd.Env = m.root, e.env(m)
-	out, err := cmd.Output() // stdout only: a switch says "go: downloading go1.26.1" on stderr
-	v := strings.TrimSpace(string(out))
-	if err != nil || !strings.HasPrefix(v, "go") {
-		why := v
+	out, err := cmd.Output()                 // stdout only: a switch says "go: downloading go1.26.1" on stderr
+	v := goVersionIn.FindString(string(out)) // "go1.27.4", or "devel go1.28-abc123 ..." of a devel Go
+	if err != nil || v == "" {
+		why := strings.TrimSpace(string(out))
 		if ee, ok := err.(*exec.ExitError); ok {
 			why = string(ee.Stderr)
 		}
@@ -113,7 +117,7 @@ func (e *extractor) workOf(root string) (string, []byte) {
 	sort.Strings(names[1:])
 	for _, w := range names {
 		if data, ok := e.works[w]; ok {
-			if rel, err := filepath.Rel(filepath.Dir(w), root); err == nil && goWorkUses(data, filepath.ToSlash(rel)) {
+			if goWorkUses(data, filepath.Dir(w), root) {
 				return w, data
 			}
 		}

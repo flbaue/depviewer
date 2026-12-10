@@ -264,7 +264,7 @@ if [ -n "$HAVE_GO" ]; then
     || { cat "$OUT/fixture-go-tags.log"; fail "GOOS from the go env file does not apply"; }
   # FR-110: with --no-tests a type error in a test file does not count.
   dv --no-tests -o "$OUT/fixture-go-notests.json" test/fixture-go > "$OUT/fixture-go-notests.log" 2>&1
-  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 5)' "$OUT/fixture-go-notests.json" \
+  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 4)' "$OUT/fixture-go-notests.json" \
     || { cat "$OUT/fixture-go-notests.log"; fail "--no-tests: errors of test files must not count"; }
   # FR-109: the toolchain line of the nested module names go1.99.0 and is not followed.
   grep -q "go1\.99" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "the toolchain line was followed"; }
@@ -346,6 +346,10 @@ OLD
   mod newer/cur example.com/cur; printf 'package cur\n\nfunc C() {}\n' > "$G/newer/cur/cur.go"
   mkdir -p "$G/newer/next"; printf 'module example.com/next\n\ngo 1.99.0\n' > "$G/newer/next/go.mod"; printf 'package next\n' > "$G/newer/next/next.go"
   mod badmod example.com/badmod; printf 'require bogus\n' >> "$G/badmod/go.mod"; printf 'package badmod\n\nfunc B() {}\n' > "$G/badmod/b.go"
+  # A go.work with an absolute use path, as go work use /abs/path writes it, joins the module.
+  mkdir -p "$G/absw"; printf 'go 1.26.0\n\nuse (\n\t%s\n\t./b5\n)\n' "$(cd "$G/absw" && pwd -P)/a5" > "$G/absw/go.work"
+  mod absw/a5 example.com/a5; printf 'package a5\n\nimport "example.com/b5"\n\nfunc A() { b5.B() }\n' > "$G/absw/a5/a5.go"
+  mod absw/b5 example.com/b5; printf 'package b5\n\nfunc B() {}\n' > "$G/absw/b5/b5.go"
   # A field of an anonymous struct in another module is no top-level name of it; two inits on one line
   # are two nodes.
   mod anon/lib4 example.com/lib4; printf 'package lib4\n\nvar Config struct{ Port int }\n' > "$G/anon/lib4/lib4.go"
@@ -401,6 +405,8 @@ if "example.com/cur.C" not in q:
     bad.append("a module of a go.work that lists a module needing a newer Go must still scan")
 if sorted(n[t].get("q") for f, t in e if f == q.get("example.com/app4.Port")) != ["example.com/lib4.Config"]:
     bad.append("a field of an anonymous struct must give the edge to its variable only")
+if (q.get("example.com/a5.A"), q.get("example.com/b5.B")) not in e or n[q["example.com/b5.B"]]["k"] != "method":
+    bad.append("a go.work with an absolute use path must join its module")
 if sum(1 for x in n if x["n"] == "init()" and n[x["p"]].get("path") == "app4.go") != 2:
     bad.append("two inits on one line must be two nodes")
 if (q.get("example.com/x3.X"), q.get("example.com/lib3.L")) not in e or n[q["example.com/lib3.L"]]["k"] != "method":
@@ -414,6 +420,26 @@ if "example.com/missing/client.Do" in q or "example.com/missing/client.New" not 
 print("\n".join(bad))
 sys.exit(1 if bad else 0)
 PY
+  # FR-110, FR-112: each error counts once: a redeclaration (go/types adds "\tother declaration of F"),
+  # an import cycle (the load and the type checker report it), a missing .../v2 used three times (and
+  # three "undefined: other"); a file that does not parse is a note, its package clause no error.
+  E="$OUT/go-errs"; rm -rf "$E"; mkdir -p "$E/p" "$E/c1" "$E/c2"
+  printf 'module example.com/errs\n\ngo 1.26.0\n' > "$E/go.mod"
+  printf 'package p\n\nimport "example.com/missing/other/v2"\n\nfunc F() {}\nfunc F() {}\n\nfunc G() { other.A(); other.B(); other.C() }\n' > "$E/p/p.go"
+  printf 'packge p\n' > "$E/p/bad.go"
+  printf 'package c1\n\nimport "example.com/errs/c2"\n\nvar X = c2.Y\n' > "$E/c1/c1.go"
+  printf 'package c2\n\nimport "example.com/errs/c1"\n\nvar Y = c1.X\n' > "$E/c2/c2.go"
+  dv -o "$OUT/go-errs.json" "$E" > "$OUT/go-errs.log" 2>&1
+  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 3)' "$OUT/go-errs.json" \
+    || { cat "$OUT/go-errs.log"; fail "each Go error must count once: errors should be 3"; }
+  # FR-109: a devel Go under --trust-project loads the modules (it reports devel go1.28-abc123). The
+  # fake is its own GOROOT, so the extractor, which runs the go in GOROOT/bin, asks it too.
+  rm -rf "$OUT/develgo"; mkdir -p "$OUT/develgo/bin"; DEVROOT=$(cd "$OUT/develgo" && pwd -P)
+  printf '#!/bin/sh\n[ "$1" = version ] && { echo "go version devel go1.28-abc123 Mon Jan 1 linux/amd64"; exit 0; }\n[ "$1 $2" = "env GOVERSION" ] && { echo "devel go1.28-abc123 Mon Jan 1"; exit 0; }\n[ "$1 $2 $3" = "env GOROOT " ] && { echo "%s"; exit 0; }\nexec "%s" "$@"\n' "$DEVROOT" "$REALGO" > "$DEVROOT/bin/go"
+  chmod +x "$DEVROOT/bin/go"; DEVELGO="$DEVROOT/bin/go"
+  DEPVIEWER_GO="$DEVELGO" dv --trust-project -o "$OUT/fixture-go-devel.json" test/fixture-go/util > "$OUT/fixture-go-devel.log" 2>&1
+  python3 -I -c 'import json,sys; sys.exit(not any(n.get("q") == "example.com/util.Sum" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-devel.json" \
+    || { cat "$OUT/fixture-go-devel.log"; fail "--trust-project: a devel Go must load the modules"; }
   # FR-109: under --trust-project the go switches toolchains as GOTOOLCHAIN says, and provenance names
   # the Go that loaded each module. This downloads go1.26.1 into an empty module cache, so it runs
   # only with DEPVIEWER_CHECK_NETWORK=1 (CI sets it).

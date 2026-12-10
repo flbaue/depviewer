@@ -30,3 +30,9 @@ func typo() bool { return strings.Contans("ab", "a") }
 
 // pod uses a missing package whose name v1 is its last path element, as k8s.io/api/core/v1 (FR-109).
 func pod() string { return v1.Default }
+
+// RequestPtr is an alias of a pointer type of another package.
+type RequestPtr = *http.Request
+
+// method reads a field through the alias: the field's type is http.Request (FR-112).
+func method(r RequestPtr) string { return r.Method }

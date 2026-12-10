@@ -23,7 +23,6 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -156,9 +155,24 @@ var (
 	errPos    = regexp.MustCompile(`^(.*?)(?::\d+){1,2}$`) // file:line[:col], with a drive letter on Windows
 )
 
-// goWorkUses tells whether the go.work file lists the folder dir, relative to the go.work's folder,
-// in a use directive: use ./shop, use shop, use "./shop" or a use ( ... ) block.
-func goWorkUses(data []byte, dir string) bool {
+// sameDir tells whether use, relative to workDir unless absolute, is the folder root, also when one
+// of them goes through a symbolic link.
+func sameDir(workDir, use, root string) bool {
+	if !filepath.IsAbs(use) {
+		use = filepath.Join(workDir, use)
+	}
+	if filepath.Clean(use) == filepath.Clean(root) {
+		return true
+	}
+	a, errA := filepath.EvalSymlinks(use)
+	b, errB := filepath.EvalSymlinks(root)
+	return errA == nil && errB == nil && a == b
+}
+
+// goWorkUses tells whether the go.work file in workDir lists the folder root in a use directive:
+// use ./shop, use shop, use "./shop", use /abs/shop (what go work use /abs/shop writes) or a
+// use ( ... ) block.
+func goWorkUses(data []byte, workDir, root string) bool {
 	in := false
 	for _, line := range strings.Split(string(data), "\n") {
 		if i := strings.Index(line, "//"); i >= 0 {
@@ -179,7 +193,7 @@ func goWorkUses(data []byte, dir string) bool {
 			case ")":
 				in = false
 			default:
-				if path.Clean(strings.Trim(u, "\"`")) == path.Clean(dir) {
+				if sameDir(workDir, filepath.FromSlash(strings.Trim(u, "\"`")), root) {
 					return true
 				}
 			}
@@ -223,18 +237,44 @@ func main() {
 // of a file that does not parse are only a note, never an error (FR-110, FR-112).
 func (e *extractor) countErrors(m *module, unparsed map[string]bool) {
 	for _, p := range m.pkgs {
+		failed := map[string]bool{} // file + name of each import that failed: its "undefined: name" is no new error
+		for _, err := range p.Errors {
+			if path, ok := strings.CutPrefix(err.Msg, "could not import "); ok {
+				failed[errFile(err.Pos)+"\x00"+strings.Fields(path)[0]] = true
+			}
+		}
 		for _, err := range p.Errors {
 			key := err.Pos + " " + err.Msg
-			if e.seenErr[key] {
+			if e.seenErr[key] || !e.counts(err, errFile(err.Pos), unparsed, failed) {
 				continue
 			}
 			e.seenErr[key] = true
-			if f := errFile(err.Pos); unparsed[f] || f != "" && !e.ourFiles[f] {
-				continue // a file the scan left out, such as a test file with --no-tests
-			}
 			e.errors++
 		}
 	}
+}
+
+// counts tells whether an error is one of its own: not the indented second line of another
+// ("\tother declaration of F"), not the type checker's copy of an import cycle the load reports, not
+// the "undefined: other" of an import that failed, and not in a file the scan left out or that does
+// not parse ("-" is the package clause of such a file).
+func (e *extractor) counts(err packages.Error, file string, unparsed, failed map[string]bool) bool {
+	switch {
+	case strings.HasPrefix(err.Msg, "\t"), strings.Contains(err.Msg, "(import cycle"):
+		return false
+	case err.Pos == "-":
+		return len(unparsed) == 0
+	case unparsed[file] || file != "" && !e.ourFiles[file]:
+		return false // a file the scan left out, such as a test file with --no-tests
+	}
+	if name, ok := strings.CutPrefix(err.Msg, "undefined: "); ok {
+		for k := range failed {
+			if f, path, _ := strings.Cut(k, "\x00"); f == file && guessName(path, name) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // errFile is the file of an error position "file:line:col", "" without one.

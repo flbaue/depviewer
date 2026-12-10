@@ -212,7 +212,9 @@ func kindOf(ident *ast.Ident, obj types.Object, parents map[ast.Node]ast.Node, i
 			return "uses", obj // a conversion, such as util.Celsius(2)
 		}
 		if fun, ok := pa.Fun.(*ast.Ident); ok && fun.Name == "new" && info.Uses[fun] == types.Universe.Lookup("new") {
-			return "new", obj // new(T)
+			if _, isType := obj.(*types.TypeName); isType {
+				return "new", obj // new(T); new(V) of Go 1.26 reads V
+			}
 		}
 	case *ast.CompositeLit:
 		if pa.Type == expr {
@@ -311,7 +313,9 @@ func declaringStruct(sel *types.Selection) string {
 	return namedOf(t)
 }
 
+// deref is the type a pointer points to, also through an alias such as type P = *http.Request.
 func deref(t types.Type) types.Type {
+	t = types.Unalias(t)
 	if p, ok := t.(*types.Pointer); ok {
 		return p.Elem()
 	}

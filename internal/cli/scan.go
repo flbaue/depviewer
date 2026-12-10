@@ -25,7 +25,7 @@ type found struct {
 }
 
 // trustNote is what a scan with --trust-project says first (FR-105).
-const trustNote = "--trust-project: code of the project may run: its own toolchains and javac's annotation processors on the classpath\n"
+const trustNote = "--trust-project: code of the project may run: its own toolchains, javac's annotation processors on the classpath, Go's cgo and the Go toolchains and modules the project names\n"
 
 func scan(o *options, log io.Writer) error {
 	res := resources()
