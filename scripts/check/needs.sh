@@ -5,7 +5,8 @@
 need_model() {
   [ -z "${HAVE_MODEL:-}" ] || return 0
   step "scan fixture"
-  dv -o "$OUT/fixture.json" test/fixture
+  need_build
+  dvb -o "$OUT/fixture.json" test/fixture
   dv -o "$OUT/fixture.html" --views test/fixture-views.json test/fixture 2>/dev/null
   HAVE_MODEL=1
 }
@@ -68,6 +69,9 @@ need_views() {
   python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; d=[g for g in v["groups"] if g["id"]=="dom"][0]; d["match"]=["package:com.example.domain.**", "!path:**/Status.java"]; v["assign"]["P:fixture:com.example.domain"]="svc"; v["rules"].append({"id": "app-svc", "kind": "forbid", "from": "app", "to": "svc"}); json.dump(a,open(sys.argv[1],"w"))' "$V/levels.json"
   HAVE_VIEWS=1
 }
+
+# dvb <arguments...>: build/depviewer, which scripts/build.sh built, run like dv, with its jar (FR-108).
+dvb() { DV_JVM="$(pwd -P)/$OUT/depviewer.jar" dvenv "$(pwd -P)/$OUT/depviewer" "$@"; }
 
 # need_build: build/depviewer.jar and build/depviewer, as scripts/build.sh builds them in a clone (FR-108).
 need_build() {

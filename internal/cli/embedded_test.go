@@ -90,3 +90,16 @@ func TestPlainBuildEmbedsNothing(t *testing.T) {
 		t.Error("a plain build has embedded files")
 	}
 }
+
+// FR-108: whether the embedded files hold the jar decides "built without a JDK", not the cache folder.
+func TestResourcesKnowWhetherTheJarIsEmbedded(t *testing.T) {
+	t.Setenv("DEPVIEWER_HOME", "")
+	embedded(t, fstest.MapFS{"viewer/10-page.html": {Data: []byte("x")}})
+	if r := resources(); !r.NoJar {
+		t.Errorf("no jar embedded: NoJar = false")
+	}
+	embedded(t, fstest.MapFS{"build/depviewer.jar": {Data: []byte("x")}})
+	if r := resources(); r.NoJar {
+		t.Errorf("jar embedded: NoJar = true")
+	}
+}

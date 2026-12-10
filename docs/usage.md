@@ -39,7 +39,7 @@ Without a folder, the scan reads the current folder. Each language needs its too
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--classes` | Also read the compiled classes of a build for the Java/Kotlin dependencies they hold (see [below](#compiled-classes-java-kotlin)). |
 | `--trust-project` | Let code of the project run: its own toolchains, javac's annotation processors and Go's cgo (see [below](#trusting-the-project)). |
-| `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in the clone's `viewer/`, or the binary's own). |
+| `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in `DEPVIEWER_HOME/viewer/`, or the binary's own). |
 | `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help` and `mcp --help` show the page of that command. |
 
 | Exit code | Meaning |
@@ -57,15 +57,15 @@ prints its release, e.g. `v1.2.3`, or `dev (<commit>)` for a build from a clone
 
 The binary carries the viewer and the extractors inside. On first use it unpacks them into
 `depviewer/<hash>/` in the user cache folder (`~/.cache` or `$XDG_CACHE_HOME` on Linux,
-`~/Library/Caches` on macOS, `%LocalAppData%` on Windows), one folder per release. There it installs
+`~/Library/Caches` on macOS, `%LocalAppData%` on Windows), one folder per release or build. There it installs
 the pinned TypeScript with `npm ci` when no other TypeScript is found, and the Dart extractor's
 packages with `dart pub get`, once each, from the npm and pub registries. The Go extractor is
 compiled with the chosen `go` into `depviewer/go/<extractor>-<go>-<hash>/` in the same cache folder,
 once per extractor and Go version; its `x/tools` is vendored, so it needs no download. Old folders are
 not removed: delete them by hand after an update.
 
-To work on a clone without building again after each change to `viewer/` or `extractors/`, run
-`scripts/build.sh` once and then a plain build with the clone as its home:
+To work on a clone without building again after each change to `viewer/` or the TypeScript, Dart
+and Go extractors, run `scripts/build.sh` once and then a plain build with the clone as its home:
 
 ```sh
 go build -o build/depviewer-go ./cmd/depviewer
@@ -73,7 +73,8 @@ DEPVIEWER_HOME=. build/depviewer-go ...
 ```
 
 It uses the jar `scripts/build.sh` wrote, `build/depviewer.jar`, unless `DEPVIEWER_JVM_EXTRACTOR`
-names another one.
+names another one, so after a change to `extractors/jvm/` run `scripts/build.sh` again, or point
+`DEPVIEWER_JVM_EXTRACTOR` at classes you compile yourself.
 
 ### Environment variables
 

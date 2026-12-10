@@ -8,8 +8,9 @@ alone, and then how to run that check from hooks, a skill or MCP. The full refer
 
 ## What you need
 
-- `depviewer` on the `PATH` (a [release binary](usage.md#the-release-binary)), or the `depviewer`
-  script of a clone, called by its path. Both take the same arguments.
+- `depviewer` on the `PATH` (a [release binary](usage.md#the-release-binary-and-a-clone)), or
+  `build/depviewer` built in a clone with `scripts/build.sh` ([build it yourself](quick-start.md#build-it-yourself)).
+  Both take the same arguments.
 - The toolchain of the scanned language: a JDK 17+ for Java and Kotlin, Node.js for TypeScript, the
   Dart SDK for Dart, Go 1.26+ for Go ([languages](languages.md)). Commands that read a saved model with `--model`
   need none.

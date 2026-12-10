@@ -298,6 +298,8 @@ func resources() toolchain.Resources {
 	}
 	if Embedded != nil {
 		r.Bundle = unpacked(Embedded)
+		_, err := fs.Stat(Embedded, "build/depviewer.jar")
+		r.NoJar = err != nil
 	}
 	return r
 }

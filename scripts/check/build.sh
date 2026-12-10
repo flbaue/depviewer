@@ -23,6 +23,8 @@ step "build it yourself (spec/wiki/functional-requirements/FR-108-build-depviewe
 B=$(mktemp -d "${TMPDIR:-/tmp}/depviewer-build.XXXXXX")
 root=$(pwd -P)
 # With a JDK: build/depviewer, copied outside the clone, scans the Java fixture from its embedded files.
+# The commands of "Build it yourself" in docs/quick-start.md: build/depviewer --version.
+"$OUT/depviewer" --version | grep -q '^dev' || fail "build.sh: build/depviewer --version does not print dev"
 cp "$OUT/depviewer" "$B/depviewer"
 tools "$B/jdk" java
 (cd "$B" && userenv "$B/with" PATH="$B/jdk:/usr/bin:/bin" ./depviewer -o "$B/fixture.json" "$root/test/fixture") > "$B/fixture.log" 2>&1 \
@@ -32,7 +34,8 @@ python3 -I test/checks/jvm.py "$B/fixture.json" >/dev/null
 W="$B/clone"; mkdir -p "$W/build"
 tar -cf - --exclude node_modules --exclude .dart_tool go.mod $(ls go.sum 2>/dev/null) files.go embed*.go cmd internal viewer extractors scripts/build.sh | (cd "$W" && tar -xf -)
 cp "$OUT/depviewer.jar" "$W/build/depviewer.jar"
-tools "$B/nojdk" go uname dirname rm mkdir cp mv tar
+tools "$B/nojdk" uname dirname rm mkdir cp mv tar
+ln -s "$(go env GOROOT)/bin/go" "$B/nojdk/go"   # the go binary itself, not a shim of a version manager
 (cd "$W" && env -u JAVA_HOME PATH="$B/nojdk" /bin/sh scripts/build.sh) > "$B/nojdk-build.log" 2>&1 \
   || { cat "$B/nojdk-build.log"; fail "build.sh without a JDK failed"; }
 grep -q "no JDK" "$B/nojdk-build.log" || { cat "$B/nojdk-build.log"; fail "build.sh without a JDK printed no note"; }
@@ -57,7 +60,7 @@ set +e; (cd "$B/nojvm" && userenv "$B/nojvm" PATH="$B/jdk:/usr/bin:/bin" ./depvi
 set +e; (cd "$W" && cp "$root/scripts/build-binaries.sh" scripts/ && env -u JAVA_HOME PATH="$B/nojdk" /bin/sh scripts/build-binaries.sh "$B/bin") > "$B/bin.log" 2>&1; got=$?; set -e
 [ "$got" != 0 ] && [ -z "$(ls "$B/bin" 2>/dev/null)" ] || { cat "$B/bin.log"; fail "build-binaries.sh without a JDK: exit $got and $(ls "$B/bin" 2>/dev/null | wc -l) binaries, expected a failure and none"; }
 # Nothing names the wrapper or the old layout any more, apart from the wiki, which keeps their history.
-old='(^|[^.])\./depviewer([^-a-z]|$)|(^|[^/])src/depviewer/|build/depviewer-classes'
+old='(^|[^.])\./depviewer([^-a-z]|$)|(^|[^/])src/depviewer/|build/depviewer-classes|depviewer` script|wrapper script'
 hits=$(git grep -nE "$old" -- . ':!spec' ':!scripts/check/build.sh' || true)
 [ -z "$hits" ] || { printf '%s\n' "$hits"; fail "a file names the wrapper, src/depviewer/ or build/depviewer-classes"; }
 rm -rf "$B"

@@ -471,7 +471,7 @@ func TestNoHome(t *testing.T) {
 	}
 	r.tc.res = Resources{JVMExtractor: filepath.Join(r.dir, "no-classes")}
 	if err := r.tc.checkResources(); err == nil || err.Error() != "Java/Kotlin: the jvm extractor is missing: "+filepath.Join(r.dir, "no-classes")+
-		" does not exist; set DEPVIEWER_JVM_EXTRACTOR, or run scripts/build.sh to build it in DEPVIEWER_HOME" {
+		" does not exist; set DEPVIEWER_JVM_EXTRACTOR, or run scripts/build.sh with a JDK 17+ to build it in DEPVIEWER_HOME" {
 		t.Errorf("jvm with a missing extractor: %v", err)
 	}
 }

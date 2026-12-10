@@ -21,7 +21,9 @@ if [ -n "$JAVAC" ]; then
   rm -rf build/jar-classes
   # UTF-8 sources also where the platform encoding differs (Windows)
   "$JAVAC" --release 17 -encoding UTF-8 -nowarn -d build/jar-classes extractors/jvm/src/depviewer/*.java
-  "$(dirname "$JAVAC")/jar" --create --file build/depviewer.jar -C build/jar-classes .
+  JAR=$(dirname "$JAVAC")/jar
+  [ -x "$JAR" ] || JAR=jar   # a javac linked alone into a folder: jar from the PATH
+  "$JAR" --create --file build/depviewer.jar -C build/jar-classes .
 elif [ "${1:-}" = --embed ]; then
   echo "build.sh: no JDK found (javac on the PATH or in JAVA_HOME); a release needs the jvm extractor" >&2
   exit 1
@@ -40,5 +42,6 @@ mv build/_go-extractor/go.mod build/_go-extractor/go.mod.embed
 
 # for this machine, even when GOOS/GOARCH are set to analyse Go for another platform (FR-110)
 unset GOOS GOARCH
-CGO_ENABLED=0 go build -tags "$tags" -trimpath -ldflags -s -o build/depviewer ./cmd/depviewer
-echo build/depviewer
+bin=build/depviewer$(go env GOEXE)   # .exe on Windows
+CGO_ENABLED=0 go build -tags "$tags" -trimpath -ldflags -s -o "$bin" ./cmd/depviewer
+echo "$bin"

@@ -6,7 +6,8 @@ need_pub
 step "extractor contract (spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md)"
 # Every extractor run of a scan, checked as DEPVIEWER_FRAGMENTS keeps it: request and raw fragment.
 C="$OUT/contract"; rm -rf "$C"; mkdir -p "$C/frag"
-dvenv DEPVIEWER_FRAGMENTS="$C/frag" "$DV_GO" -o "$C/all.json" test/fixture ${HAVE_TS:+test/fixture-ts} ${HAVE_DART:+test/fixture-dart} ${HAVE_GO:+test/fixture-go} > "$C/scan.log" 2>&1 \
+need_build
+DV_JVM="$(pwd -P)/$OUT/depviewer.jar" dvenv DEPVIEWER_FRAGMENTS="$C/frag" "$(pwd -P)/$OUT/depviewer" -o "$C/all.json" test/fixture ${HAVE_TS:+test/fixture-ts} ${HAVE_DART:+test/fixture-dart} ${HAVE_GO:+test/fixture-go} > "$C/scan.log" 2>&1 \
   || { cat "$C/scan.log"; fail "scan with DEPVIEWER_FRAGMENTS failed"; }
 runs=0
 for r in "$C"/frag/*.request.json; do

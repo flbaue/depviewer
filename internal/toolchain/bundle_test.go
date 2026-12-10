@@ -41,12 +41,21 @@ func TestEmbeddedFilesAreTheLastFallback(t *testing.T) {
 func TestABuildWithoutTheJarStopsJavaAndKotlin(t *testing.T) {
 	r := newRig(t, "jvm", "Java/Kotlin")
 	calls := 0
-	bundled(r, filepath.Join(r.dir, "cache", "abc"), &calls)
+	unpacked := filepath.Join(r.dir, "cache", "abc")
+	bundled(r, unpacked, &calls)
+	r.tc.res.NoJar = true
 	err := r.tc.Scan([]discover.Module{module("a", "/a")}, true)
 	var f *Failed
 	if !errors.As(err, &f) || f.Msg != "Java/Kotlin: this build has no jvm extractor, it was built without a JDK; "+
 		"use a release binary, or build with a JDK 17+ (scripts/build.sh)" {
-		t.Errorf("Scan = %v", err)
+		t.Errorf("built without a JDK: Scan = %v", err)
+	}
+	// A build with the jar whose cache folder lost it names the folder, not a build without a JDK.
+	r.tc.res.NoJar = false
+	err = r.tc.Scan([]discover.Module{module("a", "/a")}, true)
+	if !errors.As(err, &f) || f.Msg != "Java/Kotlin: the jvm extractor is missing in the cache folder "+unpacked+
+		"; delete that folder, and the next scan unpacks it again" {
+		t.Errorf("a cache folder without the jar: Scan = %v", err)
 	}
 }
 
