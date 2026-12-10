@@ -31,7 +31,7 @@ This changes [[FR-002-find-modules-by-their-build-markers]] ("else the folder").
 
 ## Requirement
 
-Every plain source root, also the one of a tree without `src/<set>/{java,kotlin}` folders, is the folder its files' package clauses point to. Roots form in this order:
+Plain source roots, also in a tree without `src/<set>/{java,kotlin}` folders, follow their files' package clauses where they can. Roots form in this order:
 
 1. Each file whose folder ends in its package path gives a root: `extractors/jvm/src/depviewer/Main.java` with `package depviewer` gives `extractors/jvm/src`.
 2. Each other file joins the nearest root above it.

@@ -33,7 +33,7 @@ This changes [[FR-002-find-modules-by-their-build-markers]], whose text states t
 
 Every `src/<set>/{java,kotlin}` folder is a source root of its project, not only `main` and `test`. It carries the test flag when the set's name contains `test` or `Test`, as in `integrationTest`, `testFixtures` and `androidTest`.
 
-`.java` and `.kt` files outside every such folder are scanned too, unless they lie in a folder discovery skips, in the resource folder `src/<set>/resources` of a project that has `src/<set>/{java,kotlin}` folders, or in something [[FR-116-exclude-folders-from-a-scan]] excludes. They form plain source roots, one per root folder their package clauses give ([[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]). The scan prints one note per plain root found this way, with its folder and number of files.
+`.java` and `.kt` files outside every such folder are scanned too, unless they lie in a folder discovery skips, in a resource folder `src/<name>/resources` of a project that has any `src/<set>/{java,kotlin}` folder, or in something [[FR-116-exclude-folders-from-a-scan]] excludes. They form plain source roots, one per root folder their package clauses give ([[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]). The scan prints one note per plain root found this way, with its folder and number of files.
 
 A tree without any `src/<set>/{java,kotlin}` folder scans the same files as before.
 
