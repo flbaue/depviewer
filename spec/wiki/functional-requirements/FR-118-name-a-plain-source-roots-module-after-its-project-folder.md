@@ -31,19 +31,20 @@ This changes [[FR-002-find-modules-by-their-build-markers]] ("else the folder").
 
 ## Requirement
 
-Every plain source root, also the one of a tree without `src/<set>/{java,kotlin}` folders, is the folder its files' package clauses point to. `extractors/jvm/src/depviewer/Main.java` with `package depviewer` gives the root `extractors/jvm/src`. Where a file's folder does not end in its package path, that folder is the root. When roots nest, the outermost one holds the files of all of them.
+Every plain source root, also the one of a tree without `src/<set>/{java,kotlin}` folders, is the folder its files' package clauses point to. `extractors/jvm/src/depviewer/Main.java` with `package depviewer` gives the root `extractors/jvm/src`. A file whose folder does not end in its package path belongs to the nearest plain root above it, else its folder is its root. A root never takes in the files of another root, plain or `src/<set>/{java,kotlin}`.
 
-The module is named after the root's folder, or after the folder above it when the root's folder is called `src`. Plain roots with one name merge into one module, as modules with one name do in every language.
+The module is named after the root's folder, or after the folder above it when the root's folder is called `src`. Plain roots with one name merge into one module, as modules with one name do in every language. When two of their files get one path, the scan keeps the first and prints a note naming both.
 
-The new names change every persisted key that holds a plain root's module name: `R:<module>`, `P:<module>:<package>` and `F:<module>:<path>`, whose path also becomes relative to the new root. `module:<name>` selectors in architecture files stop matching, so `check` results change. Saved views and rules on such modules need editing by hand, and the release notes say so. No migration is planned, because the old name depended on where the scan started.
+The new names change every persisted key that holds a plain root's module name: `R:<module>`, `P:<module>:<package>` and `F:<module>:<path>`, whose path also becomes relative to the new root. `module:<name>` selectors in architecture files stop matching, so `check` results change, and the fingerprints in a `check --baseline` file ([[FR-039-accept-existing-violations-in-a-baseline]]) change, so baselined violations on such modules count as new. Saved views and rules on such modules need editing by hand, and the release notes say so. No migration is planned, because the old name depended on where the scan started.
 
 ## Acceptance criteria
 
 - [ ] `extractors/jvm/src/depviewer/*.java` gives the module `jvm`, whether the scan starts at the repository root, at `extractors/` or at a copy of the repository named `src`.
 - [ ] `tools/codegen/Gen.java` with `package codegen` gives the root `tools` and the module `tools`.
 - [ ] `scripts/Run.java` with `package a.b` gives the root `scripts` and the module `scripts`.
+- [ ] A default-package `Hello.java` next to `extractors/` gives a module of its own, and the files of `extractors/jvm/src/` stay in `jvm`.
 - [ ] `kt/src/A.kt` with `package com.acme` and `kt/src/util/B.kt` with `package com.acme.util` are both in the module `kt`.
-- [ ] `services/a/src/X.java` and `libs/a/src/Y.java` are both in the one module `a`.
+- [ ] `services/a/src/X.java` and `libs/a/src/Y.java` are both in the one module `a`. With `services/a/src/Main.java` and `libs/a/src/Main.java`, the model holds one `Main.java` and the scan prints a note naming both files.
 
 ## Hierarchy
 

@@ -29,7 +29,7 @@ A Dart package without `.dart_tool/package_config.json` gave 108 errors for 2 fi
 
 ## Requirement
 
-Each entry of the `analysis` list ([[FR-011-record-the-provenance-of-every-language-and-module]]) carries `errors`: the errors its toolchain reported for its language and modules. The field is left out at 0, as every default is. The model's overall `errors` stays the sum. An extractor that covers several languages reports its errors per language through the extractor contract ([[CC-002-extractor-contract]]): the jvm extractor counts the errors of `.java` files for Java and those of `.kt` files for Kotlin.
+Each entry of the `analysis` list ([[FR-011-record-the-provenance-of-every-language-and-module]]) carries `errors`: the errors its toolchain reported for its language and modules. The field is left out at 0, as every default is. The model's overall `errors` stays the sum. An extractor that covers several languages reports its errors per language through the extractor contract ([[CC-002-extractor-contract]]): the jvm extractor counts the errors of `.kt` files for Kotlin and all others, also those without a source file, for Java.
 
 The viewer's header marks a language with errors as incomplete and shows the count, next to the mark for name-based languages. Whether a language is [[DT-024-exact|exact]] does not change.
 
