@@ -21,6 +21,7 @@ import (
 	"go/token"
 	"go/types"
 	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -39,6 +40,7 @@ type span struct {
 func (e *extractor) edgesOf(m *module, abs string, p *packages.Package, af *ast.File) {
 	e.curFile = abs
 	e.curAst = af
+	e.curPkg = p
 	info := p.TypesInfo
 	fileID := e.fileID(m, abs)
 	parents := map[ast.Node]ast.Node{}
@@ -64,6 +66,7 @@ func (e *extractor) edgesOf(m *module, abs string, p *packages.Package, af *ast.
 			e.unresolved(m, x, info, parents, from)
 		case *ast.Ident:
 			e.identEdge(m, x, info, parents, from)
+			e.dotImported(m, x, info, parents, from)
 		}
 		return true
 	})
@@ -163,7 +166,7 @@ func (e *extractor) identEdge(m *module, ident *ast.Ident, info *types.Info, par
 		kind = "uses" // var _ I = T{}: a compile-time check, no call or creation at run time (FR-112)
 	}
 	line := e.pos(ident.Pos()).Line
-	if owner := e.ourPkgs[pkgKey(m.group(), target.Pkg().Path())]; owner != nil {
+	if owner := e.ourPkgs[pkgKey(m.group(), target.Pkg().Path())]; owner != nil || e.joined(m, target) {
 		if id, ok := e.declObj[e.objKey(target)]; ok {
 			e.addEdge(from(ident.Pos()), id, kind, line)
 		}
@@ -173,6 +176,16 @@ func (e *extractor) identEdge(m *module, ident *ast.Ident, info *types.Info, par
 	if name := topLevelName(target, ident, parents, info); name != "" {
 		e.emitExt(from(ident.Pos()), target.Pkg().Path(), name, kind, line)
 	}
+}
+
+// joined tells whether an object is declared in a module that m's go.work lists although another
+// go.work loaded it: go build resolves it through m's go.work, so the edge links (FR-053).
+func (e *extractor) joined(m *module, obj types.Object) bool {
+	if m.goWork == "" {
+		return false
+	}
+	t := e.moduleOf(filepath.Dir(e.pos(obj.Pos()).Filename))
+	return t != nil && t != m && goWorkUses(e.works[m.goWork], filepath.Dir(m.goWork), t.root)
 }
 
 // packageLevelOrMember tells whether an object can have a node: declared at package level, or a
@@ -353,24 +366,56 @@ func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Inf
 	}
 	if pn, ok := info.Uses[x].(*types.PkgName); ok && pn.Imported() != nil {
 		if p := pn.Imported().Path(); e.ourPkgs[pkgKey(m.group(), p)] == nil && pn.Imported().Scope().Len() == 0 {
-			e.missingImport(m, sel, p, parents, from) // go/types knows the import, such as k8s.io/api/core/v1 as v1
+			e.missingImport(m, sel, sel.Sel.Name, p, parents, from) // go/types knows the import, such as k8s.io/api/core/v1 as v1
 		}
 		return // else the import resolved: a name it lacks is a type error, not a missing module
 	}
 	for _, imp := range e.curAst.Imports { // x is undefined: guess its import, such as other for .../other/v2
 		p, _ := strconv.Unquote(imp.Path.Value)
 		if (imp.Name != nil && imp.Name.Name == x.Name) || (imp.Name == nil && guessName(p, x.Name)) {
-			e.missingImport(m, sel, p, parents, from)
+			e.missingImport(m, sel, sel.Sel.Name, p, parents, from)
 			return
 		}
 	}
 }
 
-// missingImport emits the external pkg.Name of an import that did not resolve, and the module's hint.
+// dotImported emits the external of an undefined name that a dot import of a missing package
+// brings, such as Foo with import . "example.com/missing/dot" (FR-109, FR-112).
+func (e *extractor) dotImported(m *module, x *ast.Ident, info *types.Info, parents map[ast.Node]ast.Node, from func(token.Pos) string) {
+	if x.Name == "_" || info.Uses[x] != nil || info.Defs[x] != nil {
+		return
+	}
+	switch pa := parents[x].(type) {
+	case *ast.SelectorExpr: // x.Name or pkg.x: unresolved handles them
+		return
+	case *ast.KeyValueExpr:
+		if pa.Key == x {
+			return
+		}
+	}
+	var path string
+	for _, imp := range e.curAst.Imports {
+		if imp.Name == nil || imp.Name.Name != "." {
+			continue
+		}
+		p, _ := strconv.Unquote(imp.Path.Value)
+		if ip := e.curPkg.Imports[p]; ip == nil || ip.Types == nil || ip.Types.Scope().Len() == 0 {
+			if path != "" {
+				return // two missing dot imports: the name could come from either
+			}
+			path = p
+		}
+	}
+	if path != "" {
+		e.missingImport(m, x, x.Name, path, parents, from)
+	}
+}
+
 // within tells whether an import path is the module path mod or below it.
 func within(p, mod string) bool { return p == mod || strings.HasPrefix(p, mod+"/") }
 
-func (e *extractor) missingImport(m *module, sel *ast.SelectorExpr, p string, parents map[ast.Node]ast.Node, from func(token.Pos) string) {
+// missingImport emits the external pkg.Name of an import that did not resolve, and the module's hint.
+func (e *extractor) missingImport(m *module, at ast.Expr, name, p string, parents map[ast.Node]ast.Node, from func(token.Pos) string) {
 	own := within(p, m.name) // no download brings a package of the module, but one of a module it requires
 	for _, r := range m.requires {
 		own = own && !within(p, r)
@@ -380,10 +425,10 @@ func (e *extractor) missingImport(m *module, sel *ast.SelectorExpr, p string, pa
 		m.missing = append(m.missing, p)
 	}
 	kind := "uses"
-	if gp, ok := parents[sel].(*ast.CallExpr); ok && gp.Fun == sel {
+	if gp, ok := parents[at].(*ast.CallExpr); ok && gp.Fun == at {
 		kind = "call"
 	}
-	e.emitExt(from(sel.Pos()), p, sel.Sel.Name, kind, e.pos(sel.Pos()).Line)
+	e.emitExt(from(at.Pos()), p, name, kind, e.pos(at.Pos()).Line)
 }
 
 var (

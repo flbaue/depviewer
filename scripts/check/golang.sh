@@ -148,6 +148,16 @@ OLD
   printf 'package blank\n\ntype I interface{ M() }\n\ntype T struct{}\n\nfunc (T) M() {}\n\nfunc f() int { return 1 }\n\nvar V = 1\n\nvar _ I = T{}\nvar _ = f()\nvar _ = V\n' > "$G/blank/blank.go"
   mod req example.com/req; printf 'require example.com/req/api v1.0.0\n' >> "$G/req/go.mod"
   printf 'package req\n\nimport "example.com/req/api"\n\nfunc R() { api.Call() }\n' > "$G/req/req.go"
+  # A module two go.work files list links from both; a member go.work lists below a module's root
+  # that discovery skips (_examples) is an external, not a lost edge.
+  mkdir -p "$G/two/sub"; printf 'go 1.26.0\n\nuse (\n\t./ta\n\t./tb\n)\n' > "$G/two/go.work"
+  printf 'go 1.26.0\n\nuse (\n\t./tc\n\t../ta\n)\n' > "$G/two/sub/go.work"
+  mod two/ta example.com/ta; printf 'package ta\n\nfunc A() {}\n' > "$G/two/ta/ta.go"
+  mod two/tb example.com/tb; printf 'package tb\n\nimport "example.com/ta"\n\nfunc B() { ta.A() }\n' > "$G/two/tb/tb.go"
+  mod two/sub/tc example.com/tc; printf 'package tc\n\nimport "example.com/ta"\n\nfunc C() { ta.A() }\n' > "$G/two/sub/tc/tc.go"
+  mod sx example.com/sx; printf 'go 1.26.0\n\nuse (\n\t.\n\t./_examples\n)\n' > "$G/sx/go.work"
+  printf 'package sx\n\nimport "example.com/sx/examples"\n\nfunc S() { examples.Run() }\n' > "$G/sx/sx.go"
+  mod sx/_examples example.com/sx/examples; printf 'package examples\n\nfunc Run() {}\n' > "$G/sx/_examples/run.go"
   # A field of an anonymous struct in another module is no top-level name of it; two inits on one line
   # are two nodes.
   mod anon/lib4 example.com/lib4; printf 'package lib4\n\nvar Config struct{ Port int }\n' > "$G/anon/lib4/lib4.go"
@@ -214,6 +224,11 @@ kinds = d["edgeKinds"]
 blank = [i for i, x in enumerate(n) if x.get("path") == "blank.go"]
 if not blank or sorted({kinds[k] for f, t, k, *_ in d["edges"] if f == blank[0]}) != ["uses"]:
     bad.append("var _ = ... must give uses edges from its file only")
+for src in ("example.com/tb.B", "example.com/tc.C"):
+    if (q.get(src), q.get("example.com/ta.A")) not in e or n[q["example.com/ta.A"]]["k"] != "method":
+        bad.append(src + " must link to example.com/ta.A, which its go.work joins")
+if n[q.get("example.com/sx/examples.Run", 0)]["k"] != "ext-type" or (q.get("example.com/sx.S"), q.get("example.com/sx/examples.Run")) not in e:
+    bad.append("a call into a skipped go.work member must be an external")
 if sum(1 for x in n if x["n"] == "init()" and n[x["p"]].get("path") == "app4.go") != 2:
     bad.append("two inits on one line must be two nodes")
 if (q.get("example.com/x3.X"), q.get("example.com/lib3.L")) not in e or n[q["example.com/lib3.L"]]["k"] != "method":
@@ -236,12 +251,18 @@ PY
   # redeclarations: each is one error, and the fragment still has each id once (CC-002)
   printf 'package p\n\ntype T struct{ A int }\ntype T struct{ B int }\n\nfunc (T) M() {}\nfunc (T) M() {}\n\nvar V = 1\nvar V = 2\n' > "$E/p/dup.go"
   printf 'packge p\n' > "$E/p/bad.go"
+  # a dot import of a missing package: one error, an external and a hint
+  mkdir -p "$E/d"; printf 'package d\n\nimport . "example.com/missing/dot"\n\nfunc D() { Foo() }\n' > "$E/d/d.go"
   printf 'package c1\n\nimport "example.com/errs/c2"\n\nvar X = c2.Y\n' > "$E/c1/c1.go"
   printf 'package c2\n\nimport "example.com/errs/c1"\n\nvar Y = c1.X\n' > "$E/c2/c2.go"
   rm -rf "$OUT/go-errs-frag"; mkdir -p "$OUT/go-errs-frag"
   DEPVIEWER_FRAGMENTS="$OUT/go-errs-frag" dv -o "$OUT/go-errs.json" "$E" > "$OUT/go-errs.log" 2>&1
-  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 6)' "$OUT/go-errs.json" \
-    || { cat "$OUT/go-errs.log"; fail "each Go error must count once: errors should be 6"; }
+  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 7)' "$OUT/go-errs.json" \
+    || { cat "$OUT/go-errs.log"; fail "each Go error must count once: errors should be 7"; }
+  python3 -I -c 'import json,sys; sys.exit(not any(n.get("q") == "example.com/missing/dot.Foo" and n["k"] == "ext-type" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/go-errs.json" \
+    || { cat "$OUT/go-errs.log"; fail "a name from a missing dot import must be an external"; }
+  grep -q "^go: example.com/errs: .*hint(s): run 'go mod download' for .*example.com/missing/dot" "$OUT/go-errs.log" \
+    || { cat "$OUT/go-errs.log"; fail "a missing dot import gives no hint"; }
   for r in "$OUT"/go-errs-frag/*.request.json; do
     python3 -I test/checks/contract.py "$r" "${r%.request.json}.fragment.json" > "$OUT/go-errs-contract.log" 2>&1 \
       || { cat "$OUT/go-errs-contract.log"; fail "redeclarations break the extractor contract"; }

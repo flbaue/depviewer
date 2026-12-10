@@ -4,6 +4,7 @@
 package main
 
 import (
+	"strconv"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
@@ -14,10 +15,13 @@ import (
 func (e *extractor) countErrors(m *module, unparsed map[string]bool) {
 	for _, p := range m.pkgs {
 		file := fileOfError(p)
-		failed := map[string]bool{} // file + name of each import that failed: its "undefined: name" is no new error
+		dots := e.dotImports(p)
+		// file + path of each import that failed, true for a dot import: its "undefined: name" is no new error
+		failed := map[string]bool{}
 		for _, err := range p.Errors {
 			if path, ok := strings.CutPrefix(err.Msg, "could not import "); ok {
-				failed[file(err.Pos)+"\x00"+strings.Fields(path)[0]] = true
+				k := file(err.Pos) + "\x00" + strings.Fields(path)[0]
+				failed[k] = dots[k]
 			}
 		}
 		for _, err := range p.Errors {
@@ -29,6 +33,20 @@ func (e *extractor) countErrors(m *module, unparsed map[string]bool) {
 			e.errors++
 		}
 	}
+}
+
+// dotImports are the file + path of each dot import of a package, such as import . "example.com/dot".
+func (e *extractor) dotImports(p *packages.Package) map[string]bool {
+	dots := map[string]bool{}
+	for _, f := range p.Syntax {
+		for _, imp := range f.Imports {
+			if imp.Name != nil && imp.Name.Name == "." {
+				path, _ := strconv.Unquote(imp.Path.Value)
+				dots[e.pos(f.Package).Filename+"\x00"+path] = true
+			}
+		}
+	}
+	return dots
 }
 
 // fileOfError gives the file of an error position as it is on disk: the position of a type error
@@ -62,8 +80,8 @@ func (e *extractor) counts(err packages.Error, file string, unparsed, failed map
 		return false // a file the scan left out, such as a test file with --no-tests
 	}
 	if name, ok := strings.CutPrefix(err.Msg, "undefined: "); ok {
-		for k := range failed {
-			if f, path, _ := strings.Cut(k, "\x00"); f == file && guessName(path, name) {
+		for k, dot := range failed {
+			if f, path, _ := strings.Cut(k, "\x00"); f == file && (dot || guessName(path, name)) {
 				return false
 			}
 		}
