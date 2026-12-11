@@ -13,8 +13,9 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 
 It fails without Go, or outside a Git clone. On macOS, when the `java` on the `PATH` is the stub
 `/usr/bin/java`, with which the scans hang, it puts the JDK `/usr/libexec/java_home` names first on the
-`PATH`, and stops when that is older than 17. A harness that kills long commands can run it step by
-step. It compiles the jvm extractor with `-Xlint:all -Werror`, vets, builds, tests
+`PATH`, and stops when that is older than 17. It takes the JDK from the `java.home` that the `java` on
+the `PATH` reports, so a version manager's shim (jenv, asdf) works too. A harness that kills long
+commands can run it step by step. It compiles the jvm extractor with `-Xlint:all -Werror`, vets, builds, tests
 and lints the Go core (golangci-lint only at the pinned version), checks that `scripts/build.sh` builds a binary that
 scans outside the clone, with and without a JDK, builds the release binary for this machine and scans the fixtures
 with it outside the clone, scans the fixture, checks the model, checks the
