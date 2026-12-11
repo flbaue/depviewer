@@ -148,10 +148,10 @@ final class JavaScanner {
         return dups.containsKey(q) ? JavaGroups.chosen(q, runModule, dups) + "!" : "";
     }
 
-    /** Whether the module has no copy of a class that several modules declare: a reference to it is ambiguous. */
     /** The folder processors write into with --trust-project, null without (spec FR-105). */
     Path generated;
 
+    /** Whether the module has no copy of a class that several modules declare: a reference to it is ambiguous. */
     boolean ambiguous(TypeElement te, String module) {
         List<String> ms = dups.isEmpty() ? null : dups.get(top(te).getQualifiedName().toString());
         return ms != null && !ms.contains(module);
