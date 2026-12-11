@@ -98,7 +98,8 @@ fi
 # asdf) is a script that runs the JDK's java, so the folder above the shim is no JDK. DV_JAVA is its java.
 jdk_home() { java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java\.home = //p'; }
 DV_JDK=$(jdk_home)
-[ -x "$DV_JDK/bin/java" ] || fail "no JDK: the java on the PATH ($(command -v java || echo none)) reports java.home '$DV_JDK'"
+[ -x "$DV_JDK/bin/java" ] && [ -x "$DV_JDK/bin/javac" ] \
+  || fail "no JDK: the java on the PATH ($(command -v java || echo none)) reports java.home '$DV_JDK', which has no bin/javac"
 DV_JAVA="$DV_JDK/bin/java"
 
 step "compile the jvm extractor"
@@ -182,6 +183,10 @@ if [ -n "$ALL" ]; then
   # A version manager's shim (jenv, asdf) first on the PATH, a script that runs the JDK's java: the JDK is found.
   mkdir -p "$OUT/shim" && printf '#!/bin/sh\nexec "%s" "$@"\n' "$DV_JAVA" > "$OUT/shim/java" && chmod +x "$OUT/shim/java"
   [ "$(PATH="$(pwd -P)/$OUT/shim:$PATH"; jdk_home)" = "$DV_JDK" ] || fail "check.sh: the JDK behind a shim java on the PATH is not found"
+  # The steps take java, javac and jlink from DV_JDK only. One from the PATH may be a shim that picks
+  # another JDK, or that does not run from the narrow PATH a step sets (scripts/check/build.sh).
+  git grep -nE 'command -v (java|javac|jlink|jar)([^a-z]|$)|readlink -f|^tools .* (java|javac)' -- scripts/check > "$OUT/java-path.log" \
+    && { cat "$OUT/java-path.log"; fail "check.sh: a step takes java, javac or jlink from the PATH instead of DV_JDK"; }
   echo ok
 fi
 

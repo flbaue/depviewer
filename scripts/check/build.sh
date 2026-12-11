@@ -26,7 +26,8 @@ root=$(pwd -P)
 # The commands of "Build it yourself" in docs/quick-start.md: build/depviewer --version.
 "$OUT/depviewer" --version | grep -q '^dev' || fail "build.sh: build/depviewer --version does not print dev"
 cp "$OUT/depviewer" "$B/depviewer"
-tools "$B/jdk" java
+# The JDK's own java, not the one on the PATH: a version manager's shim does not run from this PATH.
+mkdir -p "$B/jdk" && ln -sf "$DV_JAVA" "$B/jdk/java"
 (cd "$B" && userenv "$B/with" PATH="$B/jdk:/usr/bin:/bin" ./depviewer -o "$B/fixture.json" "$root/test/fixture") > "$B/fixture.log" 2>&1 \
   || { cat "$B/fixture.log"; fail "build.sh: build/depviewer outside the clone did not scan test/fixture"; }
 python3 -I test/checks/jvm.py "$B/fixture.json" >/dev/null
@@ -57,7 +58,7 @@ set +e; (cd "$B/nojvm" && userenv "$B/nojvm" PATH="$B/jdk:/usr/bin:/bin" ./depvi
 set +e; (cd "$B/nojvm" && userenv "$B/nojvm" PATH="$B/jdk:/usr/bin:/bin" ./depviewer check --rules "$root/test/fixture-architecture.json" "$root/test/fixture") > "$B/check.log" 2>&1; got=$?; set -e
 [ "$got" = 2 ] && grep -q "this build has no jvm extractor" "$B/check.log" || { cat "$B/check.log"; fail "build.sh without a JDK: check of test/fixture: exit $got, expected 2"; }
 # A javac linked alone into a folder: jar comes from the PATH.
-JAVAC_REAL=$(command -v javac); mkdir -p "$B/javac-only" && ln -s "$JAVAC_REAL" "$B/javac-only/javac"
+JAVAC_REAL=$DV_JDK/bin/javac; mkdir -p "$B/javac-only" && ln -s "$JAVAC_REAL" "$B/javac-only/javac"
 rm -f "$W/build/depviewer.jar"
 (cd "$W" && env -u JAVA_HOME PATH="$B/javac-only:$B/nojdk:$(dirname "$JAVAC_REAL")" /bin/sh scripts/build.sh) > "$B/javac-only.log" 2>&1 \
   && [ -s "$W/build/depviewer.jar" ] || { cat "$B/javac-only.log"; fail "build.sh with a javac linked alone did not build the jar"; }
