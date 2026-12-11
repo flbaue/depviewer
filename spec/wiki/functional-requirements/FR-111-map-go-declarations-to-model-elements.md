@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Map Go declarations to model elements"
 status: accepted
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-11
 sources: ["[[SRC-056-chat-go-support]]"]
-related: []
+related: ["[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,7 +16,7 @@ priority: Could
 lane: backbone
 order: 3
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-09T18:33:54Z"
 ---
 

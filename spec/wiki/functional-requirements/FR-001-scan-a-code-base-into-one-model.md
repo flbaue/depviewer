@@ -4,9 +4,9 @@ type: functional-requirement
 title: Scan a code base into one model
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-11
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-008-usage-reference]]", "[[SRC-011-spec-multi-language-architecture]]"]
-related: []
+related: ["[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: feature

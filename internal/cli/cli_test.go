@@ -347,7 +347,8 @@ func TestToolchainNotes(t *testing.T) {
 		"Scanning 2 TypeScript/JavaScript files in 1 module(s), 1 Dart files in 2 module(s)...\n",
 		"TypeScript/JavaScript: typescript 5.9.3 (override: /t) for web\n",
 		"note: 2 TypeScript/JavaScript errors reported by the TypeScript/JavaScript toolchain\n",
-		"note: 4 Dart errors reported by the Dart toolchain (unresolved imports? run 'dart pub get' / 'flutter pub get' in the project)\n",
+		// app has no package_config.json, so the extractor already printed the hint for it.
+		"note: 4 Dart errors reported by the Dart toolchain\n",
 	} {
 		if !strings.Contains(errOut, want) {
 			t.Errorf("log lacks %q:\n%s", want, errOut)

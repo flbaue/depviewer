@@ -4,9 +4,9 @@ type: domain-term
 title: Persisted view key
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-11
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: []
+related: ["[[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]]"]
 tags: [domain-term]
 aliases: [view key]
 bounded-context: depviewer

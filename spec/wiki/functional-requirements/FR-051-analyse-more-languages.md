@@ -4,9 +4,9 @@ type: functional-requirement
 title: Analyse more languages
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-11
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-003-adr-0001-architecture-for-language-support]]"]
-related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
+related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: feature

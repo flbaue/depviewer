@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Summarise the violations by rule"
 status: draft
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-11
 sources: ["[[SRC-057-chat-query-and-check-output-an-agent-can-read-at-a-glance]]"]
-related: []
+related: ["[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

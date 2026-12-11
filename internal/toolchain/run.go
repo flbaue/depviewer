@@ -21,6 +21,7 @@ import (
 type run struct {
 	modules []*discover.Module
 	choices []*choice
+	sent    []string // the folders of the modules whose files the request holds
 }
 
 func (r *run) add(m *discover.Module, c *choice) {
@@ -78,6 +79,11 @@ func (t *Toolchain) run(r *run, tests bool) error {
 	if err != nil {
 		return err
 	}
+	for _, m := range r.modules {
+		if len(requestFiles(m, tests)) > 0 {
+			r.sent = append(r.sent, m.Dir)
+		}
+	}
 	frag, err := t.fragment(r, input.Name())
 	if frag == nil || err != nil {
 		return err
@@ -106,6 +112,8 @@ func (t *Toolchain) fragment(r *run, request string) (*jsonv.Object, error) {
 	if err != nil {
 		return nil, t.skip(fmt.Sprintf("extractor failed for %s (%v)", r.names(), err))
 	}
+	// The extractor ran, so it may have printed notes about these modules, even if it failed later.
+	t.Sent = append(t.Sent, r.sent...)
 	if err := t.keep(request, out); err != nil { // as in the former Java core, a run that cannot be kept is skipped
 		return nil, t.skip(fmt.Sprintf("extractor failed for %s (%v)", r.names(), err))
 	}

@@ -4,9 +4,9 @@ type: functional-requirement
 title: Explain each command in its help
 status: review
 created: 2026-12-06
-updated: 2026-12-07
+updated: 2026-12-11
 sources: ["[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]", "[[SRC-050-chat-strategic-product-review]]"]
-related: ["[[FR-046-document-depviewer-for-ai-agents]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]"]
+related: ["[[FR-046-document-depviewer-for-ai-agents]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

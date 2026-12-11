@@ -4,9 +4,9 @@ type: functional-requirement
 title: Resolve library types from the classpath
 status: accepted
 created: 2026-11-27
-updated: 2026-12-09
+updated: 2026-12-11
 sources: ["[[SRC-008-usage-reference]]"]
-related: []
+related: ["[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order: 7
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-05T10:23:01Z"
 ---
 

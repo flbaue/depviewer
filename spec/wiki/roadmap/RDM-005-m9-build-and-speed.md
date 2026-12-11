@@ -4,9 +4,9 @@ type: roadmap-entry
 title: "m9: build and speed"
 status: draft
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-11
 sources: []
-related: []
+related: ["[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [roadmap-entry]
 kind: "release"
 release-key: "m9-build-and-speed"

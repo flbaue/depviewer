@@ -110,3 +110,34 @@ func TestProjectDart(t *testing.T) {
 		t.Error("an unreadable config names no SDK")
 	}
 }
+
+// The Dart extractor prints its notes before it analyses, so a run that fails afterwards still
+// records the modules it was sent (the core then gives the pub get hint no second time). A module
+// whose files a run leaves out is not recorded.
+func TestDartSentAlsoWhenTheRunFails(t *testing.T) {
+	r := newRig(t, "dart", "Dart")
+	dart := fake(t, r.dir, "dart")
+	t.Setenv("DEPVIEWER_DART", dart)
+	t.Setenv("RUN_EXIT", "3")
+	write(t, filepath.Join(r.dir, "describe.json"), `{"name": "dx", "version": "1", "contract": 1, "toolchain": {"tool": "dart", "version": "3.11.0", "source": "override", "path": "`+dart+`", "supported": true}}`)
+	write(t, filepath.Join(r.dir, "fragment.json"), `{"contract": 1}`)
+	write(t, filepath.Join(r.dir, "home", "extractors", "dart", ".dart_tool", "package_config.json"), "{}")
+	app := module("app", "/a", discover.File{Path: "lib/a.dart"})
+	tests := module("tests", "/t", discover.File{Path: "test/t_test.dart", Test: true})
+	must(t, r.tc.Scan([]discover.Module{app, tests}, false))
+	if !strings.Contains(r.log.String(), "extractor failed for app, tests (exit code 3)") {
+		t.Errorf("log = %s", r.log.String())
+	}
+	if len(r.tc.Sent) != 1 || r.tc.Sent[0] != "/a" {
+		t.Errorf("sent = %v", r.tc.Sent)
+	}
+}
+
+func TestNothingSentWhenTheExtractorCannotStart(t *testing.T) {
+	r := newRig(t, "dart", "Dart")
+	ms := []*discover.Module{{Name: "app", Dir: "/a"}}
+	run := &run{modules: ms, choices: []*choice{{command: []string{filepath.Join(r.dir, "missing")}}}, sent: []string{"/a"}}
+	if frag, _ := r.tc.fragment(run, filepath.Join(r.dir, "req.json")); frag != nil || len(r.tc.Sent) != 0 {
+		t.Errorf("fragment %v, sent %v", frag, r.tc.Sent)
+	}
+}

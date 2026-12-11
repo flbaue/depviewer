@@ -4,9 +4,9 @@ type: solution-strategy
 title: Zero setup and small enough to inspect
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-11
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
-related: []
+related: ["[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]"]
 tags: [solution-strategy]
 drivers: ["[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]", "[[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]", "[[CON-002-the-viewer-is-one-self-contained-html-file]]", "[[CON-003-no-network-access-during-a-scan]]", "[[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]]"]
 decisions: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]"]

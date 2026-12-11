@@ -4,9 +4,9 @@ type: functional-requirement
 title: Find modules by their build markers
 status: accepted
 created: 2026-11-27
-updated: 2026-12-09
+updated: 2026-12-11
 sources: ["[[SRC-008-usage-reference]]", "[[SRC-011-spec-multi-language-architecture]]"]
-related: []
+related: ["[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,7 +16,7 @@ priority: Must
 lane: backbone
 order: 1
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-05T10:23:01Z"
 ---
 

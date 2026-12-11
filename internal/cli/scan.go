@@ -58,17 +58,18 @@ func scan(o *options, log io.Writer) error {
 	if err := write(o, res, m.JSON(title, now(), errs)); err != nil {
 		return err
 	}
+	out := absolute(o.out)
 	if o.internal {
-		summary(log, m, "", tcs)
-	} else {
-		summary(log, m, absolute(o.out), tcs)
+		out = ""
 	}
+	summary(log, m, out, tcs, dartHinted(tcs))
 	return nil
 }
 
 // summary prints the size of the model, the file it went to unless that is temporary (spec FR-078),
-// and the errors the toolchains other than the jvm one reported.
-func summary(log io.Writer, m *model.Model, out string, tcs []*toolchain.Toolchain) {
+// and the errors the toolchains other than the jvm one reported. dartHinted: the Dart extractor
+// already told the user to run pub get, so the note does not repeat it (FR-006: one hint).
+func summary(log io.Writer, m *model.Model, out string, tcs []*toolchain.Toolchain, dartHinted bool) {
 	types, members, deps := m.Counts()
 	to := ""
 	if out != "" {
@@ -80,13 +81,43 @@ func summary(log io.Writer, m *model.Model, out string, tcs []*toolchain.Toolcha
 			continue
 		}
 		hint := ""
-		if tc.Language == "dart" {
+		if tc.Language == "dart" && !dartHinted {
 			hint = " (unresolved imports? run 'dart pub get' / 'flutter pub get' in the project)"
 		}
 		if tc.Language == "go" {
 			hint = " (unresolved imports? run 'go mod download' in the module)"
 		}
 		_, _ = fmt.Fprintf(log, "note: %d %s errors reported by the %s toolchain%s\n", tc.Errors, tc.Label, tc.Label, hint)
+	}
+}
+
+// dartHinted tells whether a Dart package the extractor received files of has no
+// .dart_tool/package_config.json in its folder or a parent, for which the extractor prints the pub
+// get hint itself.
+func dartHinted(tcs []*toolchain.Toolchain) bool {
+	for _, tc := range tcs {
+		if tc.Language != "dart" {
+			continue
+		}
+		for _, dir := range tc.Sent {
+			if !hasPackageConfig(dir) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// hasPackageConfig is the Dart extractor's test: a package_config.json in dir or a parent folder,
+// anything but a folder, as Dart's File.existsSync sees it.
+func hasPackageConfig(dir string) bool {
+	for d := dir; ; d = filepath.Dir(d) {
+		if info, err := os.Stat(filepath.Join(d, ".dart_tool", "package_config.json")); err == nil && !info.IsDir() {
+			return true
+		}
+		if filepath.Dir(d) == d {
+			return false
+		}
 	}
 }
 

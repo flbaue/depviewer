@@ -4,9 +4,9 @@ type: goal
 title: The real structure of a code base at a glance
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-11
 sources: ["[[SRC-005-readme-of-depviewer]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
-related: ["[[ISS-013-how-is-structure-at-a-glance-measured]]"]
+related: ["[[ISS-013-how-is-structure-at-a-glance-measured]]", "[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [goal]
 stereotype: objective
 parent: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]"]
