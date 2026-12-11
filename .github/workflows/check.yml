@@ -97,17 +97,18 @@ jobs:
           command -v google-chrome
           test -d test/ui/node_modules/@playwright/test
           python3 -I -c 'import yaml'   # else check.sh skips the wiki scripts
+      - run: scripts/check.sh
+        env:
+          DEPVIEWER_CHECK_NETWORK: "1"   # the Go toolchain switch under --trust-project downloads Go
       # javac 23 and newer lint more than JDK 17, e.g. a doc comment that documents nothing
       # (dangling-doc-comments). The two sources check.sh compiles with -Werror, one at a time:
-      # both declare depviewer.JvmExtractor.
+      # both declare depviewer.JvmExtractor. After check.sh, also when it failed, so one run shows both.
       - name: Compile the jvm extractor warning-free with JDK 25
+        if: ${{ !cancelled() }}
         run: |
           "$JAVA_HOME_25_X64/bin/javac" -version
           "$JAVA_HOME_25_X64/bin/javac" -Xlint:all -Werror --release 17 -d "$RUNNER_TEMP/jdk25" extractors/jvm/src/depviewer/*.java
           "$JAVA_HOME_25_X64/bin/javac" -Xlint:all -Werror --release 17 -d "$RUNNER_TEMP/jdk25-fake" test/checks/fakejvm/JvmExtractor.java
-      - run: scripts/check.sh
-        env:
-          DEPVIEWER_CHECK_NETWORK: "1"   # the Go toolchain switch under --trust-project downloads Go
 
   # The Go fixture with the oldest supported Go and the latest Go release (FR-053). The core builds
   # with the Go its go.mod names; the scans run with the Go of the matrix, through DEPVIEWER_GO.
