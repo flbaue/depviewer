@@ -60,10 +60,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # JDK 17 for every step (the last version listed is the default), JDK 25 for its stricter lint.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: |
+            25
+            17
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -97,6 +100,15 @@ jobs:
       - run: scripts/check.sh
         env:
           DEPVIEWER_CHECK_NETWORK: "1"   # the Go toolchain switch under --trust-project downloads Go
+      # javac 23 and newer lint more than JDK 17, e.g. a doc comment that documents nothing
+      # (dangling-doc-comments). The two sources check.sh compiles with -Werror, one at a time:
+      # both declare depviewer.JvmExtractor. After check.sh, also when it failed, so one run shows both.
+      - name: Compile the jvm extractor warning-free with JDK 25
+        if: ${{ !cancelled() }}
+        run: |
+          "$JAVA_HOME_25_X64/bin/javac" -version
+          "$JAVA_HOME_25_X64/bin/javac" -Xlint:all -Werror --release 17 -d "$RUNNER_TEMP/jdk25" extractors/jvm/src/depviewer/*.java
+          "$JAVA_HOME_25_X64/bin/javac" -Xlint:all -Werror --release 17 -d "$RUNNER_TEMP/jdk25-fake" test/checks/fakejvm/JvmExtractor.java
 
   # The Go fixture with the oldest supported Go and the latest Go release (FR-053). The core builds
   # with the Go its go.mod names; the scans run with the Go of the matrix, through DEPVIEWER_GO.
