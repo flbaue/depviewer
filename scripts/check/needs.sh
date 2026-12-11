@@ -47,7 +47,7 @@ need_go() {
 # need_javas: build/badjava/java, a java that cannot run, and build/logjava, the real java logging
 # its arguments to build/java-args.log; J is the real java.
 need_javas() {
-  J="$(cd "$(dirname "$(command -v java)")" && pwd -P)/java"
+  J=$DV_JAVA
   mkdir -p "$OUT/badjava" && printf '#!/bin/sh\necho "this java is broken" >&2\nexit 1\n' > "$OUT/badjava/java" && chmod +x "$OUT/badjava/java"
   printf '#!/bin/sh\necho "$@" >> "%s"\nexec "%s" "$@"\n' "$(pwd -P)/$OUT/java-args.log" "$J" > "$OUT/logjava" && chmod +x "$OUT/logjava"
 }

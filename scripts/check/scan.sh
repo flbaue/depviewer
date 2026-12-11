@@ -71,8 +71,8 @@ for c in "unsupported:no supported JDK found for fixture" "describe2:the extract
     || { cat "$OUT/fakejvm.log" "$OUT/fakejvm-check.log"; fail "jvm $mode: scan or check log lacks '$text'"; }
 done
 # A JRE cannot compile Java: it is reported as not supported and the next JDK is used.
-if command -v jlink >/dev/null 2>&1 && [ -d "$(dirname "$(dirname "$(readlink -f "$J")")")/jmods" ]; then
-  [ -x "$OUT/jre/bin/java" ] || { rm -rf "$OUT/jre"; jlink --add-modules java.se --output "$OUT/jre" >/dev/null; }
+if [ -x "$DV_JDK/bin/jlink" ] && [ -d "$DV_JDK/jmods" ]; then
+  [ -x "$OUT/jre/bin/java" ] || { rm -rf "$OUT/jre"; "$DV_JDK/bin/jlink" --add-modules java.se --output "$OUT/jre" >/dev/null; }
   DEPVIEWER_JAVA="$(pwd -P)/$OUT/jre/bin/java" dv -o "$OUT/fixture-jre.json" test/fixture > "$OUT/fixture-jre.log" 2>&1 \
     || { cat "$OUT/fixture-jre.log"; fail "a JRE in DEPVIEWER_JAVA stopped the scan"; }
   grep -q "^Java/Kotlin: JDK [0-9.]* (override: .*) is not supported" "$OUT/fixture-jre.log" || { cat "$OUT/fixture-jre.log"; fail "the JRE is not reported"; }

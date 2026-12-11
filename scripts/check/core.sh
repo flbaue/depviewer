@@ -85,7 +85,7 @@ need_model
 need_javas
 step "the JDK and the resources the core finds (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md)"
 G="$(pwd -P)/$OUT/go"; rm -rf "$G"; mkdir -p "$G/empty"
-JH=$(dirname "$(dirname "$(readlink -f "$DV_JAVA")")")
+JH=$DV_JDK
 # goenv [VAR=value...] <command>: the Go core's environment in a clone, with no JDK chosen yet
 goenv() { env -u DEPVIEWER_JAVA -u JAVA_HOME -u DEPVIEWER_JAVA_OPTS DEPVIEWER_HOME="$(pwd -P)" DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$@"; }
 # a java that logs its name and runs the real one: logjdk <folder> <name>

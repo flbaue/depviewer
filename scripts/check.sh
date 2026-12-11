@@ -94,6 +94,13 @@ if [ "$(uname -s)" = Darwin ] && [ "$(command -v java)" = /usr/bin/java ]; then
   echo "java on the PATH is the macOS stub /usr/bin/java: using $JDK"
   PATH="$JDK/bin:$PATH"; export PATH
 fi
+# jdk_home: the JDK of the java on the PATH, as that java reports it. A version manager's shim (jenv,
+# asdf) is a script that runs the JDK's java, so the folder above the shim is no JDK. DV_JAVA is its java.
+jdk_home() { java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java\.home = //p'; }
+DV_JDK=$(jdk_home)
+[ -x "$DV_JDK/bin/java" ] || fail "no JDK: the java on the PATH ($(command -v java || echo none)) reports no java.home with a bin/java ('$DV_JDK')"
+[ -x "$DV_JDK/bin/javac" ] || fail "no JDK: $DV_JDK, the java.home of the java on the PATH, has no bin/javac"
+DV_JAVA="$DV_JDK/bin/java"
 
 step "compile the jvm extractor"
 javac -Xlint:all -Werror --release 17 -d "$OUT/classes" extractors/jvm/src/depviewer/*.java
@@ -106,14 +113,13 @@ command -v go >/dev/null 2>&1 || fail "go not installed: the scanner core is Go 
 go build -o "$OUT/depviewer-go" ./cmd/depviewer
 echo ok
 DV_GO="$(pwd -P)/$OUT/depviewer-go"
-DV_JAVA="$(cd "$(dirname "$(command -v java)")" && pwd -P)/java"
 # dvenv [VAR=value...] <command...>: runs a command in the environment of a scan in this clone, with
 # DEPVIEWER_HOME set to the clone and the classes of the first step, or DV_JVM, as the jvm extractor. JAVA_HOME
 # is the JDK of the java on the PATH, the last JDK candidate
 # (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md). dv <arguments...> runs the core.
 dvenv() {
   env DEPVIEWER_HOME="${DEPVIEWER_HOME:-$(pwd -P)}" DEPVIEWER_JVM_EXTRACTOR="${DV_JVM:-$(pwd -P)/$OUT/classes}" \
-    JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$DV_JAVA")")")" "$@"
+    JAVA_HOME="$DV_JDK" "$@"
 }
 dv() { dvenv "$DV_GO" "$@"; }
 # goport <test> [VAR=value...]: runs the Go port of a fixture check in internal/arch (FR-073). It fails
@@ -174,6 +180,15 @@ if [ -n "$ALL" ]; then
   done
   set +e; scripts/check.sh no-such-step > "$OUT/steps.log" 2>&1; got=$?; set -e
   [ "$got" = 2 ] && grep -q "unknown step 'no-such-step'" "$OUT/steps.log" || { cat "$OUT/steps.log"; fail "check.sh with an unknown step: exit $got, expected 2"; }
+  # A version manager's shim (jenv, asdf) first on the PATH, a script that runs the JDK's java: the JDK is found.
+  mkdir -p "$OUT/shim" && printf '#!/bin/sh\nexec "%s" "$@"\n' "$DV_JAVA" > "$OUT/shim/java" && chmod +x "$OUT/shim/java"
+  [ "$(PATH="$(pwd -P)/$OUT/shim:$PATH"; jdk_home)" = "$DV_JDK" ] || fail "check.sh: the JDK behind a shim java on the PATH is not found"
+  # No step looks up java, javac, jlink or jar on the PATH (command -v, which, type -p, tools, readlink -f):
+  # one there may be a shim that picks another JDK, or that does not run from the narrow PATH a step sets
+  # (scripts/check/build.sh). A step takes them from DV_JDK, or calls javac or jar by name with the full PATH.
+  git grep -nE "(command -v|which|type -p)( --)? [\"']?(java|javac|jlink|jar)([^a-z]|\$)|readlink -f|^[[:space:]]*tools .* (java|javac|jlink|jar)([^a-z]|\$)" \
+    -- scripts/check > "$OUT/java-path.log" \
+    && { cat "$OUT/java-path.log"; fail "check.sh: a step looks up java, javac, jlink or jar on the PATH instead of using DV_JDK"; }
   echo ok
 fi
 
