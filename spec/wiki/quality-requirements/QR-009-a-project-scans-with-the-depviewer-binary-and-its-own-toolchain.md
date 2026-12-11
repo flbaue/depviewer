@@ -4,9 +4,9 @@ type: quality-requirement
 title: A project scans with the depviewer binary and its own toolchain
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-11
 sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
-related: ["[[QR-005-java-projects-scan-with-nothing-but-a-jdk]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]"]
+related: ["[[QR-005-java-projects-scan-with-nothing-but-a-jdk]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]", "[[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]]"]
 tags: [quality-requirement]
 dimensions: [operable, usable]
 priority: must

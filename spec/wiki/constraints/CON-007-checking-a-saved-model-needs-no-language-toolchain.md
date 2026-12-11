@@ -4,9 +4,9 @@ type: constraint
 title: Checking a saved model needs no language toolchain
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-11
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: []
+related: ["[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]"]
 tags: [constraint]
 category: technical
 ---

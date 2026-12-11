@@ -4,9 +4,9 @@ type: domain-term
 title: Module
 status: accepted
 created: 2026-11-27
-updated: 2026-12-10
+updated: 2026-12-11
 sources: ["[[SRC-008-usage-reference]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-056-chat-go-support]]"]
-related: []
+related: ["[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]"]
 tags: [domain-term]
 aliases: []
 bounded-context: depviewer

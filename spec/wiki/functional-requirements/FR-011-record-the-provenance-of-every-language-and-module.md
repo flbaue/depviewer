@@ -4,9 +4,9 @@ type: functional-requirement
 title: Record the provenance of every language and module
 status: accepted
 created: 2026-11-27
-updated: 2026-12-10
+updated: 2026-12-11
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-028-github-issue-12-toolchain-selection-user-s-first-pinned-fallback-and-analysis-prov]]"]
-related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-007-should-the-provenance-record-the-extractors-own-version]]", "[[ISS-009-results-can-differ-between-machines]]", "[[CC-006-exactness-before-completeness]]"]
+related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-007-should-the-provenance-record-the-extractors-own-version]]", "[[ISS-009-results-can-differ-between-machines]]", "[[CC-006-exactness-before-completeness]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,7 +16,7 @@ priority: Must
 lane: backbone
 order: 10
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-05T10:08:56Z"
 ---
 

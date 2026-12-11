@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Keep classes with the same name in different modules"
 status: review
 created: 2026-12-06
-updated: 2026-12-09
+updated: 2026-12-11
 sources: ["[[SRC-051-chat-dependencies-between-maven-modules]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
-related: ["[[FR-101-read-declared-module-dependencies-from-build-files]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
+related: ["[[FR-101-read-declared-module-dependencies-from-build-files]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order: 15
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-09T14:39:46Z"
 ---
 

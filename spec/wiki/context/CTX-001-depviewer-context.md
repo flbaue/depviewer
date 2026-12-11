@@ -4,9 +4,9 @@ type: context
 title: depviewer context
 status: accepted
 created: 2026-11-27
-updated: 2026-12-10
+updated: 2026-12-11
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-051-chat-dependencies-between-maven-modules]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]", "[[SRC-056-chat-go-support]]"]
-related: ["[[EIF-001-scanned-code-base]]", "[[EIF-002-jdk]]", "[[EIF-003-node-js-with-the-typescript-compiler]]", "[[EIF-004-dart-sdk-with-the-dart-analyzer]]", "[[EIF-007-go-toolchain-with-go-packages]]", "[[EIF-005-ci-pipeline]]", "[[EIF-006-package-registries]]", "[[STK-001-software-architects]]", "[[STK-002-developers]]", "[[STK-003-ai-coding-agents]]", "[[FR-104-follow-calls-on-interfaces-to-their-implementations]]", "[[FR-105-run-the-projects-build-only-when-trusted]]"]
+related: ["[[EIF-001-scanned-code-base]]", "[[EIF-002-jdk]]", "[[EIF-003-node-js-with-the-typescript-compiler]]", "[[EIF-004-dart-sdk-with-the-dart-analyzer]]", "[[EIF-007-go-toolchain-with-go-packages]]", "[[EIF-005-ci-pipeline]]", "[[EIF-006-package-registries]]", "[[STK-001-software-architects]]", "[[STK-002-developers]]", "[[STK-003-ai-coding-agents]]", "[[FR-104-follow-calls-on-interfaces-to-their-implementations]]", "[[FR-105-run-the-projects-build-only-when-trusted]]", "[[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]]"]
 tags: [context]
 kind: business
 diagram: generated

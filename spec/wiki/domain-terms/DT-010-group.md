@@ -4,9 +4,9 @@ type: domain-term
 title: Group
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-11
 sources: ["[[SRC-010-viewer-reference]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-004-guide-for-ai-coding-agents]]"]
-related: []
+related: ["[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
 tags: [domain-term]
 aliases: [layer, component, bounded context]
 bounded-context: depviewer

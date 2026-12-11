@@ -4,9 +4,9 @@ type: decision-record
 title: Every language is analysed by an extractor behind one versioned contract
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-11
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-025-github-issue-9-evaluate-the-architecture-for-adding-new-languages]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
-related: ["[[CC-002-extractor-contract]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[FR-051-analyse-more-languages]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]", "[[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]]", "[[SOL-002-each-language-is-analysed-by-its-own-toolchain]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]"]
+related: ["[[CC-002-extractor-contract]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[FR-051-analyse-more-languages]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]", "[[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]]", "[[SOL-002-each-language-is-analysed-by-its-own-toolchain]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]", "[[ISS-024-small-contradictions-between-pages]]"]
 tags: [decision-record]
 aliases: [ADR-0001]
 kind: architecture

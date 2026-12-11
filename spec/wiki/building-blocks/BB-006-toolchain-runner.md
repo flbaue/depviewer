@@ -4,9 +4,9 @@ type: building-block
 title: Toolchain runner
 status: accepted
 created: 2026-11-27
-updated: 2026-12-10
+updated: 2026-12-11
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-003-adr-0001-architecture-for-language-support]]"]
-related: ["[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]"]
+related: ["[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]", "[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]"]
 tags: [building-block]
 parent: "[[BB-002-scanner-core]]"
 drivers: ["[[FR-007-skip-a-language-whose-toolchain-is-missing]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-012-link-the-modules-of-a-monorepo]]"]

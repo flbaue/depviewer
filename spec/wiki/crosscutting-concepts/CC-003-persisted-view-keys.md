@@ -4,9 +4,9 @@ type: crosscutting-concept
 title: Persisted view keys
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-11
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: []
+related: ["[[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]]", "[[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]]"]
 tags: [crosscutting-concept]
 category: domain
 applies-to: ["[[BB-013-viewer]]", "[[BB-016-go-scanner-core]]"]

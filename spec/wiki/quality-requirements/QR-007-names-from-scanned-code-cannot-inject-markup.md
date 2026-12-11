@@ -4,9 +4,9 @@ type: quality-requirement
 title: Names from scanned code cannot inject markup
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-11
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]"]
-related: []
+related: ["[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]"]
 tags: [quality-requirement]
 dimensions: [secure]
 priority: must

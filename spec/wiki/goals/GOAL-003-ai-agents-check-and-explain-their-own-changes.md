@@ -4,9 +4,9 @@ type: goal
 title: AI agents check and explain their own changes
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-11
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
-related: []
+related: ["[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [goal]
 stereotype: objective
 parent: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]"]

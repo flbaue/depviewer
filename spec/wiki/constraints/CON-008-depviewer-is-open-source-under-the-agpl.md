@@ -4,9 +4,9 @@ type: constraint
 title: depviewer is open source under the AGPL
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-11
 sources: ["[[SRC-007-license]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-047-chat-decisions-on-relicensing-under-the-agpl]]"]
-related: []
+related: ["[[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]]"]
 tags: [constraint]
 category: legal
 ---
