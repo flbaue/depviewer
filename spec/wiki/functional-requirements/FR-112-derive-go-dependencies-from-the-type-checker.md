@@ -16,7 +16,7 @@ priority: Could
 lane: backbone
 order: 4
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-09T18:33:54Z"
 ---
 

@@ -1,0 +1,35 @@
+---
+id: ISS-023
+type: issue
+title: Renaming a plain source root's module without a migration breaks CON-006
+status: open
+created: 2026-12-11
+updated: 2026-12-11
+sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
+related: []
+tags: [issue]
+severity: major
+kind: contradiction
+category: requirements
+raised-by: agent
+owner: "[[STK-004-maintainer]]"
+resolved: null
+---
+
+# Renaming a plain source root's module without a migration breaks CON-006
+
+**What's unresolved.** [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]] renames the module of a plain source root, and plans no migration of saved views. [[CON-006-persisted-view-keys-keep-their-meaning]] requires a migration for any unavoidable change of a persisted key, and names no exception.
+
+**Affects.** FR-118, CON-006, [[CC-003-persisted-view-keys]], and indirectly [[FR-117-scan-java-and-kotlin-files-outside-every-source-root]], which creates more plain roots.
+
+**Context / evidence.**
+- FR-118, line 43: "Saved views and rules on such modules need editing by hand, and the release notes say so. No migration is planned, because the old name depended on where the scan started."
+- CON-006, line 20: "Any unavoidable change needs a migration in `loadViews()` ([[CC-003-persisted-view-keys]])."
+- [[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]] and [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] renamed modules too, and got a migration.
+- The maintainer decided, in the capture of SRC-058 (`_system/log.md`, 2026-12-10): "Changed `R:`, `P:` and `F:` keys and `module:` selectors get no migration." FR-118 does not link CON-006, and the source record does not mention the decision.
+
+**Options.**
+1. Keep the decision. Add an exception to CON-006 for keys whose old value depended on where the scan started, and link CON-006 from FR-118 — recommended: it records a choice the maintainer has already made.
+2. Give FR-118 a migration as FR-107 has one — only possible where the old name can be worked out from the saved view.
+
+**Resolution.**
