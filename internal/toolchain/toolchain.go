@@ -51,6 +51,9 @@ type Toolchain struct {
 	// Trusted: a toolchain from the project folder may run (--trust-project, FR-105).
 	Trusted bool
 	Errors  int
+	// Sent are the folders of the modules whose files reached an extractor process that ran,
+	// whether or not it returned a fragment.
+	Sent []string
 
 	res         Resources
 	dir         string // the extractors' home: DEPVIEWER_HOME or the unpacked embedded files
