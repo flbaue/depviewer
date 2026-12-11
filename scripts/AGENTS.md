@@ -20,8 +20,9 @@ scans outside the clone, with and without a JDK, builds the release binary for t
 with it outside the clone, scans the fixture, checks the model, checks the
 generated HTML, syntax-checks the viewer script (if `node` exists) and loads the generated viewer in
 headless Chrome to confirm it renders rows, arcs and the embedded view (if Chrome exists). CI
-(`.github/workflows/check.yml`) runs everything on every push to `main`, with nothing skipped, and
-in more jobs builds the six release binaries, compares a Windows scan with a Linux one and runs the
+(`.github/workflows/check.yml`) runs everything on every push to `main`, with nothing skipped,
+compiles the two sources `check.sh` compiles with `-Werror` also with JDK 25, whose javac lints more
+than JDK 17's, and in more jobs builds the six release binaries, compares a Windows scan with a Linux one and runs the
 GitHub Action of `action.yml` on a copy of the fixture. On a
 pull request, `scripts/ci-changes.sh` picks the jobs from the changed files: a change only to `spec/`
 runs just the steps `wiki` and `sizes`, the mutation tests run only for a change to the Go module or

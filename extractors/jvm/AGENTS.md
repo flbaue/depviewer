@@ -8,4 +8,5 @@ The jvm extractor ([BB-011](../../spec/wiki/building-blocks/BB-011-jvm-extractor
 ## Conventions
 
 - jvm extractor: Java 17 language level, standard library only (`extractors/jvm/src/depviewer/`). Keep
-  `javac -Xlint:all` warning-free.
+  `javac -Xlint:all` warning-free, also with JDK 25, which CI compiles it with too (its javac lints
+  more, e.g. a doc comment that documents nothing).
