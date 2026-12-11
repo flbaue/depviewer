@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Analyse C#"
 status: draft
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-11
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-031-github-issue-15-language-c-sharp]]"]
-related: []
+related: ["[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

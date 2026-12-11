@@ -6,7 +6,7 @@ status: open
 created: 2026-12-11
 updated: 2026-12-11
 sources: []
-related: []
+related: ["[[DT-001-model]]", "[[DT-002-element]]", "[[DT-003-dependency]]", "[[DT-009-view]]", "[[DT-010-group]]", "[[DT-015-rule]]", "[[DT-016-violation]]", "[[DT-014-architecture-file]]", "[[DT-017-baseline]]", "[[FR-115-summarise-the-violations-by-rule]]", "[[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]", "[[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]"]
 tags: [issue]
 severity: minor
 kind: gap
@@ -28,9 +28,9 @@ resolved: null
    - **source root** and **plain source root**: [[FR-002-find-modules-by-their-build-markers]], [[FR-060-map-kotlin-declarations-to-model-elements]], [[FR-117-scan-java-and-kotlin-files-outside-every-source-root]] and [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]. Their rules decide module names, and with them persisted keys.
    - **test source**: [[FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler]], [[FR-019-show-or-hide-tests-externals-and-parent-dependencies]], [[FR-034-exempt-test-sources-by-default]] and [[FR-045-query-dependents-dependencies-paths-and-cycles]].
 3. Links that the relationship inspection proposes:
-   - [[DT-014-architecture-file]] to [[FR-026-read-the-architecture-file]];
-   - [[DT-017-baseline]] to [[FR-039-accept-existing-violations-in-a-baseline]];
-   - [[DT-009-view]] to [[FR-024-share-views-as-a-file]].
+   - [[DT-014-architecture-file]] to [[FR-026-read-the-architecture-file]]
+   - [[DT-017-baseline]] to [[FR-039-accept-existing-violations-in-a-baseline]]
+   - [[DT-009-view]] to [[FR-024-share-views-as-a-file]]
 
    Many pages also name defined terms without linking them, for example "architecture file" on 36 pages, "extractor" on 62 and "toolchain" on 38.
 

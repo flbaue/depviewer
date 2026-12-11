@@ -4,9 +4,9 @@ type: functional-requirement
 title: Analyse Kotlin with the Kotlin compiler
 status: draft
 created: 2026-11-27
-updated: 2026-12-09
+updated: 2026-12-11
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
-related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]"]
+related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]", "[[ISS-024-small-contradictions-between-pages]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

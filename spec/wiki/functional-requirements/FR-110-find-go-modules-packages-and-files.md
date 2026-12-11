@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Find Go modules, packages and files"
 status: accepted
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-11
 sources: ["[[SRC-056-chat-go-support]]"]
-related: []
+related: ["[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

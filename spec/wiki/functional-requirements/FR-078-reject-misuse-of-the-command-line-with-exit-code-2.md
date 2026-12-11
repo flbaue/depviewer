@@ -4,9 +4,9 @@ type: functional-requirement
 title: Reject misuse of the command line with exit code 2
 status: review
 created: 2026-12-06
-updated: 2026-12-07
+updated: 2026-12-11
 sources: ["[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]", "[[SRC-050-chat-strategic-product-review]]"]
-related: ["[[FR-009-write-the-viewer-or-the-model]]", "[[FR-036-provide-the-check-command-and-its-exit-codes]]", "[[FR-077-explain-each-command-in-its-help]]"]
+related: ["[[FR-009-write-the-viewer-or-the-model]]", "[[FR-036-provide-the-check-command-and-its-exit-codes]]", "[[FR-077-explain-each-command-in-its-help]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

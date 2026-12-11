@@ -4,9 +4,9 @@ type: deployment-node
 title: CI runner
 status: accepted
 created: 2026-11-27
-updated: 2026-12-10
+updated: 2026-12-11
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]"]
-related: []
+related: ["[[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]]"]
 tags: [deployment-node]
 stereotype: environment
 parent:

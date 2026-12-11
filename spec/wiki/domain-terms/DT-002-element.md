@@ -4,9 +4,9 @@ type: domain-term
 title: Element
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-11
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-010-viewer-reference]]"]
-related: []
+related: ["[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
 tags: [domain-term]
 aliases: [node, row]
 bounded-context: depviewer

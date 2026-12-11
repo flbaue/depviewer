@@ -4,9 +4,9 @@ type: external-interface
 title: Scanned code base
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-11
 sources: ["[[SRC-008-usage-reference]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: ["[[CTX-001-depviewer-context]]"]
+related: ["[[CTX-001-depviewer-context]]", "[[ISS-024-small-contradictions-between-pages]]"]
 tags: [external-interface]
 partner: "The project being scanned, on the local disk"
 tier:

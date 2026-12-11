@@ -6,7 +6,7 @@ status: open
 created: 2026-12-11
 updated: 2026-12-11
 sources: []
-related: []
+related: ["[[SOL-002-each-language-is-analysed-by-its-own-toolchain]]", "[[SOL-003-zero-setup-and-small-enough-to-inspect]]", "[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[DT-005-module]]", "[[DT-019-extractor]]", "[[CON-007-checking-a-saved-model-needs-no-language-toolchain]]", "[[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]", "[[BB-006-toolchain-runner]]", "[[QR-007-names-from-scanned-code-cannot-inject-markup]]"]
 tags: [issue]
 severity: minor
 kind: gap

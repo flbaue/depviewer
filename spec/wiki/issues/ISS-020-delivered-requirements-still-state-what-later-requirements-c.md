@@ -6,7 +6,7 @@ status: open
 created: 2026-12-11
 updated: 2026-12-11
 sources: []
-related: []
+related: ["[[FR-001-scan-a-code-base-into-one-model]]", "[[FR-051-analyse-more-languages]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-054-analyse-c]]", "[[FR-055-analyse-python]]", "[[FR-056-analyse-swift]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [issue]
 severity: minor
 kind: gap
@@ -31,11 +31,11 @@ resolved: null
 - [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], [[FR-054-analyse-c]], [[FR-055-analyse-python]] and [[FR-056-analyse-swift]] have an open point that says "Order of the new languages is not decided, Go and C# …". But Go is delivered, and [[RDM-003-m7-more-languages]] schedules the rest.
 - [[FR-001-scan-a-code-base-into-one-model]] lists [[BB-007-java-scanner]] and [[BB-008-kotlin-scanner]] as building blocks, but neither [[BB-011-jvm-extractor]] nor [[BB-017-go-extractor]]. [[FR-051-analyse-more-languages]] lists BB-011, but not BB-017, the block of its child [[FR-053-analyse-go]].
 
-**Context / evidence.** FR-108, lines 33 and 37, names the statements of FR-072, FR-075 and FR-076 that it replaces. The other three pages do not point to FR-108.
+**Context / evidence.** FR-108, lines 33 and 37, names the statements of FR-072, FR-075 and FR-076 that it replaces. But FR-072, FR-075 and FR-076 do not point back to FR-108. The delivered requirements are linked from this text only, not in `related:`, because a back-link on them would set off a drift check.
 
 **Options.**
 1. Rewrite the delivered pages to describe today's behaviour — each edit marks them `outdated`, and the maintainer then confirms their delivery (see [[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]).
 2. Keep delivered pages as the record of what was delivered, and add only a note "changed by" with a link to the later requirement — a note is a content change too, so it also sets off the drift check.
-3. Fix now only the pages without a delivery (FR-001, FR-051, FR-052, FR-054 to FR-056, FR-071) and the children list of FR-076. Treat the delivered ones with option 1 or 2 — recommended, because it fixes what is free first.
+3. Fix now only the pages without a delivery (FR-001, FR-051, FR-052, FR-054 to FR-056, FR-071), and treat the delivered ones, FR-076's children list included, with option 1 or 2 — recommended, because these edits set off no drift check. FR-001, FR-051 and FR-071 are `accepted`, so a substantive edit sets them back to `review`.
 
 **Resolution.**

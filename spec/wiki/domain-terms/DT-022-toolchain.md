@@ -4,9 +4,9 @@ type: domain-term
 title: Toolchain
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-11
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]"]
-related: []
+related: ["[[ISS-024-small-contradictions-between-pages]]"]
 tags: [domain-term]
 aliases: []
 bounded-context: depviewer

@@ -4,9 +4,9 @@ type: external-interface
 title: Node.js with the TypeScript compiler
 status: accepted
 created: 2026-11-27
-updated: 2026-12-09
+updated: 2026-12-11
 sources: ["[[SRC-013-spec-typescript-and-javascript-support]]", "[[SRC-009-supported-languages]]"]
-related: ["[[CTX-001-depviewer-context]]"]
+related: ["[[CTX-001-depviewer-context]]", "[[ISS-024-small-contradictions-between-pages]]"]
 tags: [external-interface]
 partner: Node.js 18+ and the typescript package
 tier:

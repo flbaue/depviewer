@@ -4,9 +4,9 @@ type: external-interface
 title: Dart SDK with the Dart analyzer
 status: accepted
 created: 2026-11-27
-updated: 2026-12-09
+updated: 2026-12-11
 sources: ["[[SRC-014-spec-dart-support]]", "[[SRC-009-supported-languages]]"]
-related: ["[[CTX-001-depviewer-context]]"]
+related: ["[[CTX-001-depviewer-context]]", "[[ISS-024-small-contradictions-between-pages]]"]
 tags: [external-interface]
 partner: "Dart SDK 3.11+ and package:analyzer"
 tier:
