@@ -1,88 +1,201 @@
 # Roadmap
 
 What depviewer does today and what comes next. The source of truth is the spec: every item below
-is a functional requirement in the [spec wiki](../spec/README.md). An entry of its
-[roadmap](../spec/wiki/roadmap/) places each requirement in a release, and a feature is in the
-releases of its requirements. The roadmap starts with m6: what shipped before is on no entry. A
-requirement that is not built and on no entry is unscheduled. The releases after the current one are plans, not promises: their content and order
-can change. Nothing on this page changes the spec; it only restates it in plain words.
+is a functional requirement in the [spec wiki](../spec/README.md). Each entry of its
+[roadmap](../spec/wiki/roadmap/) is a milestone on one topic, and every requirement is on exactly
+one of them. A feature is in the milestones of its requirements. The planned milestones are
+numbered in the order the maintainer plans to build them; they are plans, not promises, and their
+content and order can change. Nothing on this page changes the spec; it only restates it in plain
+words.
 
 ## Shipped
 
-depviewer today scans a Java, Kotlin, TypeScript/JavaScript, Dart or Go project into one model and
-writes it as one self-contained HTML file. The viewer shows the code as a collapsible
-module › package › file › type › member tree with every dependency as an arc, orders siblings by
-their dependencies, highlights cycles, and lets you draw your architecture as views and groups.
-The architecture file declares views, groups, patterns and rules next to the code; the `check`
-command reports rule violations on the command line and in CI, with a baseline for existing
-violations, and the `query` command answers questions about dependencies for humans and AI agents.
-For AI agents, `describe` prints the architecture in a few lines, `query allowed` says whether a
-dependency may be written before it is, `check --before` marks the dependencies a change added to a
-cycle, `docs/agents.md` gives hooks and a skill to copy, and `depviewer mcp` serves all of it over
-MCP. For code review, `check` writes SARIF, can report only what the changed files cause, and a
-GitHub Action runs it and shows the violations on the pull request. The scanner core is one Go
-binary that runs each language's own toolchain and skips a language whose toolchain is missing. A
-scan runs no code of the project unless you pass `--trust-project`; it keeps Java classes with the
-same name in different modules apart, reads the classpath file a build wrote and, with `--classes`,
-the compiled classes, and names the Android modules of a Flutter app after the app, with saved views
-carried over. A clone
-[builds depviewer like a release](../spec/wiki/functional-requirements/FR-108-build-depviewer-from-a-clone-like-a-release.md)
-with `scripts/build.sh`, also without a JDK. The
-74 delivered requirements are the
+These milestones group what is delivered by topic, not by the order it was built in. The
+8 milestones hold the 74 delivered requirements, the
 [functional requirements](../spec/wiki/functional-requirements/) with `delivery: implemented` or
 `outdated`.
 
-## Next releases
+### Scanning
 
-The releases are numbered in the order the maintainer plans to build them.
+[Roadmap entry](../spec/wiki/roadmap/RDM-006-shipped-scanning.md). A scan finds the modules of a mixed repository, chooses each language's toolchain, skips a language whose toolchain is missing and writes the viewer or the model with the provenance of every language and module. It links the modules of a monorepo, resolves library types from the classpath or the compiled classes, keeps classes with the same name in different modules apart, names the native modules of a Flutter app usefully and runs the project's build only when trusted. Misuse of the command line exits with code 2.
+
+- [FR-002 Find modules by their build markers](../spec/wiki/functional-requirements/FR-002-find-modules-by-their-build-markers.md)
+- [FR-007 Skip a language whose toolchain is missing](../spec/wiki/functional-requirements/FR-007-skip-a-language-whose-toolchain-is-missing.md)
+- [FR-008 Resolve library types from the classpath](../spec/wiki/functional-requirements/FR-008-resolve-library-types-from-the-classpath.md)
+- [FR-009 Write the viewer or the model](../spec/wiki/functional-requirements/FR-009-write-the-viewer-or-the-model.md)
+- [FR-010 Choose the toolchain in a fixed order](../spec/wiki/functional-requirements/FR-010-choose-the-toolchain-in-a-fixed-order.md)
+- [FR-011 Record the provenance of every language and module](../spec/wiki/functional-requirements/FR-011-record-the-provenance-of-every-language-and-module.md)
+- [FR-012 Link the modules of a monorepo](../spec/wiki/functional-requirements/FR-012-link-the-modules-of-a-monorepo.md)
+- [FR-069 Give native platform modules of Flutter apps useful names](../spec/wiki/functional-requirements/FR-069-give-native-platform-modules-of-flutter-apps-useful-names.md)
+- [FR-070 Read dependencies from compiled classes](../spec/wiki/functional-requirements/FR-070-read-dependencies-from-compiled-classes.md)
+- [FR-078 Reject misuse of the command line with exit code 2](../spec/wiki/functional-requirements/FR-078-reject-misuse-of-the-command-line-with-exit-code-2.md)
+- [FR-099 Keep classes with the same name in different modules](../spec/wiki/functional-requirements/FR-099-keep-classes-with-the-same-name-in-different-modules.md)
+- [FR-105 Run the project's build only when trusted](../spec/wiki/functional-requirements/FR-105-run-the-projects-build-only-when-trusted.md)
+- [FR-106 Read what an existing build wrote](../spec/wiki/functional-requirements/FR-106-read-what-an-existing-build-wrote.md)
+
+### Languages
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-007-shipped-languages.md). Java through the JDK compiler, Kotlin by name, TypeScript and JavaScript through the TypeScript compiler, Dart through the Dart analyzer and Go through its type checker, each extractor behind the one versioned contract.
+
+- [FR-003 Analyse Java with the JDK compiler](../spec/wiki/functional-requirements/FR-003-analyse-java-with-the-jdk-compiler.md)
+- [FR-004 Analyse Kotlin by name](../spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md)
+- [FR-005 Analyse TypeScript and JavaScript with the TypeScript compiler](../spec/wiki/functional-requirements/FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler.md)
+- [FR-006 Analyse Dart with the Dart analyzer](../spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md)
+- [FR-053 Analyse Go](../spec/wiki/functional-requirements/FR-053-analyse-go.md)
+- [FR-060 Map Kotlin declarations to model elements](../spec/wiki/functional-requirements/FR-060-map-kotlin-declarations-to-model-elements.md)
+- [FR-061 Resolve Kotlin names in a fixed order](../spec/wiki/functional-requirements/FR-061-resolve-kotlin-names-in-a-fixed-order.md)
+- [FR-062 Link Java references to Kotlin declarations](../spec/wiki/functional-requirements/FR-062-link-java-references-to-kotlin-declarations.md)
+- [FR-063 Map TypeScript and JavaScript declarations to model elements](../spec/wiki/functional-requirements/FR-063-map-typescript-and-javascript-declarations-to-model-elements.md)
+- [FR-064 Derive TypeScript and JavaScript dependencies from the type checker](../spec/wiki/functional-requirements/FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker.md)
+- [FR-065 Map Dart declarations to model elements](../spec/wiki/functional-requirements/FR-065-map-dart-declarations-to-model-elements.md)
+- [FR-066 Derive Dart dependencies from the analyzer](../spec/wiki/functional-requirements/FR-066-derive-dart-dependencies-from-the-analyzer.md)
+- [FR-067 Choose Dart source folders and skip files that cannot be analysed](../spec/wiki/functional-requirements/FR-067-choose-dart-source-folders-and-skip-files-that-cannot-be-analysed.md)
+- [FR-109 Load Go modules without running the project's code](../spec/wiki/functional-requirements/FR-109-load-go-modules-without-running-the-projects-code.md)
+- [FR-110 Find Go modules, packages and files](../spec/wiki/functional-requirements/FR-110-find-go-modules-packages-and-files.md)
+- [FR-111 Map Go declarations to model elements](../spec/wiki/functional-requirements/FR-111-map-go-declarations-to-model-elements.md)
+- [FR-112 Derive Go dependencies from the type checker](../spec/wiki/functional-requirements/FR-112-derive-go-dependencies-from-the-type-checker.md)
+
+### Explore the structure
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-008-shipped-explore-the-structure.md). The viewer opens a model as a collapsible tree with every dependency as an arc. It rolls up the dependencies of collapsed rows, levelizes and sorts siblings, highlights cycles, shows details and references, finds elements by name, shows or hides tests, externals and parent dependencies, and shows the kind and language of every row.
+
+- [FR-014 Roll up dependencies of collapsed rows](../spec/wiki/functional-requirements/FR-014-roll-up-dependencies-of-collapsed-rows.md)
+- [FR-015 Levelize and sort siblings](../spec/wiki/functional-requirements/FR-015-levelize-and-sort-siblings.md)
+- [FR-016 Highlight cycles](../spec/wiki/functional-requirements/FR-016-highlight-cycles.md)
+- [FR-017 Show details and jump to references](../spec/wiki/functional-requirements/FR-017-show-details-and-jump-to-references.md)
+- [FR-018 Find elements by name](../spec/wiki/functional-requirements/FR-018-find-elements-by-name.md)
+- [FR-019 Show or hide tests, externals and parent dependencies](../spec/wiki/functional-requirements/FR-019-show-or-hide-tests-externals-and-parent-dependencies.md)
+- [FR-020 Open a model in the viewer](../spec/wiki/functional-requirements/FR-020-open-a-model-in-the-viewer.md)
+- [FR-068 Show the kind and language of every row](../spec/wiki/functional-requirements/FR-068-show-the-kind-and-language-of-every-row.md)
+
+### Views and the architecture file
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-009-shipped-views-and-the-architecture-file.md). Users draw their architecture as views with nested groups, assign code to groups and share views as a file. The architecture file declares the same next to the code and selects code by patterns, with a fixed precedence for each element's group. Saved views carry over to the renamed Android module.
+
+- [FR-022 Create views and nested groups](../spec/wiki/functional-requirements/FR-022-create-views-and-nested-groups.md)
+- [FR-023 Assign code to groups](../spec/wiki/functional-requirements/FR-023-assign-code-to-groups.md)
+- [FR-024 Share views as a file](../spec/wiki/functional-requirements/FR-024-share-views-as-a-file.md)
+- [FR-107 Carry saved views over to the renamed Android module](../spec/wiki/functional-requirements/FR-107-carry-saved-views-over-to-the-renamed-android-module.md)
+- [FR-026 Read the architecture file](../spec/wiki/functional-requirements/FR-026-read-the-architecture-file.md)
+- [FR-027 Select code by patterns](../spec/wiki/functional-requirements/FR-027-select-code-by-patterns.md)
+- [FR-028 Decide each element's group by precedence](../spec/wiki/functional-requirements/FR-028-decide-each-elements-group-by-precedence.md)
+
+### Rules and check
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-010-shipped-rules-and-check.md). The architecture file holds rules: a layer order, forbidden, allowed-only and separated dependencies, no cycles and no ungrouped elements, with test sources exempt by default. The `check` command reports violations as text or versioned JSON with fixed exit codes and accepts existing violations in a baseline. The viewer shows the pattern assignments and marks arcs that break a rule, and keeps rules and patterns on export. The release key is the one of the release that delivered `check` and the baseline.
+
+- [FR-030 Enforce a layer order](../spec/wiki/functional-requirements/FR-030-enforce-a-layer-order.md)
+- [FR-031 Forbid, allow only or separate dependencies](../spec/wiki/functional-requirements/FR-031-forbid-allow-only-or-separate-dependencies.md)
+- [FR-032 Report cycles as violations](../spec/wiki/functional-requirements/FR-032-report-cycles-as-violations.md)
+- [FR-033 Require every element to be grouped](../spec/wiki/functional-requirements/FR-033-require-every-element-to-be-grouped.md)
+- [FR-034 Exempt test sources by default](../spec/wiki/functional-requirements/FR-034-exempt-test-sources-by-default.md)
+- [FR-036 Provide the check command and its exit codes](../spec/wiki/functional-requirements/FR-036-provide-the-check-command-and-its-exit-codes.md)
+- [FR-037 Report violations as text](../spec/wiki/functional-requirements/FR-037-report-violations-as-text.md)
+- [FR-038 Report violations as versioned JSON](../spec/wiki/functional-requirements/FR-038-report-violations-as-versioned-json.md)
+- [FR-039 Accept existing violations in a baseline](../spec/wiki/functional-requirements/FR-039-accept-existing-violations-in-a-baseline.md)
+- [FR-041 Show pattern assignments as by pattern](../spec/wiki/functional-requirements/FR-041-show-pattern-assignments-as-by-pattern.md)
+- [FR-042 Mark arcs that violate a rule](../spec/wiki/functional-requirements/FR-042-mark-arcs-that-violate-a-rule.md)
+- [FR-043 Keep rules and patterns on export](../spec/wiki/functional-requirements/FR-043-keep-rules-and-patterns-on-export.md)
+
+### Agent interface
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-011-shipped-agent-interface.md). AI agents query dependents, dependencies, paths and cycles, ask whether a dependency is allowed before they write it, see which dependencies of a change grew a cycle and get the architecture in a few lines. depviewer documents itself for agents, explains each command in its help, gives hooks and a skill to copy and serves scan, query and check over MCP.
+
+- [FR-045 Query dependents, dependencies, paths and cycles](../spec/wiki/functional-requirements/FR-045-query-dependents-dependencies-paths-and-cycles.md)
+- [FR-046 Document depviewer for AI agents](../spec/wiki/functional-requirements/FR-046-document-depviewer-for-ai-agents.md)
+- [FR-047 Serve scan, query and check over MCP](../spec/wiki/functional-requirements/FR-047-serve-scan-query-and-check-over-mcp.md)
+- [FR-077 Explain each command in its help](../spec/wiki/functional-requirements/FR-077-explain-each-command-in-its-help.md)
+- [FR-080 Mark the new dependencies of a grown cycle](../spec/wiki/functional-requirements/FR-080-mark-the-new-dependencies-of-a-grown-cycle.md)
+- [FR-081 Ask whether a dependency is allowed](../spec/wiki/functional-requirements/FR-081-ask-whether-a-dependency-is-allowed.md)
+- [FR-082 Describe the architecture in a few lines](../spec/wiki/functional-requirements/FR-082-describe-the-architecture-in-a-few-lines.md)
+- [FR-083 Document agent hooks and a skill](../spec/wiki/functional-requirements/FR-083-document-agent-hooks-and-a-skill.md)
+
+### Code review
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-012-shipped-code-review.md). `check` reports violations as SARIF, can report only what the changed files cause, and a GitHub Action runs it and shows the violations on the pull request.
+
+- [FR-049 Report violations as SARIF](../spec/wiki/functional-requirements/FR-049-report-violations-as-sarif.md)
+- [FR-050 Check only the files a change touches](../spec/wiki/functional-requirements/FR-050-check-only-the-files-a-change-touches.md)
+- [FR-079 Run the check in a GitHub Action](../spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md)
+
+### One Go binary
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-013-shipped-one-go-binary.md). The scanner core is one Go binary that scans, resolves views and the architecture file and runs `check`. It replaced the Java core, ships for six platforms, and a clone builds it like a release with `scripts/build.sh`.
+
+- [FR-072 Scan with the Go core](../spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md)
+- [FR-073 Resolve views and the architecture file in the Go core](../spec/wiki/functional-requirements/FR-073-resolve-views-and-the-architecture-file-in-the-go-core.md)
+- [FR-074 Run check in the Go core](../spec/wiki/functional-requirements/FR-074-run-check-in-the-go-core.md)
+- [FR-075 Replace the Java core with the binary](../spec/wiki/functional-requirements/FR-075-replace-the-java-core-with-the-binary.md)
+- [FR-076 Build release binaries for six platforms](../spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)
+- [FR-108 Build depviewer from a clone like a release](../spec/wiki/functional-requirements/FR-108-build-depviewer-from-a-clone-like-a-release.md)
+
+## Planned
 
 ### m6: easy start
 
-Starting and maintaining the architecture file gets easy: depviewer
-[proposes a draft architecture file](../spec/wiki/functional-requirements/FR-085-propose-a-draft-architecture-file.md)
-from the scanned code, the file is
-[validated against a JSON Schema](../spec/wiki/functional-requirements/FR-086-validate-the-architecture-file-with-a-json-schema.md),
-the viewer [guides first-time users](../spec/wiki/functional-requirements/FR-094-guide-first-time-users-in-the-viewer.md),
-and patterns and rules can be
-[edited in the viewer](../spec/wiki/functional-requirements/FR-087-edit-patterns-and-rules-in-the-viewer.md).
+[Roadmap entry](../spec/wiki/roadmap/RDM-002-m6-easy-start.md). Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema, guides first-time users in the viewer and lets them edit patterns and rules there.
 
-### m7: more languages
+- [FR-085 Propose a draft architecture file](../spec/wiki/functional-requirements/FR-085-propose-a-draft-architecture-file.md)
+- [FR-086 Validate the architecture file with a JSON Schema](../spec/wiki/functional-requirements/FR-086-validate-the-architecture-file-with-a-json-schema.md)
+- [FR-087 Edit patterns and rules in the viewer](../spec/wiki/functional-requirements/FR-087-edit-patterns-and-rules-in-the-viewer.md)
+- [FR-094 Guide first-time users in the viewer](../spec/wiki/functional-requirements/FR-094-guide-first-time-users-in-the-viewer.md)
 
-The extractors grow from name-based Kotlin to real compilers and to new languages:
-[Kotlin through the Kotlin compiler](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md),
-then [C#](../spec/wiki/functional-requirements/FR-054-analyse-c.md),
-[Python](../spec/wiki/functional-requirements/FR-055-analyse-python.md) and
-[Swift](../spec/wiki/functional-requirements/FR-056-analyse-swift.md), under the goal to
-[analyse more languages](../spec/wiki/functional-requirements/FR-051-analyse-more-languages.md).
+### m7: mixed repositories
 
-### m8: explore and share
+[Roadmap entry](../spec/wiki/roadmap/RDM-014-m7-mixed-repositories.md). The first scan of a mixed repository comes out right without workarounds: folders can be excluded, Java and Kotlin files outside every source root are found, a plain source root's module is named after its project folder, and a language with errors is counted and marked incomplete.
 
-The picture outgrows the tree:
-[the viewer's state travels in a link](../spec/wiki/functional-requirements/FR-090-share-the-viewers-state-as-a-link.md),
-[a reference opens in the IDE](../spec/wiki/functional-requirements/FR-092-open-a-reference-in-the-ide.md),
-[an overview shows the whole structure](../spec/wiki/functional-requirements/FR-089-show-an-overview-of-the-whole-structure.md),
-[the picture exports as an image](../spec/wiki/functional-requirements/FR-091-export-the-picture-as-an-image.md),
-[moving an element shows its effect](../spec/wiki/functional-requirements/FR-093-try-moving-an-element-and-see-the-effect.md)
-and [a call on an interface follows to its implementations](../spec/wiki/functional-requirements/FR-104-follow-calls-on-interfaces-to-their-implementations.md).
+- [FR-116 Exclude folders from a scan](../spec/wiki/functional-requirements/FR-116-exclude-folders-from-a-scan.md)
+- [FR-117 Scan Java and Kotlin files outside every source root](../spec/wiki/functional-requirements/FR-117-scan-java-and-kotlin-files-outside-every-source-root.md)
+- [FR-118 Name a plain source root's module after its project folder](../spec/wiki/functional-requirements/FR-118-name-a-plain-source-roots-module-after-its-project-folder.md)
+- [FR-119 Count errors per language and mark incomplete languages](../spec/wiki/functional-requirements/FR-119-count-errors-per-language-and-mark-incomplete-languages.md)
 
-### m9: build and speed
+### m8: more languages
 
-depviewer compares declared with used module dependencies and gets faster on repeated scans:
-[it reads the declared module dependencies from the build files](../spec/wiki/functional-requirements/FR-101-read-declared-module-dependencies-from-build-files.md),
-[shows the undeclared and unused ones](../spec/wiki/functional-requirements/FR-102-show-undeclared-and-unused-module-dependencies.md)
-and [checks module dependencies against the build files](../spec/wiki/functional-requirements/FR-103-check-module-dependencies-against-the-build-files.md).
-Scans [reuse the results of unchanged files](../spec/wiki/functional-requirements/FR-096-reuse-the-results-of-unchanged-files.md),
-[rescan when files change](../spec/wiki/functional-requirements/FR-097-rescan-when-files-change.md)
-and [remove old cache folders](../spec/wiki/functional-requirements/FR-098-remove-old-cache-folders.md),
-so the [scan loop stays short](../spec/wiki/functional-requirements/FR-095-keep-the-scan-loop-short.md).
+[Roadmap entry](../spec/wiki/roadmap/RDM-003-m8-more-languages.md). The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift.
 
-## Ideas, not plans
+- [FR-052 Analyse Kotlin with the Kotlin compiler](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md)
+- [FR-054 Analyse C#](../spec/wiki/functional-requirements/FR-054-analyse-c.md)
+- [FR-055 Analyse Python](../spec/wiki/functional-requirements/FR-055-analyse-python.md)
+- [FR-056 Analyse Swift](../spec/wiki/functional-requirements/FR-056-analyse-swift.md)
 
-These are unscheduled because it is not yet clear they should be built:
-[measure and compare structure over time](../spec/wiki/functional-requirements/FR-057-measure-and-compare-structure-over-time.md),
-[structure metrics and trends](../spec/wiki/functional-requirements/FR-058-compute-structure-metrics-and-trends.md)
-and [a diff of two scans or branches](../spec/wiki/functional-requirements/FR-059-diff-two-scans-or-branches.md).
-Three newer requirements have no release yet either:
-[summarise dependencies between elements](../spec/wiki/functional-requirements/FR-113-summarise-dependencies-between-elements.md),
-[show cycles in short](../spec/wiki/functional-requirements/FR-114-show-cycles-in-short.md)
-and [summarise the violations by rule](../spec/wiki/functional-requirements/FR-115-summarise-the-violations-by-rule.md).
+### m9: explore and share
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-004-m9-explore-and-share.md). The picture outgrows the tree: the viewer's state travels in a link, a reference opens in the IDE, an overview shows the whole structure, the picture exports as an image, moving an element shows its effect, and a call on an interface follows to its implementations.
+
+- [FR-089 Show an overview of the whole structure](../spec/wiki/functional-requirements/FR-089-show-an-overview-of-the-whole-structure.md)
+- [FR-090 Share the viewer's state as a link](../spec/wiki/functional-requirements/FR-090-share-the-viewers-state-as-a-link.md)
+- [FR-091 Export the picture as an image](../spec/wiki/functional-requirements/FR-091-export-the-picture-as-an-image.md)
+- [FR-092 Open a reference in the IDE](../spec/wiki/functional-requirements/FR-092-open-a-reference-in-the-ide.md)
+- [FR-093 Try moving an element and see the effect](../spec/wiki/functional-requirements/FR-093-try-moving-an-element-and-see-the-effect.md)
+- [FR-104 Follow calls on interfaces to their implementations](../spec/wiki/functional-requirements/FR-104-follow-calls-on-interfaces-to-their-implementations.md)
+
+### m10: module dependencies
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-005-m10-module-dependencies.md). depviewer reads the module dependencies the build files declare, shows the undeclared and unused ones and checks module dependencies against the build files.
+
+- [FR-101 Read declared module dependencies from build files](../spec/wiki/functional-requirements/FR-101-read-declared-module-dependencies-from-build-files.md)
+- [FR-102 Show undeclared and unused module dependencies](../spec/wiki/functional-requirements/FR-102-show-undeclared-and-unused-module-dependencies.md)
+- [FR-103 Check module dependencies against the build files](../spec/wiki/functional-requirements/FR-103-check-module-dependencies-against-the-build-files.md)
+
+### m11: scan speed
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-015-m11-scan-speed.md). Repeated scans get faster and leave less behind: they reuse the results of unchanged files, rescan when files change and remove old cache folders.
+
+- [FR-096 Reuse the results of unchanged files](../spec/wiki/functional-requirements/FR-096-reuse-the-results-of-unchanged-files.md)
+- [FR-097 Rescan when files change](../spec/wiki/functional-requirements/FR-097-rescan-when-files-change.md)
+- [FR-098 Remove old cache folders](../spec/wiki/functional-requirements/FR-098-remove-old-cache-folders.md)
+
+### m12: answers at a glance
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-016-m12-answers-at-a-glance.md). `query` and `check` answer in a form an agent or a person reads at a glance: dependencies between elements summarised, cycles in short and violations summarised by rule.
+
+- [FR-113 Summarise dependencies between elements](../spec/wiki/functional-requirements/FR-113-summarise-dependencies-between-elements.md)
+- [FR-114 Show cycles in short](../spec/wiki/functional-requirements/FR-114-show-cycles-in-short.md)
+- [FR-115 Summarise the violations by rule](../spec/wiki/functional-requirements/FR-115-summarise-the-violations-by-rule.md)
+
+### m13: structure over time
+
+[Roadmap entry](../spec/wiki/roadmap/RDM-017-m13-structure-over-time.md). depviewer computes structure metrics and their trends and diffs two scans or branches. The feature [Measure and compare structure over time](../spec/wiki/functional-requirements/FR-057-measure-and-compare-structure-over-time.md) calls these ideas, not plans, so this release is the last and the least certain.
+
+- [FR-058 Compute structure metrics and trends](../spec/wiki/functional-requirements/FR-058-compute-structure-metrics-and-trends.md)
+- [FR-059 Diff two scans or branches](../spec/wiki/functional-requirements/FR-059-diff-two-scans-or-branches.md)
