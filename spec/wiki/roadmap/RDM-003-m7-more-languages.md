@@ -18,6 +18,6 @@ uses: []
 
 # m7: more languages
 
-**Deliverable.** The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. Once all of it is delivered, it ends with the tag `v0.6.0`.
+**Deliverable.** The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. When it is delivered, the maintainer tags it. The tag is planned as `v0.6.0`.
 
 > [!assumption] Its scope is the maintainer's choice in the roadmap report of 2026-12-06 (`_system/log.md`). The tag comes from the maintainer's requests of 2026-12-13 in chat to put every requirement on a release grouped by topic and to end each release with a tag. No source record holds it yet, see [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]].

@@ -33,12 +33,15 @@ not replace the PR review. A commit subject takes the form the skill being run g
 ## Every planned release ends with a tag
 
 Each planned release on the roadmap (`kind: release`, a key that starts with `m`) ends with a new
-tag `vX.Y.Z` once all its requirements are delivered. The tag raises the minor version, and the
-release's deliverable names it. Two releases with the same number share one tag. The tag
-publishes the release binaries ([[FR-076-build-release-binaries-for-six-platforms]]). Only the
-human pushes a tag. When an implement run delivers the last requirement of a release, its PR says
-that the release is ready for its tag. The `shipped-` releases group what came before by topic
-and have no tag of their own, and the `ideas-` release plans nothing.
+tag `vX.Y.Z`. The human pushes it once every requirement of the release, and of every other
+release with the same number, is delivered. Releases with the same number share one tag, which
+raises the minor version of the newest tag. The tag publishes the release binaries
+([[FR-076-build-release-binaries-for-six-platforms]]). Each release's deliverable names its
+planned tag, which assumes the roadmap's order and no tag in between. A PR that changes that
+order, or a tag pushed in between, updates the planned tags of the releases after it. When an
+implement run delivers the last open requirement of a number, its PR says that the number is
+ready for its tag. The `shipped-` releases group what came before by topic and have no tag of
+their own, and the `ideas-` release plans nothing.
 
 ## IDs across parallel pull requests
 
