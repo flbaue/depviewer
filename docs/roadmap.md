@@ -2,22 +2,21 @@
 
 What depviewer does today and what comes next. The source of truth is the spec: every item below
 is a functional requirement in the [spec wiki](../spec/README.md). Each entry of its
-[roadmap](../spec/wiki/roadmap/) is a milestone on one topic, and every requirement is on exactly
-one of them. A feature is in the milestones of its requirements. The planned milestones are
-numbered in the order the maintainer plans to build them; they are plans, not promises, and their
-content and order can change. Nothing on this page changes the spec; it only restates it in plain
-words.
+[roadmap](../spec/wiki/roadmap/) is a release on one topic, and every requirement is on exactly
+one release. A feature is in the releases of its requirements. The planned releases are numbered in
+the order they are built. Two releases with the same number ship together. Plans are not promises:
+their content and order can change. Nothing on this page changes the spec. It only restates it in
+plain words.
 
 ## Shipped
 
-These milestones group what is delivered by topic, not by the order it was built in. The
-8 milestones hold the 74 delivered requirements, the
-[functional requirements](../spec/wiki/functional-requirements/) with `delivery: implemented` or
-`outdated`.
+These releases group what is delivered by topic, not by the order it was built in. Their 74
+requirements are the [functional requirements](../spec/wiki/functional-requirements/) with
+`delivery: implemented` or `outdated`.
 
 ### Scanning
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-006-shipped-scanning.md). A scan finds the modules of a mixed repository, chooses each language's toolchain, skips a language whose toolchain is missing and writes the viewer or the model with the provenance of every language and module. It links the modules of a monorepo, resolves library types from the classpath or the compiled classes, keeps classes with the same name in different modules apart, names the native modules of a Flutter app usefully and runs the project's build only when trusted. Misuse of the command line exits with code 2.
+A scan finds the modules of a mixed repository, chooses each language's toolchain, skips a language whose toolchain is missing and writes the viewer or the model with the provenance of every language and module. It links the modules of a monorepo, resolves library types from the classpath or the compiled classes, keeps classes with the same name in different modules apart, names the native modules of a Flutter app usefully and runs the project's build only when trusted. Misuse of the command line exits with code 2. ([Roadmap entry](../spec/wiki/roadmap/RDM-006-shipped-scanning.md))
 
 - [FR-002 Find modules by their build markers](../spec/wiki/functional-requirements/FR-002-find-modules-by-their-build-markers.md)
 - [FR-007 Skip a language whose toolchain is missing](../spec/wiki/functional-requirements/FR-007-skip-a-language-whose-toolchain-is-missing.md)
@@ -35,7 +34,7 @@ These milestones group what is delivered by topic, not by the order it was built
 
 ### Languages
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-007-shipped-languages.md). Java through the JDK compiler, Kotlin by name, TypeScript and JavaScript through the TypeScript compiler, Dart through the Dart analyzer and Go through its type checker, each extractor behind the one versioned contract.
+Java through the JDK compiler, Kotlin by name, TypeScript and JavaScript through the TypeScript compiler, Dart through the Dart analyzer and Go through its type checker, each extractor behind the one versioned contract. ([Roadmap entry](../spec/wiki/roadmap/RDM-007-shipped-languages.md))
 
 - [FR-003 Analyse Java with the JDK compiler](../spec/wiki/functional-requirements/FR-003-analyse-java-with-the-jdk-compiler.md)
 - [FR-004 Analyse Kotlin by name](../spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md)
@@ -57,7 +56,7 @@ These milestones group what is delivered by topic, not by the order it was built
 
 ### Explore the structure
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-008-shipped-explore-the-structure.md). The viewer opens a model as a collapsible tree with every dependency as an arc. It rolls up the dependencies of collapsed rows, levelizes and sorts siblings, highlights cycles, shows details and references, finds elements by name, shows or hides tests, externals and parent dependencies, and shows the kind and language of every row.
+The viewer opens a model as a collapsible tree with every dependency as an arc. It rolls up the dependencies of collapsed rows, levelizes and sorts siblings, highlights cycles, shows details and references, finds elements by name, shows or hides tests, externals and parent dependencies, and shows the kind and language of every row. ([Roadmap entry](../spec/wiki/roadmap/RDM-008-shipped-explore-the-structure.md))
 
 - [FR-014 Roll up dependencies of collapsed rows](../spec/wiki/functional-requirements/FR-014-roll-up-dependencies-of-collapsed-rows.md)
 - [FR-015 Levelize and sort siblings](../spec/wiki/functional-requirements/FR-015-levelize-and-sort-siblings.md)
@@ -70,7 +69,7 @@ These milestones group what is delivered by topic, not by the order it was built
 
 ### Views and the architecture file
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-009-shipped-views-and-the-architecture-file.md). Users draw their architecture as views with nested groups, assign code to groups and share views as a file. The architecture file declares the same next to the code and selects code by patterns, with a fixed precedence for each element's group. Saved views carry over to the renamed Android module.
+Users draw their architecture as views with nested groups, assign code to groups and share views as a file. The architecture file declares the same next to the code and selects code by patterns, with a fixed precedence for each element's group. Saved views carry over to the renamed Android module. ([Roadmap entry](../spec/wiki/roadmap/RDM-009-shipped-views-and-the-architecture-file.md))
 
 - [FR-022 Create views and nested groups](../spec/wiki/functional-requirements/FR-022-create-views-and-nested-groups.md)
 - [FR-023 Assign code to groups](../spec/wiki/functional-requirements/FR-023-assign-code-to-groups.md)
@@ -82,7 +81,7 @@ These milestones group what is delivered by topic, not by the order it was built
 
 ### Rules and check
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-010-shipped-rules-and-check.md). The architecture file holds rules: a layer order, forbidden, allowed-only and separated dependencies, no cycles and no ungrouped elements, with test sources exempt by default. The `check` command reports violations as text or versioned JSON with fixed exit codes and accepts existing violations in a baseline. The viewer shows the pattern assignments and marks arcs that break a rule, and keeps rules and patterns on export. The release key is the one of the release that delivered `check` and the baseline.
+The architecture file holds rules: a layer order, forbidden, allowed-only and separated dependencies, no cycles and no ungrouped elements, with test sources exempt by default. The `check` command reports violations as text or versioned JSON with fixed exit codes and accepts existing violations in a baseline. The viewer shows the pattern assignments and marks arcs that break a rule, and keeps rules and patterns on export. ([Roadmap entry](../spec/wiki/roadmap/RDM-010-shipped-rules-and-check.md))
 
 - [FR-030 Enforce a layer order](../spec/wiki/functional-requirements/FR-030-enforce-a-layer-order.md)
 - [FR-031 Forbid, allow only or separate dependencies](../spec/wiki/functional-requirements/FR-031-forbid-allow-only-or-separate-dependencies.md)
@@ -99,7 +98,7 @@ These milestones group what is delivered by topic, not by the order it was built
 
 ### Agent interface
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-011-shipped-agent-interface.md). AI agents query dependents, dependencies, paths and cycles, ask whether a dependency is allowed before they write it, see which dependencies of a change grew a cycle and get the architecture in a few lines. depviewer documents itself for agents, explains each command in its help, gives hooks and a skill to copy and serves scan, query and check over MCP.
+AI agents query dependents, dependencies, paths and cycles, ask whether a dependency is allowed before they write it, see which dependencies of a change grew a cycle and get the architecture in a few lines. depviewer documents itself for agents, explains each command in its help, gives hooks and a skill to copy and serves scan, query and check over MCP. ([Roadmap entry](../spec/wiki/roadmap/RDM-011-shipped-agent-interface.md))
 
 - [FR-045 Query dependents, dependencies, paths and cycles](../spec/wiki/functional-requirements/FR-045-query-dependents-dependencies-paths-and-cycles.md)
 - [FR-046 Document depviewer for AI agents](../spec/wiki/functional-requirements/FR-046-document-depviewer-for-ai-agents.md)
@@ -112,7 +111,7 @@ These milestones group what is delivered by topic, not by the order it was built
 
 ### Code review
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-012-shipped-code-review.md). `check` reports violations as SARIF, can report only what the changed files cause, and a GitHub Action runs it and shows the violations on the pull request.
+`check` reports violations as SARIF, can report only what the changed files cause, and a GitHub Action runs it and shows the violations on the pull request. ([Roadmap entry](../spec/wiki/roadmap/RDM-012-shipped-code-review.md))
 
 - [FR-049 Report violations as SARIF](../spec/wiki/functional-requirements/FR-049-report-violations-as-sarif.md)
 - [FR-050 Check only the files a change touches](../spec/wiki/functional-requirements/FR-050-check-only-the-files-a-change-touches.md)
@@ -120,7 +119,7 @@ These milestones group what is delivered by topic, not by the order it was built
 
 ### One Go binary
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-013-shipped-one-go-binary.md). The scanner core is one Go binary that scans, resolves views and the architecture file and runs `check`. It replaced the Java core, ships for six platforms, and a clone builds it like a release with `scripts/build.sh`.
+The scanner core is one Go binary that scans, resolves views and the architecture file and runs `check`. It replaced the Java core, ships for six platforms, and a clone builds it like a release with `scripts/build.sh`. ([Roadmap entry](../spec/wiki/roadmap/RDM-013-shipped-one-go-binary.md))
 
 - [FR-072 Scan with the Go core](../spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md)
 - [FR-073 Resolve views and the architecture file in the Go core](../spec/wiki/functional-requirements/FR-073-resolve-views-and-the-architecture-file-in-the-go-core.md)
@@ -133,34 +132,34 @@ These milestones group what is delivered by topic, not by the order it was built
 
 ### m6: easy start
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-002-m6-easy-start.md). Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema, guides first-time users in the viewer and lets them edit patterns and rules there.
+Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema, guides first-time users in the viewer and lets them edit patterns and rules there. ([Roadmap entry](../spec/wiki/roadmap/RDM-002-m6-easy-start.md))
 
 - [FR-085 Propose a draft architecture file](../spec/wiki/functional-requirements/FR-085-propose-a-draft-architecture-file.md)
 - [FR-086 Validate the architecture file with a JSON Schema](../spec/wiki/functional-requirements/FR-086-validate-the-architecture-file-with-a-json-schema.md)
 - [FR-087 Edit patterns and rules in the viewer](../spec/wiki/functional-requirements/FR-087-edit-patterns-and-rules-in-the-viewer.md)
 - [FR-094 Guide first-time users in the viewer](../spec/wiki/functional-requirements/FR-094-guide-first-time-users-in-the-viewer.md)
 
-### m7: mixed repositories
+### m6: mixed repositories
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-014-m7-mixed-repositories.md). The first scan of a mixed repository comes out right without workarounds: folders can be excluded, Java and Kotlin files outside every source root are found, a plain source root's module is named after its project folder, and a language with errors is counted and marked incomplete.
+The first scan of a mixed repository comes out right without workarounds: folders can be excluded, Java and Kotlin files outside every source root are found, a plain source root's module is named after its project folder, and a language with errors is counted and marked incomplete. These requirements were planned for [m6: easy start](../spec/wiki/roadmap/RDM-002-m6-easy-start.md) and ship with it. They are a release of their own because their topic is the scan, not the architecture file. ([Roadmap entry](../spec/wiki/roadmap/RDM-014-m6-mixed-repositories.md))
 
 - [FR-116 Exclude folders from a scan](../spec/wiki/functional-requirements/FR-116-exclude-folders-from-a-scan.md)
 - [FR-117 Scan Java and Kotlin files outside every source root](../spec/wiki/functional-requirements/FR-117-scan-java-and-kotlin-files-outside-every-source-root.md)
 - [FR-118 Name a plain source root's module after its project folder](../spec/wiki/functional-requirements/FR-118-name-a-plain-source-roots-module-after-its-project-folder.md)
 - [FR-119 Count errors per language and mark incomplete languages](../spec/wiki/functional-requirements/FR-119-count-errors-per-language-and-mark-incomplete-languages.md)
 
-### m8: more languages
+### m7: more languages
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-003-m8-more-languages.md). The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift.
+The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. ([Roadmap entry](../spec/wiki/roadmap/RDM-003-m7-more-languages.md))
 
 - [FR-052 Analyse Kotlin with the Kotlin compiler](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md)
 - [FR-054 Analyse C#](../spec/wiki/functional-requirements/FR-054-analyse-c.md)
 - [FR-055 Analyse Python](../spec/wiki/functional-requirements/FR-055-analyse-python.md)
 - [FR-056 Analyse Swift](../spec/wiki/functional-requirements/FR-056-analyse-swift.md)
 
-### m9: explore and share
+### m8: explore and share
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-004-m9-explore-and-share.md). The picture outgrows the tree: the viewer's state travels in a link, a reference opens in the IDE, an overview shows the whole structure, the picture exports as an image, moving an element shows its effect, and a call on an interface follows to its implementations.
+The picture outgrows the tree: the viewer's state travels in a link, a reference opens in the IDE, an overview shows the whole structure, the picture exports as an image, moving an element shows its effect, and a call on an interface follows to its implementations. ([Roadmap entry](../spec/wiki/roadmap/RDM-004-m8-explore-and-share.md))
 
 - [FR-089 Show an overview of the whole structure](../spec/wiki/functional-requirements/FR-089-show-an-overview-of-the-whole-structure.md)
 - [FR-090 Share the viewer's state as a link](../spec/wiki/functional-requirements/FR-090-share-the-viewers-state-as-a-link.md)
@@ -169,33 +168,37 @@ These milestones group what is delivered by topic, not by the order it was built
 - [FR-093 Try moving an element and see the effect](../spec/wiki/functional-requirements/FR-093-try-moving-an-element-and-see-the-effect.md)
 - [FR-104 Follow calls on interfaces to their implementations](../spec/wiki/functional-requirements/FR-104-follow-calls-on-interfaces-to-their-implementations.md)
 
-### m10: module dependencies
+### m9: module dependencies
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-005-m10-module-dependencies.md). depviewer reads the module dependencies the build files declare, shows the undeclared and unused ones and checks module dependencies against the build files.
+depviewer reads the module dependencies the build files declare, shows the undeclared and unused ones and checks module dependencies against the build files. The release key is still the one of the release that also held the scan speed, now [m9: scan speed and the cache](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md). ([Roadmap entry](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md))
 
 - [FR-101 Read declared module dependencies from build files](../spec/wiki/functional-requirements/FR-101-read-declared-module-dependencies-from-build-files.md)
 - [FR-102 Show undeclared and unused module dependencies](../spec/wiki/functional-requirements/FR-102-show-undeclared-and-unused-module-dependencies.md)
 - [FR-103 Check module dependencies against the build files](../spec/wiki/functional-requirements/FR-103-check-module-dependencies-against-the-build-files.md)
 
-### m11: scan speed
+### m9: scan speed and the cache
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-015-m11-scan-speed.md). Repeated scans get faster and leave less behind: they reuse the results of unchanged files, rescan when files change and remove old cache folders.
+Repeated scans get faster and leave less behind: they reuse the results of unchanged files, rescan when files change and remove old cache folders. These requirements were planned for [m9: module dependencies](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md) and ship with it. They are a release of their own because their topic is speed and the cache, not the build files. ([Roadmap entry](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md))
 
 - [FR-096 Reuse the results of unchanged files](../spec/wiki/functional-requirements/FR-096-reuse-the-results-of-unchanged-files.md)
 - [FR-097 Rescan when files change](../spec/wiki/functional-requirements/FR-097-rescan-when-files-change.md)
 - [FR-098 Remove old cache folders](../spec/wiki/functional-requirements/FR-098-remove-old-cache-folders.md)
 
-### m12: answers at a glance
+### m10: answers at a glance
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-016-m12-answers-at-a-glance.md). `query` and `check` answer in a form an agent or a person reads at a glance: dependencies between elements summarised, cycles in short and violations summarised by rule.
+`query` and `check` answer in a form an agent or a person reads at a glance: dependencies between elements summarised, cycles in short and violations summarised by rule. ([Roadmap entry](../spec/wiki/roadmap/RDM-016-m10-answers-at-a-glance.md))
 
 - [FR-113 Summarise dependencies between elements](../spec/wiki/functional-requirements/FR-113-summarise-dependencies-between-elements.md)
 - [FR-114 Show cycles in short](../spec/wiki/functional-requirements/FR-114-show-cycles-in-short.md)
 - [FR-115 Summarise the violations by rule](../spec/wiki/functional-requirements/FR-115-summarise-the-violations-by-rule.md)
 
-### m13: structure over time
+## Ideas, not plans
 
-[Roadmap entry](../spec/wiki/roadmap/RDM-017-m13-structure-over-time.md). depviewer computes structure metrics and their trends and diffs two scans or branches. The feature [Measure and compare structure over time](../spec/wiki/functional-requirements/FR-057-measure-and-compare-structure-over-time.md) calls these ideas, not plans, so this release is the last and the least certain.
+It is not yet clear that these should be built.
+
+### Structure over time
+
+depviewer computes structure metrics and their trends and diffs two scans or branches. The feature [Measure and compare structure over time](../spec/wiki/functional-requirements/FR-057-measure-and-compare-structure-over-time.md) calls these ideas, not plans. This entry groups them by topic and plans nothing: it comes last and may never be built. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-ideas-structure-over-time.md))
 
 - [FR-058 Compute structure metrics and trends](../spec/wiki/functional-requirements/FR-058-compute-structure-metrics-and-trends.md)
 - [FR-059 Diff two scans or branches](../spec/wiki/functional-requirements/FR-059-diff-two-scans-or-branches.md)

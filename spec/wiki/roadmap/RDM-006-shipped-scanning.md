@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-13
 updated: 2026-12-13
 sources: []
-related: []
+related: ["[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [roadmap-entry]
 kind: "release"
 release-key: "shipped-scanning"
@@ -19,3 +19,5 @@ uses: []
 # shipped: scanning
 
 **Deliverable.** A scan finds the modules of a mixed repository, chooses each language's toolchain, skips a language whose toolchain is missing and writes the viewer or the model with the provenance of every language and module. It links the modules of a monorepo, resolves library types from the classpath or the compiled classes, keeps classes with the same name in different modules apart, names the native modules of a Flutter app usefully and runs the project's build only when trusted. Misuse of the command line exits with code 2.
+
+> [!assumption] The grouping by topic comes from the maintainer's request of 2026-12-13 in chat to put every requirement on a release grouped by topic. No source record holds it yet, see [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]].

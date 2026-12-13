@@ -19,3 +19,5 @@ uses: []
 # m6: easy start
 
 **Deliverable.** Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema, guides first-time users in the viewer and lets them edit patterns and rules there.
+
+> [!assumption] The grouping by topic comes from the maintainer's request of 2026-12-13 in chat to put every requirement on a release grouped by topic. No source record holds it yet, see [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]].
