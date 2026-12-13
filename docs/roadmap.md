@@ -4,13 +4,15 @@ What depviewer does today and what comes next. The source of truth is the spec: 
 is a functional requirement in the [spec wiki](../spec/README.md). Each entry of its
 [roadmap](../spec/wiki/roadmap/) is a release on one topic, and every requirement is on exactly
 one release. A feature is in the releases of its requirements. The planned releases are numbered in
-the order they are built. Two releases with the same number ship together. Plans are not promises:
+the order they are planned to be built, but the place of m10 is not decided yet. Two releases with the same number ship together. Each planned release
+ends with a new tag, and the tag publishes it as a GitHub Release with the binaries. Plans are not promises:
 their content and order can change. Nothing on this page changes the spec. It only restates it in
 plain words.
 
 ## Shipped
 
-These releases group what is delivered by topic, not by the order it was built in. Their 74
+These releases group what is delivered by topic, not by the order it was built in. It came out in the
+tags `v0.1.0` to `v0.4.1`. Their 74
 requirements are the [functional requirements](../spec/wiki/functional-requirements/) with
 `delivery: implemented` or `outdated`.
 
@@ -132,7 +134,7 @@ The scanner core is one Go binary that scans, resolves views and the architectur
 
 ### m6: easy start
 
-Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema, guides first-time users in the viewer and lets them edit patterns and rules there. ([Roadmap entry](../spec/wiki/roadmap/RDM-002-m6-easy-start.md))
+Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema, guides first-time users in the viewer and lets them edit patterns and rules there. Once all of it is delivered, it ends with the tag `v0.5.0`, which it shares with the other release of the same number. ([Roadmap entry](../spec/wiki/roadmap/RDM-002-m6-easy-start.md))
 
 - [FR-085 Propose a draft architecture file](../spec/wiki/functional-requirements/FR-085-propose-a-draft-architecture-file.md)
 - [FR-086 Validate the architecture file with a JSON Schema](../spec/wiki/functional-requirements/FR-086-validate-the-architecture-file-with-a-json-schema.md)
@@ -141,7 +143,7 @@ Starting and maintaining the architecture file gets easy: depviewer proposes a d
 
 ### m6: mixed repositories
 
-The first scan of a mixed repository comes out right without workarounds: folders can be excluded, Java and Kotlin files outside every source root are found, a plain source root's module is named after its project folder, and a language with errors is counted and marked incomplete. These requirements were planned for [m6: easy start](../spec/wiki/roadmap/RDM-002-m6-easy-start.md) and ship with it. They are a release of their own because their topic is the scan, not the architecture file. ([Roadmap entry](../spec/wiki/roadmap/RDM-014-m6-mixed-repositories.md))
+The first scan of a mixed repository comes out right without workarounds: folders can be excluded, Java and Kotlin files outside every source root are found, a plain source root's module is named after its project folder, and a language with errors is counted and marked incomplete. These requirements were planned for [m6: easy start](../spec/wiki/roadmap/RDM-002-m6-easy-start.md) and ship with it. They are a release of their own because their topic is the scan, not the architecture file. Once all of it is delivered, it ends with the tag `v0.5.0`, which it shares with the other release of the same number. ([Roadmap entry](../spec/wiki/roadmap/RDM-014-m6-mixed-repositories.md))
 
 - [FR-116 Exclude folders from a scan](../spec/wiki/functional-requirements/FR-116-exclude-folders-from-a-scan.md)
 - [FR-117 Scan Java and Kotlin files outside every source root](../spec/wiki/functional-requirements/FR-117-scan-java-and-kotlin-files-outside-every-source-root.md)
@@ -150,7 +152,7 @@ The first scan of a mixed repository comes out right without workarounds: folder
 
 ### m7: more languages
 
-The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. ([Roadmap entry](../spec/wiki/roadmap/RDM-003-m7-more-languages.md))
+The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. Once all of it is delivered, it ends with the tag `v0.6.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-003-m7-more-languages.md))
 
 - [FR-052 Analyse Kotlin with the Kotlin compiler](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md)
 - [FR-054 Analyse C#](../spec/wiki/functional-requirements/FR-054-analyse-c.md)
@@ -159,7 +161,7 @@ The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Py
 
 ### m8: explore and share
 
-The picture outgrows the tree: the viewer's state travels in a link, a reference opens in the IDE, an overview shows the whole structure, the picture exports as an image, moving an element shows its effect, and a call on an interface follows to its implementations. ([Roadmap entry](../spec/wiki/roadmap/RDM-004-m8-explore-and-share.md))
+The picture outgrows the tree: the viewer's state travels in a link, a reference opens in the IDE, an overview shows the whole structure, the picture exports as an image, moving an element shows its effect, and a call on an interface follows to its implementations. Once all of it is delivered, it ends with the tag `v0.7.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-004-m8-explore-and-share.md))
 
 - [FR-089 Show an overview of the whole structure](../spec/wiki/functional-requirements/FR-089-show-an-overview-of-the-whole-structure.md)
 - [FR-090 Share the viewer's state as a link](../spec/wiki/functional-requirements/FR-090-share-the-viewers-state-as-a-link.md)
@@ -170,7 +172,7 @@ The picture outgrows the tree: the viewer's state travels in a link, a reference
 
 ### m9: module dependencies
 
-depviewer reads the module dependencies the build files declare, shows the undeclared and unused ones and checks module dependencies against the build files. The release key is still the one of the release that also held the scan speed, now [m9: scan speed and the cache](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md). ([Roadmap entry](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md))
+depviewer reads the module dependencies the build files declare, shows the undeclared and unused ones and checks module dependencies against the build files. The release key is still the one of the release that also held the scan speed, now [m9: scan speed and the cache](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md). Once all of it is delivered, it ends with the tag `v0.8.0`, which it shares with the other release of the same number. ([Roadmap entry](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md))
 
 - [FR-101 Read declared module dependencies from build files](../spec/wiki/functional-requirements/FR-101-read-declared-module-dependencies-from-build-files.md)
 - [FR-102 Show undeclared and unused module dependencies](../spec/wiki/functional-requirements/FR-102-show-undeclared-and-unused-module-dependencies.md)
@@ -178,7 +180,7 @@ depviewer reads the module dependencies the build files declare, shows the undec
 
 ### m9: scan speed and the cache
 
-Repeated scans get faster and leave less behind: they reuse the results of unchanged files, rescan when files change and remove old cache folders. These requirements were planned for [m9: module dependencies](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md) and ship with it. They are a release of their own because their topic is speed and the cache, not the build files. ([Roadmap entry](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md))
+Repeated scans get faster and leave less behind: they reuse the results of unchanged files, rescan when files change and remove old cache folders. These requirements were planned for [m9: module dependencies](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md) and ship with it. They are a release of their own because their topic is speed and the cache, not the build files. Once all of it is delivered, it ends with the tag `v0.8.0`, which it shares with the other release of the same number. ([Roadmap entry](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md))
 
 - [FR-096 Reuse the results of unchanged files](../spec/wiki/functional-requirements/FR-096-reuse-the-results-of-unchanged-files.md)
 - [FR-097 Rescan when files change](../spec/wiki/functional-requirements/FR-097-rescan-when-files-change.md)
@@ -186,7 +188,7 @@ Repeated scans get faster and leave less behind: they reuse the results of uncha
 
 ### m10: answers at a glance
 
-`query` and `check` answer in a form an agent or a person reads at a glance: dependencies between elements summarised, cycles in short and violations summarised by rule. ([Roadmap entry](../spec/wiki/roadmap/RDM-016-m10-answers-at-a-glance.md))
+`query` and `check` answer in a form an agent or a person reads at a glance: dependencies between elements summarised, cycles in short and violations summarised by rule. Once all of it is delivered, it ends with the tag `v0.9.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-016-m10-answers-at-a-glance.md))
 
 - [FR-113 Summarise dependencies between elements](../spec/wiki/functional-requirements/FR-113-summarise-dependencies-between-elements.md)
 - [FR-114 Show cycles in short](../spec/wiki/functional-requirements/FR-114-show-cycles-in-short.md)

@@ -18,6 +18,6 @@ uses: []
 
 # m9: module dependencies
 
-**Deliverable.** depviewer reads the module dependencies the build files declare, shows the undeclared and unused ones and checks module dependencies against the build files. The release key is still the one of the release that also held the scan speed, now [[RDM-015-m9-scan-speed-and-the-cache]].
+**Deliverable.** depviewer reads the module dependencies the build files declare, shows the undeclared and unused ones and checks module dependencies against the build files. The release key is still the one of the release that also held the scan speed, now [[RDM-015-m9-scan-speed-and-the-cache]]. Once all of it is delivered, it ends with the tag `v0.8.0`, which it shares with the other release of the same number.
 
-> [!assumption] The grouping by topic comes from the maintainer's request of 2026-12-13 in chat to put every requirement on a release grouped by topic. No source record holds it yet, see [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]].
+> [!assumption] Its scope is the maintainer's choice in the roadmap report of 2026-12-06 (`_system/log.md`). The split of the scan speed into [[RDM-015-m9-scan-speed-and-the-cache]] and the tag come from the maintainer's requests of 2026-12-13 in chat to put every requirement on a release grouped by topic and to end each release with a tag. No source record holds them yet, see [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]].
