@@ -36,7 +36,7 @@ MacCormack, Rusnak and Baldwin measure how far a change can spread through a sys
 
 > [!assumption] The definitions are the agent's recollection of MacCormack, Rusnak and Baldwin's papers. Check them before building.
 
-It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
+It gives one block for the whole project, with a row per module. It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
 
 ## Acceptance criteria
 

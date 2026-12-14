@@ -32,7 +32,7 @@ Mo, Cai and Kazman's decoupling level measures how well a system splits into mod
 
 > [!assumption] The measure is the agent's recollection of Mo, Cai and Kazman's paper of 2016. Check how it is computed before building.
 
-It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
+It gives one block for the whole project, with a row per module. It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
 
 ## Acceptance criteria
 

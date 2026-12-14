@@ -196,7 +196,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-127-evaluate-with-propagation-cost-and-core-size]] Evaluate with propagation cost and core size (requirement, Could, unscheduled, draft)
 - [[FR-128-evaluate-with-the-decoupling-level]] Evaluate with the decoupling level (requirement, Could, unscheduled, draft)
 - [[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]] Evaluate change coupling and hotspots from the Git history (requirement, Could, unscheduled, draft)
-- [[FR-130-record-the-lines-and-the-complexity-of-types-and-members]] Record the lines and the complexity of types and members (requirement, Could, unscheduled, draft)
+- [[FR-130-record-the-cyclomatic-complexity-of-methods]] Record the cyclomatic complexity of methods (requirement, Could, m11-structure-over-time, draft)
 
 ## Quality requirements
 

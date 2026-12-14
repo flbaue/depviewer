@@ -5,7 +5,7 @@ title: Allow small cycles and flag new dependencies between groups
 status: draft
 created: 2026-12-14
 updated: 2026-12-14
-sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
+sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -41,7 +41,7 @@ A limit on the size of a cycle lets a team keep the small cycles it cannot fix a
 - [ ] With a baseline written on the changed fixture and `max: 1`, `check` on the unchanged fixture reports its cycle of 2 packages as baselined, because both packages are in the baselined cycle.
 - [ ] With only a `no-cycles` rule with `max: 2` at package level, `query allowed` on the unchanged fixture answers "not allowed" for `OrderService` to `InMemoryOrderRepository`, and "allowed" with `max: 3`. On the changed fixture it answers "not allowed" for `InMemoryOrderRepository` to `OrderService`, which lies inside the cycle of 3 packages.
 - [ ] On the changed fixture, `check --before <model of the unchanged fixture>` with a `no-growth` rule on the view `layers` reports `svc` to `infra` as a warning at `OrderService.java:21`, and no other pair. With `allow: [{"from": "svc", "to": "infra"}]` it reports nothing.
-- [ ] `check --update-baseline --before <model of the unchanged fixture>` still exits 2. With `allow: [{"from": "core", "to": "infra"}]` the rule reports nothing, because `svc` is in `core`, and with `allow: [{"from": "svc", "to": "nope"}]` the architecture file exits 2.
+- [ ] `check --update-baseline --baseline <file> --before <model of the unchanged fixture>` still exits 2, with the message that `--before` does not apply to `--update-baseline`. With `allow: [{"from": "core", "to": "infra"}]` the rule reports nothing, because `svc` is in `core`, and with `allow: [{"from": "svc", "to": "nope"}]` the architecture file exits 2.
 - [ ] The same `no-growth` rule without `--before` reports nothing and prints a note that it was skipped.
 - [ ] With only that `no-growth` rule, `query allowed` on the unchanged fixture answers "not allowed" for `OrderService` to `InMemoryOrderRepository` and "allowed" for `OrderService` to `Order`.
 - [ ] `check --before` with a model whose `analysis` names another extractor version prints the warning.

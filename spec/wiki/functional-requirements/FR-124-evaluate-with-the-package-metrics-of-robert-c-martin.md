@@ -39,7 +39,7 @@ Robert C. Martin's package metrics show which parts many others lean on and whet
 
 The viewer shows these per group and module through [[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]].
 
-It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
+It gives one block per view, with a row per innermost group, and one block for the modules. It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
 
 ## Acceptance criteria
 

@@ -37,7 +37,7 @@ John Lakos measures how much of a system each part needs to be built and tested,
 
 > [!assumption] The formulas are the agent's recollection of Lakos's *Large-Scale C++ Software Design* and of Sonargraph's documentation. Check them before building.
 
-It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
+It gives one block for the whole project, for files and packages, and one block per view, for its innermost groups. It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
 
 ## Acceptance criteria
 

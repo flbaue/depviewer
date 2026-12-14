@@ -5,7 +5,7 @@ title: Evaluate change coupling and hotspots from the Git history
 status: draft
 created: 2026-12-14
 updated: 2026-12-14
-sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
+sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -38,7 +38,7 @@ It reads the history only and must run no code of the project. How far back it r
 > [!note] Open points
 > Open: depviewer needs no tool but the scanned language's toolchain today, and this needs Git on the `PATH`, or a reader of the history built in. Also open: how the history follows renamed files, and how it keeps the scanned repository's own Git settings, such as `core.fsmonitor` or a diff driver, from running code ([[CON-014-a-scan-runs-no-code-of-the-scanned-project]]).
 
-It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
+It gives one block for the whole project. It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
 
 ## Acceptance criteria
 

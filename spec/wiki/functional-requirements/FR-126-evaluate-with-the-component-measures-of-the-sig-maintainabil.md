@@ -37,7 +37,7 @@ It gives values only, without SIG's star ratings, whose benchmark thresholds are
 
 > [!assumption] The definitions are the agent's recollection of the SIG model. Check them against SIG's published guidance before building.
 
-It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
+It gives one block per view. It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
 
 ## Acceptance criteria
 
