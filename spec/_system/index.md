@@ -123,7 +123,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-054-analyse-c]] Analyse C# (requirement, Could, m7-more-languages, draft)
 - [[FR-055-analyse-python]] Analyse Python (requirement, Could, m7-more-languages, draft)
 - [[FR-056-analyse-swift]] Analyse Swift (requirement, Could, m7-more-languages, draft)
-- [[FR-057-measure-and-compare-structure-over-time]] Measure and compare structure over time (feature, Could, m11-structure-over-time, review)
+- [[FR-057-measure-and-compare-structure-over-time]] Measure and compare structure over time (feature, Could, m11-structure-over-time + m12-modularity-summary, review)
 - [[FR-058-compute-structure-metrics-and-trends]] Compute structure metrics and trends (requirement, Could, m11-structure-over-time, draft)
 - [[FR-059-diff-two-scans-or-branches]] Diff two scans or branches (requirement, Could, m11-structure-over-time, draft)
 - [[FR-060-map-kotlin-declarations-to-model-elements]] Map Kotlin declarations to model elements (requirement, Must, shipped-languages, accepted)
@@ -188,6 +188,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-119-count-errors-per-language-and-mark-incomplete-languages]] Count errors per language and mark incomplete languages (requirement, Should, m6-mixed-repositories, draft)
 - [[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]] Allow small cycles and flag new dependencies between groups (requirement, Could, m11-structure-over-time, draft)
 - [[FR-121-further-structure-metrics]] Further structure metrics (requirement, Could, unscheduled, draft)
+- [[FR-122-summarise-modularity-after-the-modularity-maturity-index]] Summarise modularity after the Modularity Maturity Index (requirement, Could, m12-modularity-summary, draft)
 
 ## Quality requirements
 
@@ -247,6 +248,7 @@ every capture (the `sys42-capture` skill).
 - [[RDM-015-m9-scan-speed-and-the-cache]] m9: scan speed and the cache (release, draft)
 - [[RDM-016-m10-answers-at-a-glance]] m10: answers at a glance (release, draft)
 - [[RDM-017-m11-structure-over-time]] m11: structure over time (release, draft)
+- [[RDM-018-m12-modularity-summary]] m12: modularity summary (release, draft)
 
 ## Building blocks
 

@@ -204,9 +204,15 @@ depviewer measures how the structure changes: `depviewer metrics` gives the coup
 - [FR-059 Diff two scans or branches](../spec/wiki/functional-requirements/FR-059-diff-two-scans-or-branches.md)
 - [FR-120 Allow small cycles and flag new dependencies between groups](../spec/wiki/functional-requirements/FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups.md)
 
+### m12: modularity summary
+
+`depviewer metrics --summary` gathers the measurable criteria of Carola Lilienthal's Modularity Maturity Index in one short block per view: how much code is in modules, how balanced their sizes are, the cycles and the share of dependencies that break a rule. When it is delivered, the maintainer tags it. The tag is planned as `v0.11.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-018-m12-modularity-summary.md))
+
+- [FR-122 Summarise modularity after the Modularity Maturity Index](../spec/wiki/functional-requirements/FR-122-summarise-modularity-after-the-modularity-maturity-index.md)
+
 ## Unscheduled
 
 [Further structure metrics](../spec/wiki/functional-requirements/FR-121-further-structure-metrics.md)
-(FR-121) holds what the maintainer deferred from m11: size balance, metric columns for every row
-in the viewer, a panel of removed dependencies and an MCP tool `metrics`. It waits until the
+(FR-121) holds what the maintainer deferred from m11: metric columns for every row in the viewer, a
+panel of removed dependencies and an MCP tool `metrics`. It waits until the
 maintainer schedules it.

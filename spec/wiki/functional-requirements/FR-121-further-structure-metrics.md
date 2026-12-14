@@ -24,11 +24,10 @@ delivery-checked:
 
 ## Rationale
 
-The maintainer chose these with [[FR-058-compute-structure-metrics-and-trends]] and then deferred them, so that m11 stays small. They wait here until the maintainer schedules them ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]).
+The maintainer chose these with [[FR-058-compute-structure-metrics-and-trends]] and then deferred them, so that m11 stays small. The size balance moved on to [[FR-122-summarise-modularity-after-the-modularity-maturity-index]]. They wait here until the maintainer schedules them ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]).
 
 ## Requirement
 
-- **Size balance** of modules, packages and files, after the Modularity Maturity Index: the median size in lines, the largest and the largest divided by the median.
 - **Metric columns in the viewer** for every package and file row, besides the groups and modules of [[FR-058-compute-structure-metrics-and-trends]].
 - **A panel in the viewer** that lists removed dependencies whose elements no longer exist, which [[FR-059-diff-two-scans-or-branches]] cannot draw as arcs.
 - **An MCP tool `metrics`** that wraps the command line.
@@ -43,4 +42,4 @@ The maintainer chose these with [[FR-058-compute-structure-metrics-and-trends]] 
 - **Children:** none.
 
 > [!note] Open points
-> Open: which of the four parts to build, and on which release. Until then this is the one requirement on no release. The design review noted that on packages and files one oversized element sets the size balance, so a share of lines in elements above a multiple of the median may serve better there.
+> Open: which of the three parts to build, and on which release. Until then this is the one requirement on no release.

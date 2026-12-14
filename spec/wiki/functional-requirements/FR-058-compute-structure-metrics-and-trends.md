@@ -6,7 +6,7 @@ status: draft
 created: 2026-11-27
 updated: 2026-12-14
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
-related: []
+related: ["[[FR-122-summarise-modularity-after-the-modularity-maturity-index]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
