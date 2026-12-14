@@ -123,8 +123,8 @@ every capture (the `sys42-capture` skill).
 - [[FR-054-analyse-c]] Analyse C# (requirement, Could, m7-more-languages, draft)
 - [[FR-055-analyse-python]] Analyse Python (requirement, Could, m7-more-languages, draft)
 - [[FR-056-analyse-swift]] Analyse Swift (requirement, Could, m7-more-languages, draft)
-- [[FR-057-measure-and-compare-structure-over-time]] Measure and compare structure over time (feature, Could, m11-structure-over-time + m12-modularity-summary, review)
-- [[FR-058-compute-structure-metrics-and-trends]] Compute structure metrics and trends (requirement, Could, m11-structure-over-time, draft)
+- [[FR-057-measure-and-compare-structure-over-time]] Measure and compare structure over time (feature, Could, m11-structure-over-time, review)
+- [[FR-058-compute-structure-metrics-and-trends]] Compute structure metrics and trends (requirement, Could, deprecated)
 - [[FR-059-diff-two-scans-or-branches]] Diff two scans or branches (requirement, Could, m11-structure-over-time, draft)
 - [[FR-060-map-kotlin-declarations-to-model-elements]] Map Kotlin declarations to model elements (requirement, Must, shipped-languages, accepted)
 - [[FR-061-resolve-kotlin-names-in-a-fixed-order]] Resolve Kotlin names in a fixed order (requirement, Must, shipped-languages, accepted)
@@ -187,8 +187,15 @@ every capture (the `sys42-capture` skill).
 - [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]] Name a plain source root's module after its project folder (requirement, Should, m6-mixed-repositories, draft)
 - [[FR-119-count-errors-per-language-and-mark-incomplete-languages]] Count errors per language and mark incomplete languages (requirement, Should, m6-mixed-repositories, draft)
 - [[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]] Allow small cycles and flag new dependencies between groups (requirement, Could, m11-structure-over-time, draft)
-- [[FR-121-further-structure-metrics]] Further structure metrics (requirement, Could, unscheduled, draft)
-- [[FR-122-summarise-modularity-after-the-modularity-maturity-index]] Summarise modularity after the Modularity Maturity Index (requirement, Could, m12-modularity-summary, draft)
+- [[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]] Show evaluation results in the viewer and over MCP (requirement, Could, unscheduled, draft)
+- [[FR-122-evaluate-with-the-modularity-maturity-index]] Evaluate with the Modularity Maturity Index (requirement, Could, m11-structure-over-time, draft)
+- [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] Evaluate the architecture with an evaluation model (requirement, Could, m11-structure-over-time, draft)
+- [[FR-124-evaluate-with-the-package-metrics-of-robert-c-martin]] Evaluate with the package metrics of Robert C. Martin (requirement, Could, unscheduled, draft)
+- [[FR-125-evaluate-with-the-levelization-metrics-of-john-lakos]] Evaluate with the levelization metrics of John Lakos (requirement, Could, unscheduled, draft)
+- [[FR-126-evaluate-with-the-component-measures-of-the-sig-maintainabil]] Evaluate with the component measures of the SIG maintainability model (requirement, Could, unscheduled, draft)
+- [[FR-127-evaluate-with-propagation-cost-and-core-size]] Evaluate with propagation cost and core size (requirement, Could, unscheduled, draft)
+- [[FR-128-evaluate-with-the-decoupling-level]] Evaluate with the decoupling level (requirement, Could, unscheduled, draft)
+- [[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]] Evaluate change coupling and hotspots from the Git history (requirement, Could, unscheduled, draft)
 
 ## Quality requirements
 
@@ -248,7 +255,6 @@ every capture (the `sys42-capture` skill).
 - [[RDM-015-m9-scan-speed-and-the-cache]] m9: scan speed and the cache (release, draft)
 - [[RDM-016-m10-answers-at-a-glance]] m10: answers at a glance (release, draft)
 - [[RDM-017-m11-structure-over-time]] m11: structure over time (release, draft)
-- [[RDM-018-m12-modularity-summary]] m12: modularity summary (release, draft)
 
 ## Building blocks
 

@@ -3,7 +3,7 @@
 What depviewer does today and what comes next. The source of truth is the spec: every item below
 is a functional requirement in the [spec wiki](../spec/README.md). Each entry of its
 [roadmap](../spec/wiki/roadmap/) is a release on one topic, and every requirement is on exactly
-one release, except the one under Unscheduled. A feature is in the releases of its requirements. The planned releases are numbered in
+one release, except those under Unscheduled. A feature is in the releases of its requirements. The planned releases are numbered in
 the order they are planned to be built. Two releases with the same number ship together. When a
 planned release is delivered, together with any other of the same number, the maintainer tags it,
 and the tag publishes it as a GitHub Release with the binaries. The planned tag of each release
@@ -198,21 +198,22 @@ Repeated scans get faster and leave less behind: they reuse the results of uncha
 
 ### m11: structure over time
 
-depviewer measures how the structure changes: `depviewer metrics` gives the coupling between the groups of a view and between modules, the cycles of each level and the share of dependencies that break a rule between groups, and with `--before` how they changed against an earlier model. `depviewer diff` shows the dependencies a change added and removed, rolled up to a level, and the violations it added and resolved, and the viewer colours the added and removed arcs. `no-cycles` takes a limit on the size of a cycle, and `no-growth` warns on each new pair of groups. The GitHub Action takes the earlier model. When it is delivered, the maintainer tags it. The tag is planned as `v0.10.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-m11-structure-over-time.md))
+depviewer evaluates and compares the structure. `depviewer evaluate mmi` gives the measurable criteria of Carola Lilienthal's Modularity Maturity Index per view: how much code is in modules, how balanced their sizes are, the cycles of each level and the share of dependencies that break a rule, and with `--before` how they changed against an earlier model. More evaluation models can follow under the same command. `depviewer diff` shows the dependencies a change added and removed, rolled up to a level, and the violations it added and resolved, and the viewer colours the added and removed arcs. `no-cycles` takes a limit on the size of a cycle, and `no-growth` warns on each new pair of groups. When it is delivered, the maintainer tags it. The tag is planned as `v0.10.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-m11-structure-over-time.md))
 
-- [FR-058 Compute structure metrics and trends](../spec/wiki/functional-requirements/FR-058-compute-structure-metrics-and-trends.md)
 - [FR-059 Diff two scans or branches](../spec/wiki/functional-requirements/FR-059-diff-two-scans-or-branches.md)
 - [FR-120 Allow small cycles and flag new dependencies between groups](../spec/wiki/functional-requirements/FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups.md)
-
-### m12: modularity summary
-
-`depviewer metrics --summary` gathers the measurable criteria of Carola Lilienthal's Modularity Maturity Index in one short block per view: how much code is in modules, how balanced their sizes are, the cycles and the share of dependencies that break a rule. When it is delivered, the maintainer tags it. The tag is planned as `v0.11.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-018-m12-modularity-summary.md))
-
-- [FR-122 Summarise modularity after the Modularity Maturity Index](../spec/wiki/functional-requirements/FR-122-summarise-modularity-after-the-modularity-maturity-index.md)
+- [FR-123 Evaluate the architecture with an evaluation model](../spec/wiki/functional-requirements/FR-123-evaluate-the-architecture-with-an-evaluation-model.md)
+- [FR-122 Evaluate with the Modularity Maturity Index](../spec/wiki/functional-requirements/FR-122-evaluate-with-the-modularity-maturity-index.md)
 
 ## Unscheduled
 
-[Further structure metrics](../spec/wiki/functional-requirements/FR-121-further-structure-metrics.md)
-(FR-121) holds what the maintainer deferred from m11: metric columns for every row in the viewer, a
-panel of removed dependencies and an MCP tool `metrics`. It waits until the
-maintainer schedules it.
+These requirements wait until the maintainer schedules them. Most are further evaluation models for
+`depviewer evaluate`, after the Modularity Maturity Index on m11:
+
+- [Show evaluation results in the viewer and over MCP](../spec/wiki/functional-requirements/FR-121-show-evaluation-results-in-the-viewer-and-over-mcp.md) (FR-121)
+- [Evaluate with the package metrics of Robert C. Martin](../spec/wiki/functional-requirements/FR-124-evaluate-with-the-package-metrics-of-robert-c-martin.md) (FR-124)
+- [Evaluate with the levelization metrics of John Lakos](../spec/wiki/functional-requirements/FR-125-evaluate-with-the-levelization-metrics-of-john-lakos.md) (FR-125)
+- [Evaluate with the component measures of the SIG maintainability model](../spec/wiki/functional-requirements/FR-126-evaluate-with-the-component-measures-of-the-sig-maintainabil.md) (FR-126)
+- [Evaluate with propagation cost and core size](../spec/wiki/functional-requirements/FR-127-evaluate-with-propagation-cost-and-core-size.md) (FR-127)
+- [Evaluate with the decoupling level](../spec/wiki/functional-requirements/FR-128-evaluate-with-the-decoupling-level.md) (FR-128)
+- [Evaluate change coupling and hotspots from the Git history](../spec/wiki/functional-requirements/FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history.md) (FR-129)

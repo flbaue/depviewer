@@ -2,11 +2,11 @@
 id: FR-058
 type: functional-requirement
 title: Compute structure metrics and trends
-status: draft
+status: deprecated
 created: 2026-11-27
 updated: 2026-12-14
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
-related: ["[[FR-122-summarise-modularity-after-the-modularity-maturity-index]]"]
+related: []
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -21,6 +21,8 @@ delivery-checked:
 ---
 
 # Compute structure metrics and trends
+
+> [!warning] Deprecated on 2026-12-14: the maintainer replaced single metrics with evaluation models ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]). The command is [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] with `--before`. The cycles and the violation share are part of [[FR-122-evaluate-with-the-modularity-maturity-index]], and the coupling per group and module part of [[FR-124-evaluate-with-the-package-metrics-of-robert-c-martin]]. The text below is kept as it was.
 
 ## Rationale
 
@@ -38,7 +40,7 @@ Group coupling and the violation share need an architecture file, found as `chec
 
 The viewer shows the coupling of each group and module and the cycle counts. These are the values of the architecture file's views at scan time: a view the user edits in the viewer or makes there shows no coupling, and a note says to rescan. A scan with `--before <model>` writes the earlier values into the viewer too, which then shows each change, and the numbers follow the viewer's Tests toggle. The core computes the numbers once for both.
 
-The cycle share and the violation share follow the Modularity Maturity Index of Carola Lilienthal, the coupling Robert C. Martin. Size balance, metric columns for every row, and an MCP tool are [[FR-121-further-structure-metrics]]. ACD, NCCD and the violations per rule ([[FR-115-summarise-the-violations-by-rule]]) are not part of this requirement.
+The cycle share and the violation share follow the Modularity Maturity Index of Carola Lilienthal, the coupling Robert C. Martin. Size balance, metric columns for every row, and an MCP tool are [[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]]. ACD, NCCD and the violations per rule ([[FR-115-summarise-the-violations-by-rule]]) are not part of this requirement.
 
 > [!assumption] That a group's others are the innermost groups outside it, that an element on one side only counts on that side, and the attribution of the coupling to Robert C. Martin are the agent's wording. The source names the measures and the unit, not these details.
 

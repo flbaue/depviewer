@@ -25,8 +25,8 @@ review and AI agents read before they change code.
 
 R4 (resources and teams) is project management and not captured. Roadmap entries target pages of
 level `requirement`; a feature is planned through its requirements. Every requirement is on
-exactly one release entry, except [FR-121](wiki/functional-requirements/FR-121-further-structure-metrics.md), which waits for the
-maintainer, and each release holds one topic. The `shipped-` releases hold what is
+exactly one release entry, except the unscheduled ones, which wait for the
+maintainer (`docs/roadmap.md` lists them), and each release holds one topic. The `shipped-` releases hold what is
 delivered, grouped by topic. The `m` releases are planned, numbered in the order they are
 planned to be built, and two with the same number ship together. Releases with the same number share one
 new tag, pushed once all of them are delivered (`custom/conventions.md`). The `delivery` field, not the release, says whether a requirement is built.
