@@ -22,7 +22,7 @@ delivery-checked:
 
 # Compute structure metrics and trends
 
-> [!warning] Deprecated on 2026-12-14: the maintainer replaced single metrics with evaluation models ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]). The command is [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] with `--before`. The cycles and the violation share are part of [[FR-122-evaluate-with-the-modularity-maturity-index]], and the coupling per group and module part of [[FR-124-evaluate-with-the-package-metrics-of-robert-c-martin]]. The text below is kept as it was.
+> [!warning] Deprecated on 2026-12-14: the maintainer replaced single metrics with evaluation models ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]). The command is [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] with `--before`. The cycles and the violation share are part of [[FR-122-evaluate-with-the-modularity-maturity-index]], and the coupling per group and module part of [[FR-124-evaluate-with-the-package-metrics-of-robert-c-martin]]. The text below is kept as it was, with renamed links updated.
 
 ## Rationale
 

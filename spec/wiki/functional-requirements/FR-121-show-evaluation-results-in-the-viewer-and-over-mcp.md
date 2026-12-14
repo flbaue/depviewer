@@ -14,7 +14,7 @@ parent: ["[[FR-057-measure-and-compare-structure-over-time]]"]
 building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]", "[[BB-015-mcp-server]]"]
 priority: Could
 lane: backbone
-order: 4
+order: 13
 goal: []
 delivery:
 delivery-checked:

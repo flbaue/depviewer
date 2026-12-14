@@ -196,6 +196,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-127-evaluate-with-propagation-cost-and-core-size]] Evaluate with propagation cost and core size (requirement, Could, unscheduled, draft)
 - [[FR-128-evaluate-with-the-decoupling-level]] Evaluate with the decoupling level (requirement, Could, unscheduled, draft)
 - [[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]] Evaluate change coupling and hotspots from the Git history (requirement, Could, unscheduled, draft)
+- [[FR-130-record-the-lines-and-the-complexity-of-types-and-members]] Record the lines and the complexity of types and members (requirement, Could, unscheduled, draft)
 
 ## Quality requirements
 
@@ -401,3 +402,6 @@ every capture (the `sys42-capture` skill).
 - [[SRC-057-chat-query-and-check-output-an-agent-can-read-at-a-glance]] Chat: query and check output an agent can read at a glance (ingested)
 - [[SRC-058-findings-from-scanning-depviewer-with-itself]] Findings from scanning depviewer with itself (ingested)
 - [[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]] Chat: roadmap by topic and a tag per release (ingested)
+- [[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]] mmi-analyzer: a Claude Code skill that scores the Modularity Maturity Index (ingested)
+- [[SRC-061-lilienthal-langlebige-softwarearchitekturen-front-matter-and]] Lilienthal: Langlebige Softwarearchitekturen, front matter and section 4.5 (ingested)
+- [[SRC-062-blog-the-modularity-maturity-index-kmaxat]] Blog: The Modularity Maturity Index (kmaxat) (ingested)

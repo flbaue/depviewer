@@ -33,10 +33,10 @@ Adam Tornhill shows that the history of a code base reveals coupling and risk th
 - **Change coupling:** pairs of files that change in the same commits, with the number of shared commits and their share of each file's commits. A pair in different groups without a dependency between them shows coupling the scan cannot see.
 - **Hotspots:** files ranked by their number of commits times their lines.
 
-It reads the history only and runs no code of the project ([[CON-014-a-scan-runs-no-code-of-the-scanned-project]]). How far back it reads is an option.
+It reads the history only and must run no code of the project. How far back it reads is an option.
 
 > [!note] Open points
-> Open: depviewer needs no tool but the scanned language's toolchain today, and this needs Git on the `PATH`, or a reader of the history built in. Also open: how the history follows renamed files.
+> Open: depviewer needs no tool but the scanned language's toolchain today, and this needs Git on the `PATH`, or a reader of the history built in. Also open: how the history follows renamed files, and how it keeps the scanned repository's own Git settings, such as `core.fsmonitor` or a diff driver, from running code ([[CON-014-a-scan-runs-no-code-of-the-scanned-project]]).
 
 It is an evaluation model of [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] and takes its options, output and exit codes. It gives values only, no score.
 

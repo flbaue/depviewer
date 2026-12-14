@@ -28,7 +28,7 @@ The maintainer's requests of 2026-12-13 and 2026-12-14 to put every requirement 
 8. Do external packages count in Ce ([[FR-058-compute-structure-metrics-and-trends]])? → No, only the project's own modules and packages (recommended option).
 9. How is a `no-growth` violation of a group's coupling reported ([[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]])? → One violation per new pair of innermost groups, placed at its references, fingerprinted by view, rule and the two groups (recommended option).
 10. The remaining details, settled as the agent proposed (recommended option): `max-cycle-size` checks ungrouped code and takes `within` like `no-cycles`. Rules leave test code out by default, `metrics` counts it unless `--no-tests`. `query allowed` answers for both rules. The viewer draws a removed dependency only when both its elements still exist and lists the others in a panel ([[FR-059-diff-two-scans-or-branches]]). Superseded by items 22 and 27: `max` on `no-cycles`, and `metrics` leaves test code out unless `--tests`.
-11. Can a baseline accept a `no-growth` violation ([[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]])? → Yes, `check --update-baseline` takes `--before`, and a run without it does not count them as resolved (recommended option).
+11. Can a baseline accept a `no-growth` violation ([[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]])? → Yes, `check --update-baseline` takes `--before`, and a run without it does not count them as resolved (recommended option). Superseded by item 45: `no-growth` has no baseline entries.
 12. What does `query allowed` answer under `no-growth`? → "Not allowed" when the dependency joins two groups with no dependency yet in the current model (recommended option).
 13. Do `metrics` and `diff` get MCP tools? → Yes, both (recommended option). Superseded by item 20 for `metrics`: its MCP tool moved to [[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]].
 14. Where do the cycle share, the violation share and the size balance show? → On the command line only (recommended option). Superseded by item 20: the size balance moved to [[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]].
@@ -54,7 +54,7 @@ The maintainer's requests of 2026-12-13 and 2026-12-14 to put every requirement 
 34. The maintainer asked for draft requirements for the metrics of Carola Lilienthal. Which of her remaining measures? → An MMI-style summary only, not code in modules, size balance or module interfaces as requirements of their own.
 35. Where does it go? → A new release m12 after m11, planned tag `v0.11.0` (recommended option), under [[FR-057-measure-and-compare-structure-over-time]] (recommended option). Superseded by item 42 for the release.
 36. Which criteria does the summary gather? → All four: cycles, violation share, code in modules and size balance. The size balance therefore moves from [[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]] to [[FR-122-evaluate-with-the-modularity-maturity-index]].
-37. Scores or values? → Values only, as her weights and thresholds could not be checked (recommended option).
+37. Scores or values? → Values only, as her weights and thresholds could not be checked (recommended option). Superseded by [[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]: values and scores.
 38. How is it reached? → `metrics --summary` (recommended option). Superseded by item 41.
 39. The maintainer asked whether other sources have similar systems of metrics, and chose to offer evaluation models instead of single metrics. Which models get draft requirements? → All of them in the end, MMI first. Using the Git history is reasonable where it fits, so change coupling and hotspots are one of them.
 40. How do the models relate to [[FR-058-compute-structure-metrics-and-trends]]? → The models replace it. FR-058 is deprecated.
@@ -65,7 +65,7 @@ The maintainer's requests of 2026-12-13 and 2026-12-14 to put every requirement 
 45. How does [[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]] handle stale `no-growth` baseline entries and shrinking cycles? → Both fixes (recommended option): `no-growth` gets an `allow` list instead of the baseline, and a cycle inside a baselined cycle counts as baselined.
 
 ## Decisions in the opening round
-- Every requirement of level `requirement` is on exactly one release entry, and each release holds one topic. Eight `shipped-` releases group the delivered requirements. Since item 20, [[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]] is the one exception.
+- Every requirement of level `requirement` is on exactly one release entry, and each release holds one topic. Eight `shipped-` releases group the delivered requirements. The requirements under Unscheduled in `docs/roadmap.md` are the exception, until the maintainer schedules them.
 - Each planned release ends with a new tag that raises the minor version. Releases with the same number share one tag, pushed once all of them are delivered. Only the maintainer pushes a tag.
 - A fix-only patch tag may come between planned releases at any time and shifts no planned tag.
 - m10, answers at a glance, stays after m9.
