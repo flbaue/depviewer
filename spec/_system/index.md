@@ -186,7 +186,8 @@ every capture (the `sys42-capture` skill).
 - [[FR-117-scan-java-and-kotlin-files-outside-every-source-root]] Scan Java and Kotlin files outside every source root (requirement, Should, m6-mixed-repositories, draft)
 - [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]] Name a plain source root's module after its project folder (requirement, Should, m6-mixed-repositories, draft)
 - [[FR-119-count-errors-per-language-and-mark-incomplete-languages]] Count errors per language and mark incomplete languages (requirement, Should, m6-mixed-repositories, draft)
-- [[FR-120-check-limits-on-cycle-size-and-the-growth-of-coupling]] Check limits on cycle size and the growth of coupling (requirement, Could, m11-structure-over-time, draft)
+- [[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]] Allow small cycles and flag new dependencies between groups (requirement, Could, m11-structure-over-time, draft)
+- [[FR-121-further-structure-metrics]] Further structure metrics (requirement, Could, unscheduled, draft)
 
 ## Quality requirements
 

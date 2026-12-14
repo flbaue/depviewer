@@ -3,7 +3,7 @@
 What depviewer does today and what comes next. The source of truth is the spec: every item below
 is a functional requirement in the [spec wiki](../spec/README.md). Each entry of its
 [roadmap](../spec/wiki/roadmap/) is a release on one topic, and every requirement is on exactly
-one release. A feature is in the releases of its requirements. The planned releases are numbered in
+one release, except the one under Unscheduled. A feature is in the releases of its requirements. The planned releases are numbered in
 the order they are planned to be built. Two releases with the same number ship together. When a
 planned release is delivered, together with any other of the same number, the maintainer tags it,
 and the tag publishes it as a GitHub Release with the binaries. The planned tag of each release
@@ -198,8 +198,15 @@ Repeated scans get faster and leave less behind: they reuse the results of uncha
 
 ### m11: structure over time
 
-depviewer measures how the structure changes: `depviewer metrics` gives the coupling of each module and package, the cycles of each level, the share of dependencies that break a rule and the size balance, and with `--before` an earlier model how they changed. `depviewer diff` compares two models and shows the dependencies and violations a change added and removed. The viewer shows both. `check` takes limits on the size of a cycle, and with `--before` stops new dependencies between groups and cycles larger than the largest earlier one. When it is delivered, the maintainer tags it. The tag is planned as `v0.10.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-m11-structure-over-time.md))
+depviewer measures how the structure changes: `depviewer metrics` gives the coupling between the groups of a view and between modules, the cycles of each level and the share of dependencies that break a rule between groups, and with `--before` how they changed against an earlier model. `depviewer diff` shows the dependencies and violations a change added and removed, rolled up to a level, and the viewer colours them. `no-cycles` takes a limit on the size of a cycle, and `no-growth` warns on each new dependency between groups. The GitHub Action takes the earlier model. When it is delivered, the maintainer tags it. The tag is planned as `v0.10.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-m11-structure-over-time.md))
 
 - [FR-058 Compute structure metrics and trends](../spec/wiki/functional-requirements/FR-058-compute-structure-metrics-and-trends.md)
 - [FR-059 Diff two scans or branches](../spec/wiki/functional-requirements/FR-059-diff-two-scans-or-branches.md)
-- [FR-120 Check limits on cycle size and the growth of coupling](../spec/wiki/functional-requirements/FR-120-check-limits-on-cycle-size-and-the-growth-of-coupling.md)
+- [FR-120 Allow small cycles and flag new dependencies between groups](../spec/wiki/functional-requirements/FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups.md)
+
+## Unscheduled
+
+[Further structure metrics](../spec/wiki/functional-requirements/FR-121-further-structure-metrics.md)
+(FR-121) holds what the maintainer deferred from m11: size balance, metric columns for every row
+in the viewer, a panel of removed dependencies and an MCP tool `metrics`. It waits until the
+maintainer schedules it.

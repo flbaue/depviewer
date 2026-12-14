@@ -28,7 +28,7 @@ Erosion is easier to stop when it shows as a trend.
 
 ## Requirement
 
-Metrics such as coupling and cycles with their change against an earlier scan, and a diff of two scans or branches, on the command line and in the viewer, and limits on them in `check`. ACD, NCCD and the violations per rule are not part of it: the maintainer chose coupling, cycles and three measures of the Modularity Maturity Index, and the violations per rule are [[FR-115-summarise-the-violations-by-rule]] ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]).
+Metrics of coupling between groups, cycles and violations with their change against an earlier scan, a diff of two scans or branches, both on the command line and in the viewer, and in `check` a limit on the size of cycles and a warning on new dependencies between groups. ACD, NCCD and the violations per rule are not part of it: the maintainer chose coupling, cycles and the violation share after the Modularity Maturity Index, deferred the rest to [[FR-121-further-structure-metrics]], and the violations per rule are [[FR-115-summarise-the-violations-by-rule]] ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]).
 
 ## Hierarchy
 
