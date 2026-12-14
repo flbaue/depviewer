@@ -28,8 +28,8 @@ The maintainer chose these with [[FR-058-compute-structure-metrics-and-trends]] 
 
 ## Requirement
 
-- **Size balance** of modules, groups, packages and files, after the Modularity Maturity Index: the median size in lines, the largest and the largest divided by the median. On packages and files one oversized element sets the number, so a share of lines in elements above a multiple of the median may serve better there.
-- **Metric columns in the viewer** for every package and file row, besides the groups and modules of FR-058.
+- **Size balance** of modules, packages and files, after the Modularity Maturity Index: the median size in lines, the largest and the largest divided by the median.
+- **Metric columns in the viewer** for every package and file row, besides the groups and modules of [[FR-058-compute-structure-metrics-and-trends]].
 - **A panel in the viewer** that lists removed dependencies whose elements no longer exist, which [[FR-059-diff-two-scans-or-branches]] cannot draw as arcs.
 - **An MCP tool `metrics`** that wraps the command line.
 
@@ -43,4 +43,4 @@ The maintainer chose these with [[FR-058-compute-structure-metrics-and-trends]] 
 - **Children:** none.
 
 > [!note] Open points
-> Open: which of the four parts to build, and on which release. Until then this is the one requirement on no release.
+> Open: which of the four parts to build, and on which release. Until then this is the one requirement on no release. The design review noted that on packages and files one oversized element sets the size balance, so a share of lines in elements above a multiple of the median may serve better there.

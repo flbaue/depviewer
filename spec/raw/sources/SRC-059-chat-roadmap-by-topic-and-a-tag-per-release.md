@@ -21,20 +21,20 @@ The maintainer's requests of 2026-12-13 and 2026-12-14 to put every requirement 
 1. How does the viewer get the earlier model for the change of the metrics ([[FR-058-compute-structure-metrics-and-trends]]) and the added and removed arcs ([[FR-059-diff-two-scans-or-branches]])? → A scan with `--before <model>` writes them into the viewer, so the core computes them once (recommended option).
 2. May [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]] close, with the goals' horizons naming the delivering tag (`v0.1.0` for GOAL-002, GOAL-004 and GOAL-005, `v0.2.0` for GOAL-003) and the entries citing this source? → Yes. The four goals go back to `review` (recommended option).
 3. Should `check` get rules on the metrics? → Yes, a new requirement, [[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]] (not the recommended option, which was not now).
-4. Which metric rule kinds? → The maintainer asked for advice. The agent advised against a fixed limit on instability, since the right number is hard to pick and `layers` and `allow-only` already guard the direction, and for a limit on the size of a cycle and a ratchet with `check --before`. The maintainer chose `max-cycle-size` and the ratchet (recommended option).
+4. Which metric rule kinds? → The maintainer asked for advice. The agent advised against a fixed limit on instability, since the right number is hard to pick and `layers` and `allow-only` already guard the direction, and for a limit on the size of a cycle and a ratchet with `check --before`. The maintainer chose `max-cycle-size` and the ratchet (recommended option). Superseded by item 22: `max-cycle-size` became `max` on `no-cycles`.
 5. What does a metric rule measure? → The groups of the rule's view, as the other rules do (recommended option).
 6. Which release gets the metric rules? → m11, with the metrics, tag `v0.10.0` (recommended option).
 7. The maintainer asked which metrics Carola Lilienthal recommends for long-lived architectures. The agent named her Modularity Maturity Index (modularity, hierarchy, pattern consistency), and from it the share of elements in cycles, the share of violating dependencies and the size balance. Which of them does [[FR-058-compute-structure-metrics-and-trends]] add? → All three.
 8. Do external packages count in Ce ([[FR-058-compute-structure-metrics-and-trends]])? → No, only the project's own modules and packages (recommended option).
 9. How is a `no-growth` violation of a group's coupling reported ([[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]])? → One violation per new pair of innermost groups, placed at its references, fingerprinted by view, rule and the two groups (recommended option).
-10. The remaining details, settled as the agent proposed (recommended option): `max-cycle-size` checks ungrouped code and takes `within` like `no-cycles`. Rules leave test code out by default, `metrics` counts it unless `--no-tests`. `query allowed` answers for both rules. The viewer draws a removed dependency only when both its elements still exist and lists the others in a panel ([[FR-059-diff-two-scans-or-branches]]).
+10. The remaining details, settled as the agent proposed (recommended option): `max-cycle-size` checks ungrouped code and takes `within` like `no-cycles`. Rules leave test code out by default, `metrics` counts it unless `--no-tests`. `query allowed` answers for both rules. The viewer draws a removed dependency only when both its elements still exist and lists the others in a panel ([[FR-059-diff-two-scans-or-branches]]). Superseded by items 22 and 27: `max` on `no-cycles`, and `metrics` leaves test code out unless `--tests`.
 11. Can a baseline accept a `no-growth` violation ([[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]])? → Yes, `check --update-baseline` takes `--before`, and a run without it does not count them as resolved (recommended option).
 12. What does `query allowed` answer under `no-growth`? → "Not allowed" when the dependency joins two groups with no dependency yet in the current model (recommended option).
-13. Do `metrics` and `diff` get MCP tools? → Yes, both (recommended option).
-14. Where do the cycle share, the violation share and the size balance show? → On the command line only (recommended option).
-15. The command shape `depviewer metrics [<project-dir>]` with `--model`, `--rules`, `--before`, `--no-tests` and `--format json`? → Yes (recommended option).
-16. Size balance as the largest over the median, per level, in the lines of an element's own files? → Yes (recommended option).
-17. `no-growth` defaults to `level: package`? → Yes (recommended option).
+13. Do `metrics` and `diff` get MCP tools? → Yes, both (recommended option). Superseded by item 20 for `metrics`: its MCP tool moved to [[FR-121-further-structure-metrics]].
+14. Where do the cycle share, the violation share and the size balance show? → On the command line only (recommended option). Superseded by item 20: the size balance moved to [[FR-121-further-structure-metrics]].
+15. The command shape `depviewer metrics [<project-dir>]` with `--model`, `--rules`, `--before`, `--no-tests` and `--format json`? → Yes (recommended option). Superseded by item 27: `--tests` replaces `--no-tests`.
+16. Size balance as the largest over the median, per level, in the lines of an element's own files? → Yes (recommended option). Superseded by item 20: the size balance moved to [[FR-121-further-structure-metrics]].
+17. `no-growth` defaults to `level: package`? → Yes (recommended option). Superseded by item 23: `no-growth` lost its cycle half and its level.
 18. Is "in older code `no-cycles` reports every small cycle, so teams turn it off" the maintainer's experience? → "Never heard of that". The sentence is dropped.
 19. An instability of 0 without dependencies, a package cycle share over the packages that hold files, and a violation share per view that counts each named dependency once against all dependencies from the project's code? → Yes, all three (recommended option).
 20. A fresh design review of FR-057 to FR-120 found factual errors, the violation share distorted by cycles, coupling and size measured on packages instead of the architecture's modules, a cycle ratchet weaker than `no-cycles` with a baseline, and a scope too large for one release. Shrink m11 to the smaller version? → Yes (recommended option). Size balance, the metric columns for every row, the removed-dependency panel and the MCP `metrics` tool move to a new draft requirement on no release, [[FR-121-further-structure-metrics]] (recommended option).
@@ -47,15 +47,19 @@ The maintainer's requests of 2026-12-13 and 2026-12-14 to put every requirement 
 27. Test code in `metrics`? → Left out unless `--tests`, as the rules leave it out. The viewer's numbers follow its Tests toggle (recommended option).
 28. Exit codes of `metrics` and `diff`? → 0, or 2 on misuse (recommended option).
 29. Instability when Ca and Ce are both 0? → "–", `null` in JSON (recommended option). This replaces item 19's 0.
+30. What does the viewer show after a user edits a view? → The scan's values for the architecture file's views. An edited or new view shows no coupling and a note to rescan (recommended option).
+31. Which view without `--view`? → Every view, as `check` does, and the architecture file is found as `check` finds it (recommended option).
+32. References or dependencies in the coupling strength and the diff counts? → References, as FR-113 counts them (recommended option).
+33. Does `check --update-baseline` without `--before` keep the `no-growth` entries? → Yes, as it keeps the entries of views left out with `--view` (recommended option).
 
 ## Decisions in the opening round
-- Every requirement of level `requirement` is on exactly one release entry, and each release holds one topic. Eight `shipped-` releases group the delivered requirements.
+- Every requirement of level `requirement` is on exactly one release entry, and each release holds one topic. Eight `shipped-` releases group the delivered requirements. Since item 20, [[FR-121-further-structure-metrics]] is the one exception.
 - Each planned release ends with a new tag that raises the minor version. Releases with the same number share one tag, pushed once all of them are delivered. Only the maintainer pushes a tag.
 - A fix-only patch tag may come between planned releases at any time and shifts no planned tag.
 - m10, answers at a glance, stays after m9.
 - The goals' horizons name the date of the tag that delivered them.
 - FR-058 and FR-059 become plans, on m11 with tag `v0.10.0`.
-- FR-058 measures coupling (Ca, Ce, instability per module and package) and cycles (number and largest size per level) in its first version, chosen on the agent's advice. ACD, NCCD and the violations per rule stay out.
+- FR-058 measures coupling (Ca, Ce, instability per module and package) and cycles (number and largest size per level) in its first version, chosen on the agent's advice. ACD, NCCD and the violations per rule stay out. Item 21 later moved coupling to the groups of a view and the modules, and item 20 moved the size balance to [[FR-121-further-structure-metrics]].
 - The trend of a metric is the change against an earlier model given with `--before`. Nothing is stored between scans.
 - In the diff, a dependency whose line only moved is not a change. `depviewer diff` takes two models and runs no Git.
 - Metrics and diff are on the command line as text and JSON, and also in the viewer (not the recommended option, which was the command line only).
