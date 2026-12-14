@@ -198,7 +198,7 @@ Repeated scans get faster and leave less behind: they reuse the results of uncha
 
 ### m11: structure over time
 
-depviewer measures how the structure changes: `depviewer metrics` gives the coupling of each module and package and the cycles of each level, and with `--before` an earlier model how they changed. `depviewer diff` compares two models and shows the dependencies and violations a change added and removed. The viewer shows both. `check` takes limits on the size of a cycle, and with `--before` stops a group's coupling and its cycles from growing. When it is delivered, the maintainer tags it. The tag is planned as `v0.10.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-m11-structure-over-time.md))
+depviewer measures how the structure changes: `depviewer metrics` gives the coupling of each module and package, the cycles of each level, the share of dependencies that break a rule and the size balance, and with `--before` an earlier model how they changed. `depviewer diff` compares two models and shows the dependencies and violations a change added and removed. The viewer shows both. `check` takes limits on the size of a cycle, and with `--before` stops a group's coupling and its cycles from growing. When it is delivered, the maintainer tags it. The tag is planned as `v0.10.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-m11-structure-over-time.md))
 
 - [FR-058 Compute structure metrics and trends](../spec/wiki/functional-requirements/FR-058-compute-structure-metrics-and-trends.md)
 - [FR-059 Diff two scans or branches](../spec/wiki/functional-requirements/FR-059-diff-two-scans-or-branches.md)

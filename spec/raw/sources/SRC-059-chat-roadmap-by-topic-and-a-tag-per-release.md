@@ -24,6 +24,10 @@ The maintainer's requests of 2026-12-13 and 2026-12-14 to put every requirement 
 4. Which metric rule kinds? → The maintainer asked for advice. The agent advised against a fixed limit on instability, since the right number is hard to pick and `layers` and `allow-only` already guard the direction, and for a limit on the size of a cycle and a ratchet with `check --before`. The maintainer chose `max-cycle-size` and the ratchet (recommended option).
 5. What does a metric rule measure? → The groups of the rule's view, as the other rules do (recommended option).
 6. Which release gets the metric rules? → m11, with the metrics, tag `v0.10.0` (recommended option).
+7. The maintainer asked which metrics Carola Lilienthal recommends for long-lived architectures. The agent named her Modularity Maturity Index (modularity, hierarchy, pattern consistency), and from it the share of elements in cycles, the share of violating dependencies and the size balance. Which of them does [[FR-058-compute-structure-metrics-and-trends]] add? → All three.
+8. Do external packages count in Ce ([[FR-058-compute-structure-metrics-and-trends]])? → No, only the project's own modules and packages (recommended option).
+9. How is a `no-growth` violation of a group's coupling reported ([[FR-120-check-limits-on-cycle-size-and-the-growth-of-coupling]])? → One violation per new pair of innermost groups, placed at its references, fingerprinted by view, rule and the two groups (recommended option).
+10. The remaining details, settled as the agent proposed (recommended option): `max-cycle-size` checks ungrouped code and takes `within` like `no-cycles`. Rules leave test code out by default, `metrics` counts it unless `--no-tests`. `query allowed` answers for both rules. The viewer draws a removed dependency only when both its elements still exist and lists the others in a panel ([[FR-059-diff-two-scans-or-branches]]).
 
 ## Decisions in the opening round
 - Every requirement of level `requirement` is on exactly one release entry, and each release holds one topic. Eight `shipped-` releases group the delivered requirements.

@@ -33,7 +33,7 @@ not replace the PR review. A commit subject takes the form the skill being run g
 ## Every planned release ends with a tag
 
 Each planned release on the roadmap (`kind: release`, a key that starts with `m`) ends with a new
-tag `vX.Y.Z`. The human pushes it once every requirement of the release, and of every other
+tag `vX.Y.Z`. Only the human pushes a tag. The human pushes it once every requirement of the release, and of every other
 release with the same number, is delivered. Releases with the same number share one tag, which
 raises the minor version of the newest tag. The tag publishes the release binaries
 ([[FR-076-build-release-binaries-for-six-platforms]]). Each release's deliverable names its
