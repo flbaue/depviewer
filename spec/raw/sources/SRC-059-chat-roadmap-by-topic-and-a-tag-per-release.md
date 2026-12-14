@@ -28,6 +28,15 @@ The maintainer's requests of 2026-12-13 and 2026-12-14 to put every requirement 
 8. Do external packages count in Ce ([[FR-058-compute-structure-metrics-and-trends]])? → No, only the project's own modules and packages (recommended option).
 9. How is a `no-growth` violation of a group's coupling reported ([[FR-120-check-limits-on-cycle-size-and-the-growth-of-coupling]])? → One violation per new pair of innermost groups, placed at its references, fingerprinted by view, rule and the two groups (recommended option).
 10. The remaining details, settled as the agent proposed (recommended option): `max-cycle-size` checks ungrouped code and takes `within` like `no-cycles`. Rules leave test code out by default, `metrics` counts it unless `--no-tests`. `query allowed` answers for both rules. The viewer draws a removed dependency only when both its elements still exist and lists the others in a panel ([[FR-059-diff-two-scans-or-branches]]).
+11. Can a baseline accept a `no-growth` violation ([[FR-120-check-limits-on-cycle-size-and-the-growth-of-coupling]])? → Yes, `check --update-baseline` takes `--before`, and a run without it does not count them as resolved (recommended option).
+12. What does `query allowed` answer under `no-growth`? → "Not allowed" when the dependency joins two groups with no dependency yet in the current model (recommended option).
+13. Do `metrics` and `diff` get MCP tools? → Yes, both (recommended option).
+14. Where do the cycle share, the violation share and the size balance show? → On the command line only (recommended option).
+15. The command shape `depviewer metrics [<project-dir>]` with `--model`, `--rules`, `--before`, `--no-tests` and `--format json`? → Yes (recommended option).
+16. Size balance as the largest over the median, per level, in the lines of an element's own files? → Yes (recommended option).
+17. `no-growth` defaults to `level: package`? → Yes (recommended option).
+18. Is "in older code `no-cycles` reports every small cycle, so teams turn it off" the maintainer's experience? → "Never heard of that". The sentence is dropped.
+19. An instability of 0 without dependencies, a package cycle share over the packages that hold files, and a violation share per view that counts each named dependency once against all dependencies from the project's code? → Yes, all three (recommended option).
 
 ## Decisions in the opening round
 - Every requirement of level `requirement` is on exactly one release entry, and each release holds one topic. Eight `shipped-` releases group the delivered requirements.
