@@ -34,7 +34,8 @@ depviewer compares two models and shows added and removed dependencies and viola
 
 - [ ] On the fixture, after `OrderService.place` starts to call `InMemoryOrderRepository.save`, the diff lists the `call`, `new` and `uses` dependencies at `OrderService.java:21`, the `layering` violation and the grown `no-pkg-cycles` cycle as added, and the former cycle as removed.
 - [ ] A scan of the changed fixture with `--before <model of the unchanged fixture>` writes a viewer that colours the arcs at `OrderService.java:21` as added.
-- [ ] In that viewer, a scan of the unchanged fixture with `--before` the changed model draws the removed arcs at `OrderService.java:21`, and a removed dependency of a deleted class appears in the panel, not as an arc.
+- [ ] A scan of the unchanged fixture with `--before <model of the changed fixture>` writes a viewer that colours the arcs at `OrderService.java:21` as removed.
+- [ ] With `--before` an earlier model that also holds a class `Extra` in `com.example.app` with a dependency on `Order`, the viewer lists that removed dependency in its panel and draws no arc for it.
 - [ ] A dependency that only moved to another line is neither added nor removed.
 - [ ] `--format json` writes a versioned report with the same added and removed items as the text.
 
@@ -42,3 +43,6 @@ depviewer compares two models and shows added and removed dependencies and viola
 
 - **Parent:** [[FR-057-measure-and-compare-structure-over-time]]
 - **Children:** none.
+
+> [!note] Open points
+> Open: whether the MCP server gets a `diff` tool, for [[GOAL-004-one-answer-in-every-interface]].
