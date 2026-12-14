@@ -5,7 +5,7 @@ title: Evaluate with the Modularity Maturity Index
 status: draft
 created: 2026-12-14
 updated: 2026-12-14
-sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]", "[[SRC-061-lilienthal-langlebige-softwarearchitekturen-front-matter-and]]", "[[SRC-062-blog-the-modularity-maturity-index-kmaxat]]"]
+sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]", "[[SRC-061-lilienthal-langlebige-softwarearchitekturen-front-matter-and]]", "[[SRC-062-blog-the-modularity-maturity-index-kmaxat]]", "[[SRC-063-research-doc-modularity-maturity-index-how-it-works-in-pract]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -72,7 +72,7 @@ Carola Lilienthal's Modularity Maturity Index (MMI) rates from 0 to 10 how well 
 
 A reviewer criterion takes 0, 5 or 10 from the `--reviewer` file, such as `{"1.1.5": 10}`, and 5 when the file does not name it, which the report marks as a default. Another value or an unknown criterion exits 2. A measured criterion without a value, because no view has its role, no group has an `interface` or the model lacks the lines or complexity of [[FR-130-record-the-lines-and-the-complexity-of-types-and-members]], has no score, is left out of its sub-category's average, and the report names it. A sub-category's score is the average of its criteria's scores. The MMI is the sum of the sub-categories' scores times their weights, and a category's score that sum over its own sub-categories divided by its weight.
 
-> [!assumption] The criteria, thresholds and weights come from the mmi-analyzer skill, which says it follows Carola Lilienthal's table ([[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]). Her book confirms the scale, the ranges and the three principles, not the table ([[SRC-061-lilienthal-langlebige-softwarearchitekturen-front-matter-and]]). The definitions of the terms above, 3.2 as the violation share of the `patterns` view and the 300, 50, 30 and 10 of 1.3, the latter taken from the skill, are the agent's proposals. Check the table against her book before building.
+> [!assumption] The criteria, thresholds and weights come from the mmi-analyzer skill, which says it follows Carola Lilienthal's table ([[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]). Her book confirms the scale, the ranges and the three principles ([[SRC-061-lilienthal-langlebige-softwarearchitekturen-front-matter-and]]), and a summary of her GSAS 2022 talk the category weights and the split of hierarchy ([[SRC-063-research-doc-modularity-maturity-index-how-it-works-in-pract]]). The split of modularity and all thresholds rest on the skill alone. Chapter 11 of the 4th edition (2024) holds the full calculation, and the maintainer will check the table against it before this is built. One summary describes 2.2 as the share of code in cycles, while this page keeps the skill's types and packages, for which its thresholds were set. The definitions of the terms above, 3.2 as the violation share of the `patterns` view and the 300, 50, 30 and 10 of 1.3, the latter taken from the skill, are the agent's proposals.
 
 ## Acceptance criteria
 

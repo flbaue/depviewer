@@ -405,3 +405,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]] mmi-analyzer: a Claude Code skill that scores the Modularity Maturity Index (ingested)
 - [[SRC-061-lilienthal-langlebige-softwarearchitekturen-front-matter-and]] Lilienthal: Langlebige Softwarearchitekturen, front matter and section 4.5 (ingested)
 - [[SRC-062-blog-the-modularity-maturity-index-kmaxat]] Blog: The Modularity Maturity Index (kmaxat) (ingested)
+- [[SRC-063-research-doc-modularity-maturity-index-how-it-works-in-pract]] Research doc: Modularity Maturity Index, how it works in practice (ingested)
