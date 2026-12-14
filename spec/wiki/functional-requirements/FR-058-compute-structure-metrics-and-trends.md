@@ -4,14 +4,14 @@ type: functional-requirement
 title: Compute structure metrics and trends
 status: draft
 created: 2026-11-27
-updated: 2026-11-27
-sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
+updated: 2026-12-14
+sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
 parent: ["[[FR-057-measure-and-compare-structure-over-time]]"]
-building-blocks: []
+building-blocks: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
 priority: Could
 lane: backbone
 order: 1
@@ -28,16 +28,24 @@ Numbers make erosion visible between reviews.
 
 ## Requirement
 
-depviewer computes coupling, cycle size, ACD and NCCD per scan and shows how they change.
+`depviewer metrics [<project-dir>]` computes, from a scan or from `--model <file>`, two kinds of metric ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]):
+
+- **Coupling** of each module and each package: Ca, the number of other modules or packages that depend on it, Ce, the number it depends on, and the instability Ce / (Ca + Ce), 0 when both are 0.
+- **Cycles** at each level `query cycles` knows (package, file and type): how many there are and how many elements the largest one holds, as `query cycles` finds them.
+
+With `--before <model>` it also shows each metric of the earlier model and the change. Nothing is stored between scans: the earlier model is a file, for example the model of `main` that CI keeps. It prints text, or versioned JSON with `--format json`, as `check` does. The viewer shows the coupling of each module and package row and the cycle counts. A scan with `--before <model>` writes the earlier model's metrics into the viewer too, which then shows each change. The core computes the numbers once for both ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]).
+
+ACD, NCCD and the violations per rule are not part of it ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]).
 
 ## Acceptance criteria
 
-- [ ] Not defined yet.
+- [ ] On the fixture, `depviewer metrics --model <model>` prints Ca, Ce and instability for every module and package, and each Ca and Ce equals the number of distinct other modules or packages `query dependents` and `query dependencies` name at that level. Test code counts as it does for `query`, unless `--no-tests`.
+- [ ] On the fixture, the cycle counts at package, file and type level equal the cycles `query cycles --level <level>` lists, and the largest size is the number of elements of its longest cycle.
+- [ ] After `OrderService.place` starts to call `InMemoryOrderRepository.save`, `metrics --before <model of the unchanged fixture>` shows the higher Ce of the package of `OrderService`, the grown package cycle and each change as before, now and difference.
+- [ ] `--format json` writes a versioned report that holds the same numbers as the text.
+- [ ] In the viewer of the fixture, each module and package row shows its Ca, Ce and instability, with the same numbers as the command line. With `--before`, the rows show the change too.
 
 ## Hierarchy
 
 - **Parent:** [[FR-057-measure-and-compare-structure-over-time]]
 - **Children:** none.
-
-> [!note] Open points
-> Idea only.

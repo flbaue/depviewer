@@ -37,11 +37,12 @@ tag `vX.Y.Z`. The human pushes it once every requirement of the release, and of 
 release with the same number, is delivered. Releases with the same number share one tag, which
 raises the minor version of the newest tag. The tag publishes the release binaries
 ([[FR-076-build-release-binaries-for-six-platforms]]). Each release's deliverable names its
-planned tag, which assumes the roadmap's order and no tag in between. A PR that changes that
-order, or a tag pushed in between, updates the planned tags of the releases after it. When an
+planned tag, which assumes the roadmap's order and no minor tag in between. A PR that changes
+that order, or a minor tag pushed in between, updates the planned tags of the releases after it. When an
 implement run delivers the last open requirement of a number, its PR says that the number is
-ready for its tag. The `shipped-` releases group what came before by topic and have no tag of
-their own, and the `ideas-` release plans nothing.
+ready for its tag. A fix-only tag that raises the patch version, such as `v0.4.2`, may come
+at any time and shifts no planned tag. The `shipped-` releases group what came before by topic
+and have no tag of their own ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]).
 
 ## IDs across parallel pull requests
 

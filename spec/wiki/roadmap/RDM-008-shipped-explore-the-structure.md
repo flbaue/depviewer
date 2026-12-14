@@ -4,8 +4,8 @@ type: roadmap-entry
 title: "shipped: explore the structure"
 status: draft
 created: 2026-12-13
-updated: 2026-12-13
-sources: []
+updated: 2026-12-14
+sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: ["[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [roadmap-entry]
 kind: "release"
@@ -19,5 +19,3 @@ uses: []
 # shipped: explore the structure
 
 **Deliverable.** The viewer opens a model as a collapsible tree with every dependency as an arc. It rolls up the dependencies of collapsed rows, levelizes and sorts siblings, highlights cycles, shows details and references, finds elements by name, shows or hides tests, externals and parent dependencies, and shows the kind and language of every row.
-
-> [!assumption] The grouping by topic comes from the maintainer's request of 2026-12-13 in chat to put every requirement on a release grouped by topic. No source record holds it yet, see [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]].

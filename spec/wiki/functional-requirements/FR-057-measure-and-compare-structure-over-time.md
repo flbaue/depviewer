@@ -2,10 +2,10 @@
 id: FR-057
 type: functional-requirement
 title: Measure and compare structure over time
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
-sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
+updated: 2026-12-14
+sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -28,7 +28,7 @@ Erosion is easier to stop when it shows as a trend.
 
 ## Requirement
 
-Metrics such as coupling, cycle size, ACD and NCCD with trends, and a diff of two scans or branches. Both are ideas, not planned.
+Metrics such as coupling and cycles with their change against an earlier scan, and a diff of two scans or branches, on the command line and in the viewer. ACD, NCCD and the violations per rule are not part of it: the maintainer chose coupling and cycles, and the violations per rule are [[FR-115-summarise-the-violations-by-rule]] ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]).
 
 ## Hierarchy
 

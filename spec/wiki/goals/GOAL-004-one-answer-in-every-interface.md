@@ -2,10 +2,10 @@
 id: GOAL-004
 type: goal
 title: One answer in every interface
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-11
-sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
+updated: 2026-12-14
+sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: ["[[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]", "[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [goal]
 stereotype: objective
@@ -14,7 +14,7 @@ beneficiary: ["[[STK-001-software-architects]]", "[[STK-002-developers]]", "[[ST
 metric: violations that differ between viewer and CLI
 baseline: no check exists (2026-11-27)
 target: "0"
-horizon: "release m1-rules-and-check"
+horizon: "delivered in v0.1.0 (2026-12-05)"
 short-title: Same result everywhere
 ---
 

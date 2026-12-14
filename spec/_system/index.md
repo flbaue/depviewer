@@ -35,10 +35,10 @@ every capture (the `sys42-capture` skill).
 ## Goals
 
 - [[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]] Architecture as code, checked against the real dependencies (vision, accepted)
-- [[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]] Teams hold new code to their architecture in CI (objective, accepted)
-- [[GOAL-003-ai-agents-check-and-explain-their-own-changes]] AI agents check and explain their own changes (objective, accepted)
-- [[GOAL-004-one-answer-in-every-interface]] One answer in every interface (objective, accepted)
-- [[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]] The real structure of a code base at a glance (objective, accepted)
+- [[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]] Teams hold new code to their architecture in CI (objective, review)
+- [[GOAL-003-ai-agents-check-and-explain-their-own-changes]] AI agents check and explain their own changes (objective, review)
+- [[GOAL-004-one-answer-in-every-interface]] One answer in every interface (objective, review)
+- [[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]] The real structure of a code base at a glance (objective, review)
 
 ## Stakeholders
 
@@ -123,9 +123,9 @@ every capture (the `sys42-capture` skill).
 - [[FR-054-analyse-c]] Analyse C# (requirement, Could, m7-more-languages, draft)
 - [[FR-055-analyse-python]] Analyse Python (requirement, Could, m7-more-languages, draft)
 - [[FR-056-analyse-swift]] Analyse Swift (requirement, Could, m7-more-languages, draft)
-- [[FR-057-measure-and-compare-structure-over-time]] Measure and compare structure over time (feature, Could, ideas-structure-over-time, accepted)
-- [[FR-058-compute-structure-metrics-and-trends]] Compute structure metrics and trends (requirement, Could, ideas-structure-over-time, draft)
-- [[FR-059-diff-two-scans-or-branches]] Diff two scans or branches (requirement, Could, ideas-structure-over-time, draft)
+- [[FR-057-measure-and-compare-structure-over-time]] Measure and compare structure over time (feature, Could, m11-structure-over-time, review)
+- [[FR-058-compute-structure-metrics-and-trends]] Compute structure metrics and trends (requirement, Could, m11-structure-over-time, draft)
+- [[FR-059-diff-two-scans-or-branches]] Diff two scans or branches (requirement, Could, m11-structure-over-time, draft)
 - [[FR-060-map-kotlin-declarations-to-model-elements]] Map Kotlin declarations to model elements (requirement, Must, shipped-languages, accepted)
 - [[FR-061-resolve-kotlin-names-in-a-fixed-order]] Resolve Kotlin names in a fixed order (requirement, Must, shipped-languages, accepted)
 - [[FR-062-link-java-references-to-kotlin-declarations]] Link Java references to Kotlin declarations (requirement, Must, shipped-languages, accepted)
@@ -186,6 +186,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-117-scan-java-and-kotlin-files-outside-every-source-root]] Scan Java and Kotlin files outside every source root (requirement, Should, m6-mixed-repositories, draft)
 - [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]] Name a plain source root's module after its project folder (requirement, Should, m6-mixed-repositories, draft)
 - [[FR-119-count-errors-per-language-and-mark-incomplete-languages]] Count errors per language and mark incomplete languages (requirement, Should, m6-mixed-repositories, draft)
+- [[FR-120-check-limits-on-cycle-size-and-the-growth-of-coupling]] Check limits on cycle size and the growth of coupling (requirement, Could, m11-structure-over-time, draft)
 
 ## Quality requirements
 
@@ -244,7 +245,7 @@ every capture (the `sys42-capture` skill).
 - [[RDM-005-m9-build-and-speed]] m9: module dependencies (release, draft)
 - [[RDM-015-m9-scan-speed-and-the-cache]] m9: scan speed and the cache (release, draft)
 - [[RDM-016-m10-answers-at-a-glance]] m10: answers at a glance (release, draft)
-- [[RDM-017-ideas-structure-over-time]] ideas: structure over time (release, draft)
+- [[RDM-017-m11-structure-over-time]] m11: structure over time (release, draft)
 
 ## Building blocks
 
@@ -327,7 +328,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]] Is the T key a persisted view key, and does the viewer group types as check does? (contradiction, major, open)
 - [[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]] Renaming a plain source root's module without a migration breaks CON-006 (contradiction, major, open)
 - [[ISS-024-small-contradictions-between-pages]] Small contradictions between pages (contradiction, minor, open)
-- [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]] Goal horizons and roadmap entries name no existing release or source (gap, minor, open)
+- [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]] Goal horizons and roadmap entries name no existing release or source (gap, minor, resolved)
 - [[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]] Entity domain terms lack their blocks, and four concepts have no page (gap, minor, open)
 
 ## Sources
@@ -390,3 +391,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-056-chat-go-support]] Chat: Go support (ingested)
 - [[SRC-057-chat-query-and-check-output-an-agent-can-read-at-a-glance]] Chat: query and check output an agent can read at a glance (ingested)
 - [[SRC-058-findings-from-scanning-depviewer-with-itself]] Findings from scanning depviewer with itself (ingested)
+- [[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]] Chat: roadmap by topic and a tag per release (ingested)

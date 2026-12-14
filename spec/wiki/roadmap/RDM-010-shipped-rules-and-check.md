@@ -4,8 +4,8 @@ type: roadmap-entry
 title: "shipped: rules and check"
 status: draft
 created: 2026-12-13
-updated: 2026-12-13
-sources: []
+updated: 2026-12-14
+sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: ["[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [roadmap-entry]
 kind: "release"
@@ -19,5 +19,3 @@ uses: []
 # shipped: rules and check
 
 **Deliverable.** The architecture file holds rules: a layer order, forbidden, allowed-only and separated dependencies, no cycles and no ungrouped elements, with test sources exempt by default. The `check` command reports violations as text or versioned JSON with fixed exit codes and accepts existing violations in a baseline. The viewer shows the pattern assignments and marks arcs that break a rule, and keeps rules and patterns on export.
-
-> [!assumption] The grouping by topic comes from the maintainer's request of 2026-12-13 in chat to put every requirement on a release grouped by topic. No source record holds it yet, see [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]].

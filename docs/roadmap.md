@@ -4,19 +4,19 @@ What depviewer does today and what comes next. The source of truth is the spec: 
 is a functional requirement in the [spec wiki](../spec/README.md). Each entry of its
 [roadmap](../spec/wiki/roadmap/) is a release on one topic, and every requirement is on exactly
 one release. A feature is in the releases of its requirements. The planned releases are numbered in
-the order they are planned to be built, but the place of m10 is not decided yet. Two releases with the same number ship together. When a planned release
-is delivered, together with any other of the same number, the maintainer tags it, and the tag
-publishes it as a GitHub Release with the binaries. The planned tag of each release assumes the
-order below and no tag in between. Plans are not promises:
-their content and order can change. Nothing on this page changes the spec. It only restates it in
-plain words.
+the order they are planned to be built. Two releases with the same number ship together. When a
+planned release is delivered, together with any other of the same number, the maintainer tags it,
+and the tag publishes it as a GitHub Release with the binaries. The planned tag of each release
+assumes the order below and no minor tag in between. A fix-only patch tag may come at any time.
+Plans are not promises: their content and order can change. Nothing on this page changes the spec.
+It only restates it in plain words.
 
 ## Shipped
 
-These releases group what is delivered by topic, not by the order it was built in. What they hold came
-out in the tags `v0.1.0` to `v0.4.1`. Their 74
-requirements are the [functional requirements](../spec/wiki/functional-requirements/) with
-`delivery: implemented` or `outdated`.
+These releases group what is delivered by topic, not by the order it was built in. What they hold
+came out in the tags `v0.1.0` to `v0.4.1`. Their 74 requirements are the
+[functional requirements](../spec/wiki/functional-requirements/) with `delivery: implemented` or
+`outdated`.
 
 ### Scanning
 
@@ -190,19 +190,16 @@ Repeated scans get faster and leave less behind: they reuse the results of uncha
 
 ### m10: answers at a glance
 
-`query` and `check` answer in a form an agent or a person reads at a glance: dependencies between elements summarised, cycles in short and violations summarised by rule. When it is delivered, the maintainer tags it. The tag is planned as `v0.9.0`, if m10 stays after m9. ([Roadmap entry](../spec/wiki/roadmap/RDM-016-m10-answers-at-a-glance.md))
+`query` and `check` answer in a form an agent or a person reads at a glance: dependencies between elements summarised, cycles in short and violations summarised by rule. When it is delivered, the maintainer tags it. The tag is planned as `v0.9.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-016-m10-answers-at-a-glance.md))
 
 - [FR-113 Summarise dependencies between elements](../spec/wiki/functional-requirements/FR-113-summarise-dependencies-between-elements.md)
 - [FR-114 Show cycles in short](../spec/wiki/functional-requirements/FR-114-show-cycles-in-short.md)
 - [FR-115 Summarise the violations by rule](../spec/wiki/functional-requirements/FR-115-summarise-the-violations-by-rule.md)
 
-## Ideas, not plans
+### m11: structure over time
 
-It is not yet clear that these should be built.
-
-### Structure over time
-
-depviewer computes structure metrics and their trends and diffs two scans or branches. The feature [Measure and compare structure over time](../spec/wiki/functional-requirements/FR-057-measure-and-compare-structure-over-time.md) calls these ideas, not plans. This entry groups them by topic and plans nothing: it comes last and may never be built. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-ideas-structure-over-time.md))
+depviewer measures how the structure changes: `depviewer metrics` gives the coupling of each module and package and the cycles of each level, and with `--before` an earlier model how they changed. `depviewer diff` compares two models and shows the dependencies and violations a change added and removed. The viewer shows both. `check` takes limits on the size of a cycle, and with `--before` stops a group's coupling and its cycles from growing. When it is delivered, the maintainer tags it. The tag is planned as `v0.10.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-m11-structure-over-time.md))
 
 - [FR-058 Compute structure metrics and trends](../spec/wiki/functional-requirements/FR-058-compute-structure-metrics-and-trends.md)
 - [FR-059 Diff two scans or branches](../spec/wiki/functional-requirements/FR-059-diff-two-scans-or-branches.md)
+- [FR-120 Check limits on cycle size and the growth of coupling](../spec/wiki/functional-requirements/FR-120-check-limits-on-cycle-size-and-the-growth-of-coupling.md)
