@@ -4,8 +4,8 @@ type: roadmap-entry
 title: "m8: explore and share"
 status: draft
 created: 2026-12-10
-updated: 2026-12-11
-sources: []
+updated: 2026-12-14
+sources: ["[[SRC-050-chat-strategic-product-review]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: ["[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [roadmap-entry]
 kind: "release"
@@ -18,4 +18,4 @@ uses: []
 
 # m8: explore and share
 
-**Deliverable.** The picture outgrows the tree: the viewer's state travels in a link, a reference opens in the IDE, an overview shows the whole structure, the picture exports as an image, moving an element shows its effect, and a call on an interface follows to its implementations.
+**Deliverable.** The picture outgrows the tree: the viewer's state travels in a link, a reference opens in the IDE, an overview shows the whole structure, the picture exports as an image, moving an element shows its effect, and a call on an interface follows to its implementations. When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`.

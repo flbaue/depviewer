@@ -1,0 +1,47 @@
+---
+id: FR-130
+type: functional-requirement
+title: Record the cyclomatic complexity of methods
+status: draft
+created: 2026-12-14
+updated: 2026-12-14
+sources: ["[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]"]
+related: []
+tags: [functional-requirement]
+stereotype: prose
+level: requirement
+parent: ["[[FR-057-measure-and-compare-structure-over-time]]"]
+building-blocks: ["[[BB-011-jvm-extractor]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-017-go-extractor]]", "[[BB-016-go-scanner-core]]"]
+priority: Could
+lane: backbone
+order: 5
+goal: ["[[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]]"]
+delivery:
+delivery-checked:
+---
+
+# Record the cyclomatic complexity of methods
+
+## Rationale
+
+Criterion 1.3.4 of the Modularity Maturity Index counts the methods with a high cyclomatic complexity, and the model has no complexity yet. Lines are there already: every type and member has its `loc` ([[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]).
+
+## Requirement
+
+Every extractor gives every method, constructor and function a `cc`, its cyclomatic complexity: one plus its decision points. It is an optional field of the fragment, so the extractor contract stays at version 1 ([[CC-002-extractor-contract]]), and the core carries it into the model. A model without `cc`, such as one from an earlier scan, leaves criterion 1.3.4 of [[FR-122-evaluate-with-the-modularity-maturity-index]] without a value.
+
+The decision points of Java, Kotlin, TypeScript, JavaScript, Dart and Go are each branch of `if`, a loop, each `case` or `when` branch that is not the default, each `catch`, each `&&` and `||`, and each conditional expression `?:`, as each language spells them.
+
+## Acceptance criteria
+
+- [ ] In the fixture's model, `OrderService.place` has `cc` 1, and a method with one `if` and one `&&` has `cc` 3, in each language's fixture.
+- [ ] A Go function with a `switch` of three cases and a `default` has `cc` 4.
+- [ ] A model without `cc` still loads in the viewer and in `check`, and `evaluate mmi` names 1.3.4 as without a value.
+
+## Hierarchy
+
+- **Parent:** [[FR-057-measure-and-compare-structure-over-time]]
+- **Children:** none.
+
+> [!note] Open points
+> Open: whether Kotlin's `?:` and `?.`, and Dart's `??`, count as decision points.

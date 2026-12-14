@@ -1,21 +1,21 @@
 ---
 id: RDM-005
 type: roadmap-entry
-title: "m9: build and speed"
+title: "m9: module dependencies"
 status: draft
 created: 2026-12-10
-updated: 2026-12-11
-sources: []
+updated: 2026-12-14
+sources: ["[[SRC-050-chat-strategic-product-review]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: ["[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [roadmap-entry]
 kind: "release"
 release-key: "m9-build-and-speed"
 target-date:
 responsible: "[[STK-004-maintainer]]"
-targets: [{"to": "[[FR-096-reuse-the-results-of-unchanged-files]]"}, {"to": "[[FR-097-rescan-when-files-change]]"}, {"to": "[[FR-098-remove-old-cache-folders]]"}, {"to": "[[FR-101-read-declared-module-dependencies-from-build-files]]"}, {"to": "[[FR-102-show-undeclared-and-unused-module-dependencies]]"}, {"to": "[[FR-103-check-module-dependencies-against-the-build-files]]"}]
+targets: [{"to": "[[FR-101-read-declared-module-dependencies-from-build-files]]"}, {"to": "[[FR-102-show-undeclared-and-unused-module-dependencies]]"}, {"to": "[[FR-103-check-module-dependencies-against-the-build-files]]"}]
 uses: []
 ---
 
-# m9: build and speed
+# m9: module dependencies
 
-**Deliverable.** depviewer compares the module dependencies the build files declare with the ones the code uses, and repeated scans get faster: they reuse the results of unchanged files, rescan when files change and remove old cache folders.
+**Deliverable.** depviewer reads the module dependencies the build files declare, shows the undeclared and unused ones and checks module dependencies against the build files. The release key is still the one of the release that also held the scan speed, now [[RDM-015-m9-scan-speed-and-the-cache]]. When it and [[RDM-015-m9-scan-speed-and-the-cache]] are both delivered, the maintainer tags them together. The tag is planned as `v0.8.0`.

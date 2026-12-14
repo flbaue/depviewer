@@ -2,10 +2,10 @@
 id: GOAL-003
 type: goal
 title: AI agents check and explain their own changes
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-11
-sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
+updated: 2026-12-14
+sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: ["[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [goal]
 stereotype: objective
@@ -14,7 +14,7 @@ beneficiary: ["[[STK-003-ai-coding-agents]]", "[[STK-001-software-architects]]"]
 metric: agent finds and explains a violation using only the CLI and its docs
 baseline: no check exists (2026-11-27)
 target: "yes"
-horizon: "release m3-agent-interface"
+horizon: "delivered in v0.2.0 (2026-12-08)"
 short-title: Agents check their changes
 ---
 

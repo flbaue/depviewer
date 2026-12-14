@@ -2,10 +2,10 @@
 id: GOAL-002
 type: goal
 title: Teams hold new code to their architecture in CI
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-11
-sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
+updated: 2026-12-14
+sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: ["[[ISS-011-how-long-may-the-check-take]]", "[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [goal]
 stereotype: objective
@@ -14,7 +14,7 @@ beneficiary: ["[[STK-001-software-architects]]", "[[STK-002-developers]]"]
 metric: check duration on a real project with tens of thousands of dependencies
 baseline: no check exists (2026-11-27)
 target: at most 1.2 times the duration of a scan
-horizon: "release m1-rules-and-check"
+horizon: "delivered in v0.1.0 (2026-12-05)"
 short-title: New violations fail CI
 ---
 
