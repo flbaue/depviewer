@@ -128,6 +128,30 @@ if [ -n "$HAVE_TS" ]; then
     grep -qxF "TypeScript/JavaScript: $want" "$M.log" || { cat "$M.log"; fail "mixed monorepo: log lacks '$want'"; }
   done
   [ "$(grep -c "^typescript\|^TypeScript/JavaScript: typescript" "$M.log")" = 2 ] || { cat "$M.log"; fail "mixed monorepo: expected two log lines"; }
+
+  step "exclude folders from a scan (spec/wiki/functional-requirements/FR-116-exclude-folders-from-a-scan.md)"
+  # --exclude leaves a module out of the model; the architecture file's "exclude" list does the same.
+  X="$OUT/fixture-ts-mono"
+  dv -o "$OUT/exclude-app.json" --exclude 'packages/app' "$X" 2> "$OUT/exclude-app.log" \
+    || { cat "$OUT/exclude-app.log"; fail "scan with --exclude packages/app failed"; }
+  python3 -I test/checks/exclude.py "$OUT/exclude-app.json" absent @acme/app
+  python3 -I test/checks/exclude.py "$OUT/exclude-app.json" present @acme/core
+  # A single file: --exclude 'packages/core/src/price.ts' leaves price.ts out, index.ts stays.
+  dv -o "$OUT/exclude-file.json" --exclude 'packages/core/src/price.ts' "$X" 2> "$OUT/exclude-file.log" \
+    || { cat "$OUT/exclude-file.log"; fail "scan with --exclude price.ts failed"; }
+  python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); paths=[n.get("path","") for n in d["nodes"] if n.get("k")=="file"]; sys.exit(0 if not any("price.ts" in p for p in paths) and any("index.ts" in p for p in paths) else 1)' \
+    "$OUT/exclude-file.json" || fail "price.ts should be excluded, index.ts should stay"
+  # The architecture file's "exclude" list applies to the scan, check and query.
+  rm -rf "$OUT/exclude-arch" && cp -R "$X" "$OUT/exclude-arch"
+  printf '{"exclude": ["packages/app"]}' > "$OUT/exclude-arch/architecture.json"
+  dv -o "$OUT/exclude-arch.json" "$OUT/exclude-arch" 2> "$OUT/exclude-arch.log" \
+    || { cat "$OUT/exclude-arch.log"; fail "scan with architecture.json exclude failed"; }
+  python3 -I test/checks/exclude.py "$OUT/exclude-arch.json" absent @acme/app
+  # An unreadable auto-found architecture.json prints a warning and the scan goes on.
+  printf 'not json' > "$OUT/exclude-arch/architecture.json"
+  dv -o "$OUT/exclude-warn.json" "$OUT/exclude-arch" 2> "$OUT/exclude-warn.log" \
+    || { cat "$OUT/exclude-warn.log"; fail "scan with unreadable architecture.json should exit 0"; }
+  grep -q "warning" "$OUT/exclude-warn.log" || { cat "$OUT/exclude-warn.log"; fail "no warning for unreadable architecture.json"; }
 else
   skip "skipped: node not installed (set DEPVIEWER_NODE)"
 fi

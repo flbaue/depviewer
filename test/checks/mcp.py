@@ -74,6 +74,14 @@ check(set(tools) == want, f"tools: {sorted(tools)}")
 for name, t in tools.items():
     check(t.get("description") and t.get("inputSchema", {}).get("type") == "object", f"tool {name}: description and inputSchema")
 
+# FR-116: every tool that scans takes an exclude array of globs.
+for name in ("scan", "check", "update_baseline", "query_dependents", "query_dependencies",
+             "query_path", "query_cycles", "is_allowed"):
+    props = tools[name].get("inputSchema", {}).get("properties", {})
+    check("exclude" in props, f"tool {name}: no exclude argument")
+    check(props.get("exclude", {}).get("type") == "array", f"tool {name}: exclude is not an array")
+    check(props.get("exclude", {}).get("items", {}).get("type") == "string", f"tool {name}: exclude items are not strings")
+
 # The criterion: the MCP check of the fixture gives the violations of check --format json.
 r = call("check", {"folders": ["test/fixture"], "rules": "test/fixture-architecture.json"})
 check(r.get("isError") is False, f"check: isError {r.get('isError')}")
@@ -107,6 +115,20 @@ r = call("check", {"folders": ["test/fixture"], "rules": 5})
 check(r.get("isError") is True and "rules" in r.get("content", [{}])[0].get("text", ""), f"an argument of the wrong type: {r}")
 check(request("tools/call", {"name": "nope", "arguments": {}}).get("error", {}).get("code") == -32602, "an unknown tool")
 check(request("nope/nope").get("error", {}).get("code") == -32601, "an unknown method")
+
+# FR-116: the scan tool with exclude leaves the matched folder out of the model.
+excluded_model = os.path.join(DIR, "model-excluded.json")
+r = call("scan", {"out": excluded_model, "folders": ["test/fixture"], "exclude": ["**/infra"]})
+check(r.get("isError") is False, f"scan with exclude: {r}")
+if os.path.exists(excluded_model):
+    data = json.load(open(excluded_model, encoding="utf-8"))
+    mods = {n["n"] for n in data.get("nodes", []) if n.get("k") == "module"}
+    pkgs = {n.get("q", n["n"]) for n in data.get("nodes", []) if n.get("k") == "package"}
+    check(not any("infra" in p for p in pkgs), f"scan with exclude: infra package still in the model: {pkgs}")
+    full = json.load(open(os.path.join(DIR, "model.json"), encoding="utf-8"))
+    full_pkgs = {n.get("q", n["n"]) for n in full.get("nodes", []) if n.get("k") == "package"}
+    check(any("infra" in p for p in full_pkgs), "model.json: expected infra package for the comparison")
+    check(len(data.get("nodes", [])) < len(full.get("nodes", [])), "scan with exclude: expected fewer nodes than without")
 
 proc.stdin.close()
 code = proc.wait(timeout=30)
