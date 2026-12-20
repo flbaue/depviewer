@@ -36,6 +36,9 @@ Options:
                        javac's annotation processors, and Go's cgo, toolchain switches and
                        module downloads (default: none runs)
   --no-tests           skip test source folders
+  --exclude <glob>     leave out matching files and folders, repeatable: * within one folder
+                       or file name, ** across folders; relative to each scanned folder.
+                       Also read from the "exclude" list of architecture.json
   --title <text>       title shown in the viewer
   --views <file>       embed group views exported from the viewer, or an architecture file
   --template <file>    viewer template (default: the parts in viewer/ of DEPVIEWER_HOME, else
@@ -82,6 +85,7 @@ Options:
   --classes                    scan option: also read the compiled classes
   --trust-project              scan option: let code of the project run
   --no-tests                   scan option: skip test source folders
+  --exclude <glob>             scan option: leave out matching files and folders, repeatable
   --title <text>               scan option: the model's title
   -h, --help                   print this help
 
@@ -113,10 +117,13 @@ Options:
   --level module|package|file|type
                                   the level of the answer (default: the selector's level)
   --format text|json              the answer as text (default) or JSON
-  --rules <file>                  allowed: the architecture file (default: architecture.json
-                                  in the first project folder; needed with --model)
+  --rules <file>                  the architecture file (default: architecture.json in the
+                                  first project folder; needed with --model for allowed).
+                                  allowed: the rules to check against; every command: the
+                                  "exclude" list of folders and files to leave out
   --view <id>                     allowed: only the rules of this view (default: every view)
   --no-tests                      leave test code out, also of a model
+  --exclude <glob>                scan option: leave out matching files and folders, repeatable
   --cp <classpath>                scan option: extra classpath for Java/Kotlin libraries
   --classes                       scan option: also read the compiled classes
   --trust-project                 scan option: let code of the project run

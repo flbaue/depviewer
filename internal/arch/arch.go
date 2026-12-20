@@ -215,3 +215,18 @@ func valueKey(v any) string {
 
 // Show is a value as text, for messages and keys.
 func Show(v any) string { return jsonv.Show(v) }
+
+// Excludes returns the top-level "exclude" list of globs (spec FR-116), nil when absent.
+func (a *Architecture) Excludes() []string {
+	l, ok := a.Root.Get("exclude").([]any)
+	if !ok {
+		return nil
+	}
+	var out []string
+	for _, v := range l {
+		if s, ok := v.(string); ok {
+			out = append(out, s)
+		}
+	}
+	return out
+}

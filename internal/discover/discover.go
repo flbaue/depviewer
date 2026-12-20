@@ -52,15 +52,19 @@ type Module struct {
 type visit func(path string, dir bool) error
 
 // walk visits start and everything below it, depth first in the file system's order.
-func walk(start string, fn visit) error {
+// Paths matched by excludes are left out; a matched folder is skipped whole (spec FR-116).
+func walk(start string, excludes *Excludes, fn visit) error {
 	info, err := os.Lstat(start)
 	if err != nil {
 		return err
 	}
-	return walkEntry(start, info.IsDir(), fn)
+	return walkEntry(start, info.IsDir(), excludes, fn)
 }
 
-func walkEntry(path string, dir bool, fn visit) error {
+func walkEntry(path string, dir bool, excludes *Excludes, fn visit) error {
+	if excludes.match(path) {
+		return nil // excluded: a folder is not descended into, a file left out
+	}
 	if err := fn(path, dir); err != nil || !dir {
 		if errors.Is(err, fs.SkipDir) {
 			return nil
@@ -77,7 +81,7 @@ func walkEntry(path string, dir bool, fn visit) error {
 		return err
 	}
 	for _, e := range entries {
-		if err := walkEntry(filepath.Join(path, e.Name()), e.IsDir(), fn); err != nil {
+		if err := walkEntry(filepath.Join(path, e.Name()), e.IsDir(), excludes, fn); err != nil {
 			return err
 		}
 	}
@@ -111,9 +115,9 @@ func endsWith(dir string, suffixes []string) bool {
 
 // FindRoots returns the src/{main,test}/{java,kotlin} folders below in, or in itself as a plain
 // source root if there is none. With withTests false, test folders are left out.
-func FindRoots(in string, withTests bool) ([]Root, error) {
+func FindRoots(in string, withTests bool, excludes *Excludes) ([]Root, error) {
 	var found []Root
-	err := walk(in, func(path string, dir bool) error {
+	err := walk(in, excludes, func(path string, dir bool) error {
 		if !dir {
 			return nil
 		}
@@ -198,10 +202,10 @@ func ModuleName(project string) string {
 
 // JVMFiles returns the .java and the .kt files of the roots (absolute paths, in walk order), each with
 // the first root it was found in. module-info.java and package-info.java are left out.
-func JVMFiles(roots []Root) (java, kotlin []string, rootOf map[string]int, err error) {
+func JVMFiles(roots []Root, excludes *Excludes) (java, kotlin []string, rootOf map[string]int, err error) {
 	rootOf = map[string]int{}
 	for i, r := range roots {
-		err = walk(r.Dir, func(path string, dir bool) error {
+		err = walk(r.Dir, excludes, func(path string, dir bool) error {
 			if dir && path != r.Dir && SkipDirs[filepath.Base(path)] {
 				return fs.SkipDir // nothing below a skipped folder is kept
 			}
@@ -241,8 +245,8 @@ func jvmSource(root, path string) bool {
 
 // ToolchainModules returns the folders below in with a package.json (TypeScript/JavaScript) and with
 // a pubspec.yaml (Dart), with their files.
-func ToolchainModules(in string) (ts, dart []Module, err error) {
-	err = walk(in, func(path string, dir bool) error {
+func ToolchainModules(in string, excludes *Excludes) (ts, dart []Module, err error) {
+	err = walk(in, excludes, func(path string, dir bool) error {
 		if !dir {
 			return nil
 		}
@@ -250,14 +254,14 @@ func ToolchainModules(in string) (ts, dart []Module, err error) {
 			return fs.SkipDir
 		}
 		if isRegular(filepath.Join(path, "package.json")) {
-			m, err := tsModule(path)
+			m, err := tsModule(path, excludes)
 			if err != nil {
 				return err
 			}
 			ts = append(ts, m)
 		}
 		if isRegular(filepath.Join(path, "pubspec.yaml")) {
-			m, err := dartModule(path)
+			m, err := dartModule(path, excludes)
 			if err != nil {
 				return err
 			}
@@ -284,13 +288,13 @@ var (
 	tsTest = regexp.MustCompile(`^(?:(?:^|.*/)(?:__tests__|tests?)/.*|.*\.(?:test|spec)\.[^/]+)$`)
 )
 
-func tsModule(dir string) (Module, error) {
+func tsModule(dir string, excludes *Excludes) (Module, error) {
 	data, err := os.ReadFile(filepath.Join(dir, "package.json"))
 	if err != nil {
 		return Module{}, err
 	}
 	m := Module{Dir: dir, Name: packageName(data, filepath.Base(dir))}
-	err = walk(dir, func(path string, isDir bool) error {
+	err = walk(dir, excludes, func(path string, isDir bool) error {
 		if path == dir {
 			return nil
 		}
@@ -324,7 +328,7 @@ var (
 	dartTest = []string{"test", "integration_test"}
 )
 
-func dartModule(dir string) (Module, error) {
+func dartModule(dir string, excludes *Excludes) (Module, error) {
 	data, err := os.ReadFile(filepath.Join(dir, "pubspec.yaml"))
 	if err != nil {
 		return Module{}, err
@@ -336,7 +340,7 @@ func dartModule(dir string) (Module, error) {
 			continue
 		}
 		test := i >= len(dartMain)
-		err := walk(root, func(path string, _ bool) error {
+		err := walk(root, excludes, func(path string, _ bool) error {
 			rel, _ := filepath.Rel(root, path)
 			if strings.HasSuffix(path, ".dart") && !skipped(rel) { // `bin/` is a Dart source folder
 				m.Files = append(m.Files, File{Path: relSlash(dir, path), Test: test})

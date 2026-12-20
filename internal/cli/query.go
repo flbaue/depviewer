@@ -55,6 +55,15 @@ func parseQuery(args []string) (*queryOptions, error) {
 	var words []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
+		if a == "--exclude" { // repeatable scan option (FR-116)
+			if i+1 >= len(args) {
+				return nil, bad(a + " needs a value")
+			}
+			o.scan.exclude = append(o.scan.exclude, args[i+1])
+			o.scanOptionSeen(a)
+			i++
+			continue
+		}
 		if what, ok := queryValues[a]; ok {
 			if i+1 >= len(args) {
 				return nil, bad(a + " needs " + what)
@@ -146,11 +155,10 @@ func (o *queryOptions) validate() error {
 	return o.validateAllowed()
 }
 
-// validateAllowed: --rules and --view belong to allowed, --level does not (spec FR-081).
+// validateAllowed: --view and --level belong to allowed (spec FR-081).
+// --rules is accepted for every query command: it provides the exclude globs (spec FR-116).
 func (o *queryOptions) validateAllowed() error {
 	switch allowed := o.command == "allowed"; {
-	case o.hasRules && !allowed:
-		return bad("--rules only applies to query allowed")
 	case o.hasView && !allowed:
 		return bad("--view only applies to query allowed")
 	case o.level != "" && allowed:
@@ -162,6 +170,9 @@ func (o *queryOptions) validateAllowed() error {
 func (o *queryOptions) run(stdout, stderr io.Writer) (int, error) {
 	views, err := o.views()
 	if err != nil {
+		return 0, err
+	}
+	if err := o.loadExcludes(stderr); err != nil {
 		return 0, err
 	}
 	m, err := loadModel(o.hasModel, o.model, o.scan, o.inputs, "", stderr)
@@ -200,11 +211,52 @@ func (o *queryOptions) views() ([]*jsonv.Object, error) {
 	if err != nil {
 		return nil, bad(err.Error())
 	}
+	// Pass the architecture file's exclude globs to the scan (spec FR-116)
+	o.scan.archExcludes = a.Excludes()
+	o.scan.archExcludesDir = filepath.Dir(absolute(file))
 	views := o.withRules(a.Views)
 	if o.hasView && len(views) == 0 {
 		return nil, bad(`no view "` + o.view + `" with rules in ` + file)
 	}
 	return views, nil
+}
+
+// loadExcludes reads the exclude globs from the architecture file for query commands
+// other than allowed (spec FR-116). An explicit --rules that cannot be read exits 2;
+// an auto-found architecture.json is optional: missing prints nothing, unreadable
+// prints a warning and the command goes on with its usual exit code.
+func (o *queryOptions) loadExcludes(stderr io.Writer) error {
+	if o.command == "allowed" {
+		return nil // views() already loaded the file and set the excludes
+	}
+	if o.hasRules {
+		a, err := arch.Load(o.rules)
+		if err != nil {
+			return bad(err.Error())
+		}
+		o.scan.archExcludes = a.Excludes()
+		o.scan.archExcludesDir = filepath.Dir(absolute(o.rules))
+		return nil
+	}
+	if o.hasModel {
+		return nil // nothing is scanned, no architecture file is read
+	}
+	dir := "."
+	if len(o.inputs) > 0 {
+		dir = o.inputs[0]
+	}
+	f := filepath.Join(dir, "architecture.json")
+	if _, err := os.Stat(f); err != nil {
+		return nil // no architecture file: nothing to read
+	}
+	a, err := arch.Load(f)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "warning: %s: cannot read (%v)\n", f, err)
+		return nil
+	}
+	o.scan.archExcludes = a.Excludes()
+	o.scan.archExcludesDir = filepath.Dir(absolute(f))
+	return nil
 }
 
 // withRules are the views with rules, only the one --view names if given.

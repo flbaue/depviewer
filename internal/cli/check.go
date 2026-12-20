@@ -87,6 +87,14 @@ var checkValues = map[string]string{
 // option reads the argument at i and returns how many values it took.
 func (c *checkOptions) option(args []string, i int) (int, error) {
 	a := args[i]
+	if a == "--exclude" { // repeatable scan option (FR-116)
+		if i+1 >= len(args) {
+			return 0, bad(a + " needs a value")
+		}
+		c.scan.exclude = append(c.scan.exclude, args[i+1])
+		c.scanOptionSeen(a)
+		return 1, nil
+	}
 	if what, ok := checkValues[a]; ok {
 		if i+1 >= len(args) {
 			return 0, bad(a + " needs " + what)
@@ -260,6 +268,9 @@ func (c *checkOptions) prepare() (*checkRun, error) {
 	if err != nil {
 		return nil, bad(err.Error())
 	}
+	// Pass the architecture file's exclude globs to the scan (spec FR-116)
+	c.scan.archExcludes = a.Excludes()
+	c.scan.archExcludesDir = filepath.Dir(absolute(rules))
 	r := &checkRun{checkOptions: c, arch: a, checked: map[*jsonv.Object]bool{}, patterned: map[*jsonv.Object]bool{}}
 	if err := r.pickViews(); err != nil {
 		return nil, err

@@ -34,7 +34,7 @@ func scan(o *options, log io.Writer) error {
 			return err // before the scan, which would be for nothing
 		}
 	}
-	f, err := discoverAll(o)
+	f, err := discoverAll(o, log)
 	if err != nil {
 		return err
 	}
@@ -121,14 +121,18 @@ func hasPackageConfig(dir string) bool {
 	}
 }
 
-func discoverAll(o *options) (*found, error) {
+func discoverAll(o *options, log io.Writer) (*found, error) {
 	f := &found{}
+	excludes, err := o.buildExcludes(log)
+	if err != nil {
+		return nil, err
+	}
 	for _, in := range o.inputs {
 		abs := absolute(in)
 		if info, err := os.Stat(abs); err != nil || !info.IsDir() {
 			return nil, fail("not a directory: " + in)
 		}
-		roots, err := discover.FindRoots(abs, !o.noTests)
+		roots, err := discover.FindRoots(abs, !o.noTests, excludes)
 		if err != nil {
 			return nil, err
 		}
@@ -138,22 +142,66 @@ func discoverAll(o *options) (*found, error) {
 		f.roots[i].Index = i
 	}
 	for _, in := range o.inputs {
-		ts, dart, err := discover.ToolchainModules(absolute(in))
+		ts, dart, err := discover.ToolchainModules(absolute(in), excludes)
 		if err != nil {
 			return nil, err
 		}
 		f.ts, f.dart = append(f.ts, ts...), append(f.dart, dart...)
-		gom, err := discover.GoModules(absolute(in))
+		gom, err := discover.GoModules(absolute(in), excludes)
 		if err != nil {
 			return nil, err
 		}
 		f.goMods = append(f.goMods, gom...)
 	}
-	var err error
-	f.java, f.kotlin, f.rootOf, err = discover.JVMFiles(f.roots)
+	f.java, f.kotlin, f.rootOf, err = discover.JVMFiles(f.roots, excludes)
 	return f, err
 }
 
+// buildExcludes builds the exclude globs of a scan (spec FR-116): the command-line
+// --exclude globs, plus the "exclude" list of the architecture file. When check or
+// query pre-loaded the architecture file, its globs are used directly. Otherwise:
+// with --views the file is read as today (exit 2 on error); without it,
+// architecture.json in the first input folder is optional: missing means no globs,
+// unreadable prints a warning.
+func (o *options) buildExcludes(log io.Writer) (*discover.Excludes, error) {
+	archGlobs := o.archExcludes
+	archDir := o.archExcludesDir
+	if archDir == "" {
+		if o.hasViews {
+			a, err := arch.Load(o.views)
+			if err != nil {
+				var inv *arch.Invalid
+				if errors.As(err, &inv) {
+					return nil, fail("--views " + inv.Msg)
+				}
+				return nil, err
+			}
+			archGlobs = a.Excludes()
+			archDir = filepath.Dir(absolute(o.views))
+		} else {
+			dir := "."
+			if len(o.inputs) > 0 {
+				dir = o.inputs[0]
+			}
+			f := filepath.Join(dir, "architecture.json")
+			if _, err := os.Stat(f); err == nil {
+				a, err := arch.Load(f)
+				if err != nil {
+					// Optional file: warn and go on (spec FR-116)
+					_, _ = fmt.Fprintf(log, "warning: %s: cannot read (%v)\n", f, err)
+				} else {
+					archGlobs = a.Excludes()
+					archDir = filepath.Dir(absolute(f))
+				}
+			}
+		}
+	}
+	excludes, err := discover.NewExcludes(o.inputs, o.exclude, archGlobs, archDir)
+	if err != nil {
+		return nil, bad("--exclude: " + err.Error())
+	}
+	return excludes, nil
+}
 func fileCount(ms []discover.Module) (files, modules int) {
 	for _, m := range ms {
 		files += len(m.Files)

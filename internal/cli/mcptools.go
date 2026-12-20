@@ -40,21 +40,22 @@ var mcpArgs = map[string]mcpArg{
 	"classpath": {"string", "--cp", "scan option: extra classpath for Java and Kotlin libraries"},
 	"title":     {"string", "--title", "scan option: the model's title"},
 	"views":     {"string", "--views", "scan option: an architecture file whose views the viewer shows"},
+	"exclude":   {"array", "--exclude", "scan option: globs of folders and files to leave out of the scan (FR-116)"},
 }
 
-var queryScan = []string{"model", "noTests", "classpath", "title"}
+var queryScan = []string{"model", "noTests", "classpath", "title", "exclude"}
 
 var mcpTools = []*mcpTool{
 	{name: "scan", description: "Scans project folders into a model (.json) or the viewer (.html); returns the scan's log. " +
 		"Write the model once and pass it as model to check and the queries, so they need no scan.",
-		words: []string{"out"}, options: []string{"noTests", "classpath", "title", "views"}, folders: "folders", failsAt: 1},
+		words: []string{"out"}, options: []string{"noTests", "classpath", "title", "views", "exclude"}, folders: "folders", failsAt: 1},
 	{name: "check", description: "Checks the code against the rules of the architecture file; returns the JSON report of " +
 		"check --format json. Violations with baselined false are not in the baseline.",
-		command: []string{"check", "--format", "json"}, options: []string{"rules", "view", "baseline", "before", "failOn", "model", "noTests", "classpath", "title"},
+		command: []string{"check", "--format", "json"}, options: []string{"rules", "view", "baseline", "before", "failOn", "model", "noTests", "classpath", "title", "exclude"},
 		folders: "folders", failsAt: 2, readOnly: true},
 	{name: "update_baseline", description: "Records the violations there are now in a baseline file, so that check later " +
 		"reports only the new ones as not baselined (check --update-baseline). Call it before you change code.",
-		command: []string{"check", "--update-baseline"}, words: []string{"baseline"}, options: []string{"rules", "view", "model", "noTests", "classpath", "title"},
+		command: []string{"check", "--update-baseline"}, words: []string{"baseline"}, options: []string{"rules", "view", "model", "noTests", "classpath", "title", "exclude"},
 		folders: "folders", failsAt: 2},
 	{name: "describe", description: "Describes the architecture file in a few lines: its groups, what puts code in them, and its rules.",
 		command: []string{"describe"}, options: []string{"rules", "view"}, folders: "folder", failsAt: 2, readOnly: true},
@@ -120,6 +121,14 @@ func optionWords(name string, v any) []string {
 		if v {
 			return []string{mcpArgs[name].flag}
 		}
+	case []any: // repeatable option: one flag per value (e.g. --exclude)
+		var out []string
+		for _, item := range v {
+			if s, ok := item.(string); ok {
+				out = append(out, mcpArgs[name].flag, s)
+			}
+		}
+		return out
 	}
 	return nil
 }
