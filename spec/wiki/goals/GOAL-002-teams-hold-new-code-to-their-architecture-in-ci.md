@@ -2,7 +2,7 @@
 id: GOAL-002
 type: goal
 title: Teams hold new code to their architecture in CI
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-14
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]

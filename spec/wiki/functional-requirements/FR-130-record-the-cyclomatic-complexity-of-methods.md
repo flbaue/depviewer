@@ -5,7 +5,7 @@ title: Record the cyclomatic complexity of methods
 status: draft
 created: 2026-12-14
 updated: 2026-12-14
-sources: ["[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]"]
+sources: ["[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -30,11 +30,12 @@ Criterion 1.3.4 of the Modularity Maturity Index counts the methods with a high 
 
 Every extractor gives every method, constructor and function a `cc`, its cyclomatic complexity: one plus its decision points. It is an optional field of the fragment, so the extractor contract stays at version 1 ([[CC-002-extractor-contract]]), and the core carries it into the model. A model without `cc`, such as one from an earlier scan, leaves criterion 1.3.4 of [[FR-122-evaluate-with-the-modularity-maturity-index]] without a value.
 
-The decision points of Java, Kotlin, TypeScript, JavaScript, Dart and Go are each branch of `if`, a loop, each `case` or `when` branch that is not the default, each `catch`, each `&&` and `||`, and each conditional expression `?:`, as each language spells them.
+The decision points of Java, Kotlin, TypeScript, JavaScript, Dart and Go are each branch of `if`, a loop, each `case` or `when` branch that is not the default, each `catch`, each `&&` and `||`, each conditional expression `?:`, Kotlin's Elvis operator `?:` and Dart's `??`, as each language spells them. Kotlin's safe call `?.` and Dart's `?.` do not count.
 
 ## Acceptance criteria
 
 - [ ] In the fixture's model, `OrderService.place` has `cc` 1, and a method with one `if` and one `&&` has `cc` 3, in each language's fixture.
+- [ ] A Kotlin function with one Elvis `?:` and two safe calls `?.` has `cc` 2, and a Dart function with one `??` has `cc` 2.
 - [ ] A Go function with a `switch` of three cases and a `default` has `cc` 4.
 - [ ] A model without `cc` still loads in the viewer and in `check`, and `evaluate mmi` names 1.3.4 as without a value.
 
@@ -42,6 +43,3 @@ The decision points of Java, Kotlin, TypeScript, JavaScript, Dart and Go are eac
 
 - **Parent:** [[FR-057-measure-and-compare-structure-over-time]]
 - **Children:** none.
-
-> [!note] Open points
-> Open: whether Kotlin's `?:` and `?.`, and Dart's `??`, count as decision points.

@@ -35,10 +35,10 @@ every capture (the `sys42-capture` skill).
 ## Goals
 
 - [[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]] Architecture as code, checked against the real dependencies (vision, accepted)
-- [[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]] Teams hold new code to their architecture in CI (objective, review)
-- [[GOAL-003-ai-agents-check-and-explain-their-own-changes]] AI agents check and explain their own changes (objective, review)
-- [[GOAL-004-one-answer-in-every-interface]] One answer in every interface (objective, review)
-- [[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]] The real structure of a code base at a glance (objective, review)
+- [[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]] Teams hold new code to their architecture in CI (objective, accepted)
+- [[GOAL-003-ai-agents-check-and-explain-their-own-changes]] AI agents check and explain their own changes (objective, accepted)
+- [[GOAL-004-one-answer-in-every-interface]] One answer in every interface (objective, accepted)
+- [[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]] The real structure of a code base at a glance (objective, accepted)
 
 ## Stakeholders
 
@@ -187,7 +187,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]] Name a plain source root's module after its project folder (requirement, Should, m6-mixed-repositories, draft)
 - [[FR-119-count-errors-per-language-and-mark-incomplete-languages]] Count errors per language and mark incomplete languages (requirement, Should, m6-mixed-repositories, draft)
 - [[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]] Allow small cycles and flag new dependencies between groups (requirement, Could, m11-structure-over-time, draft)
-- [[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]] Show evaluation results in the viewer and over MCP (requirement, Could, unscheduled, draft)
+- [[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]] Show evaluation results in the viewer and over MCP (requirement, Could, m11-structure-over-time, draft)
 - [[FR-122-evaluate-with-the-modularity-maturity-index]] Evaluate with the Modularity Maturity Index (requirement, Could, m11-structure-over-time, draft)
 - [[FR-123-evaluate-the-architecture-with-an-evaluation-model]] Evaluate the architecture with an evaluation model (requirement, Could, m11-structure-over-time, draft)
 - [[FR-124-evaluate-with-the-package-metrics-of-robert-c-martin]] Evaluate with the package metrics of Robert C. Martin (requirement, Could, unscheduled, draft)

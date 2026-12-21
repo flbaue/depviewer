@@ -2,7 +2,7 @@
 id: GOAL-005
 type: goal
 title: The real structure of a code base at a glance
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-14
 sources: ["[[SRC-005-readme-of-depviewer]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
