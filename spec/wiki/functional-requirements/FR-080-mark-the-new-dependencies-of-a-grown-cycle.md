@@ -6,7 +6,7 @@ status: review
 created: 2026-12-06
 updated: 2026-12-07
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
-related: ["[[FR-059-diff-two-scans-or-branches]]"]
+related: ["[[FR-059-diff-two-scans-or-branches]]", "[[ISS-034-should-new-edges-inside-an-accepted-cycle-fail-a-check]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

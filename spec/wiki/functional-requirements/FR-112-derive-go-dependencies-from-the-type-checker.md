@@ -6,7 +6,7 @@ status: accepted
 created: 2026-12-09
 updated: 2026-12-11
 sources: ["[[SRC-056-chat-go-support]]"]
-related: ["[[FR-104-follow-calls-on-interfaces-to-their-implementations]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
+related: ["[[FR-104-follow-calls-on-interfaces-to-their-implementations]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]", "[[ISS-031-shared-go-declarations-can-hide-dependencies-of-later-variab]]", "[[ISS-033-how-should-checks-report-incomplete-go-coverage]]", "[[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
