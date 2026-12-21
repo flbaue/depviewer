@@ -30,7 +30,8 @@ var selectorCount = map[string]int{"dependents": 1, "dependencies": 1, "path": 2
 // queryValues are the options of query that take a value, with what the value is.
 var queryValues = map[string]string{"--model": "a file", "--format": "text or json", "--level": "a level",
 	"--rules": "a file", "--view": "a view id",
-	"--cp": "a value", "-cp": "a value", "--classpath": "a value", "--title": "a value"}
+	"--cp": "a value", "-cp": "a value", "--classpath": "a value", "--title": "a value",
+	"--exclude": "a value"} // --exclude is repeatable (FR-116)
 
 // runQuery runs depviewer query and returns its exit code: 0 an answer, 1 an empty answer, 2 invalid input.
 func runQuery(args []string, stdout, stderr io.Writer) int {
@@ -55,15 +56,6 @@ func parseQuery(args []string) (*queryOptions, error) {
 	var words []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
-		if a == "--exclude" { // repeatable scan option (FR-116)
-			if i+1 >= len(args) {
-				return nil, bad(a + " needs a value")
-			}
-			o.scan.exclude = append(o.scan.exclude, args[i+1])
-			o.scanOptionSeen(a)
-			i++
-			continue
-		}
 		if what, ok := queryValues[a]; ok {
 			if i+1 >= len(args) {
 				return nil, bad(a + " needs " + what)
@@ -103,6 +95,9 @@ func (o *queryOptions) set(a, v string) {
 		o.view, o.hasView = v, true
 	case "--title":
 		o.scan.title, o.scan.hasTitle = v, true
+		o.scanOptionSeen(a)
+	case "--exclude":
+		o.scan.exclude = append(o.scan.exclude, v)
 		o.scanOptionSeen(a)
 	default:
 		o.scan.cp, o.scan.hasCP = v, true
