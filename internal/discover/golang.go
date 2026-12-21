@@ -13,9 +13,9 @@ import (
 // .go files (FR-110): inside a Go module, vendor/, testdata/ and folders and files whose names
 // start with _ or . hold no Go files of the model, and a folder with its own go.mod belongs to
 // that module, not the enclosing one.
-func GoModules(in string) ([]Module, error) {
+func GoModules(in string, excludes *Excludes) ([]Module, error) {
 	var mods []Module
-	err := walk(in, func(path string, dir bool) error {
+	err := walk(in, excludes, func(path string, dir bool) error {
 		if !dir {
 			return nil
 		}
@@ -24,7 +24,7 @@ func GoModules(in string) ([]Module, error) {
 			return fs.SkipDir
 		}
 		if isRegular(filepath.Join(path, "go.mod")) {
-			m, err := goModule(path)
+			m, err := goModule(path, excludes)
 			if err != nil {
 				return err
 			}
@@ -117,7 +117,7 @@ func goSkipped(name string) bool {
 
 var goModModule = regexp.MustCompile(`(?m)^module\s+"?([^"\s]+)`) // the path may be quoted
 
-func goModule(dir string) (Module, error) {
+func goModule(dir string, excludes *Excludes) (Module, error) {
 	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
 	if err != nil {
 		return Module{}, err
@@ -127,7 +127,7 @@ func goModule(dir string) (Module, error) {
 		name = m[1]
 	}
 	mod := Module{Dir: dir, Name: name, ignore: goModIgnores(string(data))}
-	err = walk(dir, func(path string, isDir bool) error {
+	err = walk(dir, excludes, func(path string, isDir bool) error {
 		if path == dir {
 			return nil
 		}

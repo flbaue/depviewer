@@ -70,6 +70,8 @@ type options struct {
 	inputs                             []string
 	out, cp, title, template           string
 	views                              string
+	exclude                            []string      // --exclude globs from the command line (FR-116)
+	arch                               *archExcludes // the architecture file's excludes, once check or query read it
 	hasCP, hasTitle, hasViews, noTests bool
 	classes                            bool // read the compiled classes (FR-070)
 	trust                              bool // --trust-project: code of the project may run (FR-105)
@@ -189,6 +191,13 @@ func writeOut(name string, data []byte) error {
 // option reads the argument at i and returns how many values it took.
 func (o *options) option(args []string, i int) (int, error) {
 	a := args[i]
+	if a == "--exclude" { // repeatable (FR-116)
+		if i+1 >= len(args) {
+			return 0, bad(a + " needs a value")
+		}
+		o.exclude = append(o.exclude, args[i+1])
+		return 1, nil
+	}
 	if v := o.valueOf(a); v != nil {
 		if i+1 >= len(args) {
 			return 0, bad(a + " needs a value")

@@ -34,6 +34,7 @@ Without a folder, the scan reads the current folder. Each language needs its too
 |---|---|
 | `-o`, `--out <file>` | Output file. `.html` or `.htm` (default `deps.html`): the viewer with the data embedded. `.json`: the data only. The extension may be in any case; any other exits 2. |
 | `--no-tests` | Leave out test sources. |
+| `--exclude <glob>` | Leave out matching files and folders, repeatable. `*` within one segment, `**` across folders. Relative to each scanned folder, never absolute; a leading `./` and a trailing `/` are dropped. The `"exclude"` list of the `--views` file adds to it, else that of `architecture.json` in the first folder, of which nothing else is read (unusable: a warning). |
 | `--title <text>` | Title shown in the viewer. Saved views are stored per title in the browser. |
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
@@ -93,7 +94,7 @@ Each resource can come from elsewhere, and then the embedded one is not used:
 depviewer check [--rules <file>] [--view <id>] (<project-dir>... | --model deps.json)
                   [--format text|json|sarif] [--out <file>] [--baseline <file>] [--update-baseline]
                   [--before <file>] [--changed <file>] [--fail-on error|warning|never]
-                  [--cp <classpath>] [--classes] [--trust-project] [--no-tests] [--title <text>]
+                  [--cp <classpath>] [--classes] [--trust-project] [--no-tests] [--title <text>] [--exclude <glob>]...
 ```
 
 `check` reads an architecture file: the views file the viewer exports, with `match` patterns and
@@ -106,7 +107,7 @@ must pass `--rules`, and no language toolchain is needed. The file is plain JSON
 
 Without `--view` it checks every view that has rules. A file without rules prints `no rules` and
 exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`, `--trust-project`,
-`--no-tests` and `--title`.
+`--no-tests`, `--title` and `--exclude` (the architecture file's `"exclude"` list adds to it).
 
 | Option | Meaning |
 |---|---|
@@ -120,7 +121,7 @@ exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`, `
 | `--before <file>` | A model from before the change (`-o <file>.json`): each reference of a `no-cycles` violation says whether it is new (see [below](#a-grown-cycle)). |
 | `--changed <file>` | Report only the violations whose source is in a file listed in `<file>`, one path per line; `-` reads stdin (see [code review](code-review.md#only-what-a-change-touches)). Not with `--update-baseline`. |
 | `--fail-on <level>` | Which violations fail the check: `error` (default), `warning` (errors and warnings) or `never`. |
-| `--cp`, `--classes`, `--trust-project`, `--no-tests`, `--title` | The scan options, as above. |
+| `--cp`, `--classes`, `--trust-project`, `--no-tests`, `--title`, `--exclude` | The scan options, as above. |
 
 | Exit code | Meaning |
 |---|---|
@@ -315,8 +316,10 @@ depviewer query allowed <a> <b> [--rules <file>] [--view <id>] ...
 ```
 
 `query` answers from a scan, with the scan options `--cp`, `--classes`, `--trust-project`,
-`--no-tests` and `--title`, or from a saved model, where `--no-tests` leaves out what only test code
-makes (test files, packages of them, externals only tests use) and the other scan options exit 2. Elements are named by
+`--no-tests`, `--title` and `--exclude`, or from a saved model, where `--no-tests` leaves out what only test code
+makes (test files, packages of them, externals only tests use) and the other scan options exit 2. Every command accepts
+`--rules` (`allowed`: the rules; others: only its `"exclude"` list); without it, `architecture.json` is read for
+`"exclude"` (missing: silent, unreadable: warning; explicit unreadable `--rules`: exit 2). Elements are named by
 [selectors](#selectors) (no `!`).
 
 Five commands:

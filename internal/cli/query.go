@@ -30,7 +30,8 @@ var selectorCount = map[string]int{"dependents": 1, "dependencies": 1, "path": 2
 // queryValues are the options of query that take a value, with what the value is.
 var queryValues = map[string]string{"--model": "a file", "--format": "text or json", "--level": "a level",
 	"--rules": "a file", "--view": "a view id",
-	"--cp": "a value", "-cp": "a value", "--classpath": "a value", "--title": "a value"}
+	"--cp": "a value", "-cp": "a value", "--classpath": "a value", "--title": "a value",
+	"--exclude": "a value"} // --exclude is repeatable (FR-116)
 
 // runQuery runs depviewer query and returns its exit code: 0 an answer, 1 an empty answer, 2 invalid input.
 func runQuery(args []string, stdout, stderr io.Writer) int {
@@ -95,6 +96,9 @@ func (o *queryOptions) set(a, v string) {
 	case "--title":
 		o.scan.title, o.scan.hasTitle = v, true
 		o.scanOptionSeen(a)
+	case "--exclude":
+		o.scan.exclude = append(o.scan.exclude, v)
+		o.scanOptionSeen(a)
 	default:
 		o.scan.cp, o.scan.hasCP = v, true
 		o.scanOptionSeen(a)
@@ -146,11 +150,10 @@ func (o *queryOptions) validate() error {
 	return o.validateAllowed()
 }
 
-// validateAllowed: --rules and --view belong to allowed, --level does not (spec FR-081).
+// validateAllowed: --view and --level belong to allowed (spec FR-081).
+// --rules is accepted for every query command: it provides the exclude globs (spec FR-116).
 func (o *queryOptions) validateAllowed() error {
 	switch allowed := o.command == "allowed"; {
-	case o.hasRules && !allowed:
-		return bad("--rules only applies to query allowed")
 	case o.hasView && !allowed:
 		return bad("--view only applies to query allowed")
 	case o.level != "" && allowed:
@@ -162,6 +165,9 @@ func (o *queryOptions) validateAllowed() error {
 func (o *queryOptions) run(stdout, stderr io.Writer) (int, error) {
 	views, err := o.views()
 	if err != nil {
+		return 0, err
+	}
+	if err := o.loadExcludes(); err != nil {
 		return 0, err
 	}
 	m, err := loadModel(o.hasModel, o.model, o.scan, o.inputs, "", stderr)
@@ -200,11 +206,28 @@ func (o *queryOptions) views() ([]*jsonv.Object, error) {
 	if err != nil {
 		return nil, bad(err.Error())
 	}
+	// Pass the architecture file's exclude globs to the scan (spec FR-116)
+	o.scan.arch = &archExcludes{a.Excludes(), filepath.Dir(absolute(file))}
 	views := o.withRules(a.Views)
 	if o.hasView && len(views) == 0 {
 		return nil, bad(`no view "` + o.view + `" with rules in ` + file)
 	}
 	return views, nil
+}
+
+// loadExcludes reads only the "exclude" list of the file given with --rules for query commands
+// other than allowed, whose views() reads the whole file (spec FR-116). A file that cannot be
+// used exits 2. Without --rules the scan reads the optional architecture.json itself.
+func (o *queryOptions) loadExcludes() error {
+	if o.command == "allowed" || !o.hasRules {
+		return nil
+	}
+	globs, err := arch.ReadExcludes(o.rules)
+	if err != nil {
+		return bad(err.Error())
+	}
+	o.scan.arch = &archExcludes{globs, filepath.Dir(absolute(o.rules))}
+	return nil
 }
 
 // withRules are the views with rules, only the one --view names if given.

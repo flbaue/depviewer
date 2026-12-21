@@ -5,7 +5,11 @@ Usage: mcp.py <dir> <command...>
   what scripts/check.sh wrote with the CLI: check.json (check --format json of test/fixture with
   test/fixture-architecture.json), query.json (query dependents package:com.example.domain
   --format json of build/fixture.json) and model.json (that model). The MCP check of the fixture
-  must return the same violations as the CLI, and the query the same answer.
+  must return the same violations as the CLI, and the query the same answer. model-excluded-cli.json
+  cycles-excluded.json, dependents-excluded.json and check-excluded.json are the scan, query cycles,
+  query dependents package:com.example.domain of test/fixture with --exclude '**/infra' and its
+  check with --exclude '**/service', all --format json, which the tools with exclude must give too
+  (FR-116).
 """
 import json
 import os
@@ -51,6 +55,11 @@ def call(name, arguments):
     return r.get("result", {})
 
 
+def answer(data):
+    """The answer without when its model was made: a scan's time differs by the minute."""
+    return {k: v for k, v in data.items() if k != "generated"} if isinstance(data, dict) else data
+
+
 def text_json(result, what):
     texts = [c["text"] for c in result.get("content", []) if c.get("type") == "text"]
     check(texts, f"{what}: no text content: {result}")
@@ -73,6 +82,14 @@ want = {"scan", "check", "update_baseline", "describe", "query_dependents", "que
 check(set(tools) == want, f"tools: {sorted(tools)}")
 for name, t in tools.items():
     check(t.get("description") and t.get("inputSchema", {}).get("type") == "object", f"tool {name}: description and inputSchema")
+
+# FR-116: every tool that scans takes an exclude array of globs.
+for name in ("scan", "check", "update_baseline", "query_dependents", "query_dependencies",
+             "query_path", "query_cycles", "is_allowed"):
+    props = tools[name].get("inputSchema", {}).get("properties", {})
+    check("exclude" in props, f"tool {name}: no exclude argument")
+    check(props.get("exclude", {}).get("type") == "array", f"tool {name}: exclude is not an array")
+    check(props.get("exclude", {}).get("items", {}).get("type") == "string", f"tool {name}: exclude items are not strings")
 
 # The criterion: the MCP check of the fixture gives the violations of check --format json.
 r = call("check", {"folders": ["test/fixture"], "rules": "test/fixture-architecture.json"})
@@ -107,6 +124,34 @@ r = call("check", {"folders": ["test/fixture"], "rules": 5})
 check(r.get("isError") is True and "rules" in r.get("content", [{}])[0].get("text", ""), f"an argument of the wrong type: {r}")
 check(request("tools/call", {"name": "nope", "arguments": {}}).get("error", {}).get("code") == -32602, "an unknown tool")
 check(request("nope/nope").get("error", {}).get("code") == -32601, "an unknown method")
+
+# FR-116: the scan tool with exclude leaves the matched folder out of the model.
+excluded_model = os.path.join(DIR, "model-excluded.json")
+r = call("scan", {"out": excluded_model, "folders": ["test/fixture"], "exclude": ["**/infra"]})
+check(r.get("isError") is False, f"scan with exclude: {r}")
+if os.path.exists(excluded_model):
+    data = json.load(open(excluded_model, encoding="utf-8"))
+    mods = {n["n"] for n in data.get("nodes", []) if n.get("k") == "module"}
+    pkgs = {n.get("q", n["n"]) for n in data.get("nodes", []) if n.get("k") == "package"}
+    check(not any("infra" in p for p in pkgs), f"scan with exclude: infra package still in the model: {pkgs}")
+    full = json.load(open(os.path.join(DIR, "model.json"), encoding="utf-8"))
+    full_pkgs = {n.get("q", n["n"]) for n in full.get("nodes", []) if n.get("k") == "package"}
+    check(any("infra" in p for p in full_pkgs), "model.json: expected infra package for the comparison")
+    check(len(data.get("nodes", [])) < len(full.get("nodes", [])), "scan with exclude: expected fewer nodes than without")
+    cli = load("model-excluded-cli.json")
+    check(data.get("nodes") == cli.get("nodes") and data.get("edges") == cli.get("edges"),
+          "scan with exclude: another model than the CLI with --exclude")
+r = call("query_cycles", {"folders": ["test/fixture"], "exclude": ["**/infra"]})
+check(r.get("isError") is False and answer(text_json(r, "query_cycles with exclude")) == answer(load("cycles-excluded.json")),
+      f"query_cycles with exclude: another answer than the CLI with --exclude: {r}")
+r = call("query_dependents", {"selector": "package:com.example.domain", "folders": ["test/fixture"], "exclude": ["**/infra"]})
+got, cli = text_json(r, "query_dependents with exclude"), load("dependents-excluded.json")
+check(r.get("isError") is False and answer(got) == answer(cli), "query_dependents with exclude: another answer than the CLI with --exclude")
+r = call("check", {"folders": ["test/fixture"], "rules": "test/fixture-architecture.json", "exclude": ["**/service"]})
+got, cli = text_json(r, "check with exclude"), load("check-excluded.json")
+check(got.get("violations") == cli["violations"] and got.get("summary") == cli["summary"],
+      "check with exclude: other violations than check --exclude --format json")
+check(cli["violations"] != load("check.json")["violations"], "check-excluded.json: the exclude should change the violations")
 
 proc.stdin.close()
 code = proc.wait(timeout=30)

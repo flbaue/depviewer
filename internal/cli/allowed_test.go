@@ -71,6 +71,8 @@ func TestQueryAllowedArguments(t *testing.T) {
 	m, r := allowedFiles(t)
 	bad := filepath.Join(filepath.Dir(r), "v2.json")
 	writeFile(t, bad, `{"version": 2}`, 0o644)
+	notJSON := filepath.Join(filepath.Dir(r), "not.json")
+	writeFile(t, notJSON, `not json`, 0o644) // the other queries read only "exclude" (FR-116)
 	for _, c := range []struct {
 		args []string
 		want string
@@ -80,7 +82,7 @@ func TestQueryAllowedArguments(t *testing.T) {
 		{[]string{"allowed", "package:a", "package:b", "--rules", r, "--view", "w", "--model", m}, `no view "w" with rules in ` + r},
 		{[]string{"allowed", "package:a", "package:b", "--rules", bad, "--model", m}, "version 2 is not supported"},
 		{[]string{"allowed", "package:a", "package:b", "--rules", r, "--level", "file", "--model", m}, "--level does not apply to query allowed"},
-		{[]string{"dependents", "package:a", "--rules", r, "--model", m}, "--rules only applies to query allowed"},
+		{[]string{"dependents", "package:a", "--rules", notJSON, "--model", m}, "not.json: invalid JSON"},
 		{[]string{"cycles", "--view", "v", "--model", m}, "--view only applies to query allowed"},
 		{[]string{"allowed", "package:a", "package:b", "--rules"}, "--rules needs a file"},
 		{[]string{"allowed", "package:a", "package:b", "--view"}, "--view needs a view id"},

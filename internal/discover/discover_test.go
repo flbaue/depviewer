@@ -40,7 +40,7 @@ func TestFindRoots(t *testing.T) {
 		"target/src/main/java/Skipped.java":   "",
 		"c/node_modules/src/main/java/Z.java": "",
 	})
-	roots, err := FindRoots(root, true)
+	roots, err := FindRoots(root, true, nil)
 	must(t, err)
 	got := map[string]Root{}
 	for _, r := range roots {
@@ -60,7 +60,7 @@ func TestFindRoots(t *testing.T) {
 	if b := got["b/src/main/kotlin"]; b.Module != "b" {
 		t.Errorf("b = %+v", b)
 	}
-	roots, err = FindRoots(root, false)
+	roots, err = FindRoots(root, false, nil)
 	must(t, err)
 	if len(roots) != 2 {
 		t.Errorf("without tests: %d roots", len(roots))
@@ -69,19 +69,19 @@ func TestFindRoots(t *testing.T) {
 
 func TestFindRootsOfAPlainFolderAndOfARoot(t *testing.T) {
 	root := tree(t, map[string]string{"x/A.java": ""})
-	roots, err := FindRoots(root, true)
+	roots, err := FindRoots(root, true, nil)
 	must(t, err)
 	if len(roots) != 1 || roots[0].Dir != root || roots[0].ProjectDir != root || roots[0].Module != filepath.Base(root) || roots[0].Test {
 		t.Errorf("plain folder = %+v", roots)
 	}
 	// The start itself may be a source folder, and its name is never skipped.
 	in := tree(t, map[string]string{"build/src/main/java/A.java": ""})
-	roots, err = FindRoots(filepath.Join(in, "build"), true)
+	roots, err = FindRoots(filepath.Join(in, "build"), true, nil)
 	must(t, err)
 	if len(roots) != 1 || roots[0].Dir != filepath.Join(in, "build", "src", "main", "java") {
 		t.Errorf("skipped name as start = %+v", roots)
 	}
-	if _, err := FindRoots(filepath.Join(in, "missing"), true); err == nil {
+	if _, err := FindRoots(filepath.Join(in, "missing"), true, nil); err == nil {
 		t.Error("a missing folder is an error")
 	}
 }
@@ -111,18 +111,18 @@ func TestModuleName(t *testing.T) {
 func TestPubspecNameAfterALineFeed(t *testing.T) {
 	for sep, want := range map[string]string{"\n": "n1", "\r\n": "n1", "\r": "d", "\u0085": "d", "\u2028": "d", "\u2029": "d", "\f": "d"} {
 		root := tree(t, map[string]string{"d/pubspec.yaml": "description: x" + sep + "name: n1", "d/lib/a.dart": ""})
-		_, dart, err := ToolchainModules(root)
+		_, dart, err := ToolchainModules(root, nil)
 		must(t, err)
 		if len(dart) != 1 || dart[0].Name != want {
 			t.Errorf("%q: %+v, want the name %s", sep, dart, want)
 		}
 	}
 	root := tree(t, map[string]string{"d/pubspec.yaml": "name: 'n.2-x'", "d/lib/a.dart": ""})
-	if _, dart, _ := ToolchainModules(root); len(dart) != 1 || dart[0].Name != "n.2-x" {
+	if _, dart, _ := ToolchainModules(root, nil); len(dart) != 1 || dart[0].Name != "n.2-x" {
 		t.Errorf("a name on the first line: %+v", dart)
 	}
 	root = tree(t, map[string]string{"d/pubspec.yaml": "name:\vn3", "d/lib/a.dart": ""})
-	if _, dart, _ := ToolchainModules(root); len(dart) != 1 || dart[0].Name != "d" {
+	if _, dart, _ := ToolchainModules(root, nil); len(dart) != 1 || dart[0].Name != "d" {
 		t.Errorf("a vertical tab is not white space for Go's \\s: %+v", dart)
 	}
 }
@@ -131,7 +131,7 @@ func TestPubspecNameAfterALineFeed(t *testing.T) {
 // \r, U+0085 or U+2028 is a TypeScript file like any other (FR-072).
 func TestFileNamesWithLineTerminators(t *testing.T) {
 	root := tree(t, map[string]string{"w/package.json": "{}", "w/src/b\rc.ts": "", "w/src/n\u0085x.ts": "", "w/src/ok.ts": "", "w/src/t\u2028.test.ts": ""})
-	ts, _, err := ToolchainModules(root)
+	ts, _, err := ToolchainModules(root, nil)
 	must(t, err)
 	want := []File{{Path: "src/b\rc.ts"}, {Path: "src/n\u0085x.ts"}, {Path: "src/ok.ts"}, {Path: "src/t\u2028.test.ts", Test: true}}
 	if len(ts) != 1 || !reflect.DeepEqual(ts[0].Files, want) {
@@ -145,7 +145,7 @@ func TestNonUTF8PomAndByteOrder(t *testing.T) {
 	if got := ModuleName(filepath.Join(root, "p")); got != "p" {
 		t.Errorf("a pom.xml that is not UTF-8 is not read: %s", got)
 	}
-	ts, _, err := ToolchainModules(root)
+	ts, _, err := ToolchainModules(root, nil)
 	must(t, err)
 	if len(ts) != 1 || len(ts[0].Files) != 2 || ts[0].Files[0].Path != "\uFF5E.ts" {
 		t.Errorf("files in the byte order of their paths, U+FF5E before U+1F600: %+v", ts)
@@ -164,7 +164,7 @@ func TestJVMFiles(t *testing.T) {
 	})
 	main := filepath.Join(root, "src", "main", "java")
 	roots := []Root{{Dir: main}, {Dir: filepath.Join(main, "a")}}
-	java, kotlin, rootOf, err := JVMFiles(roots)
+	java, kotlin, rootOf, err := JVMFiles(roots, nil)
 	must(t, err)
 	if !reflect.DeepEqual(java, []string{filepath.Join(main, "a", "A.java")}) {
 		t.Errorf("java = %v", java)
@@ -175,7 +175,7 @@ func TestJVMFiles(t *testing.T) {
 	if rootOf[java[0]] != 0 || rootOf[kotlin[0]] != 0 || len(rootOf) != 2 {
 		t.Errorf("a file belongs to the first root it is found in: %v", rootOf)
 	}
-	if _, _, _, err := JVMFiles([]Root{{Dir: filepath.Join(root, "missing")}}); err == nil {
+	if _, _, _, err := JVMFiles([]Root{{Dir: filepath.Join(root, "missing")}}, nil); err == nil {
 		t.Error("a missing root is an error")
 	}
 }
@@ -209,7 +209,7 @@ func TestToolchainModules(t *testing.T) {
 		"noname/package.json":         `{"version": "1"}`,
 		"noname/web/w.dart":           "",
 	})
-	ts, dart, err := ToolchainModules(root)
+	ts, dart, err := ToolchainModules(root, nil)
 	must(t, err)
 	byName := map[string]Module{}
 	for _, m := range append(ts, dart...) {
@@ -262,7 +262,7 @@ func TestGoModules(t *testing.T) {
 		"quoted/go.mod":                     "module \"example.com/quoted\" // a quoted path\n",
 		"shop/notgo.txt":                    "",
 	})
-	mods, err := GoModules(root)
+	mods, err := GoModules(root, nil)
 	must(t, err)
 	byName := map[string]Module{}
 	for _, m := range mods {
@@ -291,7 +291,7 @@ func TestGoModules(t *testing.T) {
 // difference of FR-072: the module is named after its folder.
 func TestPackageJSONOnlyJavaAccepts(t *testing.T) {
 	root := tree(t, map[string]string{"web/package.json": `{"name": "shop", "version": 01}`, "web/a.ts": ""})
-	ts, _, err := ToolchainModules(root)
+	ts, _, err := ToolchainModules(root, nil)
 	must(t, err)
 	if len(ts) != 1 || ts[0].Name != "web" {
 		t.Errorf("modules = %+v", ts)
@@ -304,7 +304,7 @@ func TestPackageJSONOnlyJavaAccepts(t *testing.T) {
 func TestPackageJSONAndPubspecThatAreNotUTF8(t *testing.T) {
 	root := tree(t, map[string]string{"w/package.json": "{\"name\": \"Gr\xf6\xdfe\"}", "w/a.ts": "",
 		"d/pubspec.yaml": "name: d\xf6x", "d/lib/a.dart": ""})
-	ts, dart, err := ToolchainModules(root)
+	ts, dart, err := ToolchainModules(root, nil)
 	must(t, err)
 	if len(ts) != 1 || ts[0].Name != "Gr\uFFFD\uFFFDe" {
 		t.Errorf("package.json: %+v", ts)
@@ -316,7 +316,7 @@ func TestPackageJSONAndPubspecThatAreNotUTF8(t *testing.T) {
 
 func TestToolchainModulesOfANumberName(t *testing.T) {
 	root := tree(t, map[string]string{"package.json": `{"name": 7}`, "a.js": ""})
-	ts, _, err := ToolchainModules(root)
+	ts, _, err := ToolchainModules(root, nil)
 	must(t, err)
 	if len(ts) != 1 || ts[0].Name != "7" {
 		t.Errorf("name = %+v", ts)
@@ -327,18 +327,18 @@ func TestWalkDoesNotFollowLinks(t *testing.T) {
 	root := tree(t, map[string]string{"real/src/main/java/A.java": "", "real/package.json": "{}", "real/a.ts": ""})
 	link := filepath.Join(t.TempDir(), "link")
 	must(t, os.Symlink(filepath.Join(root, "real"), link))
-	roots, err := FindRoots(link, true)
+	roots, err := FindRoots(link, true, nil)
 	must(t, err)
 	if len(roots) != 1 || roots[0].Dir != link {
 		t.Errorf("a linked start is not walked into: %+v", roots)
 	}
-	ts, _, err := ToolchainModules(link)
+	ts, _, err := ToolchainModules(link, nil)
 	must(t, err)
 	if len(ts) != 0 {
 		t.Errorf("a linked start has no modules: %+v", ts)
 	}
 	must(t, os.Symlink(filepath.Join(root, "real"), filepath.Join(root, "inner")))
-	java, _, _, err := JVMFiles([]Root{{Dir: root}})
+	java, _, _, err := JVMFiles([]Root{{Dir: root}}, nil)
 	must(t, err)
 	if len(java) != 1 {
 		t.Errorf("a linked folder is not walked into: %v", java)
@@ -352,10 +352,10 @@ func TestWalkErrors(t *testing.T) {
 	root := tree(t, map[string]string{"locked/x/A.java": "", "package.json": "{}"})
 	must(t, os.Chmod(filepath.Join(root, "locked"), 0))
 	defer func() { _ = os.Chmod(filepath.Join(root, "locked"), 0o755) }()
-	if _, err := FindRoots(root, true); err == nil {
+	if _, err := FindRoots(root, true, nil); err == nil {
 		t.Error("an unreadable folder is an error")
 	}
-	if _, _, err := ToolchainModules(root); err == nil {
+	if _, _, err := ToolchainModules(root, nil); err == nil {
 		t.Error("an unreadable folder is an error")
 	}
 }
@@ -398,7 +398,7 @@ func TestFlutterAndroidModule(t *testing.T) {
 		"my_app/android/lib/src/main/java/a/L.java":                           "",
 		"my_app/android/app/feature/src/main/kotlin/a/F.kt":                   "",
 	})
-	roots, err := FindRoots(root, true)
+	roots, err := FindRoots(root, true, nil)
 	must(t, err)
 	got := map[string]string{}
 	for _, r := range roots {
@@ -418,7 +418,7 @@ func TestFlutterAndroidModule(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("modules = %v, want %v", got, want)
 	}
-	java, _, _, err := JVMFiles(roots)
+	java, _, _, err := JVMFiles(roots, nil)
 	must(t, err)
 	var names []string
 	for _, f := range java {
@@ -453,7 +453,7 @@ func TestGoModIgnores(t *testing.T) {
 		"a/static/s.go":                 "",
 		"a/web/w.go":                    "", // ./web is the root's web only
 	})
-	mods, err := GoModules(root)
+	mods, err := GoModules(root, nil)
 	must(t, err)
 	if len(mods) != 1 || !reflect.DeepEqual(mods[0].Files, []File{{Path: "a/web/w.go"}, {Path: "m.go"}}) {
 		t.Errorf("modules = %+v", mods)
@@ -469,7 +469,7 @@ func TestGoModulesOutsideAModule(t *testing.T) {
 		".dev/go.mod":           "module example.com/dev\n",
 		"node_modules/x/go.mod": "module example.com/npm\n",
 	})
-	mods, err := GoModules(root)
+	mods, err := GoModules(root, nil)
 	must(t, err)
 	var names []string
 	for _, m := range mods {
