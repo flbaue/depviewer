@@ -124,9 +124,11 @@ func FindRoots(in string, withTests bool, excludes *Excludes) ([]Root, error) {
 	if err != nil || len(found) > 0 {
 		return found, err
 	}
-	if excludes != nil {
-		if all, err := sourceRoots(in, withTests, nil); err != nil || len(all) > 0 {
-			return nil, err
+	if !excludes.empty() {
+		// A source folder the excludes left out: no plain root. The look into the excluded
+		// folders is only a probe, so a folder there that cannot be read does not fail the scan.
+		if all, err := sourceRoots(in, withTests, nil); err == nil && len(all) > 0 {
+			return nil, nil
 		}
 	}
 	return []Root{{Dir: in, ProjectDir: in, Module: filepath.Base(in)}}, nil

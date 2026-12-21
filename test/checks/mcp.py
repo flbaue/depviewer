@@ -6,8 +6,9 @@ Usage: mcp.py <dir> <command...>
   test/fixture-architecture.json), query.json (query dependents package:com.example.domain
   --format json of build/fixture.json) and model.json (that model). The MCP check of the fixture
   must return the same violations as the CLI, and the query the same answer. model-excluded-cli.json
-  and cycles-excluded.json are the scan and query cycles --format json of test/fixture with
-  --exclude '**/infra', which the tools with exclude must give too (FR-116).
+  cycles-excluded.json, dependents-excluded.json and check-excluded.json are the scan, query cycles,
+  query dependents package:com.example.domain and check of test/fixture with --exclude '**/infra'
+  and --format json, which the tools with exclude must give too (FR-116).
 """
 import json
 import os
@@ -137,6 +138,14 @@ if os.path.exists(excluded_model):
 r = call("query_cycles", {"folders": ["test/fixture"], "exclude": ["**/infra"]})
 check(r.get("isError") is False and text_json(r, "query_cycles with exclude") == load("cycles-excluded.json"),
       f"query_cycles with exclude: another answer than the CLI with --exclude: {r}")
+r = call("query_dependents", {"selector": "package:com.example.domain", "folders": ["test/fixture"], "exclude": ["**/infra"]})
+got, cli = text_json(r, "query_dependents with exclude"), load("dependents-excluded.json")
+check(r.get("isError") is False and got == cli, "query_dependents with exclude: another answer than the CLI with --exclude")
+r = call("check", {"folders": ["test/fixture"], "rules": "test/fixture-architecture.json", "exclude": ["**/infra"]})
+got, cli = text_json(r, "check with exclude"), load("check-excluded.json")
+check(got.get("violations") == cli["violations"] and got.get("summary") == cli["summary"],
+      "check with exclude: other violations than check --exclude --format json")
+check(cli["violations"] != load("check.json")["violations"], "check-excluded.json: the exclude should change the violations")
 
 proc.stdin.close()
 code = proc.wait(timeout=30)

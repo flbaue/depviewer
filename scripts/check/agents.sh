@@ -273,6 +273,10 @@ dv query dependents package:com.example.domain --format json --model "$MC/model.
 dv -o "$MC/model-excluded-cli.json" --exclude '**/infra' test/fixture 2> "$MC/scan-excluded.err" || { cat "$MC/scan-excluded.err"; fail "scan of the fixture with --exclude"; }
 set +e; dv query cycles --exclude '**/infra' --format json test/fixture > "$MC/cycles-excluded.json" 2> "$MC/cycles-excluded.err"; got=$?; set -e
 [ "$got" != 2 ] || { cat "$MC/cycles-excluded.err"; fail "query cycles of the fixture with --exclude: exit 2"; }
+dv query dependents package:com.example.domain --exclude '**/infra' --format json test/fixture > "$MC/dependents-excluded.json" 2> "$MC/dependents-excluded.err" \
+  || { cat "$MC/dependents-excluded.err"; fail "query dependents of the fixture with --exclude"; }
+set +e; dv check --rules test/fixture-architecture.json --exclude '**/infra' --format json test/fixture > "$MC/check-excluded.json" 2> "$MC/check-excluded.err"; got=$?; set -e
+[ "$got" != 2 ] || { cat "$MC/check-excluded.err"; fail "check of the fixture with --exclude: exit 2"; }
 dvenv python3 -I test/checks/mcp.py "$MC" "$DV_GO" mcp
 # The client configuration of docs/agents.md starts this server.
 python3 -I test/checks/agent_doc.py docs/agents.md --file .mcp.json "$MC/mcp.json" || fail "docs/agents.md: the file .mcp.json"
