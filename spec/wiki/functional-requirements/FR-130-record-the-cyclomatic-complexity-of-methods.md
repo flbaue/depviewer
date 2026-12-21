@@ -38,7 +38,7 @@ The decision points of Java, Kotlin, TypeScript, JavaScript, Dart and Go are eac
 
 - [ ] In the fixture's model, `OrderService.place` has `cc` 1, and a method with one `if` and one `&&` has `cc` 3, in each language's fixture.
 - [ ] A Kotlin function with one Elvis `?:` and two safe calls `?.` has `cc` 2, and a Dart function with one `??` has `cc` 2.
-- [ ] A Java method with `if`, `else if` and `else` and a lambda that holds a conditional expression `?:` has `cc` 4, a TypeScript function with `a ??= b` and `x?.y` has `cc` 2, a lambda in a Java field initializer adds to no `cc`, and a Java method that creates an anonymous class whose method holds one `if` has `cc` 2 unless the model holds that method as an element of its own.
+- [ ] A Java method with `if`, `else if` and `else` and a lambda that holds a conditional expression `?:` has `cc` 4, a TypeScript function with `a ??= b` and `x?.y` has `cc` 2, a lambda in a Java field initializer adds to no `cc`, and a Java method that creates an anonymous class whose method holds one `if` has `cc` 2.
 - [ ] A Go function with a `switch` of three cases and a `default` has `cc` 4.
 - [ ] A model without `cc` still loads in the viewer and in `check`, and `evaluate mmi` names 1.3.4 as without a value.
 
