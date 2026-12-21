@@ -342,6 +342,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]] Entity domain terms lack their blocks, and four concepts have no page (gap, minor, open)
 - [[ISS-027-check-the-mmi-table-of-fr-122-against-lilienthal-s-book]] Check the MMI table of FR-122 against Lilienthal's book (gap, major, open)
 - [[ISS-028-selectors-cannot-name-npm-scoped-modules]] Selectors cannot name npm scoped modules (gap, minor, resolved)
+- [[ISS-029-source-sets-that-declare-one-class-share-one-node]] Source sets that declare one class share one node (gap, major, open)
 
 ## Sources
 

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -46,5 +47,19 @@ func TestPlainRootNextToAProject(t *testing.T) {
 		if !strings.Contains(req, s) {
 			t.Errorf("the request lacks %s\n%s", s, req)
 		}
+	}
+}
+
+// TestPlainFiles: of two files with one path the scan knows the place of the one in the model.
+func TestPlainFiles(t *testing.T) {
+	e := newEnv(t)
+	p := e.project(t, "p", "services/a/src/Main.java", "services/a/src/X.java", "libs/a/src/Main.java", "app/src/main/java/A.java")
+	f, err := discoverAll(&options{inputs: []string{p}}, &strings.Builder{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[moduleFile]string{{"a", "Main.java"}: filepath.Join(p, "libs/a/src/Main.java"), {"a", "X.java"}: filepath.Join(p, "services/a/src/X.java")}
+	if got := f.plainFiles(); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }

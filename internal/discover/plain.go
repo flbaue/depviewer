@@ -105,7 +105,7 @@ func newPlainRoot(in, dir string) Root {
 type Clash struct{ Kept, Dropped, Module string }
 
 // SettlePlain settles the plain roots of all inputs of a scan (FR-118): a file two inputs found stays
-// in its first root, and of the files with one path in modules of one name the first by path stays.
+// in its first root, also when that is a src/<set>/{java,kotlin} folder, and of the files with one path in modules of one name the first by path stays.
 // Plain roots without a file are left out.
 func SettlePlain(roots []Root) ([]Root, []Clash) {
 	type key struct{ module, path string }
@@ -116,7 +116,7 @@ func SettlePlain(roots []Root) ([]Root, []Clash) {
 	var all []entry
 	seen := map[string]bool{}
 	for i := range roots {
-		roots[i].files = keep(roots[i].files, func(f string) bool { return !seen[f] })
+		roots[i].files = keep(roots[i].files, func(f string) bool { return !seen[f] && !ownedBySet(roots[:i], f) })
 		for _, f := range roots[i].files {
 			seen[f] = true
 			all = append(all, entry{key{roots[i].Module, relSlash(roots[i].Dir, f)}, f})
@@ -141,6 +141,16 @@ func SettlePlain(roots []Root) ([]Root, []Clash) {
 		}
 	}
 	return out, clashes
+}
+
+// ownedBySet tells whether one of the src/<set>/{java,kotlin} roots holds the file.
+func ownedBySet(roots []Root, file string) bool {
+	for _, r := range roots {
+		if !r.Plain && within(r.Dir, file) && r.source(file) {
+			return true
+		}
+	}
+	return false
 }
 
 func keep(files []string, want func(string) bool) []string {

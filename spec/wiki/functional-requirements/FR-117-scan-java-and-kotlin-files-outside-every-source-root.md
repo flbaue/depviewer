@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-10
 updated: 2026-12-21
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
-related: ["[[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]]", "[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
+related: ["[[ISS-029-source-sets-that-declare-one-class-share-one-node]]", "[[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]]", "[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

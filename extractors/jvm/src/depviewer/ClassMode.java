@@ -43,33 +43,78 @@ final class ClassMode {
     final Set<String> dups = new HashSet<>();   // classes declared in several modules (spec FR-099)
     int read, stale, corrected, added;
 
-    /** Reads the classes of the roots' projects and changes the model; returns a line for the log. */
-    String apply(List<Root> roots) throws IOException {
+    /** Reads the classes of the roots' projects and changes the model; returns a line for the log. The
+     *  sources are the files of the scan. */
+    String apply(List<Root> roots, Set<Path> sources) throws IOException {
         for (Node n : nodes) {
             if (n.parent >= 0) children.computeIfAbsent(n.parent, k -> new ArrayList<>()).add(n);
             int bang = n.id.startsWith("T:") ? n.id.indexOf('!') : -1;
             if (bang > 0 && n.parent >= 0 && nodes.get(n.parent).kind.equals("file")) dups.add(n.id.substring(bang + 1).replace('.', '/'));
         }
-        Set<List<Object>> done = new HashSet<>();   // the roots of one project share its folders
-        for (Root r : roots) {
-            for (Path build : r.builds) {
-                if (!done.add(List.of(r.projectDir, r.module, build))) continue;
-                for (boolean test : new boolean[]{false, true}) {   // main classes for main files, test classes for test files
-                    Map<String, Node> files = filesOf(r.module, test);
-                    for (String dir : DIRS) if (dir.contains("test") == test) readDir(r.projectDir, build.resolve(dir), r.module, files);
-                }
-            }
+        List<Claim> claims = claims(roots, sources);
+        for (Claim c : claims) {
+            Map<String, Node> files = owned(c, claims);
+            for (String dir : DIRS) if (dir.contains("test") == c.test) readDir(c.project, c.build.resolve(dir), c.module, files);
         }
         link();
         return String.format("compiled classes: %d read, %d older than their source and left out; %d dependencies"
                 + " linked to the overload the compiler chose, %d added", read, stale, corrected, added);
     }
 
-    /** The module's main or test file nodes by package folder and file name, as a class file names its source. */
-    Map<String, Node> filesOf(String module, boolean test) {
+    /** The files of one project that the classes below one folder may come from. */
+    static final class Claim {
+        final Path project, build;
+        final String module;
+        final boolean test;
+        final int rank;   // whose the folder is: 0 a project's own, 1 a plain root's own, 2 only near a plain root
+        Map<String, Node> files;
+
+        Claim(Root r, Path build, boolean test) {
+            this.project = r.projectDir; this.build = build; this.module = r.module; this.test = test;
+            this.rank = !r.dir.equals(r.projectDir) ? 0 : build.equals(r.projectDir) ? 1 : 2;
+        }
+    }
+
+    /** Each project's claims on its folders: main classes for main files, test classes for test files. */
+    List<Claim> claims(List<Root> roots, Set<Path> sources) {
+        List<Claim> out = new ArrayList<>();
+        Set<List<Object>> done = new HashSet<>();   // the roots of one project share its folders
+        for (Root r : roots) {
+            for (Path build : r.builds) {
+                if (!done.add(List.of(r.projectDir, r.module, build))) continue;
+                for (boolean test : new boolean[]{false, true}) {
+                    Claim c = new Claim(r, build, test);
+                    c.files = filesOf(r.projectDir, r.module, test, sources);
+                    out.add(c);
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The files of a claim without those another project has a better or equal claim to: several plain
+     * roots may lie near one folder, and copies of a class would else each get the uses of the same
+     * compiled one (spec FR-118).
+     */
+    static Map<String, Node> owned(Claim c, List<Claim> claims) {
+        Map<String, Node> out = new HashMap<>(c.files);
+        if (c.rank == 0) return out;
+        for (Claim o : claims) {
+            if (o != c && o.test == c.test && o.rank <= c.rank && o.build.equals(c.build)) out.keySet().removeAll(o.files.keySet());
+        }
+        return out;
+    }
+
+    /**
+     * The project's main or test file nodes by package folder and file name, as a class file names its
+     * source. The files of another project with the same module name are not its own.
+     */
+    Map<String, Node> filesOf(Path project, String module, boolean test, Set<Path> sources) {
         Map<String, Node> out = new HashMap<>();
         for (Node n : nodes) {
             if (!n.kind.equals("file") || n.test != test || !n.id.startsWith("F:" + module + ":")) continue;
+            if (!sources.contains(project.resolve(n.path).normalize())) continue;
             Node pkg = nodes.get(n.parent);
             String folder = pkg.q == null ? "" : pkg.q.replace('.', '/') + "/";
             out.putIfAbsent(folder + n.name, n);

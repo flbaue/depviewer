@@ -193,3 +193,18 @@ func TestPackageClause(t *testing.T) {
 		t.Errorf("a Java comment nests: %q", got)
 	}
 }
+
+// TestSettlePlainOwnedBySet: a file an earlier input scans in a src/<set>/java folder is no clash.
+func TestSettlePlainOwnedBySet(t *testing.T) {
+	root := tree(t, map[string]string{"shop/src/main/java/com/acme/X.java": "package com.acme;", "zother/com/acme/X.java": ""})
+	var roots []Root
+	for _, in := range []string{"shop", "shop/src/main/java/com", "zother/com"} {
+		r, err := FindRoots(filepath.Join(root, filepath.FromSlash(in)), true, nil)
+		must(t, err)
+		roots = append(roots, r...)
+	}
+	roots, clashes := SettlePlain(roots)
+	if len(clashes) != 0 || len(roots) != 2 {
+		t.Errorf("roots %+v, clashes %v", roots, clashes)
+	}
+}

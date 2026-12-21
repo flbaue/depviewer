@@ -92,4 +92,40 @@ done
 mkdir -p "$P/scan/lib" && mv "$P/scan/app/lib/q.jar" "$P/scan/lib/" && mv "$P/scan/app/target" "$P/scan/"
 plain_scan builds --classes "$P/scan"
 grep -q '"errors":0,' "$L.json" && grep -q "^java: compiled classes: 1 read, 0 older" "$L.log" || { cat "$L.log"; fail "lib/ and target/ of the scanned folder are not used"; }
+plain_classes
+}
+
+# Compiled classes near several plain roots go to the file they come from, or to none: no copy of a
+# class gets the uses of another one's (FR-070), and a class older than its source stays out.
+plain_classes() {
+plain_tree classes
+plain_src services/a/src/X.java 'class X { }'
+plain_src libs/a/src/Y.java 'class Y {
+  void f() { Z.z(); }
+  void g() { }
+}'
+plain_src libs/a/src/Z.java 'class Z { static void z() { } }'
+javac --release 17 -d "$P/target/classes" "$P"/services/a/src/X.java "$P"/libs/a/src/*.java
+touch -t 202001010000 "$P/target/classes/Y.class"
+plain_src libs/a/src/Y.java 'class Y {
+  void g() { }
+  void f() { Z.z(); }
+}'
+plain_scan classes --classes "$P"
+grep -q "^java: compiled classes: 2 read, 1 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a stale class of a plain root is read"; }
+plain_tree copies
+plain_src src/main/java/a/A.java 'package a; class A {
+  void one() { }
+  void g() {
+    B.b(); } }'
+plain_src src/main/java/a/B.java 'package a; class B { static void b() { } }'
+javac --release 17 -d "$P/target/classes" "$P"/src/main/java/a/*.java
+plain_src examples/src/a/A.java 'package a; class A {
+  void two() {
+    int i = 0;
+    i++; } }'
+plain_src examples/src/a/B.java 'package a; class B { static void b() { } }'
+touch "$P"/target/classes/a/*.class
+plain_scan copies --classes "$P"
+grep -q "^java: compiled classes: 2 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a copy of a class gets the uses of the project's class"; }
 }

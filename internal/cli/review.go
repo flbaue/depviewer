@@ -110,6 +110,24 @@ func (f *found) moduleDirs() map[string][]string {
 	return dirs
 }
 
+// moduleFile is a file as the model names it: by its module and its path in it.
+type moduleFile struct{ module, path string }
+
+// plainFiles are the files of the plain source roots. Several roots can form one module, and a file
+// left out because another root has its path (FR-118) still lies in its folder, so the folders alone
+// do not tell which one is in the model.
+func (f *found) plainFiles() map[moduleFile]string {
+	files := map[moduleFile]string{}
+	for _, r := range f.roots {
+		for _, file := range r.Files() {
+			if rel, err := filepath.Rel(r.ProjectDir, file); err == nil {
+				files[moduleFile{r.Module, filepath.ToSlash(rel)}] = file
+			}
+		}
+	}
+	return files
+}
+
 // locate is the path of node i's file as the SARIF report and --changed name it: relative to the
 // current folder, in the module's folder, when check scanned; the model's path, relative to the
 // module's folder, for --model or when no folder fits.
@@ -120,7 +138,10 @@ func (m *checkModel) locate(i int) string {
 	p := m.graph.Path(i)
 	dirs := m.dirs[m.graph.Module[i]]
 	if p != "" && len(dirs) > 0 {
-		file := inDirs(dirs, filepath.FromSlash(p))
+		file := m.plainFiles[moduleFile{m.graph.Module[i], p}]
+		if file == "" {
+			file = inDirs(dirs, filepath.FromSlash(p))
+		}
 		if rel, err := filepath.Rel(m.wd(), file); err == nil {
 			p = filepath.ToSlash(rel)
 		}
@@ -134,10 +155,10 @@ func (m *checkModel) locate(i int) string {
 
 // locations are the paths of node i's file in every folder of its module's name, relative to the
 // current folder: the model has one module per name, so a file of modules of one name may be in
-// any of their folders. On a model without folders, the model's path.
+// any of their folders. The place of a plain root's file is known. On a model without folders, the model's path.
 func (m *checkModel) locations(i int) []string {
 	dirs := m.dirs[m.graph.Module[i]]
-	if len(dirs) < 2 {
+	if len(dirs) < 2 || m.plainFiles[moduleFile{m.graph.Module[i], m.graph.Path(i)}] != "" {
 		return []string{m.locate(i)}
 	}
 	var out []string

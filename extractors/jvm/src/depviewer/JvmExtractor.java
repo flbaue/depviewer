@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -121,7 +122,9 @@ final class JvmExtractor {
         java.resolve();
         kotlin.resolveAll();
         // With --classes: what the compiled classes use, linked to the model (spec FR-070).
-        if (Boolean.TRUE.equals(options.get("classes"))) System.err.println("java: " + new ClassMode().apply(roots));
+        Set<Path> sources = new HashSet<>(rootOfFile.keySet());
+        sources.addAll(rootOfKt.keySet());
+        if (Boolean.TRUE.equals(options.get("classes"))) System.err.println("java: " + new ClassMode().apply(roots, sources));
         if (errors[0] > 0) {
             System.err.printf("java: %d compile errors; unresolved references are listed under External > (unresolved).%n", errors[0]);
             System.err.println("java: missing libraries? Run 'mvn dependency:copy-dependencies' or pass --cp.");
