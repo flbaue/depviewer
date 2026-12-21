@@ -93,7 +93,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-024-share-views-as-a-file]] Share views as a file (requirement, Must, delivered, accepted)
 - [[FR-025-declare-the-architecture-in-a-file]] Declare the architecture in a file (feature, Must, delivered, accepted)
 - [[FR-026-read-the-architecture-file]] Read the architecture file (requirement, Must, delivered, accepted)
-- [[FR-027-select-code-by-patterns]] Select code by patterns (requirement, Must, delivered, accepted)
+- [[FR-027-select-code-by-patterns]] Select code by patterns (requirement, Must, delivered, review)
 - [[FR-028-decide-each-elements-group-by-precedence]] Decide each element's group by precedence (requirement, Must, delivered, accepted)
 - [[FR-029-check-the-code-against-architecture-rules]] Check the code against architecture rules (feature, Must, delivered, accepted)
 - [[FR-030-enforce-a-layer-order]] Enforce a layer order (requirement, Must, delivered, accepted)
@@ -317,7 +317,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-024-small-contradictions-between-pages]] Small contradictions between pages (contradiction, minor, open)
 - [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]] Goal horizons and roadmap entries name no existing release or source (gap, minor, open)
 - [[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]] Entity domain terms lack their blocks, and four concepts have no page (gap, minor, open)
-- [[ISS-027-selectors-cannot-name-npm-scoped-modules]] Selectors cannot name npm scoped modules (gap, minor, open)
+- [[ISS-027-selectors-cannot-name-npm-scoped-modules]] Selectors cannot name npm scoped modules (gap, minor, resolved)
 
 ## Sources
 
