@@ -55,6 +55,11 @@ def call(name, arguments):
     return r.get("result", {})
 
 
+def answer(data):
+    """The answer without when its model was made: a scan's time differs by the minute."""
+    return {k: v for k, v in data.items() if k != "generated"} if isinstance(data, dict) else data
+
+
 def text_json(result, what):
     texts = [c["text"] for c in result.get("content", []) if c.get("type") == "text"]
     check(texts, f"{what}: no text content: {result}")
@@ -137,11 +142,11 @@ if os.path.exists(excluded_model):
     check(data.get("nodes") == cli.get("nodes") and data.get("edges") == cli.get("edges"),
           "scan with exclude: another model than the CLI with --exclude")
 r = call("query_cycles", {"folders": ["test/fixture"], "exclude": ["**/infra"]})
-check(r.get("isError") is False and text_json(r, "query_cycles with exclude") == load("cycles-excluded.json"),
+check(r.get("isError") is False and answer(text_json(r, "query_cycles with exclude")) == answer(load("cycles-excluded.json")),
       f"query_cycles with exclude: another answer than the CLI with --exclude: {r}")
 r = call("query_dependents", {"selector": "package:com.example.domain", "folders": ["test/fixture"], "exclude": ["**/infra"]})
 got, cli = text_json(r, "query_dependents with exclude"), load("dependents-excluded.json")
-check(r.get("isError") is False and got == cli, "query_dependents with exclude: another answer than the CLI with --exclude")
+check(r.get("isError") is False and answer(got) == answer(cli), "query_dependents with exclude: another answer than the CLI with --exclude")
 r = call("check", {"folders": ["test/fixture"], "rules": "test/fixture-architecture.json", "exclude": ["**/service"]})
 got, cli = text_json(r, "check with exclude"), load("check-excluded.json")
 check(got.get("violations") == cli["violations"] and got.get("summary") == cli["summary"],

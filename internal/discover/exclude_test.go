@@ -155,14 +155,22 @@ func TestFindRootsUnreadableExcluded(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root reads every folder")
 	}
-	root := tree(t, map[string]string{"pgdata/x": "", "a/A.java": ""})
+	root := tree(t, map[string]string{"pgdata/x": "", "a/A.java": "", "z/legacy/src/main/java/X.java": ""})
 	locked := filepath.Join(root, "pgdata")
 	must(t, os.Chmod(locked, 0))
 	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
 	e, err := NewExcludes([]string{root}, []string{"pgdata"}, nil, "")
 	must(t, err)
+	must(t, os.RemoveAll(filepath.Join(root, "z")))
 	roots, err := FindRoots(root, true, e)
 	if err != nil || len(roots) != 1 || roots[0].Dir != root {
 		t.Errorf("roots = %+v, err = %v", roots, err)
+	}
+	// With a source folder excluded as well, the unreadable folder does not change the answer.
+	must(t, os.MkdirAll(filepath.Join(root, "z", "legacy", "src", "main", "java"), 0o755))
+	e, err = NewExcludes([]string{root}, []string{"pgdata", "z"}, nil, "")
+	must(t, err)
+	if roots, err = FindRoots(root, true, e); err != nil || len(roots) != 0 {
+		t.Errorf("with z excluded: roots = %+v, err = %v", roots, err)
 	}
 }

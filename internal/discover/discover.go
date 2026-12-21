@@ -124,14 +124,31 @@ func FindRoots(in string, withTests bool, excludes *Excludes) ([]Root, error) {
 	if err != nil || len(found) > 0 {
 		return found, err
 	}
-	if !excludes.empty() {
-		// A source folder the excludes left out: no plain root. The look into the excluded
-		// folders is only a probe, so a folder there that cannot be read does not fail the scan.
-		if all, err := sourceRoots(in, withTests, nil); err == nil && len(all) > 0 {
-			return nil, nil
-		}
+	if !excludes.empty() && hasSourceRoot(in, withTests) {
+		return nil, nil // the excludes left out every source folder: no plain root either
 	}
 	return []Root{{Dir: in, ProjectDir: in, Module: filepath.Base(in)}}, nil
+}
+
+// hasSourceRoot tells whether there is a source folder below in, excluded or not. It is only a
+// probe: a folder it cannot open is skipped, so that one cannot fail the scan or change its answer.
+func hasSourceRoot(in string, withTests bool) bool {
+	found := false
+	_ = filepath.WalkDir(in, func(path string, d fs.DirEntry, err error) error {
+		switch {
+		case err != nil || !d.IsDir():
+			return nil // WalkDir skips a folder it cannot read
+		case path != in && SkipDirs[d.Name()]:
+			return fs.SkipDir
+		case endsWith(path, mains) || withTests && endsWith(path, tests):
+			found = true
+			return fs.SkipAll
+		case endsWith(path, tests):
+			return fs.SkipDir
+		}
+		return nil
+	})
+	return found
 }
 
 // sourceRoots are the src/{main,test}/{java,kotlin} folders below in that excludes leave in.
