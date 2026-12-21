@@ -34,27 +34,18 @@ type Architecture struct {
 
 // Load reads and validates an architecture file.
 func Load(file string) (*Architecture, error) {
-	data, err := os.ReadFile(file)
+	text, root, err := read(file)
 	if err != nil {
-		var pe *fs.PathError
-		if errors.As(err, &pe) { // the reason alone: the message names the file already
-			err = pe.Err
-		}
-		return nil, &Invalid{file + ": cannot read (" + err.Error() + ")"}
-	}
-	if !utf8.Valid(data) {
-		return nil, &Invalid{file + ": cannot read (not UTF-8)"}
-	}
-	text := string(data)
-	root, err := jsonv.Parse(text)
-	if err != nil {
-		return nil, &Invalid{file + ": " + err.Error()}
+		return nil, err
 	}
 	obj, ok := root.(*jsonv.Object)
 	if !ok {
 		return nil, &Invalid{file + ": expected a JSON object with a \"views\" array"}
 	}
 	if err := checkVersion(file, obj); err != nil {
+		return nil, err
+	}
+	if _, err := excludeList(file, obj); err != nil {
 		return nil, err
 	}
 	parsed, err := loadViews(file, obj)
@@ -67,6 +58,27 @@ func Load(file string) (*Architecture, error) {
 		}
 	}
 	return &Architecture{Text: text, Root: obj, Views: parsed}, nil
+}
+
+// read reads and parses the JSON of an architecture file.
+func read(file string) (string, any, error) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		var pe *fs.PathError
+		if errors.As(err, &pe) { // the reason alone: the message names the file already
+			err = pe.Err
+		}
+		return "", nil, &Invalid{file + ": cannot read (" + err.Error() + ")"}
+	}
+	if !utf8.Valid(data) {
+		return "", nil, &Invalid{file + ": cannot read (not UTF-8)"}
+	}
+	text := string(data)
+	root, err := jsonv.Parse(text)
+	if err != nil {
+		return "", nil, &Invalid{file + ": " + err.Error()}
+	}
+	return text, root, nil
 }
 
 func loadViews(file string, obj *jsonv.Object) ([]*jsonv.Object, error) {
@@ -215,18 +227,3 @@ func valueKey(v any) string {
 
 // Show is a value as text, for messages and keys.
 func Show(v any) string { return jsonv.Show(v) }
-
-// Excludes returns the top-level "exclude" list of globs (spec FR-116), nil when absent.
-func (a *Architecture) Excludes() []string {
-	l, ok := a.Root.Get("exclude").([]any)
-	if !ok {
-		return nil
-	}
-	var out []string
-	for _, v := range l {
-		if s, ok := v.(string); ok {
-			out = append(out, s)
-		}
-	}
-	return out
-}

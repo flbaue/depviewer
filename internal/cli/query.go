@@ -172,7 +172,7 @@ func (o *queryOptions) run(stdout, stderr io.Writer) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := o.loadExcludes(stderr); err != nil {
+	if err := o.loadExcludes(); err != nil {
 		return 0, err
 	}
 	m, err := loadModel(o.hasModel, o.model, o.scan, o.inputs, "", stderr)
@@ -212,8 +212,7 @@ func (o *queryOptions) views() ([]*jsonv.Object, error) {
 		return nil, bad(err.Error())
 	}
 	// Pass the architecture file's exclude globs to the scan (spec FR-116)
-	o.scan.archExcludes = a.Excludes()
-	o.scan.archExcludesDir = filepath.Dir(absolute(file))
+	o.scan.arch = &archExcludes{a.Excludes(), filepath.Dir(absolute(file))}
 	views := o.withRules(a.Views)
 	if o.hasView && len(views) == 0 {
 		return nil, bad(`no view "` + o.view + `" with rules in ` + file)
@@ -221,41 +220,18 @@ func (o *queryOptions) views() ([]*jsonv.Object, error) {
 	return views, nil
 }
 
-// loadExcludes reads the exclude globs from the architecture file for query commands
-// other than allowed (spec FR-116). An explicit --rules that cannot be read exits 2;
-// an auto-found architecture.json is optional: missing prints nothing, unreadable
-// prints a warning and the command goes on with its usual exit code.
-func (o *queryOptions) loadExcludes(stderr io.Writer) error {
-	if o.command == "allowed" {
-		return nil // views() already loaded the file and set the excludes
-	}
-	if o.hasRules {
-		a, err := arch.Load(o.rules)
-		if err != nil {
-			return bad(err.Error())
-		}
-		o.scan.archExcludes = a.Excludes()
-		o.scan.archExcludesDir = filepath.Dir(absolute(o.rules))
+// loadExcludes reads only the "exclude" list of the file given with --rules for query commands
+// other than allowed, whose views() reads the whole file (spec FR-116). A file that cannot be
+// used exits 2. Without --rules the scan reads the optional architecture.json itself.
+func (o *queryOptions) loadExcludes() error {
+	if o.command == "allowed" || !o.hasRules {
 		return nil
 	}
-	if o.hasModel {
-		return nil // nothing is scanned, no architecture file is read
-	}
-	dir := "."
-	if len(o.inputs) > 0 {
-		dir = o.inputs[0]
-	}
-	f := filepath.Join(dir, "architecture.json")
-	if _, err := os.Stat(f); err != nil {
-		return nil // no architecture file: nothing to read
-	}
-	a, err := arch.Load(f)
+	globs, err := arch.ReadExcludes(o.rules)
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "warning: %s: cannot read (%v)\n", f, err)
-		return nil
+		return bad(err.Error())
 	}
-	o.scan.archExcludes = a.Excludes()
-	o.scan.archExcludesDir = filepath.Dir(absolute(f))
+	o.scan.arch = &archExcludes{globs, filepath.Dir(absolute(o.rules))}
 	return nil
 }
 

@@ -34,7 +34,7 @@ Without a folder, the scan reads the current folder. Each language needs its too
 |---|---|
 | `-o`, `--out <file>` | Output file. `.html` or `.htm` (default `deps.html`): the viewer with the data embedded. `.json`: the data only. The extension may be in any case; any other exits 2. |
 | `--no-tests` | Leave out test sources. |
-| `--exclude <glob>` | Leave out matching files and folders, repeatable. `*` within one segment, `**` across folders. Relative to each scanned folder; the `"exclude"` list of `architecture.json` adds to it. |
+| `--exclude <glob>` | Leave out matching files and folders, repeatable. `*` within one segment, `**` across folders. Relative to each scanned folder, never absolute; a leading `./` and a trailing `/` are dropped. The `"exclude"` list of the `--views` file adds to it, else that of `architecture.json` in the first folder, of which nothing else is read (unusable: a warning). |
 | `--title <text>` | Title shown in the viewer. Saved views are stored per title in the browser. |
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |

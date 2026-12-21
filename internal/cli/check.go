@@ -269,8 +269,7 @@ func (c *checkOptions) prepare() (*checkRun, error) {
 		return nil, bad(err.Error())
 	}
 	// Pass the architecture file's exclude globs to the scan (spec FR-116)
-	c.scan.archExcludes = a.Excludes()
-	c.scan.archExcludesDir = filepath.Dir(absolute(rules))
+	c.scan.arch = &archExcludes{a.Excludes(), filepath.Dir(absolute(rules))}
 	r := &checkRun{checkOptions: c, arch: a, checked: map[*jsonv.Object]bool{}, patterned: map[*jsonv.Object]bool{}}
 	if err := r.pickViews(); err != nil {
 		return nil, err

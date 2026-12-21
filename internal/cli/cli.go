@@ -70,9 +70,8 @@ type options struct {
 	inputs                             []string
 	out, cp, title, template           string
 	views                              string
-	exclude                            []string // --exclude globs from the command line (FR-116)
-	archExcludes                       []string // exclude globs from a pre-loaded architecture file (FR-116)
-	archExcludesDir                    string   // the folder of the pre-loaded architecture file
+	exclude                            []string      // --exclude globs from the command line (FR-116)
+	arch                               *archExcludes // the architecture file's excludes, once check or query read it
 	hasCP, hasTitle, hasViews, noTests bool
 	classes                            bool // read the compiled classes (FR-070)
 	trust                              bool // --trust-project: code of the project may run (FR-105)
