@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Name a plain source root's module after its project folder"
 status: draft
 created: 2026-12-10
-updated: 2026-12-11
+updated: 2026-12-21
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
-related: ["[[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]]", "[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
+related: ["[[CON-006-persisted-view-keys-keep-their-meaning]]", "[[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]]", "[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -40,7 +40,7 @@ A root never takes in the files of another root, plain or `src/<set>/{java,kotli
 
 The module is named after the root's folder, or after the folder above it when the root's folder is called `src`. Plain roots with one name merge into one module, as modules with one name do in every language. When two of their files get one path, the scan keeps the first by sorted path, drops the other before extraction and prints a note naming both.
 
-The new names change every persisted key that holds a plain root's module name: `R:<module>`, `P:<module>:<package>` and `F:<module>:<path>`, whose path also becomes relative to the new root. `module:<name>` selectors in architecture files stop matching, so `check` results change, and the fingerprints in a `check --baseline` file ([[FR-039-accept-existing-violations-in-a-baseline]]) change, so baselined violations on such modules count as new. Saved views and rules on such modules need editing by hand, and the release notes say so. No migration is planned, because the old name depended on where the scan started.
+The new names change every persisted key that holds a plain root's module name: `R:<module>`, `P:<module>:<package>` and `F:<module>:<path>`, whose path also becomes relative to the new root. `module:<name>` selectors in architecture files stop matching, so `check` results change, and the fingerprints in a `check --baseline` file ([[FR-039-accept-existing-violations-in-a-baseline]]) change, so baselined violations on such modules count as new. Saved views and rules on such modules need editing by hand, and the release notes say so. No migration is planned, because the old name depended on where the scan started, an exception [[CON-006-persisted-view-keys-keep-their-meaning]] names.
 
 ## Acceptance criteria
 
