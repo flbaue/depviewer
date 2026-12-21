@@ -1,5 +1,5 @@
 ---
-id: ISS-027
+id: ISS-028
 type: issue
 title: Selectors cannot name npm scoped modules
 status: resolved

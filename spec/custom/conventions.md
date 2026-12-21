@@ -30,6 +30,20 @@ never directly to `main`, and the human's confirmation in the conversation does
 not replace the PR review. A commit subject takes the form the skill being run gives, for example
 `Implement: FR-NNN <title>` or `Sync: method from Systems42 <commit>`.
 
+## Every planned release ends with a tag
+
+Each planned release on the roadmap (`kind: release`, a key that starts with `m`) ends with a new
+tag `vX.Y.Z`. Only the human pushes a tag. The human pushes it once every requirement of the release, and of every other
+release with the same number, is delivered. Releases with the same number share one tag, which
+raises the minor version of the newest tag. The tag publishes the release binaries
+([[FR-076-build-release-binaries-for-six-platforms]]). Each release's deliverable names its
+planned tag, which assumes the roadmap's order and no minor tag in between. A PR that changes
+that order, or a minor tag pushed in between, updates the planned tags of the releases after it. When an
+implement run delivers the last open requirement of a number, its PR says that the number is
+ready for its tag. A fix-only tag that raises the patch version, such as `v0.4.2`, may come
+at any time and shifts no planned tag. The `shipped-` releases group what came before by topic
+and have no tag of their own ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]).
+
 ## IDs across parallel pull requests
 
 An ID is never reused once it is merged to `main`. When you delete a page
