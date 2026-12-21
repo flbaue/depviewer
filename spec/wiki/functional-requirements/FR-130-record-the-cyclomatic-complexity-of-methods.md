@@ -4,7 +4,7 @@ type: functional-requirement
 title: Record the cyclomatic complexity of methods
 status: draft
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-21
 sources: ["[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: []
 tags: [functional-requirement]
@@ -30,7 +30,7 @@ Criterion 1.3.4 of the Modularity Maturity Index counts the methods with a high 
 
 Every extractor gives every method, constructor and function a `cc`, its cyclomatic complexity: one plus its decision points. It is an optional field of the fragment, so the extractor contract stays at version 1 ([[CC-002-extractor-contract]]), and the core carries it into the model. A model without `cc`, such as one from an earlier scan, leaves criterion 1.3.4 of [[FR-122-evaluate-with-the-modularity-maturity-index]] without a value.
 
-The decision points of Java, Kotlin, TypeScript, JavaScript, Dart and Go are each branch of `if`, a loop, each `case` or `when` branch that is not the default, each `catch`, each `&&` and `||`, each conditional expression `?:`, Kotlin's Elvis operator `?:` and Dart's `??`, as each language spells them. Kotlin's safe call `?.` and Dart's `?.` do not count.
+The decision points of Java, Kotlin, TypeScript, JavaScript, Dart and Go are each `if` and `else if` (an `else` does not count), each loop, each `case` or `when` branch that is not the default, each `catch`, each `&&` and `||`, each conditional expression `?:`, Kotlin's Elvis operator `?:` and the `??` of TypeScript, JavaScript and Dart, as each language spells them. The assignments `&&=`, `||=` and `??=` count as their operator. The safe call and optional chaining `?.` do not count. The decision points of a lambda, anonymous function or local function count toward the innermost method, constructor or function of the model around it.
 
 ## Acceptance criteria
 

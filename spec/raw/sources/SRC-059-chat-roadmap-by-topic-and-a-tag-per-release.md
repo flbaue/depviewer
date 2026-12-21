@@ -66,7 +66,9 @@ The maintainer's requests of 2026-12-13 and 2026-12-14 to put every requirement 
 46. Which operators count as decision points in [[FR-130-record-the-cyclomatic-complexity-of-methods]]? → Kotlin's Elvis `?:` and Dart's `??`, not the safe call `?.` (recommended option).
 47. How does [[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]] read the history? → Git on the `PATH` for this evaluation model only, with every setting that can run a program turned off, and Git's own rename detection (recommended option).
 48. Does [[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]] go on a release? → All of it on m11: the viewer's evaluation panel, the panel of removed dependencies and the MCP tool `evaluate`.
-49. Are GOAL-002 to GOAL-005 and FR-057 accepted? → The four goals are accepted (recommended option). FR-057 stays in review until [[ISS-027-check-the-mmi-table-of-fr-122-against-lilienthal-s-book]] is resolved.
+49. Are GOAL-002 to GOAL-005 and FR-057 accepted? → The four goals only (recommended option).
+50. A fresh review followed. How does the viewer's evaluation panel handle the criteria that depend on rules, which the viewer cannot check? → They keep the values of the scan and are marked as needing a new scan once the user edits the view (recommended option).
+51. Where do the roles of views and the interfaces of groups come from in the viewer? → From the architecture file, as rules do: the viewer shows them but does not edit them (recommended option).
 
 ## Decisions in the opening round
 - Every requirement of level `requirement` is on exactly one release entry, and each release holds one topic. Eight `shipped-` releases group the delivered requirements. The requirements under Unscheduled in `docs/roadmap.md` are the exception, until the maintainer schedules them.
