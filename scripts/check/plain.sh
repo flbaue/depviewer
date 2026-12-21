@@ -1,0 +1,95 @@
+# Part of scripts/check.sh, which sources it with the clone as working folder: Java and Kotlin files
+# outside every src/<set>/{java,kotlin} folder (FR-117) and the names of their modules (FR-118).
+
+# plain_src <file> [text]: a source file below P, with its folder.
+plain_src() { mkdir -p "$P/$(dirname "$1")" && printf '%s\n' "${2:-}" > "$P/$1"; }
+# plain_tree <name>: P is an empty folder build/plain/<name>.
+plain_tree() { P="$OUT/plain/$1"; rm -rf "$P" && mkdir -p "$P"; }
+# plain_scan <log> <arguments...>: scans into build/plain/<log>.json, with the log in build/plain/<log>.log.
+plain_scan() { L="$OUT/plain/$1"; shift; dv -o "$L.json" "$@" > "$L.log" 2>&1 || { cat "$L.log"; fail "scan $* failed"; }; }
+# plain_files <module:path...>: the files of the last scan.
+plain_files() { python3 -I test/checks/plain.py "$L.json" "$@" || { cat "$L.log"; fail "$L.json"; }; }
+# plain_notes <n>: how many notes the last scan printed.
+plain_notes() { [ "$(grep -c "^note: " "$L.log")" = "$1" ] || { cat "$L.log"; fail "$L.log: expected $1 note(s)"; }; }
+
+step_plain() {
+step "files outside every source root (spec/wiki/functional-requirements/FR-117-scan-java-and-kotlin-files-outside-every-source-root.md)"
+plain_tree outside
+plain_src app/src/main/java/a/A.java 'package a; public class A { }'
+plain_src tools/gen/src/g/Gen.java 'package g; class Gen { a.A a; }'
+plain_scan outside "$P"; plain_files app:src/main/java/a/A.java gen:g/Gen.java; plain_notes 1
+grep -qF "note: $P/tools/gen/src is outside every src/<set>/{java,kotlin} folder: 1 file scanned as module gen" "$L.log" \
+  || { cat "$L.log"; fail "no note on tools/gen/src"; }
+plain_scan outside-excluded --exclude tools "$P"; plain_files app:src/main/java/a/A.java; plain_notes 0
+plain_src app/src/integrationTest/java/a/ItA.java 'package a; class ItA { A a; }'
+plain_scan sets --exclude tools "$P"; plain_files app:src/main/java/a/A.java 'app:src/integrationTest/java/a/ItA.java!'
+plain_scan sets-no-tests --no-tests --exclude tools "$P"; plain_files app:src/main/java/a/A.java
+plain_tree resources
+plain_src app/src/main/java/a/A.java 'package a; class A { }'
+plain_src app/src/test/resources/fixtures/Broken.java 'class {'
+plain_src api/com/example/resources/UserResource.java 'package com.example.resources; class UserResource { }'
+plain_scan resources "$P"; plain_files app:src/main/java/a/A.java api:com/example/resources/UserResource.java
+plain_tree loader
+plain_src tool/src/acme/resources/Loader.java 'package acme.resources; class Loader { }'
+plain_scan loader "$P"; plain_files tool:acme/resources/Loader.java; plain_notes 0
+
+step "names of plain source roots (spec/wiki/functional-requirements/FR-118-name-a-plain-source-roots-module-after-its-project-folder.md)"
+plain_tree names
+plain_src codegen/tools/codegen/Gen.java 'package codegen; class Gen { }'
+plain_src run/scripts/Run.java 'package a.b; class Run { }'
+plain_src kotlin/kt/src/A.kt 'package com.acme'
+plain_src kotlin/kt/src/util/B.kt 'package com.acme.util'
+plain_src one/services/a/src/X.java 'class X { }'
+plain_src one/libs/a/src/Y.java 'class Y { }'
+plain_scan codegen "$P/codegen"; plain_files tools:codegen/Gen.java
+plain_scan run "$P/run"; plain_files scripts:Run.java
+plain_scan kotlin "$P/kotlin"; plain_files kt:A.kt kt:util/B.kt
+plain_scan one "$P/one"; plain_files a:X.java a:Y.java; plain_notes 0
+plain_src one/services/a/src/Main.java 'class Main { int services; }'
+plain_src one/libs/a/src/Main.java 'class Main { int libs; }'
+plain_scan clash "$P/one"; plain_files a:X.java a:Y.java a:Main.java; plain_notes 1
+grep -qF "note: $P/one/services/a/src/Main.java is left out: module a already has $P/one/libs/a/src/Main.java with the same path" "$L.log" \
+  || { cat "$L.log"; fail "no note on the two Main.java"; }
+grep -q '"n":"libs"' "$L.json" && ! grep -q '"n":"services"' "$L.json" || fail "the model does not hold the Main.java of libs/a/src"
+plain_self
+plain_builds
+}
+
+# depviewer's own Java files are the module jvm wherever the scan starts.
+plain_self() {
+S=extractors/jvm/src
+plain_scan self --no-tests .
+python3 -I test/checks/plain.py "$L.json" --module jvm "$S" || fail "the scan of the clone lacks files of $S in the module jvm"
+grep -q "^note: $S is outside every " "$L.log" || { cat "$L.log"; fail "no note on $S"; }
+plain_scan self-extractors extractors; python3 -I test/checks/plain.py "$L.json" --module jvm "$S"
+plain_tree src
+mkdir -p "$P/src/extractors/jvm" && cp -R "$S" "$P/src/extractors/jvm/" && printf 'class Hello { }\n' > "$P/src/Hello.java"
+plain_scan self-src "$P/src"; python3 -I test/checks/plain.py "$L.json" --module jvm "$S"
+# The first criterion of FR-116: only depviewer's own five modules, less those without a toolchain here.
+plain_scan self-own --no-tests --exclude 'test/**' --exclude build .
+python3 -I -c '
+import json, sys
+got = sorted(n["n"] for n in json.load(open(sys.argv[1]))["nodes"] if n["k"] == "module")
+want = ["depviewer-go-extractor", "github.com/flbaue/depviewer", "jvm"] + (["depviewer-typescript-extractor"] if sys.argv[2] else []) + (["depviewer_dart_extractor"] if sys.argv[3] else [])
+sys.exit(got != sorted(want) and f"modules {got}, expected {sorted(want)}")' "$L.json" "$HAVE_TS" "$HAVE_DART" || fail "modules of the clone without test/ and build/"
+}
+
+# The jars and the compiled classes of a plain root are found in the folder above src and in the
+# scanned folder, where a scan found them while the scanned folder was the root.
+plain_builds() {
+plain_tree builds
+plain_src lib/q/Q.java 'package q; public class Q { }'
+javac --release 17 -d "$P/lib/classes" "$P/lib/q/Q.java"
+for d in app/lib app/target; do mkdir -p "$P/scan/$d"; done
+jar cf "$P/scan/app/lib/q.jar" -C "$P/lib/classes" .
+plain_src scan/app/src/a/A.java 'package a; class A { q.Q q; static void f(long x) { } static void f(int x) { } void g() { f(1); } }'
+javac --release 17 -cp "$P/lib/classes" -d "$P/scan/app/target/classes" "$P/scan/app/src/a/A.java"
+for start in scan scan/app scan/app/src; do
+  plain_scan builds --classes "$P/$start"
+  grep -q '"errors":0,' "$L.json" || { cat "$L.log"; fail "$start: app/lib/q.jar is not on the classpath"; }
+  grep -q "^java: compiled classes: 1 read, 0 older" "$L.log" || { cat "$L.log"; fail "$start: the classes in app/target are not read"; }
+done
+mkdir -p "$P/scan/lib" && mv "$P/scan/app/lib/q.jar" "$P/scan/lib/" && mv "$P/scan/app/target" "$P/scan/"
+plain_scan builds --classes "$P/scan"
+grep -q '"errors":0,' "$L.json" && grep -q "^java: compiled classes: 1 read, 0 older" "$L.log" || { cat "$L.log"; fail "lib/ and target/ of the scanned folder are not used"; }
+}

@@ -389,16 +389,39 @@ names, so a package in `build/` or `out/` is scanned:
 
 | Marker | Language | Module name |
 |---|---|---|
-| `src/{main,test}/{java,kotlin}` | Java / Kotlin | `artifactId` from `pom.xml`, else the folder name; in `android/app` of a Flutter app `android (<name from pubspec.yaml>)`, in another folder below `android/` `<folder> (<name>)` |
+| `src/<set>/{java,kotlin}`, such as `src/main/java` | Java / Kotlin | `artifactId` from `pom.xml`, else the folder name; in `android/app` of a Flutter app `android (<name from pubspec.yaml>)`, in another folder below `android/` `<folder> (<name>)` |
 | `package.json` | TypeScript / JavaScript | `name` from `package.json`, else the folder name |
 | `pubspec.yaml` | Dart | `name` from `pubspec.yaml`, else the folder name |
 | `go.mod` | Go | the `module` path in `go.mod` |
 
-A directory without any marker is scanned as a plain Java/Kotlin source root. Several markers in
+`<set>` is any name. A set with `test` or `Test` in its name, such as `test`, `integrationTest` or
+`androidTest`, holds test code. Several markers in
 one tree (a monorepo, a Flutter app next to a backend) give several modules in one model. A
 language whose toolchain is missing is skipped with a note; the others are still scanned. Java and
 Kotlin are the exception: if their extractor cannot run, the scan stops with an error. Which
 toolchain each language uses is described in [languages](languages.md).
+
+#### Java and Kotlin files outside `src/<set>/{java,kotlin}`
+
+They are scanned too, except the ones in `src/<name>/resources` of a project that has a
+`src/<set>/{java,kotlin}` folder. depviewer finds their source roots by the package clauses:
+
+1. A file whose folder ends in its package path gives the folder above that path:
+   `tools/gen/src/g/Gen.java` with `package g` gives `tools/gen/src`.
+2. Any other file, also one in the default package, joins the nearest root above it.
+3. A file with no root above it makes its folder a root.
+
+No root lies above the scanned folder. The module is named after the root's folder, or after the
+folder above it when the root is called `src`: here `gen`. Roots with one name are one module. When
+two of their files have the same path, the scan keeps the first by sorted path and prints a note. A
+note also names each such root in a tree that has `src/<set>/{java,kotlin}` folders. To leave files
+out, use `--exclude`.
+
+Up to v0.4 such files were scanned only in a tree without any `src/{main,test}/{java,kotlin}`
+folder, as one module named after the scanned folder. If your saved view, architecture file or
+baseline names that module, change it by hand: the module in the keys `R:<module>`,
+`P:<module>:<package>` and `F:<module>:<path>` (the path is now relative to the new root) and in
+`module:<name>` selectors. Write the baseline again with `--update-baseline`.
 
 The model records it in `analysis`, one entry per language and set of modules
 ([FR-011](../spec/wiki/functional-requirements/FR-011-record-the-provenance-of-every-language-and-module.md)):
@@ -422,7 +445,9 @@ out, and the scan ran no code of the project.
 Java references to library types resolve when the jars are on the classpath.
 `target/dependency/*.jar`, `lib/` and `libs/` are picked up automatically, so for Maven projects
 running `mvn dependency:copy-dependencies` first is enough. A classpath file in `target/classpath.txt`
-of a module is read as if passed with `--cp`, so this works too, without copying the jars:
+of a module is read as if passed with `--cp`, so this works too, without copying the jars. For a module
+outside `src/<set>/{java,kotlin}`, depviewer also looks in the folder above its `src` and in the scanned
+folder:
 
 ```sh
 mvn dependency:build-classpath -Dmdep.outputFile=target/classpath.txt

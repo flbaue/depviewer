@@ -16,13 +16,14 @@ final class Classpath {
     private Classpath() {}
 
     /**
-     * The classpath: the request's, then for each project the entries of target/classpath.txt, which a
+     * The classpath: the request's, then for each project (and each folder a
+     * root names besides it) the entries of target/classpath.txt, which a
      * build wrote (spec FR-106), and the jars in target/dependency, lib and libs.
      */
     static String build(String cp, List<Root> roots) throws IOException {
         List<String> parts = new ArrayList<>();
         if (cp != null && !cp.isEmpty()) parts.add(cp);
-        Set<Path> projects = roots.stream().map(r -> r.projectDir).collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<Path> projects = roots.stream().flatMap(r -> r.builds.stream()).collect(Collectors.toCollection(LinkedHashSet::new));
         for (Path p : projects) {
             parts.addAll(file(p));
             for (Path libDir : List.of(p.resolve("target/dependency"), p.resolve("lib"), p.resolve("libs"))) {

@@ -138,9 +138,7 @@ func discoverAll(o *options, log io.Writer) (*found, error) {
 		}
 		f.roots = append(f.roots, roots...)
 	}
-	for i := range f.roots {
-		f.roots[i].Index = i
-	}
+	f.settleRoots(log)
 	for _, in := range o.inputs {
 		ts, dart, err := discover.ToolchainModules(absolute(in), excludes)
 		if err != nil {
@@ -155,6 +153,39 @@ func discoverAll(o *options, log io.Writer) (*found, error) {
 	}
 	f.java, f.kotlin, f.rootOf, err = discover.JVMFiles(f.roots, excludes)
 	return f, err
+}
+
+// settleRoots settles the roots of all inputs, numbers them and prints the notes on plain roots: one
+// per root next to src/<set>/{java,kotlin} folders (FR-117) and one per file left out because its
+// module has another one with its path (FR-118).
+func (f *found) settleRoots(log io.Writer) {
+	var clashes []discover.Clash
+	f.roots, clashes = discover.SettlePlain(f.roots)
+	for i := range f.roots {
+		r := &f.roots[i]
+		r.Index = i
+		if !r.Outside {
+			continue
+		}
+		files := "1 file"
+		if n := len(r.Files()); n != 1 {
+			files = strconv.Itoa(n) + " files"
+		}
+		_, _ = fmt.Fprintf(log, "note: %s is outside every src/<set>/{java,kotlin} folder: %s scanned as module %s\n", shortPath(r.Dir), files, r.Module)
+	}
+	for _, c := range clashes {
+		_, _ = fmt.Fprintf(log, "note: %s is left out: module %s already has %s with the same path\n", shortPath(c.Dropped), c.Module, shortPath(c.Kept))
+	}
+}
+
+// shortPath is path relative to the current folder when it lies in it, else path.
+func shortPath(path string) string {
+	if wd, err := os.Getwd(); err == nil {
+		if rel, err := filepath.Rel(wd, path); err == nil && filepath.IsLocal(rel) {
+			return rel
+		}
+	}
+	return path
 }
 
 // archExcludes are the "exclude" globs of an architecture file and the folder they are relative
@@ -263,16 +294,17 @@ func (f *found) jvmModuleCount() int {
 // it first. The request groups files by module; `order` is each file's place among all, which the
 // extractor restores and the model follows.
 func (f *found) jvmModules() []discover.Module {
+	type project struct{ dir, module string } // a plain root may lie in a project's folder
 	var ms []discover.Module
-	at := map[string]int{}
+	at := map[project]int{}
 	order := 0
 	for _, files := range [][]string{f.kotlin, f.java} {
 		for _, path := range files {
 			r := f.roots[f.rootOf[path]]
-			i, ok := at[r.ProjectDir]
+			i, ok := at[project{r.ProjectDir, r.Module}]
 			if !ok {
 				i = len(ms)
-				at[r.ProjectDir] = i
+				at[project{r.ProjectDir, r.Module}] = i
 				ms = append(ms, discover.Module{Dir: r.ProjectDir, Name: r.Module})
 			}
 			rel, _ := filepath.Rel(r.ProjectDir, path)
@@ -288,9 +320,21 @@ func (f *found) jvmModules() []discover.Module {
 func (f *found) sourceRoots() []any {
 	l := []any{}
 	for _, r := range f.roots {
-		l = append(l, jsonv.NewObject().Set("dir", r.Dir).Set("project", r.ProjectDir).Set("module", r.Module).Set("test", r.Test))
+		o := jsonv.NewObject().Set("dir", r.Dir).Set("project", r.ProjectDir).Set("module", r.Module).Set("test", r.Test)
+		if len(r.Builds) > 0 {
+			o.Set("builds", anys(r.Builds))
+		}
+		l = append(l, o)
 	}
 	return l
+}
+
+func anys(l []string) []any {
+	out := make([]any, len(l))
+	for i, s := range l {
+		out[i] = s
+	}
+	return out
 }
 
 // toolchains are the extractors of a scan, in their order. --trust-project reaches the jvm and Go

@@ -68,7 +68,7 @@ every capture (the `sys42-capture` skill).
 ## Functional requirements
 
 - [[FR-001-scan-a-code-base-into-one-model]] Scan a code base into one model (feature, Must, m6-mixed-repositories + shipped-languages + shipped-scanning, accepted)
-- [[FR-002-find-modules-by-their-build-markers]] Find modules by their build markers (requirement, Must, shipped-scanning, accepted)
+- [[FR-002-find-modules-by-their-build-markers]] Find modules by their build markers (requirement, Must, shipped-scanning, review)
 - [[FR-003-analyse-java-with-the-jdk-compiler]] Analyse Java with the JDK compiler (requirement, Must, shipped-languages, accepted)
 - [[FR-004-analyse-kotlin-by-name]] Analyse Kotlin by name (requirement, Must, shipped-languages, accepted)
 - [[FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler]] Analyse TypeScript and JavaScript with the TypeScript compiler (requirement, Must, shipped-languages, accepted)

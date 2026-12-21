@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Scan Java and Kotlin files outside every source root"
 status: draft
 created: 2026-12-10
-updated: 2026-12-11
+updated: 2026-12-21
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
 related: ["[[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]]", "[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
 tags: [functional-requirement]
@@ -26,13 +26,13 @@ delivery-checked:
 
 Discovery scans a folder as one plain source root only when no `src/{main,test}/{java,kotlin}` folder exists anywhere below it. In depviewer's repository one fixture's `src/main/java` was enough to drop the 14 files of `extractors/jvm/src/`, and with them 2,623 dependencies, without a message.
 
-This changes [[FR-002-find-modules-by-their-build-markers]], whose text states the old rule. The implement run of this requirement rewrites FR-002.
+This changed [[FR-002-find-modules-by-their-build-markers]].
 
 ## Requirement
 
-Every `src/<set>/{java,kotlin}` folder is a source root of its project, not only `main` and `test`. It carries the test flag when the set's name contains `test` or `Test`, as in `integrationTest`, `testFixtures` and `androidTest`.
+Every `src/<set>/{java,kotlin}` folder is a source root of its project, not only `main` and `test`. It carries the test flag when the set's name contains `test` or `Test`, as in `integrationTest`, `testFixtures` and `androidTest`. Sets other than `main` and `test` count only when their `src` folder is the scanned folder or lies below it, so the folder `java` of a clone at `~/src/shop` is no source set.
 
-`.java` and `.kt` files outside every such folder are scanned too, unless they lie in a folder discovery skips, in a resource folder `src/<name>/resources` of a project that has any `src/<set>/{java,kotlin}` folder, or in something [[FR-116-exclude-folders-from-a-scan]] excludes. They form plain source roots, one per root folder their package clauses give ([[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]). The scan prints one note per plain root found this way, with its folder and number of files.
+`.java` and `.kt` files outside every such folder are scanned too, unless they lie in a folder discovery skips, in a resource folder `src/<name>/resources` of a project that has any `src/<set>/{java,kotlin}` folder, or in something [[FR-116-exclude-folders-from-a-scan]] excludes. They form plain source roots, one per root folder their package clauses give ([[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]). The scan prints one note per plain root found this way, with its folder and number of files, but none in a tree where it finds no `src/<set>/{java,kotlin}` folder.
 
 A tree without any `src/<set>/{java,kotlin}` folder scans the same files as before.
 

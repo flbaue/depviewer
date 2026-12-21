@@ -50,12 +50,14 @@ final class ClassMode {
             int bang = n.id.startsWith("T:") ? n.id.indexOf('!') : -1;
             if (bang > 0 && n.parent >= 0 && nodes.get(n.parent).kind.equals("file")) dups.add(n.id.substring(bang + 1).replace('.', '/'));
         }
-        Map<Path, String> projects = new LinkedHashMap<>();
-        for (Root r : roots) projects.putIfAbsent(r.projectDir, r.module);
-        for (Map.Entry<Path, String> p : projects.entrySet()) {
-            for (boolean test : new boolean[]{false, true}) {   // main classes for main files, test classes for test files
-                Map<String, Node> files = filesOf(p.getValue(), test);
-                for (String dir : DIRS) if (dir.contains("test") == test) readDir(p.getKey(), p.getKey().resolve(dir), p.getValue(), files);
+        Set<List<Object>> done = new HashSet<>();   // the roots of one project share its folders
+        for (Root r : roots) {
+            for (Path build : r.builds) {
+                if (!done.add(List.of(r.projectDir, r.module, build))) continue;
+                for (boolean test : new boolean[]{false, true}) {   // main classes for main files, test classes for test files
+                    Map<String, Node> files = filesOf(r.module, test);
+                    for (String dir : DIRS) if (dir.contains("test") == test) readDir(r.projectDir, build.resolve(dir), r.module, files);
+                }
             }
         }
         link();

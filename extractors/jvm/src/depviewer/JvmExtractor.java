@@ -23,7 +23,8 @@ import static depviewer.Model.*;
  *   java -cp &lt;classes&gt; depviewer.JvmExtractor --describe &lt;source&gt;
  * </pre>
  *
- * The request's options carry `sourceRoots` ({dir, project, module, test}, every root the core found),
+ * The request's options carry `sourceRoots` ({dir, project, module, test, builds?}, every root the core
+ * found; `builds` are folders besides the project's whose jars and compiled classes count),
  * `classpath`, `classes` (read the compiled classes, spec FR-070) and `trust` (run annotation
  * processors, spec FR-105); each file names its root by index in `sourceRoot` and its place among all files in
  * `order`. The fragment lists the
@@ -89,8 +90,11 @@ final class JvmExtractor {
         if (options.get("sourceRoots") instanceof List) {
             for (Object o : (List<?>) options.get("sourceRoots")) {
                 Map<?, ?> r = (Map<?, ?>) o;
-                roots.add(new Root(Path.of((String) r.get("dir")), Path.of((String) r.get("project")),
-                        (String) r.get("module"), Boolean.TRUE.equals(r.get("test"))));
+                Path project = Path.of((String) r.get("project"));
+                List<Path> builds = new ArrayList<>(List.of(project));
+                if (r.get("builds") instanceof List) for (Object b : (List<?>) r.get("builds")) builds.add(Path.of((String) b));
+                roots.add(new Root(Path.of((String) r.get("dir")), project, (String) r.get("module"),
+                        Boolean.TRUE.equals(r.get("test")), builds));
             }
         }
         String cp = options.get("classpath") instanceof String ? (String) options.get("classpath") : null;

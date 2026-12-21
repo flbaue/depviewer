@@ -12,10 +12,10 @@ const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
        depviewer mcp
 
   Scans the code below each folder into one model and writes the viewer or the model. Finds
-  src/{main,test}/{java,kotlin} folders (Java, Kotlin), package.json (TypeScript/JavaScript,
+  src/<set>/{java,kotlin} folders (Java, Kotlin), package.json (TypeScript/JavaScript,
   needs Node.js), pubspec.yaml (Dart, needs the Dart SDK) and go.mod (Go, needs Go 1.26 or
-  later). A folder without any of them is
-  scanned as a plain Java/Kotlin source root. Languages whose toolchain is missing are skipped
+  later). Java and Kotlin files outside every src/<set>/{java,kotlin} folder are scanned too, as
+  modules named after their project folder. Languages whose toolchain is missing are skipped
   with a note; if Java and Kotlin cannot be analysed, the scan fails. Without a folder, the scan
   reads the current folder.
 

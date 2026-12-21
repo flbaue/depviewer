@@ -25,14 +25,6 @@ var SkipDirs = map[string]bool{
 	".idea": true, ".gradle": true, ".svn": true, ".settings": true, ".dart_tool": true, "dist": true, "coverage": true, ".next": true,
 }
 
-// Root is a Java or Kotlin source folder and the project (module) it belongs to.
-type Root struct {
-	Dir, ProjectDir, Module string
-	Test                    bool
-	Index                   int  // its place among all roots of the scan
-	Flutter                 bool // in the android/ folder of a Flutter app (FR-069)
-}
-
 // File is one source file of a module, by its path relative to the module, with
 // language-specific request fields in Extra (name, value, name, value...).
 type File struct {
@@ -101,91 +93,6 @@ func skipped(rel string) bool {
 	return false
 }
 
-var (
-	mains = []string{"src/main/java", "src/main/kotlin"}
-	tests = []string{"src/test/java", "src/test/kotlin"}
-)
-
-func endsWith(dir string, suffixes []string) bool {
-	d := filepath.ToSlash(dir)
-	for _, s := range suffixes {
-		if d == s || strings.HasSuffix(d, "/"+s) {
-			return true
-		}
-	}
-	return false
-}
-
-// FindRoots returns the src/{main,test}/{java,kotlin} folders below in, or in itself as a plain
-// source root if there is none. With withTests false, test folders are left out. When excludes
-// left out every source folder there is, in is no plain source root either (spec FR-116).
-func FindRoots(in string, withTests bool, excludes *Excludes) ([]Root, error) {
-	found, err := sourceRoots(in, withTests, excludes)
-	if err != nil || len(found) > 0 {
-		return found, err
-	}
-	if !excludes.empty() && hasSourceRoot(in, withTests) {
-		return nil, nil // the excludes left out every source folder: no plain root either
-	}
-	return []Root{{Dir: in, ProjectDir: in, Module: filepath.Base(in)}}, nil
-}
-
-// hasSourceRoot tells whether there is a source folder below in, excluded or not. It is only a
-// probe: a folder it cannot open is skipped, so that one cannot fail the scan or change its answer.
-func hasSourceRoot(in string, withTests bool) bool {
-	found := false
-	_ = filepath.WalkDir(in, func(path string, d fs.DirEntry, err error) error {
-		switch {
-		case err != nil || !d.IsDir():
-			return nil // WalkDir skips a folder it cannot read
-		case path != in && SkipDirs[d.Name()]:
-			return fs.SkipDir
-		case endsWith(path, mains) || withTests && endsWith(path, tests):
-			found = true
-			return fs.SkipAll
-		case endsWith(path, tests):
-			return fs.SkipDir
-		}
-		return nil
-	})
-	return found
-}
-
-// sourceRoots are the src/{main,test}/{java,kotlin} folders below in that excludes leave in.
-func sourceRoots(in string, withTests bool, excludes *Excludes) ([]Root, error) {
-	var found []Root
-	err := walk(in, excludes, func(path string, dir bool) error {
-		if !dir {
-			return nil
-		}
-		if path != in && SkipDirs[filepath.Base(path)] {
-			return fs.SkipDir
-		}
-		isMain, isTest := endsWith(path, mains), endsWith(path, tests)
-		if !isMain && !isTest {
-			return nil
-		}
-		if isMain || withTests {
-			found = append(found, newRoot(path, isTest))
-		}
-		return fs.SkipDir
-	})
-	if err != nil {
-		return nil, err
-	}
-	return found, nil
-}
-
-// newRoot is the root of a src/{main,test}/{java,kotlin} folder, in the module of its project.
-func newRoot(path string, test bool) Root {
-	project := filepath.Dir(filepath.Dir(filepath.Dir(path)))
-	r := Root{Dir: path, ProjectDir: project, Module: ModuleName(project), Test: test}
-	if app := FlutterApp(project); app != "" {
-		r.Module, r.Flutter = flutterModule(app, project), true
-	}
-	return r
-}
-
 // flutterModule names a JVM module below the android/ folder of a Flutter app (FR-069): the one in
 // android/app or android/ itself is "android (<app>)", any other is named after its folder's path
 // below the app, such as "android/lib (<app>)".
@@ -228,53 +135,15 @@ func ModuleName(project string) string {
 			return m[1]
 		}
 	}
-	if filepath.Dir(project) == project {
+	return folderName(project)
+}
+
+// folderName is the name of a folder, "project" for the root of the file system.
+func folderName(dir string) string {
+	if filepath.Dir(dir) == dir {
 		return "project"
 	}
-	return filepath.Base(project)
-}
-
-// JVMFiles returns the .java and the .kt files of the roots (absolute paths, in walk order), each with
-// the first root it was found in. module-info.java and package-info.java are left out.
-func JVMFiles(roots []Root, excludes *Excludes) (java, kotlin []string, rootOf map[string]int, err error) {
-	rootOf = map[string]int{}
-	for i, r := range roots {
-		err = walk(r.Dir, excludes, func(path string, dir bool) error {
-			if dir && path != r.Dir && SkipDirs[filepath.Base(path)] {
-				return fs.SkipDir // nothing below a skipped folder is kept
-			}
-			if _, seen := rootOf[path]; seen || !r.source(path) {
-				return nil
-			}
-			if strings.HasSuffix(path, ".java") {
-				java = append(java, path)
-			} else {
-				kotlin = append(kotlin, path)
-			}
-			rootOf[path] = i
-			return nil
-		})
-		if err != nil {
-			return nil, nil, nil, err
-		}
-	}
-	return java, kotlin, rootOf, nil
-}
-
-// source tells whether a path below the root is a file to analyse: in the android/ folder of a Flutter
-// app not the GeneratedPluginRegistrant.java that Flutter's tool writes (FR-069).
-func (r Root) source(path string) bool {
-	return jvmSource(r.Dir, path) && (!r.Flutter || filepath.Base(path) != "GeneratedPluginRegistrant.java")
-}
-
-// jvmSource tells whether a path below a root is a .java or .kt file to analyse.
-func jvmSource(root, path string) bool {
-	name := filepath.Base(path)
-	if name == "module-info.java" || name == "package-info.java" {
-		return false
-	}
-	rel, _ := filepath.Rel(root, path)
-	return (strings.HasSuffix(name, ".java") || strings.HasSuffix(name, ".kt")) && !skipped(rel)
+	return filepath.Base(dir)
 }
 
 // ToolchainModules returns the folders below in with a package.json (TypeScript/JavaScript) and with

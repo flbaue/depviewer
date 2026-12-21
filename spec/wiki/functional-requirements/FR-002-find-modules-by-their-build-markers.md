@@ -2,9 +2,9 @@
 id: FR-002
 type: functional-requirement
 title: Find modules by their build markers
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-11
+updated: 2026-12-21
 sources: ["[[SRC-008-usage-reference]]", "[[SRC-011-spec-multi-language-architecture]]"]
 related: ["[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [functional-requirement]
@@ -28,7 +28,7 @@ Mixed repositories and monorepos hold several modules in several languages, and 
 
 ## Requirement
 
-Each input directory is searched, skipping `node_modules`, `.dart_tool`, build output and VCS folders, for `src/{main,test}/{java,kotlin}`, `package.json`, `pubspec.yaml` and `go.mod`. Each marker gives a [[DT-005-module]] named after `artifactId` from `pom.xml`, the `name` in `package.json` or `pubspec.yaml`, the module path in `go.mod` ([[FR-110-find-go-modules-packages-and-files]]), else the folder. A directory without any marker is scanned as a plain Java/Kotlin source root.
+Each input directory is searched, skipping `node_modules`, `.dart_tool`, build output and VCS folders, for `src/<set>/{java,kotlin}`, `package.json`, `pubspec.yaml` and `go.mod`. Each marker gives a [[DT-005-module]] named after `artifactId` from `pom.xml`, the `name` in `package.json` or `pubspec.yaml`, the module path in `go.mod` ([[FR-110-find-go-modules-packages-and-files]]), else the folder. Java and Kotlin files outside every `src/<set>/{java,kotlin}` folder are scanned as plain source roots ([[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]), whose modules [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]] names.
 
 ## Acceptance criteria
 
