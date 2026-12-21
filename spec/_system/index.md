@@ -317,6 +317,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-024-small-contradictions-between-pages]] Small contradictions between pages (contradiction, minor, open)
 - [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]] Goal horizons and roadmap entries name no existing release or source (gap, minor, open)
 - [[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]] Entity domain terms lack their blocks, and four concepts have no page (gap, minor, open)
+- [[ISS-027-selectors-cannot-name-npm-scoped-modules]] Selectors cannot name npm scoped modules (gap, minor, open)
 
 ## Sources
 

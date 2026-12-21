@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Exclude folders from a scan"
 status: draft
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-21
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
-related: []
+related: ["[[ISS-027-selectors-cannot-name-npm-scoped-modules]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -37,9 +37,9 @@ A glob matches `/`-separated paths: `*` within one folder or file name, `**` acr
 ## Acceptance criteria
 
 - [ ] `depviewer --no-tests --exclude 'test/**' --exclude build .` on depviewer's repository gives only its own five modules: `depviewer-typescript-extractor`, `depviewer_dart_extractor`, `github.com/flbaue/depviewer`, `depviewer-go-extractor` and `jvm` ([[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]).
-- [ ] With `test/fixture-ts-mono/architecture.json` holding `"exclude": ["packages/app"]`, the scan of `test/fixture-ts-mono/`, `check`, `query cycles` and `query dependents module:@acme/core` leave `@acme/app` out. Adding `--exclude packages/core` leaves `@acme/core` out of the scan, and `query dependents module:@acme/core` then exits 2 with "selects nothing".
+- [ ] With `test/fixture-ts-mono/architecture.json` holding `"exclude": ["packages/app"]`, the scan of `test/fixture-ts-mono/`, `check`, `query cycles` and `query dependents 'module:*acme/core'` leave `@acme/app` out. Without that file, `--exclude packages/core` leaves `@acme/core` out of the scan, and `query dependents 'module:*acme/core'` then exits 2 with "selects nothing". A selector cannot name `@acme/core` exactly ([[ISS-027-selectors-cannot-name-npm-scoped-modules]]).
 - [ ] `--exclude 'packages/core/src/price.ts'` leaves `price.ts` out of the model of `test/fixture-ts-mono/`, and `packages/core/src/index.ts` stays.
-- [ ] A scan without `--views` and `query cycles`, next to an `architecture.json` that is not valid JSON, each print a warning and exit 0. `check` there exits 2.
+- [ ] A scan without `--views` and `query cycles`, next to an `architecture.json` that is not valid JSON, each print a warning and exit as they do without the file. `check` there exits 2.
 - [ ] Without an `architecture.json`, the scan prints no warning.
 - [ ] `query cycles --model deps.json --exclude test` exits 2.
 - [ ] The MCP tools for the scan and `query` with `exclude: ["packages/app"]` give the same model and answers as the CLI with `--exclude packages/app`.
