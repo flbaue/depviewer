@@ -4,7 +4,7 @@ type: source
 title: "Chat: roadmap by topic and a tag per release"
 status: ingested
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-21
 tags: [source]
 source-type: transcript
 origin: "raw/ingested/2026-12-14-chat-roadmap-by-topic-and-a-tag-per-release.md"
@@ -15,7 +15,7 @@ ingested-pages: ["[[RDM-002-m6-easy-start]]", "[[RDM-003-m7-more-languages]]", "
 
 # Chat: roadmap by topic and a tag per release
 
-The maintainer's requests of 2026-12-13 and 2026-12-14 to put every requirement on a release grouped by topic and to end each release with a tag, and the answers to the open points, among them the clarified FR-058 and FR-059.
+The maintainer's requests of 2026-12-13 and 2026-12-14, with later rounds up to 2026-12-21, to put every requirement on a release grouped by topic and to end each release with a tag, and the answers to the open points, among them the clarified FR-058 and FR-059.
 
 ## Closing round
 1. How does the viewer get the earlier model for the change of the metrics ([[FR-058-compute-structure-metrics-and-trends]]) and the added and removed arcs ([[FR-059-diff-two-scans-or-branches]])? → A scan with `--before <model>` writes them into the viewer, so the core computes them once (recommended option).

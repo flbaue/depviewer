@@ -30,12 +30,15 @@ Criterion 1.3.4 of the Modularity Maturity Index counts the methods with a high 
 
 Every extractor gives every method, constructor and function a `cc`, its cyclomatic complexity: one plus its decision points. It is an optional field of the fragment, so the extractor contract stays at version 1 ([[CC-002-extractor-contract]]), and the core carries it into the model. A model without `cc`, such as one from an earlier scan, leaves criterion 1.3.4 of [[FR-122-evaluate-with-the-modularity-maturity-index]] without a value.
 
-The decision points of Java, Kotlin, TypeScript, JavaScript, Dart and Go are each `if` and `else if` (an `else` does not count), each loop, each `case` or `when` branch that is not the default, each `catch`, each `&&` and `||`, each conditional expression `?:`, Kotlin's Elvis operator `?:` and the `??` of TypeScript, JavaScript and Dart, as each language spells them. The assignments `&&=`, `||=` and `??=` count as their operator. The safe call and optional chaining `?.` do not count. The decision points of a lambda, anonymous function or local function count toward the innermost method, constructor or function of the model around it.
+The decision points of Java, Kotlin, TypeScript, JavaScript, Dart and Go are each `if` and `else if` (an `else` does not count), each loop, each `case` or `when` branch that is not the default, each `catch`, each `&&` and `||`, each conditional expression `?:`, Kotlin's Elvis operator `?:` and the `??` of TypeScript, JavaScript and Dart, as each language spells them. The assignments `&&=`, `||=` and `??=` count as their operator. The safe call and optional chaining `?.` do not count. The decision points of a lambda, anonymous function or local function count toward the innermost method, constructor or function of the model around it, as do those of a method of an anonymous class or object expression that the model does not hold as an element of its own. Decision points outside any method, constructor or function, such as in a field or property initializer, an initializer block or top-level code, count toward no `cc`.
+
+> [!assumption] The maintainer chose Kotlin's `?:` and Dart's `??` and not `?.` ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]). The rules for `else`, for the `??` of TypeScript and JavaScript, for the assignments and for lambdas and code outside methods are the agent's proposals.
 
 ## Acceptance criteria
 
 - [ ] In the fixture's model, `OrderService.place` has `cc` 1, and a method with one `if` and one `&&` has `cc` 3, in each language's fixture.
 - [ ] A Kotlin function with one Elvis `?:` and two safe calls `?.` has `cc` 2, and a Dart function with one `??` has `cc` 2.
+- [ ] A Java method with `if`, `else if` and `else` and a lambda that holds a conditional expression `?:` has `cc` 4, a TypeScript function with `a ??= b` and `x?.y` has `cc` 2, and a lambda in a Java field initializer adds to no `cc`.
 - [ ] A Go function with a `switch` of three cases and a `default` has `cc` 4.
 - [ ] A model without `cc` still loads in the viewer and in `check`, and `evaluate mmi` names 1.3.4 as without a value.
 
