@@ -5,7 +5,9 @@ Usage: mcp.py <dir> <command...>
   what scripts/check.sh wrote with the CLI: check.json (check --format json of test/fixture with
   test/fixture-architecture.json), query.json (query dependents package:com.example.domain
   --format json of build/fixture.json) and model.json (that model). The MCP check of the fixture
-  must return the same violations as the CLI, and the query the same answer.
+  must return the same violations as the CLI, and the query the same answer. model-excluded-cli.json
+  and cycles-excluded.json are the scan and query cycles --format json of test/fixture with
+  --exclude '**/infra', which the tools with exclude must give too (FR-116).
 """
 import json
 import os
@@ -129,6 +131,12 @@ if os.path.exists(excluded_model):
     full_pkgs = {n.get("q", n["n"]) for n in full.get("nodes", []) if n.get("k") == "package"}
     check(any("infra" in p for p in full_pkgs), "model.json: expected infra package for the comparison")
     check(len(data.get("nodes", [])) < len(full.get("nodes", [])), "scan with exclude: expected fewer nodes than without")
+    cli = load("model-excluded-cli.json")
+    check(data.get("nodes") == cli.get("nodes") and data.get("edges") == cli.get("edges"),
+          "scan with exclude: another model than the CLI with --exclude")
+r = call("query_cycles", {"folders": ["test/fixture"], "exclude": ["**/infra"]})
+check(r.get("isError") is False and text_json(r, "query_cycles with exclude") == load("cycles-excluded.json"),
+      f"query_cycles with exclude: another answer than the CLI with --exclude: {r}")
 
 proc.stdin.close()
 code = proc.wait(timeout=30)

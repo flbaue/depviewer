@@ -269,6 +269,10 @@ cp "$OUT/fixture.json" "$MC/model.json"
 set +e; dv check --rules test/fixture-architecture.json --format json test/fixture > "$MC/check.json" 2> "$MC/check.err"; got=$?; set -e
 [ "$got" = 1 ] || { cat "$MC/check.err"; fail "check --format json of the fixture: exit $got, expected 1"; }
 dv query dependents package:com.example.domain --format json --model "$MC/model.json" > "$MC/query.json" || fail "query dependents of the fixture"
+# FR-116: the CLI's answers with --exclude, which the MCP tools with exclude must give too.
+dv -o "$MC/model-excluded-cli.json" --exclude '**/infra' test/fixture 2> "$MC/scan-excluded.err" || { cat "$MC/scan-excluded.err"; fail "scan of the fixture with --exclude"; }
+set +e; dv query cycles --exclude '**/infra' --format json test/fixture > "$MC/cycles-excluded.json" 2> "$MC/cycles-excluded.err"; got=$?; set -e
+[ "$got" != 2 ] || { cat "$MC/cycles-excluded.err"; fail "query cycles of the fixture with --exclude: exit 2"; }
 dvenv python3 -I test/checks/mcp.py "$MC" "$DV_GO" mcp
 # The client configuration of docs/agents.md starts this server.
 python3 -I test/checks/agent_doc.py docs/agents.md --file .mcp.json "$MC/mcp.json" || fail "docs/agents.md: the file .mcp.json"

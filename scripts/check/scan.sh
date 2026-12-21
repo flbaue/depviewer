@@ -152,6 +152,33 @@ if [ -n "$HAVE_TS" ]; then
   dv -o "$OUT/exclude-warn.json" "$OUT/exclude-arch" 2> "$OUT/exclude-warn.log" \
     || { cat "$OUT/exclude-warn.log"; fail "scan with unreadable architecture.json should exit 0"; }
   grep -q "warning" "$OUT/exclude-warn.log" || { cat "$OUT/exclude-warn.log"; fail "no warning for unreadable architecture.json"; }
+  # check and query read the same list: @acme/app is not scanned, so it depends on nothing.
+  XA="$OUT/exclude-arch"
+  printf '{"exclude": ["packages/app"], "views": [{"id": "v", "groups": [{"id": "all", "match": ["module:**"]}], "rules": [{"id": "c", "kind": "no-cycles", "level": "package"}]}]}' > "$XA/architecture.json"
+  set +e; dv check "$XA" > "$OUT/exclude-check.out" 2> "$OUT/exclude-check.log"; got=$?; set -e
+  [ "$got" != 2 ] && grep -q "for @acme/core$" "$OUT/exclude-check.log" && ! grep -q "@acme/app" "$OUT/exclude-check.log" \
+    || { cat "$OUT/exclude-check.log"; fail "check: architecture.json exclude (exit $got)"; }
+  set +e; dv query cycles "$XA" > "$OUT/exclude-cycles.out" 2> "$OUT/exclude-cycles.log"; got=$?; set -e
+  [ "$got" != 2 ] && grep -q "for @acme/core$" "$OUT/exclude-cycles.log" && ! grep -q "@acme/app" "$OUT/exclude-cycles.log" \
+    || { cat "$OUT/exclude-cycles.log"; fail "query cycles: architecture.json exclude (exit $got)"; }
+  # FR-116 names module:@acme/core, but "@" is only allowed in type: selectors: *acme/core selects it.
+  dv query dependents 'module:*acme/core' --level module "$X" > "$OUT/exclude-dep-all.out" 2> /dev/null || true
+  grep -q "@acme/app" "$OUT/exclude-dep-all.out" || { cat "$OUT/exclude-dep-all.out"; fail "query dependents: @acme/app should depend on @acme/core"; }
+  set +e; dv query dependents 'module:*acme/core' --level module "$XA" > "$OUT/exclude-dep.out" 2> "$OUT/exclude-dep.log"; got=$?; set -e
+  [ "$got" != 2 ] && ! grep -q "@acme/app" "$OUT/exclude-dep.out" \
+    || { cat "$OUT/exclude-dep.out" "$OUT/exclude-dep.log"; fail "query dependents: @acme/app should be left out (exit $got)"; }
+  set +e; dv query dependents 'module:*acme/core' --exclude packages/core "$X" > /dev/null 2> "$OUT/exclude-none.log"; got=$?; set -e
+  [ "$got" = 2 ] && grep -q "selects nothing" "$OUT/exclude-none.log" \
+    || { cat "$OUT/exclude-none.log"; fail "query dependents with @acme/core excluded: exit $got, expected 2 with 'selects nothing'"; }
+  # An architecture.json that is not valid JSON: query cycles warns and goes on, check exits 2.
+  printf 'not json' > "$XA/architecture.json"
+  # Its usual exit code is that of the folder without the file: 1, since the fixture has no cycle.
+  set +e; dv query cycles "$X" > /dev/null 2>&1; usual=$?
+  dv query cycles "$XA" > /dev/null 2> "$OUT/exclude-cycles-warn.log"; got=$?; set -e
+  [ "$got" = "$usual" ] && grep -q "^warning: " "$OUT/exclude-cycles-warn.log" \
+    || { cat "$OUT/exclude-cycles-warn.log"; fail "query cycles next to invalid architecture.json: exit $got, expected $usual"; }
+  set +e; dv check "$XA" > /dev/null 2> "$OUT/exclude-check-bad.log"; got=$?; set -e
+  [ "$got" = 2 ] || { cat "$OUT/exclude-check-bad.log"; fail "check next to invalid architecture.json: exit $got, expected 2"; }
 else
   skip "skipped: node not installed (set DEPVIEWER_NODE)"
 fi
