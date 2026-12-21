@@ -75,3 +75,53 @@ func TestCompileGlobInvalid(t *testing.T) {
 		}
 	}
 }
+
+// TestGlobDoubleStarRuns: consecutive ** segments match like one (FR-116).
+func TestGlobDoubleStarRuns(t *testing.T) {
+	cases := []struct {
+		glob, path string
+		matches    bool
+	}{
+		{"a/**/**/b", "a/b", true},
+		{"a/**/**/b", "a/x/b", true},
+		{"a/**/**/b", "a/x/y/b", true},
+		{"**/**", "a/b", true},
+		{"**/**/b", "b", true},
+		{"**/**/b", "a/b", true},
+		{"x/**/**", "x", true},
+		{"x/**/**", "x/y/z", true},
+	}
+	for _, c := range cases {
+		re, err := compileGlob(c.glob)
+		if err != nil {
+			t.Errorf("compileGlob(%q): %v", c.glob, err)
+			continue
+		}
+		if got := re.MatchString(c.path); got != c.matches {
+			t.Errorf("glob %q vs path %q: got %v, want %v", c.glob, c.path, got, c.matches)
+		}
+	}
+}
+
+// TestGlobForms: a trailing / and a leading ./ are dropped; absolute globs and . or .. segments
+// are rejected with a message that names the glob (FR-116).
+func TestGlobForms(t *testing.T) {
+	for _, c := range []struct{ glob, path string }{{"build/", "build"}, {"./build", "build"}, {"./a/b/", "a/b"}} {
+		re, err := compileGlob(c.glob)
+		if err != nil {
+			t.Errorf("compileGlob(%q): %v", c.glob, err)
+			continue
+		}
+		if !re.MatchString(c.path) {
+			t.Errorf("glob %q should match %q", c.glob, c.path)
+		}
+	}
+	for _, glob := range []string{"/repo/build", ".", "./", "a/../b", "a/./b", "/"} {
+		if _, err := compileGlob(glob); err == nil {
+			t.Errorf("compileGlob(%q): expected error", glob)
+		}
+	}
+	if _, err := compileGlob("/abs"); err == nil {
+		t.Error("compileGlob(/abs): expected error")
+	}
+}

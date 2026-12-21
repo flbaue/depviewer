@@ -92,3 +92,58 @@ func TestExcludesMultipleInputs(t *testing.T) {
 		t.Error("root1/src should not match")
 	}
 }
+
+// TestExcludesNeverMatchTheirBase: * or .* never exclude the folder the glob is relative to.
+func TestExcludesNeverMatchTheirBase(t *testing.T) {
+	root := t.TempDir()
+	for _, glob := range []string{"*", ".*", "**"} {
+		e, err := NewExcludes([]string{root}, []string{glob}, nil, "")
+		must(t, err)
+		if e.match(root) {
+			t.Errorf("%q matches the scanned folder itself", glob)
+		}
+	}
+	e, err := NewExcludes([]string{root}, []string{".*"}, nil, "")
+	must(t, err)
+	if !e.match(filepath.Join(root, ".git")) {
+		t.Error(".* should match .git")
+	}
+	if e.match(filepath.Join(root, "src")) {
+		t.Error(".* should not match src")
+	}
+}
+
+// TestWalkWithHiddenExcluded: a scan with --exclude '.*' still finds the files of its folder.
+func TestWalkWithHiddenExcluded(t *testing.T) {
+	root := tree(t, map[string]string{"a/A.java": "", ".hidden/B.java": ""})
+	e, err := NewExcludes([]string{root}, []string{".*"}, nil, "")
+	must(t, err)
+	roots, err := FindRoots(root, true, e)
+	must(t, err)
+	java, _, _, err := JVMFiles(roots, e)
+	must(t, err)
+	if len(java) != 1 || filepath.Base(java[0]) != "A.java" {
+		t.Errorf("java = %v", java)
+	}
+}
+
+// TestFindRootsAllExcluded: when every source root is excluded, the folder does not become a
+// plain source root; a plain folder still is one when only other folders are excluded.
+func TestFindRootsAllExcluded(t *testing.T) {
+	root := tree(t, map[string]string{"legacy/src/main/java/X.java": "", "tools/Gen.java": ""})
+	e, err := NewExcludes([]string{root}, []string{"legacy"}, nil, "")
+	must(t, err)
+	roots, err := FindRoots(root, true, e)
+	must(t, err)
+	if len(roots) != 0 {
+		t.Errorf("roots = %+v, want none", roots)
+	}
+	plain := tree(t, map[string]string{"build/Out.java": "", "x/A.java": ""})
+	e, err = NewExcludes([]string{plain}, []string{"build"}, nil, "")
+	must(t, err)
+	roots, err = FindRoots(plain, true, e)
+	must(t, err)
+	if len(roots) != 1 || roots[0].Dir != plain {
+		t.Errorf("plain folder with an excluded build/ = %+v", roots)
+	}
+}

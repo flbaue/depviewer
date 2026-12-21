@@ -23,38 +23,43 @@ type excludeEntry struct {
 // "" when there is no architecture file).
 func NewExcludes(inputs []string, cliGlobs, archGlobs []string, archDir string) (*Excludes, error) {
 	e := &Excludes{}
-	for _, in := range inputs {
-		abs, err := filepath.Abs(in)
-		if err != nil {
-			abs = filepath.Clean(in)
-		}
-		g, err := newGlobber(cliGlobs)
-		if err != nil {
-			return nil, err
-		}
-		for _, re := range g.res {
-			e.entries = append(e.entries, excludeEntry{re: re, base: abs})
-		}
+	if err := e.add(inputs, cliGlobs); err != nil {
+		return nil, err
 	}
-	if len(archGlobs) > 0 && archDir != "" {
-		abs, err := filepath.Abs(archDir)
-		if err != nil {
-			abs = filepath.Clean(archDir)
-		}
-		g, err := newGlobber(archGlobs)
-		if err != nil {
+	if archDir != "" {
+		if err := e.add([]string{archDir}, archGlobs); err != nil {
 			return nil, err
-		}
-		for _, re := range g.res {
-			e.entries = append(e.entries, excludeEntry{re: re, base: abs})
 		}
 	}
 	return e, nil
 }
 
+// add compiles each glob once and applies it below each of the base folders.
+func (e *Excludes) add(bases, globs []string) error {
+	res := make([]*regexp.Regexp, 0, len(globs))
+	for _, glob := range globs {
+		re, err := compileGlob(glob)
+		if err != nil {
+			return err
+		}
+		res = append(res, re)
+	}
+	for _, base := range bases {
+		abs, err := filepath.Abs(base)
+		if err != nil {
+			abs = filepath.Clean(base)
+		}
+		for _, re := range res {
+			e.entries = append(e.entries, excludeEntry{re: re, base: abs})
+		}
+	}
+	return nil
+}
+
 // match tells whether the absolute path is excluded by any glob: the path itself
 // or any folder above it matches (a matched folder is skipped whole, spec FR-116).
-// A nil Excludes matches nothing.
+// The walk checks its start with match and everything below with matchOne, since it
+// does not descend into an excluded folder. A nil Excludes matches nothing.
 func (e *Excludes) match(absPath string) bool {
 	if e == nil {
 		return false
@@ -63,19 +68,22 @@ func (e *Excludes) match(absPath string) bool {
 		if e.matchOne(p) {
 			return true
 		}
-		parent := filepath.Dir(p)
-		if parent == p {
+		if filepath.Dir(p) == p {
 			return false
 		}
 	}
 }
 
-// matchOne tells whether the absolute path itself matches any glob.
+// matchOne tells whether the absolute path itself matches any glob. A glob never
+// matches its own base folder, so "*" or ".*" do not exclude the scanned folder.
 func (e *Excludes) matchOne(absPath string) bool {
+	if e == nil {
+		return false
+	}
 	for _, entry := range e.entries {
 		rel, err := filepath.Rel(entry.base, absPath)
-		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			continue // the path is not below this glob's base folder
+		if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			continue // the base folder itself, or a path not below it
 		}
 		if entry.re.MatchString(filepath.ToSlash(rel)) {
 			return true

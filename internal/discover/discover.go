@@ -58,11 +58,14 @@ func walk(start string, excludes *Excludes, fn visit) error {
 	if err != nil {
 		return err
 	}
+	if excludes.match(start) {
+		return nil // the start lies in an excluded folder
+	}
 	return walkEntry(start, info.IsDir(), excludes, fn)
 }
 
 func walkEntry(path string, dir bool, excludes *Excludes, fn visit) error {
-	if excludes.match(path) {
+	if excludes.matchOne(path) {
 		return nil // excluded: a folder is not descended into, a file left out
 	}
 	if err := fn(path, dir); err != nil || !dir {
@@ -114,8 +117,23 @@ func endsWith(dir string, suffixes []string) bool {
 }
 
 // FindRoots returns the src/{main,test}/{java,kotlin} folders below in, or in itself as a plain
-// source root if there is none. With withTests false, test folders are left out.
+// source root if there is none. With withTests false, test folders are left out. When excludes
+// left out every source folder there is, in is no plain source root either (spec FR-116).
 func FindRoots(in string, withTests bool, excludes *Excludes) ([]Root, error) {
+	found, err := sourceRoots(in, withTests, excludes)
+	if err != nil || len(found) > 0 {
+		return found, err
+	}
+	if excludes != nil {
+		if all, err := sourceRoots(in, withTests, nil); err != nil || len(all) > 0 {
+			return nil, err
+		}
+	}
+	return []Root{{Dir: in, ProjectDir: in, Module: filepath.Base(in)}}, nil
+}
+
+// sourceRoots are the src/{main,test}/{java,kotlin} folders below in that excludes leave in.
+func sourceRoots(in string, withTests bool, excludes *Excludes) ([]Root, error) {
 	var found []Root
 	err := walk(in, excludes, func(path string, dir bool) error {
 		if !dir {
@@ -135,9 +153,6 @@ func FindRoots(in string, withTests bool, excludes *Excludes) ([]Root, error) {
 	})
 	if err != nil {
 		return nil, err
-	}
-	if len(found) == 0 {
-		found = append(found, Root{Dir: in, ProjectDir: in, Module: filepath.Base(in)})
 	}
 	return found, nil
 }
