@@ -62,8 +62,10 @@ qx 2 allowed-norules.txt allowed $D package:com.example.service --model "$FM"
 grep -q 'query allowed --model needs --rules' "$Q/allowed-norules.txt.err" || { cat "$Q/allowed-norules.txt.err"; fail "query allowed --model without --rules"; }
 qx 2 allowed-noarch.txt allowed $D package:com.example.service test/fixture
 grep -q 'no architecture.json in test/fixture (pass --rules <file>)' "$Q/allowed-noarch.txt.err" || { cat "$Q/allowed-noarch.txt.err"; fail "query allowed without an architecture file"; }
-qx 2 rules-dependents.txt dependents $D $R --model "$FM"
-grep -q -- '--rules only applies to query allowed' "$Q/rules-dependents.txt.err" || { cat "$Q/rules-dependents.txt.err"; fail "query dependents --rules"; }
+# Every query takes --rules, for its "exclude" list (FR-116); with --model nothing is scanned.
+qx 0 rules-dependents.txt dependents $D $R --model "$FM"
+qx 0 plain-dependents.txt dependents $D --model "$FM"
+cmp -s "$Q/rules-dependents.txt" "$Q/plain-dependents.txt" || fail "query dependents --rules --model: another answer than without --rules"
 qx 2 allowed-view.txt allowed $D package:com.example.service $R --view nope --model "$FM"
 grep -q 'no view "nope" with rules in test/fixture-architecture.json' "$Q/allowed-view.txt.err" || { cat "$Q/allowed-view.txt.err"; fail "query allowed --view nope"; }
 qx 2 allowed-one.txt allowed $D --model "$FM"
@@ -275,7 +277,7 @@ set +e; dv query cycles --exclude '**/infra' --format json test/fixture > "$MC/c
 [ "$got" != 2 ] || { cat "$MC/cycles-excluded.err"; fail "query cycles of the fixture with --exclude: exit 2"; }
 dv query dependents package:com.example.domain --exclude '**/infra' --format json test/fixture > "$MC/dependents-excluded.json" 2> "$MC/dependents-excluded.err" \
   || { cat "$MC/dependents-excluded.err"; fail "query dependents of the fixture with --exclude"; }
-set +e; dv check --rules test/fixture-architecture.json --exclude '**/infra' --format json test/fixture > "$MC/check-excluded.json" 2> "$MC/check-excluded.err"; got=$?; set -e
+set +e; dv check --rules test/fixture-architecture.json --exclude '**/service' --format json test/fixture > "$MC/check-excluded.json" 2> "$MC/check-excluded.err"; got=$?; set -e
 [ "$got" != 2 ] || { cat "$MC/check-excluded.err"; fail "check of the fixture with --exclude: exit 2"; }
 dvenv python3 -I test/checks/mcp.py "$MC" "$DV_GO" mcp
 # The client configuration of docs/agents.md starts this server.
