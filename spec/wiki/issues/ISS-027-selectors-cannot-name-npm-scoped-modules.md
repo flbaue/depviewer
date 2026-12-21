@@ -32,4 +32,4 @@ resolved: 2026-12-21
 1. Read `@` as a plain character in the glob of every selector kind except `type:` — recommended: no selector that parses today changes its meaning, and scoped modules get exact selectors.
 2. Keep the grammar and document `module:*<scope>/<name>` as the way to select a scoped module — no code change, but the selector also matches other names.
 
-**Resolution.** The maintainer chose option 1 on 2026-12-21, in the conversation that resolved this Issue: outside `type:`, `@` is a plain character in a selector's glob. No selector that parses today changes its meaning, and scoped npm modules get exact selectors. [[FR-027-select-code-by-patterns]] says so and has a criterion for it, and goes back to `review` until the change is built.
+**Resolution.** The maintainer chose option 1 on 2026-12-21, in the conversation that resolved this Issue: outside `type:`, `@` is a plain character in a selector's glob. No selector that parses today changes its meaning, and scoped npm modules get exact selectors. [[FR-027-select-code-by-patterns]] says so and has a criterion for it, and goes back to `review`, and its delivery claim is checked again.

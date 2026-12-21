@@ -34,7 +34,7 @@ A group's `match` lists [[DT-013-selector|selectors]] `<kind>:<glob>`: `module:`
 
 - [ ] `type:**Repository@interface` selects `OrderRepository` but not `InMemoryOrderRepository`.
 - [ ] `package:com.example.domain.**` selects every package below `com.example.domain`.
-- [ ] `module:@acme/core` selects the module `@acme/core` and not `xacme/core`, in `check` and in the viewer.
+- [ ] `module:@acme/core` selects the module `@acme/core` and not `xacme/core`, in `check`, in `query dependents` and in the viewer.
 
 ## Hierarchy
 
