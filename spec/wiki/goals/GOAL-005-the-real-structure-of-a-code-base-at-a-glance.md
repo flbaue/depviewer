@@ -4,8 +4,8 @@ type: goal
 title: The real structure of a code base at a glance
 status: accepted
 created: 2026-11-27
-updated: 2026-12-11
-sources: ["[[SRC-005-readme-of-depviewer]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]
+updated: 2026-12-14
+sources: ["[[SRC-005-readme-of-depviewer]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: ["[[ISS-013-how-is-structure-at-a-glance-measured]]", "[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [goal]
 stereotype: objective
@@ -14,7 +14,7 @@ beneficiary: ["[[STK-001-software-architects]]", "[[STK-002-developers]]"]
 metric: steps from a checkout to a viewer that marks every package cycle
 baseline: one command with only a JDK, cycles marked on first open (2026-11-27)
 target: one depviewer command with only the depviewer binary and the project's own toolchain, every package cycle marked on first open without a click
-horizon: "release delivered"
+horizon: "delivered in v0.1.0 (2026-12-05)"
 short-title: Structure at a glance
 ---
 
