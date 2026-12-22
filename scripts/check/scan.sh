@@ -121,9 +121,12 @@ export function broken(o) {
 class K { m() { return this.unknown; } }
 export { K as Named };
 JS
+  cat > "$U/src/tags.jsx" <<'JS'
+export const drawn = <svg xlink:href="#a"><a:b /><Ghost.Item.Part>t</Ghost.Item.Part></svg>;
+JS
   printf '// @ts-check\nexport function brokenToo() { return missingInChecked(); }\n' > "$U/src/checked.js"
   dv -o "$U.json" "$U" 2> "$U.log" || { cat "$U.log"; fail "scan of undeclared names failed"; }
-  grep -q '^note: 2 TypeScript/JavaScript errors' "$U.log" || { cat "$U.log"; fail "two undeclared names must be two errors"; }
+  grep -q '^note: 3 TypeScript/JavaScript errors' "$U.log" || { cat "$U.log"; fail "three undeclared names must be three errors"; }
 
   # pnpm links typescript into each package's own node_modules: still one run for both.
   M="$OUT/fixture-ts-pnpm"; rm -rf "$M" && cp -R "$OUT/fixture-ts-mono" "$M"

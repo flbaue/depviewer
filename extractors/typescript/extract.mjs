@@ -310,7 +310,9 @@ function destructuredMember(decl) {
 function isUnresolved(sf, id) {
   if (!uncheckedJs(sf) || !ts.isIdentifier(id) || accessOf(id) !== id && !ts.isParenthesizedExpression(id.parent)) return false;
   const p = id.parent;
-  if (ts.isJsxClosingElement(p) || ts.isJsxOpeningLikeElement(p) && /^[a-z]/.test(id.text)) return false; // counted at <Foo>; <div> is no name
+  let tag = p; // <Foo.Bar> is one name with its members
+  while (ts.isPropertyAccessExpression(tag)) tag = tag.parent;
+  if (ts.isJsxClosingElement(tag) || ts.isJsxNamespacedName(p) || ts.isJsxOpeningLikeElement(p) && /^[a-z]/.test(id.text)) return false; // counted at <Foo>; <div> is no name
   return !ts.isMetaProperty(p) && !ts.isJsxAttribute(p) &&
     !((ts.isBreakOrContinueStatement(p) || ts.isLabeledStatement(p)) && p.label === id);
 }
