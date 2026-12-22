@@ -32,3 +32,13 @@ its lint and mutation settings, and the binaries and the action only for a chang
 job. The step `wiki` also runs `test/checks/wiki_links.py`, the tests of `spec/_system/scripts/`,
 `metamodel-lint.py` (these two need PyYAML), and the classifier's self-test. Delivery drift
 (`delivery.py`) stays with the manual inspect run.
+
+## Agent verification
+
+Run python3 -I scripts/check-report.py with optional step names to keep logs and JSON
+under build/verification-*/. The exit code follows check.sh. Incomplete means a skip,
+even on exit zero. DEPVIEWER_CHECK_STRICT=1 makes skips fail in full and wiki CI.
+Eligibility is only a first filter. Check the actual environment, ignored inputs and
+coverage as described in .agents/skills/depviewer-verify/SKILL.md before reuse.
+Review log excerpts for private data before quoting them. Use scripts/compare-baseline.sh
+with a stable project directory to compare committed scans.

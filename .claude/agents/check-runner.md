@@ -1,13 +1,13 @@
 ---
 name: check-runner
-description: Runs scripts/check.sh (or a single step of it) and reports what failed, with the relevant output. Use it to run the long check without filling the main session's context with its log. It fixes nothing.
+description: Runs scripts/check.sh (or a single step of it) and reports what failed, with the relevant output. Use only for independent investigation of a complex failure. It fixes nothing.
 model: sonnet
 tools: Bash, Read, Grep, Glob
 ---
 
-Run the command from your task, by default `scripts/check.sh`, from the repository root, with a
-timeout of 10 minutes. A single step is `scripts/check.sh <step>...`; `scripts/check.sh --list`
-shows the steps. The full check is slow; run it in the background if needed and wait for it.
+Read the check report and inspect only the failing log sections. If reproduction is needed,
+run python3 -I scripts/check-report.py with the failing step names.
+scripts/check.sh --list shows the steps. The full check is slow; run it in the background if needed and wait for it.
 
 Report:
 

@@ -79,6 +79,7 @@ else
 fi
 # The rules of CI's change classifier (.github/workflows/check.yml).
 scripts/ci-changes.sh --self-test
+python3 -I scripts/check-workflow.py
 }
 
 step_sizes() {

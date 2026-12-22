@@ -77,11 +77,7 @@ echo $$ > "$LOCK/pid"
 trap 'rm -rf "$LOCK"' EXIT
 trap 'exit 130' INT TERM   # so that the EXIT trap removes the lock
 step() { printf '\n== %s\n' "$*"; STEP=${*%% (*}; }
-# skip <message>: says that a check did not run, and why; the run ends with the list of them, so a
-# missing toolchain (e.g. Node from a version manager that is not on the PATH) is not mistaken for a pass.
-SKIPPED= STEP=
-skip() { echo "$*"; SKIPPED="$SKIPPED
-  - $STEP: $*"; }
+. scripts/check/summary.sh
 
 # On macOS /usr/bin/java is a stub that picks a JDK itself. dvenv would set JAVA_HOME=/usr from it, and
 # the stub then spins forever instead of running the jvm extractor: use the JDK the stub would pick,
@@ -192,8 +188,4 @@ if [ -n "$ALL" ]; then
   echo ok
 fi
 
-if [ -n "$SKIPPED" ]; then
-  printf '\nAll checks passed, but these did not run (CI runs them all):%s\n' "$SKIPPED"
-else
-  printf '\nAll checks passed.\n'
-fi
+finish_checks
