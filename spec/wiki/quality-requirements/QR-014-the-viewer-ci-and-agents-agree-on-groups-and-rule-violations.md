@@ -2,7 +2,7 @@
 id: QR-014
 type: quality-requirement
 title: The viewer, CI and agents agree on groups and rule violations
-status: draft
+status: accepted
 created: 2026-12-22
 updated: 2026-12-22
 sources: ["[[SRC-065-chat-consistent-architecture-checks]]"]
@@ -17,14 +17,20 @@ testable: true
 
 **Q42 dimensions.** Reliable.
 
-[[GOAL-004-one-answer-in-every-interface]] covers both where code belongs and which dependencies break a rule.
+For the same scan and architecture, the HTML viewer, CI and agent tools must agree on group assignments and rule violations ([[GOAL-004-one-answer-in-every-interface]]).
 
 **Scenario (Q42 quality scenario).**
 - **Source.** A developer investigating a CI failure with an AI coding agent.
-- **Stimulus.** The developer opens the generated HTML view and asks the agent which dependency breaks the rule and why.
-- **Environment.** Use one scan, one architecture file with a single view. Start with clean browser storage, no baseline and no filters. In `Orders.kt`, `OrderService` inherits Application from its file. Assign `Repository` to Infrastructure by its type key ([[FR-132-group-types-independently-in-the-viewer]]). Each type calls `Database` in Storage once. One `forbid` rule with severity `error` prohibits dependencies from Application to Storage.
-- **Response.** The expanded viewer shows the two types in their respective groups. Only the arc from `OrderService` to `Database` carries the violation. CI runs `depviewer check --model deps.json --rules architecture.json --format json` and exits 1. The agent’s MCP `check` returns the same violation ([[FR-047-serve-scan-query-and-check-over-mcp]]). Both `query allowed` and MCP `is_allowed` reject the first dependency under that rule and allow the second ([[FR-081-ask-whether-a-dependency-is-allowed]]).
-- **Measure.** Compare the viewer’s rows and arc details with both check reports. Require exactly one violation in each, with zero differences in view, rule, source, target, groups, severity or exactness. Both agent queries must report the same rule and groups for the forbidden dependency and allow the other dependency. Repeat with a `type:` pattern replacing the explicit assignment and require the same results.
+- **Stimulus.** The developer opens the generated HTML view and asks why one of two calls to the same target fails the check.
+- **Environment.** Use one scan, one view, clean browser storage, no baseline and no filters. In module `shop`, assign `Orders.kt` to Application. Its two types each call `storage.Database` in Storage once. Assign `T:shop:orders.Repository` to Infrastructure ([[FR-132-group-types-independently-in-the-viewer]]). The only rule, `no-direct-storage`, forbids Application from depending on Storage with severity `error`.
+- **Response.** Expand the viewer to the type level. Compare its rows and arc details with CI’s `depviewer check --model deps.json --rules architecture.json --format json` and MCP `check` on the same inputs ([[FR-047-serve-scan-query-and-check-over-mcp]]). Ask both `query allowed` and MCP `is_allowed` about each pair using `type:` selectors ([[FR-081-ask-whether-a-dependency-is-allowed]]).
+
+| Call to `storage.Database` | Source group | Viewer, CI and MCP check | Both permission queries |
+|---|---|---|---|
+| `orders.OrderService` | Application, inherited from the file | One error under `no-direct-storage` | Denied, Application to Storage |
+| `orders.Repository` | Infrastructure | No violation | Allowed |
+
+- **Measure.** CI exits 1. Each check report and the viewer show exactly one violation. Compare view, rule, source and target types, groups, severity and exactness. Require zero differences. Both permission queries must return the decisions above and name the same rule for the denied call. Repeat with the Infrastructure pattern `type:orders.Repository` replacing the manual type assignment. All results must stay the same.
 
 **Applies to.** [[BB-013-viewer]], [[BB-016-go-scanner-core]], [[BB-015-mcp-server]].
 **Tensions.** Collapsing rows combines arcs. Compare expanded endpoints before counting violations.
