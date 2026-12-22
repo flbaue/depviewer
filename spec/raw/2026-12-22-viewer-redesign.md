@@ -115,9 +115,9 @@ writes them without that mark. The core has to add it.
 
 ### Order
 
-- A new order "As in the rules" sorts the groups of a view by its `layers` rule. The order menu
-  offers it only in the focus Rules of a view with such a rule, which starts with it. Everything
-  else starts with Levelize. Changing the focus resets the order.
+- A new order "As in the rules" sorts the groups of a view by its `layers` rule. The menu
+  "Show" offers it only in the focus Rules of a view with such a rule, which starts with it.
+  Everything else starts with Levelize. Changing the focus resets the order.
 - A parent group takes the place of its highest listed subgroup. Groups the rule does not list
   follow below the listed ones, levelized among themselves, above "Not in a group" and External.
 - With several `layers` rules in a view, the first one counts.
@@ -140,8 +140,10 @@ red if the rule has the severity `error` and the baseline does not accept them.
 - While scrolling, the group and the file of the topmost row stay visible at the top, at most two
   rows. Of nested groups it is the innermost. Clicking one scrolls to its row. A screen reader and
   the Tab key skip them, because the rows themselves stay in the tree.
-- Icons differ by shape. Packages have a folder, files a page, and types a circle with their
-  letter. Members have no icon, since the brackets after a name mark a method.
+- Icons differ by shape. Packages have a folder, files a page with the letters of their language
+  (FR-068), and types a circle with their letter.
+- Members have no icon. The brackets after a name mark a method. The marks for constructors, fields,
+  enum constants and private members go away. A screen reader still hears the kind.
 
 ### Header
 
@@ -162,8 +164,9 @@ red if the rule has the severity `error` and the baseline does not accept them.
 
 ### Phone
 
-Below a width of 700 pixels the viewer is made for reading. Changing groups works, but only in the
-details panel, without dragging.
+Below a width of 700 pixels the viewer is made for reading. The "+" for a new group stays in the
+header. The buttons on a group's row move to the details panel, and code is assigned to a group
+there, without dragging.
 
 - A view with groups opens at the depth Groups. Without groups it opens at Packages.
 - Rows and controls are 44 pixels high.
@@ -196,8 +199,6 @@ details panel, without dragging.
 - At 320 pixels nothing outside the tree scrolls sideways, also with the text spacing of WCAG
   1.4.12.
 - The goal extends QR-008. It gets no quality requirement of its own.
-- The maintainer tests with VoiceOver before the last step is released. The test has two tasks:
-  reach the reference `Order.java:25`, and put a package into a group.
 - The viewer works with the system's high contrast mode. The documentation describes the keyboard
   control and known limits.
 
@@ -215,6 +216,9 @@ delivered:
 - With the severity of all three rules set to `warning`, no arc is red and the same arc is labelled
   "3 warnings".
 - No group contains a row `fixture`.
+- The page icon of `Order.java` shows "J" and that of `Channel.kt` "K". At Members, no member has an
+  icon.
+- The active values of depth and focus have the same fill and text colour.
 - After switching to the focus Cycles, Domain stands above Service, the three arcs from
   `OrderService.java` to Domain are red and `Order.java` to `PriceCalculator.java` is grey.
 - There the panel shows one cycle of the groups Domain and Service with 3 arcs up and 1 down.
@@ -228,11 +232,11 @@ delivered:
 - Searching "total" finds 2 matches and opens no row. Enter opens `totals(List<Order>)`. After
   clearing the search, the tree is as before. No row is selected and no arc hidden meanwhile.
 - At Members, with a row inside `Order.java` at the top of the tree, the rows Domain and
-  `Order.java` stay visible above it.
+  `Order.java` stay visible above it, and no other row. Core does not.
 - At widths of 700, 860 and 1024 pixels, the page and the tree do not scroll sideways, and the label
   "Breaks 3 rules", the captions and the menu "Show" are fully visible.
 - At a width of 390 pixels, the view opens at Groups, its rows and header controls are at least 44
-  pixels high, and a caption says "Broken rule".
+  pixels high, and a caption says "Broken rule". `com.example.notify` can be put into a group there.
 - At Members, selecting `Order.java:25` in the panel scrolls the tree to `total()` and
   `gross(double)`.
 - With `strict` on the rule `layering`, 6 arcs are red, and the panel lists 6 pairs of files under
@@ -290,11 +294,13 @@ Not in the design, or only in part, and not to be dropped by accident:
 
 | Page | Effect |
 |---|---|
-| FR-014, DT-004 | New depth "Groups", grey instead of green arcs |
-| FR-015, DT-007 | New order "As in the rules", default with a `layers` rule |
+| FR-014, DT-004 | New depth "Groups", grey instead of green arcs. The depths lose the caption "Show", which now names a menu. A phone opens at another depth |
+| FR-015, DT-007 | New order "As in the rules", default with a `layers` rule. The order moves into the menu "Show" |
 | FR-016, DT-008 | Conflict, decided below: in the focus Rules, a cycle alone no longer turns arcs red. A text replaces the red bar |
 | FR-013, FR-040 | New: the focus Rules or Cycles |
 | FR-017, FR-040 | The panel starts with the violations or the cycles |
+| FR-013 | The group and the file stay visible while scrolling |
+| FR-068 | Members lose their icon. File rows keep the letters of their language |
 | FR-017 | Hovering and selecting change what the tree shows |
 | FR-018 | Enter no longer selects the match. Adds the number of matches, the matches inside closed rows, and closing what the search opened |
 | FR-039 | The core marks accepted violations in the viewer file |
@@ -330,7 +336,6 @@ what the agent recommended:
     place.
 15. The fixes of the second critique are applied: isolating open rows, narrow windows, marked
     violations in lists, rule names on labels, group lists, search, hovering and the word "place".
-
 16. While scrolling, the group and the file of the topmost row stay visible.
 17. The order moves into the menu "Show", because the focus already sets it.
 18. Icons differ by shape. Types keep a letter in a circle, members have no icon.
@@ -342,7 +347,8 @@ what the agent recommended:
 
 Decisions 9 and 10 followed an independent review of this text. Decisions 12 to 15 followed two
 design critiques by the agent, which proposed them. Decisions 16 to 23 answer the questions the
-critiques left open.
+critiques left open. The agent proposed the details: the widths of 700 and 1200 pixels, the "+" for
+"New group", Packages as the phone's depth without groups, and how the pinned rows behave.
 
 The clickable design shows decisions 7, 9 and 11 to 21. It hides the module row everywhere. This
 text wins where they differ.
