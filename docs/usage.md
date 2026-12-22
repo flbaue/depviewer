@@ -455,7 +455,7 @@ project folder, such as `node_modules/typescript` or a Flutter SDK that `.fvm/` 
   with `GOOS` and `GOARCH` set), a module that needs a newer Go switches to it as `GOTOOLCHAIN`
   allows, and missing modules download. `analysis` names the Go version that loaded each module.
 
-The scan says so on stderr, and every entry of `analysis` records `"trusted": true`. Use it only on
+The code that runs may use the network. The scan says so on stderr, and every entry of `analysis` records `"trusted": true`. Use it only on
 code you trust.
 
 ## Compiled classes (Java, Kotlin)

@@ -248,6 +248,9 @@ func TestTrustProject(t *testing.T) {
 	if code != 0 || !strings.Contains(errOut, "...\n"+trustNote) {
 		t.Fatalf("%d %s", code, errOut)
 	}
+	if !strings.Contains(errOut, "may run and use the network") { // CON-003
+		t.Errorf("the opt-in does not warn about the network: %s", errOut)
+	}
 	if req := read(t, filepath.Join(e.dir, "request-java.json")); !strings.Contains(req, `"trust":true`) {
 		t.Errorf("request = %s", req)
 	}

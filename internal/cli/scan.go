@@ -25,8 +25,8 @@ type found struct {
 	leftOut          []discover.Clash // files of plain roots left out for another one with their path
 }
 
-// trustNote is what a scan with --trust-project says first (FR-105).
-const trustNote = "--trust-project: code of the project may run: its own toolchains, javac's annotation processors on the classpath, Go's cgo and the Go toolchains and modules the project names\n"
+// trustNote is what a scan with --trust-project says first (FR-105, CON-003).
+const trustNote = "--trust-project: code of the project may run and use the network: its own toolchains, javac's annotation processors on the classpath, Go's cgo and the Go toolchains and modules the project names\n"
 
 func scan(o *options, log io.Writer) error {
 	res := resources()
