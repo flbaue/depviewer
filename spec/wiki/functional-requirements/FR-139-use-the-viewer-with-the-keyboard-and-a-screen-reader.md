@@ -14,7 +14,7 @@ parent: ["[[FR-013-explore-the-dependency-structure]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Should
 lane: backbone
-order: 25
+order: 20
 goal: []
 delivery:
 delivery-checked:

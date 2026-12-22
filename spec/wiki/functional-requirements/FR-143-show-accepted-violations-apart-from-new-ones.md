@@ -14,7 +14,7 @@ parent: ["[[FR-040-show-rule-violations-in-the-viewer]]"]
 building-blocks: ["[[BB-013-viewer]]", "[[BB-016-go-scanner-core]]"]
 priority: Should
 lane: backbone
-order: 8
+order: 31
 goal: []
 delivery:
 delivery-checked:

@@ -14,7 +14,7 @@ parent: ["[[FR-021-draw-the-architecture-as-views-and-groups]]"]
 building-blocks: ["[[BB-013-viewer]]"]
 priority: Should
 lane: backbone
-order: 20
+order: 25
 goal: []
 delivery:
 delivery-checked:
