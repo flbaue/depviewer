@@ -2,7 +2,7 @@
 id: ISS-062
 type: issue
 title: The mutation tests never fail below their thresholds
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # The mutation tests never fail below their thresholds
@@ -32,4 +32,4 @@ resolved: null
 2. Set the thresholds in `.gremlins.yaml` and count all code. The job then fails until the Go extractor has far more unit tests, and the vendored libraries count too.
 3. Keep the options and let `scripts/mutation.sh` read the two numbers from the output. It needs no configuration file, but breaks when gremlins changes its text.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22. `.gremlins.yaml` sets both limits and leaves out `extractors/` and `test/`, and `scripts/mutation.sh` no longer passes them as options. [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] says where the limits stand and which code counts.

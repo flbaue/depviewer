@@ -398,7 +398,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-059-later-viewer-requirements-do-not-fit-the-redesigned-viewer]] Later viewer requirements do not fit the redesigned viewer (contradiction, minor, resolved)
 - [[ISS-060-source-records-miss-pages-that-cite-them]] Source records miss pages that cite them (gap, minor, resolved)
 - [[ISS-061-the-viewer-s-escaping-of-names-has-no-test]] The viewer's escaping of names has no test (gap, minor, resolved)
-- [[ISS-062-the-mutation-tests-never-fail-below-their-thresholds]] The mutation tests never fail below their thresholds (gap, major, open)
+- [[ISS-062-the-mutation-tests-never-fail-below-their-thresholds]] The mutation tests never fail below their thresholds (gap, major, resolved)
 
 ## Sources
 

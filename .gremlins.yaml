@@ -1,0 +1,10 @@
+# gremlins for the Go core (scripts/mutation.sh, QR-012). The limits stand here because gremlins 0.6.0
+# ignores --threshold-efficacy and --threshold-mcover on the command line.
+unleash:
+  threshold:
+    efficacy: 80
+    mutant-coverage: 80
+  # Not the core: the Go extractor with its vendored libraries, and the fixtures.
+  exclude-files:
+    - "^extractors/"
+    - "^test/"
