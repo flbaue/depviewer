@@ -305,7 +305,11 @@ func (c *check) fold(vs []*Violation) []*Violation {
 	var out []*Violation
 	for _, from := range order {
 		for _, v := range bySource[from] {
-			if into := foldInto(v, bySource[from], c.g); into != nil {
+			into := foldInto(v, bySource[from], c.g)
+			for next := into; next != nil; next = foldInto(next, bySource[from], c.g) {
+				into = next // into itself may merge into a violation further down
+			}
+			if into != nil {
 				into.Refs = append(into.Refs, v.Refs...)
 			} else {
 				out = append(out, v)
@@ -339,6 +343,9 @@ func foldInto(v *Violation, same []*Violation, g *Graph) *Violation {
 
 // unit is the package, file or type an element belongs to at the rule's level; -1 if none.
 func (c *check) unit(i int, level string) int {
+	if t, ok := c.g.receiver[i]; ok && level == "type" {
+		return t
+	}
 	for a := i; a >= 0; a = c.g.Parent[a] {
 		k := c.g.Kind[a]
 		if level == "package" && k == "package" || level == "file" && k == "file" || level == "type" && TypeKinds[k] {
