@@ -7,7 +7,7 @@ Drafted by the agent at the maintainer's request, for the maintainer to approve.
 ## The request
 
 The maintainer asked for a new design of the viewer, based on the screenshots in `docs/`. He then
-added seven points:
+added eight points:
 
 1. The design considers the guide for first-time users of PR #96 (FR-094).
 2. In the dark mode of the first draft, grey and blue arcs were barely visible while another arc was
@@ -20,6 +20,8 @@ added seven points:
 6. After a second critique: open groups isolate too, narrow windows work, violations are marked in
    every list, search keeps the tree, and the panel counts places.
 7. The points the critiques left open are decided, see decisions 16 to 23.
+8. After a review by a fresh agent: long names, a list of violations to work through, keyboard,
+   contrast and high contrast mode, see decisions 24 to 30.
 
 ## What the agent found
 
@@ -74,16 +76,23 @@ rules or what `check` reports.
   "Cycle". Arcs that break a rule get no mark there.
 - One label stands for all red arcs of the same place (see the states below). With more than three
   such labels, only the hovered or selected arcs show theirs. Labels do not overlap.
+- In the focus Rules, a group's row says how many places inside it break rules, for example "3
+  broken". A place counts where its dependency starts. With nested groups the innermost visible group
+  counts it. With warnings only, the row says "1 to check". So a violation outside the visible area
+  still shows.
 - Captions above the arcs name the sides and colours. They replace the legend in the panel.
 
 ### Hover and selection
 
-- Hovering a row or an arc makes its arcs thicker and fades the others. They stay readable. Only the
-  hovered row gets a tint.
+- Hovering a row or an arc makes its arcs thicker and fades the others. They stay readable, and
+  red arcs do not fade. Only the hovered row gets a tint.
 - To an open row, such as a group, belong the arcs that enter or leave it. Arcs between two rows
   inside it do not.
 - Selecting a row, an arc or a cycle hides the arcs that do not belong to it. The panel says how
-  many are hidden. Esc or "Overview" shows all again.
+  many are hidden. "Overview" shows all again, and so does Esc, wherever the
+  keyboard focus is. Esc first closes an open menu.
+- A selection survives a change of depth. If its row is closed away, the nearest visible parent
+  stands for it.
 - Selecting an arc or a cycle scrolls the tree so that both ends are visible. If they do not fit, it
   shows the row the dependency starts at, and a button at the edge names the other end and leads to
   it.
@@ -101,6 +110,9 @@ counts violations, so its number can be higher. With `strict` in the fixture, 6 
 - **One place.** The panel names it, its line and the rules it breaks.
 - **Several places.** The panel gives their number and groups them by rule, each rule with its
   number. The first rule is open. A rule with more than 20 entries shows 20 and a button for all.
+  The list keeps its open rules, its scroll position and its keyboard focus when a user comes back
+  from an entry. The details of a violation have buttons for the previous and the next one and say
+  "2 of 6".
 - **Only warnings.** The panel says so in its title, for example "One place has three warnings". Its
   card is not red.
 - **Code in no group.** A violation of `no-ungrouped` names an element and has no arc. The panel
@@ -134,6 +146,9 @@ red if the rule has the severity `error` and the baseline does not accept them.
 - Rows are plain. A coloured rail at the left edge shows each group and its nesting, and a group's
   own row has a light tint of its colour.
 - A dotted line leads from a name to its anchor.
+- Names take at most 45 % of the width of the tree, on a phone a little more, so that the arcs stay
+  in view. A longer signature becomes `name(…)`, any other long name loses its middle. The full name
+  shows on hover, on keyboard focus, in the details and to a screen reader.
 - With one module, groups leave out its row. It stays once, for the code without a group and in
   views without groups, where a user assigns the whole module and reads the tool versions.
 - Code without a group stands under a row "Not in a group".
@@ -157,7 +172,7 @@ red if the rule has the severity `error` and the baseline does not accept them.
   The field shows their number, or "2 of 7" while stepping through them. Enter and Shift+Enter open
   the next and the previous match. Clearing the search closes what it opened.
 - Stepping marks the match and scrolls to it. Unlike today, it does not select it, so no arcs are
-  hidden. A selection made before stays.
+  hidden. A selection made before stays. The Tab key then enters the tree at the match.
 - Below a width of 1200 pixels, the details panel stands under the tree and "New group" shrinks to a
   "+" that keeps its name for screen readers. No other label, caption or menu is cut off. A window
   of 1440 pixels at 150 % zoom is that narrow.
@@ -171,6 +186,7 @@ there, without dragging.
 - A view with groups opens at the depth Groups. Without groups it opens at Packages.
 - Rows and controls are 44 pixels high.
 - The captions explain red too: "Broken rule" in the focus Rules and "Cycle" in the focus Cycles.
+  Below a width of 360 pixels they stand in a row of their own.
 
 ### Details panel
 
@@ -179,6 +195,10 @@ there, without dragging.
   is per language.
 - The lists of a selected row mark the dependencies that break a rule, name the rule and show them
   first. Accepted violations are marked too, in grey.
+- An entry under "References" opens both ends in the tree and marks the arc between them. The list
+  stays.
+- The details of a row always offer its group, with every group of the view, "Not in a group" and
+  "New group…".
 - A selected group lists the groups it depends on and the groups that use it, each with its rows
   inside.
 - The help is folded.
@@ -195,11 +215,13 @@ there, without dragging.
 - Everything that can be dragged can also be assigned in the details panel.
 - Rows tell a screen reader their kind, level, open state, number of references and whether they
   are part of a cycle or a violation. Search results and changes of the panel are announced.
-- When a button changes the panel, the focus moves to the panel's heading.
+- When a button changes the panel, the focus moves to the panel's heading. After naming a new group
+  it moves to the group's row. A row with the focus is never covered by the rows that stay visible.
 - At 320 pixels nothing outside the tree scrolls sideways, also with the text spacing of WCAG
   1.4.12.
 - The goal extends QR-008. It gets no quality requirement of its own.
-- The viewer works with the system's high contrast mode. The documentation describes the keyboard
+- In the system's high contrast mode the active values of depth and focus, the selected row, the
+  anchors and the arcs are visible. The documentation describes the keyboard
   control and known limits.
 
 ## Criteria
@@ -235,6 +257,12 @@ delivered:
   `Order.java` stay visible above it, and no other row. Core does not.
 - At widths of 700, 860 and 1024 pixels, the page and the tree do not scroll sideways, and the label
   "Breaks 3 rules", the captions and the menu "Show" are fully visible.
+- With a file name of 77 characters and a signature of 90, the tree does not scroll sideways at 1440,
+  1200, 1024, 700, 390 and 320 pixels, and the label of the red arc is fully inside it.
+- Selecting `Order.java`, then the depths Types, Packages and Files, shows the details of
+  `Order.java`, `com.example.domain` and `Order.java`.
+- Selecting the reference `Order.java:25` in the details opens `total()` and `gross(double)` and
+  marks the arc between them.
 - At a width of 390 pixels, the view opens at Groups, its rows and header controls are at least 44
   pixels high, and a caption says "Broken rule". `com.example.notify` can be put into a group there.
 - At Members, selecting `Order.java:25` in the panel scrolls the tree to `total()` and
@@ -244,6 +272,10 @@ delivered:
 - There, selecting `Main.java` shows 3 red arcs with the label "layering" that do not overlap, and
   the panel lists `OrderService.java`, `Order.java` and `Status.java` first, each with "Breaks
   layering".
+- There, the rows Application, Infrastructure and Domain say "3 broken", "2 broken" and "1 broken".
+- There, closing `layering`, opening `no-pkg-cycles`, selecting its entry and pressing "Overview"
+  shows the list as it was left, with the focus on that entry. From the first place, "Next" leads to
+  `Main.java` to `OrderService.java` and says "2 of 6".
 - With `strict` and a baseline that accepts all violations but those of `Order.java:25`, one arc is
   red and the panel names 5 accepted pairs of files.
 - In a copy without the call in `Order.java:25`, no arc is red and the panel says "No rule is
@@ -256,11 +288,16 @@ Without `--views`, at Files:
 For accessibility:
 
 - axe-core reports no violation of WCAG 2.1 A and AA in light, in dark and at 320 pixels.
-- While the row `Order.java` is hovered, every arc that does not belong to it has a contrast of at
-  least 3:1 to each row colour it crosses, in light and dark. axe-core does not check this, so the
-  UI tests compute it.
+- While any row is hovered, every arc that does not belong to it has a contrast of at least 3:1 to
+  each row colour it crosses, in light and dark. axe-core does not check this, so the UI tests
+  compute it.
+- With forced colours, the active values of depth and focus differ from the others in more than bold
+  text, and the anchors and arcs are visible.
+- After selecting a violation in the panel, Esc shows all arcs again. After opening "Show", Esc
+  closes it and the focus is on its button.
 - A user reaches the reference `Order.java:25` with the keyboard alone.
-- A user assigns `com.example.notify` to a new group with the keyboard alone.
+- A user assigns `com.example.notify` to a new group and then to Service with the keyboard alone.
+  After naming the group, the focus is on its row.
 - The maintainer has done these two with VoiceOver before the last step is released.
 
 ## Steps
@@ -299,9 +336,10 @@ Not in the design, or only in part, and not to be dropped by accident:
 | FR-016, DT-008 | Conflict, decided below: in the focus Rules, a cycle alone no longer turns arcs red. A text replaces the red bar |
 | FR-013, FR-040 | New: the focus Rules or Cycles |
 | FR-017, FR-040 | The panel starts with the violations or the cycles |
-| FR-013 | The group and the file stay visible while scrolling |
+| FR-013 | The group and the file stay visible while scrolling. Long names are shortened |
 | FR-068 | Members lose their icon. File rows keep the letters of their language |
-| FR-017 | Hovering and selecting change what the tree shows |
+| FR-017 | Hovering and selecting change what the tree shows. References lead to their members, and a selection survives a change of depth |
+| FR-023 | The details always offer every group, a new one included |
 | FR-018 | Enter no longer selects the match. Adds the number of matches, the matches inside closed rows, and closing what the search opened |
 | FR-039 | The core marks accepted violations in the viewer file |
 | FR-042 | Conflict: changes which arcs are drawn as violations, their colour and their label |
@@ -314,7 +352,7 @@ Not in the design, or only in part, and not to be dropped by accident:
 
 ## Decisions in the clarification
 
-The maintainer's answers of 2026-12-22. Decisions 1 to 10 and 12 to 23 are
+The maintainer's answers of 2026-12-22. Decisions 1 to 10 and 12 to 30 are
 what the agent recommended:
 
 1. In a view with rules, red marks only broken rules. In views without rules it still marks cycles.
@@ -344,11 +382,21 @@ what the agent recommended:
 21. Enter in the search marks a match and does not select it.
 22. WCAG 2.1 AA extends QR-008.
 23. The maintainer tests two tasks with VoiceOver before the last step is released.
+24. Names take at most 45 % of the tree. Long ones are shortened and shown in full on demand.
+25. The list of violations keeps its state, and the details step to the previous and next one.
+26. References lead to their members, and a selection survives a change of depth.
+27. The details always offer every group.
+28. The groups' rows count the places that break rules.
+29. Red arcs do not fade, Esc works everywhere, and the keyboard focus never gets lost.
+30. High contrast mode keeps switches, anchors and arcs visible.
 
 Decisions 9 and 10 followed an independent review of this text. Decisions 12 to 15 followed two
 design critiques by the agent, which proposed them. Decisions 16 to 23 answer the questions the
-critiques left open. The agent proposed the details: the widths of 700 and 1200 pixels, the "+" for
-"New group", Packages as the phone's depth without groups, and how the pinned rows behave.
+critiques left open. Decisions 24 to 30 followed a review by a fresh agent. The reviewer also
+suggested a side panel down to a width of 1000 pixels. That stays as in the header section, because
+the arcs need the width. The agent proposed the details: the widths of 700 and 1200 pixels, the "+"
+for "New group", Packages as the phone's depth without groups, how the pinned rows behave, how names
+are shortened, and where a place counts.
 
-The clickable design shows decisions 7, 9 and 11 to 21. It hides the module row everywhere. This
-text wins where they differ.
+The clickable design shows decisions 7, 9, 11 to 21 and 24 to 30. It hides the module row everywhere,
+and it assigns only packages to groups, not files or modules. This text wins where they differ.
