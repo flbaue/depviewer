@@ -2,10 +2,10 @@
 id: CC-003
 type: crosscutting-concept
 title: Persisted view keys
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-11
-sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
+updated: 2026-12-22
+sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-064-chat-group-types-in-the-viewer]]"]
 related: ["[[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]]", "[[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]]"]
 tags: [crosscutting-concept]
 category: domain
@@ -23,8 +23,8 @@ superseded-by:
 ## Concept
 
 
-Elements are assigned to groups by key, never by model index: `R:<module>`, `P:<module>:<package>`, `F:<module>:<path>`, `X`, `XP:<package>`, `XT:<qualified type>`, planned `T:<module>:<qualified name>`.
+Elements are assigned to groups by key, never by model index: `R:<module>`, `P:<module>:<package>`, `F:<module>:<path>`, `X`, `XP:<package>`, `XT:<qualified type>`, `T:<module>:<qualified name>`.
 
-- Keys are built in one place each in the viewer and, planned, in the core for the architecture file.
+- The core builds `T:` for project types. Under [[FR-132-group-types-independently-in-the-viewer]] the viewer uses the same key in `assign`, `matched` and `excluded`. Only explicit assignments persist in `assign`. The scanner recomputes pattern results.
 - A change to how a key is built needs a migration in `loadViews()` ([[CON-006-persisted-view-keys-keep-their-meaning]]).
 - `""` as a group means explicitly ungrouped. A missing parent or a parent loop degrades to a top-level group, `inGroup()` guards the walks.

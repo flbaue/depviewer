@@ -16,7 +16,7 @@ every capture (the `sys42-capture` skill).
 - [[DT-009-view]] View (depviewer, accepted)
 - [[DT-010-group]] Group (depviewer, accepted)
 - [[DT-011-assignment]] Assignment (depviewer, accepted)
-- [[DT-012-persisted-view-key]] Persisted view key (depviewer, accepted)
+- [[DT-012-persisted-view-key]] Persisted view key (depviewer, review)
 - [[DT-013-selector]] Selector (depviewer, accepted)
 - [[DT-014-architecture-file]] Architecture file (depviewer, accepted)
 - [[DT-015-rule]] Rule (depviewer, accepted)
@@ -89,7 +89,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-020-open-a-model-in-the-viewer]] Open a model in the viewer (requirement, Should, shipped-explore, accepted)
 - [[FR-021-draw-the-architecture-as-views-and-groups]] Draw the architecture as views and groups (feature, Must, shipped-views-and-architecture-file, accepted)
 - [[FR-022-create-views-and-nested-groups]] Create views and nested groups (requirement, Must, shipped-views-and-architecture-file, accepted)
-- [[FR-023-assign-code-to-groups]] Assign code to groups (requirement, Must, shipped-views-and-architecture-file, accepted)
+- [[FR-023-assign-code-to-groups]] Assign code to groups (requirement, Must, shipped-views-and-architecture-file, review)
 - [[FR-024-share-views-as-a-file]] Share views as a file (requirement, Must, shipped-views-and-architecture-file, accepted)
 - [[FR-025-declare-the-architecture-in-a-file]] Declare the architecture in a file (feature, Must, shipped-views-and-architecture-file, accepted)
 - [[FR-026-read-the-architecture-file]] Read the architecture file (requirement, Must, shipped-views-and-architecture-file, accepted)
@@ -107,7 +107,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-038-report-violations-as-versioned-json]] Report violations as versioned JSON (requirement, Must, shipped-rules-and-check, accepted)
 - [[FR-039-accept-existing-violations-in-a-baseline]] Accept existing violations in a baseline (requirement, Must, shipped-rules-and-check, accepted)
 - [[FR-040-show-rule-violations-in-the-viewer]] Show rule violations in the viewer (feature, Should, shipped-rules-and-check, accepted)
-- [[FR-041-show-pattern-assignments-as-by-pattern]] Show pattern assignments as by pattern (requirement, Should, shipped-rules-and-check, accepted)
+- [[FR-041-show-pattern-assignments-as-by-pattern]] Show pattern assignments as by pattern (requirement, Should, shipped-rules-and-check, review)
 - [[FR-042-mark-arcs-that-violate-a-rule]] Mark arcs that violate a rule (requirement, Should, shipped-rules-and-check, accepted)
 - [[FR-043-keep-rules-and-patterns-on-export]] Keep rules and patterns on export (requirement, Should, shipped-rules-and-check, accepted)
 - [[FR-044-let-ai-agents-query-and-check-the-architecture]] Let AI agents query and check the architecture (feature, Should, m10-answers-at-a-glance + shipped-agent-interface, accepted)
@@ -198,6 +198,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]] Evaluate change coupling and hotspots from the Git history (requirement, Could, unscheduled, draft)
 - [[FR-130-record-the-cyclomatic-complexity-of-methods]] Record the cyclomatic complexity of methods (requirement, Could, m11-structure-over-time, draft)
 - [[FR-131-keep-classes-with-the-same-name-in-different-source-sets]] Keep classes with the same name in different source sets (requirement, Should, m6-mixed-repositories, draft)
+- [[FR-132-group-types-independently-in-the-viewer]] Group types independently in the viewer (requirement, Should, unscheduled, draft)
 
 ## Quality requirements
 
@@ -214,6 +215,7 @@ every capture (the `sys42-capture` skill).
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, accepted)
 - [[QR-013-hand-written-files-have-at-most-500-lines]] Hand-written files have at most 500 lines (should, accepted)
+- [[QR-014-the-viewer-ci-and-agents-agree-on-groups-and-rule-violations]] The viewer, CI and agents agree on groups and rule violations (must, accepted)
 
 ## Constraints
 
@@ -300,7 +302,7 @@ every capture (the `sys42-capture` skill).
 
 - [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, accepted)
 - [[CC-002-extractor-contract]] Extractor contract (current, accepted)
-- [[CC-003-persisted-view-keys]] Persisted view keys (current, accepted)
+- [[CC-003-persisted-view-keys]] Persisted view keys (current, review)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
 - [[CC-005-spec-first-then-test-driven]] Spec first, then test-driven (current, accepted)
 - [[CC-006-exactness-before-completeness]] Exactness before completeness (current, accepted)
@@ -336,7 +338,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]] Architecture and term pages still call delivered work planned (gap, minor, resolved)
 - [[ISS-020-delivered-requirements-still-state-what-later-requirements-c]] Delivered requirements still state what later requirements changed (gap, minor, open)
 - [[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]] Go support is missing from the deployment, licence and network pages (gap, major, resolved)
-- [[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]] Is the T key a persisted view key, and does the viewer group types as check does? (contradiction, major, open)
+- [[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]] Is the T key a persisted view key, and does the viewer group types as check does? (contradiction, major, resolved)
 - [[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]] Renaming a plain source root's module without a migration breaks CON-006 (contradiction, major, resolved)
 - [[ISS-024-small-contradictions-between-pages]] Small contradictions between pages (contradiction, minor, open)
 - [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]] Goal horizons and roadmap entries name no existing release or source (gap, minor, resolved)
@@ -430,3 +432,5 @@ every capture (the `sys42-capture` skill).
 - [[SRC-061-lilienthal-langlebige-softwarearchitekturen-front-matter-and]] Lilienthal: Langlebige Softwarearchitekturen, front matter and section 4.5 (ingested)
 - [[SRC-062-blog-the-modularity-maturity-index-kmaxat]] Blog: The Modularity Maturity Index (kmaxat) (ingested)
 - [[SRC-063-research-doc-modularity-maturity-index-how-it-works-in-pract]] Research doc: Modularity Maturity Index, how it works in practice (ingested)
+- [[SRC-064-chat-group-types-in-the-viewer]] Chat: Group types in the viewer (ingested)
+- [[SRC-065-chat-consistent-architecture-checks]] Chat: Consistent architecture checks (ingested)
