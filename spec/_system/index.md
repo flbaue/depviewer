@@ -363,9 +363,15 @@ every capture (the `sys42-capture` skill).
 - [[ISS-044-dart-omits-calls-to-overloaded-operators]] Dart omits calls to overloaded operators (gap, major, open)
 - [[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]] Dart assigns a shared field type only to the first field (gap, minor, open)
 - [[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]] How should extractor tests compare equivalent source forms? (question, minor, open)
-- [[ISS-047-kotlin-drops-the-declaration-after-a-property-without-an-ini]] Kotlin drops the declaration after a property without an initialiser (gap, major, open)
-- [[ISS-048-kotlin-loses-calls-to-an-extension-on-a-type-alias]] Kotlin loses calls to an extension on a type alias (gap, minor, open)
+- [[ISS-047-kotlin-drops-the-declaration-after-a-property-without-an-ini]] Kotlin drops the declaration after a property without an initialiser (gap, major, resolved)
+- [[ISS-048-kotlin-loses-calls-to-an-extension-on-a-type-alias]] Kotlin loses calls to an extension on a type alias (gap, minor, resolved)
 - [[ISS-049-an-ambiguous-kotlin-call-drops-guessed-links-after-it]] An ambiguous Kotlin call drops guessed links after it (gap, minor, open)
+- [[ISS-050-kotlin-drops-an-object-on-the-line-after-a-property-s-equals]] Kotlin drops an object on the line after a property's equals sign (gap, major, open)
+- [[ISS-051-kotlin-follows-a-type-alias-of-an-alias-only-one-step]] Kotlin follows a type alias of an alias only one step (gap, minor, open)
+- [[ISS-052-an-ambiguous-kotlin-member-is-guessed-among-the-class-s-prop]] An ambiguous Kotlin member is guessed among the class's properties (gap, major, open)
+- [[ISS-053-kotlin-loses-calls-to-an-extension-imported-under-another-na]] Kotlin loses calls to an extension imported under another name (gap, minor, open)
+- [[ISS-054-kotlin-reads-a-nested-library-class-as-its-outer-class]] Kotlin reads a nested library class as its outer class (gap, minor, open)
+- [[ISS-055-kotlin-reads-the-type-arguments-of-an-alias-only-roughly]] Kotlin reads the type arguments of an alias only roughly (gap, minor, open)
 
 ## Sources
 

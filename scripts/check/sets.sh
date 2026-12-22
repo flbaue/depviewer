@@ -49,17 +49,16 @@ sets_facts errors=0 main:a.F test:a.F 'main:a.U.u > main:a.F.main' 'test:a.T.u >
   '!main:a.U > test:a.F' '!test:a.T > main:a.F' 'test:a.T.u > main:a.U'
 }
 
-# Kotlin Multiplatform: expect and actual classes, functions, properties and type aliases. The `expect val`
-# comes last, as the scanner drops the declaration after it (ISS-047).
+# Kotlin Multiplatform: expect and actual classes, functions, properties and type aliases.
 sets_kotlin() {
 sets_tree kotlin
 sets_src commonMain/kotlin/a/Platform.kt 'package a
 expect class Platform { fun name(): String }
 expect fun greet(): Int
+expect val os: String
 fun common() = greet()
 fun Platform.ext() = 1
-fun log(s: String) { }
-expect val os: String'
+fun log(s: String) { }'
 sets_src commonMain/kotlin/a/Common.kt 'package a
 class Common { fun c(p: Platform) { p.name() } }'
 for s in jvm js; do

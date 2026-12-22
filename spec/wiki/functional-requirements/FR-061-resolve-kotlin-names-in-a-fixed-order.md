@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Resolve Kotlin names in a fixed order"
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-22
 sources: ["[[SRC-012-spec-kotlin-support]]"]
-related: ["[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]"]
+related: ["[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-048-kotlin-loses-calls-to-an-extension-on-a-type-alias]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -17,7 +17,7 @@ lane: backbone
 order: 2
 goal: []
 delivery: implemented
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery-checked: "2026-12-22T04:20:43Z"
 ---
 
 # Resolve Kotlin names in a fixed order
@@ -30,7 +30,7 @@ Without a type checker, a fixed order keeps name resolution predictable, and an 
 
 1. **Types:** enclosing classes and their nested types, explicit imports (with `as` aliases), the same package, star imports, then Kotlin built-ins (external `kotlin.*`). Package-qualified names resolve too.
 2. **Constructor calls** `Type(...)` give a `new` edge to the constructor, or to the type if it declares none.
-3. **Members with a receiver** `x.name`: the receiver type comes from a declared `name: Type`, a local `val x = Type(...)`, a property or function with a declared or simply inferred type (including chains such as `event.order.total()`), `this`/`super`, or a type name. Members are looked up in the type, its companion, its supertypes and its extension functions. `order.status` finds the Java getter `getStatus()`.
+3. **Members with a receiver** `x.name`: the receiver type comes from a declared `name: Type`, a local `val x = Type(...)`, a property or function with a declared or simply inferred type (including chains such as `event.order.total()`), `this`/`super`, or a type name. Members are looked up in the type, its companion, its supertypes and its extension functions. An extension on a type alias is one on the project class the alias names. If the alias names a library class, only a use through the alias or an import of the extension by name links to it. If it names a function type, or a library type of a project type such as `List<Item>`, only a use through the alias does. `order.status` finds the Java getter `getStatus()`.
 4. **Unknown receiver** (e.g. `it`): linked only if exactly one type used by the declaration, else by its class's property types, has a member of that name.
 5. **Names without receiver:** members of enclosing classes (with companions and supertypes), top-level declarations of the package, imported functions, star imports.
 6. **Supertypes:** `extends` for `: Base()`, for interface to interface and for known classes, else `implements`.
@@ -42,6 +42,8 @@ Generics, smart casts and overloads are not resolved: an overloaded name links t
 
 - [ ] `event.order.total()` in the fixture links to `Order.total()`.
 - [ ] An `it.name` that matches members of two used types gives no edge.
+- [ ] After `typealias Bar = Foo` and `fun Bar.ext()`, `ext()` on a `Foo` and on a `Bar` links to the extension.
+- [ ] After `typealias Doc = java.io.File` and `fun Doc.ext()`, `ext()` on a `Doc` links to the extension. On a `File` it does so only in a file that imports `ext` by name.
 
 ## Hierarchy
 

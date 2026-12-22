@@ -6,7 +6,7 @@ status: review
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-012-spec-kotlin-support]]"]
-related: ["[[ISS-029-source-sets-that-declare-one-class-share-one-node]]"]
+related: ["[[ISS-029-source-sets-that-declare-one-class-share-one-node]]", "[[ISS-047-kotlin-drops-the-declaration-after-a-property-without-an-ini]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -48,6 +48,7 @@ Top-level functions and properties are children of their file. Types are qualifi
 
 - [ ] `test/checks/jvm.py` finds an unnamed companion as `Companion` with kind `object`.
 - [ ] A top-level function's qualified name starts with its file facade, e.g. `com.example.NotificationsKt`.
+- [ ] A declaration on the line after `lateinit var z: String` has its own node and dependencies.
 
 ## Hierarchy
 

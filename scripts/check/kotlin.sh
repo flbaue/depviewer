@@ -1,0 +1,276 @@
+# Part of scripts/check.sh, which sources it with the clone as working folder: source forms the Kotlin
+# parser must read alike. The helpers sets_* are in sets.sh.
+
+step_kotlin() {
+step "Kotlin declarations and type aliases (spec/wiki/functional-requirements/FR-060-map-kotlin-declarations-to-model-elements.md, FR-061)"
+kotlin_property_ends
+kotlin_class_alias
+kotlin_library_alias
+}
+
+# A property with a type and nothing after it ends there: the next declaration has its own node (ISS-047).
+kotlin_property_ends() {
+sets_tree property-ends
+sets_src main/kotlin/a/Ends.kt 'package a
+class Dep
+abstract class Late {
+    lateinit var z: String
+    private fun lost() = Dep()
+    abstract val p: Map<String,
+        List<Int>>
+    val q = Dep()
+    abstract val f: (Int) -> Unit
+
+    @Deprecated("") internal val r: Dep
+    init { r = Dep() }
+    protected abstract val g: Int?
+    class Inner(val d: Dep)
+    abstract val h: Int
+    constructor(d: Dep)
+    abstract val i: Int // the last one
+}
+interface Face {
+    val a: String
+    fun lost() = Dep()
+    val b: String
+
+    val c: Dep
+    val d: String
+    companion object { val e = Dep() }
+}'
+sets_src main/kotlin/a/Kept.kt 'package a
+class Kept {
+    val a: Dep
+        = Dep()
+    val b: Dep
+        get() = Dep()
+    var c: Int
+        private set
+    var d: Int
+        @Deprecated("") internal set(v) { Dep() }
+    val e: Dep
+        by lazy { Dep() }
+    val f: String; val g = Dep()
+    val i: Int = 1
+    fun j() = Dep()
+}'
+sets_src commonMain/kotlin/a/Top.kt 'package a
+expect val os: String
+expect fun after(d: Dep): Int
+expect val name: String
+
+expect val dep: Dep'
+sets_facts main:a.Late.z main:a.Late.lost 'main:a.Late.lost > main:a.Dep' '!main:a.Late.z > main:a.Dep' \
+  main:a.Late.p main:a.Late.q 'main:a.Late.q > main:a.Dep' '!main:a.Late.p > main:a.Dep' \
+  main:a.Late.f main:a.Late.r 'main:a.Late.r > main:a.Dep' '!main:a.Late.f > main:a.Dep' \
+  main:a.Late.g main:a.Late.Inner 'main:a.Late.Inner.d > main:a.Dep' '!main:a.Late.g > main:a.Dep' \
+  main:a.Late.h 'main:a.Late.Late > main:a.Dep' '!main:a.Late.h > main:a.Dep' main:a.Late.i \
+  main:a.Face.a main:a.Face.lost 'main:a.Face.lost > main:a.Dep' '!main:a.Face.a > main:a.Dep' \
+  main:a.Face.b main:a.Face.c 'main:a.Face.c > main:a.Dep' '!main:a.Face.b > main:a.Dep' \
+  main:a.Face.d main:a.Face.Companion 'main:a.Face.Companion.e > main:a.Dep' '!main:a.Face.d > main:a.Dep' \
+  commonMain:a.TopKt.os commonMain:a.TopKt.after 'commonMain:a.TopKt.after > main:a.Dep' '!commonMain:a.TopKt.os > main:a.Dep' \
+  commonMain:a.TopKt.name commonMain:a.TopKt.dep 'commonMain:a.TopKt.dep > main:a.Dep' '!commonMain:a.TopKt.name > main:a.Dep' \
+  'main:a.Kept.a > main:a.Dep' 'main:a.Kept.b > main:a.Dep' 'main:a.Kept.d > main:a.Dep' 'main:a.Kept.e > main:a.Dep' \
+  main:a.Kept.f 'main:a.Kept.g > main:a.Dep' '!main:a.Kept.f > main:a.Dep' \
+  main:a.Kept.i 'main:a.Kept.j > main:a.Dep' '!main:a.Kept.i > main:a.Dep'
+}
+
+# An extension on an alias of a project class is one on the class (ISS-048).
+kotlin_class_alias() {
+sets_tree class-alias
+sets_src main/kotlin/a/Foo.kt 'package a
+class Foo { fun own() { } }
+class Box<T>
+typealias Bar = Foo
+typealias Baz = Bar
+typealias FooBox = Box<(Foo) -> Unit>
+fun Bar.ext() { }
+fun Bar.own() { }
+val Bar.size: Int get() = 1
+fun Baz.far() { }
+fun FooBox.open() { }
+class U {
+    fun alias(b: Bar) { b.ext() }
+    fun target(f: Foo) { f.ext() }
+    fun made() { Bar().ext() }
+    fun prop(f: Foo) = f.size
+    fun member(b: Bar) { b.own() }
+    fun chain(z: Baz) { z.far() }
+    fun middle(b: Bar) { b.far() }
+    fun end(f: Foo) { f.far() }
+    fun near(z: Baz) { z.ext() }
+    fun box(b: Box<(Foo) -> Unit>) { b.open() }
+    fun inBox(f: Foo) { f.open() }
+}'
+E=main:a.FooKt.Bar
+sets_facts "main:a.U.alias > $E.ext" "main:a.U.target > $E.ext" "main:a.U.made > $E.ext" "main:a.U.prop > $E.size" \
+  'main:a.U.member > main:a.Foo.own' "!main:a.U.member > $E.own" 'main:a.U.chain > main:a.FooKt.Baz.far' \
+  'main:a.U.middle > main:a.FooKt.Baz.far' 'main:a.U.end > main:a.FooKt.Baz.far' "main:a.U.near > $E.ext" \
+  'main:a.U.box > main:a.FooKt.FooBox.open' '!main:a.U.inBox > main:a.FooKt.FooBox.open'
+# The class has copies: a use in each set finds the extension.
+sets_tree copied-target
+sets_src commonMain/kotlin/a/P.kt 'package a
+expect class Platform
+typealias P = Platform
+fun P.ext() { }'
+sets_src jvmMain/kotlin/a/P.kt 'package a
+actual class Platform
+class U { fun u(p: Platform) { p.ext() }
+  fun v(p: P) { p.ext() } }'
+sets_facts 'jvmMain:a.U.u > commonMain:a.PKt.P.ext' 'jvmMain:a.U.v > commonMain:a.PKt.P.ext'
+}
+
+# An extension on an alias of a library class: only a use through the alias or an import of the
+# extension links to it, not every call of that name on the class (ISS-048).
+kotlin_library_alias() {
+sets_tree library-alias
+sets_src main/kotlin/a/Lib.kt 'package a
+import java.io.File
+class Item { fun save() { } }
+typealias Doc = File
+typealias Page = Doc
+typealias Items = List<Item>
+typealias Hook = (Item) -> Unit
+typealias Block = Item.(Map<String, (Item) -> Unit>) -> Unit
+fun Doc.ext() { }
+fun Doc.path() { }
+val Doc.size: Int get() = 1
+fun Page.turn() { }
+fun Items.all() { }
+fun Hook.fire() { }
+fun Block.run() { }
+fun make(): Doc = Doc("")
+fun made() = Doc("")
+class U {
+    val field = Doc("")
+    fun alias(d: Doc) { d.ext() }
+    fun ctor() { Doc("").ext() }
+    fun local() { val d = Doc("")
+        d.ext() }
+    fun result() { make().ext() }
+    fun inferred() { made().ext() }
+    fun own() { field.ext() }
+    fun prop(d: Doc) = d.size
+    fun element(ds: List<Doc>) { ds.first().ext() }
+    fun chain(p: Page) { p.turn() }
+    fun middle(d: Doc) { d.turn() }
+    fun library(f: File) { f.ext() }
+    fun text(s: String, d: Doc) { s.ext() }
+    fun unknown(d: Doc) { d.let { it.ext() } }
+    fun items(i: Items) { i.all() }
+    fun saved(i: Items) { i.first().save() }
+    fun item(i: Item) { i.all() }
+    fun hook(h: Hook) { h.fire() }
+    fun noHook(i: Item) { i.fire() }
+    fun block(b: Block) { b.run() }
+    fun noBlock(i: Item) { i.run() }
+}'
+sets_src main/kotlin/b/Use.kt 'package b
+import a.ext
+import a.path as where
+import a.size
+import java.io.File
+class I {
+    fun imported(f: File) { f.ext() }
+    fun renamed(f: File) { f.where() }
+    fun prop(f: File) = f.size
+    fun other(l: List<String>) { l.ext() }
+    fun path(f: File) { f.path() }
+}'
+E=main:a.LibKt.Doc
+sets_facts "main:a.U.alias > $E.ext" "main:a.U.ctor > $E.ext" "main:a.U.local > $E.ext" "main:a.U.result > $E.ext" \
+  "main:a.U.inferred > $E.ext" "main:a.U.own > $E.ext" "main:a.U.prop > $E.size" "main:a.U.element > $E.ext" \
+  'main:a.U.chain > main:a.LibKt.Page.turn' 'main:a.U.middle > main:a.LibKt.Page.turn' "!main:a.U.library > $E.ext" "!main:a.U.text > $E.ext" "main:a.U.unknown > $E.ext" \
+  'main:a.U.items > main:a.LibKt.Items.all' 'main:a.U.saved > main:a.Item.save' '!main:a.U.item > main:a.LibKt.Items.all' \
+  'main:a.U.hook > main:a.LibKt.Hook.fire' '!main:a.U.noHook > main:a.LibKt.Hook.fire' 'main:a.U.block > main:a.LibKt.Block.run' '!main:a.U.noBlock > main:a.LibKt.Block.run' \
+  "main:b.I.imported > $E.ext" "main:b.I.renamed > $E.path" "main:b.I.prop > $E.size" \
+  "!main:b.I.other > $E.ext" "!main:b.I.path > $E.path"
+# The alias names the class with its package, and an import counts for a subclass and from an object too.
+sets_tree library-import
+sets_src main/kotlin/a/Lib.kt 'package a
+import java.io.File
+typealias Doc = java.io.File
+typealias Short = File
+typealias Again = java.io.File
+typealias Items = List<Item>
+typealias Hook = Item.() -> Unit
+typealias Names = List<String>
+typealias Page = Doc
+typealias Docs = List<Doc>
+typealias Box<T> = List<T>
+typealias Boxed = Box<Item>
+typealias OnDoc = (Doc) -> Unit
+typealias InDoc = Doc.() -> Unit
+open class Item : File("")
+fun Doc.ext() { }
+fun Short.near() { }
+fun Items.delete() { }
+fun Hook.run() { }
+fun Names.sorted() { }
+fun Page.turn() { }
+fun Docs.list() { }
+fun Boxed.first() { }
+fun OnDoc.exists() { }
+fun InDoc.length() { }
+object Exts { fun Doc.inside() { } }'
+sets_src main/kotlin/b/Use.kt 'package b
+import a.Again
+import a.Exts.inside
+import a.Item
+import a.delete
+import a.exists
+import a.ext
+import a.first
+import a.length
+import a.list
+import a.near
+import a.run
+import a.sorted
+import a.turn
+import java.io.File
+import java.io.Reader
+class Sub : File("")
+class ViaAlias : Again("")
+class SubItem : Item()
+class I {
+    fun full(f: File) { f.ext() }
+    fun sub(s: Sub) { s.near() }
+    fun subFull(s: Sub) { s.ext() }
+    fun member(f: File) { f.inside() }
+    fun again(g: Again) { g.ext() }
+    fun viaAlias(v: ViaAlias) { v.near() }
+    fun names(l: List<String>) { l.sorted()
+        l.first() }
+    fun other(r: Reader) { r.ext() }
+    fun element(i: Item, s: SubItem) { i.delete()
+        i.run()
+        s.run() }
+    fun page(f: File, s: Sub) { f.turn() }
+    fun wrapped(f: File, s: Sub, d: a.Doc) { f.list()
+        f.exists()
+        f.length()
+        s.list()
+        d.list() }
+}'
+E=main:a.LibKt
+sets_facts "main:b.I.full > $E.Doc.ext" "main:b.I.sub > $E.Short.near" "main:b.I.subFull > $E.Doc.ext" \
+  'main:b.I.member > main:a.Exts.Doc.inside' "main:b.I.again > $E.Doc.ext" "main:b.I.viaAlias > $E.Short.near" "main:b.I.names > $E.Names.sorted" \
+  "!main:b.I.other > $E.Doc.ext" "!main:b.I.element > $E.Items.delete" "!main:b.I.element > $E.Hook.run" "main:b.I.page > $E.Page.turn" \
+  "!main:b.I.names > $E.Boxed" "!main:b.I.wrapped > $E.Docs" "!main:b.I.wrapped > $E.OnDoc" "!main:b.I.wrapped > $E.InDoc"
+# An extension on such an alias changes no guess on another value.
+sets_tree library-guess
+sets_src main/kotlin/a/Guess.kt 'package a
+import java.io.File
+class Item { fun save() { }
+    val size = 1 }
+class Q { fun save() { } }
+class R { val size = 1 }
+typealias Items = List<Item>
+typealias Doc = File
+fun Items.all() { }
+fun Doc.ext() { }
+val Doc.size: Int get() = 1
+class U(val i: Item) { fun both(x: Items, q: List<Q>) { q.forEach { it.save() } } }
+class V(val r: R) { fun text(d: Doc, i: Item, l: List<String>) { l.size } }'
+sets_facts '!main:a.U.both > main:a.Item.save' '!main:a.V.text > main:a.R.size' '!main:a.V.text > main:a.GuessKt.Doc.size'
+}

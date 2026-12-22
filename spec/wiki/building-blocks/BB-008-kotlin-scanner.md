@@ -12,7 +12,7 @@ parent: "[[BB-011-jvm-extractor]]"
 drivers: ["[[FR-004-analyse-kotlin-by-name]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]", "[[QR-004-no-dependency-is-invented]]"]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
 uses: ["[[BB-004-model-and-json-writer]]"]
-location: extractors/jvm/src/depviewer/KotlinScanner.java, KotlinDeclarations.java, KotlinCopies.java, KotlinTokens.java
+location: extractors/jvm/src/depviewer/KotlinScanner.java, KotlinDeclarations.java, KotlinCopies.java, KotlinTypes.java, KotlinTokens.java
 state: current
 superseded-by:
 ---

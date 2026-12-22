@@ -8,7 +8,7 @@ import static depviewer.JavaRefs.*;
 import static depviewer.Model.*;
 
 /** Kotlin: built-in lexer and declaration parser, references resolved by name (spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md). */
-final class KotlinScanner extends KotlinDeclarations {
+final class KotlinScanner extends KotlinTypes {
 
     /** Name and version of this built-in parser in the provenance (spec FR-011); it resolves by name. */
     static final String EXTRACTOR = "depviewer-kotlin", VERSION = "1.0.0";
@@ -23,21 +23,10 @@ final class KotlinScanner extends KotlinDeclarations {
         files.forEach(this::declare);
     }
 
+    /** Extensions on an alias of a library class, and the alias they are declared on. */
+    private final Map<Integer, Integer> onLibrary = new HashMap<>();
+
     // ------------------------------------------------ resolution
-
-    /** The type with a qualified name at a place. */
-    int typeAt(String q, Root.Place place) {
-        Node n = type(q, place), any = n == null && hidden(q, place) ? any(q) : null;
-        return n != null && isType(n) ? n.idx : any != null && isType(any) ? hidden(any.idx) : -1;
-    }
-
-    boolean isType(Node n) {
-        switch (n.kind) {
-            case "class": case "interface": case "enum": case "record": case "annotation": case "object":
-            case "typealias": case "ext-type": return true;
-            default: return false;
-        }
-    }
 
     void index(Map<String, List<Integer>> m, String name, int idx) {
         List<Integer> l = m.computeIfAbsent(name, x -> new ArrayList<>());
@@ -84,6 +73,7 @@ final class KotlinScanner extends KotlinDeclarations {
             boolean ext = (boolean) r[4] || self.kind.equals("interface") || target.kind.equals("class") || target.kind.equals("enum");
             addEdge(type, st, ext ? K_EXTENDS : K_IMPLEMENTS, f.t.get((int) r[2]).line);
         }
+        readAliases();
         // Declared (or simply inferred) types of properties, return types, alias targets.
         for (Object[] r : typeRefs) {
             KtFile f = (KtFile) r[1];
@@ -94,14 +84,14 @@ final class KotlinScanner extends KotlinDeclarations {
         }
         // Extension functions/properties are found as members of their receiver type.
         for (Object[] r : receivers) {
-            KtFile f = (KtFile) r[1];
-            @SuppressWarnings("unchecked") List<Integer> ts = (List<Integer>) r[4];
-            int t = qualifiedType(new Span(f, (int) r[0], (int) r[2], (int) r[3], ts, -1), (int) r[2], (int) r[3]);
-            if (t == -1) continue;
-            // What extends an `expect` type, or one with a copy per variant, extends every copy (spec FR-131).
-            List<Integer> types = new ArrayList<>(List.of(known(t)));
-            if (t < 0 || expected.contains(t)) types.addAll(others(nodes.get(known(t))));
-            for (int type : types) index(members.computeIfAbsent(type, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
+            int receiver = written(r);
+            for (int t : extended(receiver)) {
+                // What extends an `expect` type, or one with a copy per variant, extends every copy (spec FR-131).
+                List<Integer> types = new ArrayList<>(List.of(known(t)));
+                if (t < 0 || expected.contains(t)) types.addAll(others(nodes.get(known(t))));
+                for (int type : types) index(members.computeIfAbsent(type, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
+                if (library.contains(t)) onLibrary.put((int) r[0], receiver);
+            }
         }
         for (Object[] p : javaToKotlin) javaMemberRef((Raw) p[0], (int) p[1], (boolean) p[2]);
         for (Span sp : spans) refs(sp);
@@ -139,108 +129,6 @@ final class KotlinScanner extends KotlinDeclarations {
         addEdge(r.from, m, k.equals("ctor") ? K_NEW : k.equals("method") ? K_CALL : K_ACCESS, r.line);
     }
 
-    /** Type of a declared type expression: the outer type, or for collections/nullable wrappers the first project type argument. */
-    int declaredType(Span sp, int s, int e) {
-        int t = qualifiedType(sp, s, e);
-        if (t < -1 || t >= 0 && !nodes.get(t).kind.startsWith("ext")) return t;
-        int inner = firstProjectType(new Span(sp.f, sp.from, s, e, sp.types, -1));
-        return inner != -1 ? inner : t;
-    }
-
-    int firstProjectType(Span sp) {
-        for (int i = sp.s; i < sp.e; i++) {
-            if (!sp.f.ident(i) || (i > sp.s && (sp.f.is(i - 1, ".") || sp.f.is(i - 1, "::")))) continue;
-            int t = typeName(sp, sp.f.t.get(i).s);
-            if (t < -1) return t;
-            if (t >= 0 && !nodes.get(t).kind.startsWith("ext")) return valued(t);
-        }
-        return -1;
-    }
-
-    int aliasTarget(int t) {
-        Node n = nodes.get(t);
-        if (n.kind.equals("typealias")) { Integer a = valueType.get(t); if (a != null && a != t) return a; }
-        return t;
-    }
-
-    /** The type of a value declared with a type: an alias's target, unless extensions may be on a copy of the alias. */
-    int valued(int t) { return nodes.get(t).copy.isEmpty() ? aliasTarget(t) : t; }
-
-    /** Resolves a (possibly qualified) type name in tokens [s, e). */
-    int qualifiedType(Span sp, int s, int e) {
-        KtFile f = sp.f;
-        if (!f.ident(s)) return -1;
-        int t = typeName(sp, f.t.get(s).s);
-        int i = s;
-        if (t == -1) {   // package-qualified: a.b.Type
-            StringBuilder q = new StringBuilder(f.t.get(s).s);
-            while (i + 2 < e && f.is(i + 1, ".") && f.ident(i + 2)) {
-                q.append('.').append(f.t.get(i + 2).s);
-                i += 2;
-                if ((t = typeAt(q.toString(), f.root.place)) != -1) break;
-            }
-            if (t == -1) return -1;
-        }
-        boolean hidden = t < 0;
-        t = known(t);
-        while (i + 2 < e && f.is(i + 1, ".") && f.ident(i + 2)) {   // nested: Outer.Inner
-            int nt = nested(t, f.t.get(i + 2).s);
-            if (nt < 0) break;
-            t = nt;
-            i += 2;
-        }
-        return hidden ? hidden(t) : t;
-    }
-
-    int nested(int type, String name) {
-        Node n = nodes.get(type);
-        if (n.q == null) return -1;
-        Node c = byId.get("T:" + n.copy + n.q + "." + name);
-        return c != null && isType(c) ? c.idx : -1;
-    }
-
-    /** Resolves a simple type name in the context of a span. */
-    int typeName(Span sp, String name) {
-        KtFile f = sp.f;
-        for (int k = sp.types.size() - 1; k >= 0; k--) {
-            int t = sp.types.get(k);
-            if (nodes.get(t).name.equals(name)) return t;
-            int nt = nested(t, name);
-            if (nt >= 0) return nt;
-            for (int st : supers.getOrDefault(t, List.of())) {
-                st = see(st, f.root.place);
-                nt = st < 0 ? -1 : nested(st, name);
-                if (nt >= 0) return nt;
-            }
-        }
-        String fq = f.imports.get(name);
-        if (fq != null) {
-            int t = typeAt(fq, f.root.place);
-            if (t != -1) return t;
-            if (betweenModules(fq) || hidden(fq, f.root.place)) return -1;   // ambiguous: left out (spec FR-099, FR-131)
-            int dot = fq.lastIndexOf('.');
-            String pkg = dot < 0 ? "" : fq.substring(0, dot), simple = fq.substring(dot + 1);
-            if (topLevel.getOrDefault(pkg, Map.of()).containsKey(simple)) return -1;   // imported function
-            if (!Character.isUpperCase(simple.charAt(0))) return -1;
-            // nested class of an imported type, e.g. import a.b.Outer.Inner
-            int d2 = pkg.lastIndexOf('.');
-            if (d2 > 0 && Character.isUpperCase(pkg.charAt(d2 + 1))) {
-                Node outer = type(pkg, f.root.place);
-                if (outer == null) return external(pkg.substring(0, d2), pkg, pkg.substring(d2 + 1), null);
-            }
-            return external(pkg.isEmpty() ? "(default package)" : pkg, fq, simple, null);
-        }
-        int t = typeAt(qual(f.pkg, name), f.root.place);
-        if (t != -1) return t;
-        for (String p : f.starImports) {
-            t = typeAt(qual(p, name), f.root.place);
-            if (t != -1) return t;
-        }
-        String bp = KT_BUILTINS.get(name);
-        if (bp != null) return external(bp, bp + "." + name, name, null);
-        return -1;
-    }
-
     /** The members of a type with a name, as a place sees them: its own, its companion's, then its supertypes'. */
     List<Integer> lookup(int type, String name, Root.Place place) { return lookup(type, name, place, new HashSet<>()); }
 
@@ -261,6 +149,34 @@ final class KotlinScanner extends KotlinDeclarations {
             if (!r.isEmpty()) return r;
         }
         return List.of();
+    }
+
+    /** The extensions on an alias of a library class that a file imports by name, for a value of that class or a subclass. */
+    List<Integer> imported(KtFile f, String name, int type) {
+        String fq = f.imports.get(name);
+        if (fq == null || onLibrary.isEmpty()) return List.of();
+        int dot = fq.lastIndexOf('.');
+        String owner = dot < 0 ? "" : fq.substring(0, dot), simple = fq.substring(dot + 1);
+        List<Integer> l = topLevel(owner, simple), out = new ArrayList<>();
+        Node object = l == null && dot > 0 ? type(owner, f.root.place) : null;
+        if (object != null) l = lookup(object.idx, simple, f.root.place);
+        if (l == null) return out;
+        Set<Integer> types = new LinkedHashSet<>();
+        withSupers(type, types);
+        Set<String> names = new HashSet<>();
+        for (int t : types) names.add(libraryName(t));
+        names.remove(null);
+        for (int m : seen(l, f.root.place)) {
+            Integer alias = onLibrary.get(m);
+            if (alias != null && names.contains(libraryName(alias))) out.add(m);
+        }
+        return out;
+    }
+
+    void withSupers(int type, Set<Integer> out) {
+        if (!out.add(type)) return;
+        if (aliasTarget(type) != type) withSupers(aliasTarget(type), out);
+        for (int st : supers.getOrDefault(type, List.of())) withSupers(st, out);
     }
 
     int pick(List<Integer> ms, boolean call) {
@@ -350,24 +266,30 @@ final class KotlinScanner extends KotlinDeclarations {
         return -1;
     }
 
-    /** Member with unknown receiver: unique match among the types this declaration / its class uses. */
-    int guess(Span sp, String name, Set<Integer> used, boolean call) {
-        int r = unique(used, name, call, sp.f.root.place);
+    /**
+     * Member with unknown receiver: unique match among the types this declaration / its class uses. The receiver
+     * may also be a library class, which has no extensions of an alias unless `aliased`.
+     */
+    int guess(Span sp, String name, Set<Integer> used, boolean call, boolean aliased) {
+        int r = unique(used, name, call, sp.f.root.place, aliased);
         if (r != -1 || sp.types.isEmpty()) return r;
         Set<Integer> wider = new LinkedHashSet<>();
         int t = sp.types.get(sp.types.size() - 1);
         for (List<Integer> ms : members.getOrDefault(t, Map.of()).values())
             for (int m : ms) { Integer vt = valueType.get(m); if (vt != null) wider.add(vt); }
-        wider.removeAll(used);
-        return unique(wider, name, call, sp.f.root.place);
+        Set<Integer> tried = new HashSet<>();
+        for (int u : used) tried.add(library.contains(u) ? aliasTarget(u) : u);
+        wider.removeIf(w -> tried.contains(library.contains(w) ? aliasTarget(w) : w));
+        return unique(wider, name, call, sp.f.root.place, aliased);
     }
 
     /** The only match for a name in the types, -1 without one, LOST if a type whose copies the place does not see may have it. */
-    int unique(Set<Integer> cands, String name, boolean call, Root.Place place) {
+    int unique(Set<Integer> cands, String name, boolean call, Root.Place place, boolean aliased) {
         int found = -1;
         for (int c : cands) if (c < 0 || see(c, place) < 0 && !inCopies(c, name, call).isEmpty()) return LOST;
         for (int c : cands) {
-            List<Integer> ms = lookup(c, name, place);
+            List<Integer> ms = lookup(!aliased && library.contains(c) ? aliasTarget(c) : c, name, place);
+            if (!aliased) ms = ms.stream().filter(m -> !onLibrary.containsKey(m)).toList();
             if (ms.isEmpty()) continue;
             int m = pick(ms, call);
             if (found >= 0 && found != m) return -1;   // ambiguous
@@ -434,10 +356,11 @@ final class KotlinScanner extends KotlinDeclarations {
                     int nt = nested(recv, s);
                     if (nt >= 0) { addEdge(sp.from, nt, K_USES, line); used.add(nt); typeOf.put(i, nt); continue; }
                     List<Integer> ms = lookup(recv, s, f.root.place);
+                    if (ms.isEmpty()) ms = imported(f, s, recv);
                     if (!ms.isEmpty()) target = pick(ms, isCall);
                     else if (!nodes.get(recv).kind.startsWith("ext")) continue;   // project type without such member
                 }
-                if (target < 0) target = guess(sp, s, used, isCall);
+                if (target < 0) target = guess(sp, s, used, isCall, recv == null || recv < 0);
                 if (target >= 0) { edge(sp, target, line); flow.value(valueType.getOrDefault(target, -1)); }
                 continue;
             }
