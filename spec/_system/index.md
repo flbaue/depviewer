@@ -50,7 +50,7 @@ every capture (the `sys42-capture` skill).
 
 ## Context
 
-- [[CTX-001-depviewer-context]] depviewer context (review)
+- [[CTX-001-depviewer-context]] depviewer context (accepted)
 
 ## External interfaces
 
@@ -59,7 +59,7 @@ every capture (the `sys42-capture` skill).
 - [[EIF-003-node-js-with-the-typescript-compiler]] Node.js with the TypeScript compiler (accepted)
 - [[EIF-004-dart-sdk-with-the-dart-analyzer]] Dart SDK with the Dart analyzer (accepted)
 - [[EIF-005-ci-pipeline]] CI pipeline (accepted)
-- [[EIF-006-package-registries]] Package registries (review)
+- [[EIF-006-package-registries]] Package registries (accepted)
 - [[EIF-007-go-toolchain-with-go-packages]] Go toolchain with go/packages (draft)
 
 ## Activity models
@@ -207,9 +207,9 @@ every capture (the `sys42-capture` skill).
 - [[QR-004-no-dependency-is-invented]] No dependency is invented (must, accepted)
 - [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] Java projects scan with nothing but a JDK (must, deprecated)
 - [[QR-006-internal-refactors-do-not-change-the-output]] Internal refactors do not change the output (must, accepted)
-- [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, review)
+- [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, accepted)
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
-- [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, review)
+- [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, accepted)
 - [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, accepted)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, accepted)
@@ -224,7 +224,7 @@ every capture (the `sys42-capture` skill).
 - [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] Selectors are resolved only in the scanner core (accepted)
 - [[CON-006-persisted-view-keys-keep-their-meaning]] Persisted view keys keep their meaning (review)
 - [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (review)
-- [[CON-008-depviewer-is-open-source-under-the-agpl]] depviewer is open source under the AGPL (review)
+- [[CON-008-depviewer-is-open-source-under-the-agpl]] depviewer is open source under the AGPL (accepted)
 - [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (review)
 - [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (review)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
@@ -265,7 +265,7 @@ every capture (the `sys42-capture` skill).
 - [[BB-003-cli-and-orchestration]] CLI and orchestration (outdated, superseded by BB-016, accepted)
 - [[BB-004-model-and-json-writer]] Model and JSON writer (current, accepted)
 - [[BB-005-json-reader]] JSON reader (current, accepted)
-- [[BB-006-toolchain-runner]] Toolchain runner (outdated, superseded by BB-016, review)
+- [[BB-006-toolchain-runner]] Toolchain runner (outdated, superseded by BB-016, accepted)
 - [[BB-007-java-scanner]] Java scanner (current, accepted)
 - [[BB-008-kotlin-scanner]] Kotlin scanner (current, accepted)
 - [[BB-009-typescript-extractor]] TypeScript extractor (current, accepted)
@@ -287,18 +287,18 @@ every capture (the `sys42-capture` skill).
 
 ## Deployment nodes
 
-- [[DN-001-developer-machine]] Developer machine (current, review)
+- [[DN-001-developer-machine]] Developer machine (current, accepted)
 - [[DN-002-jvm-process]] JVM process (current, accepted)
 - [[DN-003-node-js-process]] Node.js process (current, accepted)
 - [[DN-004-dart-process]] Dart process (current, accepted)
 - [[DN-005-web-browser]] Web browser (current, accepted)
-- [[DN-006-ci-runner]] CI runner (current, review)
+- [[DN-006-ci-runner]] CI runner (current, accepted)
 - [[DN-007-depviewer-process]] depviewer process (current, accepted)
 - [[DN-008-go-process]] Go process (planned, draft)
 
 ## Crosscutting concepts
 
-- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, review)
+- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, accepted)
 - [[CC-002-extractor-contract]] Extractor contract (current, accepted)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, accepted)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)

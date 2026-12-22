@@ -13,7 +13,9 @@ category: technical
 
 # No network access during a scan
 
-**Constraint.** A scan does not use the network. The only exceptions are the one-time install of an extractor's pinned dependencies and a pinned toolchain download ([[FR-010-choose-the-toolchain-in-a-fixed-order]]). Both are announced on stderr and can be done ahead of time. With `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]), the scan announces on stderr that build tools may use the network. Go can download modules and switch toolchains ([[FR-109-load-go-modules-without-running-the-projects-code]]).
+**Constraint.** By default, the only permitted downloads are the one-time installation of pinned extractor dependencies and a pinned toolchain fallback where available ([[FR-010-choose-the-toolchain-in-a-fixed-order]]). depviewer announces these on stderr. Users can prepare both ahead of time for an offline scan.
+
+With `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]), depviewer warns on stderr that project tools may also use the network. Go can download project modules and switch to a downloaded toolchain according to the user's environment ([[FR-109-load-go-modules-without-running-the-projects-code]]).
 
 **Rationale / origin.** The code being scanned may be confidential, and depviewer must work offline.
 

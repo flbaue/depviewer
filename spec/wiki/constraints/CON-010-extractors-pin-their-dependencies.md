@@ -17,4 +17,4 @@ category: technical
 
 **Rationale / origin.** Results must not change because a dependency moved.
 
-**Impact.** Supported toolchain version ranges are tested in CI with the oldest and newest version ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]).
+**Impact.** The `go-versions` job in `.github/workflows/check.yml` tests Go 1.26.0 and the latest stable Go release. The main check runs with JDK 17, Node.js 22 and Dart 3.12.0. JDK 25 provides a separate compilation and lint check. [[ISS-024-small-contradictions-between-pages]] tracks the remaining gap against the range coverage in [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]].

@@ -13,7 +13,7 @@ category: technical
 
 # Checking a saved model needs no language toolchain
 
-**Constraint.** `depviewer check --model deps.json` checks a saved scan using only the depviewer binary ([[DR-002-the-scanner-core-is-a-static-go-binary]]).
+**Constraint.** `depviewer check --model deps.json --rules architecture.json` checks a saved scan against the supplied rules using only the depviewer binary ([[DR-002-the-scanner-core-is-a-static-go-binary]]).
 
 **Rationale / origin.** CI and agents can check against a model produced elsewhere, without installing Node or Dart.
 

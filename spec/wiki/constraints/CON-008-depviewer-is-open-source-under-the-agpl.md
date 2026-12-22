@@ -2,7 +2,7 @@
 id: CON-008
 type: constraint
 title: depviewer is open source under the AGPL
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-056-chat-go-support]]", "[[SRC-007-license]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-047-chat-decisions-on-relicensing-under-the-agpl]]"]

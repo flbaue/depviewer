@@ -2,7 +2,7 @@
 id: DN-006
 type: deployment-node
 title: CI runner
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-056-chat-go-support]]", "[[SRC-004-guide-for-ai-coding-agents]]"]
