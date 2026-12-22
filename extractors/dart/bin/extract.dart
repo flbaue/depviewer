@@ -405,11 +405,19 @@ class References extends RecursiveAstVisitor<void> {
     super.visitAssignmentExpression(node);
   }
 
+  /// Whether an expression also writes its operand: `x = 1`, `x += 1`, `x++` or `--x`, not `-x` or `x!`.
+  bool _writes(CompoundAssignmentExpression e, Expression operand) => switch (e) {
+        AssignmentExpression() => e.leftHandSide == operand,
+        PrefixExpression() => e.operator.lexeme == '++' || e.operator.lexeme == '--',
+        PostfixExpression() => e.operator.lexeme != '!',
+        _ => false,
+      };
+
   @override
   void visitIndexExpression(IndexExpression node) {
     final parent = node.parent;
     final offset = node.leftBracket.offset;
-    if (parent is CompoundAssignmentExpression && (parent is! AssignmentExpression || parent.leftHandSide == node)) {
+    if (parent is CompoundAssignmentExpression && _writes(parent, node)) {
       operatorCall(parent.readElement, offset);    // x[i] += 1 reads with [] and writes with []=
       operatorCall(parent.writeElement, offset);
     } else {

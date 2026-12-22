@@ -17,6 +17,9 @@ Vector minus(Vector a) => -a;
 bool same(Vector a, Vector b) => a != b;
 bool missing(Vector? a, Vector? b) => a == null || null != b;
 int read(Vector a) => a[0];
+int negated(Vector a) => -a[0];
+int flipped(Vector a) => ~a[0];
+int asserted(Vector a) => a[0]!;
 void write(Vector a) {
   a[0] = 1;
 }
