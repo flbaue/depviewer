@@ -14,6 +14,14 @@ size = guide.stat().st_size
 assert size <= 6000, size
 for link in re.findall(r"\]\(([^)]+)\)", guide.read_text()):
     assert (root / link).is_file(), link
+guides = subprocess.check_output(["git", "ls-files", "*AGENTS.md"], cwd=root, text=True)
+for path in guides.splitlines():
+    entry = (root / path).with_name("CLAUDE.md")
+    assert "@AGENTS.md" in entry.read_text().splitlines(), entry
+for command in re.findall(r"/(depviewer-[a-z-]+)", (root / "CLAUDE.md").read_text()):
+    assert (root / ".claude/skills" / command / "SKILL.md").is_file(), command
+for agent in ("reviewer", "code-search", "check-runner"):
+    assert (root / ".claude/agents" / (agent + ".md")).is_file(), agent
 for name in ("capture", "implement", "inspect", "recover", "report", "resolve"):
     assert (root / ".agents/skills" / ("sys42-" + name) / "SKILL.md").is_file()
 for skill in (root / ".agents/skills").iterdir():

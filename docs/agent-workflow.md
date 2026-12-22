@@ -1,11 +1,11 @@
 # Evaluate the agent workflow
 
 The baseline is f321fbc22ebec2c2276a6c512ff48c0bcadbf821. Its eight AGENTS.md files,
-tracked SKILL.md files and Claude agent definitions total 124487 bytes. The root accounts
+eight CLAUDE.md entry points, tracked SKILL.md files and Claude agent definitions total 124575 bytes. The root accounts
 for 13551 bytes. The root and spec guides together use 30993 bytes. Bytes measure the
 files, not the tokens a session reads. Run this on each checkout to reproduce the inventory.
 
-    git ls-files '*AGENTS.md' '*SKILL.md' '.claude/agents/*' | xargs wc -c
+    git ls-files '*AGENTS.md' '*CLAUDE.md' '*SKILL.md' '.claude/agents/*' | xargs wc -c
 
 Codex discovers instructions from the project root through the starting directory. Claude
 imports AGENTS.md through CLAUDE.md and can load nested guides as it reads files.
@@ -45,6 +45,6 @@ before compilation because the JDK lacked javac. Record unavailable results as u
 ## First comparison
 
 The root guide fell from 13551 to 5138 bytes (62% smaller). The complete inventory
-fell from 124487 to 121127 bytes. Most savings come from reading procedures only
+fell from 124575 to 121520 bytes. Most savings come from reading procedures only
 when needed. The isolated workflow tests exercise dirty results, skipped checks,
 failed commands and two diverged branches. They cannot measure live agent costs.
