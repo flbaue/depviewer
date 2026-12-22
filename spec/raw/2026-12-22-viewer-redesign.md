@@ -10,7 +10,8 @@ The maintainer asked for a new design of the viewer, based on the screenshots in
 added three points:
 
 1. The design considers the guide for first-time users of PR #96 (FR-094).
-2. Grey and blue arcs were barely visible in dark mode while another arc was selected.
+2. In the dark mode of the first draft, grey and blue arcs were barely visible while another arc was
+   selected. The current viewer fades them even more.
 3. The viewer applies the accessibility requirements behind the BFSG, that is WCAG 2.1 AA. This is
    a voluntary quality goal. It does not say that depviewer falls under the law.
 
@@ -22,6 +23,7 @@ Seen on `main` at `f96bdbb`, with `test/fixture` and `test/fixture-architecture.
    `PriceCalculator`, which breaks `layering`, `domain-pure` and `no-pkg-cycles`. The viewer draws
    that arc in the same blue as an upward arc that breaks nothing.
 2. The three red arcs lead from Service to Domain. The `layers` rule allows that direction.
+   They are part of the cycle that breaks `no-pkg-cycles`, but `Order.java:25` is what closes it.
    Levelize puts Domain above Service, so the allowed direction points upward.
 3. The details panel starts with the legend and help. It does not say that rules are broken.
 4. Depth is shown by blue bands behind all rows. They compete with the arcs.
@@ -36,11 +38,14 @@ Seen on `main` at `f96bdbb`, with `test/fixture` and `test/fixture-architecture.
 
 - Downward arcs are grey on the left. Upward arcs are blue on the right.
 - In a view with rules, only an arc that breaks a rule of severity `error` is red. It is also
-  thicker and labelled with the number of rules it breaks.
+  thicker and labelled with the number of `error` rules it breaks. The details panel also lists the
+  warnings.
+- A broken `no-cycles` rule reports every dependency of the cycle. Of these, only the upward arcs, in
+  the order shown, count as breaking it. The other arcs keep their colour and get no label.
 - An arc that breaks only rules of severity `warning` keeps its grey or blue and gets a label such
   as "1 warning".
-- In a view with rules, a cycle that breaks no rule turns no arc red. The rows in it say "in a
-  cycle".
+- In a view with rules, a cycle that breaks no rule turns no arc red. The rows of every cycle say "in
+  a cycle".
 - In a view without rules, red marks the upward arcs that close a cycle, as today, with a label
   "Cycle".
 - Other arcs stay readable while one is selected. The selected arc is thicker.
@@ -56,8 +61,9 @@ Seen on `main` at `f96bdbb`, with `test/fixture` and `test/fixture-architecture.
 - Inside a group, rows are levelized.
 
 Levelize shows the actual order of the code, the `layers` rule the intended one (DT-007). In the
-intended order, a dependency from a lower to a higher layer always points upward. With `strict`, one
-that skips a layer points downward and is still red.
+intended order, a dependency from a lower to a higher layer points upward, with two exceptions that
+are still red: one that skips a layer under `strict`, and one between groups the tree cannot put in
+the rule's order, such as an order that places another layer between two subgroups of Core.
 
 ### Tree
 
@@ -119,6 +125,9 @@ Without `--views`, at Files:
 For accessibility:
 
 - axe-core reports no violation of WCAG 2.1 A and AA in light, in dark and at 320 pixels.
+- While the arc from `Order.java` to `PriceCalculator.java` is selected, every other arc has a
+  contrast of at least 3:1 to each row colour it crosses, in light and dark. axe-core does not check
+  this, so the UI tests compute it.
 - A user reaches the reference `Order.java:25` with the keyboard alone.
 - A user assigns `com.example.notify` to a new group with the keyboard alone.
 - A person has gone through these two with a screen reader before the last step is released.
@@ -155,7 +164,8 @@ Not in the design, or only in part, and not to be dropped by accident:
 | FR-015, DT-007 | New order "As in the rules", default with a `layers` rule |
 | FR-016, DT-008 | Conflict, decided below: with rules in the view, a cycle alone no longer turns arcs red. A text replaces the red bar |
 | FR-017, FR-040 | The panel starts with the violations |
-| FR-022, FR-023 | **+ Group** becomes **New group** |
+| FR-042 | Conflict: changes which arcs are drawn as violations, their colour and their label |
+| FR-022 | **+ Group** becomes **New group**, also in `docs/viewer.md` and `docs/quick-start.md` |
 | FR-094 | Text and colours of the guide change after PR #96 is merged. Its UI tests look for the legend in the panel and for "Click + Group" |
 | QR-008 | Covers only text contrast and width. WCAG 2.1 AA goes in here or into a sibling |
 | CON-009 | axe-core joins the approved test dependencies |
@@ -174,6 +184,10 @@ The maintainer's answers of 2026-12-22, each the option the agent recommended:
 6. Groups the `layers` rule does not list go below the listed ones.
 7. An arc that breaks only a `warning` keeps its colour and gets a label.
 8. With one module, its row is hidden inside groups only.
+9. Of the arcs in a cycle that breaks `no-cycles`, only the upward ones are red.
+10. The label of an arc that breaks errors and warnings counts only the errors.
 
-The clickable design was made before decisions 7 and 8. It shows no warnings, and it hides the module
+Decisions 9 and 10 followed an independent review of this text.
+
+The clickable design was made before all of these decisions. It shows no warnings, and it hides the module
 row everywhere. This text wins where they differ.
