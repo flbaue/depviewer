@@ -2,7 +2,7 @@
 id: CC-003
 type: crosscutting-concept
 title: Persisted view keys
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-064-chat-group-types-in-the-viewer]]"]
