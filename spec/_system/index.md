@@ -237,7 +237,7 @@ every capture (the `sys42-capture` skill).
 ## Solution strategy
 
 - [[SOL-001-one-model-three-interfaces]] One model, three interfaces (current, accepted)
-- [[SOL-002-each-language-is-analysed-by-its-own-toolchain]] Each language is analysed by its own toolchain (target, accepted)
+- [[SOL-002-each-language-is-analysed-by-its-own-toolchain]] Each language is analysed by its own toolchain (current, accepted)
 - [[SOL-003-zero-setup-and-small-enough-to-inspect]] Zero setup and small enough to inspect (current, accepted)
 - [[SOL-004-architecture-as-code-with-a-ratchet]] Architecture as code with a ratchet (current, accepted)
 
@@ -335,9 +335,9 @@ every capture (the `sys42-capture` skill).
 - [[ISS-016-may-a-group-have-the-empty-id]] May a group have the empty id? (ambiguity, minor, resolved)
 - [[ISS-017-which-delivered-viewer-requirements-still-lack-a-ui-scenario]] Which delivered viewer requirements still lack a UI scenario? (gap, major, resolved)
 - [[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]] Do the drifted requirements still describe what was delivered? (question, major, open)
-- [[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]] Architecture and term pages still call delivered work planned (gap, minor, open)
+- [[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]] Architecture and term pages still call delivered work planned (gap, minor, resolved)
 - [[ISS-020-delivered-requirements-still-state-what-later-requirements-c]] Delivered requirements still state what later requirements changed (gap, minor, open)
-- [[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]] Go support is missing from the deployment, licence and network pages (gap, major, open)
+- [[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]] Go support is missing from the deployment, licence and network pages (gap, major, resolved)
 - [[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]] Is the T key a persisted view key, and does the viewer group types as check does? (contradiction, major, resolved)
 - [[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]] Renaming a plain source root's module without a migration breaks CON-006 (contradiction, major, resolved)
 - [[ISS-024-small-contradictions-between-pages]] Small contradictions between pages (contradiction, minor, open)
@@ -363,6 +363,9 @@ every capture (the `sys42-capture` skill).
 - [[ISS-044-dart-omits-calls-to-overloaded-operators]] Dart omits calls to overloaded operators (gap, major, open)
 - [[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]] Dart assigns a shared field type only to the first field (gap, minor, open)
 - [[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]] How should extractor tests compare equivalent source forms? (question, minor, open)
+- [[ISS-047-kotlin-drops-the-declaration-after-a-property-without-an-ini]] Kotlin drops the declaration after a property without an initialiser (gap, major, open)
+- [[ISS-048-kotlin-loses-calls-to-an-extension-on-a-type-alias]] Kotlin loses calls to an extension on a type alias (gap, minor, open)
+- [[ISS-049-an-ambiguous-kotlin-call-drops-guessed-links-after-it]] An ambiguous Kotlin call drops guessed links after it (gap, minor, open)
 
 ## Sources
 

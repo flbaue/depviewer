@@ -64,12 +64,18 @@ baseline names that module, change it by hand: the module in the keys `R:<module
 `P:<module>:<package>` and `F:<module>:<path>` (the path is now relative to the new root) and in
 `module:<name>` selectors. Write the baseline again with `--update-baseline`.
 
-Every `src/<set>/{java,kotlin}` folder of a project belongs to one module. Source sets that declare the
-same class, such as Android's `debug` and `release` or the `expect` and `actual` classes of Kotlin
-Multiplatform, are not kept apart: the model shows the class once, in the file scanned first. In Kotlin
-it gets the members and dependencies of all of them. In Java the other files stay empty, and each
-counts as an error (`duplicate class`). Leave the other sets out with `--exclude`, e.g.
-`--exclude '**/src/release'`.
+Every `src/<set>/{java,kotlin}` folder of a project belongs to one module. When several source sets
+declare the same class, such as Android's `debug` and `release` or the `expect` and `actual` classes of
+Kotlin Multiplatform, each copy is in the model, in its own file, with its own members and
+dependencies. The same goes for top-level functions, properties and type aliases in Kotlin. A
+reference links to the copy in its own source set. In a set without a copy, such as `main` next to
+`debug` and `release`, it is left out as ambiguous, as no build file is read to choose one.
+
+The copies share one name in selectors, saved views and baselines: accepting a violation of the class
+in `debug` also accepts the same one in `release`. With `--classes`, a compiled class goes to the source file
+it names. If several sets have a file of that name with the class, it goes to the one in `main` or
+`test`, as its output folder says, and is left out if that set has none. A module whose
+source sets declare the same Java class is compiled once more for each set with a copy.
 
 ## Kotlin
 

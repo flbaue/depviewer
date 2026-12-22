@@ -2,9 +2,9 @@
 id: ISS-021
 type: issue
 title: Go support is missing from the deployment, licence and network pages
-status: open
+status: resolved
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-22
 sources: ["[[SRC-056-chat-go-support]]"]
 related: ["[[DN-001-developer-machine]]", "[[DN-006-ci-runner]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]", "[[CON-008-depviewer-is-open-source-under-the-agpl]]", "[[CON-003-no-network-access-during-a-scan]]", "[[CTX-001-depviewer-context]]", "[[EIF-006-package-registries]]", "[[CON-010-extractors-pin-their-dependencies]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Go support is missing from the deployment, licence and network pages
@@ -34,4 +34,4 @@ resolved: null
 
 Either way, FR-105 is delivered, so editing it sets off a drift check.
 
-**Resolution.**
+**Resolution.** On 2026-12-22 the maintainer chose option 1. The Go proxy delivers modules and toolchains through the existing package registries interface. The deployment, quality, licence and dependency pages now cover Go. FR-105 records the trust boundary and awaits a delivery check.

@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-22T03:15:33Z"
 ---
 
 # Keep classes with the same name in different source sets
@@ -28,9 +28,11 @@ delivery-checked:
 
 ## Requirement
 
-When source sets of one module declare a class with the same qualified name, in Java or Kotlin, every copy is in the model, in its own file, with its own members and dependencies. The copies count as no error.
+When source sets of one module declare a class with the same qualified name, in Java or Kotlin, every copy is in the model, in its own file, with its own members and dependencies. The copies count as no error. The same goes for the top-level functions, properties and type aliases of Kotlin.
 
-A reference links to the copy in its own source set. From a set without a copy it is left out as ambiguous, as [[FR-099-keep-classes-with-the-same-name-in-different-modules]] does between modules. When FR-099 chooses a module that has several copies, this rule decides between them.
+A reference links to the copy in its own source set. From a set without a copy it is left out as ambiguous, as [[FR-099-keep-classes-with-the-same-name-in-different-modules]] does between modules. No build file is read to choose one. When FR-099 chooses a module that has several copies, this rule decides between them.
+
+The copies share one type key and one fingerprint, so accepting a violation of the class in one set accepts the same one in the others. With `--classes` ([[FR-070-read-dependencies-from-compiled-classes]]), a compiled class goes to the source file it names. If several sets have a file of that name with the class, it goes to the one in the set its output folder names, `main` or `test`. If that set has none, the class is left out.
 
 Persisted view keys keep their meaning ([[CON-006-persisted-view-keys-keep-their-meaning]]), and a module without such copies gives the same model as before.
 
@@ -40,6 +42,8 @@ Persisted view keys keep their meaning ([[CON-006-persisted-view-keys-keep-their
 - [ ] A class in `app/src/debug/java` that uses `Config` links to the copy in `debug`. A class in `app/src/main/java` that uses it links to neither copy.
 - [ ] With the Kotlin class `Platform` as `expect` in `src/commonMain/kotlin` and as `actual` in `src/jvmMain/kotlin` and `src/jsMain/kotlin`, the model has three `Platform` types, and the file in `commonMain` shows no dependency that only the file in `jvmMain` has.
 - [ ] In the same Kotlin project, a use of `Platform` in `src/jvmMain/kotlin` links to the copy in `jvmMain`, and a use in `src/jvmTest/kotlin`, which has no copy, links to none.
+- [ ] In that project, an `expect fun`, an `expect val` and an `expect class` with an `actual typealias` have a declaration in every set that has one. Uses link as they do for `Platform`.
+- [ ] With `--classes`, a compiled class in `target/classes` that `debug` and `release` declare in files of one name, but `main` does not, adds no dependency and changes none.
 - [ ] The scan of `test/fixture-maven/` gives the same model as before.
 
 ## Hierarchy
@@ -47,7 +51,5 @@ Persisted view keys keep their meaning ([[CON-006-persisted-view-keys-keep-their
 - **Parent:** [[FR-001-scan-a-code-base-into-one-model]]
 - **Children:** none.
 
-> [!note] Open points
-> - How the identities of the copies differ, for the type identity of [[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]] and for the fingerprints of violations.
-> - How `--classes` ([[FR-070-read-dependencies-from-compiled-classes]]) finds the source set a compiled class comes from.
-> - Whether a reference from `main` should link when a build file says which set it is built with.
+> [!note] Decided
+> The [[STK-004-maintainer]] decided on 2026-12-22 on Kotlin's functions, properties and type aliases, the shared key and fingerprint, `--classes`, and references from a set without a copy.

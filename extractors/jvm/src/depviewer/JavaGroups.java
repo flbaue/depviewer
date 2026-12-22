@@ -4,6 +4,7 @@ import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.JavacTask;
+import com.sun.source.util.SourcePositions;
 import com.sun.source.util.Trees;
 
 import javax.lang.model.util.Elements;
@@ -17,20 +18,21 @@ import java.util.*;
 
 
 /**
- * Classes with the same qualified name in different modules (spec FR-099). One javac run cannot hold
- * both copies, so the files are compiled in groups: one per module that has a copy, which sees its own
- * copies, and one for the other modules. Every group holds all files without a copy, so references
- * between modules stay exact. A project without such classes is compiled in one run, as before.
+ * Classes with the same qualified name in different modules (spec FR-099) or source sets (spec FR-131).
+ * One javac run cannot hold both copies, so the files are compiled in groups: one for the places of a
+ * module that see the same copies, and one for the places that see none. Every group holds everything but
+ * the copies it does not see, so references between them stay exact. A project without such classes is compiled in one run, as before.
  */
 final class JavaGroups {
 
     /** One javac run: the files it compiles and the files whose trees are scanned from it. */
     static final class Group {
-        final String module;   // the module whose copies this group holds, null for the other modules
+        final Root.Place place;   // one of those whose files are scanned and whose copies this group holds, null if they see none
         final List<Path> files = new ArrayList<>();
         final Set<Path> scanned = new HashSet<>();
+        final Map<Path, String> texts = new HashMap<>();   // what javac reads for a file that also declares a copy it leaves out
 
-        Group(String module) { this.module = module; }
+        Group(Root.Place place) { this.place = place; }
     }
 
     /** Diagnostics of one javac run, kept until it is known which of them count. */
@@ -63,9 +65,19 @@ final class JavaGroups {
         }
     }
 
-    static JavacTask task(JavaCompiler jc, Diags diags, List<String> opts, Collection<Path> files) {
+    /** A javac run over the files, reading the given texts instead of what some of them hold. */
+    static JavacTask task(JavaCompiler jc, Diags diags, List<String> opts, Collection<Path> files, Map<Path, String> texts) {
         StandardJavaFileManager fm = jc.getStandardFileManager(diags, Locale.ENGLISH, StandardCharsets.UTF_8);
-        return (JavacTask) jc.getTask(null, fm, diags, opts, null, fm.getJavaFileObjectsFromPaths(files));
+        List<JavaFileObject> sources = new ArrayList<>();
+        Iterator<Path> file = files.iterator();
+        for (JavaFileObject o : fm.getJavaFileObjectsFromPaths(files)) {
+            String text = texts.get(file.next());
+            sources.add(text == null ? o : new ForwardingJavaFileObject<>(o) {
+                @Override
+                public CharSequence getCharContent(boolean ignoreEncodingErrors) { return text; }
+            });
+        }
+        return (JavacTask) jc.getTask(null, fm, diags, opts, null, sources);
     }
 
     static void analyze(JavacTask task) {
@@ -99,60 +111,90 @@ final class JavaGroups {
         }
     }
 
-    /** Qualified top-level type names declared in more than one module, each with those modules in file order. */
-    static Map<String, List<String>> duplicates(List<CompilationUnitTree> units, Map<Path, Root> rootOfFile) {
-        Map<String, List<String>> modules = new LinkedHashMap<>();
+    /** Adds the qualified names of the files' top-level types to Copies. */
+    static void names(List<CompilationUnitTree> units, Map<Path, Root> rootOfFile) {
         for (CompilationUnitTree cu : units) {
             Root r = rootOfFile.get(path(cu));
-            if (r == null) continue;
-            for (String q : declared(cu)) {
-                List<String> ms = modules.computeIfAbsent(q, k -> new ArrayList<>());
-                if (!ms.contains(r.module)) ms.add(r.module);
-            }
+            if (r != null) for (String q : declared(cu)) Copies.add(q, r.place, true);
         }
-        modules.values().removeIf(ms -> ms.size() < 2);
-        return modules;
     }
 
-    /** The groups to compile, given the duplicates: the modules with copies first, in file order. */
-    static List<Group> groups(List<CompilationUnitTree> units, Map<Path, Root> rootOfFile, Map<String, List<String>> dups) {
-        Map<Path, List<String>> copies = new LinkedHashMap<>();   // a file with a copy, and the names it declares twice
-        Set<String> owners = new LinkedHashSet<>();
+    /** The groups to compile, given the names with copies: the places with copies first, in file order. */
+    static List<Group> groups(List<CompilationUnitTree> units, Map<Path, Root> rootOfFile, Set<String> dups, SourcePositions positions) {
+        Map<Root.Place, List<Object>> views = new LinkedHashMap<>();   // what the places see, those with a copy first
         for (CompilationUnitTree cu : units) {
             List<String> names = new ArrayList<>(declared(cu));
-            names.retainAll(dups.keySet());
+            names.retainAll(dups);
             if (names.isEmpty()) continue;
-            copies.put(path(cu), names);
-            owners.add(rootOfFile.get(path(cu)).module);
+            views.computeIfAbsent(rootOfFile.get(path(cu)).place, p -> view(p, dups));
         }
-        List<Group> out = new ArrayList<>();
-        for (String m : owners) out.add(group(m, units, rootOfFile, dups, copies));
-        Group rest = group(null, units, rootOfFile, dups, copies);
-        if (!rest.scanned.isEmpty()) out.add(rest);
+        for (CompilationUnitTree cu : units) views.computeIfAbsent(rootOfFile.get(path(cu)).place, p -> view(p, dups));
+        Map<List<Object>, Group> out = new LinkedHashMap<>();
+        views.forEach((p, v) -> { if (!v.isEmpty()) out.computeIfAbsent(v, k -> group(p, units, rootOfFile, views, dups, positions)); });
+        List<Group> groups = new ArrayList<>(out.values());
+        Group rest = group(null, units, rootOfFile, views, dups, positions);
+        if (!rest.scanned.isEmpty()) groups.add(rest);
+        return groups;
+    }
+
+    /** The module of a place and the copies it sees, empty if it sees none: places with the same view share a javac run. */
+    static List<Object> view(Root.Place place, Set<String> dups) {
+        List<Object> out = new ArrayList<>();
+        for (String q : dups) {
+            Root.Place p = Copies.seen(q, place);
+            if (p != null) { out.add(q); out.add(p); }
+        }
+        if (!out.isEmpty()) out.add(place.module());
         return out;
     }
 
-    static Group group(String module, List<CompilationUnitTree> units, Map<Path, Root> rootOfFile,
-                       Map<String, List<String>> dups, Map<Path, List<String>> copies) {
-        Group g = new Group(module);
+    /**
+     * All files, less the copies the places of the group do not see. Of a name they see no copy of, the
+     * first one is compiled: the files then still compile, though their references to it are left out.
+     */
+    static Group group(Root.Place place, List<CompilationUnitTree> units, Map<Path, Root> rootOfFile,
+                       Map<Root.Place, List<Object>> views, Set<String> dups, SourcePositions positions) {
+        Group g = new Group(place);
+        List<Object> view = place == null ? List.of() : views.get(place);
         for (CompilationUnitTree cu : units) {
             Path file = path(cu);
-            String m = rootOfFile.get(file).module;
-            List<String> names = copies.get(file);
-            // A copy is compiled in the group of its module, and in the other groups if its module has the
-            // first copy: a module without one then still compiles, though its references to it are left out.
-            if (names != null && names.stream().noneMatch(q -> m.equals(chosen(q, module, dups)))) continue;
+            Root.Place p = rootOfFile.get(file).place;
+            List<ClassTree> out = new ArrayList<>();
+            for (ClassTree t : types(cu)) {
+                String q = name(cu, t);
+                if (dups.contains(q) && !p.equals(chosen(q, place))) out.add(t);
+            }
+            if (!out.isEmpty()) {
+                if (out.size() == types(cu).size()) continue;
+                g.texts.put(file, without(cu, out, positions));
+            }
             g.files.add(file);
-            if (module == null ? !owns(m, dups) : module.equals(m)) g.scanned.add(file);
+            if (view.equals(views.get(p))) g.scanned.add(file);
         }
         return g;
     }
 
+    /** A file's text with spaces for some of its types, so that every line keeps its number. */
+    static String without(CompilationUnitTree cu, List<ClassTree> types, SourcePositions positions) {
+        try {
+            StringBuilder s = new StringBuilder(cu.getSourceFile().getCharContent(true));
+            for (ClassTree t : types) {
+                int end = (int) positions.getEndPosition(cu, t);
+                for (int i = (int) positions.getStartPosition(cu, t); i >= 0 && i < end; i++) {
+                    if (s.charAt(i) != '\n' && s.charAt(i) != '\r') s.setCharAt(i, ' ');
+                }
+            }
+            return s.toString();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     /**
-     * Whether an error is on a line that names a class of which the file's module has no copy: the group
-     * compiled another module's copy, so the error is not one of the project (its reference is left out).
+     * Whether an error is on a line that names a class of which the file's place sees no copy: the group
+     * compiled one all the same, so the error is not one of the project (its reference is left out).
      */
-    static boolean foreign(Diagnostic<? extends JavaFileObject> d, String module, Map<String, List<String>> dups) {
+    static boolean foreign(Diagnostic<? extends JavaFileObject> d, Root.Place place, Set<String> dups) {
         if (d.getSource() == null || d.getLineNumber() <= 0) return false;
         String line;
         try {
@@ -161,32 +203,34 @@ final class JavaGroups {
         } catch (java.io.IOException e) {
             return false;
         }
-        for (Map.Entry<String, List<String>> q : dups.entrySet()) {
-            if (q.getValue().contains(module)) continue;
-            String simple = q.getKey().substring(q.getKey().lastIndexOf('.') + 1);
+        for (String q : dups) {
+            if (Copies.seen(q, place) != null) continue;
+            String simple = q.substring(q.lastIndexOf('.') + 1);
             if (java.util.regex.Pattern.compile("(?<![\\w$])" + java.util.regex.Pattern.quote(simple) + "(?![\\w$])").matcher(line).find()) return true;
         }
         return false;
     }
 
-    /** The module whose copy of q a group of the given module compiles. */
-    static String chosen(String q, String module, Map<String, List<String>> dups) {
-        List<String> ms = dups.get(q);
-        return ms.contains(module) ? module : ms.get(0);
-    }
-
-    static boolean owns(String module, Map<String, List<String>> dups) {
-        for (List<String> ms : dups.values()) if (ms.contains(module)) return true;
-        return false;
+    /** The place whose copy of q the group of a place compiles: the one it sees, else the first. */
+    static Root.Place chosen(String q, Root.Place place) {
+        Root.Place p = Copies.seen(q, place);
+        return p != null ? p : Copies.java.get(q).get(0);
     }
 
     static List<String> declared(CompilationUnitTree cu) {
-        String pkg = cu.getPackageName() == null ? "" : cu.getPackageName().toString();
         List<String> out = new ArrayList<>();
-        for (Tree t : cu.getTypeDecls()) {
-            if (t instanceof ClassTree) out.add(Model.qual(pkg, ((ClassTree) t).getSimpleName().toString()));
-        }
+        for (ClassTree t : types(cu)) out.add(name(cu, t));
         return out;
+    }
+
+    private static List<ClassTree> types(CompilationUnitTree cu) {
+        List<ClassTree> out = new ArrayList<>();
+        for (Tree t : cu.getTypeDecls()) if (t instanceof ClassTree) out.add((ClassTree) t);
+        return out;
+    }
+
+    private static String name(CompilationUnitTree cu, ClassTree t) {
+        return Model.qual(cu.getPackageName() == null ? "" : cu.getPackageName().toString(), t.getSimpleName().toString());
     }
 
     static Path path(CompilationUnitTree cu) {

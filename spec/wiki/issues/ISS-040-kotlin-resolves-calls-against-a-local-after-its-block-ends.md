@@ -6,7 +6,7 @@ status: open
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
-related: ["[[FR-004-analyse-kotlin-by-name]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]"]
+related: ["[[FR-004-analyse-kotlin-by-name]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]", "[[ISS-047-kotlin-drops-the-declaration-after-a-property-without-an-ini]]"]
 tags: [issue]
 severity: major
 kind: gap
