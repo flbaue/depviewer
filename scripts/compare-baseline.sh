@@ -12,6 +12,8 @@ printf 'baseline %s\nimplementation %s\n' "$base" "$head"
 [ "$base" != "$head" ] || { echo 'No implementation commits to compare.' >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+# Each scanner must use its own embedded extractors.
+unset DEPVIEWER_HOME DEPVIEWER_JVM_EXTRACTOR
 for rev in "$base" "$head"; do
   mkdir "$tmp/$rev"
   git archive -o "$tmp/source.tar" "$rev"

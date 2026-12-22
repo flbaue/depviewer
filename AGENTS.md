@@ -28,9 +28,9 @@ search only when a short answer saves context. Run commands directly and delegat
 complex diagnosis only when needed.
 
 Every change, including wiki edits, goes on a feature branch in a PR the maintainer
-merges. A harness-required branch name is fine. For outside contributions see
-[CONTRIBUTING.md](CONTRIBUTING.md). Feature or behaviour changes need an issue first.
-Link the maintainer's plan approval there in the PR.
+merges. A harness-required branch name is fine. For feature or behaviour changes, outside
+contributors open an issue first and link the maintainer's plan approval there in the PR
+(see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 - New or changed behaviour requires sys42-capture and its opening round. The human
   owns spec/raw. Wait for selection and merge to main before implementing.

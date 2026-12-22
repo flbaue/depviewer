@@ -41,3 +41,10 @@ total tokens, 70% less E08 input and 30% less routine time. Recheck after model 
 
 Live session usage and timings are unmeasured. The baseline local verification stopped
 before compilation because the JDK lacked javac. Record unavailable results as unknown.
+
+## First comparison
+
+The root guide fell from 13551 to 5138 bytes (62% smaller). The complete inventory
+fell from 124487 to 121127 bytes. Most savings come from reading procedures only
+when needed. The isolated workflow tests exercise dirty results, skipped checks,
+failed commands and two diverged branches. They cannot measure live agent costs.

@@ -66,4 +66,45 @@ finish_checks
     assert strict["skipped"] == ["sample: no tool"] and strict["status"] == "failed"
     assert report("failed", 7)["failure_tail"] == ["broken"]
     assert not report("dirty")["eligible_for_reuse"]
-print("Verification report tests passed.")
+    print("Verification report tests passed.")
+
+    # A committed fix must be compared to main even if main has moved on.
+    (repo / "changed").unlink()
+    (repo / "test/checks").mkdir(parents=True)
+    for path in ("scripts/compare-baseline.sh", "test/checks/same_data.py"):
+        shutil.copy(root / path, repo / path)
+    build = repo / "scripts/build.sh"
+    build.write_text("""#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+mkdir build
+cp scanner build/depviewer
+""")
+    build.chmod(0o755)
+
+    def commit(value):
+        scanner = repo / "scanner"
+        scanner.write_text("""#!/bin/sh
+[ -z "$DEPVIEWER_HOME$DEPVIEWER_JVM_EXTRACTOR" ] || exit 9
+echo '""" + json.dumps({"n": value}) + "' > \"$2\"\n")
+        scanner.chmod(0o755)
+        run("git", "add", ".")
+        run("git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+            "commit", "--allow-empty", "-m", "fixture")
+        return run("git", "rev-parse", "HEAD").strip()
+
+    base = commit(1)
+    run("git", "remote", "add", "origin", str(repo))
+    compare = ("scripts/compare-baseline.sh", ".")
+    assert "baseline " + base in run(*compare, code=1)
+    run("git", "switch", "-c", "feature")
+    same = commit(1)
+    run("git", "switch", "main")
+    commit(2)
+    run("git", "switch", "feature")
+    result = run(*compare, DEPVIEWER_HOME="outside", DEPVIEWER_JVM_EXTRACTOR="outside.jar")
+    assert base in result and same in result
+    different = commit(3)
+    result = run(*compare, code=1)
+    assert base in result and different in result
+print("Merge-base comparison tests passed.")
