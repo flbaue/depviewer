@@ -372,6 +372,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-053-kotlin-loses-calls-to-an-extension-imported-under-another-na]] Kotlin loses calls to an extension imported under another name (gap, minor, open)
 - [[ISS-054-kotlin-reads-a-nested-library-class-as-its-outer-class]] Kotlin reads a nested library class as its outer class (gap, minor, open)
 - [[ISS-055-kotlin-reads-the-type-arguments-of-an-alias-only-roughly]] Kotlin reads the type arguments of an alias only roughly (gap, minor, open)
+- [[ISS-056-kotlin-drops-an-object-on-the-line-after-an-operator-or-else]] Kotlin drops an object on the line after an operator or else (gap, minor, open)
 
 ## Sources
 

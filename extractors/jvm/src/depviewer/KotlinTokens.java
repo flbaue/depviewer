@@ -264,11 +264,13 @@ abstract class KotlinTokens {
         return KT_DECL.contains(w);
     }
 
-    /** End of an expression body / initializer starting at s: next declaration on a new line, ';' or e. What follows a `=` is a value. */
+    /** End of an expression body / initializer starting at s: next declaration on a new line, ';' or e. What follows a `=` is a value, also after annotations. */
     int declEnd(KtFile f, int s, int e) {
-        int i = s;
+        int i = s, value = s;
         while (i < e) {
-            if (i > s && f.t.get(i).first && !f.is(i - 1, "=") && declStart(f, i, e)) return i;
+            if (i > s && f.is(i - 1, "=")) value = i;
+            if (i == value && f.is(i, "@")) { i = value = annotationEnd(f, i, e); continue; }
+            if (i > value && f.t.get(i).first && declStart(f, i, e)) return i;
             if (f.is(i, ";")) return i;
             String c = f.t.get(i).s;
             if ((c.equals("(") || c.equals("[") || c.equals("{")) && f.match[i] > i) { i = f.match[i] + 1; continue; }

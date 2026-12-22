@@ -100,9 +100,23 @@ class Next {
             object : Face { override fun x() = Dep() }.run { }
     val commented: Any = // why
         object : Face { override fun x() = Dep() }
+    val annotated: Any =
+        @Suppress("X")
+        @Deprecated("") object : Face { override fun x() = Dep() }
+    val annotatedBy: Face by
+        @Suppress("X")
+        object : Face { override fun x() = Dep() }
+    val annotatedGetter: Any
+        get() =
+            @Suppress("X")
+            object : Face { override fun x() = Dep() }
     val last = 1
+    @Deprecated("")
     object Named { val d = Dep() }
     fun after() =
+        object : Face { override fun x() = Dep() }
+    fun annotatedFun() =
+        @Suppress("X")
         object : Face { override fun x() = Dep() }
 }
 val top: Any =
@@ -112,6 +126,7 @@ N=main:a.Next
 sets_facts "$N.typed > main:a.Face" "$N.typed > main:a.Dep" "$N.plain > main:a.Face" "$N.plain > main:a.Dep" \
   "$N.function > main:a.Dep" "$N.delegate > main:a.Face" "$N.delegate > main:a.Dep" "$N.getter > main:a.Face" "$N.getter > main:a.Dep" \
   "$N.setter > main:a.Face" "$N.setter > main:a.Dep" "$N.commented > main:a.Face" "$N.commented > main:a.Dep" \
+  "$N.annotated > main:a.Face" "$N.annotated > main:a.Dep" "$N.annotatedBy > main:a.Dep" "$N.annotatedGetter > main:a.Dep" "$N.annotatedFun > main:a.Dep" \
   "!$N.fun" "$N.last" "!$N.last > main:a.Dep" "$N.Named.d > main:a.Dep" "$N.after > main:a.Face" \
   'main:a.NextKt.top > main:a.Face' 'main:a.NextKt.top > main:a.Dep' main:a.Other
 }
