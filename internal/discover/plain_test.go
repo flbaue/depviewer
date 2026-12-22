@@ -133,6 +133,15 @@ func TestPlainRootBuilds(t *testing.T) {
 	if want := map[string][]string{"app": {"app", "."}, "b": {"."}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("builds = %v, want %v", got, want)
 	}
+	// A project keeps its folders for itself, also when its sources are excluded.
+	root = tree(t, map[string]string{"src/main/java/A.java": "", "examples/src/B.java": ""})
+	e, err := NewExcludes([]string{root}, []string{"src"}, nil, "")
+	must(t, err)
+	roots, err = FindRoots(root, true, e)
+	must(t, err)
+	if len(roots) != 1 || !reflect.DeepEqual(roots[0].Builds, []string{filepath.Join(root, "examples")}) {
+		t.Errorf("next to a project: %+v", roots)
+	}
 }
 
 // TestSettlePlain: of two files with one path in modules of one name the first by path stays.

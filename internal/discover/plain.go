@@ -86,15 +86,18 @@ func rootAbove(in, dir string, isRoot map[string]bool) string {
 }
 
 // newPlainRoot is a plain root, named after its folder or, when that is called src, after the one
-// above. Jars and compiled classes may lie in the folder above src and in the scanned folder.
+// above. Jars and compiled classes may lie in the folder above src and in the scanned folder, unless
+// that is a project with source sets of its own, whose jars and classes they then are.
 func newPlainRoot(in, dir string) Root {
 	r := Root{Dir: dir, ProjectDir: dir, Plain: true}
 	project := dir
 	if filepath.Base(dir) == "src" {
 		project = filepath.Dir(dir)
-		r.Builds = append(r.Builds, project)
+		if !hasSets(dir) {
+			r.Builds = append(r.Builds, project)
+		}
 	}
-	if in != dir && in != project {
+	if in != dir && in != project && !hasSets(filepath.Join(in, "src")) {
 		r.Builds = append(r.Builds, in)
 	}
 	r.Module = folderName(project)

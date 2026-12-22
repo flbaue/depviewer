@@ -65,9 +65,11 @@ func testSet(set string) bool { return strings.Contains(set, "test") || strings.
 // src/<set>/{java,kotlin} folder, excluded or not. Its Java and Kotlin files are data (FR-117).
 func resourceFolder(path string) bool {
 	src := filepath.Dir(filepath.Dir(path))
-	if filepath.Base(path) != "resources" || filepath.Base(src) != "src" {
-		return false
-	}
+	return filepath.Base(path) == "resources" && filepath.Base(src) == "src" && hasSets(src)
+}
+
+// hasSets tells whether a folder src holds a <set>/{java,kotlin} folder, excluded or not.
+func hasSets(src string) bool {
 	sets, _ := os.ReadDir(src) // a folder that cannot be read has no source set to see
 	for _, set := range sets {
 		if isDir(filepath.Join(src, set.Name(), "java")) || isDir(filepath.Join(src, set.Name(), "kotlin")) {

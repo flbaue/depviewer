@@ -22,6 +22,7 @@ type found struct {
 	java, kotlin     []string       // absolute paths, in walk order
 	rootOf           map[string]int // file -> index in roots
 	ts, dart, goMods []discover.Module
+	contested        []string // files of plain roots that another one with their path was left out for
 }
 
 // trustNote is what a scan with --trust-project says first (FR-105).
@@ -174,6 +175,7 @@ func (f *found) settleRoots(log io.Writer) {
 		_, _ = fmt.Fprintf(log, "note: %s is outside every src/<set>/{java,kotlin} folder: %s scanned as module %s\n", shortPath(r.Dir), files, r.Module)
 	}
 	for _, c := range clashes {
+		f.contested = append(f.contested, c.Kept)
 		_, _ = fmt.Fprintf(log, "note: %s is left out: module %s already has %s with the same path\n", shortPath(c.Dropped), c.Module, shortPath(c.Kept))
 	}
 }
@@ -349,6 +351,9 @@ func toolchains(o *options, f *found, res toolchain.Resources, m *model.Model, l
 	}
 	if o.classes {
 		jvm.Options.Set("classes", true)
+		if len(f.contested) > 0 {
+			jvm.Options.Set("contested", anys(f.contested))
+		}
 	}
 	golang := toolchain.New("go", "Go", res, m, log)
 	if o.trust {

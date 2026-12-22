@@ -44,14 +44,14 @@ final class ClassMode {
     int read, stale, corrected, added;
 
     /** Reads the classes of the roots' projects and changes the model; returns a line for the log. The
-     *  sources are the files of the scan. */
-    String apply(List<Root> roots, Set<Path> sources) throws IOException {
+     *  sources are the files of the scan; for the contested ones it left out another with their path. */
+    String apply(List<Root> roots, Set<Path> sources, Set<Path> contested) throws IOException {
         for (Node n : nodes) {
             if (n.parent >= 0) children.computeIfAbsent(n.parent, k -> new ArrayList<>()).add(n);
             int bang = n.id.startsWith("T:") ? n.id.indexOf('!') : -1;
             if (bang > 0 && n.parent >= 0 && nodes.get(n.parent).kind.equals("file")) dups.add(n.id.substring(bang + 1).replace('.', '/'));
         }
-        List<Claim> claims = claims(roots, sources);
+        List<Claim> claims = claims(roots, sources, contested);
         for (Claim c : claims) {
             Map<String, Node> files = owned(c, claims);
             for (String dir : DIRS) if (dir.contains("test") == c.test) readDir(c.project, c.build.resolve(dir), c.module, files);
@@ -66,17 +66,18 @@ final class ClassMode {
         final Path project, build;
         final String module;
         final boolean test;
-        final int rank;   // whose the folder is: 0 a project's own, 1 a plain root's own, 2 only near a plain root
+        final int rank;   // whose the folder is: 0 a project's own, 1 a plain root's own or the one above its src, 2 only near a plain root
         Map<String, Node> files;
 
         Claim(Root r, Path build, boolean test) {
             this.project = r.projectDir; this.build = build; this.module = r.module; this.test = test;
-            this.rank = !r.dir.equals(r.projectDir) ? 0 : build.equals(r.projectDir) ? 1 : 2;
+            this.rank = !r.dir.equals(r.projectDir) ? 0 : build.equals(r.projectDir)
+                    || r.dir.endsWith("src") && build.equals(r.dir.getParent()) ? 1 : 2;
         }
     }
 
     /** Each project's claims on its folders: main classes for main files, test classes for test files. */
-    List<Claim> claims(List<Root> roots, Set<Path> sources) {
+    List<Claim> claims(List<Root> roots, Set<Path> sources, Set<Path> contested) {
         List<Claim> out = new ArrayList<>();
         Set<List<Object>> done = new HashSet<>();   // the roots of one project share its folders
         for (Root r : roots) {
@@ -85,6 +86,8 @@ final class ClassMode {
                 for (boolean test : new boolean[]{false, true}) {
                     Claim c = new Claim(r, build, test);
                     c.files = filesOf(r.projectDir, r.module, test, sources);
+                    // Classes that only lie nearby may come from the file that was left out.
+                    if (c.rank == 2) c.files.values().removeIf(n -> contested.contains(r.projectDir.resolve(n.path).normalize()));
                     out.add(c);
                 }
             }

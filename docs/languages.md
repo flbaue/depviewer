@@ -53,7 +53,8 @@ note also names each such root in a tree that has `src/<set>/{java,kotlin}` fold
 out, use `--exclude`.
 
 For such a module, jars, `target/classpath.txt` and compiled classes are also looked for in the folder
-above its `src` and in the scanned folder.
+above its `src` and in the scanned folder, unless that is a project with `src/<set>/{java,kotlin}`
+folders of its own. Classes in the scanned folder that fit files of several modules are not read.
 
 Up to v0.4 such files were scanned only in a tree without any `src/{main,test}/{java,kotlin}`
 folder, as one module named after the scanned folder. If your saved view, architecture file or
@@ -63,8 +64,9 @@ baseline names that module, change it by hand: the module in the keys `R:<module
 
 Every `src/<set>/{java,kotlin}` folder of a project belongs to one module. Source sets that declare the
 same class, such as Android's `debug` and `release` or the `expect` and `actual` classes of Kotlin
-Multiplatform, are not kept apart: the model shows the class once, in the file scanned first, with the
-members and dependencies of all of them. Leave the other sets out with `--exclude`, e.g.
+Multiplatform, are not kept apart: the model shows the class once, in the file scanned first. In Kotlin
+it gets the members and dependencies of all of them. In Java the other files stay empty, and each
+counts as an error (`duplicate class`). Leave the other sets out with `--exclude`, e.g.
 `--exclude '**/src/release'`.
 
 ## Kotlin
