@@ -8,6 +8,12 @@ kotlin_next_line
 kotlin_ambiguous
 kotlin_class_alias
 kotlin_library_alias
+kotlin_scopes
+kotlin_alias_chain
+kotlin_import_alias
+kotlin_nested_library
+kotlin_alias_arguments
+kotlin_inner_annotation
 }
 
 # A property with a type and nothing after it ends there: the next declaration has its own node (ISS-047).

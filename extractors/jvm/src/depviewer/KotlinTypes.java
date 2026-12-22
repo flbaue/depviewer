@@ -38,6 +38,8 @@ abstract class KotlinTypes extends KotlinDeclarations {
         int s = sp.s;
         while (s < sp.e && sp.f.is(s, "@")) s = annotationEnd(sp.f, s, sp.e);   // of the value, not its type
         for (int i = s; i < sp.e; i++) {
+            boolean label = i > s && sp.f.t.get(i - 1).ident && sp.f.t.get(i - 1).end == sp.f.t.get(i).start;   // this@Outer
+            if (sp.f.is(i, "@") && !label) { i = annotationEnd(sp.f, i, sp.e) - 1; continue; }
             if (!sp.f.ident(i) || (i > s && (sp.f.is(i - 1, ".") || sp.f.is(i - 1, "::")))) continue;
             int t = typeName(sp, sp.f.t.get(i).s);
             if (t < -1) return t;
@@ -46,9 +48,17 @@ abstract class KotlinTypes extends KotlinDeclarations {
         return -1;
     }
 
+    /** The type an alias names, which may be an alias too; any other type itself. */
     int aliasTarget(int t) {
         Node n = nodes.get(t);
         if (n.kind.equals("typealias")) { Integer a = valueType.get(t); if (a != null && a != t) return a; }
+        return t;
+    }
+
+    /** The type at the end of a chain of aliases, or the alias where the chain turns back on itself. */
+    int aliasEnd(int t) {
+        Set<Integer> passed = new HashSet<>();
+        while (passed.add(t)) t = aliasTarget(t);
         return t;
     }
 
@@ -90,13 +100,20 @@ abstract class KotlinTypes extends KotlinDeclarations {
         return false;
     }
 
-    /** Whether the type written in an entry of typeRefs has a project type as an argument, such as List<Item>. */
-    private boolean ofProjectType(Object[] r) {
+    /** Whether the type written in an entry of typeRefs or receivers has a project type as an argument, such as List<Item>. */
+    boolean ofProjectType(Object[] r) {
         KtFile f = (KtFile) r[1];
         int s = (int) r[2], e = (int) r[3];
         while (s < e && !f.is(s, "<")) s++;
         @SuppressWarnings("unchecked") List<Integer> ts = (List<Integer>) r[4];
-        return firstProjectType(new Span(f, (int) r[0], s, e, ts, -1)) != -1;
+        Span sp = new Span(f, (int) r[0], s, e, ts, -1);
+        if (firstProjectType(sp) != -1) return true;
+        for (int i = s; i < e; i++) {   // named with its package: List<a.Item>
+            if (!f.ident(i) || !f.is(i + 1, ".") || f.is(i - 1, ".")) continue;
+            int t = qualifiedType(sp, i, e);
+            if (t < -1 || t >= 0 && !nodes.get(t).kind.startsWith("ext")) return true;
+        }
+        return false;
     }
 
     /**
@@ -120,15 +137,24 @@ abstract class KotlinTypes extends KotlinDeclarations {
         return null;
     }
 
-    /** The types an extension on a type belongs to: the type and, for an alias, the project types it stands for. */
+    /**
+     * The types an extension on a type belongs to: the type and, for an alias, the project types it stands for. If the
+     * chain ends in a library class, it stops at an alias that gives another one a project type, such as Box<Item>.
+     */
     List<Integer> extended(int type) {
         List<Integer> out = new ArrayList<>();
+        int given = -1;
         while (type != -1 && !out.contains(type)) {
             out.add(type);
             Object[] alias = aliases.get(known(type));
             if (alias == null) break;
             int target = written(alias);
-            if (target == -1 || functionType(alias) || target >= 0 && nodes.get(target).kind.equals("ext-type")) { library.add(type); break; }
+            if (target == -1 || functionType(alias) || target >= 0 && nodes.get(target).kind.equals("ext-type")) {
+                if (given >= 0) out.subList(given + 1, out.size()).clear();
+                library.add(out.get(out.size() - 1));
+                break;
+            }
+            if (given < 0 && ofProjectType(alias)) given = out.size() - 1;
             type = target;
         }
         return out;
@@ -152,7 +178,7 @@ abstract class KotlinTypes extends KotlinDeclarations {
         boolean hidden = t < 0;
         t = known(t);
         while (i + 2 < e && f.is(i + 1, ".") && f.ident(i + 2)) {   // nested: Outer.Inner
-            int nt = nested(t, f.t.get(i + 2).s);
+            int nt = nodes.get(t).kind.equals("ext-type") ? nestedExternal(t, f.t.get(i + 2).s) : nested(t, f.t.get(i + 2).s);
             if (nt < 0) break;
             t = nt;
             i += 2;
@@ -163,8 +189,21 @@ abstract class KotlinTypes extends KotlinDeclarations {
     int nested(int type, String name) {
         Node n = nodes.get(type);
         if (n.q == null) return -1;
-        Node c = byId.get("T:" + n.copy + n.q + "." + name);
+        Node c = byId.get(n.kind.equals("ext-type") ? "XT:" + n.q + "." + name : "T:" + n.copy + n.q + "." + name);
         return c != null && isType(c) ? c.idx : -1;
+    }
+
+    /** The outermost class of each nested library class. */
+    final Map<Integer, Integer> outermost = new HashMap<>();
+
+    /** A nested class of a library class, such as Map.Entry: an external of its own, as its members are not
+     *  those of the outer class. -1 for a name without a lower-case letter, which is a constant such as RegexOption.IGNORE_CASE. */
+    int nestedExternal(int outer, String name) {
+        if (name.equals(name.toUpperCase(Locale.ROOT))) return -1;
+        Node o = nodes.get(outer), pkg = nodes.get(o.parent);
+        int t = external(pkg.q, o.q + "." + name, o.name + "." + name, null);
+        outermost.put(t, outermost.getOrDefault(outer, outer));
+        return t;
     }
 
     /** Resolves a simple type name in the context of a span. */
@@ -194,7 +233,10 @@ abstract class KotlinTypes extends KotlinDeclarations {
             int d2 = pkg.lastIndexOf('.');
             if (d2 > 0 && Character.isUpperCase(pkg.charAt(d2 + 1))) {
                 Node outer = type(pkg, f.root.place);
-                if (outer == null) return external(pkg.substring(0, d2), pkg, pkg.substring(d2 + 1), null);
+                if (outer == null) {
+                    int o = external(pkg.substring(0, d2), pkg, pkg.substring(d2 + 1), null), inner = nestedExternal(o, simple);
+                    return inner < 0 ? o : inner;
+                }
             }
             return external(pkg.isEmpty() ? "(default package)" : pkg, fq, simple, null);
         }

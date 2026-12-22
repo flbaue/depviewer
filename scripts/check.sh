@@ -28,7 +28,8 @@ same-data|test/checks/same_data.py on planted models
 jvm|scan of the Java/Kotlin fixture, its model and the choice of the JDK
 plain|Java and Kotlin files outside every src/<set>/{java,kotlin} folder
 sets|classes several source sets of a module declare
-kotlin|the ends of Kotlin declarations and extensions on type aliases
+java|the kinds of the dependencies in the head of a Java type
+kotlin|the ends of Kotlin declarations, scopes of locals and extensions on type aliases
 ts|scans of the TypeScript fixtures and the choice of TypeScript
 dart|scan of the Dart fixture and the choice of the Dart SDK
 golang|scan of the Go fixture and the choice of the go toolchain
@@ -156,6 +157,8 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/plain.sh
 . scripts/check/sets.sh
 . scripts/check/kotlin.sh
+. scripts/check/kotlin_names.sh
+. scripts/check/java_types.sh
 . scripts/check/golang.sh
 . scripts/check/precision.sh
 . scripts/check/core.sh

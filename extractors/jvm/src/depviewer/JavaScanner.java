@@ -278,8 +278,20 @@ final class JavaScanner {
             kind = te.getKind() == ElementKind.INTERFACE ? K_EXTENDS : K_IMPLEMENTS;
             scan(ct.getImplementsClause(), v);
             kind = K_USES;
+            scan(ct.getPermitsClause(), v);   // only what the source names, not what javac infers
             scan(ct.getMembers(), v);
             ctx.pop();
+            return null;
+        }
+
+        /** Only the type itself is extended or implemented, its arguments are used. */
+        @Override
+        public Void visitParameterizedType(ParameterizedTypeTree t, Void v) {
+            scan(t.getType(), v);
+            int outer = kind;
+            kind = K_USES;
+            scan(t.getTypeArguments(), v);
+            kind = outer;
             return null;
         }
 

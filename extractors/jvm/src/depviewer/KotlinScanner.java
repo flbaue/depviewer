@@ -25,6 +25,8 @@ final class KotlinScanner extends KotlinTypes {
 
     /** Extensions on an alias of a library class, and the alias they are declared on. */
     private final Map<Integer, Integer> onLibrary = new HashMap<>();
+    /** Those of them whose receiver has a project type as an argument, such as Box<Item>: no import finds them. */
+    private final Set<Integer> ofProject = new HashSet<>();
 
     // ------------------------------------------------ resolution
 
@@ -90,7 +92,7 @@ final class KotlinScanner extends KotlinTypes {
                 List<Integer> types = new ArrayList<>(List.of(known(t)));
                 if (t < 0 || expected.contains(t)) types.addAll(others(nodes.get(known(t))));
                 for (int type : types) index(members.computeIfAbsent(type, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
-                if (library.contains(t)) onLibrary.put((int) r[0], receiver);
+                if (library.contains(t)) { onLibrary.put((int) r[0], receiver); if (ofProjectType(r)) ofProject.add((int) r[0]); }
             }
         }
         for (Object[] p : javaToKotlin) javaMemberRef((Raw) p[0], (int) p[1], (boolean) p[2]);
@@ -148,19 +150,22 @@ final class KotlinScanner extends KotlinTypes {
             List<Integer> r = lookup(st, name, place, seen);
             if (!r.isEmpty()) return r;
         }
-        return List.of();
+        return aliasTarget(type) == type ? List.of() : lookup(type, name, place, seen);   // an alias of an alias
     }
 
-    /** The extensions on an alias of a library class that a file imports by name, for a value of that class or a subclass. */
+    /** The extensions a file imports by name: on an alias of a library class, for a value of that class or a subclass, or under another name. */
     List<Integer> imported(KtFile f, String name, int type) {
         String fq = f.imports.get(name);
-        if (fq == null || onLibrary.isEmpty()) return List.of();
+        if (fq == null) return List.of();
         int dot = fq.lastIndexOf('.');
         String owner = dot < 0 ? "" : fq.substring(0, dot), simple = fq.substring(dot + 1);
+        if (simple.equals(name) && onLibrary.isEmpty()) return List.of();
         List<Integer> l = topLevel(owner, simple), out = new ArrayList<>();
         Node object = l == null && dot > 0 ? type(owner, f.root.place) : null;
         if (object != null) l = lookup(object.idx, simple, f.root.place);
         if (l == null) return out;
+        if (!simple.equals(name)) for (int m : lookup(type, simple, f.root.place)) if (l.contains(m)) out.add(m);
+        if (!out.isEmpty()) return out;
         Set<Integer> types = new LinkedHashSet<>();
         withSupers(type, types);
         Set<String> names = new HashSet<>();
@@ -168,7 +173,7 @@ final class KotlinScanner extends KotlinTypes {
         names.remove(null);
         for (int m : seen(l, f.root.place)) {
             Integer alias = onLibrary.get(m);
-            if (alias != null && names.contains(libraryName(alias))) out.add(m);
+            if (alias != null && !ofProject.contains(m) && names.contains(libraryName(alias))) out.add(m);
         }
         return out;
     }
@@ -304,11 +309,12 @@ final class KotlinScanner extends KotlinTypes {
     void refs(Span sp) {
         KtFile f = sp.f;
         List<Tok> t = f.t;
-        Map<String, Integer> vars = new HashMap<>();
+        KotlinScopes vars = new KotlinScopes(this, sp);
         Set<Integer> used = new LinkedHashSet<>();
         Map<Integer, Integer> typeOf = new HashMap<>();
         int self = sp.types.isEmpty() ? -1 : sp.types.get(sp.types.size() - 1);
         for (int i = sp.s; i < sp.e; i++) {
+            vars.at(i);
             Tok k = t.get(i);
             if (!k.ident || i == sp.skip) continue;
             String s = k.s;
@@ -316,20 +322,20 @@ final class KotlinScanner extends KotlinTypes {
                 if ((s.equals("this") || s.equals("super")) && self >= 0) typeOf.put(i, self);
                 continue;
             }
-            if (f.is(i - 1, "@") && i >= 2 && t.get(i - 2).end == t.get(i - 1).start) continue;   // label: return@forEach
+            if (f.is(i - 1, "@") && i >= 2 && t.get(i - 2).ident && t.get(i - 2).end == t.get(i - 1).start) continue;   // label: return@forEach
             if (f.is(i + 1, "=") && (f.is(i - 1, "(") || f.is(i - 1, ","))) continue;                // named argument
             int line = k.line;
             // declarations of local names: (x: T, val x: T, { x: T -> }, val x = T(...)
             if (f.is(i + 1, ":") && (f.is(i - 1, "(") || f.is(i - 1, ",") || f.word(i - 1, "val") || f.word(i - 1, "var") || f.is(i - 1, "{"))) {
                 int ty = declaredType(sp, i + 2, typeEnd(f, i + 2, sp.e));
-                vars.put(s, known(ty));
+                vars.put(i, known(ty));
                 continue;
             }
             if ((f.word(i - 1, "val") || f.word(i - 1, "var")) && i - 1 > sp.s) {   // local: val x = Foo(...)
-                vars.put(s, f.is(i + 1, "=") && f.ident(i + 2) ? known(typeName(sp, t.get(i + 2).s)) : -1);
+                vars.put(i, f.is(i + 1, "=") && f.ident(i + 2) ? known(typeName(sp, t.get(i + 2).s)) : -1);
                 continue;
             }
-            if (f.word(i - 1, "for") || (f.is(i - 1, "(") && f.word(i - 2, "for"))) { vars.put(s, -1); continue; }
+            if (f.word(i - 1, "for") || (f.is(i - 1, "(") && f.word(i - 2, "for"))) { vars.put(i, -1); continue; }
             boolean afterDot = i > sp.s && (f.is(i - 1, ".") || f.is(i - 1, "::"));
             int call = callParen(f, i);
             boolean isCall = call >= 0 || f.is(i + 1, "{");
@@ -388,10 +394,11 @@ final class KotlinScanner extends KotlinTypes {
                 int target = ty, kind = sp.kind >= 0 ? sp.kind : K_USES;
                 if (c2 >= 0 && sp.kind < 0) {
                     kind = K_NEW;
-                    List<Integer> ctors = members.getOrDefault(see(aliasTarget(ty), f.root.place), Map.of()).get("<init>");
+                    List<Integer> ctors = members.getOrDefault(see(aliasEnd(ty), f.root.place), Map.of()).get("<init>");
                     if (ctors != null && !ctors.isEmpty()) target = ctors.get(0);
                 }
                 addEdge(sp.from, target, kind, t.get(at).line);
+                if (outermost.containsKey(ty)) addEdge(sp.from, outermost.get(ty), kind, t.get(at).line);   // as for Java
                 int at2 = valued(ty);
                 used.add(at2);
                 typeOf.put(at, at2);
