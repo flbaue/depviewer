@@ -49,3 +49,5 @@ resolved: null
 4. For FR-027, build the open criterion as a small fix. Done on 2026-12-22.
 
 **Resolution.** The maintainer confirmed on 2026-12-22 that the changes left the delivered behaviour of 16 requirements as it was, and their delivery is `implemented` again: FR-014, FR-015, FR-016, FR-017, FR-018, FR-022, FR-032, FR-038, FR-042, FR-050, FR-065, FR-077, FR-078, FR-080, FR-094 and FR-099. The diff of each page since its last check was read first: links, pointers and `status`, and the two texts of FR-077 and FR-078, which the built program meets. The other 22 need a verify run with evidence per criterion (option 2), and so do the seven pages that got a note for [[ISS-020-delivered-requirements-still-state-what-later-requirements-c]].
+
+A verify run on 2026-12-22 at commit `9ed1156` checked every criterion of [[FR-085-propose-a-draft-architecture-file]] and of [[FR-117-scan-java-and-kotlin-files-outside-every-source-root]], one of the seven pages with a note. The maintainer confirmed the results, and both are `implemented` again. Criterion 2 of FR-117 now asks for every Java file instead of 14, so its note is gone.

@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-22T00:52:31Z"
+delivery: implemented
+delivery-checked: "2026-12-22T21:45:34Z"
 ---
 
 # Scan Java and Kotlin files outside every source root
@@ -36,12 +36,10 @@ Every `src/<set>/{java,kotlin}` folder is a source root of its project, not only
 
 A tree without any `src/<set>/{java,kotlin}` folder scans the same files as before.
 
-**Changed since delivery.** The number of files in criterion 2 is that of the day it was built. The Kotlin scanner has been split into more files since.
-
 ## Acceptance criteria
 
 - [ ] A tree with `app/src/main/java/a/A.java` and `tools/gen/src/g/Gen.java` (`package g`) gives the modules `app` and `gen`, and the scan prints a note naming `tools/gen/src` with 1 file.
-- [ ] `depviewer --no-tests .` on depviewer's repository, whose fixtures hold `src/main/java` folders, has the 14 files of `extractors/jvm/src/` in the module `jvm`.
+- [ ] `depviewer --no-tests .` on depviewer's repository, whose fixtures hold `src/main/java` folders, has every Java file of `extractors/jvm/src/` in the module `jvm`.
 - [ ] With `--exclude tools`, the first tree gives only `app` and prints no note.
 - [ ] `app/src/integrationTest/java/a/ItA.java` is in the module `app` with the test flag, and `--no-tests` leaves it out.
 - [ ] Next to `app/src/main/java/a/A.java`, `app/src/test/resources/fixtures/Broken.java` is not in the model, and `api/com/example/resources/UserResource.java` with `package com.example.resources` is.
