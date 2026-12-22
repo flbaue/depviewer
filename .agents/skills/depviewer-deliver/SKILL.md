@@ -6,6 +6,7 @@ description: Prepare depviewer commits and PR evidence and handle review finding
 # Deliver
 
 Review after rules 1 through 4 and the criterion check in sys42-implement step 5.
+A pure inspect run, as rule 5 defines it, skips the review and says so in the PR.
 Fix findings with tests for bugs or explain why declined. Renew human approval and
 update the criterion table first when the approved outcome changes. Verify fixes,
 commit and request incremental review of changes. If independent review is unavailable
