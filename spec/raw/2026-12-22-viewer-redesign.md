@@ -71,7 +71,7 @@ rules or what `check` reports.
   a cycle", in grey, because red means a broken rule there.
 - In the focus Cycles, red marks the upward arcs that close a cycle, as today, with a label
   "Cycle". Arcs that break a rule get no mark there.
-- One label stands for all red arcs between the same two files. With more than three such labels,
+- One label stands for all red arcs of the same place (see the states below). With more than three such labels,
   only the hovered or selected arcs show theirs. Labels do not overlap.
 - Captions above the arcs name the sides and colours. They replace the legend in the panel.
 
@@ -90,7 +90,8 @@ rules or what `check` reports.
 ### States of the focus Rules
 
 The panel counts places. A place is a pair of files, at every depth: all references from one file to
-another are one place. The word "dependency" stays for a single reference (DT-003), as in the
+another are one place. For a target outside the project, its external package takes the place of the
+second file. The word "dependency" stays for a single reference (DT-003), as in the
 header. `check` counts violations, so its number can be higher. With `strict` in the fixture, 6
 entries under `layering` stand for 8 violations.
 
@@ -102,7 +103,8 @@ entries under `layering` stand for 8 violations.
 - **Only warnings.** The panel says so in its title, for example "One place has three warnings". Its
   card is not red.
 - **Code in no group.** A violation of `no-ungrouped` names an element and has no arc. The panel
-  lists the element under the rule, and selecting it selects its row.
+  lists the element under the rule, and selecting it selects its row. It is not a place. The title
+  counts it separately, for example "Two places break rules, one package is in no group".
 - **Accepted in the baseline.** Accepted violations keep the normal colour of their arc and get no
   label. The panel lists them after the new ones, with their number. Red means new. An arc
   that holds a new and an accepted violation is drawn by the new one.
@@ -145,6 +147,8 @@ red if the rule has the severity `error` and the baseline does not accept them.
 - Search highlights matches at the depth shown. A closed row says how many matches are inside it.
   The field shows their number, or "2 of 7" while stepping through them. Enter and Shift+Enter open
   the next and the previous match. Clearing the search closes what it opened.
+  Stepping marks the match and scrolls to it. Unlike today, it does not select it, so no arcs are
+  hidden. A selection made before stays.
 - Below a width of 1100 pixels, the details panel stands under the tree. No label, caption or menu
   is cut off. A window of 1440 pixels at 150 % zoom is that narrow.
 
@@ -155,7 +159,8 @@ red if the rule has the severity `error` and the baseline does not accept them.
   is per language.
 - The lists of a selected row mark the dependencies that break a rule, name the rule and show them
   first. Accepted violations are marked too, in grey.
-- A selected group lists the groups it depends on, each with its rows inside.
+- A selected group lists the groups it depends on and the groups that use it, each with its rows
+  inside.
 - The help is folded.
 - Without a view it starts with the guide of FR-094. Its text names the new colours. **New group**
   is also a button in the guide.
@@ -265,7 +270,7 @@ Not in the design, or only in part, and not to be dropped by accident:
 | FR-013, FR-040 | New: the focus Rules or Cycles |
 | FR-017, FR-040 | The panel starts with the violations or the cycles |
 | FR-017 | Hovering and selecting change what the tree shows |
-| FR-018 | Adds the number of matches, the matches inside closed rows, and closing what the search opened |
+| FR-018 | Enter no longer selects the match. Adds the number of matches, the matches inside closed rows, and closing what the search opened |
 | FR-039 | The core marks accepted violations in the viewer file |
 | FR-042 | Conflict: changes which arcs are drawn as violations, their colour and their label |
 | FR-022 | **+ Group** becomes **New group**, also in `docs/viewer.md` and `docs/quick-start.md` |
