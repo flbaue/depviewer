@@ -53,6 +53,29 @@ func TestSchemaEnums(t *testing.T) {
 	wantEnum(t, kinds, "query-report", "definitions", "elementKind")
 }
 
+// TestSchemaReportEnums: every other list of values in the reports, so that none can miss a value.
+func TestSchemaReportEnums(t *testing.T) {
+	severities := []string{"error", "warning"}
+	groupRules := []string{"allow-only", "forbid", "independent", "layers"} // those about two groups
+	levels := append(keys(Levels), "module")
+	for def, kinds := range map[string][]string{"pair": groupRules, "cycle": {"no-cycles"}, "ungrouped": {"no-ungrouped"}} {
+		wantEnum(t, kinds, "check-report", "definitions", def, "properties", "kind")
+		wantEnum(t, severities, "check-report", "definitions", def, "properties", "severity")
+	}
+	for def, kinds := range map[string][]string{"brokenByGroups": groupRules, "brokenByCycle": {"no-cycles"}} {
+		wantEnum(t, kinds, "query-report", "definitions", def, "properties", "kind")
+		wantEnum(t, severities, "query-report", "definitions", def, "properties", "severity")
+		wantEnum(t, model.EdgeKinds, "query-report", "definitions", def, "properties", "edgeKinds", "items")
+	}
+	for _, def := range []string{"elements", "path", "allowed"} {
+		wantEnum(t, levels, "query-report", "definitions", def, "properties", "level")
+	}
+	wantEnum(t, severities, "architecture", "definitions", "rule", "properties", "severity")
+	if n := len(groupRules) + 2; n != len(RuleKinds) {
+		t.Errorf("%d rule kinds in the reports, want %d", n, len(RuleKinds))
+	}
+}
+
 // TestSchemaRules: each rule kind has its fields, and no-cycles the levels of the check.
 func TestSchemaRules(t *testing.T) {
 	seen := map[string]bool{}
