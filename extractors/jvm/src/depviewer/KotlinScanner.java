@@ -162,9 +162,12 @@ final class KotlinScanner extends KotlinTypes {
         if (l == null) return out;
         Set<Integer> types = new LinkedHashSet<>();
         withSupers(type, types);
+        Set<String> names = new HashSet<>();
+        for (int t : types) names.add(libraryName(t));
+        names.remove(null);
         for (int m : seen(l, f.root.place)) {
             Integer alias = onLibrary.get(m);
-            if (alias != null && types.stream().anyMatch(t -> names(alias, t))) out.add(m);
+            if (alias != null && names.contains(libraryName(alias))) out.add(m);
         }
         return out;
     }

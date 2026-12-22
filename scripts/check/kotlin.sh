@@ -166,8 +166,6 @@ class U {
     fun noBlock(i: Item) { i.run() }
 }'
 sets_src main/kotlin/b/Use.kt 'package b
-import a.Item
-import a.all
 import a.ext
 import a.path as where
 import a.size
@@ -176,7 +174,6 @@ class I {
     fun imported(f: File) { f.ext() }
     fun renamed(f: File) { f.where() }
     fun prop(f: File) = f.size
-    fun wrapped(l: List<Item>) { l.all() }
     fun other(l: List<String>) { l.ext() }
     fun path(f: File) { f.path() }
 }'
@@ -186,7 +183,7 @@ sets_facts "main:a.U.alias > $E.ext" "main:a.U.ctor > $E.ext" "main:a.U.local > 
   'main:a.U.chain > main:a.LibKt.Page.turn' 'main:a.U.middle > main:a.LibKt.Page.turn' "!main:a.U.library > $E.ext" "!main:a.U.text > $E.ext" "main:a.U.unknown > $E.ext" \
   'main:a.U.items > main:a.LibKt.Items.all' 'main:a.U.saved > main:a.Item.save' '!main:a.U.item > main:a.LibKt.Items.all' \
   'main:a.U.hook > main:a.LibKt.Hook.fire' '!main:a.U.noHook > main:a.LibKt.Hook.fire' 'main:a.U.block > main:a.LibKt.Block.run' '!main:a.U.noBlock > main:a.LibKt.Block.run' \
-  "main:b.I.imported > $E.ext" "main:b.I.renamed > $E.path" "main:b.I.prop > $E.size" 'main:b.I.wrapped > main:a.LibKt.Items.all' \
+  "main:b.I.imported > $E.ext" "main:b.I.renamed > $E.path" "main:b.I.prop > $E.size" \
   "!main:b.I.other > $E.ext" "!main:b.I.path > $E.path"
 # The alias names the class with its package, and an import counts for a subclass and from an object too.
 sets_tree library-import
@@ -194,26 +191,48 @@ sets_src main/kotlin/a/Lib.kt 'package a
 import java.io.File
 typealias Doc = java.io.File
 typealias Short = File
+typealias Again = java.io.File
+typealias Items = List<Item>
+typealias Hook = Item.() -> Unit
+typealias Names = List<String>
+open class Item : File("")
 fun Doc.ext() { }
 fun Short.near() { }
+fun Items.delete() { }
+fun Hook.run() { }
+fun Names.sorted() { }
 object Exts { fun Doc.inside() { } }'
 sets_src main/kotlin/b/Use.kt 'package b
+import a.Again
 import a.Exts.inside
+import a.Item
+import a.delete
 import a.ext
 import a.near
+import a.run
+import a.sorted
 import java.io.File
 import java.io.Reader
 class Sub : File("")
+class ViaAlias : Again("")
+class SubItem : Item()
 class I {
     fun full(f: File) { f.ext() }
     fun sub(s: Sub) { s.near() }
     fun subFull(s: Sub) { s.ext() }
     fun member(f: File) { f.inside() }
+    fun again(g: Again) { g.ext() }
+    fun viaAlias(v: ViaAlias) { v.near() }
+    fun names(l: List<String>) { l.sorted() }
     fun other(r: Reader) { r.ext() }
+    fun element(i: Item, s: SubItem) { i.delete()
+        i.run()
+        s.run() }
 }'
 E=main:a.LibKt
 sets_facts "main:b.I.full > $E.Doc.ext" "main:b.I.sub > $E.Short.near" "main:b.I.subFull > $E.Doc.ext" \
-  'main:b.I.member > main:a.Exts.Doc.inside' "!main:b.I.other > $E.Doc.ext"
+  'main:b.I.member > main:a.Exts.Doc.inside' "main:b.I.again > $E.Doc.ext" "main:b.I.viaAlias > $E.Short.near" "main:b.I.names > $E.Names.sorted" \
+  "!main:b.I.other > $E.Doc.ext" "!main:b.I.element > $E.Items.delete" "!main:b.I.element > $E.Hook.run"
 # An extension on such an alias changes no guess on another value.
 sets_tree library-guess
 sets_src main/kotlin/a/Guess.kt 'package a

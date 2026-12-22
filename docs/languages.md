@@ -85,9 +85,10 @@ properties, and call chains like `event.order.total()`. When a name is ambiguous
 rather than guessed. Java ↔ Kotlin references are included in both directions.
 
 An extension declared on a type alias counts as one on the class the alias names. If the alias names a
-library class, a collection or a function type, only a call through the alias links to the extension, or
-one in a file that imports the extension by name. Another call on the library class is left out: every call
-of that name would link to the extension otherwise.
+library class, only a call through the alias links to the extension, or one in a file that imports the
+extension by name. Another call on the library class is left out: every call of that name would link to the
+extension otherwise. If the alias names a collection of your own type or a function type, only a call
+through the alias links.
 
 Not resolved: overloads (an overloaded name links to the first match), generics, smart casts and
 other type inference; `.kts` files are not scanned. After a
