@@ -7,7 +7,7 @@ Drafted by the agent at the maintainer's request, for the maintainer to approve.
 ## The request
 
 The maintainer asked for a new design of the viewer, based on the screenshots in `docs/`. He then
-added four points:
+added five points:
 
 1. The design considers the guide for first-time users of PR #96 (FR-094).
 2. In the dark mode of the first draft, grey and blue arcs were barely visible while another arc was
@@ -15,6 +15,8 @@ added four points:
 3. The viewer applies the accessibility requirements behind the BFSG, that is WCAG 2.1 AA. This is
    a voluntary quality goal. It does not say that depviewer falls under the law.
 4. The viewer switches between two focus modes, rules and cycles.
+5. After a design critique: a selection isolates its arcs, the states without, with many and with
+   accepted violations are designed, and nothing else competes with red.
 
 ## What the agent found
 
@@ -48,7 +50,7 @@ view without rules always has the focus "Cycles" and shows no switch.
 | Order it starts with | "As in the rules" with a `layers` rule, otherwise Levelize | Levelize |
 | Red | broken rules | upward arcs of a cycle |
 | Panel | starts with the broken rules | starts with the cycles, each with its members and its number of arcs up and down |
-| Selecting an entry of the panel | shows the arc that breaks the rules | shows all arcs of the cycle, fades the others and lists them by direction |
+| Selecting an entry of the panel | shows the arc that breaks the rules | shows only the arcs of the cycle and lists them by direction |
 
 The caption above the arcs says what red means. The switch changes only what is shown, never the
 rules or what `check` reports.
@@ -59,22 +61,46 @@ rules or what `check` reports.
 - In the focus Rules, only an arc that breaks a rule of severity `error` is red. It is also
   thicker and labelled with the number of `error` rules it breaks. The details panel also lists the
   warnings.
-- A broken `no-cycles` rule reports every dependency of the cycle. Of these, only the upward arcs, in
-  the order shown, count as breaking it. The other arcs keep their colour and get no label.
+- A broken `no-cycles` rule reports every dependency of the cycle. Of these, only the upward arcs,
+  in the order shown, count as breaking it. The other arcs keep their colour and get no label.
 - An arc that breaks only rules of severity `warning` keeps its grey or blue and gets a label such
   as "1 warning".
 - In the focus Rules, a cycle that breaks no rule turns no arc red. The rows of every cycle say "in
-  a cycle".
+  a cycle", in grey, because red means a broken rule there.
 - In the focus Cycles, red marks the upward arcs that close a cycle, as today, with a label
   "Cycle". Arcs that break a rule get no mark there.
-- Other arcs stay readable while one is selected. The selected arc is thicker.
+- One label stands for all red arcs between the same two files. With more than three such labels,
+  only the hovered or selected arc shows its label.
 - Captions above the arcs name the sides and colours. They replace the legend in the panel.
+
+### Hover and selection
+
+- Hovering a row or an arc fades the arcs that do not belong to it. They stay readable.
+- Selecting a row, an arc or a cycle hides the arcs that do not belong to it. The panel says how
+  many are hidden. Esc or "Overview" shows all again.
+- Selecting an arc or a cycle scrolls the tree so that both ends are visible. If they do not fit, it
+  shows the row the dependency starts at, and a button at the edge names the other end and leads to
+  it.
+
+### States of the focus Rules
+
+- **No violation.** The panel says "No rule is broken" and lists the rules that were checked. If the
+  scan is incomplete, it says that a violation could still be missing.
+- **One dependency.** The panel names it, where it stands and the rules it breaks.
+- **Several dependencies.** The panel gives their number and groups them by rule, each rule with its
+  number. The first rule is open. A rule with more than 20 entries shows 20 and a button for all.
+- **Accepted in the baseline.** Accepted violations keep the grey or blue of their arc and get no
+  label. The panel lists them after the new ones, with their number. Red means new. An arc that
+  holds a new and an accepted violation is red.
+
+The viewer does not know today which violations the baseline accepts: `check --baseline … --out …`
+writes them without that mark. The core has to add it.
 
 ### Order
 
 - A new order "As in the rules" sorts the groups of a view by its `layers` rule. The order menu
-  offers it only in the focus Rules of a view with such a rule, which starts with it. Everything else
-  starts with Levelize. Changing the focus resets the order.
+  offers it only in the focus Rules of a view with such a rule, which starts with it. Everything
+  else starts with Levelize. Changing the focus resets the order.
 - A parent group takes the place of its highest listed subgroup. Groups the rule does not list
   follow below the listed ones, levelized among themselves, above "Not in a group" and External.
 - With several `layers` rules in a view, the first one counts.
@@ -100,13 +126,14 @@ red if the rule has the severity `error`.
 - One row on a desktop: view, depth (Groups, Packages, Files, Types, Members), order, a menu "Show"
   with the toggles, search and "New group".
 - The switch "Focus" stands below it, above the tree and next to the captions of the arcs.
+- "New group" is a quiet button. It stands out only while the guide for first-time users shows.
 - "Groups" is a new depth. It shows only the groups and the arcs between them.
 
 ### Details panel
 
-- Without a selection, the focus Rules shows the broken rules, grouped by the dependency that breaks
-  them, and then the code that is in no group. The focus Cycles shows the cycles. Both end with how
-  complete the scan is per language.
+- Without a selection, the focus Rules shows the broken rules (see the states above) and then the
+  code that is in no group. The focus Cycles shows the cycles. Both end with how complete the scan
+  is per language.
 - The help is folded.
 - Without a view it starts with the guide of FR-094. Its text names the new colours. **New group**
   is also a button in the guide.
@@ -145,6 +172,15 @@ On `test/fixture`, scanned with `test/fixture-architecture.json`, at Files, once
 - There the panel shows one cycle of the groups Domain and Service with 3 arcs up and 1 down.
   Selecting it lists these four arcs.
 - Switching back to Rules gives the first picture again.
+- Selecting the row `Order.java` shows 10 arcs, and the panel says that 18 are hidden.
+- At Members, selecting `Order.java:25` in the panel scrolls the tree to `total()` and
+  `gross(double)`.
+- With `strict` on the rule `layering`, 6 arcs are red, and the panel lists 6 dependencies under
+  `layering`, 1 under `domain-pure` and 1 under `no-pkg-cycles`.
+- With `strict` and a baseline that accepts all violations but those of `Order.java:25`, one arc is
+  red and the panel names 5 accepted dependencies.
+- In a copy without the call in `Order.java:25`, no arc is red and the panel says "No rule is
+  broken".
 
 Without `--views`, at Files:
 
@@ -153,9 +189,9 @@ Without `--views`, at Files:
 For accessibility:
 
 - axe-core reports no violation of WCAG 2.1 A and AA in light, in dark and at 320 pixels.
-- While the arc from `Order.java` to `PriceCalculator.java` is selected, every other arc has a
-  contrast of at least 3:1 to each row colour it crosses, in light and dark. axe-core does not check
-  this, so the UI tests compute it.
+- While the row `Order.java` is hovered, every arc that does not belong to it has a contrast of at
+  least 3:1 to each row colour it crosses, in light and dark. axe-core does not check this, so the
+  UI tests compute it.
 - A user reaches the reference `Order.java:25` with the keyboard alone.
 - A user assigns `com.example.notify` to a new group with the keyboard alone.
 - A person has gone through these two with a screen reader before the last step is released.
@@ -167,8 +203,9 @@ Each step is a PR of its own:
 1. **Look and accessibility.** Colours, tree, header, folded help, keyboard and screen reader, axe
    checks. Red keeps the meaning it has today.
 2. **Focus.** The switch, the meaning of red, labels for errors and warnings, violations or cycles
-   first in the panel. The focus Rules still starts with Levelize, so other arcs of the example's
-   cycle point upward and are red until step 3.
+   first in the panel, the states and the mark for accepted violations from the core. The focus
+   Rules still starts with Levelize, so other arcs of the example's cycle point upward and are red
+   until step 3. Isolating a selection belongs to step 1.
 3. **Order.** "As in the rules" and its use as the default.
 
 Before step 1, PR #96 is merged and ISS-058 is fixed.
@@ -195,6 +232,8 @@ Not in the design, or only in part, and not to be dropped by accident:
 | FR-016, DT-008 | Conflict, decided below: in the focus Rules, a cycle alone no longer turns arcs red. A text replaces the red bar |
 | FR-013, FR-040 | New: the focus Rules or Cycles |
 | FR-017, FR-040 | The panel starts with the violations or the cycles |
+| FR-017 | Hovering and selecting change what the tree shows |
+| FR-039 | The core marks accepted violations in the viewer file |
 | FR-042 | Conflict: changes which arcs are drawn as violations, their colour and their label |
 | FR-022 | **+ Group** becomes **New group**, also in `docs/viewer.md` and `docs/quick-start.md` |
 | FR-094 | Text and colours of the guide change after PR #96 is merged. Its UI tests look for the legend in the panel and for "Click + Group" |
@@ -205,7 +244,7 @@ Not in the design, or only in part, and not to be dropped by accident:
 
 ## Decisions in the clarification
 
-The maintainer's answers of 2026-12-22. Decisions 1 to 10 are each the option the agent recommended:
+The maintainer's answers of 2026-12-22. Decisions 1 to 10 and 12 to 14 are what the agent recommended:
 
 1. In a view with rules, red marks only broken rules. In views without rules it still marks cycles.
 2. A view with a `layers` rule opens in "As in the rules".
@@ -220,7 +259,26 @@ The maintainer's answers of 2026-12-22. Decisions 1 to 10 are each the option th
 11. The viewer has the focus modes Rules and Cycles. This refines decisions 1 and 2, which hold in the
     focus Rules. The agent proposed the details in the table under "Focus".
 
-Decisions 9 and 10 followed an independent review of this text.
+12. A selection isolates its arcs, and the tree scrolls to a selected violation.
+13. The viewer shows accepted violations in grey with their number, so that red means new.
+14. Only broken rules use red in the focus Rules, "New group" is quiet, and one label stands for one
+    dependency.
 
-The clickable design shows the focus modes. It shows no warnings, and it hides the module row
+Decisions 9 and 10 followed an independent review of this text. Decisions 12 to 14 followed a design
+critique by the agent, which proposed them.
+
+## Not decided
+
+The critique also found these points. The capture run asks about them or files them:
+
+- Keep the parent rows visible at the top while scrolling.
+- Mark a dependency that breaks a rule in the lists of a selected row.
+- Show the number of search matches in the field.
+- Use one style for the switches of depth and focus.
+- Move the order into the menu "Show", since the focus already sets it.
+- Replace the letter icons that differ only in case, such as "C" for a class and "c" for a
+  constructor.
+- Make controls on a phone 44 pixels high, and explain red in the captions there.
+
+The clickable design shows decisions 9 and 11 to 14. It shows no warnings, and it hides the module row
 everywhere. This text wins where they differ.
