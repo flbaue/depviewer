@@ -362,6 +362,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]] Dart assigns a shared field type only to the first field (gap, minor, open)
 - [[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]] How should extractor tests compare equivalent source forms? (question, minor, open)
 - [[ISS-047-kotlin-drops-the-declaration-after-a-property-without-an-ini]] Kotlin drops the declaration after a property without an initialiser (gap, major, open)
+- [[ISS-048-kotlin-loses-calls-to-an-extension-on-a-type-alias]] Kotlin loses calls to an extension on a type alias (gap, minor, open)
 
 ## Sources
 
