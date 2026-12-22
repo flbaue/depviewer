@@ -10,7 +10,7 @@ every capture (the `sys42-capture` skill).
 - [[DT-003-dependency]] Dependency (depviewer, review)
 - [[DT-004-arc]] Arc (depviewer, accepted)
 - [[DT-005-module]] Module (depviewer, accepted)
-- [[DT-006-external]] External (depviewer, accepted)
+- [[DT-006-external]] External (depviewer, review)
 - [[DT-007-levelization]] Levelization (depviewer, accepted)
 - [[DT-008-cycle]] Cycle (depviewer, accepted)
 - [[DT-009-view]] View (depviewer, review)
@@ -217,6 +217,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-143-show-accepted-violations-apart-from-new-ones]] Show accepted violations apart from new ones (requirement, Should, m12-viewer-redesign, draft)
 - [[FR-144-order-the-groups-as-in-the-rules]] Order the groups as in the rules (requirement, Should, m12-viewer-redesign, draft)
 - [[FR-145-report-the-gaps-of-a-scan-in-check]] Report the gaps of a scan in check (requirement, Should, m10-answers-at-a-glance, draft)
+- [[FR-146-tell-external-packages-of-different-ecosystems-apart]] Tell external packages of different ecosystems apart (requirement, Could, draft)
 
 ## Quality requirements
 
@@ -370,7 +371,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-032-go-init-functions-in-one-file-can-share-a-fingerprint]] Go init functions in one file can share a fingerprint (risk, minor, resolved)
 - [[ISS-033-how-should-checks-report-incomplete-go-coverage]] How should checks report incomplete Go coverage? (gap, major, resolved)
 - [[ISS-034-should-new-edges-inside-an-accepted-cycle-fail-a-check]] Should new edges inside an accepted cycle fail a check? (question, major, resolved)
-- [[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]] Should external packages have distinct identities by ecosystem? (question, minor, open)
+- [[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]] Should external packages have distinct identities by ecosystem? (question, minor, resolved)
 - [[ISS-036-how-can-ci-catch-new-violations-in-unchanged-callers]] How can CI catch new violations in unchanged callers? (gap, major, resolved)
 - [[ISS-037-go-methods-in-separate-files-can-escape-type-cycle-checks]] Go methods in separate files can escape type cycle checks (risk, major, resolved)
 - [[ISS-038-java-omits-the-types-named-in-a-permits-clause]] Java omits the types named in a permits clause (gap, major, resolved)
@@ -467,3 +468,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-065-chat-consistent-architecture-checks]] Chat: Consistent architecture checks (ingested)
 - [[SRC-066-chat-redesign-of-the-viewer]] Chat: Redesign of the viewer (ingested)
 - [[SRC-067-chat-gaps-in-a-scan]] Chat: Gaps in a scan (ingested)
+- [[SRC-068-chat-external-packages-by-ecosystem]] Chat: External packages by ecosystem (ingested)
