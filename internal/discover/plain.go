@@ -111,8 +111,8 @@ type Clash struct {
 }
 
 // SettlePlain settles the plain roots of all inputs of a scan (FR-118). A file that two inputs found
-// belongs to its src/<set>/{java,kotlin} folder or else to the wider input, so that inputs below
-// another one change nothing. Of the files with one path in modules of one name the first by path
+// belongs to its src/<set>/{java,kotlin} folder or else to the wider input, so that an input below
+// another one changes nothing about the files both scan. Of the files with one path in modules of one name the first by path
 // stays. Plain roots without a file are left out.
 func SettlePlain(roots []Root) ([]Root, []Clash) {
 	type key struct{ module, path string }
@@ -151,13 +151,13 @@ func SettlePlain(roots []Root) ([]Root, []Clash) {
 	return out, clashes
 }
 
-// widestFirst is the order of the roots by the depth of their input.
+// widestFirst is the order of the roots by their input: a folder's path is shorter than those below it.
 func widestFirst(roots []Root) []int {
 	order := make([]int, len(roots))
 	for i := range order {
 		order[i] = i
 	}
-	sort.SliceStable(order, func(i, j int) bool { return depth(roots[order[i]].input) < depth(roots[order[j]].input) })
+	sort.SliceStable(order, func(i, j int) bool { return len(roots[order[i]].input) < len(roots[order[j]].input) })
 	return order
 }
 

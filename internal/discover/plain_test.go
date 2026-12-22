@@ -194,7 +194,7 @@ func TestPackageClause(t *testing.T) {
 	}
 }
 
-// TestSettlePlainOverlap: an input below another one changes nothing, whatever their order.
+// TestSettlePlainOverlap: an input below another one changes nothing about the files both scan, whatever their order.
 func TestSettlePlainOverlap(t *testing.T) {
 	root := tree(t, map[string]string{"a/src/p/A.java": "package p;", "a/p/B.java": "package p;", "it/src/itTest/java/q/C.java": "package q;"})
 	settle := func(inputs ...string) []Root {
@@ -219,6 +219,17 @@ func TestSettlePlainOverlap(t *testing.T) {
 		if got := settle(inputs...); !reflect.DeepEqual(got, want) {
 			t.Errorf("%v: %+v, want %+v", inputs, got, want)
 		}
+	}
+}
+
+// TestSettlePlainTopFolder: the top folder is wider than a folder in it.
+func TestSettlePlainTopFolder(t *testing.T) {
+	top := string(filepath.Separator)
+	file := filepath.Join(top, "app", "A.java")
+	narrow, wide := newPlainRoot(filepath.Join(top, "app"), filepath.Join(top, "app")), newPlainRoot(top, filepath.Join(top, "app"))
+	narrow.files, wide.files = []string{file}, []string{file}
+	if roots, _ := SettlePlain([]Root{narrow, wide}); len(roots) != 1 || roots[0].input != top {
+		t.Errorf("roots %+v", roots)
 	}
 }
 
