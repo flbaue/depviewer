@@ -5,7 +5,7 @@ title: "Guide first-time users in the viewer"
 status: review
 created: 2026-12-06
 updated: 2026-12-22
-sources: ["[[SRC-050-chat-strategic-product-review]]"]
+sources: ["[[SRC-050-chat-strategic-product-review]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -28,7 +28,7 @@ A new user opens a tree with arcs and no hint how to read it or how to draw a vi
 
 ## Requirement
 
-When no view exists, the viewer shows a short guide: how to read the arcs, how to look closer and how to create the first group. It stands above the legend in the details panel, so that it covers no code. The user can close it. The browser remembers that for the viewers of all projects ([[CC-008-themes-and-browser-storage-in-the-viewer]]).
+When no view exists, the viewer shows a short guide: how to read the arcs, how to look closer and how to create the first group. It stands above the legend in the details panel, so that it covers no code. The user can close it. The browser remembers that for the viewers of all projects ([[CC-008-themes-and-browser-storage-in-the-viewer]]). [[FR-133-show-a-plain-tree-with-captioned-arcs]] changes its colours and folds the help below it.
 
 ## Acceptance criteria
 

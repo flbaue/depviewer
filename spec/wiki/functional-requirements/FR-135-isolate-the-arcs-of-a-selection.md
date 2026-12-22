@@ -1,0 +1,49 @@
+---
+id: FR-135
+type: functional-requirement
+title: Isolate the arcs of a selection
+status: draft
+created: 2026-12-22
+updated: 2026-12-22
+sources: ["[[SRC-066-chat-redesign-of-the-viewer]]"]
+related: []
+tags: [functional-requirement]
+stereotype: prose
+level: requirement
+parent: ["[[FR-013-explore-the-dependency-structure]]"]
+building-blocks: ["[[BB-013-viewer]]"]
+priority: Should
+lane: backbone
+order: 22
+goal: []
+delivery:
+delivery-checked:
+---
+
+# Isolate the arcs of a selection
+
+## Rationale
+
+Today the other arcs fade to 7 % opacity, so they are neither readable nor gone.
+
+## Requirement
+
+- Hovering a row or an arc makes its arcs thicker and fades the others, which stay readable. Red arcs do not fade.
+- To an open row belong the arcs that enter or leave it, not those between two rows inside it.
+- Selecting a row, an arc or a cycle hides the arcs that do not belong to it, and the panel says how many. "Overview" and Esc show all again, wherever the keyboard focus is. Esc first closes an open menu.
+- A selection survives a change of depth. For a row that is closed away, the nearest visible parent stands in. For an arc it is the arc that holds the same [[DT-027-place|place]], and of an arc with several places the first one. If both ends fall into one row, the overview shows until a finer depth shows the arc again. A cycle stays selected.
+- Selecting an arc or a cycle scrolls the tree so that both ends are visible. If they do not fit, it shows the row where the dependency starts, and a button at the edge names the other end and leads to it.
+- An entry under "References" opens both ends in the tree and selects the arc between them. The panel keeps the list, marks the entry and keeps the focus there.
+- A selected group lists the groups it depends on and the groups that use it, each with its rows inside.
+
+## Acceptance criteria
+
+- [ ] On the view "Layers" at Files, selecting the row `Order.java` shows 10 arcs, and the panel says that 18 are hidden.
+- [ ] Selecting the open group Domain shows 12 arcs, and the panel says that 16 are hidden. It lists Service.
+- [ ] Selecting `Order.java`, then the depths Types, Packages and Files, shows the details of `Order.java`, `com.example.domain` and `Order.java`.
+- [ ] Selecting the reference `Order.java:25` in the details opens `total()` and `gross(double)` and selects the arc between them. The list and the focus stay.
+
+## Hierarchy
+
+- **Parent:** [[FR-013-explore-the-dependency-structure]]
+- **Children:** none.

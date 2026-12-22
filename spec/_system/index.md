@@ -31,6 +31,8 @@ every capture (the `sys42-capture` skill).
 - [[DT-024-exact]] Exact (depviewer, accepted)
 - [[DT-025-trusted-project]] Trusted project (depviewer, review)
 - [[DT-026-complete]] Complete (depviewer, draft)
+- [[DT-027-place]] Place (depviewer, draft)
+- [[DT-028-focus]] Focus (depviewer, draft)
 
 ## Goals
 
@@ -199,6 +201,18 @@ every capture (the `sys42-capture` skill).
 - [[FR-130-record-the-cyclomatic-complexity-of-methods]] Record the cyclomatic complexity of methods (requirement, Could, m11-structure-over-time, draft)
 - [[FR-131-keep-classes-with-the-same-name-in-different-source-sets]] Keep classes with the same name in different source sets (requirement, Should, m6-mixed-repositories, draft)
 - [[FR-132-group-types-independently-in-the-viewer]] Group types independently in the viewer (requirement, Should, unscheduled, draft)
+- [[FR-133-show-a-plain-tree-with-captioned-arcs]] Show a plain tree with captioned arcs (requirement, Should, unscheduled, draft)
+- [[FR-134-choose-view-depth-and-order-in-one-header]] Choose view, depth and order in one header (requirement, Should, unscheduled, draft)
+- [[FR-135-isolate-the-arcs-of-a-selection]] Isolate the arcs of a selection (requirement, Should, unscheduled, draft)
+- [[FR-136-step-through-search-matches-without-selecting-them]] Step through search matches without selecting them (requirement, Should, unscheduled, draft)
+- [[FR-137-assign-code-to-a-group-from-the-details]] Assign code to a group from the details (requirement, Should, unscheduled, draft)
+- [[FR-138-read-the-viewer-on-a-phone]] Read the viewer on a phone (requirement, Should, unscheduled, draft)
+- [[FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader]] Use the viewer with the keyboard and a screen reader (requirement, Should, unscheduled, draft)
+- [[FR-140-switch-the-viewer-between-rules-and-cycles]] Switch the viewer between rules and cycles (requirement, Should, unscheduled, draft)
+- [[FR-141-label-the-arcs-and-rows-that-break-rules]] Label the arcs and rows that break rules (requirement, Should, unscheduled, draft)
+- [[FR-142-work-through-the-broken-rules-in-the-panel]] Work through the broken rules in the panel (requirement, Should, unscheduled, draft)
+- [[FR-143-show-accepted-violations-apart-from-new-ones]] Show accepted violations apart from new ones (requirement, Should, unscheduled, draft)
+- [[FR-144-order-the-groups-as-in-the-rules]] Order the groups as in the rules (requirement, Should, unscheduled, draft)
 
 ## Quality requirements
 
@@ -209,7 +223,7 @@ every capture (the `sys42-capture` skill).
 - [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] Java projects scan with nothing but a JDK (must, deprecated)
 - [[QR-006-internal-refactors-do-not-change-the-output]] Internal refactors do not change the output (must, accepted)
 - [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, accepted)
-- [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
+- [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, review)
 - [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, accepted)
 - [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, accepted)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
@@ -443,3 +457,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-063-research-doc-modularity-maturity-index-how-it-works-in-pract]] Research doc: Modularity Maturity Index, how it works in practice (ingested)
 - [[SRC-064-chat-group-types-in-the-viewer]] Chat: Group types in the viewer (ingested)
 - [[SRC-065-chat-consistent-architecture-checks]] Chat: Consistent architecture checks (ingested)
+- [[SRC-066-chat-redesign-of-the-viewer]] Chat: Redesign of the viewer (ingested)

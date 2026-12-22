@@ -4,8 +4,8 @@ type: functional-requirement
 title: Find elements by name
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
-sources: ["[[SRC-010-viewer-reference]]"]
+updated: 2026-12-22
+sources: ["[[SRC-010-viewer-reference]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -28,7 +28,7 @@ Large trees need search.
 
 ## Requirement
 
-*Find…* highlights matching rows. Enter and Shift+Enter jump to the next and previous match and expand the tree as needed. Esc clears the selection.
+*Find…* highlights matching rows. Enter and Shift+Enter jump to the next and previous match and expand the tree as needed. Esc clears the selection. [[FR-136-step-through-search-matches-without-selecting-them]] replaces the selecting of matches.
 
 ## Acceptance criteria
 
