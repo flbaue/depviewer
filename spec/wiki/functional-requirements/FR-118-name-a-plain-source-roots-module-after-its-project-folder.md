@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Name a plain source root's module after its project folder"
 status: draft
 created: 2026-12-10
-updated: 2026-12-21
+updated: 2026-12-22
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
 related: ["[[CON-006-persisted-view-keys-keep-their-meaning]]", "[[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]]", "[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-22T00:43:26Z"
 ---
 
 # Name a plain source root's module after its project folder
