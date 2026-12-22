@@ -32,6 +32,8 @@ For the same scan and view, the viewer places each project type in the group tha
 
 Users can assign a type through the same controls as a file ([[FR-023-assign-code-to-groups]]). The viewer stores the [[DT-012-persisted-view-key]] `T:<module>:<qualified name>` in `assign`. The core supplies type matches and exclusions as in [[FR-041-show-pattern-assignments-as-by-pattern]]. The file keeps its own group.
 
+See [[QR-014-the-viewer-ci-and-agents-agree-on-groups-and-rule-violations]] for the cross-interface check.
+
 ## Acceptance criteria
 
 - [ ] Put `Orders.kt` in Application. Assign `T:shop:orders.Repository` to Infrastructure. Only `Repository` and its members move there. `OrderService` stays in Application. Each type appears once and both groups agree with `check`.
