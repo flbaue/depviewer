@@ -390,6 +390,9 @@ every capture (the `sys42-capture` skill).
 - [[ISS-056-kotlin-drops-an-object-on-the-line-after-an-operator-or-else]] Kotlin drops an object on the line after an operator or else (gap, minor, open)
 - [[ISS-057-kotlin-takes-an-annotation-inside-a-type-or-value-for-the-ty]] Kotlin takes an annotation inside a type or value for the type (gap, minor, open)
 - [[ISS-058-the-group-button-saves-an-event-as-the-group-s-parent]] The + Group button saves an event as the group's parent (gap, minor, open)
+- [[ISS-059-later-viewer-requirements-do-not-fit-the-redesigned-viewer]] Later viewer requirements do not fit the redesigned viewer (contradiction, minor, open)
+- [[ISS-060-source-records-miss-pages-that-cite-them]] Source records miss pages that cite them (gap, minor, open)
+- [[ISS-061-the-viewer-s-escaping-of-names-has-no-test]] The viewer's escaping of names has no test (gap, minor, open)
 
 ## Sources
 

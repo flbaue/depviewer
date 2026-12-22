@@ -4,9 +4,9 @@ type: functional-requirement
 title: Diff two scans or branches
 status: draft
 created: 2026-11-27
-updated: 2026-12-14
+updated: 2026-12-22
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-050-chat-strategic-product-review]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]"]
-related: ["[[FR-080-mark-the-new-dependencies-of-a-grown-cycle]]"]
+related: ["[[FR-080-mark-the-new-dependencies-of-a-grown-cycle]]", "[[ISS-059-later-viewer-requirements-do-not-fit-the-redesigned-viewer]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

@@ -4,7 +4,7 @@ type: issue
 title: Delivered requirements still state what later requirements changed
 status: open
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-22
 sources: []
 related: ["[[FR-001-scan-a-code-base-into-one-model]]", "[[FR-051-analyse-more-languages]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-054-analyse-c]]", "[[FR-055-analyse-python]]", "[[FR-056-analyse-swift]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [issue]
@@ -30,6 +30,7 @@ resolved: null
 - [[FR-071-ship-the-scanner-core-as-one-go-binary]]: line 31 says "a future Go extractor". Line 42 lists five slices, without FR-108, whose `parent:` is FR-071.
 - [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], [[FR-054-analyse-c]], [[FR-055-analyse-python]] and [[FR-056-analyse-swift]] have an open point that says "Order of the new languages is not decided, Go and C# …". But Go is delivered, and [[RDM-003-m7-more-languages]] schedules the rest.
 - [[FR-001-scan-a-code-base-into-one-model]] lists [[BB-007-java-scanner]] and [[BB-008-kotlin-scanner]] as building blocks, but neither [[BB-011-jvm-extractor]] nor [[BB-017-go-extractor]]. [[FR-051-analyse-more-languages]] lists BB-011, but not BB-017, the block of its child [[FR-053-analyse-go]].
+- [[FR-117-scan-java-and-kotlin-files-outside-every-source-root]], criterion 2: a scan of depviewer's repository has "the 14 files of `extractors/jvm/src/`". There are 18 since the Kotlin scanner was split (scanned on 2026-12-22). The criterion can say "every file" instead.
 
 **Context / evidence.** FR-108, lines 33 and 37, names the statements of FR-072, FR-075 and FR-076 that it replaces. But FR-072, FR-075 and FR-076 do not point back to FR-108. The delivered requirements are linked from this text only, not in `related:`, because a back-link on them would set off a drift check.
 

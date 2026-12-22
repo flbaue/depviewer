@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-22
 updated: 2026-12-22
 sources: ["[[SRC-066-chat-redesign-of-the-viewer]]"]
-related: []
+related: ["[[ISS-059-later-viewer-requirements-do-not-fit-the-redesigned-viewer]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

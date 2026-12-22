@@ -4,7 +4,7 @@ type: issue
 title: Do the drifted requirements still describe what was delivered?
 status: open
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-22
 sources: []
 related: ["[[FR-002-find-modules-by-their-build-markers]]", "[[FR-008-resolve-library-types-from-the-classpath]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-053-analyse-go]]", "[[FR-068-show-the-kind-and-language-of-every-row]]", "[[FR-077-explain-each-command-in-its-help]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[FR-109-load-go-modules-without-running-the-projects-code]]", "[[FR-110-find-go-modules-packages-and-files]]", "[[FR-111-map-go-declarations-to-model-elements]]", "[[FR-112-derive-go-dependencies-from-the-type-checker]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]"]
 tags: [issue]
@@ -18,7 +18,7 @@ resolved: null
 
 # Do the drifted requirements still describe what was delivered?
 
-**What's unresolved.** The text of 13 delivered requirements changed after their delivery was last checked, so `delivery.py` marks them `delivery: outdated`. Only the maintainer may confirm that a change leaves the delivered behaviour as it was.
+**What's unresolved.** The text of 38 delivered requirements changed after their delivery was last checked, so `delivery.py` marks them `delivery: outdated`: 13 by 2026-12-11 and 25 more by 2026-12-22. Only the maintainer may confirm that a change leaves the delivered behaviour as it was.
 
 **Affects.** [[FR-002-find-modules-by-their-build-markers]], [[FR-008-resolve-library-types-from-the-classpath]], [[FR-010-choose-the-toolchain-in-a-fixed-order]], [[FR-011-record-the-provenance-of-every-language-and-module]], [[FR-053-analyse-go]], [[FR-068-show-the-kind-and-language-of-every-row]], [[FR-077-explain-each-command-in-its-help]], [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]], [[FR-099-keep-classes-with-the-same-name-in-different-modules]], [[FR-109-load-go-modules-without-running-the-projects-code]], [[FR-110-find-go-modules-packages-and-files]], [[FR-111-map-go-declarations-to-model-elements]], [[FR-112-derive-go-dependencies-from-the-type-checker]].
 
@@ -31,11 +31,20 @@ resolved: null
 - FR-008: the entries of `target/classpath.txt` from FR-106 go on the classpath.
 - FR-099: the open-points note says that FR-101 "can" limit the javac runs, no longer "will".
 - Links only: FR-010 gained [[CC-002-extractor-contract]] and [[SOL-002-each-language-is-analysed-by-its-own-toolchain]] in `related:`, FR-011 gained [[CC-006-exactness-before-completeness]]. FR-077 and FR-078 gained [[SRC-050-chat-strategic-product-review]] in `sources:`. Every page also has a new `updated:` date.
-- FR-077 and FR-078 have been `outdated` since 2026-12-07, when their text gained `describe`, `mcp` and a fifth query command. The code already meets the new text. `internal/cli/cli.go:147` prints `unknown command "<argument>" (check, query, describe, mcp, or a folder to scan)`, and `internal/cli/misuse_test.go:35` tests it. `internal/cli/help.go:104-109` names the five query commands, but `TestQueryHelp` does not check `allowed`.
+- FR-077 and FR-078 have been `outdated` since 2026-12-07, when their text gained `describe`, `mcp` and a fifth query command. The code already meets the new text. `internal/cli/cli.go:152` prints the message that the page quotes, and `internal/cli/misuse_test.go:35` tests it. `internal/cli/help.go:104-109` names the five query commands, but `TestQueryHelp` does not check `allowed`.
+
+**Added on 2026-12-22.** These 25 pages are linked here only, because a back-link would be one more drift.
+
+- **Not built:** [[FR-027-select-code-by-patterns]] gained the criterion that `module:@acme/core` selects a scoped npm module ([[ISS-028-selectors-cannot-name-npm-scoped-modules]]). `query dependents 'module:@acme/core'` still exits 2 with `"@" is only allowed after type: selectors`. The page is a target of the shipped release [[RDM-009-shipped-views-and-the-architecture-file]], so no planned release holds the open criterion.
+- **Only links to Issues in `related:`:** [[FR-003-analyse-java-with-the-jdk-compiler]], [[FR-032-report-cycles-as-violations]], [[FR-038-report-violations-as-versioned-json]], [[FR-050-check-only-the-files-a-change-touches]], [[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]], [[FR-065-map-dart-declarations-to-model-elements]], [[FR-066-derive-dart-dependencies-from-the-analyzer]], [[FR-080-mark-the-new-dependencies-of-a-grown-cycle]].
+- **Only a pointer to a later requirement, with its source or an Issue link:** [[FR-014-roll-up-dependencies-of-collapsed-rows]], [[FR-015-levelize-and-sort-siblings]], [[FR-016-highlight-cycles]], [[FR-017-show-details-and-jump-to-references]], [[FR-018-find-elements-by-name]], [[FR-022-create-views-and-nested-groups]], [[FR-039-accept-existing-violations-in-a-baseline]], [[FR-042-mark-arcs-that-violate-a-rule]], [[FR-094-guide-first-time-users-in-the-viewer]]. The capture of the viewer redesign wrote them.
+- **Text changed by a capture or Resolve run:** [[FR-023-assign-code-to-groups]] and [[FR-041-show-pattern-assignments-as-by-pattern]] (types and [[FR-132-group-types-independently-in-the-viewer]]), [[FR-105-run-the-projects-build-only-when-trusted]] (Go under `--trust-project`).
+- **Text changed together with code:** [[FR-004-analyse-kotlin-by-name]] and [[FR-060-map-kotlin-declarations-to-model-elements]] (every source set, and values on the next line), [[FR-061-resolve-kotlin-names-in-a-fixed-order]] (guesses among property types), [[FR-085-propose-a-draft-architecture-file]] (order through files in the prefix, a kept `exclude` list).
 
 **Options.**
-1. Confirm, one requirement at a time, that the meaning is unchanged or that the code meets the new text, then restore `implemented` with a new `delivery-checked` — recommended for the status-only changes and for FR-077 and FR-078.
+1. Confirm, one requirement at a time, that the meaning is unchanged or that the code meets the new text, then restore `implemented` with a new `delivery-checked` — recommended for the changes of status, links and pointers only, and for FR-077 and FR-078.
 2. Run a `sys42-implement` verify run for the requirements whose text changed — evidence per criterion, one PR.
 3. Leave them `outdated` until an implement run touches them — the claims stay unconfirmed.
+4. For FR-027, set `delivery: partial` and put its open criterion on a planned release, or build it as a small fix — recommended.
 
 **Resolution.**
