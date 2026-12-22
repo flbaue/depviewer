@@ -319,7 +319,7 @@ every capture (the `sys42-capture` skill).
 - [[CC-002-extractor-contract]] Extractor contract (current, accepted)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, accepted)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
-- [[CC-005-spec-first-then-test-driven]] Spec first, then test-driven (current, accepted)
+- [[CC-005-spec-first-then-test-driven]] Spec first, then test-driven (current, review)
 - [[CC-006-exactness-before-completeness]] Exactness before completeness (current, accepted)
 - [[CC-007-virtualised-rendering-of-rows-and-arcs]] Virtualised rendering of rows and arcs (current, accepted)
 - [[CC-008-themes-and-browser-storage-in-the-viewer]] Themes and browser storage in the viewer (current, accepted)
