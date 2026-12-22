@@ -38,13 +38,13 @@ In the focus Rules without a selection, the panel starts with the broken rules, 
 - **Accepted violations** come after the new ones, with their number ([[FR-143-show-accepted-violations-apart-from-new-ones]]).
 - **Groups changed since the scan.** Once an element's group differs from the scanned one, the panel says that the rules were checked with the old groups. The scan's violations stay, and "No rule is broken" does not show. The note goes when the groups match again ([[SRC-066-chat-redesign-of-the-viewer]]).
 
-The details of a violation have buttons for the previous and the next place and say "2 of 6". They step through all new places once: errors before warnings, then places that break more rules, then the order of the tree. Accepted places have a round of their own. The list keeps its open rules, scroll position and focus when a user comes back. The buttons keep the focus, and a screen reader hears the new title.
+The details of a violation say for each rule whether it is **exact** or **by name**, as today ([[DT-024-exact]], [[SRC-066-chat-redesign-of-the-viewer]]). They have buttons for the previous and the next place and say "2 of 6". They step through all new places once: errors before warnings, then places that break more rules, then the order of the tree. Accepted places have a round of their own. The list keeps its open rules, scroll position and focus when a user comes back. The buttons keep the focus, and a screen reader hears the new title.
 
 The lists of a selected row show the dependencies that break a rule first, with the rule. Accepted ones are marked in grey.
 
 ## Acceptance criteria
 
-- [ ] On the view "Layers" without `no-pkg-cycles`, the panel shows `Order.java` to `PriceCalculator.java` first, with `Order.java:25` and the 2 rules. At Members, selecting it scrolls the tree to `total()` and `gross(double)`.
+- [ ] On the view "Layers" without `no-pkg-cycles`, the panel shows `Order.java` to `PriceCalculator.java` first, with `Order.java:25` and the 2 rules, each marked "exact". At Members, selecting it scrolls the tree to `total()` and `gross(double)`.
 - [ ] There, with `strict` on `layering`, the panel lists 6 pairs of files under `layering` and 1 under `domain-pure`. From the first place, "Next" says "2 of 6".
 - [ ] There, closing `layering`, opening `domain-pure`, selecting its entry and pressing "Overview" shows the list as it was left, with the focus on that entry.
 - [ ] In a copy without the call in `Order.java:25` and without `no-pkg-cycles`, the panel says "No rule is broken". After moving `com.example.notify` to Service it says instead that the groups changed since the scan. Undoing the move brings the first text back.

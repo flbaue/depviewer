@@ -17,6 +17,13 @@ ingested-pages: ["[[DT-027-place]]", "[[DT-028-focus]]", "[[FR-133-show-a-plain-
 
 The maintainer's request for a new design of the viewer, with 30 decisions, criteria and three delivery steps.
 
+## Closing round
+1. Step 2 is delivered before step 3, but the source's criteria need step 3. May step 2 be tested without the rule `no-pkg-cycles`, with the full picture in [[FR-144-order-the-groups-as-in-the-rules]]? → Yes (recommended option).
+2. One PR per step or per requirement? → One per requirement. The release still ships them together (recommended option). This replaces "Each step is a PR of its own" in the source.
+3. Do the orders A–Z and Lines stay, which the source does not name? → Yes (recommended option).
+4. Does the new panel still say whether a violation is exact or by name? → Yes, in the details of a violation (recommended option).
+5. Priority of FR-133 to FR-144? → `Should` for all (recommended option).
+
 ## Decisions in the opening round
 - What does the focus Rules say after a user regroups code in the viewer? → It keeps the scan's result and says that the groups changed since the scan (recommended option).
 - Does changing the order change which places of a cycle count as broken? → No. The order the focus starts with decides (recommended option). This refines decision 9 of the source.

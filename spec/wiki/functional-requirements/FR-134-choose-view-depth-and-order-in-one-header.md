@@ -34,7 +34,7 @@ On a desktop the header is one row: view, depth, a menu "Show" with the order an
 - The active value of the depth is filled. The switch of [[FR-140-switch-the-viewer-between-rules-and-cycles]] looks the same.
 - **New group** replaces **+ Group** ([[FR-022-create-views-and-nested-groups]]). It is quiet and stands out only while the guide shows.
 - Below a width of 1200 pixels the details panel stands under the tree and **New group** shrinks to a "+" that keeps its name for screen readers. No other label, caption or menu is cut off.
-- The orders of [[FR-015-levelize-and-sort-siblings]] and the lines between levels stay.
+- The orders of [[FR-015-levelize-and-sort-siblings]] (*Levelize*, *A–Z*, *Lines* and *Elements*) and the lines between levels stay ([[SRC-066-chat-redesign-of-the-viewer]]).
 
 ## Acceptance criteria
 
