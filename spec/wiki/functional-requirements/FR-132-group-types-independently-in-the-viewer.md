@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-22
 updated: 2026-12-22
 sources: ["[[SRC-064-chat-group-types-in-the-viewer]]"]
-related: ["[[FR-131-keep-classes-with-the-same-name-in-different-source-sets]]"]
+related: []
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -32,7 +32,7 @@ For the same scan and view, the viewer places each project type in the group tha
 
 Users can assign a type through the same controls as a file ([[FR-023-assign-code-to-groups]]). The viewer stores the [[DT-012-persisted-view-key]] `T:<module>:<qualified name>` in `assign`. The core supplies type matches and exclusions as in [[FR-041-show-pattern-assignments-as-by-pattern]]. The file keeps its own group.
 
-Copies of a type in several source sets of one module share one key ([[FR-131-keep-classes-with-the-same-name-in-different-source-sets]]), so an assignment or a match moves all of them together, as in `check`.
+Copies of a type in several source sets of one module share one key ([[FR-131-keep-classes-with-the-same-name-in-different-source-sets]]), so a manual assignment moves all of them together. A pattern is matched against each copy, as in `check`: `type:a.Platform@class` selects an `expect class` but not its `actual typealias`.
 
 See [[QR-014-the-viewer-ci-and-agents-agree-on-groups-and-rule-violations]] for the cross-interface check.
 
@@ -43,6 +43,7 @@ See [[QR-014-the-viewer-ci-and-agents-agree-on-groups-and-rule-violations]] for 
 - [ ] Reload the browser and round-trip an exported view through import and `--views`. Manual type assignments survive. Computed matches and exclusions stay out of the export ([[FR-043-keep-rules-and-patterns-on-export]]).
 - [ ] Open an older view without type assignments or type matches. Its groups and saved keys stay unchanged.
 - [ ] In module `app`, declare `Config` in `src/debug/java` and `src/release/java`. Assign `T:app:Config` to Infrastructure. Both copies and their members move there, each file keeps its group, and both groups agree with `check`.
+- [ ] In module `app`, declare `a.Platform` as `expect class` in `src/commonMain/kotlin` and as `actual typealias` in `src/jvmMain/kotlin`. Match Infrastructure with `type:a.Platform@class`. Only the class moves there, as in `check`.
 
 ## Hierarchy
 
