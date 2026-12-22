@@ -194,19 +194,22 @@ module row everywhere. This text wins where they differ.
 
 ## Open question
 
-The maintainer asked on 2026-12-22 whether the viewer should switch between a view with its rules and
-the same view with no rules applied. This is not decided.
+The maintainer asked on 2026-12-22 whether the viewer should switch between the view with its rules
+and no rules applied, "to focus more on the cycles". How it works is not decided.
 
-The agent recommends one switch "Rules", shown only in views that have rules and on by default:
+The agent recommends a switch "Focus" with the values "Rules" and "Cycles". "Rules" is the default in
+a view with rules. A view without rules always has the focus "Cycles" and shows no switch.
 
-| | Rules on | Rules off |
+| | Rules | Cycles |
 |---|---|---|
+| Question it answers | Where does the code break our rules? | What depends on each other in a circle? |
 | Groups | as in the view | as in the view |
 | Order | "As in the rules" | Levelize |
 | Red | broken rules | upward arcs that close a cycle |
-| Panel | starts with the broken rules | starts with the cycles |
+| Panel | starts with the broken rules | starts with a list of the cycles, each with its members and the dependencies that close it |
+| Selecting an entry | shows the arc that breaks the rules | shows all arcs of the cycle and fades the others |
 
-On, the view answers "where does the code break our rules?". Off, it answers "what does the code
-really look like?". The switch would replace "As in the rules" as an entry in the order menu. It
-changes only what is shown, never the rules or what `check` reports. A state "off" must be visible,
-so that nobody takes a view without red for a clean one.
+A named focus is clearer than "rules off": the name says what red means, and nobody takes a view
+without red for one that keeps the rules. The switch changes only what is shown, never the rules or
+what `check` reports. If it is adopted, "As in the rules" need not be an entry in the order menu,
+which refines decision 2. The list of cycles would be new work in step 2.
