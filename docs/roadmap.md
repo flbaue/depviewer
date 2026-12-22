@@ -210,8 +210,13 @@ depviewer evaluates and compares the structure. `depviewer evaluate mmi` scores 
 
 ## Unscheduled
 
-These requirements wait until the maintainer schedules them. They are further evaluation models for
-`depviewer evaluate`, after the Modularity Maturity Index on m11:
+The maintainer has yet to schedule these requirements.
+
+### Viewer
+
+- [Group types independently in the viewer](../spec/wiki/functional-requirements/FR-132-group-types-independently-in-the-viewer.md) (FR-132)
+
+### Evaluation models after the Modularity Maturity Index on m11
 
 - [Evaluate with the package metrics of Robert C. Martin](../spec/wiki/functional-requirements/FR-124-evaluate-with-the-package-metrics-of-robert-c-martin.md) (FR-124)
 - [Evaluate with the levelization metrics of John Lakos](../spec/wiki/functional-requirements/FR-125-evaluate-with-the-levelization-metrics-of-john-lakos.md) (FR-125)

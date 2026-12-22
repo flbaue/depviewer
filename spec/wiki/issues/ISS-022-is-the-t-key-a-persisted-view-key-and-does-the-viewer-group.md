@@ -2,10 +2,10 @@
 id: ISS-022
 type: issue
 title: Is the T key a persisted view key, and does the viewer group types as check does?
-status: open
+status: resolved
 created: 2026-12-11
-updated: 2026-12-11
-sources: []
+updated: 2026-12-22
+sources: ["[[SRC-064-chat-group-types-in-the-viewer]]"]
 related: ["[[DT-012-persisted-view-key]]", "[[CC-003-persisted-view-keys]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]"]
 tags: [issue]
 severity: major
@@ -13,7 +13,7 @@ kind: contradiction
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Is the T key a persisted view key, and does the viewer group types as check does?
@@ -35,4 +35,4 @@ The delivered requirements are linked from this text only, not in `related:`, be
 
 FR-028 and FR-041 are delivered, so either option sets off a drift check on the one it edits.
 
-**Resolution.**
+**Resolution.** The maintainer chose option 2 on 2026-12-22. A saved view must preserve type assignments so a developer sees the groups that `check` uses. [[FR-132-group-types-independently-in-the-viewer]] defines the change. The viewer still puts types with their file until that requirement ships.

@@ -2,10 +2,10 @@
 id: FR-041
 type: functional-requirement
 title: Show pattern assignments as by pattern
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-05
-sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
+updated: 2026-12-22
+sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-064-chat-group-types-in-the-viewer]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order: 1
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-05T10:23:01Z"
 ---
 
@@ -28,7 +28,7 @@ The viewer does not match patterns itself ([[CON-005-selectors-are-resolved-only
 
 ## Requirement
 
-The scanner resolves all `match` selectors and embeds them per view next to `assign`, which keeps its format: `matched` holds each element's first group whose pattern selects it directly, and `excluded` the groups its `!` selectors keep it out of. The viewer decides each element's group in the order of [[FR-028-decide-each-elements-group-by-precedence]], so it shows the same groups as `check`, and labels a group that comes from a pattern "by pattern". A type selected on its own shows with its file. Dragging one, also to ungrouped, creates a manual assignment that overrides the pattern, labelled "manual (overrides pattern)". Removing that assignment brings back the pattern's group.
+The scanner resolves all `match` selectors and embeds them per view next to `assign`, which keeps its format: `matched` holds each element's first group whose pattern selects it directly, and `excluded` the groups its `!` selectors keep it out of. The viewer decides each element's group in the order of [[FR-028-decide-each-elements-group-by-precedence]], so it shows the same groups as `check`, and labels a group that comes from a pattern "by pattern". The delivered viewer shows a separately selected type with its file. [[FR-132-group-types-independently-in-the-viewer]] replaces that behaviour by including type keys in `matched` and `excluded`. Dragging an element, also to ungrouped, creates a manual assignment that overrides the pattern, labelled "manual (overrides pattern)". Removing that assignment brings back the pattern's group.
 
 ## Acceptance criteria
 

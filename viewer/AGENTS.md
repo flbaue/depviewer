@@ -9,7 +9,7 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
 
 - **Persisted view keys.** User views (localStorage, exported JSON, `--views`) assign elements by
   key: `R:<module>`, `P:<module>:<package>`, `F:<module>:<path>`, `X`, `XP:<package>`,
-  `XT:<qualified type>`. Changing how these are built silently breaks everyone's saved views. If
+  `XT:<qualified type>`, `T:<module>:<qualified name>` (viewer support pending). Changing how these are built silently breaks everyone's saved views. If
   you must, add a migration in `loadViews()`.
 - Exported view format: `{ "version"?: 1, "current"?: id, "views": [ { id, name, groups: [{id, name, color, parent?: groupId, match?: [selector]}], assign: { key: groupId | "" }, rules?: [rule] } ] }`;
   `""` means "explicitly ungrouped" (overrides an assigned ancestor), so a group id must not be `""`

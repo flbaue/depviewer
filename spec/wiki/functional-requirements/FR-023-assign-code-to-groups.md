@@ -2,10 +2,10 @@
 id: FR-023
 type: functional-requirement
 title: Assign code to groups
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
-sources: ["[[SRC-010-viewer-reference]]"]
+updated: 2026-12-22
+sources: ["[[SRC-010-viewer-reference]]", "[[SRC-064-chat-group-types-in-the-viewer]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -16,7 +16,7 @@ priority: Must
 lane: backbone
 order: 2
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-11-28T08:27:38Z"
 ---
 
@@ -28,7 +28,7 @@ Assigning by hand must be quick for packages and precise for single files.
 
 ## Requirement
 
-Modules, packages and files are dragged onto a group row or the group is picked in the details panel. A package takes everything inside it and a more specific assignment wins. Types and members move with their file. Dropping on an ungrouped row moves an element back out.
+Modules, packages and files are dragged onto a group row or the group is picked in the details panel. A package takes everything inside it and a more specific assignment wins. Types inherit their file’s group unless a more specific rule applies. Members follow their type. [[FR-132-group-types-independently-in-the-viewer]] extends manual assignment to types. Dropping on an ungrouped row moves an element back out.
 
 ## Acceptance criteria
 
