@@ -88,6 +88,15 @@ abstract class KotlinTypes extends KotlinDeclarations {
         return false;
     }
 
+    /** Whether an alias in `library` names this type, by the node it resolves to or by its qualified name. */
+    boolean names(int alias, int type) {
+        int target = aliasTarget(alias);
+        if (target != alias) return target == aliasTarget(type);
+        Object[] r = aliases.get(alias);
+        dotted((KtFile) r[1], (int) r[2]);
+        return !functionType(r) && lastDotted.equals(nodes.get(type).q);
+    }
+
     /** The types an extension on a type belongs to: the type and, for an alias, the project types it stands for. */
     List<Integer> extended(int type) {
         List<Integer> out = new ArrayList<>();

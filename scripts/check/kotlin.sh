@@ -188,4 +188,46 @@ sets_facts "main:a.U.alias > $E.ext" "main:a.U.ctor > $E.ext" "main:a.U.local > 
   'main:a.U.hook > main:a.LibKt.Hook.fire' '!main:a.U.noHook > main:a.LibKt.Hook.fire' 'main:a.U.block > main:a.LibKt.Block.run' '!main:a.U.noBlock > main:a.LibKt.Block.run' \
   "main:b.I.imported > $E.ext" "main:b.I.renamed > $E.path" "main:b.I.prop > $E.size" 'main:b.I.wrapped > main:a.LibKt.Items.all' \
   "!main:b.I.other > $E.ext" "!main:b.I.path > $E.path"
+# The alias names the class with its package, and an import counts for a subclass and from an object too.
+sets_tree library-import
+sets_src main/kotlin/a/Lib.kt 'package a
+import java.io.File
+typealias Doc = java.io.File
+typealias Short = File
+fun Doc.ext() { }
+fun Short.near() { }
+object Exts { fun Doc.inside() { } }'
+sets_src main/kotlin/b/Use.kt 'package b
+import a.Exts.inside
+import a.ext
+import a.near
+import java.io.File
+import java.io.Reader
+class Sub : File("")
+class I {
+    fun full(f: File) { f.ext() }
+    fun sub(s: Sub) { s.near() }
+    fun subFull(s: Sub) { s.ext() }
+    fun member(f: File) { f.inside() }
+    fun other(r: Reader) { r.ext() }
+}'
+E=main:a.LibKt
+sets_facts "main:b.I.full > $E.Doc.ext" "main:b.I.sub > $E.Short.near" "main:b.I.subFull > $E.Doc.ext" \
+  'main:b.I.member > main:a.Exts.Doc.inside' "!main:b.I.other > $E.Doc.ext"
+# An extension on such an alias changes no guess on another value.
+sets_tree library-guess
+sets_src main/kotlin/a/Guess.kt 'package a
+import java.io.File
+class Item { fun save() { }
+    val size = 1 }
+class Q { fun save() { } }
+class R { val size = 1 }
+typealias Items = List<Item>
+typealias Doc = File
+fun Items.all() { }
+fun Doc.ext() { }
+val Doc.size: Int get() = 1
+class U(val i: Item) { fun both(x: Items, q: List<Q>) { q.forEach { it.save() } } }
+class V(val r: R) { fun text(d: Doc, i: Item, l: List<String>) { l.size } }'
+sets_facts '!main:a.U.both > main:a.Item.save' '!main:a.V.text > main:a.R.size' '!main:a.V.text > main:a.GuessKt.Doc.size'
 }

@@ -150,17 +150,29 @@ final class KotlinScanner extends KotlinTypes {
         return List.of();
     }
 
-    /** The extensions on an alias of a library class that a file imports by name, for a value of that class. */
+    /** The extensions on an alias of a library class that a file imports by name, for a value of that class or a subclass. */
     List<Integer> imported(KtFile f, String name, int type) {
         String fq = f.imports.get(name);
         if (fq == null || onLibrary.isEmpty()) return List.of();
         int dot = fq.lastIndexOf('.');
-        List<Integer> l = topLevel(dot < 0 ? "" : fq.substring(0, dot), fq.substring(dot + 1)), out = new ArrayList<>();
-        if (l != null) for (int m : seen(l, f.root.place)) {
+        String owner = dot < 0 ? "" : fq.substring(0, dot), simple = fq.substring(dot + 1);
+        List<Integer> l = topLevel(owner, simple), out = new ArrayList<>();
+        Node object = l == null && dot > 0 ? type(owner, f.root.place) : null;
+        if (object != null) l = lookup(object.idx, simple, f.root.place);
+        if (l == null) return out;
+        Set<Integer> types = new LinkedHashSet<>();
+        withSupers(type, types);
+        for (int m : seen(l, f.root.place)) {
             Integer alias = onLibrary.get(m);
-            if (alias != null && see(aliasTarget(alias), f.root.place) == see(aliasTarget(type), f.root.place)) out.add(m);
+            if (alias != null && types.stream().anyMatch(t -> names(alias, t))) out.add(m);
         }
         return out;
+    }
+
+    void withSupers(int type, Set<Integer> out) {
+        if (!out.add(type)) return;
+        if (aliasTarget(type) != type) withSupers(aliasTarget(type), out);
+        for (int st : supers.getOrDefault(type, List.of())) withSupers(st, out);
     }
 
     int pick(List<Integer> ms, boolean call) {
@@ -250,24 +262,30 @@ final class KotlinScanner extends KotlinTypes {
         return -1;
     }
 
-    /** Member with unknown receiver: unique match among the types this declaration / its class uses. */
-    int guess(Span sp, String name, Set<Integer> used, boolean call) {
-        int r = unique(used, name, call, sp.f.root.place);
+    /**
+     * Member with unknown receiver: unique match among the types this declaration / its class uses. The receiver
+     * may also be a library class, which has no extensions of an alias unless `aliased`.
+     */
+    int guess(Span sp, String name, Set<Integer> used, boolean call, boolean aliased) {
+        int r = unique(used, name, call, sp.f.root.place, aliased);
         if (r != -1 || sp.types.isEmpty()) return r;
         Set<Integer> wider = new LinkedHashSet<>();
         int t = sp.types.get(sp.types.size() - 1);
         for (List<Integer> ms : members.getOrDefault(t, Map.of()).values())
             for (int m : ms) { Integer vt = valueType.get(m); if (vt != null) wider.add(vt); }
-        wider.removeAll(used);
-        return unique(wider, name, call, sp.f.root.place);
+        Set<Integer> tried = new HashSet<>();
+        for (int u : used) tried.add(library.contains(u) ? aliasTarget(u) : u);
+        wider.removeIf(w -> tried.contains(library.contains(w) ? aliasTarget(w) : w));
+        return unique(wider, name, call, sp.f.root.place, aliased);
     }
 
     /** The only match for a name in the types, -1 without one, LOST if a type whose copies the place does not see may have it. */
-    int unique(Set<Integer> cands, String name, boolean call, Root.Place place) {
+    int unique(Set<Integer> cands, String name, boolean call, Root.Place place, boolean aliased) {
         int found = -1;
         for (int c : cands) if (c < 0 || see(c, place) < 0 && !inCopies(c, name, call).isEmpty()) return LOST;
         for (int c : cands) {
-            List<Integer> ms = lookup(c, name, place);
+            List<Integer> ms = lookup(!aliased && library.contains(c) ? aliasTarget(c) : c, name, place);
+            if (!aliased) ms = ms.stream().filter(m -> !onLibrary.containsKey(m)).toList();
             if (ms.isEmpty()) continue;
             int m = pick(ms, call);
             if (found >= 0 && found != m) return -1;   // ambiguous
@@ -338,10 +356,7 @@ final class KotlinScanner extends KotlinTypes {
                     if (!ms.isEmpty()) target = pick(ms, isCall);
                     else if (!nodes.get(recv).kind.startsWith("ext")) continue;   // project type without such member
                 }
-                if (target < 0) {
-                    target = guess(sp, s, used, isCall);
-                    if (recv != null && recv >= 0 && onLibrary.containsKey(target)) continue;   // a library class, not through the alias
-                }
+                if (target < 0) target = guess(sp, s, used, isCall, recv == null || recv < 0);
                 if (target >= 0) { edge(sp, target, line); flow.value(valueType.getOrDefault(target, -1)); }
                 continue;
             }
