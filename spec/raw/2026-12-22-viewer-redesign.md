@@ -7,7 +7,7 @@ Drafted by the agent at the maintainer's request, for the maintainer to approve.
 ## The request
 
 The maintainer asked for a new design of the viewer, based on the screenshots in `docs/`. He then
-added five points:
+added six points:
 
 1. The design considers the guide for first-time users of PR #96 (FR-094).
 2. In the dark mode of the first draft, grey and blue arcs were barely visible while another arc was
@@ -17,6 +17,8 @@ added five points:
 4. The viewer switches between two focus modes, rules and cycles.
 5. After a design critique: a selection isolates its arcs, the states without, with many and with
    accepted violations are designed, and nothing else competes with red.
+6. After a second critique: open groups isolate too, narrow windows work, violations are marked in
+   every list, search keeps the tree, and the panel counts places.
 
 ## What the agent found
 
@@ -25,10 +27,10 @@ Seen on `main` at `f96bdbb`, with `test/fixture` and `test/fixture-architecture.
 1. The viewer hides the one dependency that matters. `check` reports `Order.java:25` calling
    `PriceCalculator`, which breaks `layering`, `domain-pure` and `no-pkg-cycles`. The viewer draws
    that arc in the same blue as an upward arc that breaks nothing.
-2. The three red arcs lead from Service to Domain. The `layers` rule allows that direction.
-   They are part of the cycle that breaks `no-pkg-cycles`, but `Order.java:25` is the only
-   dependency in it that goes against the layers.
-   Levelize puts Domain above Service, so the allowed direction points upward.
+2. The three red arcs lead from Service to Domain. The `layers` rule allows that direction. They are
+   part of the cycle that breaks `no-pkg-cycles`, but `Order.java:25` is the only dependency in it
+   that goes against the layers. Levelize puts Domain above Service, so the allowed direction points
+   upward.
 3. The details panel starts with the legend and help. It does not say that rules are broken.
 4. Depth is shown by blue bands behind all rows. They compete with the arcs.
 5. The module row `fixture` repeats inside every group, although the project has one module.
@@ -58,24 +60,27 @@ rules or what `check` reports.
 ### Arcs
 
 - Downward arcs are grey on the left. Upward arcs are blue on the right.
-- In the focus Rules, only an arc that breaks a rule of severity `error` is red. It is also
-  thicker and labelled with the number of `error` rules it breaks. The details panel also lists the
-  warnings.
+- In the focus Rules, only an arc that breaks a rule of severity `error` is red. It is also thicker
+  and labelled with the name of the `error` rule it breaks, or with their number if there are
+  several. The details panel also lists the warnings.
 - A broken `no-cycles` rule reports every dependency of the cycle. Of these, only the upward arcs,
   in the order shown, count as breaking it. The other arcs keep their colour and get no label.
-- An arc that breaks only rules of severity `warning` keeps its grey or blue and gets a label such
-  as "1 warning".
+- An arc that breaks only rules of severity `warning` keeps its grey or blue and gets an
+  outlined label such as "1 warning".
 - In the focus Rules, a cycle that breaks no rule turns no arc red. The rows of every cycle say "in
   a cycle", in grey, because red means a broken rule there.
 - In the focus Cycles, red marks the upward arcs that close a cycle, as today, with a label
   "Cycle". Arcs that break a rule get no mark there.
 - One label stands for all red arcs between the same two files. With more than three such labels,
-  only the hovered or selected arc shows its label.
+  only the hovered or selected arcs show theirs. Labels do not overlap.
 - Captions above the arcs name the sides and colours. They replace the legend in the panel.
 
 ### Hover and selection
 
-- Hovering a row or an arc fades the arcs that do not belong to it. They stay readable.
+- Hovering a row or an arc makes its arcs thicker and fades the others. They stay readable. Only the
+  hovered row gets a tint.
+- To an open row, such as a group, belong the arcs that enter or leave it. Arcs between two rows
+  inside it do not.
 - Selecting a row, an arc or a cycle hides the arcs that do not belong to it. The panel says how
   many are hidden. Esc or "Overview" shows all again.
 - Selecting an arc or a cycle scrolls the tree so that both ends are visible. If they do not fit, it
@@ -84,15 +89,18 @@ rules or what `check` reports.
 
 ### States of the focus Rules
 
-The panel counts pairs of files, at every depth: all references from one file to another are one
-entry. `check` counts violations, so its number can be higher. With `strict` in the fixture, 6
+The panel counts places. A place is a pair of files, at every depth: all references from one file to
+another are one place. The word "dependency" stays for a single reference (DT-003), as in the
+header. `check` counts violations, so its number can be higher. With `strict` in the fixture, 6
 entries under `layering` stand for 8 violations.
 
 - **No violation.** The panel says "No rule is broken" and lists the rules that were checked. If the
   scan is incomplete, it says that a violation could still be missing.
-- **One dependency.** The panel names it, where it stands and the rules it breaks.
-- **Several dependencies.** The panel gives their number and groups them by rule, each rule with its
+- **One place.** The panel names it, its line and the rules it breaks.
+- **Several places.** The panel gives their number and groups them by rule, each rule with its
   number. The first rule is open. A rule with more than 20 entries shows 20 and a button for all.
+- **Only warnings.** The panel says so in its title, for example "One place has three warnings". Its
+  card is not red.
 - **Code in no group.** A violation of `no-ungrouped` names an element and has no arc. The panel
   lists the element under the rule, and selecting it selects its row.
 - **Accepted in the baseline.** Accepted violations keep the normal colour of their arc and get no
@@ -134,12 +142,20 @@ red if the rule has the severity `error` and the baseline does not accept them.
 - The switch "Focus" stands below it, above the tree and next to the captions of the arcs.
 - "New group" is a quiet button. It stands out only while the guide for first-time users shows.
 - "Groups" is a new depth. It shows only the groups and the arcs between them.
+- Search highlights matches at the depth shown. A closed row says how many matches are inside it.
+  The field shows their number, or "2 of 7" while stepping through them. Enter and Shift+Enter open
+  the next and the previous match. Clearing the search closes what it opened.
+- Below a width of 1100 pixels, the details panel stands under the tree. No label, caption or menu
+  is cut off. A window of 1440 pixels at 150 % zoom is that narrow.
 
 ### Details panel
 
 - Without a selection, the focus Rules shows the broken rules (see the states above) and then the
   code that is in no group. The focus Cycles shows the cycles. Both end with how complete the scan
   is per language.
+- The lists of a selected row mark the dependencies that break a rule, name the rule and show them
+  first. Accepted violations are marked too, in grey.
+- A selected group lists the groups it depends on, each with its rows inside.
 - The help is folded.
 - Without a view it starts with the guide of FR-094. Its text names the new colours. **New group**
   is also a button in the guide.
@@ -162,14 +178,15 @@ red if the rule has the severity `error` and the baseline does not accept them.
 
 ## Criteria
 
-On `test/fixture`, scanned with `test/fixture-architecture.json`, at Files, once step 3 is delivered:
+On `test/fixture`, scanned with `test/fixture-architecture.json`, at Files, once step 3 is
+delivered:
 
 - The view "Layers" opens in "As in the rules": Application, Infrastructure, Core with Service above
   Domain, "Not in a group", External.
 - One arc is red: `Order.java` to `PriceCalculator.java`. It points upward and its label names 3
   rules.
 - Service and Domain say "in a cycle", and the arcs from Service to Domain are grey.
-- The panel shows this dependency first, with the 3 rules and `Order.java:25`.
+- The panel shows this place first, with the 3 rules and `Order.java:25`.
 - With the severity of all three rules set to `warning`, no arc is red and the same arc is labelled
   "3 warnings".
 - No group contains a row `fixture`.
@@ -179,10 +196,19 @@ On `test/fixture`, scanned with `test/fixture-architecture.json`, at Files, once
   Selecting it lists these four arcs.
 - Switching back to Rules gives the first picture again.
 - Selecting the row `Order.java` shows 10 arcs, and the panel says that 18 are hidden.
+- Selecting the open group Domain shows 12 arcs, and the panel says that 16 are hidden. It lists
+  Service with `PriceCalculator.java` first, marked "Breaks 3 rules".
+- Searching "total" finds 2 matches and opens no row. Enter opens `totals(List<Order>)`. After
+  clearing the search, the tree is as before.
+- At widths of 700, 860 and 1024 pixels, the page and the tree do not scroll sideways, and the label
+  "Breaks 3 rules", the captions and the menu "Show" are fully visible.
 - At Members, selecting `Order.java:25` in the panel scrolls the tree to `total()` and
   `gross(double)`.
 - With `strict` on the rule `layering`, 6 arcs are red, and the panel lists 6 pairs of files under
   `layering`, 1 under `domain-pure` and 1 under `no-pkg-cycles`.
+- There, selecting `Main.java` shows 3 red arcs with the label "layering" that do not overlap, and
+  the panel lists `OrderService.java`, `Order.java` and `Status.java` first, each with "Breaks
+  layering".
 - With `strict` and a baseline that accepts all violations but those of `Order.java:25`, one arc is
   red and the panel names 5 accepted pairs of files.
 - In a copy without the call in `Order.java:25`, no arc is red and the panel says "No rule is
@@ -214,7 +240,7 @@ Each step is a PR of its own:
    until step 3. Isolating a selection belongs to step 1.
 3. **Order.** "As in the rules" and its use as the default.
 
-Before step 1, PR #96 is merged and ISS-058 is fixed.
+Before step 1, ISS-058 is fixed. The guide of FR-094 is on `main` since PR #96.
 
 ## What stays
 
@@ -225,7 +251,7 @@ Not in the design, or only in part, and not to be dropped by accident:
   **+ Sub** (FR-022).
 - *Open…* and drag and drop of a model (FR-020).
 - The labels "by pattern" and "manual (overrides pattern)" (FR-041).
-- Enter and Shift+Enter in the search (FR-018).
+- The search finds names at every depth, as today (FR-018).
 - One self-contained HTML file without external fonts or scripts (CON-002), the speed of QR-001 and
   the free label area of QR-002.
 
@@ -239,18 +265,20 @@ Not in the design, or only in part, and not to be dropped by accident:
 | FR-013, FR-040 | New: the focus Rules or Cycles |
 | FR-017, FR-040 | The panel starts with the violations or the cycles |
 | FR-017 | Hovering and selecting change what the tree shows |
+| FR-018 | Adds the number of matches, the matches inside closed rows, and closing what the search opened |
 | FR-039 | The core marks accepted violations in the viewer file |
 | FR-042 | Conflict: changes which arcs are drawn as violations, their colour and their label |
 | FR-022 | **+ Group** becomes **New group**, also in `docs/viewer.md` and `docs/quick-start.md` |
-| FR-094 | Text and colours of the guide change after PR #96 is merged. Its UI tests look for the legend in the panel and for "Click + Group" |
+| FR-094 | The text and colours of the guide change. Its UI tests look for the legend in the panel and for "Click + Group" |
 | QR-008 | Covers only text contrast and width. WCAG 2.1 AA goes in here or into a sibling |
 | CON-009 | axe-core joins the approved test dependencies |
 | Roadmap | New release after m6. The planned tags of the releases after it move up by one minor version |
-| ISS-058 (PR #96) | Worth fixing first, because the guide leads new users to that button |
+| ISS-058 | Worth fixing first, because the guide leads new users to that button |
 
 ## Decisions in the clarification
 
-The maintainer's answers of 2026-12-22. Decisions 1 to 10 and 12 to 14 are what the agent recommended:
+The maintainer's answers of 2026-12-22. Decisions 1 to 10 and 12 to 15 are
+what the agent recommended:
 
 1. In a view with rules, red marks only broken rules. In views without rules it still marks cycles.
 2. A view with a `layers` rule opens in "As in the rules".
@@ -262,29 +290,29 @@ The maintainer's answers of 2026-12-22. Decisions 1 to 10 and 12 to 14 are what 
 8. With one module, its row is hidden inside groups only.
 9. Of the arcs in a cycle that breaks `no-cycles`, only the upward ones are red.
 10. The label of an arc that breaks errors and warnings counts only the errors.
-11. The viewer has the focus modes Rules and Cycles. This refines decisions 1 and 2, which hold in the
-    focus Rules. The agent proposed the details in the table under "Focus".
+11. The viewer has the focus modes Rules and Cycles. This refines decisions 1 and 2, which hold in
+    the focus Rules. The agent proposed the details in the table under "Focus".
 12. A selection isolates its arcs, and the tree scrolls to a selected violation.
 13. The viewer shows accepted violations in the normal colour of their arc, grey or blue when it
     points upward, and gives their number, so that red means new.
 14. Only broken rules use red in the focus Rules, "New group" is quiet, and one label stands for one
-    dependency.
+    place.
+15. The fixes of the second critique are applied: isolating open rows, narrow windows, marked
+    violations in lists, rule names on labels, group lists, search, hovering and the word "place".
 
-Decisions 9 and 10 followed an independent review of this text. Decisions 12 to 14 followed a design
-critique by the agent, which proposed them.
+Decisions 9 and 10 followed an independent review of this text. Decisions 12 to 15 followed two
+design critiques by the agent, which proposed them.
 
 ## Not decided
 
-The critique also found these points. The capture run asks about them or files them:
+The critiques also found these points. The capture run asks about them or files them:
 
 - Keep the parent rows visible at the top while scrolling.
-- Mark a dependency that breaks a rule in the lists of a selected row.
-- Show the number of search matches in the field.
 - Use one style for the switches of depth and focus.
 - Move the order into the menu "Show", since the focus already sets it.
 - Replace the letter icons that differ only in case, such as "C" for a class and "c" for a
   constructor.
 - Make controls on a phone 44 pixels high, and explain red in the captions there.
 
-The clickable design shows decisions 9 and 11 to 14. It shows no warnings, and it hides the module row
-everywhere. This text wins where they differ.
+The clickable design shows decisions 7, 9 and 11 to 15. It hides the module row everywhere. This
+text wins where they differ.
