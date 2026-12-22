@@ -61,8 +61,10 @@ contributors open an issue first and link the maintainer's plan approval there i
 Each area's `AGENTS.md` lists its own. The ones a change anywhere can break:
 
 - **Persisted view keys** (`R:<module>`, `P:<module>:<package>`, `F:<module>:<path>`, `X`,
-  `XP:<package>`, `XT:<qualified type>`, `T:<module>:<qualified name>`, with viewer support pending for `T:`) and the exported view format: changing them silently
-  breaks everyone's saved views ([viewer/AGENTS.md](viewer/AGENTS.md)).
+  `XP:<package>`, `XT:<qualified type>`, `T:<module>:<qualified name>`, with viewer support pending for `T:`) and the exported view format: during the beta a better
+  design may break saved views without a migration, but never silently. Say so in the PR and in the
+  release notes ([CON-006](spec/wiki/constraints/CON-006-persisted-view-keys-keep-their-meaning.md)). Architecture
+  files and baselines are not covered by this.
 - **The model** the core writes and the viewer reads: parents come before children, and edges go
   from the innermost declaring element ([internal/AGENTS.md](internal/AGENTS.md)).
 - **Names from scanned code are untrusted**: everything inserted with `innerHTML` goes through

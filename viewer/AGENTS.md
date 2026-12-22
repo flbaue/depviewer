@@ -9,8 +9,9 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
 
 - **Persisted view keys.** User views (localStorage, exported JSON, `--views`) assign elements by
   key: `R:<module>`, `P:<module>:<package>`, `F:<module>:<path>`, `X`, `XP:<package>`,
-  `XT:<qualified type>`, `T:<module>:<qualified name>` (viewer support pending). Changing how these are built silently breaks everyone's saved views. If
-  you must, add a migration in `loadViews()`.
+  `XT:<qualified type>`, `T:<module>:<qualified name>` (viewer support pending). Changing how these are built breaks saved views.
+  During the beta a better design may do that without a migration in `loadViews()`, but the PR and the
+  release notes must say so ([CON-006](../spec/wiki/constraints/CON-006-persisted-view-keys-keep-their-meaning.md)).
 - Exported view format: `{ "version"?: 1, "current"?: id, "views": [ { id, name, groups: [{id, name, color, parent?: groupId, match?: [selector]}], assign: { key: groupId | "" }, rules?: [rule] } ] }`;
   `""` means "explicitly ungrouped" (overrides an assigned ancestor), so a group id must not be `""`
   (the core rejects it in an architecture file and in `--views`). `parent` nests a group; a

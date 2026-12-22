@@ -44,6 +44,11 @@ To build it yourself from a clone, see [build it yourself](docs/quick-start.md#b
 The **[quick start](docs/quick-start.md)** walks you through the example project, reading the arcs,
 finding cycles and drawing your architecture as groups.
 
+## Beta
+
+depviewer is in beta. A new version may break saved and exported views when that makes the design
+better. The release notes say so, and you may have to assign your groups again.
+
 ## Documentation
 
 - [Quick start](docs/quick-start.md): from zero to your first architecture view.
