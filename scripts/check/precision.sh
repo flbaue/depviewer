@@ -158,7 +158,7 @@ if [ -n "$HAVE_TS" ]; then
     || fail "without --trust-project the analysis does not record another TypeScript in the static mode"
   dv -o "$T-trusted.json" --trust-project "$T" > "$T-trusted.log" 2>&1 || { cat "$T-trusted.log"; fail "scan with --trust-project failed"; }
   [ -e "$T.marker" ] || { cat "$T-trusted.log"; fail "the project's TypeScript did not run with --trust-project"; }
-  grep -q "^--trust-project: code of the project may run" "$T-trusted.log" || { cat "$T-trusted.log"; fail "--trust-project is not said on stderr"; }
+  grep -q "^--trust-project: code of the project may run and use the network: " "$T-trusted.log" || { cat "$T-trusted.log"; fail "--trust-project is not said on stderr"; }
   python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1]))["analysis"]; sys.exit(not (len(a) == 1 and a[0]["source"] == "project" and a[0].get("trusted") is True))' "$T-trusted.json" \
     || fail "with --trust-project the analysis does not record the project's TypeScript as trusted"
   python3 -I test/checks/typescript.py "$T-trusted.json" > /dev/null

@@ -2,7 +2,7 @@
 id: FR-023
 type: functional-requirement
 title: Assign code to groups
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-010-viewer-reference]]", "[[SRC-064-chat-group-types-in-the-viewer]]"]
