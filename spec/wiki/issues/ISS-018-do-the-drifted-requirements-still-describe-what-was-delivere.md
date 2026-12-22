@@ -2,7 +2,7 @@
 id: ISS-018
 type: issue
 title: Do the drifted requirements still describe what was delivered?
-status: open
+status: in-progress
 created: 2026-12-11
 updated: 2026-12-22
 sources: []
@@ -48,4 +48,4 @@ resolved: null
 3. Leave them `outdated` until an implement run touches them — the claims stay unconfirmed.
 4. For FR-027, build the open criterion as a small fix. Done on 2026-12-22.
 
-**Resolution.**
+**Resolution.** The maintainer confirmed on 2026-12-22 that the changes left the delivered behaviour of 16 requirements as it was, and their delivery is `implemented` again: FR-014, FR-015, FR-016, FR-017, FR-018, FR-022, FR-032, FR-038, FR-042, FR-050, FR-065, FR-077, FR-078, FR-080, FR-094 and FR-099. The diff of each page since its last check was read first: links, pointers and `status`, and the two texts of FR-077 and FR-078, which the built program meets. The other 22 need a verify run with evidence per criterion (option 2), and so do the seven pages that got a note for [[ISS-020-delivered-requirements-still-state-what-later-requirements-c]].

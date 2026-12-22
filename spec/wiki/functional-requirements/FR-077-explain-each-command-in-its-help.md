@@ -4,7 +4,7 @@ type: functional-requirement
 title: Explain each command in its help
 status: review
 created: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-22
 sources: ["[[SRC-048-chat-the-cli-help-and-misuse-for-agents]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-046-document-depviewer-for-ai-agents]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 3
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-06T09:43:02Z"
+delivery: implemented
+delivery-checked: "2026-12-22T19:30:00Z"
 ---
 
 # Explain each command in its help

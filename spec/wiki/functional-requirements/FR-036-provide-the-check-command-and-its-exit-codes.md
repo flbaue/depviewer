@@ -4,7 +4,7 @@ type: functional-requirement
 title: Provide the check command and its exit codes
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-22
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-045-chat-decisions-on-the-plan-and-the-reviews-of-fr-074]]"]
 related: ["[[ISS-001-should-check-find-architecture-json-on-its-own]]", "[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]"]
 tags: [functional-requirement]
@@ -16,7 +16,7 @@ priority: Must
 lane: backbone
 order: 1
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-06T15:20:41Z"
 ---
 
@@ -29,6 +29,8 @@ CI and agents decide by exit code.
 ## Requirement
 
 `./depviewer check [--rules <file>] [--view <id>] (<project-dir>... | --model deps.json) [--format text|json] [--out <file>] [--baseline <file>] [--update-baseline] [--fail-on error|warning|never]`. Without `--model` it scans first with the normal scan options. Without `--rules` it reads `architecture.json` from the first project directory. With `--model` and no `--rules`, or when that file is missing, it exits 2 ([[ISS-001-should-check-find-architecture-json-on-its-own]]). Without `--view` all views with rules are checked. Exit codes: 0 no failing violations, 1 failing violations, 2 invalid arguments, rules file or model. A model is invalid when a node lacks a string `n` or `k`, a parent comes after its child, an edge names a node that does not exist, a node has a `q` that is not a string, an entry of `edgeKinds` is not a string or appears twice, or a `file` node has a `path` that is not a non-empty string. `--fail-on` (default `error`) decides which severities fail. Name-based violations (`exact: false`) fail like exact ones, and a wrong one is accepted into the baseline ([[FR-039-accept-existing-violations-in-a-baseline]]) ([[ISS-004-should-name-based-violations-fail-the-build-by-default]]). `--out` also writes the viewer with the resolved view and violations embedded.
+
+**Changed since delivery.** [[FR-108-build-depviewer-from-a-clone-like-a-release]] removed the wrapper `./depviewer`, [[FR-049-report-violations-as-sarif]] added `--format sarif`, and [[FR-070-read-dependencies-from-compiled-classes]] and [[FR-105-run-the-projects-build-only-when-trusted]] added scan options. `check` also exits 2 when the scan fails ([[FR-007-skip-a-language-whose-toolchain-is-missing]]).
 
 ## Acceptance criteria
 

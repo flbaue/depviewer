@@ -16,8 +16,8 @@ priority: Could
 lane: backbone
 order: 6
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-22T05:02:05Z"
+delivery: implemented
+delivery-checked: "2026-12-22T19:30:00Z"
 ---
 
 # Guide first-time users in the viewer

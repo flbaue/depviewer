@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Map Dart declarations to model elements"
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-22
 sources: ["[[SRC-014-spec-dart-support]]"]
 related: ["[[ISS-044-dart-omits-calls-to-overloaded-operators]]", "[[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]]"]
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Must
 lane: backbone
 order: 1
 goal: []
-delivery: outdated
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery: implemented
+delivery-checked: "2026-12-22T19:30:00Z"
 ---
 
 # Map Dart declarations to model elements

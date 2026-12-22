@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Query dependents, dependencies, paths and cycles"
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-22
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: []
 tags: [functional-requirement]
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order: 1
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-06T08:20:44Z"
 ---
 
@@ -42,6 +42,8 @@ An element or dependency that comes only from test code is marked `test`. With `
 The output is text. `--format json` prints a versioned document like the report of `check` ([[FR-038-report-violations-as-versioned-json]]): `format: 1`, `title`, `generated`, `analysis` and the answer. An element has `key`, `q`, `path`, `kind`, `test` and its `dependencies`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`, `count`, `exact` and `test`. A path is its hops in order, each with `from` and `to` (elements) and `dependencies`. A cycle has `members` and the `dependencies` that close it.
 
 Exit codes: 0 when there is an answer, 1 when it is empty (no dependent, no dependency, no path, no cycle), 2 on an error, as for `check`.
+
+**Changed since delivery.** [[FR-070-read-dependencies-from-compiled-classes]] added the scan option `--classes` and [[FR-105-run-the-projects-build-only-when-trusted]] added `--trust-project`.
 
 ## Acceptance criteria
 

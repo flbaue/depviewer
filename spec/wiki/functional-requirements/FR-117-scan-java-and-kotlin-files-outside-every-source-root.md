@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order:
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-22T00:52:31Z"
 ---
 
@@ -35,6 +35,8 @@ Every `src/<set>/{java,kotlin}` folder is a source root of its project, not only
 `.java` and `.kt` files outside every such folder are scanned too, unless they lie in a folder discovery skips, in a resource folder `src/<name>/resources` of a project that has any `src/<set>/{java,kotlin}` folder, or in something [[FR-116-exclude-folders-from-a-scan]] excludes. They form plain source roots, one per root folder their package clauses give ([[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]). The scan prints one note per plain root found this way, with its folder and number of files, but none in a tree where it finds no `src/<set>/{java,kotlin}` folder.
 
 A tree without any `src/<set>/{java,kotlin}` folder scans the same files as before.
+
+**Changed since delivery.** The number of files in criterion 2 is that of the day it was built. The Kotlin scanner has been split into more files since.
 
 ## Acceptance criteria
 

@@ -2,7 +2,7 @@
 id: ISS-020
 type: issue
 title: Delivered requirements still state what later requirements changed
-status: in-progress
+status: resolved
 created: 2026-12-11
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Delivered requirements still state what later requirements changed
@@ -39,4 +39,4 @@ resolved: null
 2. Keep delivered pages as the record of what was delivered, and add only a note "changed by" with a link to the later requirement — a note is a content change too, so it also sets off the drift check.
 3. Fix now only the pages without a delivery (FR-001, FR-051, FR-052, FR-054 to FR-056, FR-071), and treat the delivered ones, FR-076's children list included, with option 1 or 2 — recommended, because these edits set off no drift check. FR-001, FR-051 and FR-071 are `accepted`, so a substantive edit sets them back to `review`.
 
-**Resolution.** The maintainer chose option 3 on 2026-12-22, when they accepted the recommendations on all open Issues. The pages without a delivery are up to date: [[FR-001-scan-a-code-base-into-one-model]], [[FR-051-analyse-more-languages]], [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], [[FR-054-analyse-c]], [[FR-055-analyse-python]], [[FR-056-analyse-swift]] and [[FR-071-ship-the-scanner-core-as-one-go-binary]]. Still open for the delivered pages: option 1 or option 2.
+**Resolution.** The maintainer chose option 3 on 2026-12-22, when they accepted the recommendations on all open Issues. The pages without a delivery are up to date: [[FR-001-scan-a-code-base-into-one-model]], [[FR-051-analyse-more-languages]], [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], [[FR-054-analyse-c]], [[FR-055-analyse-python]], [[FR-056-analyse-swift]] and [[FR-071-ship-the-scanner-core-as-one-go-binary]]. For the delivered pages the maintainer chose option 2 on 2026-12-22: [[FR-009-write-the-viewer-or-the-model]], [[FR-036-provide-the-check-command-and-its-exit-codes]], [[FR-045-query-dependents-dependencies-paths-and-cycles]], [[FR-072-scan-with-the-go-core]], [[FR-075-replace-the-java-core-with-the-binary]], [[FR-076-build-release-binaries-for-six-platforms]], [[FR-117-scan-java-and-kotlin-files-outside-every-source-root]] have a note "Changed since delivery". The notes set off the drift check, so these pages are `outdated` until the maintainer confirms them ([[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]).

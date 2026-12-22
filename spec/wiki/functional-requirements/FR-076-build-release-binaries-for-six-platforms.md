@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Build release binaries for six platforms"
 status: accepted
 created: 2026-11-28
-updated: 2026-12-06
+updated: 2026-12-22
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-046-chat-decisions-on-the-plan-of-fr-076]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]", "[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-098-remove-old-cache-folders]]"]
 tags: [functional-requirement]
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order: 19
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: 2026-12-06T18:19:47+01:00
 ---
 
@@ -36,6 +36,8 @@ CI builds the binary for macOS, Linux and Windows on amd64 and arm64 ([[CON-013-
 
 The release workflow also updates a Homebrew formula in a tap repository for macOS and Linux, with the URLs and sums of `SHA256SUMS`, using a token limited to the tap repository. The binaries are not signed. `README.md` points to the download ([[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]]). `docs/quick-start.md` describes the download and the tap, and it and the release notes say how to open the binary past macOS Gatekeeper and Windows SmartScreen. A CI job on Windows scans `test/fixture` and `test/fixture-ts` with the Windows amd64 binary.
 
+**Changed since delivery.** Since [[FR-108-build-depviewer-from-a-clone-like-a-release]], `scripts/build.sh` sets the tag `release` too, not only CI, and a second tag leaves the jar out.
+
 ## Acceptance criteria
 
 - [x] CI produces six binaries, and the Linux amd64 one scans `test/fixture-dart` with no JDK on the `PATH`.
@@ -53,4 +55,4 @@ The release workflow also updates a Homebrew formula in a tap repository for mac
 ## Hierarchy
 
 - **Parent:** [[FR-071-ship-the-scanner-core-as-one-go-binary]]
-- **Children:** none.
+- **Children:** [[FR-098-remove-old-cache-folders]].

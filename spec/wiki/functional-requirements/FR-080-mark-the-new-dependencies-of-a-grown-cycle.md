@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Mark the new dependencies of a grown cycle"
 status: review
 created: 2026-12-06
-updated: 2026-12-07
+updated: 2026-12-22
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[FR-059-diff-two-scans-or-branches]]", "[[ISS-034-should-new-edges-inside-an-accepted-cycle-fail-a-check]]"]
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Could
 lane: backbone
 order: 6
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-07T11:46:02Z"
+delivery: implemented
+delivery-checked: "2026-12-22T19:30:00Z"
 ---
 
 # Mark the new dependencies of a grown cycle
