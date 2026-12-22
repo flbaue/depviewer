@@ -36,7 +36,7 @@ Every report of `check` lists the gaps of its scan, apart from the violations:
 
 The text report lists them before its last line. The JSON report ([[FR-038-report-violations-as-versioned-json]]) has them in a field `gaps`, still with `format: 1`. The SARIF report ([[FR-049-report-violations-as-sarif]]) has them as notifications of the run, not as results, so they annotate no line of code. The model carries what was skipped, so `check --model` reports the same gaps. For a model without this information, the report says that skipped inputs are unknown.
 
-Gaps do not change the exit code. With `--require-complete`, `check` exits 2 when an input was skipped, a language has errors or skipped inputs are unknown, also when there are violations. The report is written in full first. Known limits never change the exit code.
+Gaps do not change the exit code. With `--require-complete`, `check` exits 2 when an input was skipped, a language has errors or skipped inputs are unknown, also when there are violations. The report is written in full first. This holds with `--fail-on never` too, which is about violations only. Known limits never change the exit code. Folders left out with `--exclude` or the `exclude` list of the architecture file ([[FR-116-exclude-folders-from-a-scan]]) are no gap.
 
 The viewer does not change.
 
@@ -48,6 +48,8 @@ The viewer does not change.
 - [ ] A check of a Go project that has `import _ "embed"` names side-effect imports as a known limit, and exits 0 with `--require-complete`.
 - [ ] `check --model` on a model of the first project gives the same `gaps` as the check of its folder.
 - [ ] `check --require-complete --model` on a model written by an earlier version exits 2 and says that skipped inputs are unknown.
+- [ ] On an incomplete scan, `check --require-complete --fail-on never` exits 2.
+- [ ] A check with `--exclude` lists no gap for the excluded folder and exits 0 with `--require-complete`.
 
 ## Hierarchy
 
