@@ -84,14 +84,19 @@ rules or what `check` reports.
 
 ### States of the focus Rules
 
+The panel counts pairs of files, at every depth: all references from one file to another are one
+entry. `check` counts violations, so its number can be higher. With `strict` in the fixture, 6
+entries under `layering` stand for 8 violations.
+
 - **No violation.** The panel says "No rule is broken" and lists the rules that were checked. If the
   scan is incomplete, it says that a violation could still be missing.
 - **One dependency.** The panel names it, where it stands and the rules it breaks.
 - **Several dependencies.** The panel gives their number and groups them by rule, each rule with its
   number. The first rule is open. A rule with more than 20 entries shows 20 and a button for all.
-- **Accepted in the baseline.** Accepted violations keep the grey or blue of their arc and get no
-  label. The panel lists them after the new ones, with their number. Red means new. An arc that
-  holds a new and an accepted violation is red.
+- **Code in no group.** A violation of `no-ungrouped` names an element and has no arc. The panel
+  lists the element under the rule, and selecting it selects its row.
+- **Accepted in the baseline.** Accepted violations keep the normal colour of their arc and get no
+  label. The panel lists them after the new ones, with their number. Red means new. An arc that holds a new and an accepted violation is drawn by the new one.
 
 The viewer does not know today which violations the baseline accepts: `check --baseline … --out …`
 writes them without that mark. The core has to add it.
@@ -110,7 +115,7 @@ Levelize shows the actual order of the code, the `layers` rule the intended one 
 intended order, a dependency from a lower to a higher layer points upward. The exception is an order
 the tree cannot show, such as one that places another layer between two subgroups of Core. A
 dependency that skips a layer under `strict` points downward. In the focus Rules, all of these are
-red if the rule has the severity `error`.
+red if the rule has the severity `error` and the baseline does not accept them.
 
 ### Tree
 
@@ -175,10 +180,10 @@ On `test/fixture`, scanned with `test/fixture-architecture.json`, at Files, once
 - Selecting the row `Order.java` shows 10 arcs, and the panel says that 18 are hidden.
 - At Members, selecting `Order.java:25` in the panel scrolls the tree to `total()` and
   `gross(double)`.
-- With `strict` on the rule `layering`, 6 arcs are red, and the panel lists 6 dependencies under
-  `layering`, 1 under `domain-pure` and 1 under `no-pkg-cycles`.
+- With `strict` on the rule `layering`, 6 arcs are red, and the panel lists 6 pairs of files under `layering`,
+  1 under `domain-pure` and 1 under `no-pkg-cycles`.
 - With `strict` and a baseline that accepts all violations but those of `Order.java:25`, one arc is
-  red and the panel names 5 accepted dependencies.
+  red and the panel names 5 accepted pairs of files.
 - In a copy without the call in `Order.java:25`, no arc is red and the panel says "No rule is
   broken".
 
@@ -260,7 +265,8 @@ The maintainer's answers of 2026-12-22. Decisions 1 to 10 and 12 to 14 are what 
     focus Rules. The agent proposed the details in the table under "Focus".
 
 12. A selection isolates its arcs, and the tree scrolls to a selected violation.
-13. The viewer shows accepted violations in grey with their number, so that red means new.
+13. The viewer shows accepted violations in the normal colour of their arc, grey or blue when it
+    points upward, and gives their number, so that red means new.
 14. Only broken rules use red in the focus Rules, "New group" is quiet, and one label stands for one
     dependency.
 
