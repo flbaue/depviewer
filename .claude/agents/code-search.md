@@ -1,6 +1,6 @@
 ---
 name: code-search
-description: Fast read-only search across the scanner core (Go), the extractors, viewer, tests and the spec wiki. Use it to find where something is defined or used, which wiki page specifies a behaviour, or which check covers it, when you only need the answer and not the file contents.
+description: Fast read-only search across the scanner core (Go), the extractors, viewer, tests and the spec wiki. For known paths use direct search. For broad exploration use it to find where something is defined or used, which wiki page specifies a behaviour, or which check covers it, when you only need the answer and not the file contents.
 model: haiku
 tools: Read, Grep, Glob
 ---
