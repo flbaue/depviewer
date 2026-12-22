@@ -18,4 +18,4 @@ uses: []
 
 # m6: easy start
 
-**Deliverable.** Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema and guides first-time users in the viewer. [[FR-087-edit-patterns-and-rules-in-the-viewer]] was first planned here. On 2026-12-22 the maintainer moved it to [[RDM-019-m12-viewer-redesign]], so that its editor is built once, in the new design. When it and [[RDM-014-m6-mixed-repositories]] are both delivered, the maintainer tags them together. The tag is planned as `v0.5.0`.
+**Deliverable.** Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema and guides first-time users in the viewer. When it and [[RDM-014-m6-mixed-repositories]] are both delivered, the maintainer tags them together. The tag is planned as `v0.5.0`. [[FR-087-edit-patterns-and-rules-in-the-viewer]] was first planned here. On 2026-12-22 the maintainer moved it to [[RDM-019-m12-viewer-redesign]], so that its editor is built once, in the new design.
