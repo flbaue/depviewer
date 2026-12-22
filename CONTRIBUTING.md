@@ -28,7 +28,7 @@ the backlog, and the issue is closed with a link to its requirement.
 4. Build with `scripts/build.sh` (Go 1.27.4+, and a JDK 17+ for Java and Kotlin), which writes
    `build/depviewer` ([build it yourself](docs/quick-start.md#build-it-yourself)).
    Run `scripts/check.sh`. It needs a Git clone, Go 1.27.4+, a JDK 17+ and python3. Node.js, the Dart SDK and
-   Chrome enable the TypeScript, Dart and browser checks, which CI runs for every change outside `spec/`. PyYAML enables the checks of the wiki's scripts. While you work,
+   Chrome enable the TypeScript, Dart and browser checks, which CI runs for every change outside `spec/` and `docs/roadmap.md`. PyYAML enables the checks of the wiki's scripts. While you work,
    `scripts/check.sh <step>...` runs single steps (`--list` shows them). For a change to
    the Go core, also run `scripts/mutation.sh`.
    For scanner fixes, add a case to the matching fixture (`test/fixture*/`) and a check to
