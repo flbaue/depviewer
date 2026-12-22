@@ -2,7 +2,7 @@
 id: ISS-024
 type: issue
 title: Small contradictions between pages
-status: open
+status: resolved
 created: 2026-12-11
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: contradiction
 category: content
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Small contradictions between pages
@@ -41,4 +41,4 @@ resolved: null
 2. For item 6, treat CC-002 as the replacement of CC-009, and set CC-009 to `state: outdated` — CC-002 then has to carry the fragment format itself.
 3. For item 8, keep QR-006's measure for the jvm move, and narrow rule 3 of `AGENTS.md` or add a quality requirement for other refactors — the wiki then has no general measure for refactors.
 
-**Resolution.**
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. All fixes above are applied. For item 5, the declared Kotlin version is read without `--trust-project`, because reading it runs no code of the project, and only a compiler that depviewer pins runs. [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] says so. For item 6, [[CC-009-fragment-format]] stays the page of the format, and [[CC-002-extractor-contract]] extends it.

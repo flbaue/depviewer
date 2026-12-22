@@ -2,9 +2,9 @@
 id: RS-001
 type: runtime-scenario
 title: Scan a mixed repository into one viewer file
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-22
 sources: ["[[SRC-011-spec-multi-language-architecture]]", "[[SRC-012-spec-kotlin-support]]", "[[SRC-004-guide-for-ai-coding-agents]]"]
 related: []
 tags: [runtime-scenario]
@@ -17,6 +17,7 @@ steps:
   - {from: "[[BB-007-java-scanner]]", to: "[[EIF-002-jdk]]", message: parse and attribute}
   - {from: "[[BB-016-go-scanner-core]]", to: "[[BB-009-typescript-extractor]]", message: one run per toolchain for all TypeScript modules}
   - {from: "[[BB-016-go-scanner-core]]", to: "[[BB-010-dart-extractor]]", message: one run per Dart SDK for all Dart packages}
+  - {from: "[[BB-016-go-scanner-core]]", to: "[[BB-017-go-extractor]]", message: one run per go for all Go modules}
   - {from: "[[BB-016-go-scanner-core]]", to: "[[BB-013-viewer]]", message: "merge the fragments, replace /*DEPS_DATA*/ with the model"}
 realizes: ["[[FR-001-scan-a-code-base-into-one-model]]", "[[FR-009-write-the-viewer-or-the-model]]"]
 decisions: []

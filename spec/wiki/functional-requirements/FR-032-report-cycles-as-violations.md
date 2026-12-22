@@ -4,7 +4,7 @@ type: functional-requirement
 title: Report cycles as violations
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-22
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: ["[[ISS-037-go-methods-in-separate-files-can-escape-type-cycle-checks]]"]
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Must
 lane: backbone
 order: 3
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-05T10:23:01Z"
+delivery: implemented
+delivery-checked: "2026-12-22T19:08:29Z"
 ---
 
 # Report cycles as violations

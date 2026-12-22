@@ -116,6 +116,32 @@ edge(TEST, PD + "Product.Product.free(ProductId)", "new")
 edge(PD + "Product.Product(ProductId, double, Category)", PD + "Product", "uses", present=False)
 edge(PD + "Product.Product.free(ProductId)", PD + "Product", "uses", present=False)
 
+# Operators call their declaration (ISS-044); those of dart:core give no edge.
+V = "lib/src/util/vector.dart#"
+GET, SET, ADD = V + "Vector.operator [](int)", V + "Vector.operator []=(int, int)", V + "Vector.operator +(Vector)"
+edge(V + "plus(Vector, Vector)", ADD, "call")
+edge(V + "compound(Vector, Vector)", ADD, "call")
+edge(V + "minus(Vector)", V + "Vector.operator -()", "call")
+edge(V + "same(Vector, Vector)", V + "Vector.operator ==(Object)", "call")
+edge(V + "read(Vector)", GET, "call")
+for f in ("negated(Vector)", "flipped(Vector)", "asserted(Vector)"):
+    edge(V + f, GET, "call")
+    edge(V + f, SET, "call", present=False)
+edge(V + "read(Vector)", SET, "call", present=False)
+edge(V + "write(Vector)", SET, "call")
+edge(V + "write(Vector)", GET, "call", present=False)
+for f in ("change(Vector)", "step(Vector)"):
+    edge(V + f, GET, "call")
+    edge(V + f, SET, "call")
+i = c.by_q.get(V + "builtin(Plain, Plain, List<int>)")
+check(not any(f == i and k == "call" for f, _, k in c.edges), "an operator of dart:core must give no edge")
+edge(V + "missing(Vector?, Vector?)", V + "Vector.operator ==(Object)", "call", present=False)  # a comparison with null calls nothing
+# A shared type counts for each variable, an initializer for its own (ISS-045).
+for f in ("Store.first", "Store.second", "Store.third", "Store.fourth", "topA", "topB"):
+    edge(V + f, V + "Vector", "uses")
+edge(V + "Store.fourth", V + "plus(Vector, Vector)", "call")
+edge(V + "Store.third", V + "plus(Vector, Vector)", "call", present=False)
+
 # Imports alone are not dependencies.
 edge("lib/src/util/money.dart", CD + "Cart", "uses", present=False)
 check(all(f != t for f, t, _ in c.edges), "self-dependency found")

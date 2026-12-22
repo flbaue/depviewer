@@ -152,7 +152,6 @@ type extractor struct {
 	nodeIDs   map[string]bool
 	curFile   string
 	curPkg    *packages.Package
-	curFileID string // the file node whose edges are built: an edge from it is a var _ = ..., always uses
 	curAst    *ast.File
 }
 

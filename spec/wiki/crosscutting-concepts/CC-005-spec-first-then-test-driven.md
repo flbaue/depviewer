@@ -29,7 +29,7 @@ Every feature and behaviour change runs in this order (AGENTS.md):
 2. Turn the statements into checks: fixture code plus assertions in `test/checks/<fixture>.py`, viewer checks in `scripts/check.sh`. Watch them fail.
 3. Implement until green, then run the whole `scripts/check.sh` (javac `-Xlint:all -Werror` for the jvm extractor, vet, unit tests and lint of the Go core, model checks, HTML checks, headless Chrome smoke test). It fails without Go ([[FR-075-replace-the-java-core-with-the-binary]]).
 4. Rescan a larger project with the previous and the new version and compare the JSON, ignoring `generated` ([[QR-006-internal-refactors-do-not-change-the-output]]).
-5. Update the page status and the user docs in `docs/`.
+5. Set `delivery` and update the user docs in `docs/`. Only the human promotes a page's status.
 
 For a feature or behaviour change, an outside contributor opens a GitHub issue first. The maintainer turns it into requirements, selects one and approves the plan in the issue, and the PR links that approval. An AI-assisted change gets a review in a fresh agent session before the PR, except a pure inspect run, as delivery rule 5 of the root `AGENTS.md` defines it.
 

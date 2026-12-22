@@ -25,6 +25,8 @@ final class KotlinScanner extends KotlinTypes {
 
     /** Extensions on an alias of a library class, and the alias they are declared on. */
     private final Map<Integer, Integer> onLibrary = new HashMap<>();
+    /** Those of them whose receiver has a project type as an argument, such as Box<Item>: no import finds them. */
+    private final Set<Integer> ofProject = new HashSet<>();
 
     // ------------------------------------------------ resolution
 
@@ -90,7 +92,7 @@ final class KotlinScanner extends KotlinTypes {
                 List<Integer> types = new ArrayList<>(List.of(known(t)));
                 if (t < 0 || expected.contains(t)) types.addAll(others(nodes.get(known(t))));
                 for (int type : types) index(members.computeIfAbsent(type, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
-                if (library.contains(t)) onLibrary.put((int) r[0], receiver);
+                if (library.contains(t)) { onLibrary.put((int) r[0], receiver); if (ofProjectType(r)) ofProject.add((int) r[0]); }
             }
         }
         for (Object[] p : javaToKotlin) javaMemberRef((Raw) p[0], (int) p[1], (boolean) p[2]);
@@ -148,19 +150,22 @@ final class KotlinScanner extends KotlinTypes {
             List<Integer> r = lookup(st, name, place, seen);
             if (!r.isEmpty()) return r;
         }
-        return List.of();
+        return aliasTarget(type) == type ? List.of() : lookup(type, name, place, seen);   // an alias of an alias
     }
 
-    /** The extensions on an alias of a library class that a file imports by name, for a value of that class or a subclass. */
+    /** The extensions a file imports by name: on an alias of a library class, for a value of that class or a subclass, or under another name. */
     List<Integer> imported(KtFile f, String name, int type) {
         String fq = f.imports.get(name);
-        if (fq == null || onLibrary.isEmpty()) return List.of();
+        if (fq == null) return List.of();
         int dot = fq.lastIndexOf('.');
         String owner = dot < 0 ? "" : fq.substring(0, dot), simple = fq.substring(dot + 1);
+        if (simple.equals(name) && onLibrary.isEmpty()) return List.of();
         List<Integer> l = topLevel(owner, simple), out = new ArrayList<>();
         Node object = l == null && dot > 0 ? type(owner, f.root.place) : null;
         if (object != null) l = lookup(object.idx, simple, f.root.place);
         if (l == null) return out;
+        if (!simple.equals(name)) for (int m : lookup(type, simple, f.root.place)) if (l.contains(m)) out.add(m);
+        if (!out.isEmpty()) return out;
         Set<Integer> types = new LinkedHashSet<>();
         withSupers(type, types);
         Set<String> names = new HashSet<>();
@@ -168,7 +173,7 @@ final class KotlinScanner extends KotlinTypes {
         names.remove(null);
         for (int m : seen(l, f.root.place)) {
             Integer alias = onLibrary.get(m);
-            if (alias != null && names.contains(libraryName(alias))) out.add(m);
+            if (alias != null && !ofProject.contains(m) && names.contains(libraryName(alias))) out.add(m);
         }
         return out;
     }
@@ -189,13 +194,8 @@ final class KotlinScanner extends KotlinTypes {
 
     /** Index of the '(' if the identifier at i is called (also foo<T>(...)), else -1. */
     int callParen(KtFile f, int i) {
-        if (f.is(i + 1, "(") && f.t.get(i + 1).start == f.t.get(i).end) return i + 1;
-        if (f.is(i + 1, "(")) return i + 1;
-        if (f.is(i + 1, "<")) {
-            int g = angleEnd(f, i + 1, f.t.size());
-            if (g > 0 && f.is(g + 1, "(")) return g + 1;
-        }
-        return -1;
+        int g = f.is(i + 1, "<") ? angleEnd(f, i + 1, f.t.size()) : i;
+        return g >= i && f.is(g + 1, "(") && !f.t.get(g + 1).first ? g + 1 : -1;   // on the next line it is no call
     }
 
     /**
@@ -304,11 +304,13 @@ final class KotlinScanner extends KotlinTypes {
     void refs(Span sp) {
         KtFile f = sp.f;
         List<Tok> t = f.t;
-        Map<String, Integer> vars = new HashMap<>();
+        KotlinScopes vars = new KotlinScopes(this, sp);
         Set<Integer> used = new LinkedHashSet<>();
         Map<Integer, Integer> typeOf = new HashMap<>();
+        Set<Integer> names = new HashSet<>();   // the tokens that name a type, not a value
         int self = sp.types.isEmpty() ? -1 : sp.types.get(sp.types.size() - 1);
         for (int i = sp.s; i < sp.e; i++) {
+            vars.at(i);
             Tok k = t.get(i);
             if (!k.ident || i == sp.skip) continue;
             String s = k.s;
@@ -316,20 +318,20 @@ final class KotlinScanner extends KotlinTypes {
                 if ((s.equals("this") || s.equals("super")) && self >= 0) typeOf.put(i, self);
                 continue;
             }
-            if (f.is(i - 1, "@") && i >= 2 && t.get(i - 2).end == t.get(i - 1).start) continue;   // label: return@forEach
+            if (f.is(i - 1, "@") && i >= 2 && t.get(i - 2).ident && t.get(i - 2).end == t.get(i - 1).start) continue;   // label: return@forEach
             if (f.is(i + 1, "=") && (f.is(i - 1, "(") || f.is(i - 1, ","))) continue;                // named argument
             int line = k.line;
             // declarations of local names: (x: T, val x: T, { x: T -> }, val x = T(...)
             if (f.is(i + 1, ":") && (f.is(i - 1, "(") || f.is(i - 1, ",") || f.word(i - 1, "val") || f.word(i - 1, "var") || f.is(i - 1, "{"))) {
                 int ty = declaredType(sp, i + 2, typeEnd(f, i + 2, sp.e));
-                vars.put(s, known(ty));
+                vars.put(i, known(ty));
                 continue;
             }
             if ((f.word(i - 1, "val") || f.word(i - 1, "var")) && i - 1 > sp.s) {   // local: val x = Foo(...)
-                vars.put(s, f.is(i + 1, "=") && f.ident(i + 2) ? known(typeName(sp, t.get(i + 2).s)) : -1);
+                vars.put(i, f.is(i + 1, "=") && f.ident(i + 2) ? known(typeName(sp, t.get(i + 2).s)) : -1);
                 continue;
             }
-            if (f.word(i - 1, "for") || (f.is(i - 1, "(") && f.word(i - 2, "for"))) { vars.put(s, -1); continue; }
+            if (f.word(i - 1, "for") || (f.is(i - 1, "(") && f.word(i - 2, "for"))) { vars.put(i, -1); continue; }
             boolean afterDot = i > sp.s && (f.is(i - 1, ".") || f.is(i - 1, "::"));
             int call = callParen(f, i);
             boolean isCall = call >= 0 || f.is(i + 1, "{");
@@ -353,8 +355,17 @@ final class KotlinScanner extends KotlinTypes {
                         continue;
                     }
                     recv = seen;
-                    int nt = nested(recv, s);
-                    if (nt >= 0) { addEdge(sp.from, nt, K_USES, line); used.add(nt); typeOf.put(i, nt); continue; }
+                    int nt = !nodes.get(recv).kind.equals("ext-type") ? nested(recv, s)
+                            : names.contains(i - 2) && positions.computeIfAbsent(f, x -> new KotlinTypePositions(this, x)).isType(i) ? nestedExternal(recv, s) : -1;
+                    if (nt >= 0) {
+                        boolean made = call >= 0 && !invoked(see(aliasEnd(nt), f.root.place), f.root.place);
+                        named(sp, nt, made ? call : -1, line);
+                        used.add(nt);
+                        names.add(i);
+                        typeOf.put(i, nt);
+                        if (made && f.match[call] > call) typeOf.put(f.match[call], nt);
+                        continue;
+                    }
                     List<Integer> ms = lookup(recv, s, f.root.place);
                     if (ms.isEmpty()) ms = imported(f, s, recv);
                     if (!ms.isEmpty()) target = pick(ms, isCall);
@@ -385,13 +396,8 @@ final class KotlinScanner extends KotlinTypes {
                 continue;
             }
             if (ty >= 0) {
-                int target = ty, kind = sp.kind >= 0 ? sp.kind : K_USES;
-                if (c2 >= 0 && sp.kind < 0) {
-                    kind = K_NEW;
-                    List<Integer> ctors = members.getOrDefault(see(aliasTarget(ty), f.root.place), Map.of()).get("<init>");
-                    if (ctors != null && !ctors.isEmpty()) target = ctors.get(0);
-                }
-                addEdge(sp.from, target, kind, t.get(at).line);
+                named(sp, ty, c2, t.get(at).line);
+                names.add(at);
                 int at2 = valued(ty);
                 used.add(at2);
                 typeOf.put(at, at2);
@@ -402,6 +408,25 @@ final class KotlinScanner extends KotlinTypes {
             int target = bare(sp, s, isCall, flow);
             if (target >= 0) { edge(sp, target, line); flow.value(valueType.getOrDefault(target, -1)); }
         }
+    }
+
+    private final Map<KtFile, KotlinTypePositions> positions = new HashMap<>();
+
+    /** Whether a call of a type's name runs an `invoke` of the object or of its companion, whose value is of an unknown type. */
+    private boolean invoked(int type, Root.Place place) {
+        return type >= 0 && (nodes.get(type).kind.equals("object") || companion.containsKey(type) && !lookup(companion.get(type), "invoke", place).isEmpty());
+    }
+
+    /** Records a named type: with a call, a new instance through its constructor. A nested library class counts for its outermost class too, as for Java. */
+    private void named(Span sp, int type, int call, int line) {
+        int target = type, kind = sp.kind >= 0 ? sp.kind : K_USES;
+        if (call >= 0 && sp.kind < 0) {
+            kind = K_NEW;
+            List<Integer> ctors = members.getOrDefault(see(aliasEnd(type), sp.f.root.place), Map.of()).get("<init>");
+            if (ctors != null && !ctors.isEmpty()) target = ctors.get(0);
+        }
+        addEdge(sp.from, target, kind, line);
+        if (outermost.containsKey(type)) addEdge(sp.from, outermost.get(type), kind, line);
     }
 
     static void edge(Span sp, int target, int line) {

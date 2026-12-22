@@ -100,6 +100,27 @@ edge(T, P + "Product.Product(ProductId, number, Category)", "new")
 edge(T, P + "Category.Food", "access")
 edge(T, "(builtin).Error", "new")
 
+# Equivalent forms give the same dependency (ISS-039, ISS-041, ISS-042).
+F = "src/util/forms.ts#"
+edge(F + "Child", F + "Box", "extends")
+edge(F + "Child", F + "Shape", "implements")
+for used in ("Payload", "Other", "Box"):
+    edge(F + "Child", F + used, "uses")
+for kind in ("extends", "implements"):
+    edge(F + "Child", F + "Payload", kind, present=False)
+    edge(F + "Child", F + "Other", kind, present=False)
+for form in ("dot()", "bracket()", "destructured()", "renamed()", "wrappedTwice()"):
+    edge(F + form, F + "Service.run()", "call")
+    edge(F + form, F + "Service.run()", "access", present=False)
+edge(F + "bracketRead()", F + "Service.size", "access")
+edge(F + "destructuredRead()", F + "Service.size", "access")
+for form in ('dynamic("run")', "mutable()"):                                          # not known before run time
+    edge(F + form, F + "Service.run()", "call", present=False)
+edge(F + "wrapped()", F + "work()", "call")
+edge(F + "wrapped()", F + "work()", "access", present=False)
+edge(F + "wrappedNew()", F + "Payload", "new")
+edge(F + "held", F + "work()", "access")
+
 # Imports alone are not dependencies.
 edge("src/util/money.ts", C + "Cart", "uses", present=False)
 check(all(f != t for f, t, _ in c.edges), "self-dependency found")

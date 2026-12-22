@@ -2,7 +2,7 @@
 id: ISS-060
 type: issue
 title: Source records miss pages that cite them
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: other
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Source records miss pages that cite them
@@ -37,4 +37,4 @@ resolved: null
 1. Add the missing pages to the source records once, and add the pair to `test/checks/wiki_links.py` so that it stays complete (recommended).
 2. Read `ingested-pages:` as "touched by the capture" only. Then the later additions are correct, and the metamodel's inverse is wrong, which is for the method's repository to change.
 
-**Resolution.**
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. The 28 entries are added, and `test/checks/wiki_links.py` fails on a missing one.

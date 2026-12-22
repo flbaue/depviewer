@@ -106,6 +106,28 @@ if [ -n "$HAVE_TS" ]; then
   dv -o "$OUT/fixture-ts-mono.json" "$OUT/fixture-ts-mono" 2> "$OUT/fixture-ts-mono.log" || { cat "$OUT/fixture-ts-mono.log"; fail "monorepo scan failed"; }
   python3 -I test/checks/typescript_mono.py "$OUT/fixture-ts-mono.json"
   [ "$(grep -c "^TypeScript/JavaScript: typescript .* for " "$OUT/fixture-ts-mono.log")" = 1 ] || { cat "$OUT/fixture-ts-mono.log"; fail "expected one extractor run for both packages"; }
+  # FR-064: a name nobody declares is one error, in JavaScript the compiler checks and in JavaScript it does not.
+  U="$OUT/ts-undeclared"; rm -rf "$U"; mkdir -p "$U/src"
+  printf '{ "name": "undeclared" }\n' > "$U/package.json"
+  printf '{ "compilerOptions": { "target": "ES2022", "allowJs": true, "jsx": "preserve" }, "include": ["src"] }\n' > "$U/tsconfig.json"
+  cat > "$U/src/plain.jsx" <<'JS'
+export function broken(o) {
+  outer: for (const x of o.list) { if (x) continue outer; else break outer; }
+  o.added = undefined;
+  const { a, b: c } = o;
+  console.log(new.target, typeof o, { key: a, c }, <div title="x"><span /><K></K></div>);
+  return missingFunction(o.other, Math.max(1, 2), arguments.length);
+}
+class K { m() { return this.unknown; } }
+export { K as Named };
+JS
+  cat > "$U/src/tags.jsx" <<'JS'
+export const drawn = <svg xlink:href="#a"><a:b /><Ghost.Item.Part>t</Ghost.Item.Part></svg>;
+JS
+  printf '// @ts-check\nexport function brokenToo() { return missingInChecked(); }\n' > "$U/src/checked.js"
+  dv -o "$U.json" "$U" 2> "$U.log" || { cat "$U.log"; fail "scan of undeclared names failed"; }
+  grep -q '^note: 3 TypeScript/JavaScript errors' "$U.log" || { cat "$U.log"; fail "three undeclared names must be three errors"; }
+
   # pnpm links typescript into each package's own node_modules: still one run for both.
   M="$OUT/fixture-ts-pnpm"; rm -rf "$M" && cp -R "$OUT/fixture-ts-mono" "$M"
   mkdir -p "$M/node_modules/.pnpm/typescript@5.9.3/node_modules"
@@ -167,13 +189,12 @@ if [ -n "$HAVE_TS" ]; then
   set +e; dv query cycles "$XA" > "$OUT/exclude-cycles.out" 2> "$OUT/exclude-cycles.log"; got=$?; set -e
   [ "$got" != 2 ] && grep -q "for @acme/core$" "$OUT/exclude-cycles.log" && ! grep -q "@acme/app" "$OUT/exclude-cycles.log" \
     || { cat "$OUT/exclude-cycles.log"; fail "query cycles: architecture.json exclude (exit $got)"; }
-  # FR-116 names module:@acme/core, but "@" is only allowed in type: selectors: *acme/core selects it.
-  dv query dependents 'module:*acme/core' --level module "$X" > "$OUT/exclude-dep-all.out" 2> /dev/null || true
+  dv query dependents 'module:@acme/core' --level module "$X" > "$OUT/exclude-dep-all.out" 2> /dev/null || true
   grep -q "@acme/app" "$OUT/exclude-dep-all.out" || { cat "$OUT/exclude-dep-all.out"; fail "query dependents: @acme/app should depend on @acme/core"; }
-  set +e; dv query dependents 'module:*acme/core' --level module "$XA" > "$OUT/exclude-dep.out" 2> "$OUT/exclude-dep.log"; got=$?; set -e
+  set +e; dv query dependents 'module:@acme/core' --level module "$XA" > "$OUT/exclude-dep.out" 2> "$OUT/exclude-dep.log"; got=$?; set -e
   [ "$got" != 2 ] && ! grep -q "@acme/app" "$OUT/exclude-dep.out" \
     || { cat "$OUT/exclude-dep.out" "$OUT/exclude-dep.log"; fail "query dependents: @acme/app should be left out (exit $got)"; }
-  set +e; dv query dependents 'module:*acme/core' --exclude packages/core "$X" > /dev/null 2> "$OUT/exclude-none.log"; got=$?; set -e
+  set +e; dv query dependents 'module:@acme/core' --exclude packages/core "$X" > /dev/null 2> "$OUT/exclude-none.log"; got=$?; set -e
   [ "$got" = 2 ] && grep -q "selects nothing" "$OUT/exclude-none.log" \
     || { cat "$OUT/exclude-none.log"; fail "query dependents with @acme/core excluded: exit $got, expected 2 with 'selects nothing'"; }
   # An architecture.json that is not valid JSON: query cycles warns and goes on, check exits 2.

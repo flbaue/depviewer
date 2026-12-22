@@ -2,7 +2,7 @@
 id: ISS-044
 type: issue
 title: Dart omits calls to overloaded operators
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Dart omits calls to overloaded operators
@@ -28,4 +28,4 @@ resolved: null
 1. Visit operator expressions and record a call to the resolved declaration. Test binary, unary and indexing forms without double counting operands.
 2. Define operator calls as a separate kind. Rules and consumers need to opt in.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-066-derive-dart-dependencies-from-the-analyzer]] states it, and `test/checks/dart.py` tests it. Operators of `dart:core` and comparisons with `null` give no edge.

@@ -4,7 +4,7 @@ type: functional-requirement
 title: Check only the files a change touches
 status: review
 created: 2026-11-27
-updated: 2026-12-08
+updated: 2026-12-22
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: ["[[ISS-036-how-can-ci-catch-new-violations-in-unchanged-callers]]"]
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Could
 lane: backbone
 order: 2
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-08T11:16:50Z"
+delivery: implemented
+delivery-checked: "2026-12-22T19:08:29Z"
 ---
 
 # Check only the files a change touches

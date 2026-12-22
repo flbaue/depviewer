@@ -2,18 +2,18 @@
 id: CC-009
 type: crosscutting-concept
 title: Fragment format
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-11
+updated: 2026-12-22
 sources: ["[[SRC-011-spec-multi-language-architecture]]", "[[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor]]"]
-related: ["[[DT-020-fragment]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[FR-007-skip-a-language-whose-toolchain-is-missing]]", "[[ISS-024-small-contradictions-between-pages]]"]
+related: ["[[CC-002-extractor-contract]]", "[[DT-020-fragment]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[FR-007-skip-a-language-whose-toolchain-is-missing]]", "[[ISS-024-small-contradictions-between-pages]]"]
 tags: [crosscutting-concept]
 category: patterns
 applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]", "[[BB-017-go-extractor]]"]
 drivers: []
 decisions: []
 state: current
-superseded-by: "[[CC-002-extractor-contract]]"
+superseded-by:
 ---
 
 # Fragment format

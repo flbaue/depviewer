@@ -2,18 +2,18 @@
 id: ISS-026
 type: issue
 title: Entity domain terms lack their blocks, and four concepts have no page
-status: open
+status: resolved
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-22
 sources: []
-related: ["[[DT-001-model]]", "[[DT-002-element]]", "[[DT-003-dependency]]", "[[DT-009-view]]", "[[DT-010-group]]", "[[DT-015-rule]]", "[[DT-016-violation]]", "[[DT-014-architecture-file]]", "[[DT-017-baseline]]", "[[FR-115-summarise-the-violations-by-rule]]", "[[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]", "[[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]"]
+related: ["[[DT-001-model]]", "[[DT-002-element]]", "[[DT-003-dependency]]", "[[DT-009-view]]", "[[DT-010-group]]", "[[DT-015-rule]]", "[[DT-016-violation]]", "[[DT-014-architecture-file]]", "[[DT-017-baseline]]", "[[FR-115-summarise-the-violations-by-rule]]", "[[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]", "[[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]", "[[DT-029-package]]", "[[DT-030-overlap]]", "[[DT-031-source-root]]"]
 tags: [issue]
 severity: minor
 kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Entity domain terms lack their blocks, and four concepts have no page
@@ -40,4 +40,4 @@ resolved: null
 1. Add the entity blocks, capture package, overlap and source root as terms, and link the three requirements from the terms' bodies — recommended. Link term mentions only where a page depends on the term's definition.
 2. Drop `stereotype: entity` where a term needs no identity or attributes, and capture only package and source root.
 
-**Resolution.**
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. The seven entity terms have their blocks. [[DT-029-package]], [[DT-030-overlap]] and [[DT-031-source-root]] are new, the last one also for the plain source root. [[DT-014-architecture-file]], [[DT-017-baseline]] and [[DT-009-view]] link the requirement of their format in their text. Test source gets no page: [[FR-117-scan-java-and-kotlin-files-outside-every-source-root]] and the requirements of each language say what counts as one.

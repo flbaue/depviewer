@@ -2,7 +2,7 @@
 id: ISS-058
 type: issue
 title: The + Group button saves an event as the group's parent
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # The + Group button saves an event as the group's parent
@@ -30,4 +30,4 @@ resolved: null
 
 **Recommendation.** Option 1, before [[FR-086-validate-the-architecture-file-with-a-json-schema]].
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose the fix of option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. The button adds a top-level group named *Group 1*, and `test/ui/guide.spec.js` tests its name and what is stored. A broken parent in a view saved before is not cleaned up, because saved views need no migration during the beta ([[CON-006-persisted-view-keys-keep-their-meaning]]). It still counts as no parent.

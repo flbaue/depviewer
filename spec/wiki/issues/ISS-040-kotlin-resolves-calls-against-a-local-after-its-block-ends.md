@@ -2,7 +2,7 @@
 id: ISS-040
 type: issue
 title: Kotlin resolves calls against a local after its block ends
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Kotlin resolves calls against a local after its block ends
@@ -28,4 +28,4 @@ resolved: null
 1. Track nested scopes and restore the parameter on exit. Verify one call to each target on its own line.
 2. Drop uncertain bindings after shadowing and report the missing resolution. This avoids spurious calls but loses known targets.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-061-resolve-kotlin-names-in-a-fixed-order]] states it. The step `kotlin` of `scripts/check.sh` tests blocks, lambdas, loops, `catch`, `when` and local functions.

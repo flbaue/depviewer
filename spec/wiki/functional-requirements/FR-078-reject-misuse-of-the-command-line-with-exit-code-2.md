@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 4
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-06T09:43:02Z"
+delivery: implemented
+delivery-checked: "2026-12-22T19:08:29Z"
 ---
 
 # Reject misuse of the command line with exit code 2

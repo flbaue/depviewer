@@ -2,7 +2,7 @@
 id: ISS-049
 type: issue
 title: An ambiguous Kotlin call drops guessed links after it
-status: open
+status: wontfix
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # An ambiguous Kotlin call drops guessed links after it
@@ -40,4 +40,4 @@ class M(val r: Repo) {
 
 **Recommendation.** Option 1, with low priority.
 
-**Resolution.** Open.
+**Resolution.** The maintainer accepted this on 2026-12-22 as a limit of analysis by name (option 2) until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]]. It leaves a dependency out and invents none. [[FR-061-resolve-kotlin-names-in-a-fixed-order]] and `docs/languages.md` state it.

@@ -36,6 +36,10 @@ Kotlin references are resolved by name and leave such a class out. Not kept apar
 and a Kotlin class with the same qualified name in two modules, and two such Kotlin classes; each pair
 becomes one node.
 
+In Java, a `permits` clause counts as a use of each type it names, so a sealed type and its subtypes in
+other files form a cycle at type and file level. A type argument of a base type, such as `Payload` in
+`extends Box<Payload>`, is a use, not a base type.
+
 ## Java and Kotlin files outside `src/<set>/{java,kotlin}`
 
 They are scanned too, except the ones in `src/<name>/resources` of a project that has a
@@ -90,8 +94,14 @@ extension by name. Another call on the library class is left out: every call of 
 extension otherwise. If the alias names a function type, or a library type of one of your own types such as
 `List<Item>`, only a call through the alias links.
 
+A nested class of a library, such as `Map.Entry`, is an external type of its own. In an expression such as
+`Dispatchers.Default`, where the name may be a property, only the outer class counts. A name in capitals
+only, such as `RegexOption.IGNORE_CASE`, is read as a constant and counts for its class. 
+
 Not resolved: overloads (an overloaded name links to the first match), generics, smart casts and
-other type inference; `.kts` files are not scanned. After a
+other type inference; `.kts` files are not scanned. After an ambiguous call, the scanner guesses no more
+in the same declaration. The references of an `object` or `fun` that starts on the line after an operator,
+a condition or `else` are left out. A property of an anonymous `object` is not known outside it. After a
 build, `--classes` reads the compiled classes, which link an overloaded call to the right overload
 and add calls the names miss ([usage](usage.md#compiled-classes-java-kotlin)). Exact
 resolution with the Kotlin compiler is planned in
@@ -120,6 +130,11 @@ The `typescript` package is chosen per module, in this order
 4. a pinned copy that `npm ci` installs into `extractors/typescript/` on first use (for the
    [release binary](usage.md#the-release-binary), into its cache folder).
 
+`Service["run"]()` and a constant destructured from an object count like `Service.run()`. A dynamic key
+is not guessed. An unresolved name counts as an error, also in JavaScript that the compiler does not
+check: a name nobody declares is one error there. That includes names of the runtime such as `process`
+when `@types/node` is missing. An import of a missing module in such a file is not counted.
+
 Only TypeScript 5 and 6 are used (7 has no JavaScript compiler API). An unsupported version is
 reported and the next one is tried. The scan prints which one it chose, for example
 `TypeScript/JavaScript: typescript 5.9.3 (project: …/node_modules/typescript) for shop-web`. Two
@@ -136,6 +151,9 @@ is no pinned SDK. Dart 3.11 or later before 4 is used, as the pinned analyzer ne
 is tried. The extractor's dependencies are installed with
 `dart pub get` on first use. Run `dart pub get` / `flutter pub get` in your project first so imports
 of other packages resolve. Details: [spec](../spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md).
+An overloaded operator is a call to its declaration, so `a[i] += 1` calls `[]` and `[]=`. Operators of
+`dart:core` and comparisons with `null` give no dependency.
+
 In a Flutter app, the Java and Kotlin code in `android/app` (or in `android/` itself, for a plugin)
 is the module `android (<app>)`, where `<app>` is the `name` in the app's `pubspec.yaml`. Any other
 Gradle module below `android/` is named after its folder, such as `android/lib (<app>)`. Before,
@@ -164,7 +182,10 @@ Build tags in your `GOFLAGS`, also those set with `go env -w`, apply. With `--tr
 files load with the C compiler (on a `linux/amd64` host, or with `GOOS` and `GOARCH` set), and a module that needs a newer Go switches to it as your `GOTOOLCHAIN` allows; the
 provenance names the Go version that loaded it. Packages follow folders; a type is
 `<import path>.<Name>`, and a method declared in another file than its type is a top-level `T.M()`
-of its own file. An import that resolves to no module becomes an external named by its import path, with a hint to
+of its own file. Cycles at type level count it for its type. A dependency needs a use of a name: an import
+alone gives none, so a side-effect import such as `import _ "github.com/lib/pq"` is not in the model, and
+`check` does not say so. All `init` functions of a file are one source, so a baseline that accepts a
+violation of one accepts the same dependency of another. An import that resolves to no module becomes an external named by its import path, with a hint to
 run `go mod download`. Details: [spec](../spec/wiki/functional-requirements/FR-053-analyse-go.md).
 
 ## How the languages fit together

@@ -2,7 +2,7 @@
 id: QR-007
 type: quality-requirement
 title: Names from scanned code cannot inject markup
-status: accepted
+status: review
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]"]
@@ -29,4 +29,4 @@ Names come from scanned code and user input, so they are never trusted.
 **Applies to.** [[BB-013-viewer]], [[CC-004-names-from-scanned-code-are-untrusted]].
 **Tensions.** None known.
 
-**Coverage.** `internal/cli/html_test.go` checks that a view name containing `</script>` cannot close the script element. `internal/jsonv/jsonv_test.go` checks escaping of `<`, `>` and `&`. The viewer’s `esc()` still lacks a direct test.
+**Coverage.** `internal/cli/html_test.go` checks that a view name containing `</script>` cannot close the script element. `internal/jsonv/jsonv_test.go` checks escaping of `<`, `>` and `&`. `test/ui/untrusted.spec.js` opens a model and views with markup in every name, visits the tree, details, references and search, and fails when `esc()` escapes nothing.

@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Scan with the Go core"
 status: accepted
 created: 2026-11-28
-updated: 2026-12-06
+updated: 2026-12-22
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-041-chat-decisions-on-the-fifth-review-of-the-go-core-capture]]", "[[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-044-chat-decisions-on-removing-the-jdk-copies-of-fr-072]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
 related: []
 tags: [functional-requirement]
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order: 16
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-06T13:08:41Z"
 ---
 
@@ -51,6 +51,8 @@ Where the Java core's result on odd input comes from the JDK, the Go core gives 
 - A `PATH` entry with `..` after a symbolic link is resolved in the text. A program found through a relative entry runs from depviewer's working folder, also for `npm ci` and `dart pub get`, which the Java core starts from the extractor's folder.
 
 A `pom.xml` that is not UTF-8 stays unread, as in the Java core, so the module keeps its folder's name and saved views keep their keys.
+
+**Changed since delivery.** [[FR-108-build-depviewer-from-a-clone-like-a-release]] replaced the fallback `DEPVIEWER_HOME/build/depviewer-classes` for the jvm extractor with `DEPVIEWER_HOME/build/depviewer.jar`.
 
 ## Acceptance criteria
 

@@ -2,7 +2,7 @@
 id: ISS-039
 type: issue
 title: Java and TypeScript treat type arguments as base types
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Java and TypeScript treat type arguments as base types
@@ -28,4 +28,4 @@ resolved: null
 1. Give Box the inheritance edge and Payload a `uses` edge. Check nested arguments and implemented interfaces too.
 2. Keep clause-wide classification and document that rules filtering inheritance can also match ordinary type references.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-003-analyse-java-with-the-jdk-compiler]] and [[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]] state it. The steps `java` and `ts` of `scripts/check.sh` test it, also for nested arguments.

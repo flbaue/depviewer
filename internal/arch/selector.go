@@ -41,10 +41,7 @@ func Parse(text string) (Selector, error) {
 	if !selectorKinds[kind] {
 		return Selector{}, err("unknown selector kind \"" + kind + "\" in \"" + text + "\" (module, package, path, type or ext)")
 	}
-	if at := strings.LastIndex(glob, "@"); at >= 0 {
-		if kind != "type" {
-			return Selector{}, err("\"@\" is only allowed after type: selectors, in \"" + text + "\"")
-		}
+	if at := strings.LastIndex(glob, "@"); at >= 0 && kind == "type" { // elsewhere part of the name
 		typeKind = glob[at+1:]
 		glob = glob[:at]
 		if !TypeKinds[typeKind] {

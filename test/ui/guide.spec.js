@@ -1,7 +1,7 @@
 // FR-094: without a view the viewer guides first-time users, until they close the guide.
 // build/fixture-bare.html is the fixture built without --views.
 const { test, expect } = require('@playwright/test');
-const { page_, row } = require('./helpers');
+const { page_, row, openPhysical } = require('./helpers');
 
 const guide = page => page.locator('#pbody .guide');
 const close = page => guide(page).getByRole('button', { name: 'Close the guide' });
@@ -64,4 +64,14 @@ test('FR-094: the first group ends the guide', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('#pbody .help')).toContainText('You are in the view');
   await expect(guide(page)).toHaveCount(0);
+});
+
+test('FR-022: a group added with the toolbar button is a top-level group named Group 1', async ({ page }) => {
+  await openPhysical(page, 'fixture-bare.html');
+  await page.click('#addGroup');
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'Group 1')).toHaveClass(/\bd0\b/);
+  const stored = await page.evaluate(() => Object.keys(localStorage).map(k => localStorage.getItem(k)).filter(v => v.includes('Group 1')).map(v => JSON.parse(v)));
+  expect(stored.length).toBe(1);
+  expect(stored[0].views[0].groups[0]).not.toHaveProperty('parent');
 });

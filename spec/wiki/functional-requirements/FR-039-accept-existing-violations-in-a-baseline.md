@@ -2,7 +2,7 @@
 id: FR-039
 type: functional-requirement
 title: Accept existing violations in a baseline
-status: accepted
+status: review
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
@@ -28,7 +28,7 @@ Legacy code must be adoptable: hold the team to "do not make it worse" and ratch
 
 ## Requirement
 
-`--update-baseline` writes the fingerprints of all current violations, sorted, as one JSON array meant to be committed, and exits 0, or 2 on invalid input. With `--baseline`, violations in it are reported as `baselined` and never fail. Baseline entries that no longer occur are reported as `resolved`. [[FR-143-show-accepted-violations-apart-from-new-ones]] carries the mark into the viewer.
+`--update-baseline` writes the fingerprints of all current violations, sorted, as one JSON array meant to be committed, and exits 0, or 2 on invalid input. With `--baseline`, violations in it are reported as `baselined` and never fail. Baseline entries that no longer occur are reported as `resolved`. A cycle is accepted by its members, so a new dependency between members of an accepted cycle does not fail. `check --before` marks it for a reviewer ([[FR-080-mark-the-new-dependencies-of-a-grown-cycle]]). [[FR-143-show-accepted-violations-apart-from-new-ones]] carries the mark into the viewer.
 
 ## Acceptance criteria
 

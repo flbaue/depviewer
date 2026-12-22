@@ -42,7 +42,7 @@ Kotlin sources come from `src/<set>/kotlin` (test sets flagged), from Java sourc
 | `fun`, extension functions as `Receiver.name(...)` | `method` |
 | `val`/`var`, constructor `val`/`var` parameters | `field` |
 
-Top-level functions and properties are children of their file. Types are qualified `pkg.Outer.Inner`, top-level members belong to the file facade `pkg.FileNameKt` or the `@file:JvmName`. `private`, `protected` and default map to the Java visibilities, `internal` to package level. Local functions and classes are not elements; their references count for the enclosing declaration.
+Top-level functions and properties are children of their file. Types are qualified `pkg.Outer.Inner`, top-level members belong to the file facade `pkg.FileNameKt` or the `@file:JvmName`. `private`, `protected` and default map to the Java visibilities, `internal` to package level. Local functions and classes are not elements; their references count for the enclosing declaration. The references of an `object` or `fun` on the line after a binary operator, a condition or `else` are left out.
 
 ## Acceptance criteria
 

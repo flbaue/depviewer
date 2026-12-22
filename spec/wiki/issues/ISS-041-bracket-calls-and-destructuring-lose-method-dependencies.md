@@ -2,7 +2,7 @@
 id: ISS-041
 type: issue
 title: Bracket calls and destructuring lose method dependencies
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Bracket calls and destructuring lose method dependencies
@@ -28,4 +28,4 @@ resolved: null
 1. Resolve literal keys and follow immutable destructured bindings to their member. Check renamed bindings and avoid guessing dynamic keys.
 2. Record the member access at destructuring and restrict call detection to direct and literal member calls. Call-only rules still miss the local invocation.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]] states it. `test/checks/typescript.py` tests renamed constants, a dynamic key and a `let`, which is not followed.

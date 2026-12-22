@@ -162,11 +162,26 @@ func TestSelectors(t *testing.T) {
 	expectSelect(t, nodes, []string{"ext:java.util.*"}, "java.util.ArrayList", "java.util.Collection", "java.util.List", "java.util.function", "java.util.stream")
 	expectSelect(t, nodes, []string{"ext:kotlin"}, "kotlin")
 
-	for _, bad := range []string{"thing:x", "type:", "package:a@interface", "type:X@banana", "nokind", "!"} {
+	for _, bad := range []string{"thing:x", "type:", "type:X@banana", "nokind", "!"} {
 		if _, err := Parse(bad); err == nil {
 			t.Errorf("accepted invalid selector %q", bad)
 		}
 	}
+}
+
+// TestSelectorsAt: @ starts a type kind only in a type: selector, elsewhere it is part of the name (FR-027).
+func TestSelectorsAt(t *testing.T) {
+	nodes := parseModel(t, `{"nodes":[
+{"n":"@acme/core","k":"module"},
+{"n":"src/@app","k":"package","p":0,"q":"src/@app","sep":"/"},
+{"n":"a.ts","k":"file","p":1,"path":"src/@app/a.ts"},
+{"n":"b.ts","k":"file","p":1,"path":"src/@app/b.ts"},
+{"n":"@acme/events","k":"ext-package","q":"@acme/events"}
+],"edges":[]}`)
+	expectSelect(t, nodes, []string{"module:@acme/core"}, "@acme/core")
+	expectSelect(t, nodes, []string{"package:src/@app"}, "src/@app")
+	expectSelect(t, nodes, []string{"path:src/@app/a.*"}, "src/@app/a.ts")
+	expectSelect(t, nodes, []string{"ext:@acme/events"}, "@acme/events")
 }
 
 // TestSelectorsFolderPackages: folder-based packages use / as the separator.

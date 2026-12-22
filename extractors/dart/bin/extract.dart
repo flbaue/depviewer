@@ -320,9 +320,18 @@ class References extends RecursiveAstVisitor<void> {
   void visitFunctionDeclaration(FunctionDeclaration node) => within(node, () => super.visitFunctionDeclaration(node));
   @override
   void visitTopLevelVariableDeclaration(TopLevelVariableDeclaration node) =>
-      within(node, () => super.visitTopLevelVariableDeclaration(node));
+      within(node, () { super.visitTopLevelVariableDeclaration(node); sharedType(node.variables); });
   @override
-  void visitFieldDeclaration(FieldDeclaration node) => within(node, () => super.visitFieldDeclaration(node));
+  void visitFieldDeclaration(FieldDeclaration node) =>
+      within(node, () { super.visitFieldDeclaration(node); sharedType(node.fields); });
+
+  /// The type several variables share counts for each: the visit of the declaration counts it for the first (FR-066).
+  void sharedType(VariableDeclarationList list) {
+    for (final v in list.variables.skip(1)) {
+      within(v, () => list.type?.accept(this));
+    }
+  }
+
   @override
   void visitVariableDeclaration(VariableDeclaration node) => within(node, () => super.visitVariableDeclaration(node));
   @override
@@ -359,6 +368,62 @@ class References extends RecursiveAstVisitor<void> {
   void visitSuperConstructorInvocation(SuperConstructorInvocation node) {
     edge(node.element, 'new', node);
     super.visitSuperConstructorInvocation(node);
+  }
+
+  /// An operator calls the declaration it resolves to. Those of dart:core, such as + on numbers and the
+  /// default ==, are part of the language and give no edge (FR-066).
+  void operatorCall(Element? element, int offset) {
+    if (element is! MethodElement || element.library?.uri.toString() == 'dart:core') return;
+    final to = targetOf(element);
+    if (to == null || to == owner) return;
+    edges.add({'from': owner, 'to': to, 'kind': 'call', 'line': lines.getLocation(offset).lineNumber});
+  }
+
+  @override
+  void visitBinaryExpression(BinaryExpression node) {
+    if (node.leftOperand is! NullLiteral && node.rightOperand is! NullLiteral) { // == null calls nothing
+      operatorCall(node.element, node.operator.offset);
+    }
+    super.visitBinaryExpression(node);
+  }
+
+  @override
+  void visitPrefixExpression(PrefixExpression node) {
+    operatorCall(node.element, node.operator.offset);
+    super.visitPrefixExpression(node);
+  }
+
+  @override
+  void visitPostfixExpression(PostfixExpression node) {
+    operatorCall(node.element, node.operator.offset);
+    super.visitPostfixExpression(node);
+  }
+
+  @override
+  void visitAssignmentExpression(AssignmentExpression node) {
+    operatorCall(node.element, node.operator.offset);
+    super.visitAssignmentExpression(node);
+  }
+
+  /// Whether an expression also writes its operand: `x = 1`, `x += 1`, `x++` or `--x`, not `-x` or `x!`.
+  bool _writes(CompoundAssignmentExpression e, Expression operand) => switch (e) {
+        AssignmentExpression() => e.leftHandSide == operand,
+        PrefixExpression() => e.operator.lexeme == '++' || e.operator.lexeme == '--',
+        PostfixExpression() => e.operator.lexeme != '!',
+        _ => false,
+      };
+
+  @override
+  void visitIndexExpression(IndexExpression node) {
+    final parent = node.parent;
+    final offset = node.leftBracket.offset;
+    if (parent is CompoundAssignmentExpression && _writes(parent, node)) {
+      operatorCall(parent.readElement, offset);    // x[i] += 1 reads with [] and writes with []=
+      operatorCall(parent.writeElement, offset);
+    } else {
+      operatorCall(node.element, offset);
+    }
+    super.visitIndexExpression(node);
   }
 
   @override

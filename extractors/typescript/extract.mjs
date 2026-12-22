@@ -272,15 +272,51 @@ function externalTarget(decl) {
 }
 
 function heritageKind(node) {
-  for (let n = node; n; n = n.parent) {
+  for (let n = node, below = null; n; below = n, n = n.parent) {
+    if (ts.isExpressionWithTypeArguments(n) && below !== n.expression) return null; // extends Box<Payload>: Payload is used
     if (ts.isHeritageClause(n)) return n.token === ts.SyntaxKind.ImplementsKeyword ? "implements" : "extends";
     if (ts.isClassLike(n) || ts.isInterfaceDeclaration(n) || ts.isSourceFile(n)) return null;
   }
   return null;
 }
 
-/** The expression a name is the "head" of: a.b.c -> for c, the property access a.b.c. */
-const accessOf = (id) => (id.parent && ts.isPropertyAccessExpression(id.parent) && id.parent.name === id ? id.parent : id);
+/** The expression a name is the "head" of: a.b.c -> for c, the property access a.b.c, and a["c"] likewise, with any parentheses around it. */
+function accessOf(id) {
+  const p = id.parent;
+  let expr = p && (ts.isPropertyAccessExpression(p) && p.name === id || ts.isElementAccessExpression(p) && p.argumentExpression === id) ? p : id;
+  while (expr.parent && ts.isParenthesizedExpression(expr.parent)) expr = expr.parent;
+  return expr;
+}
+
+/** Whether a node names a member: an identifier, or the literal key in a["c"]. */
+const isName = (n) => ts.isIdentifier(n) || ts.isPrivateIdentifier(n) ||
+  (ts.isStringLiteralLike(n) && n.parent && ts.isElementAccessExpression(n.parent) && n.parent.argumentExpression === n);
+
+/** The member a constant destructured from an object stands for: run in const { run } = Service. Null for any other declaration. */
+function destructuredMember(decl) {
+  if (!ts.isBindingElement(decl) || decl.dotDotDotToken || !ts.isObjectBindingPattern(decl.parent)) return null;
+  const key = decl.propertyName ?? decl.name;
+  if (!ts.isIdentifier(key) && !ts.isStringLiteralLike(key)) return null; // a computed key is not guessed
+  let list = decl.parent;
+  while (ts.isBindingElement(list) || ts.isObjectBindingPattern(list) || ts.isArrayBindingPattern(list)) list = list.parent;
+  if (!ts.isVariableDeclaration(list) || !(ts.getCombinedNodeFlags(list) & ts.NodeFlags.Const)) return null;
+  return checker.getTypeAtLocation(decl.parent).getProperty(key.text) ?? null;
+}
+
+/**
+ * Whether a name has no declaration at all, in a JavaScript file whose names the compiler does not check. The members of
+ * a value are not counted, as they can be added at run time.
+ */
+function isUnresolved(sf, id) {
+  if (!uncheckedJs(sf) || !ts.isIdentifier(id) || accessOf(id) !== id && !ts.isParenthesizedExpression(id.parent)) return false;
+  const p = id.parent;
+  let tag = p; // <Foo.Bar> is one name with its members
+  while (ts.isPropertyAccessExpression(tag)) tag = tag.parent;
+  if (ts.isJsxClosingElement(tag) || ts.isJsxNamespacedName(p) || ts.isJsxOpeningLikeElement(p) && /^[a-z]/.test(id.text)) return false; // counted at <Foo>; <div> is no name
+  return !ts.isMetaProperty(p) && !ts.isJsxAttribute(p) &&
+    !((ts.isBreakOrContinueStatement(p) || ts.isLabeledStatement(p)) && p.label === id);
+}
+const uncheckedJs = (sf) => /\.[cm]?jsx?$/.test(sf.fileName) && !sf.checkJsDirective?.enabled;
 
 function edgeKind(id, symbol, target) {
   const h = heritageKind(id);
@@ -314,7 +350,7 @@ function visitRefs(sf, node, owner) {
   if (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node) || (ts.isExportDeclaration(node) && node.moduleSpecifier)) return;
   const own = declId.get(node);
   if (own) owner = own;
-  if ((ts.isIdentifier(node) || ts.isPrivateIdentifier(node)) && !isDeclarationName(node)) reference(sf, node, owner);
+  if (isName(node) && !isDeclarationName(node)) reference(sf, node, owner);
   ts.forEachChild(node, (c) => visitRefs(sf, c, owner));
 }
 
@@ -322,11 +358,19 @@ function reference(sf, id, owner) {
   let symbol = ts.isShorthandPropertyAssignment(id.parent) && id.parent.name === id
     ? checker.getShorthandAssignmentValueSymbol(id.parent)
     : checker.getSymbolAtLocation(id);
-  if (!symbol) return;
+  if (!symbol) {
+    if (isUnresolved(sf, id)) out.errors++; // the diagnostics leave it out (FR-064)
+    return;
+  }
   if (symbol.flags & ts.SymbolFlags.Alias) {
     try { symbol = checker.getAliasedSymbol(symbol); } catch { return; }
   }
-  const decl = symbol.valueDeclaration ?? symbol.declarations?.[0];
+  let decl = symbol.valueDeclaration ?? symbol.declarations?.[0];
+  const member = decl && !declId.get(decl) ? destructuredMember(decl) : null;
+  if (member) {
+    symbol = member;
+    decl = symbol.valueDeclaration ?? symbol.declarations?.[0];
+  }
   if (!decl) return;
   const dsf = decl.getSourceFile();
   let target;

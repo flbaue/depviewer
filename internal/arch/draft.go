@@ -318,10 +318,9 @@ func (d *drafting) match(unit draftUnit, u int, group, assign *jsonv.Object) {
 	}
 }
 
-// pattern selects a module by its name and a package with all below it. "@" starts a type kind in a
-// selector, so a "*" stands for it (spec FR-027).
+// pattern selects a module by its name and a package with all below it.
 func (d *drafting) pattern(i int) string {
-	name := strings.ReplaceAll(d.g.Q[i], "@", "*")
+	name := d.g.Q[i]
 	switch {
 	case d.g.Kind[i] == "module":
 		return "module:" + name

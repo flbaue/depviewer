@@ -2,9 +2,9 @@
 id: DT-015
 type: domain-term
 title: Rule
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-11
+updated: 2026-12-22
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: ["[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
 tags: [domain-term]
@@ -14,7 +14,7 @@ agreed: false
 stereotype: entity
 parent: []
 source-of-truth:
-attributes: []
+attributes: [{name: id, type: string, multiplicity: "0..1", identifier: true}, {name: kind, type: string, multiplicity: "1", identifier: false}, {name: severity, type: string, multiplicity: "0..1", identifier: false}, {name: description, type: string, multiplicity: "0..1", identifier: false}, {name: tests, type: boolean, multiplicity: "0..1", identifier: false}]
 relationships: []
 ---
 
@@ -25,3 +25,11 @@ relationships: []
 **In context.** Belongs to one view, because groups are per view. Test sources are exempt unless `tests` is true.
 
 **Distinguish from.** A [[DT-016-violation]], which is one place where the code breaks a rule.
+
+**Identity.** Its `id` in its view, or its kind when it has none.
+
+**Attributes.** Each kind has fields of its own, such as `order` for `layers`.
+
+**Invariants / rules.**
+- It names only groups of its own view.
+- Without a `severity` it is an error.

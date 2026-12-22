@@ -13,7 +13,7 @@ import (
 )
 
 // unresolved emits the external of a pkg.Name whose import did not resolve (FR-109, FR-112).
-func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Info, parents map[ast.Node]ast.Node, from func(token.Pos) string) {
+func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Info, parents map[ast.Node]ast.Node, from func(token.Pos) owners) {
 	if info.Uses[sel.Sel] != nil {
 		return
 	}
@@ -43,7 +43,7 @@ func (e *extractor) unresolved(m *module, sel *ast.SelectorExpr, info *types.Inf
 
 // dotImported emits the external of an undefined name that a dot import of a missing package
 // brings, such as Foo with import . "example.com/missing/dot" (FR-109, FR-112).
-func (e *extractor) dotImported(m *module, x *ast.Ident, info *types.Info, parents map[ast.Node]ast.Node, from func(token.Pos) string) {
+func (e *extractor) dotImported(m *module, x *ast.Ident, info *types.Info, parents map[ast.Node]ast.Node, from func(token.Pos) owners) {
 	if x.Name == "_" || info.Uses[x] != nil {
 		return
 	}
@@ -80,7 +80,7 @@ func (e *extractor) dotImported(m *module, x *ast.Ident, info *types.Info, paren
 func within(p, mod string) bool { return p == mod || strings.HasPrefix(p, mod+"/") }
 
 // missingImport emits the external pkg.Name of an import that did not resolve, and the module's hint.
-func (e *extractor) missingImport(m *module, at ast.Expr, name, p string, parents map[ast.Node]ast.Node, from func(token.Pos) string) {
+func (e *extractor) missingImport(m *module, at ast.Expr, name, p string, parents map[ast.Node]ast.Node, from func(token.Pos) owners) {
 	own := within(p, m.name) // no download brings a package of the module, but one of a module it requires
 	for _, r := range m.requires {
 		own = own && !within(p, r)
@@ -93,7 +93,7 @@ func (e *extractor) missingImport(m *module, at ast.Expr, name, p string, parent
 	if gp, ok := parents[at].(*ast.CallExpr); ok && gp.Fun == at {
 		kind = "call"
 	}
-	e.emitExt(from(at.Pos()), p, name, kind, e.pos(at.Pos()).Line)
+	e.emitExt(from(at.Pos()).ids, p, name, kind, e.pos(at.Pos()).Line)
 }
 
 var (

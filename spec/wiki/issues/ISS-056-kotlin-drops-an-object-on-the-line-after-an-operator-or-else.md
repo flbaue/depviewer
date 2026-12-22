@@ -2,7 +2,7 @@
 id: ISS-056
 type: issue
 title: Kotlin drops an object on the line after an operator or else
-status: open
+status: wontfix
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Kotlin drops an object on the line after an operator or else
@@ -46,4 +46,4 @@ Neither property depends on `Face` or `Dep`. The scan reports no error. `declEnd
 
 **Recommendation.** Option 2. The form is rare, and each operator needs a rule of its own.
 
-**Resolution.** Open.
+**Resolution.** The maintainer accepted this on 2026-12-22 as a limit of analysis by name (option 2) until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]]. [[FR-060-map-kotlin-declarations-to-model-elements]] and `docs/languages.md` state it.

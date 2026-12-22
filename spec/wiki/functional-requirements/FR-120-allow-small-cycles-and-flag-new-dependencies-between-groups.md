@@ -32,7 +32,7 @@ A limit on the size of a cycle lets a team keep the small cycles it cannot fix a
 - **A new rule kind `no-growth`** flags new coupling. With `check --before <model>`, each pair of innermost groups of the rule's view with a dependency from the one to the other that the earlier model does not have is a violation. The earlier model is grouped with the current architecture file, so a change to the architecture file alone makes no pair new. Its place is the new dependencies of the pair, as `check --before` marks them ([[FR-080-mark-the-new-dependencies-of-a-grown-cycle]]), and its fingerprint names the view, the rule and the two groups. The group ids of a view with a `no-growth` rule may not contain `|`, as view and rule ids may not already. Its severity is `warning` unless the rule says otherwise. Without `--before`, the rule is skipped with a note. A team accepts a new pair by listing it in the rule's `allow`, such as `[{"from": "svc", "to": "infra"}]`, and not through the baseline. A group in `allow` stands for itself and its subgroups, and a group id that the view does not have exits 2. `check --update-baseline` takes no `--before`, as today, so no `no-growth` violation reaches a baseline. `query allowed` says "not allowed" under `no-growth` when a dependency would join two innermost groups that have no dependency yet in the current model and are not in `allow`.
 - **`check --before` warns** when the `analysis` of the two models names other tools or extractor versions, because a new scanner can make dependencies and pairs look new.
 
-`no-growth` takes `severity`, `description`, `tests`, `edgeKinds` and `allow`. Both rules appear in the text, JSON and SARIF reports, in `describe` and in the viewer. The MCP server carries them through its `check` and `is_allowed` tools. `docs/code-review.md` shows a workflow that scans the base commit in the same job and passes the model to `check --before` through the GitHub Action's `args`.
+`no-growth` takes `severity`, `description`, `tests`, `edgeKinds` and `allow`. Both rules appear in the text, JSON and SARIF reports, in `describe` and in the viewer. There every new dependency of a `no-growth` pair breaks the rule, also one that points downward ([[FR-141-label-the-arcs-and-rows-that-break-rules]]). The MCP server carries them through its `check` and `is_allowed` tools. `docs/code-review.md` shows a workflow that scans the base commit in the same job and passes the model to `check --before` through the GitHub Action's `args`.
 
 ## Acceptance criteria
 
@@ -47,7 +47,7 @@ A limit on the size of a cycle lets a team keep the small cycles it cannot fix a
 - [ ] `check --before` with a model whose `analysis` names another extractor version prints the warning.
 - [ ] A `no-cycles` rule with `max` 0, −1, 2.5 or a string exits 2.
 - [ ] An architecture file with a `no-growth` rule on a view with a group id that holds `|` exits 2, and the same file without that rule is valid.
-- [ ] Both violations appear in the text, JSON and SARIF reports with their places, `describe` explains both rules in words, and the viewer marks their arcs as it marks those of `no-cycles`.
+- [ ] Both violations appear in the text, JSON and SARIF reports with their places, `describe` explains both rules in words, and the viewer marks the arc of every new dependency of a `no-growth` pair, whatever its direction, as it marks those of any other rule.
 - [ ] `docs/code-review.md` shows the workflow that scans the base commit and passes it to `check --before`.
 
 ## Hierarchy

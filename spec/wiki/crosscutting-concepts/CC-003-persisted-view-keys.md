@@ -27,5 +27,5 @@ Elements are assigned to groups by key, never by model index: `R:<module>`, `P:<
 
 - Keys are built in one place each in the viewer and the core.
 - The core builds `T:` for project types. Under [[FR-132-group-types-independently-in-the-viewer]] the viewer uses the same key in `assign`. Its pattern results for types must also tell copies with one key apart. The format for that is still open. Only explicit assignments persist in `assign`. The scanner recomputes pattern results.
-- A change to how a key is built needs a migration in `loadViews()` ([[CON-006-persisted-view-keys-keep-their-meaning]]).
+- A change to how a key is built is announced in the release notes and needs no migration in `loadViews()` during the beta ([[CON-006-persisted-view-keys-keep-their-meaning]]).
 - `""` as a group means explicitly ungrouped. A missing parent or a parent loop degrades to a top-level group, `inGroup()` guards the walks.

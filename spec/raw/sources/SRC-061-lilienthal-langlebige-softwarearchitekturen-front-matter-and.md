@@ -10,7 +10,7 @@ source-type: document
 origin: "https://www.langlebige-softwarearchitekturen.de/media/wps/uploads/langlebige-softwarearchitekturen-erweiterungen.pdf"
 captured: "2026-12-14"
 sha256: 477f13ae5511a75b92758836cfdddd6df0e6651b270d37f599250bc48265a35e
-ingested-pages: ["[[FR-122-evaluate-with-the-modularity-maturity-index]]"]
+ingested-pages: ["[[FR-122-evaluate-with-the-modularity-maturity-index]]", "[[ISS-027-check-the-mmi-table-of-fr-122-against-lilienthal-s-book]]"]
 ---
 
 # Lilienthal: Langlebige Softwarearchitekturen, front matter and section 4.5

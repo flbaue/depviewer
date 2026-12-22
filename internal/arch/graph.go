@@ -22,6 +22,7 @@ type Graph struct {
 	Lines     [][]int
 	EdgeKinds []string
 	Module    []string
+	receiver  map[int]int     // Go method declared in another file than its type -> that type
 	exactOf   map[string]bool // "language module" -> exact, from the provenance
 }
 
@@ -33,6 +34,7 @@ func NewGraph(m *jsonv.Object) *Graph {
 		ID: make([]string, len(nodes)), Test: make([]bool, len(nodes)), Ext: make([]bool, len(nodes)),
 		Module: make([]string, len(nodes)), exactOf: map[string]bool{}}
 	g.indexNodes()
+	g.indexReceivers()
 	g.indexProvenance(m)
 	g.indexEdgeKinds(m)
 	g.indexEdges(m)
@@ -60,6 +62,31 @@ func (g *Graph) indexNodes() {
 		g.Test[i] = t == true || jsonv.IsNumber(t) && jsonv.Int(t) != 0 || p >= 0 && g.Test[p] && g.File[p] >= 0
 		g.Ext[i] = strings.HasPrefix(g.Kind[i], "ext")
 	}
+}
+
+// indexReceivers finds the types of Go methods that are children of a file, as Go declares them in
+// another file than the type (spec FR-111). A method is named after its type: x/cart.Cart.Reset.
+func (g *Graph) indexReceivers() {
+	g.receiver = map[int]int{}
+	types := map[[2]string]int{}
+	for i, k := range g.Kind {
+		if TypeKinds[k] {
+			types[[2]string{g.Module[i], g.Q[i]}] = i
+		}
+	}
+	for i, k := range g.Kind {
+		dot := strings.LastIndex(g.Q[i], ".")
+		if k != "method" || dot < 0 || !g.isGoFile(g.Parent[i]) {
+			continue
+		}
+		if t, ok := types[[2]string{g.Module[i], g.Q[i][:dot]}]; ok {
+			g.receiver[i] = t
+		}
+	}
+}
+
+func (g *Graph) isGoFile(i int) bool {
+	return i >= 0 && g.Kind[i] == "file" && strings.HasSuffix(g.Path(i), ".go")
 }
 
 func (g *Graph) indexKeys(node *jsonv.Object, i, p int) {

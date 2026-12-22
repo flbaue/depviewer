@@ -2,9 +2,9 @@
 id: ISS-036
 type: issue
 title: How can CI catch new violations in unchanged callers?
-status: open
+status: resolved
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 sources: []
 related: ["[[FR-050-check-only-the-files-a-change-touches]]", "[[FR-039-accept-existing-violations-in-a-baseline]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # How can CI catch new violations in unchanged callers?
@@ -28,4 +28,4 @@ resolved: null
 1. Compare complete evaluations of base and head with their respective rules and report newly failing dependencies.
 2. Keep the source filter and document a full baseline check for changes to targets or rules.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 2 on 2026-12-22, when they accepted the recommendations on all open Issues. `docs/code-review.md` says which violations `--changed` does not report and that the whole project needs a check as well.

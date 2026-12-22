@@ -4,9 +4,9 @@ type: domain-term
 title: Complete
 status: draft
 created: 2026-12-10
-updated: 2026-12-10
-sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
-related: ["[[DT-024-exact]]", "[[FR-119-count-errors-per-language-and-mark-incomplete-languages]]"]
+updated: 2026-12-22
+sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]", "[[SRC-067-chat-gaps-in-a-scan]]"]
+related: ["[[DT-024-exact]]", "[[FR-119-count-errors-per-language-and-mark-incomplete-languages]]", "[[FR-145-report-the-gaps-of-a-scan-in-check]]"]
 tags: [domain-term]
 aliases: [completeness, incomplete]
 bounded-context: depviewer
@@ -16,7 +16,7 @@ stereotype:
 
 # Complete
 
-**Definition.** A language's scan is complete when its toolchain reported no errors, so every reference could be resolved.
+**Definition.** A language's scan is complete when its toolchain reported no errors, so every reference could be resolved. A scan is complete when none of its inputs was skipped and each of its languages is complete ([[FR-145-report-the-gaps-of-a-scan-in-check]]).
 
 **In context.** The model counts errors per language, and the viewer marks a language with errors as incomplete ([[FR-119-count-errors-per-language-and-mark-incomplete-languages]]). Typical causes: a Dart package without `dart pub get`, a Java library missing from the classpath, a Go module that is not downloaded.
 

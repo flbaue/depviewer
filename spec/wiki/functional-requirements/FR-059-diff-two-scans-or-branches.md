@@ -36,7 +36,7 @@ Reviewers want to see what structure a branch changes.
 
 Test code is left out by default or with `--no-tests`, and counts with `--tests`. Both together exit 2. When the `analysis` of the two models names other tools or extractor versions, `diff` warns that some changes may come from the scanner. It prints text, or JSON with `--format json`: `format` (1), `level`, `added` and `removed`, each a list of pairs with `from`, `to`, `count` and `pair` (`new` or `grown` in `added`, `gone` or `shrunk` in `removed`), and with `--rules` `violations` with `added` and `resolved` in the form of `check`'s JSON report. It exits 0, or 2 on misuse or an invalid model or architecture file. The MCP server gets a `diff` tool that wraps it.
 
-The viewer colours added and removed arcs. It gets the earlier side from a scan with `--before <model>`, which writes the added and removed dependencies into the views part embedded in the page, next to the violations, and not into the model written with `-o`. The core computes them once for both. A removed dependency is drawn only when both its elements still exist, and levelization, cycles and counts leave it out.
+In a viewer with an earlier side, the focus Cycles ([[FR-140-switch-the-viewer-between-rules-and-cycles]]) marks added and removed arcs. Added arcs are solid and labelled `added`, removed arcs are dashed and labelled `removed`, so colour is not the only sign ([[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]]). Red keeps its meaning there, an upward arc that closes a cycle. It gets the earlier side from a scan with `--before <model>`, which writes the added and removed dependencies into the views part embedded in the page, next to the violations, and not into the model written with `-o`. The core computes them once for both. A removed dependency is drawn only when both its elements still exist, and levelization, cycles and counts leave it out.
 
 ## Acceptance criteria
 
@@ -46,7 +46,7 @@ The viewer colours added and removed arcs. It gets the earlier side from a scan 
 - [ ] At `--level group` with `--rules`, it lists `svc` → `infra` as a `new` pair with count 3. Without `--rules` it exits 2, and with a second view in the architecture file and no `--view` it exits 2.
 - [ ] A dependency that only moved to another line is neither added nor removed.
 - [ ] With an added call in a test class, `diff` lists it only with `--tests`, and `--tests --no-tests` exits 2.
-- [ ] A scan of the changed fixture with `--before <model of the unchanged fixture>` writes a viewer that colours the arcs from `OrderService` to `InMemoryOrderRepository` as added. A scan of the unchanged fixture with `--before <model of the changed fixture>` colours the same arcs as removed and counts no cycle of three packages.
+- [ ] A scan of the changed fixture with `--before <model of the unchanged fixture>` writes a viewer that marks the arcs from `OrderService` to `InMemoryOrderRepository` as added. A scan of the unchanged fixture with `--before <model of the changed fixture>` marks the same arcs as removed and counts no cycle of three packages.
 - [ ] With `--before` an earlier model that also holds a class `Extra` in `com.example.app` with a dependency on `Order`, the viewer draws no arc for that removed dependency.
 - [ ] With two models whose `analysis` names different extractor versions, `diff` prints the warning.
 - [ ] `--format json` holds the items of the text under the fields above, and the MCP tool `diff` returns that JSON.

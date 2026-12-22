@@ -61,8 +61,8 @@ if [ -n "$HAVE_TS" ]; then
   ix 0 mono "$I/mono"
   drafted "$I/mono" <<'END'
 Groups, with what puts code in them:
-  @acme/app: module:*acme/app
-  @acme/core: module:*acme/core
+  @acme/app: module:@acme/app
+  @acme/core: module:@acme/core
 Rules:
   layers (layers): @acme/app > @acme/core, no layer may depend on a layer above it
   no-cycles (no-cycles): no cycle between packages

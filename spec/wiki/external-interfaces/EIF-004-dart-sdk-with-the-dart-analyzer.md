@@ -2,9 +2,9 @@
 id: EIF-004
 type: external-interface
 title: Dart SDK with the Dart analyzer
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-11
+updated: 2026-12-22
 sources: ["[[SRC-014-spec-dart-support]]", "[[SRC-009-supported-languages]]"]
 related: ["[[CTX-001-depviewer-context]]", "[[ISS-024-small-contradictions-between-pages]]"]
 tags: [external-interface]
@@ -12,7 +12,7 @@ partner: "Dart SDK 3.11+ and package:analyzer"
 tier:
 short-title: Dart SDK
 flows:
-  - {data: packages and file lists, direction: outbound, format: process arguments, trigger: scan with a pubspec.yaml module, label: files}
+  - {data: packages and file lists, direction: outbound, format: request file, trigger: scan with a pubspec.yaml module, label: files}
   - {data: fragment, direction: inbound, format: JSON on stdout, label: fragment}
 ---
 

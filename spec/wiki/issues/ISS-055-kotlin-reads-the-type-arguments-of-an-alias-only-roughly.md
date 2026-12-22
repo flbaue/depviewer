@@ -2,7 +2,7 @@
 id: ISS-055
 type: issue
 title: Kotlin reads the type arguments of an alias only roughly
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Kotlin reads the type arguments of an alias only roughly
@@ -38,4 +38,4 @@ None of them changes the models of Okio, Arrow or Kotest. Before the fix of ISS-
 
 **Recommendation.** Option 3, because the forms are rare.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 2 on 2026-12-22, when they accepted the recommendations on all open Issues. Forms 2 to 4 are fixed, and the step `kotlin` of `scripts/check.sh` tests them. Form 1 stays a limit, which [[FR-061-resolve-kotlin-names-in-a-fixed-order]] states, until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]].
