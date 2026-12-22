@@ -6,7 +6,7 @@ status: accepted
 created: 2026-12-09
 updated: 2026-12-11
 sources: ["[[SRC-056-chat-go-support]]"]
-related: ["[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
+related: ["[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]", "[[ISS-037-go-methods-in-separate-files-can-escape-type-cycle-checks]]", "[[ISS-031-shared-go-declarations-can-hide-dependencies-of-later-variab]]", "[[ISS-032-go-init-functions-in-one-file-can-share-a-fingerprint]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

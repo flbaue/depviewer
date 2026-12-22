@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: []
+related: ["[[ISS-037-go-methods-in-separate-files-can-escape-type-cycle-checks]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
