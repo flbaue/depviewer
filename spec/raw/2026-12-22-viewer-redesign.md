@@ -96,7 +96,8 @@ entries under `layering` stand for 8 violations.
 - **Code in no group.** A violation of `no-ungrouped` names an element and has no arc. The panel
   lists the element under the rule, and selecting it selects its row.
 - **Accepted in the baseline.** Accepted violations keep the normal colour of their arc and get no
-  label. The panel lists them after the new ones, with their number. Red means new. An arc that holds a new and an accepted violation is drawn by the new one.
+  label. The panel lists them after the new ones, with their number. Red means new. An arc
+  that holds a new and an accepted violation is drawn by the new one.
 
 The viewer does not know today which violations the baseline accepts: `check --baseline … --out …`
 writes them without that mark. The core has to add it.
@@ -180,8 +181,8 @@ On `test/fixture`, scanned with `test/fixture-architecture.json`, at Files, once
 - Selecting the row `Order.java` shows 10 arcs, and the panel says that 18 are hidden.
 - At Members, selecting `Order.java:25` in the panel scrolls the tree to `total()` and
   `gross(double)`.
-- With `strict` on the rule `layering`, 6 arcs are red, and the panel lists 6 pairs of files under `layering`,
-  1 under `domain-pure` and 1 under `no-pkg-cycles`.
+- With `strict` on the rule `layering`, 6 arcs are red, and the panel lists 6 pairs of files under
+  `layering`, 1 under `domain-pure` and 1 under `no-pkg-cycles`.
 - With `strict` and a baseline that accepts all violations but those of `Order.java:25`, one arc is
   red and the panel names 5 accepted pairs of files.
 - In a copy without the call in `Order.java:25`, no arc is red and the panel says "No rule is
@@ -263,7 +264,6 @@ The maintainer's answers of 2026-12-22. Decisions 1 to 10 and 12 to 14 are what 
 10. The label of an arc that breaks errors and warnings counts only the errors.
 11. The viewer has the focus modes Rules and Cycles. This refines decisions 1 and 2, which hold in the
     focus Rules. The agent proposed the details in the table under "Focus".
-
 12. A selection isolates its arcs, and the tree scrolls to a selected violation.
 13. The viewer shows accepted violations in the normal colour of their arc, grey or blue when it
     points upward, and gives their number, so that red means new.
