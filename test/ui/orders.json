@@ -1,0 +1,18 @@
+{
+  "title": "shop",
+  "generated": "2026-12-22 00:00",
+  "errors": 0,
+  "analysis": [{"language":"kotlin","modules":["shop"],"exact":false,"errors":0}],
+  "edgeKinds": ["call"],
+  "nodes": [
+    {"k":"module","n":"shop"},
+    {"k":"package","n":"orders","q":"orders","p":0},
+    {"k":"file","n":"Orders.kt","path":"orders/Orders.kt","p":1},
+    {"k":"class","n":"OrderService","q":"orders.OrderService","p":2},
+    {"k":"class","n":"Repository","q":"orders.Repository","p":2},
+    {"k":"package","n":"storage","q":"storage","p":0},
+    {"k":"file","n":"Database.kt","path":"storage/Database.kt","p":5},
+    {"k":"class","n":"Database","q":"storage.Database","p":6}
+  ],
+  "edges": [[3,7,0,1,[3]], [4,7,0,1,[7]]]
+}
