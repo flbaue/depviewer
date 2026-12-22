@@ -146,6 +146,33 @@ class S(val all: List<Second>) {
         """
         x.late()
     }
+    fun operands(x: First, b: Int) {
+        fun literal(x: Second) = x.early() to Second::class to b
+        x.late()
+    }
+    fun casts(x: First, b: Int) {
+        fun cast(x: Second) = x.early() as List<Int> to b
+        x.late()
+    }
+    fun nullable(x: First, b: Int) {
+        fun cast(x: Second) = x.early() as Int? to b
+        x.late()
+    }
+    fun counter(x: First, b: Int) {
+        var n = 0
+        fun count(x: Second) = x.early() + n++ to b
+        x.late()
+    }
+    fun labelled(x: First, b: Int) {
+        all.forEach { fun early(x: Second) { x.early() } }
+        for (x: Second in all) return@labelled b
+        x.late()
+    }
+    fun afterText(x: First) {
+        fun text(x: Second) = """a
+            b""" + x.early()
+        x.late()
+    }
     fun kept(x: First) = listOf(1)
         .map { x.late() }
     fun catch(only: (Int) -> Int, x: First): Int =
@@ -156,7 +183,7 @@ class S(val all: List<Second>) {
         x.late()
     }
 }'
-for f in block lambda loop line next caught local chosen inside operator leading logical elseLine infix looped chain attempt pair shift doWhile doLine doBare atLast raw; do
+for f in block lambda loop line next caught local chosen inside operator leading logical elseLine infix looped chain attempt pair shift doWhile doLine doBare atLast raw operands casts nullable counter labelled afterText; do
   sets_facts "main:a.S.$f > main:a.Second.early" "!main:a.S.$f > main:a.First.early" \
     "main:a.S.$f > main:a.First.late" "!main:a.S.$f > main:a.Second.late"
 done
@@ -283,20 +310,34 @@ class E {
     fun arrow() { listOf(1).map { x: Int -> TimeUnit.Seconds } }
     fun branch(x: Any) = when (x) { is Int -> TimeUnit.Seconds; else -> 1 }
     fun passed() = object : Wide(TimeUnit.Seconds) { }
+    fun cast2(x: Any) = x as Any to TimeUnit.Seconds
+    fun test2(x: Any) = x is Int or TimeUnit.Seconds
+    fun list2(x: Any) = x as List<Int> to TimeUnit.Seconds
+    fun loop2() { for (x: Int in TimeUnit.Seconds) { } }
+    fun text2(x: Any) = "${x as Int} ${TimeUnit.Seconds}"
+    fun object2() = object : Wide2 by TimeUnit.Seconds { }
+    val TimeUnit.Seconds: Int get() = 1
+    fun lazy2() { val x by AbstractMap.SimpleEntry { 1 } }
+    fun annotated(g: @Mark (Map.Entry<String, Int>) -> Int) = 1
+    fun suppressed(g: @Suppress("x") Map.Entry<String, Int>) = 1
     fun boxed() { Box<List<Item>>().open() }
 }
 class Item
 class Box<T> { fun open() { } }
 open class Wide(x: Any)
+interface Wide2
+annotation class Mark
+class Body : Wide2 by TimeUnit.Seconds { }
 typealias Fun = (Map.Entry<String, Int>) -> Int
 class Header<T : Comparable<List<Item>>>(val a: Item) : Box2<List<Item>>() { fun own() = Item() }
 open class Box2<T>
 fun <T : Comparable<List<Item>>> bound(x: T) = Item()'
 E='*:kotlin.collections.Map.Entry'
 for i in 1 2; do
-  for f in E.parameter E.later E.result E.optional 'E.Entry<String,Int>.receiver' E.Map.Entry E.member E.inner Fun; do sets_facts "main:c.$f > $E"; done
-  for f in arrow branch passed; do sets_facts "main:c.E.$f > *:java.util.concurrent.TimeUnit" "!main:c.E.$f > *:java.util.concurrent.TimeUnit.Seconds"; done
-  sets_facts '!main:c.E > *:kotlin.Any.small' 'main:c.E.lambda > *:java.util.AbstractMap.SimpleEntry' main:c.Header.own 'main:c.Header.own > main:c.Item' \
+  for f in E.parameter E.later E.result E.optional 'E.Entry<String,Int>.receiver' E.Map.Entry E.member E.inner E.annotated E.suppressed Fun; do sets_facts "main:c.$f > $E"; done
+  for f in arrow branch passed cast2 test2 list2 loop2 text2 object2; do sets_facts "main:c.E.$f > *:java.util.concurrent.TimeUnit" "!main:c.E.$f > *:java.util.concurrent.TimeUnit.Seconds"; done
+  [ $i = 2 ] || sets_facts '!*:java.util.concurrent.TimeUnit.Seconds'
+  sets_facts 'main:c.E.lazy2 > *:java.util.AbstractMap.SimpleEntry' '!main:c.Body > *:java.util.concurrent.TimeUnit.Seconds' '!main:c.E > *:kotlin.Any.small' 'main:c.E.lambda > *:java.util.AbstractMap.SimpleEntry' main:c.Header.own 'main:c.Header.own > main:c.Item' \
     'main:c.Header > main:c.Box2' 'main:c.EKt.bound > main:c.Item'
   sets_facts '!main:c.E.method > *:java.util.concurrent.TimeUnit.valueOf' 'main:c.E.boxed > main:c.Box.open' "main:c.E.tested > $E" "main:c.E.cast > $E" "main:c.E.safe > $E" "main:c.E.literal > $E" "main:c.E.argument > $E" \
     "main:c.E.second > $E" "main:c.E.local > $E" 'main:c.E.made > *:java.util.AbstractMap.SimpleEntry' \

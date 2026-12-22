@@ -65,7 +65,7 @@ final class KotlinScopes {
     /** The end of a body without braces, which starts at a token: of its statement, on as many lines as that takes. */
     private int lineEnd(int body) {
         int k = body;
-        while (k < span.e && !f.is(k, ";") && (k == body || !f.t.get(k).first || goesOn(k))) {
+        while (k < span.e && !f.is(k, ";") && (k == body || !newLine(k) || goesOn(k))) {
             k = f.match[k] > k ? f.match[k] + 1 : k + 1;
         }
         return k;
@@ -76,6 +76,12 @@ final class KotlinScopes {
     /** What a line cannot end a statement with. The sign of a call such as `a!!` or `n++` can. */
     private static final Set<String> TRAILING = Set.of(".", "?:", "&&", "||", "else", "finally", "as", "is", "in", "do", "try", "=", "+",
             "-", "*", "/", "%", "<", "<=", ">=", "==", "!=", "+=", "-=", "*=", "/=", "%=", "..", "->", "::", ":", "!", ",");
+
+    /** Whether a token starts a line. After a string, the line it ends on counts. */
+    private boolean newLine(int k) {
+        KotlinTokens.Tok before = f.t.get(Math.max(0, k - 1));
+        return f.t.get(k).first && (before.str == null || before.line + before.str.chars().filter(c -> c == '\n').count() < f.t.get(k).line);
+    }
 
     /** Whether the first token of a line goes on with the statement of the line before. */
     private boolean goesOn(int k) {
@@ -104,14 +110,15 @@ final class KotlinScopes {
     }
 
     /** Whether a token is a function between two values, such as `shl` in `1 shl 2`: a name after a value on its line. */
-    private boolean infix(int k) { return f.ident(k) && !f.t.get(k).first && value(k - 1); }
+    private boolean infix(int k) { return f.ident(k) && !newLine(k) && value(k - 1); }
 
     /** Whether a token ends a value. In `a to b`, `a` and `b` do and `to` does not. */
     private boolean value(int k) {
         KotlinTokens.Tok t = f.t.get(k);
         if (f.ident(k)) return !f.is(k - 1, "@") && !infix(k);
-        if (t.ident) return Set.of("this", "true", "false", "null").contains(t.s);
-        return t.str != null || Set.of("0", "'", "]", "}", "!!").contains(t.s) || t.s.equals(")") && !header(k);
+        if (t.ident) return Set.of("this", "true", "false", "null").contains(t.s) || t.s.equals("class") && f.is(k - 1, "::");
+        return t.str != null || Set.of("0", "'", "]", "}", "!!", "++", "--", "?").contains(t.s) || t.s.equals(")") && !header(k)
+                || t.s.equals(">") && !greater(k);
     }
 
     /** Whether a token is in a string that starts on an earlier line. The tokens of its templates come before the string's own. */
