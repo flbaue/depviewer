@@ -4,8 +4,8 @@ type: functional-requirement
 title: Accept existing violations in a baseline
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
-sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
+updated: 2026-12-22
+sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: ["[[ISS-032-go-init-functions-in-one-file-can-share-a-fingerprint]]", "[[ISS-034-should-new-edges-inside-an-accepted-cycle-fail-a-check]]", "[[ISS-036-how-can-ci-catch-new-violations-in-unchanged-callers]]"]
 tags: [functional-requirement]
 stereotype: prose
@@ -28,7 +28,7 @@ Legacy code must be adoptable: hold the team to "do not make it worse" and ratch
 
 ## Requirement
 
-`--update-baseline` writes the fingerprints of all current violations, sorted, as one JSON array meant to be committed, and exits 0, or 2 on invalid input. With `--baseline`, violations in it are reported as `baselined` and never fail. Baseline entries that no longer occur are reported as `resolved`.
+`--update-baseline` writes the fingerprints of all current violations, sorted, as one JSON array meant to be committed, and exits 0, or 2 on invalid input. With `--baseline`, violations in it are reported as `baselined` and never fail. Baseline entries that no longer occur are reported as `resolved`. [[FR-143-show-accepted-violations-apart-from-new-ones]] carries the mark into the viewer.
 
 ## Acceptance criteria
 
