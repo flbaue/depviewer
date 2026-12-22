@@ -18,7 +18,8 @@ classify() {
     printf 'code=true\ngo=true\nbinaries=true\n'
     return
   fi
-  echo "code=$(anyoutside '^spec/')"
+  # docs/roadmap.md restates the wiki, and no step of scripts/check.sh reads it.
+  echo "code=$(anyoutside '^(spec/|docs/roadmap\.md$)')"
   # The Go module gremlins mutates (QR-012), with its root files such as embed.go.
   echo "go=$(any '^(cmd/|internal/|[^/]+\.go$|go\.(mod|sum)$|\.golangci\.yml$|\.gremlins\.ya?ml$|scripts/mutation\.sh$)')"
   echo "binaries=$(anyoutside '^(spec/|docs/|test/ui/|[^/]+\.md$)')"
@@ -35,6 +36,10 @@ self_test() {
     [ "$got" = "$2 " ] || { echo "FAIL: ci-changes.sh on '$1': $got, want $2" >&2; exit 1; }
   }
   expect 'spec/wiki/a.md\nspec/_system/log.md\n' 'false false false'
+  expect 'docs/roadmap.md\n' 'false false false'
+  expect 'spec/wiki/a.md\ndocs/roadmap.md\n' 'false false false'
+  expect 'docs/roadmap.md\ndocs/usage.md\n' 'true false false'
+  expect 'docs/roadmap.md.txt\n' 'true false false'
   expect 'spec/wiki/a.md\ndocs/usage.md\n' 'true false false'
   expect 'test/ui/a.spec.js\nREADME.md\n' 'true false false'
   expect 'viewer/10-page.html\n' 'true false true'

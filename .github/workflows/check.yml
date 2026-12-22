@@ -5,15 +5,22 @@ on:
     branches: [main]
   pull_request:
 
+# A new push to a pull request cancels the run of the commit before it. The run ID is unique, so
+# nothing cancels a run on main.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   # Which jobs a change needs. If this job fails, the others run as if every job were needed.
-  # A push to main runs every job. A pull request runs the full check only
-  # if it changes a file outside spec/, the mutation tests only if it changes the Go core, and the
+  # A push to main runs every job. A pull request runs the full check only if it changes a file
+  # outside spec/ and docs/roadmap.md, the mutation tests only if it changes the Go core, and the
   # release binaries and the action only if it changes a file outside spec/, docs/, test/ui/ and the
-  # top-level Markdown files. A change only to spec/ runs the wiki checks instead of the full check.
+  # top-level Markdown files. A change only to spec/ and docs/roadmap.md runs the wiki checks
+  # instead of the full check.
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -35,7 +42,7 @@ jobs:
           fi
           cat "$GITHUB_OUTPUT"
 
-  # A change only to spec/: the steps of scripts/check.sh that read spec/.
+  # A change only to spec/ and docs/roadmap.md: the steps of scripts/check.sh that read spec/.
   wiki:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code == 'false' }}
