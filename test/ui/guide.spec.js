@@ -38,6 +38,14 @@ test('FR-094: a closed guide stays closed, also in the viewer of another project
   }
 });
 
+test('FR-094: closing the guide with the keyboard moves the focus to the legend', async ({ page }) => {
+  await page.goto(page_('fixture-bare.html'));
+  await expect(guide(page).getByRole('heading', { name: 'First steps', exact: true })).toBeVisible();
+  await close(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Legend' })).toBeFocused();
+});
+
 test('FR-094: without browser storage the guide still closes', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('no storage'); } }));
   await page.goto(page_('fixture-bare.html'));

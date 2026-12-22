@@ -13,7 +13,7 @@ let guideClosed = false;
 try { guideClosed = localStorage.getItem(GUIDE_KEY) === 'closed'; } catch (e) { /* storage unavailable */ }
 const guideShown = () => !guideClosed && !V.views.length;
 const guideHtml = () => `<section class="guide" aria-label="First steps">
-      <h2>First steps<button class="close" data-guide="close" aria-label="Close the guide" title="Close the guide">✕</button></h2>
+      <div class="head"><h2>First steps</h2><button data-guide="close" aria-label="Close the guide" title="Close the guide">✕</button></div>
       <ol><li><b>Read the arcs.</b> An arc connects a row with one it depends on. Green arcs on the left point down, blue ones on the right point up. Red ones close a cycle.</li>
       <li><b>Look closer.</b> Click <b>+</b> to open a row. Click a row or an arc to see its dependencies here.</li>
       <li><b>Draw your first group.</b> Click <b>+ Group</b>, type a name and press Enter. Then drag packages, files or modules onto it. The code itself does not change.</li></ol></section>`;
@@ -21,6 +21,9 @@ function closeGuide() {
   guideClosed = true;
   try { localStorage.setItem(GUIDE_KEY, 'closed'); } catch (e) { /* storage unavailable */ }
   showPanel();
+  const legend = pbody.querySelector('h3');   // the button is gone: keep the focus of keyboard users in the panel
+  legend.tabIndex = -1;
+  legend.focus();
 }
 
 function showPanel() {
