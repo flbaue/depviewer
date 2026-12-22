@@ -2,7 +2,7 @@
 id: QR-009
 type: quality-requirement
 title: A project scans with the depviewer binary and its own toolchain
-status: accepted
+status: review
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-056-chat-go-support]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]"]

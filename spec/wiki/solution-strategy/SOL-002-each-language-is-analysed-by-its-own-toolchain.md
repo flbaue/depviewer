@@ -2,7 +2,7 @@
 id: SOL-002
 type: solution-strategy
 title: Each language is analysed by its own toolchain
-status: accepted
+status: review
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]"]

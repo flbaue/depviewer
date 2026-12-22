@@ -50,7 +50,7 @@ every capture (the `sys42-capture` skill).
 
 ## Context
 
-- [[CTX-001-depviewer-context]] depviewer context (accepted)
+- [[CTX-001-depviewer-context]] depviewer context (review)
 
 ## External interfaces
 
@@ -59,7 +59,7 @@ every capture (the `sys42-capture` skill).
 - [[EIF-003-node-js-with-the-typescript-compiler]] Node.js with the TypeScript compiler (accepted)
 - [[EIF-004-dart-sdk-with-the-dart-analyzer]] Dart SDK with the Dart analyzer (accepted)
 - [[EIF-005-ci-pipeline]] CI pipeline (accepted)
-- [[EIF-006-package-registries]] Package registries (accepted)
+- [[EIF-006-package-registries]] Package registries (review)
 - [[EIF-007-go-toolchain-with-go-packages]] Go toolchain with go/packages (draft)
 
 ## Activity models
@@ -207,9 +207,9 @@ every capture (the `sys42-capture` skill).
 - [[QR-004-no-dependency-is-invented]] No dependency is invented (must, accepted)
 - [[QR-005-java-projects-scan-with-nothing-but-a-jdk]] Java projects scan with nothing but a JDK (must, deprecated)
 - [[QR-006-internal-refactors-do-not-change-the-output]] Internal refactors do not change the output (must, accepted)
-- [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, accepted)
+- [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, review)
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, accepted)
-- [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, accepted)
+- [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, review)
 - [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, accepted)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, accepted)
@@ -219,14 +219,14 @@ every capture (the `sys42-capture` skill).
 
 - [[CON-001-the-scanner-core-needs-only-a-jdk-17]] The scanner core needs only a JDK 17 (deprecated)
 - [[CON-002-the-viewer-is-one-self-contained-html-file]] The viewer is one self-contained HTML file (accepted)
-- [[CON-003-no-network-access-during-a-scan]] No network access during a scan (accepted)
+- [[CON-003-no-network-access-during-a-scan]] No network access during a scan (review)
 - [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]] The architecture file is JSON and a superset of the views format (accepted)
 - [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] Selectors are resolved only in the scanner core (accepted)
 - [[CON-006-persisted-view-keys-keep-their-meaning]] Persisted view keys keep their meaning (review)
-- [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (accepted)
-- [[CON-008-depviewer-is-open-source-under-the-agpl]] depviewer is open source under the AGPL (accepted)
+- [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (review)
+- [[CON-008-depviewer-is-open-source-under-the-agpl]] depviewer is open source under the AGPL (review)
 - [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (review)
-- [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
+- [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (review)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
 - [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
@@ -235,8 +235,8 @@ every capture (the `sys42-capture` skill).
 ## Solution strategy
 
 - [[SOL-001-one-model-three-interfaces]] One model, three interfaces (current, accepted)
-- [[SOL-002-each-language-is-analysed-by-its-own-toolchain]] Each language is analysed by its own toolchain (target, accepted)
-- [[SOL-003-zero-setup-and-small-enough-to-inspect]] Zero setup and small enough to inspect (current, accepted)
+- [[SOL-002-each-language-is-analysed-by-its-own-toolchain]] Each language is analysed by its own toolchain (current, review)
+- [[SOL-003-zero-setup-and-small-enough-to-inspect]] Zero setup and small enough to inspect (current, review)
 - [[SOL-004-architecture-as-code-with-a-ratchet]] Architecture as code with a ratchet (current, accepted)
 
 ## Roadmap
@@ -265,7 +265,7 @@ every capture (the `sys42-capture` skill).
 - [[BB-003-cli-and-orchestration]] CLI and orchestration (outdated, superseded by BB-016, accepted)
 - [[BB-004-model-and-json-writer]] Model and JSON writer (current, accepted)
 - [[BB-005-json-reader]] JSON reader (current, accepted)
-- [[BB-006-toolchain-runner]] Toolchain runner (outdated, superseded by BB-016, accepted)
+- [[BB-006-toolchain-runner]] Toolchain runner (outdated, superseded by BB-016, review)
 - [[BB-007-java-scanner]] Java scanner (current, accepted)
 - [[BB-008-kotlin-scanner]] Kotlin scanner (current, accepted)
 - [[BB-009-typescript-extractor]] TypeScript extractor (current, accepted)
@@ -287,18 +287,18 @@ every capture (the `sys42-capture` skill).
 
 ## Deployment nodes
 
-- [[DN-001-developer-machine]] Developer machine (current, accepted)
+- [[DN-001-developer-machine]] Developer machine (current, review)
 - [[DN-002-jvm-process]] JVM process (current, accepted)
 - [[DN-003-node-js-process]] Node.js process (current, accepted)
 - [[DN-004-dart-process]] Dart process (current, accepted)
 - [[DN-005-web-browser]] Web browser (current, accepted)
-- [[DN-006-ci-runner]] CI runner (current, accepted)
+- [[DN-006-ci-runner]] CI runner (current, review)
 - [[DN-007-depviewer-process]] depviewer process (current, accepted)
 - [[DN-008-go-process]] Go process (planned, draft)
 
 ## Crosscutting concepts
 
-- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, accepted)
+- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, review)
 - [[CC-002-extractor-contract]] Extractor contract (current, accepted)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, accepted)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
@@ -333,9 +333,9 @@ every capture (the `sys42-capture` skill).
 - [[ISS-016-may-a-group-have-the-empty-id]] May a group have the empty id? (ambiguity, minor, resolved)
 - [[ISS-017-which-delivered-viewer-requirements-still-lack-a-ui-scenario]] Which delivered viewer requirements still lack a UI scenario? (gap, major, resolved)
 - [[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]] Do the drifted requirements still describe what was delivered? (question, major, open)
-- [[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]] Architecture and term pages still call delivered work planned (gap, minor, open)
+- [[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]] Architecture and term pages still call delivered work planned (gap, minor, resolved)
 - [[ISS-020-delivered-requirements-still-state-what-later-requirements-c]] Delivered requirements still state what later requirements changed (gap, minor, open)
-- [[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]] Go support is missing from the deployment, licence and network pages (gap, major, open)
+- [[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]] Go support is missing from the deployment, licence and network pages (gap, major, resolved)
 - [[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]] Is the T key a persisted view key, and does the viewer group types as check does? (contradiction, major, open)
 - [[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]] Renaming a plain source root's module without a migration breaks CON-006 (contradiction, major, resolved)
 - [[ISS-024-small-contradictions-between-pages]] Small contradictions between pages (contradiction, minor, open)
