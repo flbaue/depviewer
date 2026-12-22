@@ -27,6 +27,7 @@ sizes|file sizes (QR-013)
 same-data|test/checks/same_data.py on planted models
 jvm|scan of the Java/Kotlin fixture, its model and the choice of the JDK
 plain|Java and Kotlin files outside every src/<set>/{java,kotlin} folder
+sets|classes several source sets of a module declare
 ts|scans of the TypeScript fixtures and the choice of TypeScript
 dart|scan of the Dart fixture and the choice of the Dart SDK
 golang|scan of the Go fixture and the choice of the go toolchain
@@ -151,6 +152,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/basics.sh
 . scripts/check/scan.sh
 . scripts/check/plain.sh
+. scripts/check/sets.sh
 . scripts/check/golang.sh
 . scripts/check/precision.sh
 . scripts/check/core.sh

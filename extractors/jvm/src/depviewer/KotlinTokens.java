@@ -169,7 +169,8 @@ abstract class KotlinTokens {
         final int[] match;
         final Map<String, String> imports = new HashMap<>();   // simple name or alias -> qualified name
         final List<String> starImports = new ArrayList<>();
-        String pkg = "", facade;
+        String name, path, pkg = "", facade;
+        int start, loc;   // the token after the imports, and the file's lines
         Node node;
 
         KtFile(Root root, List<Tok> t) {

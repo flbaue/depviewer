@@ -1,7 +1,7 @@
 package depviewer;
 
 import java.util.*;
-import static depviewer.JavaScanner.*;
+import static depviewer.JavaRefs.*;
 import static depviewer.Model.*;
 
 /** Kotlin: built-in lexer and declaration parser, references resolved by name (spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md). */
@@ -43,11 +43,11 @@ final class KotlinScanner extends KotlinDeclarations {
                         : s.startsWith("is") && s.length() > 2 && Character.isUpperCase(s.charAt(2)) ? s.substring(2) : null;
                 if (prop != null) index(m, Character.toLowerCase(prop.charAt(0)) + prop.substring(1), n.idx);
             }
-            if (n.java && n.valueType != null) { Node vt = byId.get("T:" + n.valueType); if (vt != null) valueType.put(n.idx, vt.idx); }
+            if (n.java && n.valueType != null) { Node vt = Copies.type(n.valueType, Copies.place(n)); if (vt != null) valueType.put(n.idx, vt.idx); }
         }
         for (Node n : List.copyOf(nodes)) {
             if (n.java && n.supers != null) for (String s : n.supers) {
-                Node st = byId.get("T:" + s);
+                Node st = Copies.type(s, Copies.place(n));
                 if (st != null) supers.computeIfAbsent(n.idx, x -> new ArrayList<>()).add(st.idx);
             }
         }
@@ -77,11 +77,37 @@ final class KotlinScanner extends KotlinDeclarations {
             KtFile f = (KtFile) r[1];
             @SuppressWarnings("unchecked") List<Integer> ts = (List<Integer>) r[4];
             int t = qualifiedType(new Span(f, (int) r[0], (int) r[2], (int) r[3], ts, -1), (int) r[2], (int) r[3]);
-            if (t >= 0) index(members.computeIfAbsent(t, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
+            if (t >= 0) {
+                index(members.computeIfAbsent(t, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
+                if (expected.contains(t)) for (int actual : actuals(t)) index(members.computeIfAbsent(actual, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
+            }
         }
         for (Object[] p : javaToKotlin) javaMemberRef((Raw) p[0], (int) p[1]);
         for (Span sp : spans) refs(sp);
     }
+
+    /** The other copies of an `expect` type in its module: what extends it extends them too (spec FR-131). */
+    List<Integer> actuals(int type) {
+        Node n = nodes.get(type);
+        List<Integer> out = new ArrayList<>();
+        if (n.copy.isEmpty() || n.copyOf == null) return out;
+        for (Root.Place p : Copies.all.get(n.copyOf)) {
+            Node a = byId.get("T:" + Copies.prefix(p) + n.q);
+            if (a != null && a != n && p.module().equals(Copies.place(n).module())) out.add(a.idx);
+        }
+        return out;
+    }
+
+    /** The functions or properties a place sees (spec FR-131). */
+    static List<Integer> seen(List<Integer> ms, Root.Place place) {
+        if (Copies.sets.isEmpty()) return ms;
+        List<Integer> out = new ArrayList<>(ms);
+        out.removeIf(m -> !Copies.sees(nodes.get(m), place));
+        return out;
+    }
+
+    /** The top-level functions and properties of a package with a name, or null if there are none. */
+    List<Integer> topLevel(String pkg, String name) { return topLevel.getOrDefault(pkg, Map.of()).get(name); }
 
     /** Java reference Foo.INSTANCE.bar / Foo.<init> / FooKt.fn on a Kotlin type (javac sees an error symbol). */
     void javaMemberRef(Raw r, int type) {
@@ -93,9 +119,13 @@ final class KotlinScanner extends KotlinDeclarations {
             addEdge(r.from, ctors.size() == 1 ? ctors.get(0) : type, K_NEW, r.line);
             return;
         }
-        List<Integer> ms = lookup(type, name);
+        List<Integer> ms = lookup(type, name, r.place);
         Node fileFacade = nodes.get(type);
-        if (ms.isEmpty() && fileFacade.kind.equals("file")) ms = topLevel.getOrDefault(filePkg.getOrDefault(type, ""), Map.of()).getOrDefault(name, List.of());
+        if (ms.isEmpty() && fileFacade.kind.equals("file")) {
+            List<Integer> all = topLevel(filePkg.getOrDefault(type, ""), name);
+            ms = all == null ? ms : seen(all, r.place);
+            if (all != null && ms.isEmpty()) return;   // several source sets declare it: ambiguous (spec FR-131)
+        }
         if (ms.isEmpty()) { addEdge(r.from, type, K_USES, r.line); return; }
         int m = pick(ms, true);
         String k = nodes.get(m).kind;
@@ -136,7 +166,7 @@ final class KotlinScanner extends KotlinDeclarations {
             while (i + 2 < e && f.is(i + 1, ".") && f.ident(i + 2)) {
                 q.append('.').append(f.t.get(i + 2).s);
                 i += 2;
-                Node n = byId.get("T:" + q);
+                Node n = Copies.type(q.toString(), f.root.place);
                 if (n != null && isType(n)) { t = n.idx; break; }
             }
             if (t < 0) return -1;
@@ -153,7 +183,7 @@ final class KotlinScanner extends KotlinDeclarations {
     int nested(int type, String name) {
         Node n = nodes.get(type);
         if (n.q == null) return -1;
-        Node c = byId.get("T:" + n.q + "." + name);
+        Node c = byId.get("T:" + n.copy + n.q + "." + name);
         return c != null && isType(c) ? c.idx : -1;
     }
 
@@ -169,9 +199,9 @@ final class KotlinScanner extends KotlinDeclarations {
         }
         String fq = f.imports.get(name);
         if (fq != null) {
-            Node n = byId.get("T:" + fq);
+            Node n = Copies.type(fq, f.root.place);
             if (n != null && isType(n)) return n.idx;
-            if (ambiguous.contains(fq)) return -1;   // declared in several modules: left out (spec FR-099)
+            if (Copies.betweenModules(fq) || Copies.hidden(fq, f.root.place)) return -1;   // ambiguous: left out (spec FR-099, FR-131)
             int dot = fq.lastIndexOf('.');
             String pkg = dot < 0 ? "" : fq.substring(0, dot), simple = fq.substring(dot + 1);
             if (topLevel.getOrDefault(pkg, Map.of()).containsKey(simple)) return -1;   // imported function
@@ -179,33 +209,36 @@ final class KotlinScanner extends KotlinDeclarations {
             // nested class of an imported type, e.g. import a.b.Outer.Inner
             int d2 = pkg.lastIndexOf('.');
             if (d2 > 0 && Character.isUpperCase(pkg.charAt(d2 + 1))) {
-                Node outer = byId.get("T:" + pkg);
+                Node outer = Copies.type(pkg, f.root.place);
                 if (outer == null) return external(pkg.substring(0, d2), pkg, pkg.substring(d2 + 1), null);
             }
             return external(pkg.isEmpty() ? "(default package)" : pkg, fq, simple, null);
         }
-        Node n = byId.get("T:" + qual(f.pkg, name));
+        Node n = Copies.type(qual(f.pkg, name), f.root.place);
         if (n != null && isType(n)) return n.idx;
+        if (Copies.hidden(qual(f.pkg, name), f.root.place)) return -1;
         for (String p : f.starImports) {
-            n = byId.get("T:" + qual(p, name));
+            n = Copies.type(qual(p, name), f.root.place);
             if (n != null && isType(n)) return n.idx;
+            if (Copies.hidden(qual(p, name), f.root.place)) return -1;
         }
         String bp = KT_BUILTINS.get(name);
         if (bp != null) return external(bp, bp + "." + name, name, null);
         return -1;
     }
 
-    List<Integer> lookup(int type, String name) { return lookup(type, name, new HashSet<>()); }
+    /** The members of a type with a name, as a place sees them: its own, its companion's, then its supertypes'. */
+    List<Integer> lookup(int type, String name, Root.Place place) { return lookup(type, name, place, new HashSet<>()); }
 
-    List<Integer> lookup(int type, String name, Set<Integer> seen) {
+    List<Integer> lookup(int type, String name, Root.Place place, Set<Integer> seen) {
         type = aliasTarget(type);
         if (!seen.add(type)) return List.of();
-        List<Integer> m = members.getOrDefault(type, Map.of()).get(name);
-        if (m != null && !m.isEmpty()) return m;
+        List<Integer> m = seen(members.getOrDefault(type, Map.of()).getOrDefault(name, List.of()), place);
+        if (!m.isEmpty()) return m;
         Integer c = companion.get(type);
-        if (c != null) { List<Integer> r = lookup(c, name, seen); if (!r.isEmpty()) return r; }
+        if (c != null) { List<Integer> r = lookup(c, name, place, seen); if (!r.isEmpty()) return r; }
         for (int st : supers.getOrDefault(type, List.of())) {
-            List<Integer> r = lookup(st, name, seen);
+            List<Integer> r = lookup(st, name, place, seen);
             if (!r.isEmpty()) return r;
         }
         return List.of();
@@ -233,45 +266,46 @@ final class KotlinScanner extends KotlinDeclarations {
     /** A name without receiver: member of an enclosing type, top-level in this package, or imported. */
     int bare(Span sp, String name, boolean call) {
         for (int k = sp.types.size() - 1; k >= 0; k--) {
-            List<Integer> ms = lookup(sp.types.get(k), name);
+            List<Integer> ms = lookup(sp.types.get(k), name, sp.f.root.place);
             if (!ms.isEmpty()) return pick(ms, call);
         }
         KtFile f = sp.f;
-        List<Integer> l = topLevel.getOrDefault(f.pkg, Map.of()).get(name);
-        if (l != null) return pick(l, call);
+        Root.Place place = f.root.place;
+        List<Integer> l = topLevel(f.pkg, name);
+        if (l != null) return pick(seen(l, place), call);
         String fq = f.imports.get(name);
         if (fq != null) {
             int dot = fq.lastIndexOf('.');
-            l = topLevel.getOrDefault(dot < 0 ? "" : fq.substring(0, dot), Map.of()).get(fq.substring(dot + 1));
-            if (l != null) return pick(l, call);
+            l = topLevel(dot < 0 ? "" : fq.substring(0, dot), fq.substring(dot + 1));
+            if (l != null) return pick(seen(l, place), call);
             if (dot > 0) {   // import of a member of a type (Java static import style / object member)
-                Node owner = byId.get("T:" + fq.substring(0, dot));
-                if (owner != null) { List<Integer> ms = lookup(owner.idx, fq.substring(dot + 1)); if (!ms.isEmpty()) return pick(ms, call); }
+                Node owner = Copies.type(fq.substring(0, dot), place);
+                if (owner != null) { List<Integer> ms = lookup(owner.idx, fq.substring(dot + 1), place); if (!ms.isEmpty()) return pick(ms, call); }
             }
         }
         for (String p : f.starImports) {
-            l = topLevel.getOrDefault(p, Map.of()).get(name);
-            if (l != null) return pick(l, call);
+            l = topLevel(p, name);
+            if (l != null) return pick(seen(l, place), call);
         }
         return -1;
     }
 
     /** Member with unknown receiver: unique match among the types this declaration / its class uses. */
     int guess(Span sp, String name, Set<Integer> used, boolean call) {
-        int r = unique(used, name, call);
+        int r = unique(used, name, call, sp.f.root.place);
         if (r >= 0 || sp.types.isEmpty()) return r;
         Set<Integer> wider = new LinkedHashSet<>();
         int t = sp.types.get(sp.types.size() - 1);
         for (List<Integer> ms : members.getOrDefault(t, Map.of()).values())
             for (int m : ms) { Integer vt = valueType.get(m); if (vt != null) wider.add(vt); }
         wider.removeAll(used);
-        return unique(wider, name, call);
+        return unique(wider, name, call, sp.f.root.place);
     }
 
-    int unique(Set<Integer> cands, String name, boolean call) {
+    int unique(Set<Integer> cands, String name, boolean call, Root.Place place) {
         int found = -1;
         for (int c : cands) {
-            List<Integer> ms = lookup(c, name);
+            List<Integer> ms = lookup(c, name, place);
             if (ms.isEmpty()) continue;
             int m = pick(ms, call);
             if (found >= 0 && found != m) return -1;   // ambiguous
@@ -319,7 +353,7 @@ final class KotlinScanner extends KotlinDeclarations {
                 if (recv != null && recv >= 0) {
                     int nt = nested(recv, s);
                     if (nt >= 0) { addEdge(sp.from, nt, K_USES, line); used.add(nt); typeOf.put(i, nt); continue; }
-                    List<Integer> ms = lookup(recv, s);
+                    List<Integer> ms = lookup(recv, s, f.root.place);
                     if (!ms.isEmpty()) target = pick(ms, isCall);
                     else if (!nodes.get(recv).kind.startsWith("ext")) continue;   // project type without such member
                 }
@@ -336,7 +370,7 @@ final class KotlinScanner extends KotlinDeclarations {
                 while (j + 2 < sp.e && f.is(j + 1, ".") && f.ident(j + 2)) {
                     q.append('.').append(t.get(j + 2).s);
                     j += 2;
-                    Node n = byId.get("T:" + q);
+                    Node n = Copies.type(q.toString(), f.root.place);
                     if (n != null && isType(n)) { ty = n.idx; at = j; break; }
                 }
             }

@@ -19,32 +19,66 @@ abstract class KotlinDeclarations extends KotlinTokens {
     final Map<String, Map<String, List<Integer>>> topLevel = new HashMap<>();
     final Map<Integer, List<Integer>> supers = new HashMap<>();
     final Map<Integer, Integer> valueType = new HashMap<>();
+    final Set<Integer> expected = new HashSet<>();         // the `expect` types
     Node last;   // declaration created by the most recent declare* call
 
     // ------------------------------------------------ declarations
 
-    void declare(Path file, Root root) throws IOException {
+    /** Reads the files, finds the names several source sets declare (spec FR-131) and declares each file. */
+    void declareAll(Map<Path, Root> rootOfFile) throws IOException {
+        List<KtFile> files = new ArrayList<>();
+        for (Map.Entry<Path, Root> e : rootOfFile.entrySet()) files.add(read(e.getKey(), e.getValue()));
+        KotlinCopies names = new KotlinCopies();
+        files.forEach(names::read);
+        Copies.settle();
+        files.forEach(this::declare);
+    }
+
+    KtFile read(Path file, Root root) throws IOException {
         String src = Files.readString(file);
         List<Tok> toks = new ArrayList<>();
         ktLex(src, 0, src.length(), 1, toks);
         KtFile f = new KtFile(root, toks);
-        int i = header(f);
-        String name = file.getFileName().toString();
-        String rel = root.projectDir.relativize(file).toString().replace('\\', '/');
-        Node fn = node("F:" + root.module + ":" + rel, name, "file", packageNode(root.module, f.pkg));
-        fn.kotlin = true;
-        fn.path = rel;
-        fn.test = root.test;
-        fn.line = 1;
-        fn.loc = (int) src.chars().filter(c -> c == '\n').count() + 1;
-        f.node = fn;
-        filePkg.put(fn.idx, f.pkg);
+        f.name = file.getFileName().toString();
+        f.path = root.projectDir.relativize(file).toString().replace('\\', '/');
+        f.loc = (int) src.chars().filter(c -> c == '\n').count() + 1;
+        f.start = header(f);
         if (f.facade == null) {
-            String base = name.substring(0, name.length() - 3);
+            String base = f.name.substring(0, f.name.length() - 3);
             f.facade = Character.toUpperCase(base.charAt(0)) + base.substring(1) + "Kt";
         }
-        byId.putIfAbsent("T:" + qual(f.pkg, f.facade), fn);   // Java sees top-level functions as FileKt.fn()
-        decls(f, i, toks.size(), List.of(), fn);
+        return f;
+    }
+
+    void declare(KtFile f) {
+        Node fn = node("F:" + f.root.module + ":" + f.path, f.name, "file", packageNode(f.root.module, f.pkg));
+        fn.kotlin = true;
+        fn.path = f.path;
+        fn.test = f.root.test;
+        fn.place = f.root.place;
+        fn.line = 1;
+        fn.loc = f.loc;
+        f.node = fn;
+        filePkg.put(fn.idx, f.pkg);
+        String facade = qual(f.pkg, f.facade);   // Java sees top-level functions as FileKt.fn()
+        byId.putIfAbsent("T:" + facade, fn);
+        byId.putIfAbsent("T:" + Copies.prefix(f.root.place) + facade, fn);
+        decls(f, f.start, f.t.size(), List.of(), fn);
+    }
+
+    /** The node of a declaration, which has an id of its own in each source set that declares it (spec FR-131). */
+    Node declare(KtFile f, String id, String name, String kind, Node owner) {
+        String top = owner.kind.equals("file") ? key(f, id) : null;
+        String copy = top == null ? owner.copy : Copies.sets.contains(top) ? Copies.prefix(f.root.place) : "";
+        Node n = node(id.substring(0, 2) + copy + id.substring(2), name, kind, owner.idx);
+        n.copy = copy;
+        n.copyOf = top;
+        return n;
+    }
+
+    /** The name in Copies of a top-level declaration: a function or property goes without its file's facade. */
+    static String key(KtFile f, String id) {
+        return id.startsWith("T:") ? id.substring(2) : f.pkg + id.substring(id.indexOf('#'));
     }
 
     int header(KtFile f) {
@@ -156,12 +190,13 @@ abstract class KotlinDeclarations extends KotlinTokens {
         String q = owner.kind.equals("file") ? qual(f.pkg, name) : owner.q + "." + name;
         String kind = kw.equals("interface") ? "interface" : kw.equals("object") ? "object"
                 : mods.contains("enum") ? "enum" : mods.contains("annotation") ? "annotation" : "class";
-        Node n = node("T:" + q, name, kind, owner.idx);
+        Node n = declare(f, "T:" + q, name, kind, owner);
         n.kotlin = true;
         n.q = q;
         n.simple = name;
         mods(n, mods, f);
         n.isStatic = kind.equals("object");
+        if (mods.contains("expect")) expected.add(n.idx);
         if (mods.contains("companion") && !owner.kind.equals("file")) companion.put(owner.idx, n.idx);
         List<Integer> inner = plus(types, n.idx);
         if (f.is(k, "<")) { int g = angleEnd(f, k, e); if (g > 0) { span(f, n, k, g + 1, inner, -1); k = g + 1; } }
@@ -209,8 +244,8 @@ abstract class KotlinDeclarations extends KotlinTokens {
 
     void primaryCtor(KtFile f, Node type, int s, int open, int close, List<Integer> inner) {
         List<int[]> ps = params(f, open, close);
-        Node ctor = node("M:" + type.q + "#<init>(" + signature(f, ps, false) + ")",
-                type.name + "(" + signature(f, ps, true) + ")", "ctor", type.idx);
+        Node ctor = declare(f, "M:" + type.q + "#<init>(" + signature(f, ps, false) + ")",
+                type.name + "(" + signature(f, ps, true) + ")", "ctor", type);
         ctor.simple = "<init>";
         ctor.q = type.q + "." + ctor.name;
         ctor.vis = "+";
@@ -220,7 +255,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
             int[] p = param(f, r);
             if (p[4] == 1 && f.ident(p[0])) {
                 String name = f.t.get(p[0]).s;
-                Node fld = node("M:" + type.q + "#" + name, name, "field", type.idx);
+                Node fld = declare(f, "M:" + type.q + "#" + name, name, "field", type);
                 fld.simple = name;
                 fld.q = type.q + "." + name;
                 fld.vis = p[5] == 1 ? "-" : "+";
@@ -240,7 +275,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
             if (f.is(i, ";")) return i + 1;
             if (!f.ident(i) || declStart(f, i, close)) return i;
             String name = f.t.get(i).s;
-            Node c = node("M:" + type.q + "#" + name, name, "enumconst", type.idx);
+            Node c = declare(f, "M:" + type.q + "#" + name, name, "enumconst", type);
             c.simple = name;
             c.q = type.q + "." + name;
             c.vis = "+";
@@ -282,8 +317,8 @@ abstract class KotlinDeclarations extends KotlinTokens {
         String recv = recvEnd > 0 ? typeText(f, k, recvEnd, false) + "." : "";
         String recvSimple = recvEnd > 0 ? typeText(f, k, recvEnd, true) + "." : "";
         String oq = ownerQ(f, owner);
-        Node m = node("M:" + oq + "#" + recv + name + "(" + signature(f, ps, false) + ")",
-                recvSimple + name + "(" + signature(f, ps, true) + ")", "method", owner.idx);
+        Node m = declare(f, "M:" + oq + "#" + recv + name + "(" + signature(f, ps, false) + ")",
+                recvSimple + name + "(" + signature(f, ps, true) + ")", "method", owner);
         m.simple = name;
         m.q = oq + "." + m.name;
         mods(m, mods, f);
@@ -313,7 +348,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         int end = declEnd(f, k, e);
         String recv = recvEnd > 0 ? typeText(f, recvStart, recvEnd, true) + "." : "";
         String oq = ownerQ(f, owner);
-        Node p = node("M:" + oq + "#" + recv + name, recv + name, "field", owner.idx);
+        Node p = declare(f, "M:" + oq + "#" + recv + name, recv + name, "field", owner);
         p.simple = name;
         p.q = oq + "." + p.name;
         mods(p, mods, f);
@@ -335,8 +370,8 @@ abstract class KotlinDeclarations extends KotlinTokens {
         int end = close + 1;
         if (f.is(end, ":") && f.t.get(end + 1).ident && f.is(end + 2, "(")) end = f.close(end + 2, e) + 1;
         if (f.is(end, "{")) end = f.close(end, e) + 1;
-        Node c = node("M:" + owner.q + "#<init>(" + signature(f, ps, false) + ")",
-                owner.name + "(" + signature(f, ps, true) + ")", "ctor", owner.idx);
+        Node c = declare(f, "M:" + owner.q + "#<init>(" + signature(f, ps, false) + ")",
+                owner.name + "(" + signature(f, ps, true) + ")", "ctor", owner);
         c.simple = "<init>";
         c.q = owner.q + "." + c.name;
         mods(c, mods, f);
@@ -353,7 +388,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         if (f.is(k, "<")) { int g = angleEnd(f, k, e); if (g > 0) k = g + 1; }
         int end = f.is(k, "=") ? declEnd(f, k + 1, e) : k;
         String q = owner.kind.equals("file") ? qual(f.pkg, name) : owner.q + "." + name;
-        Node a = node("T:" + q, name, "typealias", owner.idx);
+        Node a = declare(f, "T:" + q, name, "typealias", owner);
         a.kotlin = true;
         a.q = q;
         a.simple = name;

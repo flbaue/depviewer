@@ -33,30 +33,25 @@ final class ClassMode {
     static final class Read {
         final ClassFiles.ClassInfo info;
         final Node file;
-        final String module;
+        final Root.Place place;
 
-        Read(ClassFiles.ClassInfo info, Node file, String module) { this.info = info; this.file = file; this.module = module; }
+        Read(ClassFiles.ClassInfo info, Node file) { this.info = info; this.file = file; this.place = file.place; }
     }
 
     final Map<Integer, List<Node>> children = new HashMap<>();
-    final Map<String, List<Read>> classes = new LinkedHashMap<>();   // by internal name; one per module
-    final Set<String> dups = new HashSet<>();   // classes declared in several modules (spec FR-099)
+    final Map<String, List<Read>> classes = new LinkedHashMap<>();   // by internal name; one per source set
     int read, stale, corrected, added;
 
     /** Reads the classes of the roots' projects and changes the model; returns a line for the log. The
      *  sources are the files of the scan, leftOut the ones another file with their path stands for. */
     String apply(List<Root> roots, Set<Path> sources, Map<Root, Set<String>> leftOut) throws IOException {
-        for (Node n : nodes) {
-            if (n.parent >= 0) children.computeIfAbsent(n.parent, k -> new ArrayList<>()).add(n);
-            int bang = n.id.startsWith("T:") ? n.id.indexOf('!') : -1;
-            if (bang > 0 && n.parent >= 0 && nodes.get(n.parent).kind.equals("file")) dups.add(n.id.substring(bang + 1).replace('.', '/'));
-        }
+        for (Node n : nodes) if (n.parent >= 0) children.computeIfAbsent(n.parent, k -> new ArrayList<>()).add(n);
         List<Claim> claims = claims(roots, sources);
         List<Claim> all = new ArrayList<>(claims);
         leftOut.forEach((r, keys) -> r.builds.forEach(b -> all.add(new Claim(r, b, false, keys))));
         for (Claim c : claims) {
             Map<String, Node> files = owned(c, all);
-            for (String dir : DIRS) if (dir.contains("test") == c.test) readDir(c.project, c.build.resolve(dir), c.module, files);
+            for (String dir : DIRS) if (dir.contains("test") == c.test) readDir(c.project, c.build.resolve(dir), files);
         }
         link();
         return String.format("compiled classes: %d read, %d older than their source and left out; %d dependencies"
@@ -134,7 +129,9 @@ final class ClassMode {
 
     /**
      * The project's main or test file nodes by package folder and file name, as a class file names its
-     * source. The files of another project with the same module name are not its own.
+     * source. The files of another project with the same module name are not its own. Of files that
+     * several source sets have (spec FR-131), it is the one of the set main or test, as the folders of
+     * compiled classes are named; without one the class can come from any of them: null.
      */
     Map<String, Node> filesOf(Path project, String module, boolean test, Set<Path> sources) {
         Map<String, Node> out = new HashMap<>();
@@ -142,12 +139,17 @@ final class ClassMode {
             if (!n.kind.equals("file") || n.test != test || !n.id.startsWith("F:" + module + ":")) continue;
             if (!sources.contains(project.resolve(n.path).normalize())) continue;
             Node pkg = nodes.get(n.parent);
-            out.putIfAbsent(key(pkg.q, n.name), n);
+            String key = key(pkg.q, n.name);
+            Node other = out.get(key);
+            String set = test ? "test" : "main";
+            if (!out.containsKey(key)) out.put(key, n);
+            else if (other != null && (other.place.equals(n.place) || other.place.set().equals(set))) continue;
+            else out.put(key, n.place.set().equals(set) ? n : null);
         }
         return out;
     }
 
-    void readDir(Path project, Path dir, String module, Map<String, Node> files) throws IOException {
+    void readDir(Path project, Path dir, Map<String, Node> files) throws IOException {
         if (!Files.isDirectory(dir)) return;
         List<Path> found;
         try (Stream<Path> s = Files.walk(dir)) {
@@ -160,16 +162,16 @@ final class ClassMode {
             } catch (IOException | RuntimeException e) {
                 continue;   // not a class file this reader understands
             }
-            if (c == null || c.sourceFile == null || read(c.name, module) != null) continue;
+            if (c == null || c.sourceFile == null) continue;
             int slash = c.name.lastIndexOf('/');
             Node file = files.get((slash < 0 ? "" : c.name.substring(0, slash + 1)) + c.sourceFile);
-            if (file == null) continue;
+            if (file == null || own(classes.get(c.name), file.place) != null) continue;
             Path source = project.resolve(file.path);
             if (Files.exists(source) && Files.getLastModifiedTime(source).compareTo(Files.getLastModifiedTime(f)) > 0) {
                 stale++;   // the lines would not match the source
                 continue;
             }
-            classes.computeIfAbsent(c.name, k -> new ArrayList<>()).add(new Read(c, file, module));
+            classes.computeIfAbsent(c.name, k -> new ArrayList<>()).add(new Read(c, file));
             read++;
         }
     }
@@ -186,7 +188,7 @@ final class ClassMode {
                     if (m.name.equals("<init>") && ref.name.equals("<init>")
                             && (ref.owner.equals(r.info.superName) || ref.owner.equals(r.info.name))) continue;   // super(), this()
                     Node from = innermost(r.file, ref.line, null, n -> true);
-                    Node to = target(ref, r.module);
+                    Node to = target(ref, r.place);
                     if (from == null || to == null || from == to) continue;
                     String key = from.idx + ">" + to.idx;
                     uses.computeIfAbsent(key, k -> new int[]{kindOf(to), 0})[1]++;
@@ -273,13 +275,13 @@ final class ClassMode {
         }
     }
 
-    /** The declaration a use from a class of the module goes to, or null for a library, an ambiguous class or what the model has no node for. */
-    Node target(ClassFiles.Ref ref, String module) {
-        Read owner = read(ref.owner, module);
+    /** The declaration a use from a class of the place goes to, or null for a library, an ambiguous class or what the model has no node for. */
+    Node target(ClassFiles.Ref ref, Root.Place place) {
+        Read owner = read(ref.owner, place);
         if (owner == null) return null;
         String name = base(ref.name);
         if (ref.kind == ClassFiles.FIELD) return member(typeNode(owner), name, -1, true);
-        for (Read r = owner; r != null; r = read(r.info.superName, r.module)) {   // a method may be inherited
+        for (Read r = owner; r != null; r = read(r.info.superName, r.place)) {   // a method may be inherited
             for (ClassFiles.Method m : r.info.methods) {
                 if (!m.name.equals(ref.name) || !m.desc.equals(ref.desc)) continue;
                 // The declaration at the method's first line, if it has the method's name: a field initializer
@@ -292,14 +294,25 @@ final class ClassMode {
     }
 
     /**
-     * The class of that name a use from the module sees: its own module's copy, else the only one read.
-     * A class that several modules declare is only seen from a module with a copy (spec FR-099).
+     * The class of that name a use from the place sees: its own copy, else the only one of its module,
+     * else the only one read. A class with copies is only seen as its sources are (spec FR-099, FR-131).
      */
-    Read read(String name, String module) {
+    Read read(String name, Root.Place place) {
         List<Read> rs = name == null ? null : classes.get(name);
         if (rs == null) return null;
-        for (Read r : rs) if (r.module.equals(module)) return r;
-        return rs.size() == 1 && !dups.contains(name.split("\\$")[0]) ? rs.get(0) : null;   // dups: top-level names
+        String top = name.split("\\$", 2)[0].replace('/', '.');
+        if (Copies.sets.contains(top)) return own(rs, Copies.seen(top, place));
+        List<Read> near = new ArrayList<>();
+        for (Read r : rs) if (r.place.module().equals(place.module())) near.add(r);
+        Read r = own(near, place);
+        if (r != null || near.size() > 1) return r;
+        if (near.size() == 1) return near.get(0);
+        return rs.size() == 1 && !Copies.betweenModules(top) ? rs.get(0) : null;
+    }
+
+    static Read own(List<Read> rs, Root.Place place) {
+        if (rs != null) for (Read r : rs) if (r.place.equals(place)) return r;
+        return null;
     }
 
     List<Read> all() {
@@ -330,8 +343,7 @@ final class ClassMode {
     /** The type node of a class: its qualified name, with $ for nesting, or a file facade; null if none. */
     static Node typeNode(Read r) {
         String q = r.info.name.replace('/', '.').replace('$', '.');
-        Node n = byId.get("T:" + r.module + "!" + q);   // a class declared in several modules (spec FR-099)
-        return n != null ? n : byId.get("T:" + q);
+        return Copies.compiled(q, r.place);
     }
 
     /** The one member of a type with this name (and parameter count, unless -1), else null. */
