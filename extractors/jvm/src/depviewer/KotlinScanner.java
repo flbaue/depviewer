@@ -23,7 +23,7 @@ final class KotlinScanner extends KotlinTypes {
         files.forEach(this::declare);
     }
 
-    /** Extensions on an alias of a library class, and that alias. */
+    /** Extensions on an alias of a library class, and the alias they are declared on. */
     private final Map<Integer, Integer> onLibrary = new HashMap<>();
 
     // ------------------------------------------------ resolution
@@ -84,12 +84,13 @@ final class KotlinScanner extends KotlinTypes {
         }
         // Extension functions/properties are found as members of their receiver type.
         for (Object[] r : receivers) {
-            for (int t : extended(written(r))) {
+            int receiver = written(r);
+            for (int t : extended(receiver)) {
                 // What extends an `expect` type, or one with a copy per variant, extends every copy (spec FR-131).
                 List<Integer> types = new ArrayList<>(List.of(known(t)));
                 if (t < 0 || expected.contains(t)) types.addAll(others(nodes.get(known(t))));
                 for (int type : types) index(members.computeIfAbsent(type, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
-                if (library.contains(t)) onLibrary.put((int) r[0], t);
+                if (library.contains(t)) onLibrary.put((int) r[0], receiver);
             }
         }
         for (Object[] p : javaToKotlin) javaMemberRef((Raw) p[0], (int) p[1], (boolean) p[2]);

@@ -88,6 +88,15 @@ abstract class KotlinTypes extends KotlinDeclarations {
         return false;
     }
 
+    /** Whether the type written in an entry of typeRefs has a project type as an argument, such as List<Item>. */
+    private boolean ofProjectType(Object[] r) {
+        KtFile f = (KtFile) r[1];
+        int s = (int) r[2], e = (int) r[3];
+        while (s < e && !f.is(s, "<")) s++;
+        @SuppressWarnings("unchecked") List<Integer> ts = (List<Integer>) r[4];
+        return firstProjectType(new Span(f, (int) r[0], s, e, ts, -1)) != -1;
+    }
+
     /**
      * The qualified name of the library class a type is or an alias names, over other aliases, else null. It is null too
      * for a function type and for a library type of a project type, such as List<Item>: the scanner reads both as that
@@ -98,13 +107,12 @@ abstract class KotlinTypes extends KotlinDeclarations {
         while (type >= 0 && passed.add(type)) {
             if (nodes.get(type).kind.equals("ext-type")) return nodes.get(type).q;
             Object[] r = aliases.get(type);
-            if (r == null || functionType(r)) return null;
+            if (r == null || functionType(r) || ofProjectType(r)) return null;
             int target = written(r), read = valueType.getOrDefault(type, -1);
             if (target == -1 && read == -1) {   // named with its package
                 dotted((KtFile) r[1], (int) r[2]);
                 return lastDotted.contains(".") ? lastDotted : null;
             }
-            if (target == -1 || nodes.get(known(target)).kind.equals("ext-type") && read != target) return null;
             type = target;
         }
         return null;

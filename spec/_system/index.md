@@ -368,6 +368,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-051-kotlin-follows-a-type-alias-of-an-alias-only-one-step]] Kotlin follows a type alias of an alias only one step (gap, minor, open)
 - [[ISS-052-an-ambiguous-kotlin-member-is-guessed-among-the-class-s-prop]] An ambiguous Kotlin member is guessed among the class's properties (gap, major, open)
 - [[ISS-053-kotlin-loses-calls-to-an-extension-imported-under-another-na]] Kotlin loses calls to an extension imported under another name (gap, minor, open)
+- [[ISS-054-kotlin-reads-a-nested-library-class-as-its-outer-class]] Kotlin reads a nested library class as its outer class (gap, minor, open)
 
 ## Sources
 
