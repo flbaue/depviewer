@@ -2,18 +2,18 @@
 id: ISS-048
 type: issue
 title: Kotlin loses calls to an extension on a type alias
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
-related: ["[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]"]
+related: ["[[FR-061-resolve-kotlin-names-in-a-fixed-order]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]"]
 tags: [issue]
 severity: minor
 kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Kotlin loses calls to an extension on a type alias
@@ -43,4 +43,4 @@ Neither call has an edge to `ext`, and the scan reports no error. The extension 
 
 **Recommendation.** Option 1, together with [[ISS-047-kotlin-drops-the-declaration-after-a-property-without-an-ini]].
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22. [[FR-061-resolve-kotlin-names-in-a-fixed-order]] states the rule and goes back to `review`. An alias of a collection or a function type counts as one of a library class: `List<Item>` and `Item.() -> Unit` are not `Item`. An import counts only by name, not `import a.*`. Aliases with copies in several source sets work as before. The step `kotlin` of `scripts/check.sh` tests both cases.

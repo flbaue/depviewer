@@ -2,18 +2,18 @@
 id: ISS-047
 type: issue
 title: Kotlin drops the declaration after a property without an initialiser
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
-related: ["[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-040-kotlin-resolves-calls-against-a-local-after-its-block-ends]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]"]
+related: ["[[FR-060-map-kotlin-declarations-to-model-elements]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-040-kotlin-resolves-calls-against-a-local-after-its-block-ends]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]"]
 tags: [issue]
 severity: major
 kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Kotlin drops the declaration after a property without an initialiser
@@ -41,4 +41,4 @@ class Dep
 
 **Recommendation.** Option 1. It is a small fix of specified behaviour.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22. A property ends at its type when a declaration starts on the next line. The step `kotlin` of `scripts/check.sh` tests each form above.
