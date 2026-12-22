@@ -51,7 +51,9 @@ contributors open an issue first and link the maintainer's plan approval there i
 4. Update affected user docs, area guides, wiki and child requirements. Delivered
    requirements stay on the roadmap. Record delivery separately.
 5. Commit everything, then get a fresh independent [review](.agents/skills/depviewer-review/SKILL.md)
-   for every AI-assisted change before the PR. Follow [delivery](.agents/skills/depviewer-deliver/SKILL.md)
+   for every AI-assisted change before the PR. Only a pure inspect run skips it: its commit only
+   raises or updates Issues, with their index lines and back-links, and marks delivery drift.
+   Say so in the PR. Follow [delivery](.agents/skills/depviewer-deliver/SKILL.md)
    for commits, fixes and PR evidence. Never merge the PR yourself.
 
 ## Invariants that are easy to break
