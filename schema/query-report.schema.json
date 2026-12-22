@@ -1,0 +1,309 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/flbaue/depviewer/main/schema/query-report.schema.json",
+  "title": "depviewer query --format json",
+  "description": "The JSON answer of depviewer query, format 1. Each command has its own answer.",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/definitions/elements" },
+    { "$ref": "#/definitions/path" },
+    { "$ref": "#/definitions/cycles" },
+    { "$ref": "#/definitions/allowed" }
+  ],
+  "definitions": {
+    "elements": {
+      "description": "The answer of dependents and dependencies.",
+      "type": "object",
+      "required": ["format", "title", "generated", "analysis", "command", "selectors", "level", "elements"],
+      "properties": {
+        "format": {
+          "description": "The version of the format. New fields can come without a new version.",
+          "type": "integer",
+          "const": 1
+        },
+        "title": { "description": "The project's title.", "type": ["string", "null"] },
+        "generated": { "description": "When the scan ran.", "type": ["string", "null"] },
+        "analysis": {
+          "description": "null for a model that does not say.",
+          "type": ["array", "null"],
+          "items": { "$ref": "#/definitions/analysis" }
+        },
+        "command": { "type": "string", "enum": ["dependents", "dependencies"] },
+        "selectors": {
+          "description": "The selectors of the question.",
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "level": { "description": "The level of the elements.", "type": "string", "enum": ["module", "package", "file", "type"] },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["key", "q", "kind", "test", "dependencies"],
+            "properties": {
+              "key": { "description": "The element's view key.", "type": "string" },
+              "q": { "description": "The qualified name, or a file's path.", "type": "string" },
+              "path": { "description": "The element's file.", "type": "string" },
+              "kind": { "$ref": "#/definitions/elementKind" },
+              "test": { "description": "Whether it is test code.", "type": "boolean" },
+              "dependencies": { "type": "array", "items": {"$ref": "#/definitions/dependency"} }
+            }
+          }
+        }
+      }
+    },
+    "path": {
+      "description": "The answer of path.",
+      "type": "object",
+      "required": ["format", "title", "generated", "analysis", "command", "selectors", "level", "path"],
+      "properties": {
+        "format": {
+          "description": "The version of the format. New fields can come without a new version.",
+          "type": "integer",
+          "const": 1
+        },
+        "title": { "description": "The project's title.", "type": ["string", "null"] },
+        "generated": { "description": "When the scan ran.", "type": ["string", "null"] },
+        "analysis": {
+          "description": "null for a model that does not say.",
+          "type": ["array", "null"],
+          "items": { "$ref": "#/definitions/analysis" }
+        },
+        "command": { "type": "string", "enum": ["path"] },
+        "selectors": {
+          "description": "The selectors of the question.",
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "level": { "description": "The level of the elements.", "type": "string", "enum": ["module", "package", "file", "type"] },
+        "path": {
+          "description": "The hops in order, empty when there is no path.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["from", "to", "dependencies"],
+            "properties": {
+              "from": { "$ref": "#/definitions/element" },
+              "to": { "$ref": "#/definitions/element" },
+              "dependencies": { "type": "array", "items": {"$ref": "#/definitions/dependency"} }
+            }
+          }
+        }
+      }
+    },
+    "cycles": {
+      "description": "The answer of cycles.",
+      "type": "object",
+      "required": ["format", "title", "generated", "analysis", "command", "selectors", "level", "cycles"],
+      "properties": {
+        "format": {
+          "description": "The version of the format. New fields can come without a new version.",
+          "type": "integer",
+          "const": 1
+        },
+        "title": { "description": "The project's title.", "type": ["string", "null"] },
+        "generated": { "description": "When the scan ran.", "type": ["string", "null"] },
+        "analysis": {
+          "description": "null for a model that does not say.",
+          "type": ["array", "null"],
+          "items": { "$ref": "#/definitions/analysis" }
+        },
+        "command": { "type": "string", "enum": ["cycles"] },
+        "selectors": {
+          "description": "The selectors of the question.",
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 0,
+          "maxItems": 0
+        },
+        "level": { "description": "The level of the elements.", "type": "string", "enum": ["package", "file", "type"] },
+        "cycles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["members", "dependencies"],
+            "properties": {
+              "members": { "type": "array", "items": {"$ref": "#/definitions/element"}, "minItems": 2 },
+              "dependencies": { "type": "array", "items": {"$ref": "#/definitions/dependency"} }
+            }
+          }
+        }
+      }
+    },
+    "allowed": {
+      "description": "The answer of allowed.",
+      "type": "object",
+      "required": ["format", "title", "generated", "analysis", "command", "selectors", "level", "allowed", "rules"],
+      "properties": {
+        "format": {
+          "description": "The version of the format. New fields can come without a new version.",
+          "type": "integer",
+          "const": 1
+        },
+        "title": { "description": "The project's title.", "type": ["string", "null"] },
+        "generated": { "description": "When the scan ran.", "type": ["string", "null"] },
+        "analysis": {
+          "description": "null for a model that does not say.",
+          "type": ["array", "null"],
+          "items": { "$ref": "#/definitions/analysis" }
+        },
+        "command": { "type": "string", "enum": ["allowed"] },
+        "selectors": {
+          "description": "The selectors of the question.",
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "level": { "description": "The level of the elements.", "type": "string", "enum": ["module", "package", "file", "type"] },
+        "allowed": { "description": "Whether the dependency breaks no rule.", "type": "boolean" },
+        "rules": {
+          "description": "The rules the dependency would break.",
+          "type": "array",
+          "items": { "oneOf": [{"$ref": "#/definitions/brokenByGroups"}, {"$ref": "#/definitions/brokenByCycle"}] }
+        }
+      }
+    },
+    "brokenByGroups": {
+      "type": "object",
+      "required": ["view", "rule", "kind", "severity", "groups"],
+      "properties": {
+        "view": { "description": "The view's id.", "type": "string" },
+        "rule": { "description": "The rule's id.", "type": "string" },
+        "severity": { "type": "string", "enum": ["error", "warning"] },
+        "edgeKinds": {
+          "description": "The dependency kinds the rule looks at, if it names them.",
+          "type": "array",
+          "items": {
+            "description": "The kind of dependency.",
+            "type": "string",
+            "enum": ["uses", "extends", "implements", "call", "new", "access"]
+          }
+        },
+        "kind": { "type": "string", "enum": ["layers", "forbid", "allow-only", "independent"] },
+        "groups": {
+          "description": "The pairs of groups the dependency would join: a group id, (ungrouped) or (external).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["from", "to"],
+            "properties": { "from": {"type": "string"}, "to": {"type": "string"} }
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "brokenByCycle": {
+      "type": "object",
+      "required": ["view", "rule", "kind", "severity", "members"],
+      "properties": {
+        "view": { "description": "The view's id.", "type": "string" },
+        "rule": { "description": "The rule's id.", "type": "string" },
+        "severity": { "type": "string", "enum": ["error", "warning"] },
+        "edgeKinds": {
+          "description": "The dependency kinds the rule looks at, if it names them.",
+          "type": "array",
+          "items": {
+            "description": "The kind of dependency.",
+            "type": "string",
+            "enum": ["uses", "extends", "implements", "call", "new", "access"]
+          }
+        },
+        "kind": { "type": "string", "enum": ["no-cycles"] },
+        "members": {
+          "description": "The elements of the cycle the dependency would close or grow.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/element" },
+          "minItems": 1
+        }
+      }
+    },
+    "element": {
+      "description": "An element of the code.",
+      "type": "object",
+      "required": ["key", "q", "kind", "test"],
+      "properties": {
+        "key": { "description": "The element's view key.", "type": "string" },
+        "q": { "description": "The qualified name, or a file's path.", "type": "string" },
+        "path": { "description": "The element's file.", "type": "string" },
+        "kind": { "$ref": "#/definitions/elementKind" },
+        "test": { "description": "Whether it is test code.", "type": "boolean" }
+      }
+    },
+    "elementKind": {
+      "type": "string",
+      "enum": [
+        "module",
+        "package",
+        "file",
+        "class",
+        "interface",
+        "enum",
+        "record",
+        "annotation",
+        "object",
+        "typealias",
+        "namespace",
+        "mixin",
+        "extension",
+        "ctor",
+        "method",
+        "field",
+        "enumconst",
+        "ext-root",
+        "ext-package",
+        "ext-type"
+      ]
+    },
+    "dependency": {
+      "type": "object",
+      "required": ["from", "to", "kind", "lines", "count", "exact", "test"],
+      "properties": {
+        "from": { "$ref": "#/definitions/end" },
+        "to": { "$ref": "#/definitions/end" },
+        "kind": {
+          "description": "The kind of dependency.",
+          "type": "string",
+          "enum": ["uses", "extends", "implements", "call", "new", "access"]
+        },
+        "lines": { "description": "Line numbers.", "type": "array", "items": {"type": "integer"} },
+        "count": { "description": "How often the reference occurs.", "type": "integer", "minimum": 1 },
+        "exact": { "description": "false when the source is resolved by name: the dependency can be wrong.", "type": "boolean" },
+        "test": { "description": "Whether it comes from or goes to test code.", "type": "boolean" }
+      }
+    },
+    "end": {
+      "description": "One end of a dependency.",
+      "type": "object",
+      "required": ["q"],
+      "properties": {
+        "q": { "description": "The qualified name.", "type": "string" },
+        "path": { "description": "The file.", "type": "string" }
+      }
+    },
+    "analysis": {
+      "description": "Which tool analysed a language in some modules.",
+      "type": "object",
+      "required": ["language", "modules", "tool", "version", "source", "exact", "extractor"],
+      "properties": {
+        "language": { "type": ["string", "null"] },
+        "modules": { "type": "array", "items": {"type": "string"} },
+        "tool": { "type": ["string", "null"] },
+        "version": { "type": ["string", "null"] },
+        "source": { "description": "Where the tool was found: override, project, path or pinned.", "type": ["string", "null"] },
+        "exact": { "description": "false for a language that is resolved by name, such as Kotlin.", "type": "boolean" },
+        "errors": { "description": "The errors the tool reported. Left out at 0.", "type": "integer", "minimum": 1 },
+        "extractor": {
+          "type": "object",
+          "required": ["name", "version"],
+          "properties": { "name": {"type": ["string", "null"]}, "version": {"type": ["string", "null"]} }
+        },
+        "trusted": { "description": "true for a scan with --trust-project, else left out.", "type": "boolean" }
+      }
+    }
+  }
+}

@@ -21,6 +21,10 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 - The core's JSON writer (`internal/jsonv`) escapes `<`, `>` and `&` so the data cannot close the
   viewer's `<script>` element. A `json.RawMessage` it writes as it is, unescaped: keep that for the
   MCP server's request ids and never put one in the viewer.
+- `schema/` holds the JSON Schemas of the architecture file and of the JSON reports of `check` and
+  `query` ([FR-086](../spec/wiki/functional-requirements/FR-086-validate-the-architecture-file-with-a-json-schema.md)). Change them
+  with the format: `internal/arch/schema_test.go` compares their values with the code, and the step
+  `schema` of `check.sh` fails on a report field they lack.
 - The persisted view keys and the view format ([viewer/AGENTS.md](../viewer/AGENTS.md#invariants)):
   `arch.Resolve` and the viewer's `decide()` must agree.
 

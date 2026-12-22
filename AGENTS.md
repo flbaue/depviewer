@@ -10,7 +10,7 @@ the standard library. Building needs Go and a JDK 17+ for Java and Kotlin.
 | Changes | Guide |
 |---|---|
 | Requirements, architecture and backlog | [spec](spec/AGENTS.md) |
-| Go core, go.mod, cmd, embedded assets and root Go files | [internal](internal/AGENTS.md) |
+| Go core, go.mod, cmd, schema, embedded assets and root Go files | [internal](internal/AGENTS.md) |
 | Language extractors | [extractors](extractors/AGENTS.md), also [JVM](extractors/jvm/AGENTS.md) for Java and Kotlin |
 | HTML template and interactions | [viewer](viewer/AGENTS.md) |
 | Builds, CI, action.yml, lint and releases | [scripts](scripts/AGENTS.md) |
