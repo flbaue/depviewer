@@ -4,8 +4,8 @@ type: constraint
 title: Extractors pin their dependencies
 status: accepted
 created: 2026-11-27
-updated: 2026-12-11
-sources: ["[[SRC-011-spec-multi-language-architecture]]", "[[SRC-003-adr-0001-architecture-for-language-support]]"]
+updated: 2026-12-22
+sources: ["[[SRC-056-chat-go-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-003-adr-0001-architecture-for-language-support]]"]
 related: ["[[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]]", "[[ISS-024-small-contradictions-between-pages]]"]
 tags: [constraint]
 category: technical
@@ -13,7 +13,7 @@ category: technical
 
 # Extractors pin their dependencies
 
-**Constraint.** Each extractor lives in `extractors/<language>/`, is written in the language of its toolchain and commits its lock file (`package-lock.json`, `pubspec.lock`).
+**Constraint.** Each extractor lives in `extractors/<language>/`, is written in the language of its toolchain and pins its dependencies. TypeScript and Dart commit `package-lock.json` and `pubspec.lock` respectively. Go pins versions in `go.mod`, records checksums in `go.sum` and commits the dependency sources in `vendor/`.
 
 **Rationale / origin.** Results must not change because a dependency moved.
 
