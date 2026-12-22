@@ -83,7 +83,8 @@ rules or what `check` reports.
 Levelize shows the actual order of the code, the `layers` rule the intended one (DT-007). In the
 intended order, a dependency from a lower to a higher layer points upward. The exception is an order
 the tree cannot show, such as one that places another layer between two subgroups of Core. A
-dependency that skips a layer under `strict` points downward. All of these are red.
+dependency that skips a layer under `strict` points downward. In the focus Rules, all of these are
+red if the rule has the severity `error`.
 
 ### Tree
 
@@ -98,6 +99,7 @@ dependency that skips a layer under `strict` points downward. All of these are r
 
 - One row on a desktop: view, depth (Groups, Packages, Files, Types, Members), order, a menu "Show"
   with the toggles, search and "New group".
+- The switch "Focus" stands below it, above the tree and next to the captions of the arcs.
 - "Groups" is a new depth. It shows only the groups and the arcs between them.
 
 ### Details panel
@@ -140,8 +142,8 @@ On `test/fixture`, scanned with `test/fixture-architecture.json`, at Files, once
 - No group contains a row `fixture`.
 - After switching to the focus Cycles, Domain stands above Service, the three arcs from
   `OrderService.java` to Domain are red and `Order.java` to `PriceCalculator.java` is grey.
-- There the panel shows one cycle of `com.example.domain` and `com.example.service` with 3 arcs up
-  and 1 down. Selecting it lists these four arcs.
+- There the panel shows one cycle of the groups Domain and Service with 3 arcs up and 1 down.
+  Selecting it lists these four arcs.
 - Switching back to Rules gives the first picture again.
 
 Without `--views`, at Files:
