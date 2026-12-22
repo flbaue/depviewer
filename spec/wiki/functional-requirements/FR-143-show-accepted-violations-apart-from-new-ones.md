@@ -34,7 +34,7 @@ In the focus Rules, red means new. An accepted violation keeps the normal colour
 
 ## Acceptance criteria
 
-- [ ] With `strict` on `layering` and a baseline that accepts all violations but those of `Order.java:25`, the arc `Order.java` to `PriceCalculator.java` is red, no arc from `Main.java` or `InMemoryOrderRepository.java` is, and the panel names 5 accepted pairs of files.
+- [ ] With `strict` on `layering`, without the rule `no-pkg-cycles` and with a baseline that accepts all violations but those of `Order.java:25`, the arc `Order.java` to `PriceCalculator.java` is the only red one, and the panel names 5 accepted pairs of files.
 - [ ] An exported view holds no mark for accepted violations.
 
 ## Hierarchy
