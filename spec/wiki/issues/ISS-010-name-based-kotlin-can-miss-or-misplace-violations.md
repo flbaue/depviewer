@@ -4,9 +4,9 @@ type: issue
 title: Name-based Kotlin can miss or misplace violations
 status: resolved
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-22
 sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-009-supported-languages]]"]
-related: ["[[FR-004-analyse-kotlin-by-name]]", "[[FR-029-check-the-code-against-architecture-rules]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[FR-061-resolve-kotlin-names-in-a-fixed-order]]", "[[ISS-040-kotlin-resolves-calls-against-a-local-after-its-block-ends]]"]
+related: ["[[FR-004-analyse-kotlin-by-name]]", "[[FR-029-check-the-code-against-architecture-rules]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[FR-061-resolve-kotlin-names-in-a-fixed-order]]", "[[ISS-040-kotlin-resolves-calls-against-a-local-after-its-block-ends]]", "[[ISS-047-kotlin-drops-the-declaration-after-a-property-without-an-ini]]", "[[ISS-048-kotlin-loses-calls-to-an-extension-on-a-type-alias]]", "[[ISS-049-an-ambiguous-kotlin-call-drops-guessed-links-after-it]]"]
 tags: [issue]
 severity: major
 kind: risk

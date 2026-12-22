@@ -114,13 +114,14 @@ final class JvmExtractor {
         // Kotlin declarations first, so that Java references to Kotlin types (unresolvable for
         // javac) can be matched by name when the Java references are resolved.
         KotlinScanner kotlin = new KotlinScanner();
-        for (Map.Entry<Path, Root> e : rootOfKt.entrySet()) kotlin.declare(e.getKey(), e.getValue());
         int[] errors = {0};
         List<String> firstErrors = new ArrayList<>();
         JavaScanner java = new JavaScanner();
         java.trust = Boolean.TRUE.equals(options.get("trust"));
-        if (!rootOfFile.isEmpty()) java.scan(rootOfFile, roots, cp, errors, firstErrors);
-        java.resolve();
+        java.kotlin = () -> kotlin.declareAll(rootOfKt);   // once the names of the Java classes are known (spec FR-131)
+        if (rootOfFile.isEmpty()) java.kotlin.run();
+        else java.scan(rootOfFile, roots, cp, errors, firstErrors);
+        java.refs.resolve();
         kotlin.resolveAll();
         // With --classes: what the compiled classes use, linked to the model (spec FR-070).
         Set<Path> sources = new HashSet<>(rootOfFile.keySet());

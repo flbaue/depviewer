@@ -6,7 +6,7 @@ status: open
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
-related: ["[[CC-002-extractor-contract]]", "[[ISS-038-java-omits-the-types-named-in-a-permits-clause]]", "[[ISS-039-java-and-typescript-treat-type-arguments-as-base-types]]", "[[ISS-040-kotlin-resolves-calls-against-a-local-after-its-block-ends]]", "[[ISS-041-bracket-calls-and-destructuring-lose-method-dependencies]]", "[[ISS-042-parentheses-turn-javascript-and-typescript-calls-into-access]]", "[[ISS-043-javascript-can-report-zero-errors-for-an-unresolved-call]]", "[[ISS-044-dart-omits-calls-to-overloaded-operators]]", "[[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]]"]
+related: ["[[CC-002-extractor-contract]]", "[[ISS-038-java-omits-the-types-named-in-a-permits-clause]]", "[[ISS-039-java-and-typescript-treat-type-arguments-as-base-types]]", "[[ISS-040-kotlin-resolves-calls-against-a-local-after-its-block-ends]]", "[[ISS-041-bracket-calls-and-destructuring-lose-method-dependencies]]", "[[ISS-042-parentheses-turn-javascript-and-typescript-calls-into-access]]", "[[ISS-043-javascript-can-report-zero-errors-for-an-unresolved-call]]", "[[ISS-044-dart-omits-calls-to-overloaded-operators]]", "[[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]]", "[[ISS-047-kotlin-drops-the-declaration-after-a-property-without-an-ini]]", "[[ISS-048-kotlin-loses-calls-to-an-extension-on-a-type-alias]]"]
 tags: [issue]
 severity: minor
 kind: question

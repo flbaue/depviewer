@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.stream.Collectors;
+import static depviewer.JavaRefs.*;
 import static depviewer.Model.*;
 
 /** Java: parsed and attributed by the JDK compiler (javac Trees API), so references are resolved exactly. */
@@ -21,38 +22,17 @@ final class JavaScanner {
     /** Name and version of this built-in extractor in the provenance (spec FR-011). */
     static final String EXTRACTOR = "depviewer-java", VERSION = "1.0.0";
 
-    /** A reference recorded during the scan, resolved once all declarations are known. */
-    static final class Raw {
-        final int from, kind, line;
-        final String memberKey;
-        final Target type;
-        List<String> guesses;   // for unresolvable types: qualified names suggested by the file's imports
-        List<String> tail;      // ...and the member chain after the type name (NotificationService.INSTANCE.register)
-
-        Raw(int from, String memberKey, Target type, int kind, int line) {
-            this.from = from; this.memberKey = memberKey; this.type = type; this.kind = kind; this.line = line;
-        }
-    }
-
-    /**
-     * The type a reference points to, taken from javac while its run is alive: the id of a project type,
-     * else the external it is, or the name javac could not resolve.
-     */
-    static final class Target {
-        String pkg, q, simple, kind;
-        /** The type's id, then those of the types it is nested in: a nested class a processor generates has no node. */
-        final List<String> ids = new ArrayList<>();
-        boolean error;
-    }
-
-    final List<Raw> raws = new ArrayList<>();
+    final JavaRefs refs = new JavaRefs();
     Trees trees;
     Elements elements;
     Types types;
 
-    /** The module whose copy a javac run compiles, for each class declared in several modules (spec FR-099). */
-    Map<String, List<String>> dups = Map.of();
-    String runModule;
+    /** Classes several modules or source sets declare (spec FR-099, FR-131), and the place whose copies a javac run compiles. */
+    Set<String> dups = Set.of();
+    Root.Place runPlace;
+    /** Declares the Kotlin files, once the names of the Java classes are known. */
+    interface Declare { void run() throws IOException; }
+    Declare kotlin = () -> { };
     /** --trust-project: javac runs the annotation processors on the classpath (spec FR-105). */
     boolean trust;
 
@@ -87,14 +67,15 @@ final class JavaScanner {
         }
     }
 
-    /** Compiles the files, in groups where modules declare the same class, and scans their trees. */
+    /** Compiles the files, in groups where modules or source sets declare the same class, and scans their trees. */
     void compile(JavaCompiler jc, List<String> opts, Map<Path, Root> rootOfFile, int[] errors, List<String> firstErrors) throws IOException {
         JavaGroups.Diags diags = new JavaGroups.Diags();
-        JavacTask task = JavaGroups.task(jc, diags, opts, rootOfFile.keySet());
+        JavacTask task = JavaGroups.task(jc, diags, opts, rootOfFile.keySet(), Map.of());
         List<CompilationUnitTree> units = new ArrayList<>();
         for (CompilationUnitTree u : task.parse()) units.add(u);
-        dups = JavaGroups.duplicates(units, rootOfFile);
-        ambiguous.addAll(dups.keySet());
+        JavaGroups.names(units, rootOfFile);
+        kotlin.run();   // before any Java declaration, whose nodes follow
+        dups = Copies.inJava();
         if (dups.isEmpty()) {
             JavaGroups.analyze(task);
             diags.count(null, true, errors, firstErrors);
@@ -104,24 +85,24 @@ final class JavaScanner {
         // One group at a time, each scanned right after its javac run and then let go, so that only
         // one run is in memory. The model then lists the groups' files in turn.
         boolean first = true;
-        for (JavaGroups.Group g : JavaGroups.groups(units, rootOfFile, dups)) {
+        for (JavaGroups.Group g : JavaGroups.groups(units, rootOfFile, dups, Trees.instance(task).getSourcePositions())) {
             JavaGroups.Diags gd = new JavaGroups.Diags();
-            JavacTask gt = JavaGroups.task(jc, gd, opts, g.files);
+            JavacTask gt = JavaGroups.task(jc, gd, opts, g.files, g.texts);
             List<CompilationUnitTree> own = new ArrayList<>();
             for (CompilationUnitTree u : gt.parse()) own.add(u);
             JavaGroups.analyze(gt);
             gd.count(g.scanned, first, errors, firstErrors,
-                    d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).module, dups));
+                    d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).place, dups));
             first = false;
-            scanUnits(own, gt, g.module, g.scanned, rootOfFile);
+            scanUnits(own, gt, g.place, g.scanned, rootOfFile);
             targets.clear();   // its keys hold the run's elements
         }
     }
 
     /** Scans the trees of one javac run, in the order the files were found; only those in `scanned`, unless null. */
-    void scanUnits(List<CompilationUnitTree> units, JavacTask task, String module, Set<Path> scanned, Map<Path, Root> rootOfFile) {
+    void scanUnits(List<CompilationUnitTree> units, JavacTask task, Root.Place place, Set<Path> scanned, Map<Path, Root> rootOfFile) {
         JavaGroups.Run run = new JavaGroups.Run(task);
-        trees = run.trees; elements = run.elements; types = run.types; runModule = module;
+        trees = run.trees; elements = run.elements; types = run.types; runPlace = place;
         for (CompilationUnitTree u : units) {
             Path file = JavaGroups.path(u);
             Root r = rootOfFile.get(file);
@@ -141,20 +122,21 @@ final class JavaScanner {
         return "T:" + copy(te) + te.getQualifiedName();
     }
 
-    /** For a class declared in several modules, the module of the copy this run compiles and "!", else "". */
+    /** For a class with copies, what the ids of the copy this run compiles hold, else "". */
     String copy(TypeElement te) {
         if (dups.isEmpty()) return "";
         String q = top(te).getQualifiedName().toString();
-        return dups.containsKey(q) ? JavaGroups.chosen(q, runModule, dups) + "!" : "";
+        return dups.contains(q) ? Copies.prefix(JavaGroups.chosen(q, runPlace)) : "";
     }
 
     /** The folder processors write into with --trust-project, null without (spec FR-105). */
     Path generated;
 
-    /** Whether the module has no copy of a class that several modules declare: a reference to it is ambiguous. */
-    boolean ambiguous(TypeElement te, String module) {
-        List<String> ms = dups.isEmpty() ? null : dups.get(top(te).getQualifiedName().toString());
-        return ms != null && !ms.contains(module);
+    /** Whether a class has copies and the place sees none of them: a reference to it is ambiguous. */
+    boolean ambiguous(TypeElement te, Root.Place place) {
+        if (dups.isEmpty()) return false;
+        String q = top(te).getQualifiedName().toString();
+        return dups.contains(q) && Copies.seen(q, place) == null;
     }
 
     static TypeElement top(TypeElement te) {
@@ -258,6 +240,7 @@ final class JavaScanner {
             Node f = node("F:" + root.module + ":" + rel, file.getFileName().toString(), "file", pkgIdx);
             f.path = rel;
             f.test = root.test;
+            f.place = root.place;
             f.line = 1;
             try {
                 f.loc = (int) unit.getSourceFile().getCharContent(true).chars().filter(c -> c == '\n').count() + 1;
@@ -277,6 +260,7 @@ final class JavaScanner {
             TypeElement te = (TypeElement) e;
             Node n = node(typeId(te), te.getSimpleName().toString(), typeKind(te), ctx.peek());
             n.q = te.getQualifiedName().toString();
+            n.copy = copy(te);
             n.simple = n.name;
             n.java = true;
             n.supers = new ArrayList<>();
@@ -388,10 +372,10 @@ final class JavaScanner {
             int from = ctx.peek(), line = line(t);
             ElementKind k = e.getKind();
             Element owner = k.isClass() || k.isInterface() ? e : e.getEnclosingElement();
-            if (owner instanceof TypeElement && ambiguous((TypeElement) owner, root.module)) return;   // spec FR-099
+            if (owner instanceof TypeElement && ambiguous((TypeElement) owner, root.place)) return;   // spec FR-099, FR-131
             if (owner instanceof TypeElement && JavaGroups.written(trees, top((TypeElement) owner), generated)) return;   // spec FR-105
             if (k.isClass() || k.isInterface()) {
-                Raw r = new Raw(from, null, target((TypeElement) e), kind, line);
+                Raw r = new Raw(from, null, target((TypeElement) e), kind, line, root.place);
                 if (e.asType().getKind() == TypeKind.ERROR) {
                     // javac reports a chain on an unknown type as one error symbol: Foo.INSTANCE.bar
                     String q = ((TypeElement) e).getQualifiedName().toString();
@@ -403,20 +387,20 @@ final class JavaScanner {
                     r.guesses = head > 0 ? List.of(type) : guesses(type);
                     r.tail = new ArrayList<>(parts.subList(head + 1, parts.size()));
                 }
-                raws.add(r);
+                refs.raws.add(r);
             } else if (k == ElementKind.METHOD || k == ElementKind.CONSTRUCTOR) {
                 if (!(e.getEnclosingElement() instanceof TypeElement)) return;
                 if (k == ElementKind.CONSTRUCTOR && ((TypeElement) e.getEnclosingElement()).getQualifiedName()
                         .contentEquals("java.lang.Object")) return; // implicit super()
                 int rk =k == ElementKind.CONSTRUCTOR ? K_NEW : K_CALL;
-                raws.add(new Raw(from, memberId(e), target((TypeElement) e.getEnclosingElement()), rk, line));
+                refs.raws.add(new Raw(from, memberId(e), target((TypeElement) e.getEnclosingElement()), rk, line, root.place));
             } else if (k == ElementKind.FIELD || k == ElementKind.ENUM_CONSTANT) {
                 String name = e.getSimpleName().toString();
                 if (name.equals("this") || name.equals("super") || name.equals("class")) return;
                 if (!(e.getEnclosingElement() instanceof TypeElement)) return;
                 TypeElement type = (TypeElement) e.getEnclosingElement();
                 if (type.getQualifiedName().toString().equals("Array")) return; // array.length
-                raws.add(new Raw(from, memberId(e), target(type), K_ACCESS, line));
+                refs.raws.add(new Raw(from, memberId(e), target(type), K_ACCESS, line, root.place));
             }
         }
     }
@@ -460,40 +444,5 @@ final class JavaScanner {
         t.simple = top.getSimpleName().toString();
         t.kind = typeKind(top);
         return t;
-    }
-
-    static int resolveType(Target t) {
-        if (t == null) return -1;
-        if (t.error) {
-            // javac does not see Kotlin code: match the name against Kotlin declarations
-            // (types, and file facades such as UtilsKt for top-level functions).
-            Node kt = byId.get("T:" + t.q);
-            if (kt != null && kt.kotlin) return kt.idx;
-            return external("(unresolved)", "?" + t.q, t.q.substring(t.q.lastIndexOf('.') + 1), null);
-        }
-        for (String id : t.ids) {
-            Node n = byId.get(id);
-            if (n != null) return n.idx;
-        }
-        return external(t.pkg, t.q, t.simple, t.kind);
-    }
-
-    void resolve() {
-        for (Raw r : raws) {
-            int to = -1;
-            if (r.memberKey != null) {
-                Node m = byId.get(r.memberKey);
-                if (m != null) to = m.idx;
-            }
-            if (to < 0 && r.guesses != null) {
-                for (String g : r.guesses) {
-                    Node n = byId.get("T:" + g);
-                    if (n != null && n.kotlin) { to = n.idx; break; }   // name matching only for Kotlin targets
-                }
-                if (to >= 0 && !r.tail.isEmpty()) { javaToKotlin.add(new Object[]{r, to}); continue; }   // needs the member index
-            }
-            if (to < 0) to = resolveType(r.type);
-            addEdge(r.from, to, r.kind, r.line);
-        }
     }
 }

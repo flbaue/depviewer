@@ -28,6 +28,10 @@ final class Model {
         String simple, valueType;
         List<String> supers;
         boolean java, kotlin;
+        Root.Place place;    // of a file
+        // Of a declaration several modules or source sets have, and what is in it: what its id holds after
+        // "T:" or "M:", else ""; and at the top level, its name in Copies.
+        String copy = "", copyOf;
 
         Node(int idx, String id, String name, String kind, int parent) {
             this.idx = idx; this.id = id; this.name = name; this.kind = kind; this.parent = parent;
@@ -45,8 +49,6 @@ final class Model {
     static final List<Node> nodes = new ArrayList<>();
     static final Map<String, Node> byId = new HashMap<>();
     static final Map<String, Edge> edges = new LinkedHashMap<>();
-    /** Classes several modules declare in Java (spec FR-099): a reference by name cannot tell which is meant. */
-    static final Set<String> ambiguous = new HashSet<>();
     static final List<Object[]> javaToKotlin = new ArrayList<>();   // {Raw, typeIdx}: Java member references on Kotlin types
 
     // ---------------------------------------------------------------- nodes
