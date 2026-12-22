@@ -44,21 +44,28 @@ final class ClassMode {
     int read, stale, corrected, added;
 
     /** Reads the classes of the roots' projects and changes the model; returns a line for the log. The
-     *  sources are the files of the scan; for the contested ones it left out another with their path. */
-    String apply(List<Root> roots, Set<Path> sources, Set<Path> contested) throws IOException {
+     *  sources are the files of the scan, leftOut the ones another file with their path stands for. */
+    String apply(List<Root> roots, Set<Path> sources, Map<Root, Set<String>> leftOut) throws IOException {
         for (Node n : nodes) {
             if (n.parent >= 0) children.computeIfAbsent(n.parent, k -> new ArrayList<>()).add(n);
             int bang = n.id.startsWith("T:") ? n.id.indexOf('!') : -1;
             if (bang > 0 && n.parent >= 0 && nodes.get(n.parent).kind.equals("file")) dups.add(n.id.substring(bang + 1).replace('.', '/'));
         }
-        List<Claim> claims = claims(roots, sources, contested);
+        List<Claim> claims = claims(roots, sources);
+        List<Claim> all = new ArrayList<>(claims);
+        leftOut.forEach((r, keys) -> r.builds.forEach(b -> all.add(new Claim(r, b, false, keys))));
         for (Claim c : claims) {
-            Map<String, Node> files = owned(c, claims);
+            Map<String, Node> files = owned(c, all);
             for (String dir : DIRS) if (dir.contains("test") == c.test) readDir(c.project, c.build.resolve(dir), c.module, files);
         }
         link();
         return String.format("compiled classes: %d read, %d older than their source and left out; %d dependencies"
                 + " linked to the overload the compiler chose, %d added", read, stale, corrected, added);
+    }
+
+    /** A source file by its package folder and name, as a class file names it. */
+    static String key(String pkg, String name) {
+        return (pkg == null || pkg.isEmpty() ? "" : pkg.replace('.', '/') + "/") + name;
     }
 
     /** The files of one project that the classes below one folder may come from. */
@@ -67,7 +74,13 @@ final class ClassMode {
         final String module;
         final boolean test;
         final int rank;   // whose the folder is: 0 a project's own, 1 a plain root's own or the one above its src, 2 only near a plain root
-        Map<String, Node> files;
+        final Map<String, Node> files = new HashMap<>();   // null for a file that is not in the scan
+
+        /** The claim of files that are not in the scan: it keeps their classes from the others. */
+        Claim(Root r, Path build, boolean test, Set<String> keys) {
+            this(r, build, test);
+            for (String k : keys) files.put(k, null);
+        }
 
         Claim(Root r, Path build, boolean test) {
             this.project = r.projectDir; this.build = build; this.module = r.module; this.test = test;
@@ -77,7 +90,7 @@ final class ClassMode {
     }
 
     /** Each project's claims on its folders: main classes for main files, test classes for test files. */
-    List<Claim> claims(List<Root> roots, Set<Path> sources, Set<Path> contested) throws IOException {
+    List<Claim> claims(List<Root> roots, Set<Path> sources) throws IOException {
         List<Claim> out = new ArrayList<>();
         Set<List<Object>> done = new HashSet<>();   // the roots of one project share its folders
         for (Root r : roots) {
@@ -85,10 +98,8 @@ final class ClassMode {
                 if (!done.add(List.of(r.projectDir, r.module, build))) continue;
                 for (boolean test : new boolean[]{false, true}) {
                     Claim c = new Claim(r, build, test);
-                    c.files = filesOf(r.projectDir, r.module, test, sources);
-                    // Classes near a plain root may come from sources that are not in the scan.
-                    if (c.rank > 0 && hasSourceSets(build)) c.files.clear();
-                    if (c.rank > 0) c.files.values().removeIf(n -> contested.contains(r.projectDir.resolve(n.path).normalize()));
+                    // The classes of a project with source sets are theirs, also when they are not scanned.
+                    if (c.rank == 0 || !hasSourceSets(build)) c.files.putAll(filesOf(r.projectDir, r.module, test, sources));
                     out.add(c);
                 }
             }
@@ -96,12 +107,14 @@ final class ClassMode {
         return out;
     }
 
-    /** Whether a folder is a project with src/<set>/{java,kotlin} folders, scanned or not: its classes are theirs. */
-    static boolean hasSourceSets(Path project) throws IOException {
+    /** Whether a folder is a project with src/<set>/{java,kotlin} folders, scanned or not. */
+    static boolean hasSourceSets(Path project) {
         Path src = project.resolve("src");
         if (!Files.isDirectory(src)) return false;
         try (Stream<Path> sets = Files.list(src)) {
             return sets.anyMatch(s -> Files.isDirectory(s.resolve("java")) || Files.isDirectory(s.resolve("kotlin")));
+        } catch (IOException | java.io.UncheckedIOException e) {
+            return true;   // unreadable: what it holds is unknown
         }
     }
 
@@ -129,8 +142,7 @@ final class ClassMode {
             if (!n.kind.equals("file") || n.test != test || !n.id.startsWith("F:" + module + ":")) continue;
             if (!sources.contains(project.resolve(n.path).normalize())) continue;
             Node pkg = nodes.get(n.parent);
-            String folder = pkg.q == null ? "" : pkg.q.replace('.', '/') + "/";
-            out.putIfAbsent(folder + n.name, n);
+            out.putIfAbsent(key(pkg.q, n.name), n);
         }
         return out;
     }

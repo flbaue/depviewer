@@ -146,9 +146,9 @@ grep -q "^java: compiled classes: 2 read, 0 older .*, 0 added$" "$L.log" || { ca
 plain_scan copies-excluded --exclude src/main --classes "$P"
 grep -q "^java: compiled classes: 0 read" "$L.log" || { cat "$L.log"; fail "a copy gets the uses of an excluded class"; }
 # The same with copies in the project's own folder.
-mkdir -p "$P/a" && cp "$P"/examples/src/a/*.java "$P/a/"
+mkdir -p "$P/a" && cp "$P"/examples/src/a/*.java "$P/a/" && touch "$P"/target/classes/a/*.class
 plain_scan copies-inside --exclude src --exclude examples --classes "$P"
-grep -q "^java: compiled classes: 0 read" "$L.log" || { cat "$L.log"; fail "a copy in the project's folder gets the uses of an excluded class"; }
+grep -q "^java: compiled classes: 0 read, 0 older" "$L.log" || { cat "$L.log"; fail "a copy in the project's folder gets the uses of an excluded class"; }
 # Its jars still count for them, also when none of its sources is scanned.
 plain_tree jars
 plain_src src/test/java/m/T.java 'package m; class T { }'
@@ -171,6 +171,14 @@ plain_src libs/a/src/Main.java 'class Main {
 touch "$P"/target/classes/*.class
 plain_scan contested --classes "$P"
 grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a file gets the uses of the one left out for it"; }
+# A third file that fits the class does not get it either.
+mkdir -p "$P/c/src" && cp "$P/libs/a/src/Main.java" "$P/c/src/" && touch "$P"/target/classes/*.class
+plain_scan contested-third --classes "$P"
+grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a third file gets the uses of the one left out"; }
+# With a build folder of its own, the kept file has its class.
+javac --release 17 -d "$P/libs/a/target/classes" "$P/libs/a/src/Main.java"
+plain_scan contested-kept --classes "$P"
+grep -q "^java: compiled classes: 2 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a kept file loses the class in its own project folder"; }
 # The same with both roots, a and a/src, in one project folder.
 plain_tree contested-own
 plain_src a/src/p/Main.java 'package p; class Main {
@@ -186,6 +194,9 @@ plain_src a/p/Main.java 'package p; class Main {
 touch "$P"/a/target/classes/p/*.class
 plain_scan contested-own --classes "$P"
 grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a file in the project folder gets the uses of the one left out for it"; }
+mkdir -p "$P/a/b/src/p" && cp "$P/a/p/Main.java" "$P/a/b/src/p/" && touch "$P"/a/target/classes/p/*.class
+plain_scan contested-own-third --classes "$P/a"
+grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a third file gets the uses of the one left out in a project folder"; }
 # A root's own project folder comes before the scan's other modules, here a copy of the class.
 plain_tree own
 plain_src src/a/A.java 'package a; class A { void f() { } }'

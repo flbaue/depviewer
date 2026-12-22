@@ -50,11 +50,7 @@ func depth(path string) int { return strings.Count(filepath.ToSlash(path), "/") 
 // packageRoot is the folder the package path of a file starts in, in itself if that lies above in,
 // "" if the file's folder does not end in its package path or the file is in the default package.
 func packageRoot(in, file string) string {
-	data, err := os.ReadFile(file)
-	if err != nil {
-		return "" // the extractor reports it
-	}
-	pkg := packageClause(string(data), strings.HasSuffix(file, ".kt"))
+	pkg := packageOf(file)
 	if pkg == "" {
 		return ""
 	}
@@ -70,6 +66,12 @@ func packageRoot(in, file string) string {
 		return in
 	}
 	return dir
+}
+
+// packageOf is the package a file declares, "" also when it cannot be read: the extractor reports it.
+func packageOf(file string) string {
+	data, _ := os.ReadFile(file)
+	return packageClause(string(data), strings.HasSuffix(file, ".kt"))
 }
 
 // rootAbove is the nearest root that is dir or lies above it, up to in, else dir.
@@ -102,7 +104,11 @@ func newPlainRoot(in, dir string) Root {
 }
 
 // Clash is two files with one path in plain roots of one module name: only the first by path is scanned.
-type Clash struct{ Kept, Dropped, Module string }
+type Clash struct {
+	Kept, Dropped, Module string
+	Package               string // of Dropped
+	Root                  Root   // of Dropped
+}
 
 // SettlePlain settles the plain roots of all inputs of a scan (FR-118): a file two inputs found stays
 // in its first root, also when that is a src/<set>/{java,kotlin} folder, and of the files with one path in modules of one name the first by path stays.
@@ -112,6 +118,7 @@ func SettlePlain(roots []Root) ([]Root, []Clash) {
 	type entry struct {
 		key
 		file string
+		root int
 	}
 	var all []entry
 	seen := map[string]bool{}
@@ -119,7 +126,7 @@ func SettlePlain(roots []Root) ([]Root, []Clash) {
 		roots[i].files = keep(roots[i].files, func(f string) bool { return !seen[f] && !ownedBySet(roots[:i], f) })
 		for _, f := range roots[i].files {
 			seen[f] = true
-			all = append(all, entry{key{roots[i].Module, relSlash(roots[i].Dir, f)}, f})
+			all = append(all, entry{key{roots[i].Module, relSlash(roots[i].Dir, f)}, f, i})
 		}
 	}
 	sort.Slice(all, func(i, j int) bool { return all[i].file < all[j].file })
@@ -127,7 +134,7 @@ func SettlePlain(roots []Root) ([]Root, []Clash) {
 	var clashes []Clash
 	for _, e := range all {
 		if first, ok := kept[e.key]; ok {
-			clashes = append(clashes, Clash{first, e.file, e.module})
+			clashes = append(clashes, Clash{first, e.file, e.module, packageOf(e.file), roots[e.root]})
 			dropped[e.file] = true
 			continue
 		}

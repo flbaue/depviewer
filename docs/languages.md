@@ -54,8 +54,8 @@ out, use `--exclude`.
 
 For such a module, jars, `target/classpath.txt` and compiled classes are also looked for in the folder
 above its `src` and in the scanned folder. `--classes` leaves a class out when it cannot tell its source:
-in a project with `src/<set>/{java,kotlin}` folders, when it fits files of several modules equally well, or
-when it fits a file kept over another one with the same path.
+in a project with `src/<set>/{java,kotlin}` folders, or when it fits several files equally well,
+also one left out for another with the same path.
 
 Up to v0.4 such files were scanned only in a tree without any `src/{main,test}/{java,kotlin}`
 folder, as one module named after the scanned folder. If your saved view, architecture file or

@@ -26,8 +26,8 @@ import static depviewer.Model.*;
  *
  * The request's options carry `sourceRoots` ({dir, project, module, test, builds?}, every root the core
  * found; `builds` are folders besides the project's whose jars and compiled classes count),
- * `classpath`, `classes` (read the compiled classes, spec FR-070), `contested` (files for
- * which the core left out another one with the same path, spec FR-118) and `trust` (run annotation
+ * `classpath`, `classes` (read the compiled classes, spec FR-070), `leftOut` ({name,
+ * package, dir, module, builds}, files not in the scan because another has their path, spec FR-118) and `trust` (run annotation
  * processors, spec FR-105); each file names its root by index in `sourceRoot` and its place among all files in
  * `order`. The fragment lists the
  * model this process built in its order, packages included, so the core rebuilds it exactly
@@ -125,9 +125,18 @@ final class JvmExtractor {
         // With --classes: what the compiled classes use, linked to the model (spec FR-070).
         Set<Path> sources = new HashSet<>(rootOfFile.keySet());
         sources.addAll(rootOfKt.keySet());
-        Set<Path> contested = new HashSet<>();
-        if (options.get("contested") instanceof List) for (Object p : (List<?>) options.get("contested")) contested.add(Path.of((String) p));
-        if (Boolean.TRUE.equals(options.get("classes"))) System.err.println("java: " + new ClassMode().apply(roots, sources, contested));
+        Map<Root, Set<String>> leftOut = new LinkedHashMap<>();
+        if (options.get("leftOut") instanceof List) {
+            for (Object o : (List<?>) options.get("leftOut")) {
+                Map<?, ?> f = (Map<?, ?>) o;
+                Path dir = Path.of((String) f.get("dir"));
+                List<Path> builds = new ArrayList<>(List.of(dir));
+                for (Object b : (List<?>) f.get("builds")) builds.add(Path.of((String) b));
+                leftOut.put(new Root(dir, dir, (String) f.get("module"), false, builds),
+                        Set.of(ClassMode.key((String) f.get("package"), (String) f.get("name"))));
+            }
+        }
+        if (Boolean.TRUE.equals(options.get("classes"))) System.err.println("java: " + new ClassMode().apply(roots, sources, leftOut));
         if (errors[0] > 0) {
             System.err.printf("java: %d compile errors; unresolved references are listed under External > (unresolved).%n", errors[0]);
             System.err.println("java: missing libraries? Run 'mvn dependency:copy-dependencies' or pass --cp.");
