@@ -30,7 +30,7 @@ delivery-checked:
 
 When source sets of one module declare a class with the same qualified name, in Java or Kotlin, every copy is in the model, in its own file, with its own members and dependencies. The copies count as no error.
 
-A reference links to the copy in its own source set. From a set without a copy it is left out as ambiguous, as [[FR-099-keep-classes-with-the-same-name-in-different-modules]] does between modules.
+A reference links to the copy in its own source set. From a set without a copy it is left out as ambiguous, as [[FR-099-keep-classes-with-the-same-name-in-different-modules]] does between modules. When FR-099 chooses a module that has several copies, this rule decides between them.
 
 Persisted view keys keep their meaning ([[CON-006-persisted-view-keys-keep-their-meaning]]), and a module without such copies gives the same model as before.
 
@@ -39,6 +39,7 @@ Persisted view keys keep their meaning ([[CON-006-persisted-view-keys-keep-their
 - [ ] With a Java class `Config` in `app/src/debug/java` and in `app/src/release/java`, each with a member of its own, both are in the module `app`, each in its file with only its own member, and the scan counts no error.
 - [ ] A class in `app/src/debug/java` that uses `Config` links to the copy in `debug`. A class in `app/src/main/java` that uses it links to neither copy.
 - [ ] With the Kotlin class `Platform` as `expect` in `src/commonMain/kotlin` and as `actual` in `src/jvmMain/kotlin` and `src/jsMain/kotlin`, the model has three `Platform` types, and the file in `commonMain` shows no dependency that only the file in `jvmMain` has.
+- [ ] In the same Kotlin project, a use of `Platform` in `src/jvmMain/kotlin` links to the copy in `jvmMain`, and a use in `src/jvmTest/kotlin`, which has no copy, links to none.
 - [ ] The scan of `test/fixture-maven/` gives the same model as before.
 
 ## Hierarchy
