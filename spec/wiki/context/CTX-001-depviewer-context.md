@@ -4,7 +4,7 @@ type: context
 title: depviewer context
 status: accepted
 created: 2026-11-27
-updated: 2026-12-11
+updated: 2026-12-22
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-051-chat-dependencies-between-maven-modules]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]", "[[SRC-056-chat-go-support]]"]
 related: ["[[EIF-001-scanned-code-base]]", "[[EIF-002-jdk]]", "[[EIF-003-node-js-with-the-typescript-compiler]]", "[[EIF-004-dart-sdk-with-the-dart-analyzer]]", "[[EIF-007-go-toolchain-with-go-packages]]", "[[EIF-005-ci-pipeline]]", "[[EIF-006-package-registries]]", "[[STK-001-software-architects]]", "[[STK-002-developers]]", "[[STK-003-ai-coding-agents]]", "[[FR-104-follow-calls-on-interfaces-to-their-implementations]]", "[[FR-105-run-the-projects-build-only-when-trusted]]", "[[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]]"]
 tags: [context]
@@ -38,7 +38,7 @@ AI agents.
 - [[EIF-001-scanned-code-base]]: the project being scanned, inbound sources and rules.
 - [[EIF-002-jdk]], [[EIF-003-node-js-with-the-typescript-compiler]], [[EIF-004-dart-sdk-with-the-dart-analyzer]], [[EIF-007-go-toolchain-with-go-packages]]: the language toolchains that resolve references.
 - [[EIF-005-ci-pipeline]]: runs the check and reads its result.
-- [[EIF-006-package-registries]]: one-time install of extractor dependencies.
+- [[EIF-006-package-registries]]: one-time install of extractor dependencies and trusted Go downloads.
 
 **User roles.**
 - [[STK-001-software-architects]]: explores the structure and defines the intended architecture.
@@ -46,5 +46,4 @@ AI agents.
 - [[STK-003-ai-coding-agents]]: queries and checks through the CLI or through MCP.
 
 **Explanation.** All analysis runs on the user's machine. The toolchains are the only neighbours
-that do real work, and depviewer uses the user's own versions first ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]). Package
-registries are contacted only once, to install an extractor's pinned dependencies, until build tools under `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]) reach their repositories ([[CON-003-no-network-access-during-a-scan]]).
+that do real work, and depviewer uses the user's own versions first ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]). With `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]), Go may also fetch project modules and toolchains through the configured module proxy ([[CON-003-no-network-access-during-a-scan]]).

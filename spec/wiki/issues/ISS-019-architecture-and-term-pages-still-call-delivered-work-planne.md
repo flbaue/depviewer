@@ -2,9 +2,9 @@
 id: ISS-019
 type: issue
 title: Architecture and term pages still call delivered work planned
-status: open
+status: resolved
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-22
 sources: []
 related: ["[[SOL-002-each-language-is-analysed-by-its-own-toolchain]]", "[[SOL-003-zero-setup-and-small-enough-to-inspect]]", "[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[DT-005-module]]", "[[DT-019-extractor]]", "[[CON-007-checking-a-saved-model-needs-no-language-toolchain]]", "[[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]", "[[BB-006-toolchain-runner]]", "[[QR-007-names-from-scanned-code-cannot-inject-markup]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Architecture and term pages still call delivered work planned
@@ -37,4 +37,4 @@ resolved: null
 1. Rewrite each statement to describe what is delivered, in one Resolve run — recommended: it is wording only, and the code paths above give the facts.
 2. Fix only the `current` pages and leave the outdated BB-006 as it is — the anachronism stays.
 
-**Resolution.**
+**Resolution.** On 2026-12-22 the maintainer chose option 1. All nine pages now describe the shipped behaviour or, for BB-006, the languages the Java runner supported before its removal. QR-007 distinguishes the automated checks from the remaining viewer test gap.
