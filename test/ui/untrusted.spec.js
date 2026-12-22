@@ -1,0 +1,75 @@
+// Names of scanned code and of groups are data, never markup or script (QR-007, CC-004).
+const { test, expect } = require('@playwright/test');
+const { page_, row, clickArc } = require('./helpers');
+
+const evil = what => `<img src=x onerror="window.pwned='${what}'">`;
+
+// A model whose module, package, file, types, members and external all carry markup in their names.
+function model() {
+  const file = p => evil('path') + '/' + p;
+  return { title: evil('title'), generated: '2026-01-01 00:00', kinds: [], edgeKinds: ['uses', 'call'], errors: 1,
+    analysis: [{ language: evil('language'), version: evil('version'), source: 'path', exact: false, errors: 1, modules: [evil('module')] }],
+    nodes: [
+      { n: evil('module'), k: 'module' },
+      { n: evil('package'), k: 'package', p: 0, q: evil('package') },
+      { n: evil('file1') + '.java', k: 'file', p: 1, path: file('1.java') },
+      { n: evil('A'), k: 'class', p: 2, l: 1, loc: 5, q: evil('package') + '.' + evil('A') },
+      { n: evil('run') + '()', k: 'method', p: 3, l: 2, loc: 1, q: evil('run') },
+      { n: evil('file2') + '.java', k: 'file', p: 1, path: file('2.java') },
+      { n: evil('B'), k: 'class', p: 5, l: 1, loc: 5, q: evil('package') + '.' + evil('B') },
+      { n: evil('go') + '()', k: 'method', p: 6, l: 2, loc: 1, q: evil('go') },
+      { n: evil('external'), k: 'ext-package', q: evil('external') },
+      { n: evil('Ext'), k: 'ext-type', p: 8, q: evil('external') + '.' + evil('Ext') },
+    ],
+    edges: [[4, 7, 1, 1, [2]], [7, 4, 1, 1, [2]], [4, 9, 0, 1, [2]]] };
+}
+
+const views = { version: 1, current: 'v', views: [{ id: 'v', name: evil('view'),
+  groups: [{ id: 'g', name: evil('group'), color: '"><script>window.pwned="color"</script>' }, { id: 'h', name: evil('subgroup'), color: '#3366cc', parent: 'g' }],
+  assign: { ['F:' + evil('module') + ':' + evil('path') + '/1.java']: 'h', ['F:' + evil('module') + ':' + evil('path') + '/2.java']: 'g' } }] };
+
+const file = (name, data) => ({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+
+async function harmless(page, where) {
+  await page.waitForTimeout(100); // onerror of an image comes after the markup is inserted
+  expect(await page.evaluate(() => window.pwned), where).toBeUndefined();
+  expect(await page.locator('img').count(), where + ': no markup').toBe(0);
+}
+
+for (const inView of [false, true]) {
+  test(`QR-007: markup in names runs nothing and shows as text ${inView ? 'in a view with groups' : 'in the physical structure'}`, async ({ page }) => {
+    page.on('dialog', d => d.accept());
+    await page.goto(page_('fixture.html'));
+    await page.setInputFiles('#file', file(evil('upload') + '.json', model()));
+    if (inView) {
+      await page.click('#viewMenu summary');
+      await page.setInputFiles('#viewFile', file('views.json', views));
+      await expect(page.locator('#viewSel')).toHaveValue('v');
+      await expect(row(page, evil('group'))).toHaveCount(1);
+    } else {
+      await page.selectOption('#viewSel', '');
+    }
+    await harmless(page, 'model');
+
+    await page.evaluate(() => { const o = document.querySelector('#optExt'); if (!o.checked) o.click(); });
+    await page.locator('#levels button').last().click();
+    await expect(row(page, evil('run') + '()')).toHaveCount(1);
+    await harmless(page, 'tree');
+
+    // The details and references of every row, and its tooltip.
+    const names = await page.locator('#rows .row .nm').allTextContents();
+    expect(names.length).toBeGreaterThan(8);
+    for (const [i, name] of names.entries()) { // a view repeats the module's name in each group
+      await page.locator('#rows .row .nm').nth(i).hover();
+      await page.locator('#rows .row .nm').nth(i).click();
+      await expect(page.locator('#pbody')).toContainText('<img');
+      await harmless(page, 'details of ' + name);
+    }
+    await clickArc(page, evil('run') + '()', evil('go') + '()');
+    await expect(page.locator('#pbody')).toContainText(evil('go'));
+    await harmless(page, 'references of an arc');
+
+    await page.fill('#find', 'onerror');
+    await harmless(page, 'search');
+  });
+}

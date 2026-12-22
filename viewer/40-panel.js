@@ -260,7 +260,7 @@ const opt = (id, key, rebuild) => $(id).addEventListener('change', ev => {
 opt('#optTests', 'tests'); opt('#optExt', 'ext'); opt('#optNest', 'nest'); opt('#optOnly', 'only', true);
 
 $('#viewSel').addEventListener('change', ev => D && switchView(ev.target.value));
-$('#addGroup').addEventListener('click', addGroup);
+$('#addGroup').addEventListener('click', () => addGroup());
 $('#viewMenu').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-m]'); if (!b || !D) return;
   $('#viewMenu').open = false;
