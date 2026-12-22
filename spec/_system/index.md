@@ -216,6 +216,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-142-work-through-the-broken-rules-in-the-panel]] Work through the broken rules in the panel (requirement, Should, m12-viewer-redesign, draft)
 - [[FR-143-show-accepted-violations-apart-from-new-ones]] Show accepted violations apart from new ones (requirement, Should, m12-viewer-redesign, draft)
 - [[FR-144-order-the-groups-as-in-the-rules]] Order the groups as in the rules (requirement, Should, m12-viewer-redesign, draft)
+- [[FR-145-report-the-gaps-of-a-scan-in-check]] Report the gaps of a scan in check (requirement, Should, m10-answers-at-a-glance, draft)
 
 ## Quality requirements
 
@@ -367,7 +368,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-030-folding-nested-targets-can-lose-violation-references]] Folding nested targets can lose violation references (risk, minor, resolved)
 - [[ISS-031-shared-go-declarations-can-hide-dependencies-of-later-variab]] Shared Go declarations can hide dependencies of later variables (ambiguity, minor, resolved)
 - [[ISS-032-go-init-functions-in-one-file-can-share-a-fingerprint]] Go init functions in one file can share a fingerprint (risk, minor, resolved)
-- [[ISS-033-how-should-checks-report-incomplete-go-coverage]] How should checks report incomplete Go coverage? (gap, major, in-progress)
+- [[ISS-033-how-should-checks-report-incomplete-go-coverage]] How should checks report incomplete Go coverage? (gap, major, resolved)
 - [[ISS-034-should-new-edges-inside-an-accepted-cycle-fail-a-check]] Should new edges inside an accepted cycle fail a check? (question, major, resolved)
 - [[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]] Should external packages have distinct identities by ecosystem? (question, minor, open)
 - [[ISS-036-how-can-ci-catch-new-violations-in-unchanged-callers]] How can CI catch new violations in unchanged callers? (gap, major, resolved)
@@ -465,3 +466,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-064-chat-group-types-in-the-viewer]] Chat: Group types in the viewer (ingested)
 - [[SRC-065-chat-consistent-architecture-checks]] Chat: Consistent architecture checks (ingested)
 - [[SRC-066-chat-redesign-of-the-viewer]] Chat: Redesign of the viewer (ingested)
+- [[SRC-067-chat-gaps-in-a-scan]] Chat: Gaps in a scan (ingested)
