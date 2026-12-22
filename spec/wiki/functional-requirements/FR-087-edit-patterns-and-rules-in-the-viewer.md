@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Edit patterns and rules in the viewer"
 status: draft
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-22
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
 related: ["[[CON-005-selectors-are-resolved-only-in-the-scanner-core]]", "[[FR-024-share-views-as-a-file]]", "[[FR-043-keep-rules-and-patterns-on-export]]"]
 tags: [functional-requirement]
@@ -38,3 +38,10 @@ The viewer edits the patterns and rules of a group and exports them as an archit
 
 - **Parent:** [[FR-084-start-and-maintain-the-architecture-file-easily]]
 - **Children:** none.
+
+> [!note] Open points
+> To decide before it is built:
+>
+> - Does the viewer edit patterns only, or all six kinds of rules too?
+> - What does it show, and which version wins, when the file and the browser's copy differ?
+> - Does *Export views* keep the other fields of the file? Today it writes only `version` and `views`, so `exclude` ([[FR-116-exclude-folders-from-a-scan]]) and `$schema` ([[FR-086-validate-the-architecture-file-with-a-json-schema]]) are lost.

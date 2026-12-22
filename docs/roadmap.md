@@ -137,11 +137,10 @@ The scanner core is one Go binary that scans, resolves views and the architectur
 
 ### m6: easy start
 
-Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema, guides first-time users in the viewer and lets them edit patterns and rules there. When it and [m6: mixed repositories](../spec/wiki/roadmap/RDM-014-m6-mixed-repositories.md) are both delivered, the maintainer tags them together. The tag is planned as `v0.5.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-002-m6-easy-start.md))
+Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema and guides first-time users in the viewer. When it and [m6: mixed repositories](../spec/wiki/roadmap/RDM-014-m6-mixed-repositories.md) are both delivered, the maintainer tags them together. The tag is planned as `v0.5.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-002-m6-easy-start.md))
 
 - [FR-085 Propose a draft architecture file](../spec/wiki/functional-requirements/FR-085-propose-a-draft-architecture-file.md)
 - [FR-086 Validate the architecture file with a JSON Schema](../spec/wiki/functional-requirements/FR-086-validate-the-architecture-file-with-a-json-schema.md)
-- [FR-087 Edit patterns and rules in the viewer](../spec/wiki/functional-requirements/FR-087-edit-patterns-and-rules-in-the-viewer.md)
 - [FR-094 Guide first-time users in the viewer](../spec/wiki/functional-requirements/FR-094-guide-first-time-users-in-the-viewer.md)
 
 ### m6: mixed repositories
@@ -156,7 +155,7 @@ The first scan of a mixed repository comes out right without workarounds: folder
 
 ### m12: viewer redesign
 
-The viewer gets a new design: it opens with the broken rules, isolates what a user selects, works on narrow windows and phones, and meets WCAG 2.1 AA. It ships after m6 and before m7, although its number is higher. When it is delivered, the maintainer tags it. The tag is planned as `v0.6.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-019-m12-viewer-redesign.md))
+The viewer gets a new design: it opens with the broken rules, isolates what a user selects, works on narrow windows and phones, meets WCAG 2.1 AA, and edits the patterns and rules of an architecture file. It ships after m6 and before m7, although its number is higher. When it is delivered, the maintainer tags it. The tag is planned as `v0.6.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-019-m12-viewer-redesign.md))
 
 - [FR-139 Use the viewer with the keyboard and a screen reader](../spec/wiki/functional-requirements/FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader.md)
 - [FR-133 Show a plain tree with captioned arcs](../spec/wiki/functional-requirements/FR-133-show-a-plain-tree-with-captioned-arcs.md)
@@ -171,6 +170,7 @@ The viewer gets a new design: it opens with the broken rules, isolates what a us
 - [FR-142 Work through the broken rules in the panel](../spec/wiki/functional-requirements/FR-142-work-through-the-broken-rules-in-the-panel.md)
 - [FR-143 Show accepted violations apart from new ones](../spec/wiki/functional-requirements/FR-143-show-accepted-violations-apart-from-new-ones.md)
 - [FR-144 Order the groups as in the rules](../spec/wiki/functional-requirements/FR-144-order-the-groups-as-in-the-rules.md)
+- [FR-087 Edit patterns and rules in the viewer](../spec/wiki/functional-requirements/FR-087-edit-patterns-and-rules-in-the-viewer.md)
 
 ### m7: more languages
 
