@@ -94,14 +94,14 @@ extension by name. Another call on the library class is left out: every call of 
 extension otherwise. If the alias names a function type, or a library type of one of your own types such as
 `List<Item>`, only a call through the alias links.
 
-A nested class of a library, such as `Map.Entry`, is an external type of its own. A name in capitals
-only, such as `RegexOption.IGNORE_CASE`, is read as a constant and counts for its class. Other enum
-constants of a library look like nested classes and appear as such.
+A nested class of a library, such as `Map.Entry`, is an external type of its own. In an expression such as
+`Dispatchers.Default`, where the name may be a property, only the outer class counts. A name in capitals
+only, such as `RegexOption.IGNORE_CASE`, is read as a constant and counts for its class. 
 
 Not resolved: overloads (an overloaded name links to the first match), generics, smart casts and
 other type inference; `.kts` files are not scanned. After an ambiguous call, the scanner guesses no more
 in the same declaration. The references of an `object` or `fun` that starts on the line after an operator,
-a condition or `else` are left out. After a
+a condition or `else` are left out. A property of an anonymous `object` is not known outside it. After a
 build, `--classes` reads the compiled classes, which link an overloaded call to the right overload
 and add calls the names miss ([usage](usage.md#compiled-classes-java-kotlin)). Exact
 resolution with the Kotlin compiler is planned in

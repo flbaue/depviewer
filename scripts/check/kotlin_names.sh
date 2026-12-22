@@ -49,6 +49,63 @@ class S(val all: List<Second>) {
         when (val x = Second()) { else -> x.early() }
         x.late()
     }
+    fun inside(x: First) {
+        for (x: Second in all)
+            if (x.run() > 0)
+                x.early()
+        x.late()
+    }
+    fun operator(x: First) {
+        fun short(x: Second) = x.run() +
+            x.early()
+        x.late()
+    }
+    fun leading(x: First) {
+        for (x: Second in all) null
+            ?: x.early()
+        x.late()
+    }
+    fun logical(x: First) {
+        for (x: Second in all) check(true
+        ) || true
+            && x.early() > 0
+        x.late()
+    }
+    fun elseLine(x: First) {
+        for (x: Second in all)
+            if (true) x.run()
+            else
+                x.early()
+        x.late()
+    }
+    fun infix(x: First) {
+        for (x: Second in all) 1 shl
+            x.early()
+        x.late()
+    }
+    fun looped(x: First) {
+        for (x: Second in all)
+            while (x.run() > 0)
+                x.early()
+        x.late()
+    }
+    fun chain(x: First) {
+        for (x: Second in all) x
+            ?.early()
+        x.late()
+    }
+    fun attempt(x: First) {
+        for (x: Second in all)
+            try { }
+            finally { x.early() }
+        x.late()
+    }
+    fun counted(x: First) {
+        var n = 0
+        for (x: Second in all) n++
+        x.late()
+        if (n > 0) x.late()
+    }
     fun kept(x: First) = listOf(1)
         .map { x.late() }
     fun catch(only: (Int) -> Int, x: First): Int =
@@ -59,10 +116,11 @@ class S(val all: List<Second>) {
         x.late()
     }
 }'
-for f in block lambda loop line next caught local chosen; do
+for f in block lambda loop line next caught local chosen inside operator leading logical elseLine infix looped chain attempt; do
   sets_facts "main:a.S.$f > main:a.Second.early" "!main:a.S.$f > main:a.First.early" \
     "main:a.S.$f > main:a.First.late" "!main:a.S.$f > main:a.Second.late"
 done
+sets_facts 'main:a.S.counted > main:a.First.late' '!main:a.S.counted > main:a.Second.late'
 sets_facts '!main:a.S.catch > main:a.ScopeKt.First.only' 'main:a.S.kept > main:a.First.late' 'main:a.S.after > main:a.Second.early' 'main:a.S.after > main:a.Second.late'
 }
 
@@ -156,6 +214,35 @@ sets_facts "!main:b.U.outer > $E.Ent.isEmpty" "main:b.U.entry > $E.Ent.isEmpty" 
   'main:b.U.entryImport > *:java.util.AbstractMap' \
   'main:b.U.constant > *:kotlin.text.RegexOption' '!main:b.U.constant > *:kotlin.text.RegexOption.IGNORE_CASE' \
   '!main:b.U.constantImport > *:kotlin.text.RegexOption.MULTILINE'
+# The same class in an expression, with and without another file that names it (the order of files must not count).
+sets_tree nested-expression
+sets_src main/kotlin/c/E.kt 'package c
+import java.util.AbstractMap
+import java.util.concurrent.TimeUnit
+class E {
+    fun tested(x: Any) = x is Map.Entry<*, *>
+    fun cast(x: Any) { (x as Map.Entry<*, *>).key }
+    fun safe(x: Any) { x as? Map.Entry<*, *> }
+    fun literal() = Map.Entry::class
+    fun made() = AbstractMap.SimpleEntry(1, 2)
+    fun argument() = listOf<Map.Entry<String, String>>()
+    fun second() = mapOf<String, Map.Entry<String, String>>()
+    fun local() { val e: Map.Entry<String, String>? = null }
+    fun value() = TimeUnit.Seconds
+    fun method() = TimeUnit.valueOf("x")
+    fun boxed() { Box<List<Item>>().open() }
+}
+class Item
+class Box<T> { fun open() { } }'
+E='*:kotlin.collections.Map.Entry'
+for i in 1 2; do
+  sets_facts '!main:c.E.method > *:java.util.concurrent.TimeUnit.valueOf' 'main:c.E.boxed > main:c.Box.open' "main:c.E.tested > $E" "main:c.E.cast > $E" "main:c.E.safe > $E" "main:c.E.literal > $E" "main:c.E.argument > $E" \
+    "main:c.E.second > $E" "main:c.E.local > $E" 'main:c.E.made > *:java.util.AbstractMap.SimpleEntry' \
+    'main:c.E.tested > *:kotlin.collections.Map' 'main:c.E.value > *:java.util.concurrent.TimeUnit' '!main:c.E.value > *:java.util.concurrent.TimeUnit.Seconds'
+  sets_src main/kotlin/d/Other.kt 'package d
+import java.util.concurrent.TimeUnit
+class Other(val e: Map.Entry<String, String>, val s: TimeUnit.Seconds)'
+done
 }
 
 # An extension on a library type of a project type is none on the library class (ISS-055).

@@ -242,7 +242,7 @@ abstract class KotlinTokens {
         for (int k = i; k < e && k < i + 200; k++) {
             String s = f.t.get(k).s;
             if (s.equals("<")) depth++;
-            else if (s.equals(">") && --depth == 0) return k;
+            else if (s.equals(">")) { if (--depth == 0) return k; }
             else if (s.equals("(")) { k = f.close(k, e); continue; }
             else if (!(f.t.get(k).ident || s.equals(".") || s.equals(",") || s.equals("?") || s.equals("*")
                     || s.equals(":") || s.equals("->") || s.equals("@") || s.equals(")"))) return -1;
