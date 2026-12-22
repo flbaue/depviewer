@@ -6,7 +6,7 @@ status: open
 created: 2026-12-21
 updated: 2026-12-21
 sources: []
-related: ["[[FR-111-map-go-declarations-to-model-elements]]", "[[FR-112-derive-go-dependencies-from-the-type-checker]]"]
+related: ["[[FR-111-map-go-declarations-to-model-elements]]", "[[FR-112-derive-go-dependencies-from-the-type-checker]]", "[[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]]"]
 tags: [issue]
 severity: minor
 kind: ambiguity
