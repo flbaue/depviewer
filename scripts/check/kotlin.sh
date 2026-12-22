@@ -129,6 +129,26 @@ sets_facts "$N.typed > main:a.Face" "$N.typed > main:a.Dep" "$N.plain > main:a.F
   "$N.annotated > main:a.Face" "$N.annotated > main:a.Dep" "$N.annotatedBy > main:a.Dep" "$N.annotatedGetter > main:a.Dep" "$N.annotatedFun > main:a.Dep" \
   "!$N.fun" "$N.last" "!$N.last > main:a.Dep" "$N.Named.d > main:a.Dep" "$N.after > main:a.Face" \
   'main:a.NextKt.top > main:a.Face' 'main:a.NextKt.top > main:a.Dep' main:a.Other
+# An annotation of the project is not the type of the value.
+sets_tree annotated-value
+sets_src main/kotlin/a/Value.kt 'package a
+annotation class Ann(val v: String = "")
+class Dep
+interface Face { fun x(): Dep
+    val v: Int }
+class C {
+    val a =
+        @Ann
+        object : Face { override fun x() = Dep()
+            override val v = 1 }
+    val b = @Ann("x") @Ann object : Face { override fun x() = Dep()
+        override val v = 1 }
+    fun member() { a.v }
+    fun call() { a.x() }
+    fun sameLine() { b.v }
+}'
+sets_facts 'main:a.C.a > main:a.Ann' 'main:a.C.member > main:a.Face.v' '!main:a.C.member > main:a.Ann.v' 'main:a.C.call > main:a.Face.x' \
+  'main:a.C.sameLine > main:a.Face.v' '!main:a.C.sameLine > main:a.Ann.v'
 }
 
 # A member that matches several types a declaration uses gives no edge, also not to the type of a
