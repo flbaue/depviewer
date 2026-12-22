@@ -193,6 +193,9 @@ if [ -n "$ALL" ]; then
 fi
 
 if [ -n "$SKIPPED" ]; then
+  if [ "${DEPVIEWER_CHECK_STRICT:-0}" = 1 ]; then
+    fail "required checks did not run:$SKIPPED"
+  fi
   printf '\nAll checks passed, but these did not run (CI runs them all):%s\n' "$SKIPPED"
 else
   printf '\nAll checks passed.\n'

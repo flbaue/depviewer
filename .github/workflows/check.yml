@@ -52,7 +52,7 @@ jobs:
           cache: false
       - name: Fail instead of skipping
         run: python3 -I -c 'import yaml'
-      - run: scripts/check.sh wiki sizes
+      - run: DEPVIEWER_CHECK_STRICT=1 scripts/check.sh wiki sizes
 
   check:
     needs: changes
@@ -99,6 +99,7 @@ jobs:
           python3 -I -c 'import yaml'   # else check.sh skips the wiki scripts
       - run: scripts/check.sh
         env:
+          DEPVIEWER_CHECK_STRICT: "1"
           DEPVIEWER_CHECK_NETWORK: "1"   # the Go toolchain switch under --trust-project downloads Go
       # javac 23 and newer lint more than JDK 17, e.g. a doc comment that documents nothing
       # (dangling-doc-comments). The two sources check.sh compiles with -Werror, one at a time:
