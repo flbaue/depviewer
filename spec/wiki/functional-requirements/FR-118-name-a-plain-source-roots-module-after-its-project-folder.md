@@ -17,7 +17,7 @@ lane: backbone
 order:
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-22T00:43:26Z"
+delivery-checked: "2026-12-22T00:52:31Z"
 ---
 
 # Name a plain source root's module after its project folder
@@ -36,7 +36,7 @@ Plain source roots, also in a tree without `src/<set>/{java,kotlin}` folders, fo
 2. Each other file joins the nearest root above it.
 3. A file with no root above it makes its folder a root, shallowest folders first, so deeper files of step 3 join it.
 
-The default package names no folder, so its files take steps 2 and 3. No root lies above the scanned folder: a package path that starts above it gives the scanned folder.
+The default package names no folder, so its files take steps 2 and 3. No root lies above the scanned folder: a package path that starts above it gives the scanned folder. When one scanned folder holds another, their common files take the roots of the wider one.
 
 A root never takes in the files of another root, plain or `src/<set>/{java,kotlin}`.
 

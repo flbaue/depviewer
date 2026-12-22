@@ -46,7 +46,8 @@ They are scanned too, except the ones in `src/<name>/resources` of a project tha
 2. Any other file, also one in the default package, joins the nearest root above it.
 3. A file with no root above it makes its folder a root.
 
-No root lies above the scanned folder. The module is named after the root's folder, or after the
+No root lies above the scanned folder; of two scanned folders one of which holds the other, the wider
+one counts. The module is named after the root's folder, or after the
 folder above it when the root is called `src`: here `gen`. Roots with one name are one module. When
 two of their files have the same path, the scan keeps the first by sorted path and prints a note. A
 note also names each such root in a tree that has `src/<set>/{java,kotlin}` folders. To leave files

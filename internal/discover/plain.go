@@ -3,7 +3,6 @@ package discover
 import (
 	"os"
 	"path/filepath"
-	"slices"
 	"sort"
 	"strings"
 )
@@ -91,7 +90,7 @@ func rootAbove(in, dir string, isRoot map[string]bool) string {
 // newPlainRoot is a plain root, named after its folder or, when that is called src, after the one
 // above. Jars and compiled classes may lie in the folder above src and in the scanned folder.
 func newPlainRoot(in, dir string) Root {
-	r := Root{Dir: dir, ProjectDir: dir, Plain: true}
+	r := Root{Dir: dir, ProjectDir: dir, Plain: true, input: in}
 	project := dir
 	if filepath.Base(dir) == "src" {
 		project = filepath.Dir(dir)
@@ -111,11 +110,10 @@ type Clash struct {
 	Root                  Root   // of Dropped
 }
 
-// SettlePlain settles the plain roots of all inputs of a scan (FR-118): a file two inputs found stays
-// in its first root, also when that is a src/<set>/{java,kotlin} folder, and of the files with one path
-// in modules of one name the first by path stays. A plain root that keeps a file from another one gets
-// its build folders too, so that the order and overlap of the inputs do not change what they are worth.
-// Plain roots without a file are left out.
+// SettlePlain settles the plain roots of all inputs of a scan (FR-118). A file that two inputs found
+// belongs to its src/<set>/{java,kotlin} folder or else to the wider input, so that inputs below
+// another one change nothing. Of the files with one path in modules of one name the first by path
+// stays. Plain roots without a file are left out.
 func SettlePlain(roots []Root) ([]Root, []Clash) {
 	type key struct{ module, path string }
 	type entry struct {
@@ -124,17 +122,11 @@ func SettlePlain(roots []Root) ([]Root, []Clash) {
 		root int
 	}
 	var all []entry
-	seen := map[string]int{}
-	for i := range roots {
-		roots[i].files = keep(roots[i].files, func(f string) bool {
-			first, ok := seen[f]
-			if ok {
-				roots[first].lend(roots[i])
-			}
-			return !ok && !ownedBySet(roots[:i], f)
-		})
+	seen := map[string]bool{}
+	for _, i := range widestFirst(roots) {
+		roots[i].files = keep(roots[i].files, func(f string) bool { return !seen[f] && !ownedBySet(roots, f) })
 		for _, f := range roots[i].files {
-			seen[f] = i
+			seen[f] = true
 			all = append(all, entry{key{roots[i].Module, relSlash(roots[i].Dir, f)}, f, i})
 		}
 	}
@@ -159,13 +151,14 @@ func SettlePlain(roots []Root) ([]Root, []Clash) {
 	return out, clashes
 }
 
-// lend adds the folders where another root looks for jars and compiled classes.
-func (r *Root) lend(o Root) {
-	for _, b := range append([]string{o.ProjectDir}, o.Builds...) {
-		if b != r.ProjectDir && !slices.Contains(r.Builds, b) {
-			r.Builds = append(r.Builds, b)
-		}
+// widestFirst is the order of the roots by the depth of their input.
+func widestFirst(roots []Root) []int {
+	order := make([]int, len(roots))
+	for i := range order {
+		order[i] = i
 	}
+	sort.SliceStable(order, func(i, j int) bool { return depth(roots[order[i]].input) < depth(roots[order[j]].input) })
+	return order
 }
 
 // ownedBySet tells whether one of the src/<set>/{java,kotlin} roots holds the file.

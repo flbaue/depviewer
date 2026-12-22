@@ -194,6 +194,34 @@ func TestPackageClause(t *testing.T) {
 	}
 }
 
+// TestSettlePlainOverlap: an input below another one changes nothing, whatever their order.
+func TestSettlePlainOverlap(t *testing.T) {
+	root := tree(t, map[string]string{"a/src/p/A.java": "package p;", "a/p/B.java": "package p;", "it/src/itTest/java/q/C.java": "package q;"})
+	settle := func(inputs ...string) []Root {
+		var roots, used []Root
+		for _, in := range inputs {
+			r, err := FindRoots(filepath.Join(root, filepath.FromSlash(in)), true, nil)
+			must(t, err)
+			roots = append(roots, r...)
+		}
+		roots, _ = SettlePlain(roots)
+		for _, r := range roots {
+			if in := r.input; in == "" || in == root {
+				used = append(used, r)
+			} else {
+				t.Errorf("%v: %s belongs to %s", inputs, r.Dir, in)
+			}
+		}
+		return used
+	}
+	want := settle(".")
+	for _, inputs := range [][]string{{"a/src/p", "."}, {".", "a/src/p"}, {"a", "a/src", "."}, {"it/src/itTest/java/q", "."}} {
+		if got := settle(inputs...); !reflect.DeepEqual(got, want) {
+			t.Errorf("%v: %+v, want %+v", inputs, got, want)
+		}
+	}
+}
+
 // TestSettlePlainOwnedBySet: a file an earlier input scans in a src/<set>/java folder is no clash.
 func TestSettlePlainOwnedBySet(t *testing.T) {
 	root := tree(t, map[string]string{"shop/src/main/java/com/acme/X.java": "package com.acme;", "zother/com/acme/X.java": ""})

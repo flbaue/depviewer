@@ -17,6 +17,7 @@ type Root struct {
 	Plain                   bool     // its files are listed in files, because another root may lie below it
 	Outside                 bool     // a plain root of a tree that also has src/<set>/{java,kotlin} folders (FR-117)
 	Builds                  []string // plain: where to look for jars and compiled classes besides ProjectDir
+	input                   string   // plain: the scanned folder
 	files                   []string // plain: absolute paths, in walk order
 }
 

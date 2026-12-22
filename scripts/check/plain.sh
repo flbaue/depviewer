@@ -154,7 +154,7 @@ chmod 000 "$P/src"
 if ls "$P/src" >/dev/null 2>&1; then
   skip "unreadable src folder skipped: root reads it anyway"
 else
-  (plain_scan src-unreadable --exclude src --exclude examples --classes "$P") || { chmod 755 "$P/src"; fail "an unreadable src folder stops the scan"; }
+  (plain_scan src-unreadable --exclude src --exclude examples --classes "$P" && grep -q "^java: compiled classes: 0 read" "$L.log") || { chmod 755 "$P/src"; fail "an unreadable src folder stops the scan or lends its classes"; }
 fi
 chmod 755 "$P/src"
 # Its jars still count for them, also when none of its sources is scanned.
@@ -179,11 +179,13 @@ plain_src libs/a/src/Main.java 'class Main {
 touch "$P"/target/classes/*.class
 plain_scan contested --classes "$P"
 grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a file gets the uses of the one left out for it"; }
-# Nor with inputs that overlap, where the kept file belongs to the narrower one.
+# Nor with inputs that overlap, in any order.
 plain_src libs/a/src/X.java 'class X { static void x() { } }'
 touch "$P"/target/classes/*.class
-plain_scan contested-overlap --classes "$P/services" "$P"
-grep -q "^java: compiled classes: 0 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a file gets the uses of the one left out when the inputs overlap"; }
+for order in "services ." ". services" "services/a/src ."; do
+  plain_scan contested-overlap --classes $(for i in $order; do echo "$P/$i"; done)
+  grep -q "^java: compiled classes: 0 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a file gets the uses of the one left out with the inputs $order"; }
+done
 rm "$P/libs/a/src/X.java"
 # A third file that fits the class does not get it either.
 mkdir -p "$P/c/src" && cp "$P/libs/a/src/Main.java" "$P/c/src/" && touch "$P"/target/classes/*.class
@@ -208,6 +210,8 @@ plain_src a/p/Main.java 'package p; class Main {
 touch "$P"/a/target/classes/p/*.class
 plain_scan contested-own --classes "$P"
 grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a file in the project folder gets the uses of the one left out for it"; }
+plain_scan contested-own-overlap --classes "$P/a/src/p" "$P"
+grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a file gets the uses of the one left out when its package folder is scanned first"; }
 mkdir -p "$P/a/b/src/p" && cp "$P/a/p/Main.java" "$P/a/b/src/p/" && touch "$P"/a/target/classes/p/*.class
 plain_scan contested-own-third --classes "$P/a"
 grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a third file gets the uses of the one left out in a project folder"; }
