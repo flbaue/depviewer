@@ -144,7 +144,7 @@ final class ClassMode {
 
     /**
      * The file a compiled class comes from, of those with its source's package and name in several source
-     * sets (spec FR-131): the only one that declares the class, else the one in main or test, as the
+     * sets (spec FR-131): the only one that declares the class or is its facade, else the one in main or test, as the
      * folders of compiled classes are named. Without one it can come from any of them: null.
      */
     Node source(ClassFiles.ClassInfo c, List<Node> files) {
@@ -152,7 +152,10 @@ final class ClassMode {
         String top = c.name.split("\\$", 2)[0].replace('/', '.');
         List<Node> own = new ArrayList<>(files);
         own.removeIf(f -> children.getOrDefault(f.idx, List.of()).stream().noneMatch(n -> top.equals(n.q)));
-        if (own.isEmpty()) own = files;   // a file facade
+        if (own.isEmpty()) {   // a file facade, for the functions and properties of a file
+            own = new ArrayList<>(files);
+            own.removeIf(f -> children.getOrDefault(f.idx, List.of()).stream().noneMatch(n -> n.id.startsWith("M:")));
+        }
         if (own.size() == 1) return own.get(0);
         for (Node f : own) if (f.place.set().equals(f.test ? "test" : "main")) return f;
         return null;

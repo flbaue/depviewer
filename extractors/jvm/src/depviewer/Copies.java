@@ -133,4 +133,34 @@ final class Copies {
         while (n.place == null && n.parent >= 0) n = nodes.get(n.parent);
         return n.place;
     }
+
+    // A type is a node's index, or -1. For a name whose copies the place does not see (spec FR-131) it is
+    // hidden(a copy's index): no edge goes there, but the type of a value is known, so that no other type is
+    // guessed, and a use in a source set with a copy finds its own.
+
+    /** The type of a value whose copies disagree on it. */
+    static final int LOST = Integer.MIN_VALUE;
+
+    static int hidden(int copy) { return -2 - copy; }
+
+    /** The node a type is known by: for a hidden one any copy, which `see` exchanges at the place of use. */
+    static int known(int type) { return type < -1 ? -2 - type : type; }
+
+    /** The type as a place sees it: its own copy, hidden without one, and any other type as it is. */
+    static int see(int type, Root.Place place) {
+        type = known(type);
+        if (type < 0) return -1;
+        Node n = nodes.get(type);
+        if (n.copy.isEmpty() || any(n.q) == null) return type;
+        Node own = type(n.q, place);
+        return own != null ? own.idx : hidden(type);
+    }
+
+    /** The functions or properties a place sees (spec FR-131). */
+    static List<Integer> seen(List<Integer> ms, Root.Place place) {
+        if (sets.isEmpty()) return ms;
+        List<Integer> out = new ArrayList<>(ms);
+        out.removeIf(m -> !sees(nodes.get(m), place));
+        return out;
+    }
 }

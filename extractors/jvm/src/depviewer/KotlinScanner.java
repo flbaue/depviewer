@@ -3,6 +3,7 @@ package depviewer;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
+import static depviewer.Copies.*;
 import static depviewer.JavaRefs.*;
 import static depviewer.Model.*;
 
@@ -24,28 +25,9 @@ final class KotlinScanner extends KotlinDeclarations {
 
     // ------------------------------------------------ resolution
 
-    // A type is a node's index, or -1. For a name whose copies the place does not see (spec FR-131) it is
-    // hidden(a copy's index): no edge goes there, but the type of a value is known, so that no other type is
-    // guessed, and a use in a source set with a copy finds its own.
-
-    static int hidden(int copy) { return -2 - copy; }
-
-    /** The node a type is known by: for a hidden one any copy, which `see` exchanges at the place of use. */
-    static int known(int type) { return type < -1 ? -2 - type : type; }
-
-    /** The type as a place sees it: its own copy, hidden without one, and any other type as it is. */
-    static int see(int type, Root.Place place) {
-        type = known(type);
-        if (type < 0) return -1;
-        Node n = nodes.get(type);
-        if (n.copy.isEmpty() || Copies.any(n.q) == null) return type;
-        Node own = Copies.type(n.q, place);
-        return own != null ? own.idx : hidden(type);
-    }
-
     /** The type with a qualified name at a place. */
     int typeAt(String q, Root.Place place) {
-        Node n = Copies.type(q, place), any = n == null && Copies.hidden(q, place) ? Copies.any(q) : null;
+        Node n = type(q, place), any = n == null && hidden(q, place) ? any(q) : null;
         return n != null && isType(n) ? n.idx : any != null && isType(any) ? hidden(any.idx) : -1;
     }
 
@@ -118,19 +100,11 @@ final class KotlinScanner extends KotlinDeclarations {
             if (t == -1) continue;
             // What extends an `expect` type, or one with a copy per variant, extends every copy (spec FR-131).
             List<Integer> types = new ArrayList<>(List.of(known(t)));
-            if (t < 0 || expected.contains(t)) types.addAll(Copies.others(nodes.get(known(t))));
+            if (t < 0 || expected.contains(t)) types.addAll(others(nodes.get(known(t))));
             for (int type : types) index(members.computeIfAbsent(type, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
         }
         for (Object[] p : javaToKotlin) javaMemberRef((Raw) p[0], (int) p[1], (boolean) p[2]);
         for (Span sp : spans) refs(sp);
-    }
-
-    /** The functions or properties a place sees (spec FR-131). */
-    static List<Integer> seen(List<Integer> ms, Root.Place place) {
-        if (Copies.sets.isEmpty()) return ms;
-        List<Integer> out = new ArrayList<>(ms);
-        out.removeIf(m -> !Copies.sees(nodes.get(m), place));
-        return out;
     }
 
     /** The top-level functions and properties of a package with a name, or null if there are none. */
@@ -243,7 +217,7 @@ final class KotlinScanner extends KotlinDeclarations {
         if (fq != null) {
             int t = typeAt(fq, f.root.place);
             if (t != -1) return t;
-            if (Copies.betweenModules(fq) || Copies.hidden(fq, f.root.place)) return -1;   // ambiguous: left out (spec FR-099, FR-131)
+            if (betweenModules(fq) || hidden(fq, f.root.place)) return -1;   // ambiguous: left out (spec FR-099, FR-131)
             int dot = fq.lastIndexOf('.');
             String pkg = dot < 0 ? "" : fq.substring(0, dot), simple = fq.substring(dot + 1);
             if (topLevel.getOrDefault(pkg, Map.of()).containsKey(simple)) return -1;   // imported function
@@ -251,7 +225,7 @@ final class KotlinScanner extends KotlinDeclarations {
             // nested class of an imported type, e.g. import a.b.Outer.Inner
             int d2 = pkg.lastIndexOf('.');
             if (d2 > 0 && Character.isUpperCase(pkg.charAt(d2 + 1))) {
-                Node outer = Copies.type(pkg, f.root.place);
+                Node outer = type(pkg, f.root.place);
                 if (outer == null) return external(pkg.substring(0, d2), pkg, pkg.substring(d2 + 1), null);
             }
             return external(pkg.isEmpty() ? "(default package)" : pkg, fq, simple, null);
@@ -308,14 +282,49 @@ final class KotlinScanner extends KotlinDeclarations {
         return -1;
     }
 
-    /** The function or property a place sees, of those with a name; hidden (see above) if several sets have a copy. */
-    int visible(List<Integer> ms, Root.Place place, boolean call) {
-        int m = pick(seen(ms, place), call);
-        return m >= 0 ? m : hidden(ms.get(0));
+    /**
+     * The function or property a place sees, of those with a name. If several sets have a copy and the
+     * place none, -1, and its value is of the type all copies agree on.
+     */
+    int visible(Span sp, List<Integer> ms, boolean call, Flow flow) {
+        int m = pick(seen(ms, sp.f.root.place), call);
+        if (m < 0) {
+            List<Integer> types = new ArrayList<>();
+            for (int c : ms) types.add(valueType.getOrDefault(c, -1));
+            flow.value(agreed(types));
+        }
+        return m;
+    }
+
+    /** The one type of a value, given what each copy says: -1 if all leave it open, LOST if they differ. */
+    static int agreed(List<Integer> types) {
+        Set<String> names = new HashSet<>();
+        for (int t : types) names.add(t < 0 ? "" : nodes.get(t).q);
+        return names.size() == 1 ? types.get(0) : LOST;
+    }
+
+    /** The use of a name on a value whose type has copies the place does not see: linked only if every copy means the same node. */
+    int onHidden(int type, String name, boolean call, Flow flow) {
+        List<Integer> found = inCopies(type, name, call), types = new ArrayList<>();
+        for (int m : found) types.add(isType(nodes.get(m)) ? m : valueType.getOrDefault(m, -1));
+        flow.value(agreed(types));
+        boolean one = found.size() == 1 + others(nodes.get(type)).size() && Set.copyOf(found).size() == 1;
+        return one && nodes.get(found.get(0)).copy.isEmpty() ? found.get(0) : -1;
+    }
+
+    /** What a name means in each copy of a type that has it. */
+    List<Integer> inCopies(int type, String name, boolean call) {
+        List<Integer> copies = others(nodes.get(type)), found = new ArrayList<>();
+        copies.add(0, type);
+        for (int c : copies) {
+            int nt = nested(c, name), m = nt >= 0 ? nt : pick(lookup(c, name, Copies.place(nodes.get(c))), call);
+            if (m >= 0) found.add(m);
+        }
+        return found;
     }
 
     /** A name without receiver: member of an enclosing type, top-level in this package, or imported. */
-    int bare(Span sp, String name, boolean call) {
+    int bare(Span sp, String name, boolean call, Flow flow) {
         for (int k = sp.types.size() - 1; k >= 0; k--) {
             List<Integer> ms = lookup(sp.types.get(k), name, sp.f.root.place);
             if (!ms.isEmpty()) return pick(ms, call);
@@ -323,20 +332,20 @@ final class KotlinScanner extends KotlinDeclarations {
         KtFile f = sp.f;
         Root.Place place = f.root.place;
         List<Integer> l = topLevel(f.pkg, name);
-        if (l != null) return visible(l, place, call);
+        if (l != null) return visible(sp, l, call, flow);
         String fq = f.imports.get(name);
         if (fq != null) {
             int dot = fq.lastIndexOf('.');
             l = topLevel(dot < 0 ? "" : fq.substring(0, dot), fq.substring(dot + 1));
-            if (l != null) return visible(l, place, call);
+            if (l != null) return visible(sp, l, call, flow);
             if (dot > 0) {   // import of a member of a type (Java static import style / object member)
-                Node owner = Copies.type(fq.substring(0, dot), place);
+                Node owner = type(fq.substring(0, dot), place);
                 if (owner != null) { List<Integer> ms = lookup(owner.idx, fq.substring(dot + 1), place); if (!ms.isEmpty()) return pick(ms, call); }
             }
         }
         for (String p : f.starImports) {
             l = topLevel(p, name);
-            if (l != null) return visible(l, place, call);
+            if (l != null) return visible(sp, l, call, flow);
         }
         return -1;
     }
@@ -344,7 +353,7 @@ final class KotlinScanner extends KotlinDeclarations {
     /** Member with unknown receiver: unique match among the types this declaration / its class uses. */
     int guess(Span sp, String name, Set<Integer> used, boolean call) {
         int r = unique(used, name, call, sp.f.root.place);
-        if (r >= 0 || sp.types.isEmpty()) return r;
+        if (r != -1 || sp.types.isEmpty()) return r;
         Set<Integer> wider = new LinkedHashSet<>();
         int t = sp.types.get(sp.types.size() - 1);
         for (List<Integer> ms : members.getOrDefault(t, Map.of()).values())
@@ -353,8 +362,10 @@ final class KotlinScanner extends KotlinDeclarations {
         return unique(wider, name, call, sp.f.root.place);
     }
 
+    /** The only match for a name in the types, -1 without one, LOST if a type whose copies the place does not see may have it. */
     int unique(Set<Integer> cands, String name, boolean call, Root.Place place) {
         int found = -1;
+        for (int c : cands) if (c < 0 || see(c, place) < 0 && !inCopies(c, name, call).isEmpty()) return LOST;
         for (int c : cands) {
             List<Integer> ms = lookup(c, name, place);
             if (ms.isEmpty()) continue;
@@ -364,6 +375,9 @@ final class KotlinScanner extends KotlinDeclarations {
         }
         return found;
     }
+
+    /** Takes the type of a value: a node, -1 for unknown, LOST where copies disagree, so that none is guessed (spec FR-131). */
+    interface Flow { void value(int type); }
 
     void refs(Span sp) {
         KtFile f = sp.f;
@@ -397,13 +411,26 @@ final class KotlinScanner extends KotlinDeclarations {
             boolean afterDot = i > sp.s && (f.is(i - 1, ".") || f.is(i - 1, "::"));
             int call = callParen(f, i);
             boolean isCall = call >= 0 || f.is(i + 1, "{");
+            int at0 = i;
+            Flow flow = v -> {
+                if (v == -1) return;
+                used.add(v);
+                typeOf.put(at0, v);
+                if (call >= 0 && f.match[call] > call) typeOf.put(f.match[call], v);
+            };
             if (afterDot) {
                 Integer recv = i - 2 >= sp.s ? typeOf.get(i - 2) : null;
                 if (recv == null && i - 2 >= sp.s && t.get(i - 2).ident) recv = vars.get(t.get(i - 2).s);
                 int target = -1;
+                if (recv != null && recv == LOST) { flow.value(LOST); continue; }
                 if (recv != null && recv >= 0) {
-                    recv = see(recv, f.root.place);
-                    if (recv < 0) continue;   // a member of a type whose copy is ambiguous
+                    int seen = see(recv, f.root.place);
+                    if (seen < 0) {   // the type's copies are ambiguous here
+                        target = onHidden(recv, s, isCall, flow);
+                        if (target >= 0) edge(sp, target, line);
+                        continue;
+                    }
+                    recv = seen;
                     int nt = nested(recv, s);
                     if (nt >= 0) { addEdge(sp.from, nt, K_USES, line); used.add(nt); typeOf.put(i, nt); continue; }
                     List<Integer> ms = lookup(recv, s, f.root.place);
@@ -411,7 +438,7 @@ final class KotlinScanner extends KotlinDeclarations {
                     else if (!nodes.get(recv).kind.startsWith("ext")) continue;   // project type without such member
                 }
                 if (target < 0) target = guess(sp, s, used, isCall);
-                if (target >= 0) edgeTo(sp, target, isCall, line, i, call, typeOf, used);
+                if (target >= 0) { edge(sp, target, line); flow.value(valueType.getOrDefault(target, -1)); }
                 continue;
             }
             Integer vt = vars.get(s);
@@ -428,6 +455,7 @@ final class KotlinScanner extends KotlinDeclarations {
             }
             int c2 = callParen(f, at);
             if (ty < -1) {
+                used.add(known(ty));
                 typeOf.put(at, known(ty));
                 if (c2 >= 0 && f.match[c2] > c2) typeOf.put(f.match[c2], known(ty));
                 i = at;
@@ -448,20 +476,13 @@ final class KotlinScanner extends KotlinDeclarations {
                 i = at;
                 continue;
             }
-            int target = bare(sp, s, isCall);
-            if (target != -1) edgeTo(sp, target, isCall, line, i, call, typeOf, used);
+            int target = bare(sp, s, isCall, flow);
+            if (target >= 0) { edge(sp, target, line); flow.value(valueType.getOrDefault(target, -1)); }
         }
     }
 
-    void edgeTo(Span sp, int target, boolean isCall, int line, int i, int call, Map<Integer, Integer> typeOf, Set<Integer> used) {
-        String k = nodes.get(known(target)).kind;
-        boolean fn = k.equals("method") || k.equals("ctor");
-        if (target >= 0) addEdge(sp.from, target, fn ? K_CALL : K_ACCESS, line);
-        Integer vt = valueType.get(known(target));
-        if (vt != null) {
-            used.add(vt);
-            typeOf.put(i, vt);
-            if (call >= 0 && sp.f.match[call] > call) typeOf.put(sp.f.match[call], vt);
-        }
+    static void edge(Span sp, int target, int line) {
+        String k = nodes.get(target).kind;
+        addEdge(sp.from, target, k.equals("method") || k.equals("ctor") ? K_CALL : K_ACCESS, line);
     }
 }

@@ -158,6 +158,13 @@ sets_src main/java/a/U.java 'package a; class U { A a; int u(B b) { return b.m; 
 sets_facts errors=0 debug:a.A.d debug:a.B.e release:a.A.r release:a.B.s main:a.B.m 'main:a.U.u > main:a.B.m' '!main:a.U > *:a.A' '!main:a.U > *:?a.B.m'
 rm "$P/src/release/java/a/B.java"
 sets_facts errors=0 debug:a.A.d debug:a.B.e release:a.A.r main:a.B.m 'main:a.U.u > main:a.B.m'
+# A class without copies in the file of a copied one stays exact for the other sets.
+sets_tree shared
+sets_src main/java/a/F.java 'package a;
+/** F. */ @Deprecated class F { String s = "}"; } class G { F f; void g() { } }'
+sets_src test/java/a/F.java 'package a; class F { int t; }'
+sets_src test/java/a/T.java 'package a; class T { void t(G g) { g.g(); g.f.t = 1; } }'
+sets_facts errors=0 main:a.F test:a.F 'test:a.T.t > main:a.G.g' 'main:a.G.f > main:a.F' '!test:a.T > *:?G'
 }
 
 # Kotlin values whose type has copies: the copy the use sees counts, not the one the declaration sees.
@@ -170,7 +177,8 @@ fun Lock.withLock() { }
 fun make(): Platform = Platform()
 fun all(): List<Platform> = listOf()
 open class Holder(val p: Platform)
-open class Sub : Platform()'
+open class Sub : Platform()
+fun Platform.ext() { }'
 sets_src jvmMain/kotlin/a/Platform.kt 'package a
 class JvmLock { fun lock() { } }
 actual typealias Lock = JvmLock
@@ -190,24 +198,44 @@ class T { fun s(o: Other, q: Platform) { q.name() }
   fun u(o: Other) { Platform().name() }
   fun v(o: Other, q: a.Platform) { q.name() }
   fun w(o: Other, q: List<Platform>) { q.name() }
-  fun x(o: Other) { o.name() } }'
+  fun x(o: Other) { o.name() }
+  fun y() { val o = Other()
+    val p = make()
+    p.name() }
+  fun z(q: Platform) { q.ext() } }'
 sets_facts errors=0 'jvmMain:a.U.a > jvmMain:a.Platform.name' '!jvmMain:a.U > commonMain:a.Platform' 'jvmMain:a.U.b > jvmMain:a.Platform.name' \
   'jvmMain:a.U.c > jvmMain:a.Platform.jvm' 'jvmMain:a.U.d > commonMain:a.PlatformKt.Lock.withLock' 'jvmMain:a.U.e > commonMain:a.PlatformKt.Lock.withLock' \
   'jvmMain:a.U.f > jvmMain:a.Platform.jvm' 'jvmMain:a.U.g > jvmMain:a.Platform.jvm' '!jvmTest:a.T > *:a.Platform' '!jvmTest:a.T.s > *:a.Other.name' '!jvmTest:a.T.t > *:a.Other.name' \
-  '!jvmTest:a.T.u > *:a.Other.name' '!jvmTest:a.T.v > *:a.Other.name' '!jvmTest:a.T.w > *:a.Other.name' 'jvmTest:a.T.x > jvmTest:a.Other.name'
+  '!jvmTest:a.T.u > *:a.Other.name' '!jvmTest:a.T.v > *:a.Other.name' '!jvmTest:a.T.w > *:a.Other.name' '!jvmTest:a.T.y > *:a.Other.name' 'jvmTest:a.T.z > commonMain:a.PlatformKt.Platform.ext' 'jvmTest:a.T.x > jvmTest:a.Other.name'
 sets_tree javavalues
 sets_src main/java/a/Maker.java 'package a; public class Maker { public static Config make() { return null; } public static class Sub extends Config { } }'
 sets_src main/kotlin/a/Ext.kt 'package a
-fun Config.ext() { }'
+fun Config.ext() { }
+class Other { fun name() { }
+  fun log() { } }
+class M { fun a(o: Other, c: Config) { c.next().name() }
+  fun b(o: Other) { Config.Part().name() }
+  fun c() { logger().log() }
+  fun d(o: Other) { val l = logger()
+    l.log() }
+  fun e(c: Config) { c.ext() }
+  fun f(c: Config) { c.base() }
+  fun g(o: Other) { o.name() } }'
+sets_src main/java/a/Base.java 'package a; public class Base { public void base() { } }'
 for s in debug release; do
-  sets_src $s/java/a/Config.java "package a; public class Config { public void $s() { } }"
+  sets_src $s/java/a/Config.java "package a; public class Config extends Base { public void $s() { } public void name() { } public Config next() { return this; }
+  public static class Part { public void name() { } } }"
   sets_src $s/kotlin/a/Use$s.kt "package a
+class Log$s { fun log() { } }
+fun logger() = Log$s()
 class Use$s { fun a() { Maker.make().$s() }
   fun b(m: Maker.Sub) { m.$s() }
   fun c(c: Config) { c.ext() } }"
 done
 sets_facts errors=0 'debug:a.Usedebug.a > debug:a.Config.debug' 'release:a.Userelease.a > release:a.Config.release' 'debug:a.Usedebug.b > debug:a.Config.debug' \
-  'release:a.Userelease.b > release:a.Config.release' 'debug:a.Usedebug.c > main:a.ExtKt.Config.ext' 'release:a.Userelease.c > main:a.ExtKt.Config.ext' '!debug:a > release:a.Config'
+  'release:a.Userelease.b > release:a.Config.release' 'debug:a.Usedebug.c > main:a.ExtKt.Config.ext' 'release:a.Userelease.c > main:a.ExtKt.Config.ext' '!debug:a > release:a.Config' \
+  '!main:a.M > debug:a' '!main:a.M > release:a' '!main:a.M.a > main:a.Other.name' '!main:a.M.b > main:a.Other.name' '!main:a.M.c > main:a.Other.log' '!main:a.M.d > main:a.Other.log' \
+  'main:a.M.e > main:a.ExtKt.Config.ext' 'main:a.M.f > main:a.Base.base' 'main:a.M.g > main:a.Other.name'
 }
 
 # Java calls a Kotlin function one set declares, in a file several sets have.
@@ -253,4 +281,18 @@ grep -q "^java: compiled classes: 3 read, 0 older .*, 0 added$" "$L.log" || { ca
 mv "$P/src/main" "$P/src/extra"
 sets_facts --classes errors=0 '!extra:a.Mn > extra:a.K'
 grep -q "^java: compiled classes: 3 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a class only one set declares is left out"; }
+# A Kotlin file's facade class comes from the file with functions. javac stands in for the Kotlin compiler.
+sets_tree facades
+sets_src gen/kotlin/a/Same.kt 'package a
+fun gen() {
+  K.k() }'
+sets_src main/kotlin/a/Same.kt 'package a
+class Mn { fun a() {
+  val i = 0 } }'
+sets_src main/java/a/K.java 'package a; class K { static void k() { } }'
+mkdir -p "$P/../facade" && printf 'package a;\nclass SameKt { static void gen() {\n  K.k(); } }\n' > "$P/../facade/SameKt.java"
+javac --release 17 -d "$P/target/classes" "$P/../facade/SameKt.java" "$P/src/main/java/a/K.java"
+python3 -I -c 'import sys; p = sys.argv[1]; b = open(p, "rb").read(); a = b"\0\x0bSameKt.java"; assert a in b; open(p, "wb").write(b.replace(a, b"\0\x07Same.kt"))' "$P/target/classes/a/SameKt.class"
+sets_facts --classes errors=0 '!main:a.Mn > main:a.K' 'gen:a.SameKt.gen > main:a.K.k'
+grep -q "^java: compiled classes: 2 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a facade is read for the wrong file"; }
 }

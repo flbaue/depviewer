@@ -70,7 +70,7 @@ final class JavaScanner {
     /** Compiles the files, in groups where modules or source sets declare the same class, and scans their trees. */
     void compile(JavaCompiler jc, List<String> opts, Map<Path, Root> rootOfFile, int[] errors, List<String> firstErrors) throws IOException {
         JavaGroups.Diags diags = new JavaGroups.Diags();
-        JavacTask task = JavaGroups.task(jc, diags, opts, rootOfFile.keySet());
+        JavacTask task = JavaGroups.task(jc, diags, opts, rootOfFile.keySet(), Map.of());
         List<CompilationUnitTree> units = new ArrayList<>();
         for (CompilationUnitTree u : task.parse()) units.add(u);
         JavaGroups.names(units, rootOfFile);
@@ -85,9 +85,9 @@ final class JavaScanner {
         // One group at a time, each scanned right after its javac run and then let go, so that only
         // one run is in memory. The model then lists the groups' files in turn.
         boolean first = true;
-        for (JavaGroups.Group g : JavaGroups.groups(units, rootOfFile, dups)) {
+        for (JavaGroups.Group g : JavaGroups.groups(units, rootOfFile, dups, Trees.instance(task).getSourcePositions())) {
             JavaGroups.Diags gd = new JavaGroups.Diags();
-            JavacTask gt = JavaGroups.task(jc, gd, opts, g.files);
+            JavacTask gt = JavaGroups.task(jc, gd, opts, g.files, g.texts);
             List<CompilationUnitTree> own = new ArrayList<>();
             for (CompilationUnitTree u : gt.parse()) own.add(u);
             JavaGroups.analyze(gt);
