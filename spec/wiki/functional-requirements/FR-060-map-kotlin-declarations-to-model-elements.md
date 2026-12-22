@@ -49,6 +49,7 @@ Top-level functions and properties are children of their file. Types are qualifi
 - [ ] `test/checks/jvm.py` finds an unnamed companion as `Companion` with kind `object`.
 - [ ] A top-level function's qualified name starts with its file facade, e.g. `com.example.NotificationsKt`.
 - [ ] A declaration on the line after `lateinit var z: String` has its own node and dependencies.
+- [ ] The dependencies of an `object : Face { … }` on the line after a property's `=` or `by` belong to the property.
 
 ## Hierarchy
 

@@ -2,18 +2,18 @@
 id: ISS-050
 type: issue
 title: Kotlin drops an object on the line after a property's equals sign
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
-related: ["[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]"]
+related: ["[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-056-kotlin-drops-an-object-on-the-line-after-an-operator-or-else]]"]
 tags: [issue]
 severity: major
 kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Kotlin drops an object on the line after a property's equals sign
@@ -43,4 +43,4 @@ class NextLine {
 
 **Recommendation.** Option 1. It is a small fix of specified behaviour.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22. What follows a `=` or `by` on the next line is the value of the property, also after annotations. This holds for the `=` of an accessor, too. The step `kotlin` of `scripts/check.sh` tests each form. Values after other operators stay open in [[ISS-056-kotlin-drops-an-object-on-the-line-after-an-operator-or-else]].

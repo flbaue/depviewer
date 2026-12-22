@@ -4,6 +4,8 @@
 step_kotlin() {
 step "Kotlin declarations and type aliases (spec/wiki/functional-requirements/FR-060-map-kotlin-declarations-to-model-elements.md, FR-061)"
 kotlin_property_ends
+kotlin_next_line
+kotlin_ambiguous
 kotlin_class_alias
 kotlin_library_alias
 }
@@ -73,6 +75,104 @@ sets_facts main:a.Late.z main:a.Late.lost 'main:a.Late.lost > main:a.Dep' '!main
   'main:a.Kept.a > main:a.Dep' 'main:a.Kept.b > main:a.Dep' 'main:a.Kept.d > main:a.Dep' 'main:a.Kept.e > main:a.Dep' \
   main:a.Kept.f 'main:a.Kept.g > main:a.Dep' '!main:a.Kept.f > main:a.Dep' \
   main:a.Kept.i 'main:a.Kept.j > main:a.Dep' '!main:a.Kept.i > main:a.Dep'
+}
+
+# An object or a function on the line after `=` or `by` is the value and no declaration (ISS-050).
+kotlin_next_line() {
+sets_tree next-line
+sets_src main/kotlin/a/Next.kt 'package a
+class Dep
+interface Face { fun x(): Dep }
+class Next {
+    val typed: Any =
+        object : Face { override fun x() = Dep() }
+    val plain =
+        object : Face { override fun x() = Dep() }
+    val function =
+        fun(): Dep { return Dep() }
+    val delegate: Face by
+        object : Face { override fun x() = Dep() }
+    val getter: Any
+        get() =
+            object : Face { override fun x() = Dep() }
+    var setter: Any = 1
+        set(v) =
+            object : Face { override fun x() = Dep() }.run { }
+    val commented: Any = // why
+        object : Face { override fun x() = Dep() }
+    val annotated: Any =
+        @Suppress("X")
+        @Deprecated("") object : Face { override fun x() = Dep() }
+    val annotatedBy: Face by
+        @Suppress("X")
+        object : Face { override fun x() = Dep() }
+    val annotatedGetter: Any
+        get() =
+            @Suppress("X")
+            object : Face { override fun x() = Dep() }
+    val last = 1
+    @Deprecated("")
+    object Named { val d = Dep() }
+    fun after() =
+        object : Face { override fun x() = Dep() }
+    fun annotatedFun() =
+        @Suppress("X")
+        object : Face { override fun x() = Dep() }
+}
+val top: Any =
+    object : Face { override fun x() = Dep() }
+object Other'
+N=main:a.Next
+sets_facts "$N.typed > main:a.Face" "$N.typed > main:a.Dep" "$N.plain > main:a.Face" "$N.plain > main:a.Dep" \
+  "$N.function > main:a.Dep" "$N.delegate > main:a.Face" "$N.delegate > main:a.Dep" "$N.getter > main:a.Face" "$N.getter > main:a.Dep" \
+  "$N.setter > main:a.Face" "$N.setter > main:a.Dep" "$N.commented > main:a.Face" "$N.commented > main:a.Dep" \
+  "$N.annotated > main:a.Face" "$N.annotated > main:a.Dep" "$N.annotatedBy > main:a.Dep" "$N.annotatedGetter > main:a.Dep" "$N.annotatedFun > main:a.Dep" \
+  "!$N.fun" "$N.last" "!$N.last > main:a.Dep" "$N.Named.d > main:a.Dep" "$N.after > main:a.Face" \
+  'main:a.NextKt.top > main:a.Face' 'main:a.NextKt.top > main:a.Dep' main:a.Other
+# An annotation of the project is not the type of the value.
+sets_tree annotated-value
+sets_src main/kotlin/a/Value.kt 'package a
+annotation class Ann(val v: String = "")
+class Dep
+interface Face { fun x(): Dep
+    val v: Int }
+class C {
+    val a =
+        @Ann
+        object : Face { override fun x() = Dep()
+            override val v = 1 }
+    val b = @Ann("x") @Ann object : Face { override fun x() = Dep()
+        override val v = 1 }
+    fun member() { a.v }
+    fun call() { a.x() }
+    fun sameLine() { b.v }
+}'
+sets_facts 'main:a.C.a > main:a.Ann' 'main:a.C.member > main:a.Face.v' '!main:a.C.member > main:a.Ann.v' 'main:a.C.call > main:a.Face.x' \
+  'main:a.C.sameLine > main:a.Face.v' '!main:a.C.sameLine > main:a.Ann.v'
+}
+
+# A member that matches several types a declaration uses gives no edge, also not to the type of a
+# property of the class (ISS-052). Without a match there, the property types still count.
+kotlin_ambiguous() {
+sets_tree ambiguous
+sets_src main/kotlin/a/Amb.kt 'package a
+class P { val size = 1
+    fun go() { } }
+class Q { val size = 1
+    fun go() { } }
+class R { val size = 1
+    fun go() { }
+    val only = 1 }
+class Amb(val r: R) {
+    fun property(p: List<P>, q: List<Q>) { p.map { it.size }; q.first() }
+    fun call(p: List<P>, q: List<Q>) { p.map { it.go() }; q.first() }
+    fun one(p: List<P>) { p.map { it.size } }
+    fun none(p: List<P>, q: List<Q>) { p.map { it.only }; q.first() }
+}'
+A=main:a.Amb
+sets_facts "!$A.property > main:a.R.size" "!$A.property > main:a.P.size" "!$A.property > main:a.Q.size" \
+  "!$A.call > main:a.R.go" "!$A.call > main:a.P.go" "!$A.call > main:a.Q.go" \
+  "$A.one > main:a.P.size" "$A.none > main:a.R.only"
 }
 
 # An extension on an alias of a project class is one on the class (ISS-048).
