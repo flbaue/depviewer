@@ -114,6 +114,9 @@ regroup it, for example into layers, without changing the code:
 To undo an assignment, drag the element back onto an ungrouped row. Use the **⋯** menu to create,
 copy, rename or delete views; keep several, e.g. one for layers and one for features.
 
+To check the architecture in CI, let `depviewer init path/to/myproject` draft an architecture file with
+groups and rules from the code, and edit it ([drafting](drafting.md)).
+
 ## 7. Save and share
 
 - Views are saved in your browser automatically, per project title.

@@ -390,12 +390,21 @@ func loadModel(given bool, file string, o options, inputs []string, template str
 	return &checkModel{text: text, root: root, nodes: nodes, graph: arch.NewGraph(root), dirs: o.dirs, plainFiles: o.plainFiles}, nil
 }
 
-// scanToJSON scans the project directories with the scan options into a temporary JSON model and
-// returns it. The options then hold the places of its modules and files.
+// scanToJSON is scanTemp for the commands that exit 2 when the scan fails.
 func scanToJSON(o *options, inputs []string, template string, stderr io.Writer) (string, error) {
+	file, err := scanTemp(o, inputs, template, stderr)
+	if err != nil {
+		return "", bad(err.Error())
+	}
+	return file, nil
+}
+
+// scanTemp scans the project directories with the scan options into a temporary JSON model and
+// returns it. The options then hold the places of its modules and files.
+func scanTemp(o *options, inputs []string, template string, stderr io.Writer) (string, error) {
 	f, err := os.CreateTemp("", "depviewer-check*.json")
 	if err != nil {
-		return "", bad("scan failed: " + err.Error())
+		return "", fail("scan failed: " + err.Error())
 	}
 	_ = f.Close()
 	o.inputs, o.out, o.template, o.internal = inputs, f.Name(), template, true
@@ -404,7 +413,7 @@ func scanToJSON(o *options, inputs []string, template string, stderr io.Writer) 
 	}
 	if err := scan(o, stderr); err != nil {
 		_ = os.Remove(f.Name())
-		return "", bad(err.Error())
+		return "", err
 	}
 	return f.Name(), nil
 }
