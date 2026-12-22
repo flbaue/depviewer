@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-05
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: ["[[ISS-004-should-name-based-violations-fail-the-build-by-default]]"]
+related: ["[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[ISS-030-folding-nested-targets-can-lose-violation-references]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

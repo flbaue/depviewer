@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-11
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: ["[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
+related: ["[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]", "[[ISS-030-folding-nested-targets-can-lose-violation-references]]"]
 tags: [domain-term]
 aliases: []
 bounded-context: depviewer

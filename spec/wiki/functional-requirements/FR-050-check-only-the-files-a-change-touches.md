@@ -6,7 +6,7 @@ status: review
 created: 2026-11-27
 updated: 2026-12-08
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: []
+related: ["[[ISS-036-how-can-ci-catch-new-violations-in-unchanged-callers]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

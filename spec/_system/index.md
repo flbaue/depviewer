@@ -343,6 +343,14 @@ every capture (the `sys42-capture` skill).
 - [[ISS-027-check-the-mmi-table-of-fr-122-against-lilienthal-s-book]] Check the MMI table of FR-122 against Lilienthal's book (gap, major, open)
 - [[ISS-028-selectors-cannot-name-npm-scoped-modules]] Selectors cannot name npm scoped modules (gap, minor, resolved)
 - [[ISS-029-source-sets-that-declare-one-class-share-one-node]] Source sets that declare one class share one node (gap, major, open)
+- [[ISS-030-folding-nested-targets-can-lose-violation-references]] Folding nested targets can lose violation references (risk, major, open)
+- [[ISS-031-shared-go-declarations-can-hide-dependencies-of-later-variab]] Shared Go declarations can hide dependencies of later variables (ambiguity, minor, open)
+- [[ISS-032-go-init-functions-in-one-file-can-share-a-fingerprint]] Go init functions in one file can share a fingerprint (risk, minor, open)
+- [[ISS-033-how-should-checks-report-incomplete-go-coverage]] How should checks report incomplete Go coverage? (gap, major, open)
+- [[ISS-034-should-new-edges-inside-an-accepted-cycle-fail-a-check]] Should new edges inside an accepted cycle fail a check? (question, major, open)
+- [[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]] Should external packages have distinct identities by ecosystem? (question, minor, open)
+- [[ISS-036-how-can-ci-catch-new-violations-in-unchanged-callers]] How can CI catch new violations in unchanged callers? (gap, major, open)
+- [[ISS-037-go-methods-in-separate-files-can-escape-type-cycle-checks]] Go methods in separate files can escape type cycle checks (risk, major, open)
 
 ## Sources
 

@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-11-28
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: []
+related: ["[[ISS-032-go-init-functions-in-one-file-can-share-a-fingerprint]]", "[[ISS-034-should-new-edges-inside-an-accepted-cycle-fail-a-check]]"]
 tags: [domain-term]
 aliases: []
 bounded-context: depviewer
