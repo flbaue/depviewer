@@ -99,16 +99,53 @@ func TestInitForce(t *testing.T) {
 	}
 }
 
-// TestInitForceUnusable: a file that cannot be read gives the scan's warning and is replaced.
+// TestInitForceUnusable: a file whose exclude list cannot be read, and a link that leads nowhere, stay
+// as they are even with --force: the list would be lost (FR-085).
 func TestInitForceUnusable(t *testing.T) {
 	_, p, file := initProject(t)
-	writeFile(t, file, "{", 0o644)
+	for _, text := range []string{"{", `{"exclude": ["**/gen", "a//b"], "views": []}`} {
+		writeFile(t, file, text, 0o644)
+		code, out, errOut := scanWith("init", "--force", p)
+		if code != 2 || out != "" || !strings.HasPrefix(errOut, "depviewer init: "+file+": ") ||
+			!strings.HasSuffix(errOut, " (its exclude list cannot be kept; correct or delete the file)\n") {
+			t.Errorf("%d %q %q", code, out, errOut)
+		}
+		if got := read(t, file); got != text {
+			t.Errorf("the file is %q", got)
+		}
+	}
+	must(t, os.Remove(file))
+	must(t, os.Symlink("nowhere.json", file))
 	code, _, errOut := scanWith("init", "--force", p)
-	if code != 0 || strings.Count(errOut, "warning: ") != 1 {
+	if want := "depviewer init: " + file + " is a link to a file that does not exist\n"; code != 2 || errOut != want {
+		t.Errorf("a dangling link: %d %q", code, errOut)
+	}
+}
+
+// TestInitFileWrittenMeanwhile: a file that appears during the scan is not overwritten (FR-085).
+func TestInitFileWrittenMeanwhile(t *testing.T) {
+	e, p, file := initProject(t)
+	exe := filepath.Join(e.dir, "bin", "java")
+	writeFile(t, exe, strings.Replace(read(t, exe), "#!/bin/sh\n", "#!/bin/sh\necho mine > '"+file+"'\n", 1), 0o755)
+	if code, _, errOut := scanWith("init", p); code != 2 || !strings.Contains(errOut, " exists (--force overwrites it)") {
 		t.Errorf("%d %q", code, errOut)
 	}
-	if _, err := arch.Load(file); err != nil {
-		t.Error(err)
+	if got := read(t, file); got != "mine\n" {
+		t.Errorf("the file is %q", got)
+	}
+}
+
+// TestInitNoCode: a scan that finds no code outside tests exits 1 and writes nothing (FR-085).
+func TestInitNoCode(t *testing.T) {
+	e, _, _ := initProject(t)
+	p := e.project(t, "tests", "src/test/java/A.java")
+	writeFile(t, filepath.Join(e.dir, "fragment-java.json"), `{"contract": 1, "packageSep": ".", "errors": 0, "nodes": [], "edges": []}`, 0o644)
+	code, _, errOut := scanWith("init", p)
+	if code != 1 || !strings.HasSuffix(errOut, "depviewer init: the scan found no code outside tests to draft from\n") {
+		t.Errorf("%d %q", code, errOut)
+	}
+	if got := files(t, p); !reflect.DeepEqual(got, []string{"src"}) {
+		t.Errorf("files %v", got)
 	}
 }
 

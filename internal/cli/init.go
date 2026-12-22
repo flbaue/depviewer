@@ -22,7 +22,7 @@ type initOptions struct {
 }
 
 // runInit drafts an architecture file: exit 0 when it was written, 1 when the scan failed or the file
-// cannot be written, 2 on invalid arguments and for an existing file without --force.
+// cannot be written, 2 on invalid arguments and for an existing file that may not be replaced.
 func runInit(args []string, stdout, stderr io.Writer) int {
 	o, err := parseInit(args)
 	if err == nil && o.help {
@@ -101,7 +101,10 @@ func (o *initOptions) run(stdout, stderr io.Writer) error {
 	if err := o.mayWrite(file); err != nil {
 		return err // before the scan, which would be for nothing
 	}
-	excludes, _ := arch.ReadExcludes(file) // the scan warns about a file it cannot read
+	excludes, err := keptExcludes(file)
+	if err != nil {
+		return err
+	}
 	tmp, err := scanTemp(&o.scan, []string{o.dir}, "", stderr)
 	if err != nil {
 		return err
@@ -118,7 +121,7 @@ func (o *initOptions) run(stdout, stderr io.Writer) error {
 	}
 	draft := arch.NewDraft(m.graph, excludes)
 	if draft == nil {
-		return fail("the project has only test code, nothing to draft from")
+		return fail("the scan found no code outside tests to draft from")
 	}
 	if err := o.mayWrite(file); err != nil {
 		return err // written during the scan
@@ -130,12 +133,30 @@ func (o *initOptions) run(stdout, stderr io.Writer) error {
 	return err
 }
 
-// mayWrite refuses an existing file, also a link that leads nowhere, unless --force is given.
+// mayWrite refuses an existing file unless --force is given, and always a link that leads nowhere.
 func (o *initOptions) mayWrite(file string) error {
-	if _, err := os.Lstat(file); err == nil && !o.force {
+	if _, err := os.Lstat(file); err != nil {
+		return nil
+	}
+	if !o.force {
 		return bad(file + " exists (--force overwrites it)")
 	}
+	if !exists(file) {
+		return bad(file + " is a link to a file that does not exist")
+	}
 	return nil
+}
+
+// keptExcludes is the exclude list of the file --force replaces, which must not get lost.
+func keptExcludes(file string) ([]string, error) {
+	if info, err := os.Stat(file); err != nil || info.IsDir() {
+		return nil, nil // no file, or a folder that cannot be replaced anyway
+	}
+	l, err := arch.ReadExcludes(file)
+	if err != nil {
+		return nil, bad(err.Error() + " (its exclude list cannot be kept; correct or delete the file)")
+	}
+	return l, nil
 }
 
 // replaceFile writes a file whole or not at all: beside it first, then in its place. A link stays, and

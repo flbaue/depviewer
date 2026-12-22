@@ -201,7 +201,8 @@ Options:
 Exit codes:
   0  the file was written
   1  the scan failed or found no code outside tests, or the file cannot be written
-  2  invalid arguments, or the file exists and --force is not given
+  2  invalid arguments, or the file exists and --force is not given or cannot keep its
+     "exclude" list
 
 Docs: {docs}/drafting.md
 `

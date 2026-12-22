@@ -221,6 +221,31 @@ func TestDraftPrefix(t *testing.T) {
 	}
 }
 
+// TestDraftThroughPrefix: files directly in the prefix are in no group, but the dependencies through
+// them count for the order, as in the viewer (FR-085).
+func TestDraftThroughPrefix(t *testing.T) {
+	files := []string{"m:p Hub", "m:p.base B", "m:p.web W"}
+	d, _ := wantDraft(t, draftModel(t, files, []string{"m:p.web W > m:p Hub", "m:p Hub > m:p.base B"}),
+		[]string{"web: package:p.web.**", "base: package:p.base.**"}, `[web, base]`)
+	if d.Groups != 2 || d.Ungrouped != "p" || len(d.Cycles) != 0 {
+		t.Errorf("%+v", d)
+	}
+	// Test code in the prefix does not count.
+	wantDraft(t, draftModel(t, append(files[1:], "!m:p Hub"), []string{"m:p.web W > m:p Hub", "m:p Hub > m:p.base B"}),
+		[]string{"base: package:p.base.**", "web: package:p.web.**"}, `[base, web]`)
+	// A cycle through the file: its packages share a layer. One package in a cycle with the file does not need one.
+	d, _ = wantDraft(t, draftModel(t, files, []string{"m:p Hub > m:p.base B", "m:p Hub > m:p.web W", "m:p.base B > m:p Hub", "m:p.web W > m:p.base B"}),
+		[]string{"cycle:", "cycle/base: package:p.base.**", "cycle/web: package:p.web.**"}, `[cycle]`)
+	if !reflect.DeepEqual(d.Cycles, [][]string{{"base", "web"}}) {
+		t.Errorf("%+v", d)
+	}
+	d, _ = wantDraft(t, draftModel(t, files, []string{"m:p Hub > m:p.web W", "m:p.web W > m:p Hub", "m:p Hub > m:p.base B"}),
+		[]string{"web: package:p.web.**", "base: package:p.base.**"}, `[web, base]`)
+	if len(d.Cycles) != 0 {
+		t.Errorf("%+v", d)
+	}
+}
+
 // TestDraftModules: several modules get a group each. A name with "@" gets a pattern that selects
 // it alone, else its key in assign (FR-085, FR-027).
 func TestDraftModules(t *testing.T) {

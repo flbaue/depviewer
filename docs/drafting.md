@@ -16,7 +16,7 @@ next: name the groups, correct their order, then run depviewer check
 ```
 
 - **Groups:** one per module when the project has several, else one per package, one level below the
-  package all code shares. Files directly in that package are in no group, and a note says so. Test
+  package all code shares. Files directly in that package are in no group, and a note says so. Dependencies through them still count for the order. Test
   code and libraries get no group.
 - **Order:** the `layers` rule lists the groups so that each one depends only on those after it. Groups
   that depend on each other share a layer: they become subgroups of one group, which the rule lists.
@@ -27,11 +27,12 @@ next: name the groups, correct their order, then run depviewer check
 
 An existing `architecture.json` stays as it is unless you pass `--force`. Then the draft replaces it, and only
 its `"exclude"` list is kept. The globs of `--exclude` are added to that list, so that `check` leaves out the same code.
+If the list cannot be read, for example because the file is no valid JSON, `init` changes nothing and exits 2.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The file was written. |
 | 1 | The scan failed or found no code outside tests, or the file cannot be written. |
-| 2 | Invalid arguments, or the file exists and `--force` is not given. |
+| 2 | Invalid arguments, or the file exists and `--force` is not given or cannot keep its `"exclude"` list. |
 
 The fields of the file, the selectors and the rules are described in [usage](usage.md#checking-the-architecture).

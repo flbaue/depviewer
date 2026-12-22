@@ -25,20 +25,23 @@ type Draft struct {
 // draftColors are the colours the viewer gives new groups.
 var draftColors = []string{"#e07a2f", "#2a9d8f", "#8e5cd9", "#e05780", "#3a86ff", "#6a994e", "#c9a227", "#577590", "#d62828", "#4d908e"}
 
-// draftUnit is a module or a package that gets a group: its nodes in the model, one per language or source.
+// draftUnit is a module or a package that gets a group: its nodes in the model, one per language or
+// source. A file directly in the shared package is a unit without a group: it counts for the order only.
 type draftUnit struct {
-	label string
-	nodes []int
+	label   string
+	nodes   []int
+	noGroup bool
 }
 
 // drafting is one run of NewDraft.
 type drafting struct {
 	*Draft
-	g      *Graph
-	live   []bool // the nodes with code that is no test code
-	units  []draftUnit
-	unitOf []int           // per node its unit, -1 for none
-	taken  map[string]bool // the group ids
+	g          *Graph
+	live       []bool // the nodes with code that is no test code
+	units      []draftUnit
+	unitOf     []int           // per node its unit, -1 for none
+	taken      map[string]bool // the group ids
+	containers []int           // the modules and packages with code that is no test code: all a pattern here can select
 }
 
 // NewDraft proposes groups and rules for the model, nil when it has no code outside tests. exclude
@@ -52,7 +55,6 @@ func NewDraft(g *Graph, exclude []string) *Draft {
 	if len(d.units) == 1 {
 		d.packages()
 	}
-	d.Groups = len(d.units)
 	d.indexUnits()
 	d.build(exclude)
 	return d.Draft
@@ -100,7 +102,7 @@ func (d *drafting) children(parents ...int) []draftUnit {
 func (d *drafting) packages() {
 	base := d.units[0]
 	below := d.children(base.nodes...)
-	for len(below) == 1 && !d.hasFile(base) && len(d.children(below[0].nodes...)) > 0 {
+	for len(below) == 1 && len(d.files(base)) == 0 && len(d.children(below[0].nodes...)) > 0 {
 		base = below[0]
 		below = d.children(base.nodes...)
 	}
@@ -111,32 +113,40 @@ func (d *drafting) packages() {
 	if d.g.Kind[base.nodes[0]] == "package" {
 		d.Below = d.g.Q[base.nodes[0]]
 	}
-	if d.hasFile(base) {
+	if files := d.files(base); len(files) > 0 {
 		d.Ungrouped = d.g.Q[base.nodes[0]]
+		d.units = append(d.units, files...)
 	}
 }
 
-// hasFile tells whether a file that is no test code lies directly in the unit.
-func (d *drafting) hasFile(u draftUnit) bool {
+// files are the files directly in the unit that are no test code, as units without a group.
+func (d *drafting) files(u draftUnit) []draftUnit {
+	var units []draftUnit
 	for i := 0; i < d.g.N; i++ {
 		if d.live[i] && d.g.Kind[i] == "file" && containsInt(u.nodes, d.g.Parent[i]) {
-			return true
+			units = append(units, draftUnit{label: d.g.Name(i), nodes: []int{i}, noGroup: true})
 		}
 	}
-	return false
+	return units
 }
 
 func (d *drafting) indexUnits() {
 	own := map[int]int{}
 	d.taken = map[string]bool{}
 	for u, unit := range d.units {
-		d.taken[unit.label] = true
+		if !unit.noGroup {
+			d.taken[unit.label] = true
+			d.Groups++
+		}
 		for _, i := range unit.nodes {
 			own[i] = u
 		}
 	}
 	d.unitOf = make([]int, d.g.N)
 	for i := range d.unitOf {
+		if k := d.g.Kind[i]; d.live[i] && (k == "module" || k == "package") {
+			d.containers = append(d.containers, i)
+		}
 		if u, ok := own[i]; ok {
 			d.unitOf[i] = u
 		} else if p := d.g.Parent[i]; p >= 0 {
@@ -164,6 +174,7 @@ func (d *drafting) dependencies() map[int]map[int][]int {
 
 // layers are the units from the one nothing depends on to the one that depends on nothing, as the viewer
 // levelizes them; units in one cycle are one layer.
+// Those without a group are left out at the end.
 func (d *drafting) layers() [][]int {
 	adj := d.dependencies()
 	comps := scc(adj) // a component comes after those it depends on
@@ -173,8 +184,8 @@ func (d *drafting) layers() [][]int {
 		for _, u := range comp {
 			level[u] = top
 		}
-		sort.Slice(comp, func(i, j int) bool { return d.units[comp[i]].label < d.units[comp[j]].label })
 	}
+	comps = d.grouped(comps)
 	sort.Slice(comps, func(i, j int) bool {
 		a, b := comps[i][0], comps[j][0]
 		if level[a] != level[b] {
@@ -183,6 +194,24 @@ func (d *drafting) layers() [][]int {
 		return d.units[a].label < d.units[b].label
 	})
 	return comps
+}
+
+// grouped are the layers without the units that get no group, each sorted by name.
+func (d *drafting) grouped(comps [][]int) [][]int {
+	var layers [][]int
+	for _, comp := range comps {
+		var layer []int
+		for _, u := range comp {
+			if !d.units[u].noGroup {
+				layer = append(layer, u)
+			}
+		}
+		if len(layer) > 0 {
+			sort.Slice(layer, func(i, j int) bool { return d.units[layer[i]].label < d.units[layer[j]].label })
+			layers = append(layers, layer)
+		}
+	}
+	return layers
 }
 
 // levelOf is one more than the highest level the component depends on, 0 if it depends on nothing.
@@ -304,18 +333,28 @@ func (d *drafting) pattern(i int) string {
 
 // selectsOnly tells whether the selectors select every node of the unit and no code of another one.
 func (d *drafting) selectsOnly(selectors []Selector, unit draftUnit, u int) bool {
-	hit := selectNodes(selectors, d.g.Nodes, nil)
-	for i, h := range hit {
-		if h && d.live[i] && d.unitOf[i] != u {
+	found := 0
+	for _, i := range d.containers {
+		if !matchesAny(selectors, d.g.Nodes[i].(*jsonv.Object)) {
+			continue
+		}
+		if d.unitOf[i] != u {
 			return false
 		}
-	}
-	for _, i := range unit.nodes {
-		if !hit[i] {
-			return false
+		if containsInt(unit.nodes, i) {
+			found++
 		}
 	}
-	return true
+	return found == len(unit.nodes)
+}
+
+func matchesAny(selectors []Selector, node *jsonv.Object) bool {
+	for i := range selectors {
+		if selectors[i].selects(node) {
+			return true
+		}
+	}
+	return false
 }
 
 // Text is the file's text, indented for a reader who edits it.
