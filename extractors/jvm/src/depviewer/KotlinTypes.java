@@ -89,16 +89,25 @@ abstract class KotlinTypes extends KotlinDeclarations {
     }
 
     /**
-     * The qualified name of the library class a type is or an alias names, else null. It is null too for a collection of
-     * a project type and for a function type: the scanner reads them as that type, so their values look like its values.
+     * The qualified name of the library class a type is or an alias names, over other aliases, else null. It is null too
+     * for a function type and for a library type of a project type, such as List<Item>: the scanner reads both as that
+     * type, so their values look like its values.
      */
     String libraryName(int type) {
-        Node target = nodes.get(aliasTarget(type));
-        if (target.kind.equals("ext-type")) return target.q;
-        Object[] r = aliases.get(target.idx);
-        if (r == null || valueType.containsKey(target.idx) || functionType(r)) return null;
-        dotted((KtFile) r[1], (int) r[2]);
-        return lastDotted.contains(".") ? lastDotted : null;
+        Set<Integer> passed = new HashSet<>();
+        while (type >= 0 && passed.add(type)) {
+            if (nodes.get(type).kind.equals("ext-type")) return nodes.get(type).q;
+            Object[] r = aliases.get(type);
+            if (r == null || functionType(r)) return null;
+            int target = written(r), read = valueType.getOrDefault(type, -1);
+            if (target == -1 && read == -1) {   // named with its package
+                dotted((KtFile) r[1], (int) r[2]);
+                return lastDotted.contains(".") ? lastDotted : null;
+            }
+            if (target == -1 || nodes.get(known(target)).kind.equals("ext-type") && read != target) return null;
+            type = target;
+        }
+        return null;
     }
 
     /** The types an extension on a type belongs to: the type and, for an alias, the project types it stands for. */

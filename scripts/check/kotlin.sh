@@ -195,22 +195,34 @@ typealias Again = java.io.File
 typealias Items = List<Item>
 typealias Hook = Item.() -> Unit
 typealias Names = List<String>
+typealias Page = Doc
+typealias Docs = List<Doc>
+typealias OnDoc = (Doc) -> Unit
+typealias InDoc = Doc.() -> Unit
 open class Item : File("")
 fun Doc.ext() { }
 fun Short.near() { }
 fun Items.delete() { }
 fun Hook.run() { }
 fun Names.sorted() { }
+fun Page.turn() { }
+fun Docs.list() { }
+fun OnDoc.exists() { }
+fun InDoc.length() { }
 object Exts { fun Doc.inside() { } }'
 sets_src main/kotlin/b/Use.kt 'package b
 import a.Again
 import a.Exts.inside
 import a.Item
 import a.delete
+import a.exists
 import a.ext
+import a.length
+import a.list
 import a.near
 import a.run
 import a.sorted
+import a.turn
 import java.io.File
 import java.io.Reader
 class Sub : File("")
@@ -228,11 +240,18 @@ class I {
     fun element(i: Item, s: SubItem) { i.delete()
         i.run()
         s.run() }
+    fun page(f: File, s: Sub) { f.turn() }
+    fun wrapped(f: File, s: Sub, d: a.Doc) { f.list()
+        f.exists()
+        f.length()
+        s.list()
+        d.list() }
 }'
 E=main:a.LibKt
 sets_facts "main:b.I.full > $E.Doc.ext" "main:b.I.sub > $E.Short.near" "main:b.I.subFull > $E.Doc.ext" \
   'main:b.I.member > main:a.Exts.Doc.inside' "main:b.I.again > $E.Doc.ext" "main:b.I.viaAlias > $E.Short.near" "main:b.I.names > $E.Names.sorted" \
-  "!main:b.I.other > $E.Doc.ext" "!main:b.I.element > $E.Items.delete" "!main:b.I.element > $E.Hook.run"
+  "!main:b.I.other > $E.Doc.ext" "!main:b.I.element > $E.Items.delete" "!main:b.I.element > $E.Hook.run" "main:b.I.page > $E.Page.turn" \
+  "!main:b.I.wrapped > $E.Docs" "!main:b.I.wrapped > $E.OnDoc" "!main:b.I.wrapped > $E.InDoc"
 # An extension on such an alias changes no guess on another value.
 sets_tree library-guess
 sets_src main/kotlin/a/Guess.kt 'package a
