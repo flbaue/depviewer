@@ -2,18 +2,18 @@
 id: ISS-030
 type: issue
 title: Folding nested targets can lose violation references
-status: open
+status: resolved
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 sources: []
 related: ["[[DT-016-violation]]", "[[FR-038-report-violations-as-versioned-json]]"]
 tags: [issue]
-severity: major
+severity: minor
 kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Folding nested targets can lose violation references
@@ -28,4 +28,4 @@ resolved: null
 1. Resolve each target to its final destination before copying references.
 2. Keep one violation per target and accept more report entries.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. References go to the violation that stays in the report. `TestFoldKeepsAllReferences` compares all six orders. The severity is lowered to minor: the violation was always reported and the exit code was right, only some of its lines were missing.

@@ -4,14 +4,14 @@ type: building-block
 title: Query commands
 status: review
 created: 2026-11-27
-updated: 2026-12-07
+updated: 2026-12-22
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
 related: []
 tags: [building-block]
 parent: "[[BB-016-go-scanner-core]]"
 drivers: ["[[FR-045-query-dependents-dependencies-paths-and-cycles]]", "[[FR-081-ask-whether-a-dependency-is-allowed]]", "[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]
 decisions: []
-uses: []
+uses: ["[[BB-016-go-scanner-core]]"]
 location: internal/query/, internal/cli/query.go
 state: current
 superseded-by:

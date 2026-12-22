@@ -2,7 +2,7 @@
 id: ISS-043
 type: issue
 title: JavaScript can report zero errors for an unresolved call
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # JavaScript can report zero errors for an unresolved call
@@ -28,4 +28,4 @@ resolved: null
 1. Count unresolved references independently of diagnostics and avoid counting the same error twice. Test declared globals and both checkJs settings.
 2. Respect the project setting and disclose when diagnostics omit unresolved names. This requires a narrower reporting guarantee.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]] states it. The step `ts` of `scripts/check.sh` tests a file with and without `// @ts-check`. Names of the runtime count too when nothing declares them, such as `process` without `@types/node`, as they do in TypeScript. Not counted: an import of a missing module in such a file, and a missing member, because JavaScript can add members at run time.

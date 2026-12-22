@@ -2,9 +2,9 @@
 id: ISS-031
 type: issue
 title: Shared Go declarations can hide dependencies of later variables
-status: open
+status: resolved
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 sources: []
 related: ["[[FR-111-map-go-declarations-to-model-elements]]", "[[FR-112-derive-go-dependencies-from-the-type-checker]]", "[[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: ambiguity
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Shared Go declarations can hide dependencies of later variables
@@ -28,4 +28,4 @@ resolved: null
 1. Give each variable its type dependency and represent a shared call once at declaration level.
 2. Keep the first variable as representative and document the limits of member queries.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-112-derive-go-dependencies-from-the-type-checker]] states it, and `test/checks/go.py` tests it, for struct fields too. The shared call counts for the file.

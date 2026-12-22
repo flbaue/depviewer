@@ -2,7 +2,7 @@
 id: ISS-059
 type: issue
 title: Later viewer requirements do not fit the redesigned viewer
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: contradiction
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Later viewer requirements do not fit the redesigned viewer
@@ -30,4 +30,4 @@ resolved: null
 1. Say in FR-120 that every new dependency of a `no-growth` pair is marked like that of any other rule in FR-141. Say in FR-059 in which focus added and removed arcs show, and with which label or line style (recommended: both are changes of text before anyone builds them).
 2. Leave both pages and settle it in the readiness check of their implement runs. The contradiction in FR-120 stays until then.
 
-**Resolution.**
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]] marks every new dependency of a `no-growth` pair. [[FR-059-diff-two-scans-or-branches]] names the focus Cycles, the labels and the line styles.

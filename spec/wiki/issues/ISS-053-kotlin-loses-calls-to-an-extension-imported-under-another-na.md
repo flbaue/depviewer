@@ -2,7 +2,7 @@
 id: ISS-053
 type: issue
 title: Kotlin loses calls to an extension imported under another name
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Kotlin loses calls to an extension imported under another name
@@ -39,4 +39,4 @@ class O { fun o(f: Foo) { f.renamed() } }
 
 **Recommendation.** Option 1, with low priority.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-061-resolve-kotlin-names-in-a-fixed-order]] states it, and the step `kotlin` of `scripts/check.sh` tests it.

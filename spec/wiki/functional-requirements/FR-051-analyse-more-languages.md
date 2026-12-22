@@ -2,16 +2,16 @@
 id: FR-051
 type: functional-requirement
 title: Analyse more languages
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-11
+updated: 2026-12-22
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-003-adr-0001-architecture-for-language-support]]"]
 related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: feature
 parent: []
-building-blocks: ["[[BB-011-jvm-extractor]]"]
+building-blocks: ["[[BB-011-jvm-extractor]]", "[[BB-017-go-extractor]]"]
 priority: Should
 lane: backbone
 order: 10
@@ -24,7 +24,7 @@ delivery-checked:
 
 ## Rationale
 
-Many teams use Go, C#, Python or Swift, and Kotlin is only approximate today.
+Many teams use C#, Python or Swift, and Kotlin is only approximate today.
 
 ## Requirement
 

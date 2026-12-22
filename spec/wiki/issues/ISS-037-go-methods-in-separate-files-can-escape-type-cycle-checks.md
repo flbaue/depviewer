@@ -2,9 +2,9 @@
 id: ISS-037
 type: issue
 title: Go methods in separate files can escape type cycle checks
-status: open
+status: resolved
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 sources: []
 related: ["[[FR-111-map-go-declarations-to-model-elements]]", "[[FR-032-report-cycles-as-violations]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Go methods in separate files can escape type cycle checks
@@ -28,4 +28,4 @@ resolved: null
 1. Record the receiver separately so the cycle survives the move and each reference keeps its file.
 2. Keep tree ownership alone and document which type checks omit methods.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. The core finds the type by the method's qualified name, so the model and the extractor contract stay as they are. [[FR-111-map-go-declarations-to-model-elements]] states it, and `TestTypeUnitOfGoMethod` tests it.

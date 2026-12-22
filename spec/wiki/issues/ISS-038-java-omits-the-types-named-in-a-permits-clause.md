@@ -2,7 +2,7 @@
 id: ISS-038
 type: issue
 title: Java omits the types named in a permits clause
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Java omits the types named in a permits clause
@@ -28,4 +28,4 @@ resolved: null
 1. Record a `uses` edge at each name in the explicit clause. Check that inferred permits add no source references.
 2. Introduce a distinct kind so rules can filter these references separately. This changes the extractor contract.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-003-analyse-java-with-the-jdk-compiler]] states it, and the step `java` of `scripts/check.sh` tests it. A sealed type and its permitted subtypes in other files now form a cycle at type and file level, which the release notes must say.

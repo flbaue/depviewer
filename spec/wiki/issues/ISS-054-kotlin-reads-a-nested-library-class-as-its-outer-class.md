@@ -2,18 +2,18 @@
 id: ISS-054
 type: issue
 title: Kotlin reads a nested library class as its outer class
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
 related: ["[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]"]
 tags: [issue]
-severity: minor
+severity: major
 kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Kotlin reads a nested library class as its outer class
@@ -41,4 +41,4 @@ class U { fun m(x: Map<String, String>) { x.isEmpty() } }
 
 **Recommendation.** Option 1, with low priority.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-061-resolve-kotlin-names-in-a-fixed-order]] states it, and the step `kotlin` of `scripts/check.sh` tests it. The severity is raised to major, because calls on a `Map` linked to extensions on `Map.Entry`, a dependency that is not there. A name in capitals only counts as a constant of the class. An enum constant in another spelling is still read as a nested class.

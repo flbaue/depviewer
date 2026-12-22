@@ -35,7 +35,8 @@ resolved: null
 
 **Added on 2026-12-22.** These 25 pages are linked here only, because a back-link would be one more drift.
 
-- **Not built:** [[FR-027-select-code-by-patterns]] gained the criterion that `module:@acme/core` selects a scoped npm module ([[ISS-028-selectors-cannot-name-npm-scoped-modules]]). `query dependents 'module:@acme/core'` still exits 2 with `"@" is only allowed after type: selectors`. The page is a target of the shipped release [[RDM-009-shipped-views-and-the-architecture-file]], so no planned release holds the open criterion.
+- **Built on 2026-12-22, delivery not confirmed yet:** [[FR-027-select-code-by-patterns]] gained the criterion that `module:@acme/core` selects a scoped npm module ([[ISS-028-selectors-cannot-name-npm-scoped-modules]]). The core now reads the `@` as part of the name, and `TestSelectorsAt` and the steps `ts` and `init` of `scripts/check.sh` test it.
+- **Text and code changed when the open Issues were resolved on 2026-12-22:** [[FR-003-analyse-java-with-the-jdk-compiler]], [[FR-061-resolve-kotlin-names-in-a-fixed-order]], [[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]], [[FR-066-derive-dart-dependencies-from-the-analyzer]], [[FR-111-map-go-declarations-to-model-elements]] and [[FR-112-derive-go-dependencies-from-the-type-checker]]. Text only: [[FR-039-accept-existing-violations-in-a-baseline]] and [[FR-060-map-kotlin-declarations-to-model-elements]] now state a limit they already had.
 - **Only links to Issues in `related:`:** [[FR-003-analyse-java-with-the-jdk-compiler]], [[FR-032-report-cycles-as-violations]], [[FR-038-report-violations-as-versioned-json]], [[FR-050-check-only-the-files-a-change-touches]], [[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]], [[FR-065-map-dart-declarations-to-model-elements]], [[FR-066-derive-dart-dependencies-from-the-analyzer]], [[FR-080-mark-the-new-dependencies-of-a-grown-cycle]].
 - **Only a pointer to a later requirement, with its source or an Issue link:** [[FR-014-roll-up-dependencies-of-collapsed-rows]], [[FR-015-levelize-and-sort-siblings]], [[FR-016-highlight-cycles]], [[FR-017-show-details-and-jump-to-references]], [[FR-018-find-elements-by-name]], [[FR-022-create-views-and-nested-groups]], [[FR-039-accept-existing-violations-in-a-baseline]], [[FR-042-mark-arcs-that-violate-a-rule]], [[FR-094-guide-first-time-users-in-the-viewer]]. The capture of the viewer redesign wrote them.
 - **Text changed by a capture or Resolve run:** [[FR-023-assign-code-to-groups]] and [[FR-041-show-pattern-assignments-as-by-pattern]] (types and [[FR-132-group-types-independently-in-the-viewer]]), [[FR-105-run-the-projects-build-only-when-trusted]] (Go under `--trust-project`).
@@ -45,6 +46,6 @@ resolved: null
 1. Confirm, one requirement at a time, that the meaning is unchanged or that the code meets the new text, then restore `implemented` with a new `delivery-checked` — recommended for the changes of status, links and pointers only, and for FR-077 and FR-078.
 2. Run a `sys42-implement` verify run for the requirements whose text changed — evidence per criterion, one PR.
 3. Leave them `outdated` until an implement run touches them — the claims stay unconfirmed.
-4. For FR-027, set `delivery: partial` and put its open criterion on a planned release, or build it as a small fix — recommended.
+4. For FR-027, build the open criterion as a small fix. Done on 2026-12-22.
 
 **Resolution.**

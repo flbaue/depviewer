@@ -2,7 +2,7 @@
 id: ISS-051
 type: issue
 title: Kotlin follows a type alias of an alias only one step
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Kotlin follows a type alias of an alias only one step
@@ -43,4 +43,4 @@ class Chain {
 
 **Recommendation.** Option 1, with low priority.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-061-resolve-kotlin-names-in-a-fixed-order]] states it. The step `kotlin` of `scripts/check.sh` tests a chain to a project class, one to a library class and a cycle.

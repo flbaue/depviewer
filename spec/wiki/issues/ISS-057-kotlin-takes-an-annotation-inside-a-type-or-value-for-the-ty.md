@@ -2,18 +2,18 @@
 id: ISS-057
 type: issue
 title: Kotlin takes an annotation inside a type or value for the type
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
 related: ["[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]"]
 tags: [issue]
-severity: minor
+severity: major
 kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Kotlin takes an annotation inside a type or value for the type
@@ -44,4 +44,4 @@ class U(val d: List<@Ann Dep>) {
 
 **Recommendation.** Option 1, with the next change to the Kotlin scanner. It is a small fix, but the form is rare.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-061-resolve-kotlin-names-in-a-fixed-order]] states it, and the step `kotlin` of `scripts/check.sh` tests it. The severity is raised to major, because the scanner took the annotation for the type and linked to it.

@@ -2,7 +2,7 @@
 id: ISS-045
 type: issue
 title: Dart assigns a shared field type only to the first field
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Dart assigns a shared field type only to the first field
@@ -28,4 +28,4 @@ resolved: null
 1. Apply shared type references to each field and keep initializers separate. Compare two separate declarations and check top-level variables too.
 2. Record one reference on the enclosing element and document the resulting gap in member queries.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-066-derive-dart-dependencies-from-the-analyzer]] states it. `test/checks/dart.py` tests fields and top-level variables.

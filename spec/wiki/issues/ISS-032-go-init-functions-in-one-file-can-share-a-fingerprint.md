@@ -2,9 +2,9 @@
 id: ISS-032
 type: issue
 title: Go init functions in one file can share a fingerprint
-status: open
+status: resolved
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 sources: []
 related: ["[[DT-018-fingerprint]]", "[[FR-039-accept-existing-violations-in-a-baseline]]", "[[FR-111-map-go-declarations-to-model-elements]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Go init functions in one file can share a fingerprint
@@ -28,4 +28,4 @@ resolved: null
 1. Use a file-local ordinal and define how existing baselines migrate. Reordering functions can still change identity.
 2. Treat all initialisers in a file as one source and document the scope of acceptance.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 2 on 2026-12-22, when they accepted the recommendations on all open Issues. [[FR-111-map-go-declarations-to-model-elements]] and `docs/languages.md` say that all `init` functions of a file are one source. Two calls from one function are one violation as well.

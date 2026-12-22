@@ -2,7 +2,7 @@
 id: ISS-046
 type: issue
 title: How should extractor tests compare equivalent source forms?
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: question
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # How should extractor tests compare equivalent source forms?
@@ -28,4 +28,4 @@ resolved: null
 1. Build a shared fixture runner that compares source, target, kind and count after mapping names across variants. Check locations separately. Restrict each comparison to languages where it holds.
 2. Add the same checks to each language fixture independently. This costs less initially but can leave gaps when another language gains a feature.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 2 on 2026-12-22, when they accepted the recommendations on all open Issues. Every form of the eight cases has a check in the fixture or step of its language. `test/AGENTS.md` asks for the same with each new form.

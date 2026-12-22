@@ -2,9 +2,9 @@
 id: ISS-033
 type: issue
 title: How should checks report incomplete Go coverage?
-status: open
+status: in-progress
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 sources: []
 related: ["[[CC-006-exactness-before-completeness]]", "[[DT-024-exact]]", "[[FR-112-derive-go-dependencies-from-the-type-checker]]"]
 tags: [issue]
@@ -28,4 +28,4 @@ resolved: null
 1. Show skipped inputs and excluded dependency kinds separately from resolution accuracy in CLI and machine-readable reports.
 2. Also model side-effect imports as package dependencies and define which rules count them.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22, when they accepted the recommendations on all open Issues. Until it is built, [[FR-112-derive-go-dependencies-from-the-type-checker]] and `docs/languages.md` say that a side-effect import is not in the model. Still open: showing skipped inputs and left-out kinds of dependencies in `check` is new behaviour, so it needs a source in `raw/` and a capture run.
