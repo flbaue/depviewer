@@ -7,13 +7,14 @@ Drafted by the agent at the maintainer's request, for the maintainer to approve.
 ## The request
 
 The maintainer asked for a new design of the viewer, based on the screenshots in `docs/`. He then
-added three points:
+added four points:
 
 1. The design considers the guide for first-time users of PR #96 (FR-094).
 2. In the dark mode of the first draft, grey and blue arcs were barely visible while another arc was
    selected. The current viewer fades them even more.
 3. The viewer applies the accessibility requirements behind the BFSG, that is WCAG 2.1 AA. This is
    a voluntary quality goal. It does not say that depviewer falls under the law.
+4. The viewer switches between two focus modes, rules and cycles.
 
 ## What the agent found
 
@@ -23,8 +24,8 @@ Seen on `main` at `f96bdbb`, with `test/fixture` and `test/fixture-architecture.
    `PriceCalculator`, which breaks `layering`, `domain-pure` and `no-pkg-cycles`. The viewer draws
    that arc in the same blue as an upward arc that breaks nothing.
 2. The three red arcs lead from Service to Domain. The `layers` rule allows that direction.
-   They are part of the cycle that breaks `no-pkg-cycles`, but `Order.java:25` is the only dependency in it that goes
-   against the layers.
+   They are part of the cycle that breaks `no-pkg-cycles`, but `Order.java:25` is the only
+   dependency in it that goes against the layers.
    Levelize puts Domain above Service, so the allowed direction points upward.
 3. The details panel starts with the legend and help. It does not say that rules are broken.
 4. Depth is shown by blue bands behind all rows. They compete with the arcs.
@@ -35,27 +36,45 @@ Seen on `main` at `f96bdbb`, with `test/fixture` and `test/fixture-architecture.
 
 ## Proposal
 
+### Focus
+
+A view with rules has a switch "Focus" with the values "Rules" and "Cycles". It opens in "Rules". A
+view without rules always has the focus "Cycles" and shows no switch.
+
+| | Rules | Cycles |
+|---|---|---|
+| Question it answers | Where does the code break our rules? | What depends on each other in a circle? |
+| Groups | as in the view | as in the view |
+| Order it starts with | "As in the rules" with a `layers` rule, otherwise Levelize | Levelize |
+| Red | broken rules | upward arcs of a cycle |
+| Panel | starts with the broken rules | starts with the cycles, each with its members and its number of arcs up and down |
+| Selecting an entry of the panel | shows the arc that breaks the rules | shows all arcs of the cycle, fades the others and lists them by direction |
+
+The caption above the arcs says what red means. The switch changes only what is shown, never the
+rules or what `check` reports.
+
 ### Arcs
 
 - Downward arcs are grey on the left. Upward arcs are blue on the right.
-- In a view with rules, only an arc that breaks a rule of severity `error` is red. It is also
+- In the focus Rules, only an arc that breaks a rule of severity `error` is red. It is also
   thicker and labelled with the number of `error` rules it breaks. The details panel also lists the
   warnings.
 - A broken `no-cycles` rule reports every dependency of the cycle. Of these, only the upward arcs, in
   the order shown, count as breaking it. The other arcs keep their colour and get no label.
 - An arc that breaks only rules of severity `warning` keeps its grey or blue and gets a label such
   as "1 warning".
-- In a view with rules, a cycle that breaks no rule turns no arc red. The rows of every cycle say "in
+- In the focus Rules, a cycle that breaks no rule turns no arc red. The rows of every cycle say "in
   a cycle".
-- In a view without rules, red marks the upward arcs that close a cycle, as today, with a label
-  "Cycle".
+- In the focus Cycles, red marks the upward arcs that close a cycle, as today, with a label
+  "Cycle". Arcs that break a rule get no mark there.
 - Other arcs stay readable while one is selected. The selected arc is thicker.
 - Captions above the arcs name the sides and colours. They replace the legend in the panel.
 
 ### Order
 
-- A new order "As in the rules" sorts the groups of a view by its `layers` rule. A view with such a
-  rule opens in it. All other views open in Levelize.
+- A new order "As in the rules" sorts the groups of a view by its `layers` rule. The order menu
+  offers it only in the focus Rules of a view with such a rule, which starts with it. Everything else
+  starts with Levelize. Changing the focus resets the order.
 - A parent group takes the place of its highest listed subgroup. Groups the rule does not list
   follow below the listed ones, levelized among themselves, above "Not in a group" and External.
 - With several `layers` rules in a view, the first one counts.
@@ -83,8 +102,9 @@ dependency that skips a layer under `strict` points downward. All of these are r
 
 ### Details panel
 
-- Without a selection it shows, in this order: the broken rules grouped by the dependency that
-  breaks them, the code that is in no group, and how complete the scan is per language.
+- Without a selection, the focus Rules shows the broken rules, grouped by the dependency that breaks
+  them, and then the code that is in no group. The focus Cycles shows the cycles. Both end with how
+  complete the scan is per language.
 - The help is folded.
 - Without a view it starts with the guide of FR-094. Its text names the new colours. **New group**
   is also a button in the guide.
@@ -118,6 +138,11 @@ On `test/fixture`, scanned with `test/fixture-architecture.json`, at Files, once
 - With the severity of all three rules set to `warning`, no arc is red and the same arc is labelled
   "3 warnings".
 - No group contains a row `fixture`.
+- After switching to the focus Cycles, Domain stands above Service, the three arcs from
+  `OrderService.java` to Domain are red and `Order.java` to `PriceCalculator.java` is grey.
+- There the panel shows one cycle of `com.example.domain` and `com.example.service` with 3 arcs up
+  and 1 down. Selecting it lists these four arcs.
+- Switching back to Rules gives the first picture again.
 
 Without `--views`, at Files:
 
@@ -139,9 +164,9 @@ Each step is a PR of its own:
 
 1. **Look and accessibility.** Colours, tree, header, folded help, keyboard and screen reader, axe
    checks. Red keeps the meaning it has today.
-2. **Violations.** The meaning of red, labels for errors and warnings, violations first in the panel.
-   The view still opens in Levelize, so other arcs of the example's cycle point upward and are red
-   until step 3.
+2. **Focus.** The switch, the meaning of red, labels for errors and warnings, violations or cycles
+   first in the panel. The focus Rules still starts with Levelize, so other arcs of the example's
+   cycle point upward and are red until step 3.
 3. **Order.** "As in the rules" and its use as the default.
 
 Before step 1, PR #96 is merged and ISS-058 is fixed.
@@ -165,8 +190,9 @@ Not in the design, or only in part, and not to be dropped by accident:
 |---|---|
 | FR-014, DT-004 | New depth "Groups", grey instead of green arcs |
 | FR-015, DT-007 | New order "As in the rules", default with a `layers` rule |
-| FR-016, DT-008 | Conflict, decided below: with rules in the view, a cycle alone no longer turns arcs red. A text replaces the red bar |
-| FR-017, FR-040 | The panel starts with the violations |
+| FR-016, DT-008 | Conflict, decided below: in the focus Rules, a cycle alone no longer turns arcs red. A text replaces the red bar |
+| FR-013, FR-040 | New: the focus Rules or Cycles |
+| FR-017, FR-040 | The panel starts with the violations or the cycles |
 | FR-042 | Conflict: changes which arcs are drawn as violations, their colour and their label |
 | FR-022 | **+ Group** becomes **New group**, also in `docs/viewer.md` and `docs/quick-start.md` |
 | FR-094 | Text and colours of the guide change after PR #96 is merged. Its UI tests look for the legend in the panel and for "Click + Group" |
@@ -177,7 +203,7 @@ Not in the design, or only in part, and not to be dropped by accident:
 
 ## Decisions in the clarification
 
-The maintainer's answers of 2026-12-22, each the option the agent recommended:
+The maintainer's answers of 2026-12-22. Decisions 1 to 10 are each the option the agent recommended:
 
 1. In a view with rules, red marks only broken rules. In views without rules it still marks cycles.
 2. A view with a `layers` rule opens in "As in the rules".
@@ -189,30 +215,10 @@ The maintainer's answers of 2026-12-22, each the option the agent recommended:
 8. With one module, its row is hidden inside groups only.
 9. Of the arcs in a cycle that breaks `no-cycles`, only the upward ones are red.
 10. The label of an arc that breaks errors and warnings counts only the errors.
+11. The viewer has the focus modes Rules and Cycles. This refines decisions 1 and 2, which hold in the
+    focus Rules. The agent proposed the details in the table under "Focus".
 
 Decisions 9 and 10 followed an independent review of this text.
 
-The clickable design was made before all of these decisions. It shows no warnings, and it hides the
-module row everywhere. This text wins where they differ.
-
-## Open question
-
-The maintainer asked on 2026-12-22 whether the viewer should switch between the view with its rules
-and no rules applied, "to focus more on the cycles". Whether to add it, and how it works, is not decided.
-
-The agent recommends a switch "Focus" with the values "Rules" and "Cycles". "Rules" is the default in
-a view with rules. A view without rules always has the focus "Cycles" and shows no switch.
-
-| | Rules | Cycles |
-|---|---|---|
-| Question it answers | Where does the code break our rules? | What depends on each other in a circle? |
-| Groups | as in the view | as in the view |
-| Order | "As in the rules" with a `layers` rule, otherwise Levelize | Levelize |
-| Red | broken rules | upward arcs that close a cycle |
-| Panel | starts with the broken rules | starts with a list of the cycles, each with its members and the arcs that point upward in Levelize |
-| Selecting an entry | shows the arc that breaks the rules | shows all arcs of the cycle and fades the others |
-
-A named focus is clearer than "rules off": the name says what red means, and nobody takes a view
-without red for one that keeps the rules. The switch changes only what is shown, never the rules or
-what `check` reports. If it is adopted, "As in the rules" need not be an entry in the order menu,
-which refines decision 2. The list of cycles would be new work in step 2.
+The clickable design shows the focus modes. It shows no warnings, and it hides the module row
+everywhere. This text wins where they differ.
