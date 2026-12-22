@@ -361,7 +361,7 @@ final class KotlinScanner extends KotlinTypes {
                     }
                     recv = seen;
                     int nt = !nodes.get(recv).kind.equals("ext-type") ? nested(recv, s)
-                            : names.contains(i - 2) && typePosition(sp, i) ? nestedExternal(recv, s) : -1;
+                            : names.contains(i - 2) && f.typePositions(this).isType(i) ? nestedExternal(recv, s) : -1;
                     if (nt >= 0) { addEdge(sp.from, nt, K_USES, line); used.add(nt); typeOf.put(i, nt); names.add(i); outer(sp, nt, K_USES, line); continue; }
                     List<Integer> ms = lookup(recv, s, f.root.place);
                     if (ms.isEmpty()) ms = imported(f, s, recv);
@@ -412,24 +412,6 @@ final class KotlinScanner extends KotlinTypes {
             int target = bare(sp, s, isCall, flow);
             if (target >= 0) { edge(sp, target, line); flow.value(valueType.getOrDefault(target, -1)); }
         }
-    }
-
-    /** Whether the last name of a dotted one in an expression can only be a class: a capitalized one that is called, before `::`, after `is`, `as`
-     *  or `:` or as a type argument. Elsewhere it may be a property, such as Dispatchers.Default. */
-    boolean typePosition(Span sp, int i) {
-        KtFile f = sp.f;
-        if (!Character.isUpperCase(f.t.get(i).s.charAt(0))) return false;
-        if (f.is(i + 1, "::") || callParen(f, i) >= 0) return true;
-        int k = i;
-        while (k - 2 >= sp.s && f.is(k - 1, ".") && f.ident(k - 2)) k -= 2;
-        k--;
-        if (f.word(k, "is") || f.word(k, "as") || f.is(k, ":") || f.is(k, "?") && f.word(k - 1, "as")) return true;
-        for (int angle = 0; k >= sp.s; k--) {   // a type argument: back to the `<`
-            if (f.is(k, ">")) angle++;
-            else if (f.is(k, "<") && angle-- == 0) return angleEnd(f, k, sp.e) > i;
-            else if (!f.t.get(k).ident && !f.is(k, ".") && !f.is(k, ",") && !f.is(k, "?") && !f.is(k, "*") && !f.is(k, "<")) return false;
-        }
-        return false;
     }
 
     /** A nested library class counts for its outermost class too, as for Java. */

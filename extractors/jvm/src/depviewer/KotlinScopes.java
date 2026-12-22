@@ -74,13 +74,13 @@ final class KotlinScopes {
     /** What a statement goes on with on a new line. */
     private static final Set<String> LEADING = Set.of(".", "?:", "&&", "||", "else", "catch", "finally", "as");
     /** What a line cannot end a statement with. The sign of a call such as `a!!` or `n++` can. */
-    private static final Set<String> TRAILING = Set.of(".", "?:", "&&", "||", "else", "as", "is", "in", "do", "try", "=", "+", "-",
-            "*", "/", "%", "<", "<=", ">=", "==", "!=", "+=", "-=", "*=", "/=", "%=", "..", "->", "::", ":", "!", ",");
+    private static final Set<String> TRAILING = Set.of(".", "?:", "&&", "||", "else", "finally", "as", "is", "in", "do", "try", "=", "+",
+            "-", "*", "/", "%", "<", "<=", ">=", "==", "!=", "+=", "-=", "*=", "/=", "%=", "..", "->", "::", ":", "!", ",");
 
     /** Whether the first token of a line goes on with the statement of the line before. */
     private boolean goesOn(int k) {
-        String next = f.t.get(k).s, last = f.t.get(k - 1).s;
-        return LEADING.contains(next) || TRAILING.contains(last) || greater(k - 1) || header(k - 1) || infix(k - 1);
+        return LEADING.contains(f.t.get(k).s) || TRAILING.contains(f.t.get(k - 1).s) || greater(k - 1) || header(k - 1) || infix(k - 1)
+                || afterDo(k) || inString(k);
     }
 
     /** Whether a token is the sign of a comparison, not the end of type arguments: it stands apart. */
@@ -89,15 +89,37 @@ final class KotlinScopes {
     /** Whether a token closes the parenthesis after an `if` or another keyword whose body follows. */
     private boolean header(int close) {
         int open = f.is(close, ")") ? f.match[close] : -1;
-        return open > 0 && f.t.get(open - 1).ident && Set.of("if", "for", "while", "when", "catch").contains(f.t.get(open - 1).s);
+        return open > 0 && f.t.get(open - 1).ident && Set.of("if", "for", "while", "when", "catch").contains(f.t.get(open - 1).s)
+                && !afterDo(open - 1);
+    }
+
+    /** Whether a token is the `while` at the end of a `do`. */
+    private boolean afterDo(int k) {
+        if (!f.word(k, "while")) return false;
+        for (int j = k - 1; j > span.s && !f.is(j, ";") && !f.is(j, "{") && !f.word(j, "while"); j--) {
+            if (f.word(j, "do")) return true;
+            if (f.match[j] >= 0 && f.match[j] < j) j = f.match[j];
+        }
+        return false;
     }
 
     /** Whether a token is a function between two values, such as `shl` in `1 shl 2`: a name after a value on its line. */
-    private boolean infix(int k) {
-        if (!f.ident(k) || f.t.get(k).first || f.t.get(k - 1).line != f.t.get(k).line) return false;
-        KotlinTokens.Tok before = f.t.get(k - 1);
-        if (f.is(k - 1, ")")) return !header(k - 1);
-        return f.ident(k - 1) ? !f.is(k - 2, "@") : before.str != null || Set.of("0", "'", "]", "}", "!!").contains(before.s)
-                || f.word(k - 1, "this") || f.word(k - 1, "true") || f.word(k - 1, "false") || f.word(k - 1, "null");
+    private boolean infix(int k) { return f.ident(k) && !f.t.get(k).first && value(k - 1); }
+
+    /** Whether a token ends a value. In `a to b`, `a` and `b` do and `to` does not. */
+    private boolean value(int k) {
+        KotlinTokens.Tok t = f.t.get(k);
+        if (f.ident(k)) return !f.is(k - 1, "@") && !infix(k);
+        if (t.ident) return Set.of("this", "true", "false", "null").contains(t.s);
+        return t.str != null || Set.of("0", "'", "]", "}", "!!").contains(t.s) || t.s.equals(")") && !header(k);
+    }
+
+    /** Whether a token is in a string that starts on an earlier line. The tokens of its templates come before the string's own. */
+    private boolean inString(int k) {
+        int before = f.t.get(k).str != null ? f.t.get(k - 1).start : f.t.get(k).start;
+        for (int j = k; j < Math.min(span.e, k + 200); j++) {
+            if (f.t.get(j).str != null && f.t.get(j).start < before) return true;
+        }
+        return false;
     }
 }

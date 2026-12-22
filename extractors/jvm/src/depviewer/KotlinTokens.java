@@ -172,6 +172,12 @@ abstract class KotlinTokens {
         String name, path, pkg = "", facade;
         int start, loc;   // the token after the imports, and the file's lines
         Node node;
+        private KotlinTypePositions types;
+
+        KotlinTypePositions typePositions(KotlinTokens parser) {
+            if (types == null) types = new KotlinTypePositions(parser, this);
+            return types;
+        }
 
         KtFile(Root root, List<Tok> t) {
             this.root = root;

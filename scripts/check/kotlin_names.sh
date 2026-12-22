@@ -106,6 +106,46 @@ class S(val all: List<Second>) {
         x.late()
         if (n > 0) x.late()
     }
+    fun pair(x: First, b: Int) {
+        fun key(x: Second) = x to b
+        x.late()
+        fun key2(x: Second) = x.early()
+    }
+    fun shift(x: First, b: Int) {
+        fun key(x: Second) = x.early() + b shl b
+        x.late()
+    }
+    fun doWhile(x: First) {
+        for (x: Second in all)
+            do { x.run() } while (x.early() > 1)
+        x.late()
+    }
+    fun doLine(x: First) {
+        for (x: Second in all)
+            do { x.run() }
+            while (x.early() > 1)
+        x.late()
+    }
+    fun doBare(x: First) {
+        for (x: Second in all)
+            do x.run()
+            while (x.early() > 1)
+        x.late()
+    }
+    fun atLast(x: First) {
+        for (x: Second in all)
+            try { }
+            finally
+            { x.early() }
+        x.late()
+    }
+    fun raw(x: First) {
+        fun text(x: Second) = """
+            ${x.run()}
+            ${x.early()}
+        """
+        x.late()
+    }
     fun kept(x: First) = listOf(1)
         .map { x.late() }
     fun catch(only: (Int) -> Int, x: First): Int =
@@ -116,7 +156,7 @@ class S(val all: List<Second>) {
         x.late()
     }
 }'
-for f in block lambda loop line next caught local chosen inside operator leading logical elseLine infix looped chain attempt; do
+for f in block lambda loop line next caught local chosen inside operator leading logical elseLine infix looped chain attempt pair shift doWhile doLine doBare atLast raw; do
   sets_facts "main:a.S.$f > main:a.Second.early" "!main:a.S.$f > main:a.First.early" \
     "main:a.S.$f > main:a.First.late" "!main:a.S.$f > main:a.Second.late"
 done
@@ -230,12 +270,34 @@ class E {
     fun local() { val e: Map.Entry<String, String>? = null }
     fun value() = TimeUnit.Seconds
     fun method() = TimeUnit.valueOf("x")
+    fun parameter(g: (Map.Entry<String, Int>) -> Int) = 1
+    fun later(g: (Int, Map.Entry<String, Int>) -> Int) = 1
+    fun result(g: (Int) -> Map.Entry<String, Int>) = 1
+    fun optional(g: ((Map.Entry<String, Int>) -> Int)?) = 1
+    fun Map.Entry<String, Int>.receiver() = 1
+    val Map.Entry<String, Int>.property get() = 1
+    val member: (Map.Entry<String, Int>) -> Int = { 1 }
+    fun inner() { val p: (Map.Entry<String, Int>) -> Int = { 1 } }
+    val Any.small get() = 1
+    fun lambda() = AbstractMap.SimpleEntry { 1 }
+    fun arrow() { listOf(1).map { x: Int -> TimeUnit.Seconds } }
+    fun branch(x: Any) = when (x) { is Int -> TimeUnit.Seconds; else -> 1 }
+    fun passed() = object : Wide(TimeUnit.Seconds) { }
     fun boxed() { Box<List<Item>>().open() }
 }
 class Item
-class Box<T> { fun open() { } }'
+class Box<T> { fun open() { } }
+open class Wide(x: Any)
+typealias Fun = (Map.Entry<String, Int>) -> Int
+class Header<T : Comparable<List<Item>>>(val a: Item) : Box2<List<Item>>() { fun own() = Item() }
+open class Box2<T>
+fun <T : Comparable<List<Item>>> bound(x: T) = Item()'
 E='*:kotlin.collections.Map.Entry'
 for i in 1 2; do
+  for f in E.parameter E.later E.result E.optional 'E.Entry<String,Int>.receiver' E.Map.Entry E.member E.inner Fun; do sets_facts "main:c.$f > $E"; done
+  for f in arrow branch passed; do sets_facts "main:c.E.$f > *:java.util.concurrent.TimeUnit" "!main:c.E.$f > *:java.util.concurrent.TimeUnit.Seconds"; done
+  sets_facts '!main:c.E > *:kotlin.Any.small' 'main:c.E.lambda > *:java.util.AbstractMap.SimpleEntry' main:c.Header.own 'main:c.Header.own > main:c.Item' \
+    'main:c.Header > main:c.Box2' 'main:c.EKt.bound > main:c.Item'
   sets_facts '!main:c.E.method > *:java.util.concurrent.TimeUnit.valueOf' 'main:c.E.boxed > main:c.Box.open' "main:c.E.tested > $E" "main:c.E.cast > $E" "main:c.E.safe > $E" "main:c.E.literal > $E" "main:c.E.argument > $E" \
     "main:c.E.second > $E" "main:c.E.local > $E" 'main:c.E.made > *:java.util.AbstractMap.SimpleEntry' \
     'main:c.E.tested > *:kotlin.collections.Map' 'main:c.E.value > *:java.util.concurrent.TimeUnit' '!main:c.E.value > *:java.util.concurrent.TimeUnit.Seconds'
