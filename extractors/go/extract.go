@@ -106,6 +106,7 @@ type module struct {
 	files              []reqFile
 	pkgs               []*packages.Package
 	built              []pass   // the files that are in the model, with their package
+	errors             int      // of the load and the type checker
 	excluded           int      // files the build left out by constraints
 	cgo                int      // files with import "C"
 	requires           []string // the module paths go.mod requires
@@ -146,7 +147,7 @@ type extractor struct {
 	objFile   map[string]string  // objKey -> absolute file of its declaration
 	ourPkgs   map[string]*module // pkgKey of every loaded package of our modules -> its module
 	ourFiles  map[string]bool    // the absolute paths of the requested files
-	errors    int
+	unloaded  int                // modules whose load failed, each one error
 	seenErr   map[string]bool
 	nodeIDs   map[string]bool
 	curFile   string
@@ -363,7 +364,8 @@ func (e *extractor) write() {
 		}
 		return edges[i].Kind < edges[j].Kind
 	})
-	out := map[string]any{"contract": 1, "language": "go", "errors": e.errors, "languages": e.provenance(),
+	langs, errors := e.provenance()
+	out := map[string]any{"contract": 1, "language": "go", "errors": errors, "languages": langs,
 		"nodes": e.nodes, "externals": e.externals, "edges": edges}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetEscapeHTML(false)
@@ -374,9 +376,10 @@ func (e *extractor) write() {
 }
 
 // provenance is one entry per Go version that loaded modules; a skipped module
-// is in none (FR-011, FR-109). Entries follow the order of the modules.
-func (e *extractor) provenance() []any {
-	langs := []any{}
+// is in none (FR-011, FR-109). Entries follow the order of the modules. Each has the errors of its
+// modules, and one without modules has those of the modules that did not load (FR-119). errors is their sum.
+func (e *extractor) provenance() (langs []any, errors int) {
+	langs = []any{}
 	byVer := map[string]map[string]any{}
 	for _, m := range e.modules {
 		v := m.ver
@@ -390,8 +393,16 @@ func (e *extractor) provenance() []any {
 			langs = append(langs, l)
 		}
 		l["modules"] = append(l["modules"].([]string), m.name)
+		if m.errors > 0 {
+			n, _ := l["errors"].(int)
+			l["errors"] = n + m.errors
+			errors += m.errors
+		}
 	}
-	return langs
+	if e.unloaded > 0 {
+		langs = append(langs, map[string]any{"language": "go", "modules": []string{}, "tool": "go", "version": e.toolVer, "exact": true, "errors": e.unloaded})
+	}
+	return langs, errors + e.unloaded
 }
 
 // --- small helpers --------------------------------------------------------------

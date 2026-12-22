@@ -30,7 +30,7 @@ func (e *extractor) countErrors(m *module, unparsed map[string]bool) {
 				continue
 			}
 			e.seenErr[key] = true
-			e.errors++
+			m.errors++
 		}
 	}
 }

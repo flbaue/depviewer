@@ -30,6 +30,9 @@ Reference for the viewer's features. For a guided first tour see the
   used by, grouped by the visible row on the other side. Click an arc for the individual
   references (kind and `file:line`). Click a reference to jump to its element.
 - The header lists the scanned languages; one resolved by name (Kotlin) is marked *approximate*.
+  One whose toolchain reported errors is marked *incomplete* with their number: references can be
+  missing or unresolved, for example before `dart pub get` or without the jars. Java next to Kotlin
+  is often incomplete, because `javac` does not see Kotlin; depviewer matches those references by name.
   A module's details show, per language, the tool and version, where it came from (override,
   the project, the `PATH` or pinned), the extractor and its version.
 - **Find…** highlights matching rows; **Enter** / **Shift+Enter** jump to the next/previous match

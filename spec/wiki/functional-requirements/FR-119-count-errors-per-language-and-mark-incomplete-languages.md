@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Count errors per language and mark incomplete languages"
 status: draft
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-22
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
 related: ["[[DT-026-complete]]"]
 tags: [functional-requirement]
@@ -28,15 +28,16 @@ A Dart package without `.dart_tool/package_config.json` gave 108 errors for 2 fi
 
 ## Requirement
 
-Each entry of the `analysis` list ([[FR-011-record-the-provenance-of-every-language-and-module]]) carries `errors`: the errors its toolchain reported for its language and modules. The field is left out at 0, as every default is. The model's overall `errors` stays the sum. An extractor that covers several languages reports its errors per language through the extractor contract ([[CC-002-extractor-contract]]): the jvm extractor counts the errors of `.kt` files for Kotlin and all others, also those without a source file, for Java.
+Each entry of the `analysis` list ([[FR-011-record-the-provenance-of-every-language-and-module]]) carries `errors`: the errors its toolchain reported for its language and modules. The field is left out at 0, as every default is. The model's overall `errors` stays the sum. An extractor that covers several languages reports its errors per language through the extractor contract ([[CC-002-extractor-contract]]): the jvm extractor counts the errors of `.kt` files for Kotlin and all others, also those without a source file, for Java. Errors of modules that are not in the model, such as a Go module whose load fails, are in an entry of their language with an empty `modules` list, also when no module loaded.
 
-The viewer's header marks a language with errors as incomplete and shows the count, next to the mark for name-based languages. Whether a language is [[DT-024-exact|exact]] does not change.
+The viewer's header marks a language with errors as incomplete and shows the count, next to the mark for name-based languages. Where Java stands next to Kotlin, the tooltip says that errors for references to Kotlin are expected, because `javac` does not see Kotlin. Whether a language is [[DT-024-exact|exact]] does not change.
 
 ## Acceptance criteria
 
 - [ ] A scan of a copy of `test/fixture-dart/` without `.dart_tool/` has a `dart` entry with `errors` above 0 and `exact: true`, and the viewer's header marks Dart as incomplete with that count.
 - [ ] After `dart pub get` in that copy, the `dart` entry has no `errors` field and the header shows no mark.
 - [ ] In a scan of `test/fixture/` with one unresolvable import added to a `.java` file, the `java` entry's `errors` is 1 higher and the `kotlin` entry's is unchanged.
+- [ ] A Go module whose load fails gives a `go` entry with an empty `modules` list and `errors: 1`, also when it is the scan's only module.
 - [ ] In every scan, the sum of the entries' `errors` equals the model's `errors`.
 
 ## Hierarchy

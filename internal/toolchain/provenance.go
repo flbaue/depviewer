@@ -1,0 +1,123 @@
+package toolchain
+
+import (
+	"github.com/flbaue/depviewer/internal/discover"
+	"github.com/flbaue/depviewer/internal/jsonv"
+	"github.com/flbaue/depviewer/internal/model"
+)
+
+// provenance adds the analysis entries of a run (FR-011): one per source its modules found their
+// toolchain in and language of the fragment's `languages`, else the run's language. The entries'
+// errors add up to the run's (FR-119).
+func (t *Toolchain) provenance(frag *jsonv.Object, r *run) {
+	langs, ok := frag.Get("languages").([]any)
+	if !ok {
+		langs = []any{jsonv.NewObject()}
+	}
+	count := &tally{left: max(0, jsonv.Int(frag.Get("errors"))), counted: map[int]bool{}}
+	var entries []model.Provenance
+	sources, bySource := r.group(func(c *choice) string { return jsonv.Key(c.source) })
+	for _, s := range sources {
+		idx := bySource[s]
+		entries = append(entries, t.entriesOf(langs, distinct(r.pick(idx)), r.choices[idx[0]], count)...)
+	}
+	if count.left > 0 { // the extractor does not say whose they are
+		if len(entries) == 0 {
+			entries = append(entries, t.entry(jsonv.NewObject(), []string{}, r.choices[0], 0))
+		}
+		entries[0].Errors += count.left
+	}
+	for _, e := range entries {
+		t.model.AddProvenance(e)
+	}
+}
+
+// entriesOf is one entry per language for the modules mods, which found their toolchain in one source.
+func (t *Toolchain) entriesOf(langs []any, mods []string, c *choice, count *tally) (entries []model.Provenance) {
+	for i, o := range langs {
+		a, ok := o.(*jsonv.Object)
+		if !ok {
+			continue
+		}
+		in, loaded := modulesOf(a, mods)
+		errors := 0
+		if len(in) > 0 || !loaded {
+			errors = count.take(i, a)
+		}
+		if len(in) > 0 || errors > 0 {
+			entries = append(entries, t.entry(a, in, c, errors))
+		}
+	}
+	return entries
+}
+
+// tally hands a run's errors out to its entries.
+type tally struct {
+	left    int          // errors no entry has yet
+	counted map[int]bool // entries of `languages` whose errors are handed out: several sources can share one
+}
+
+// take is the errors of the i-th entry of `languages`, at most those left: an extractor's entries
+// may claim more than its run has.
+func (c *tally) take(i int, a *jsonv.Object) int {
+	if c.counted[i] {
+		return 0
+	}
+	c.counted[i] = true
+	n := min(max(0, jsonv.Int(a.Get("errors"))), c.left)
+	c.left -= n
+	return n
+}
+
+// modulesOf is the modules of mods an entry of `languages` names, all if it has no list. loaded is
+// false for an empty list: such an entry holds the errors of modules that are not in the model.
+func modulesOf(a *jsonv.Object, mods []string) (in []string, loaded bool) {
+	l, ok := a.Get("modules").([]any)
+	if !ok {
+		return mods, true
+	}
+	return retain(mods, l), len(l) > 0
+}
+
+// entry is an entry of `languages`; what it leaves out comes from the run's toolchain.
+func (t *Toolchain) entry(a *jsonv.Object, modules []string, c *choice, errors int) model.Provenance {
+	exact := c.exact
+	if a.Len() > 0 {
+		exact = a.Get("exact") != false
+	}
+	return model.Provenance{Language: or(a.Get("language"), t.Language), Modules: modules, Tool: or(a.Get("tool"), c.tool),
+		Version: or(a.Get("version"), c.version), Source: or(a.Get("source"), c.source), Exact: exact, Errors: errors,
+		Extractor: c.extractor, ExtractorVersion: c.extractorVersion}
+}
+
+func or(v, def any) any {
+	if v == nil {
+		return def
+	}
+	return jsonv.Str(v)
+}
+
+func distinct(ms []*discover.Module) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, m := range ms {
+		if !seen[m.Name] {
+			seen[m.Name] = true
+			out = append(out, m.Name)
+		}
+	}
+	return out
+}
+
+func retain(names []string, keep []any) []string {
+	out := []string{}
+	for _, n := range names {
+		for _, k := range keep {
+			if k == n {
+				out = append(out, n)
+				break
+			}
+		}
+	}
+	return out
+}

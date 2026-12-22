@@ -4,7 +4,7 @@ type: crosscutting-concept
 title: Extractor contract
 status: accepted
 created: 2026-11-27
-updated: 2026-12-11
+updated: 2026-12-22
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor]]"]
 related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]", "[[BB-005-json-reader]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]"]
 tags: [crosscutting-concept]
@@ -43,7 +43,7 @@ The core computes the file lists and test flags; paths are relative to the file'
 
 - `packageSep`: `"."` for dotted packages (Java, Kotlin); default `"/"` for folders.
 - `packages`: `[{module, package}]`, created before the nodes, e.g. a package no file creates.
-- `languages`: `[{language, modules, tool, version, exact, source?}]` when one run covers several languages, e.g. Java and Kotlin; the core records each as provenance ([[FR-011-record-the-provenance-of-every-language-and-module]]). Without it, the run's language and toolchain are recorded.
+- `languages`: `[{language, modules, tool, version, exact, source?, errors?}]` when one run covers several languages, e.g. Java and Kotlin; the core records each as provenance ([[FR-011-record-the-provenance-of-every-language-and-module]]). `errors` is the part of the fragment's `errors` that belongs to the entry; errors no entry claims count for the first one. An entry with an empty `modules` holds the errors of modules that did not load ([[FR-119-count-errors-per-language-and-mark-incomplete-languages]]). Without `languages`, the run's language, toolchain and errors are recorded.
 - A node of kind `package` with `module` and `package` (no id) creates that package at that place, so an extractor keeps the order of package nodes; otherwise a file creates its package.
 - An external may carry `q` (its qualified name) and `kind`.
 - An edge carries either `line` (one reference) or `count` and `lines` (several references, aggregated).

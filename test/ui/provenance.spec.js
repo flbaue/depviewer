@@ -1,6 +1,8 @@
 // Provenance in the viewer (spec/wiki/functional-requirements/FR-011-record-the-provenance-of-every-language-and-module.md).
-// build/fixture.html: test/fixture (Java and Kotlin); build/fixture-ts.html: test/fixture-ts.
+// build/fixture.html: test/fixture (Java and Kotlin); build/fixture-ts.html: test/fixture-ts;
+// build/fixture-dart-{bare,got}.html: test/fixture-dart before and after dart pub get.
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
 const path = require('path');
 
 const build = process.env.DEPVIEWER_BUILD || path.resolve(__dirname, '../../build');
@@ -10,7 +12,7 @@ const row = (page, name) => page.locator('.row', { has: page.locator('.nm', { ha
 test('FR-011: the header lists each language and marks name-based ones as approximate', async ({ page }) => {
   await page.goto(page_('fixture.html'));
   const langs = page.locator('#langs');
-  await expect(langs).toHaveText('Java · Kotlin (approximate)');
+  await expect(langs).toHaveText(/^Java \(incomplete: \d+ errors\) · Kotlin \(approximate\)$/);
   await expect(langs.locator('.approx')).toHaveText('Kotlin (approximate)');
   await expect(langs).toHaveAttribute('title', /Kotlin is resolved by name/);
 });
@@ -29,4 +31,32 @@ test('FR-011: a TypeScript module shows the chosen TypeScript', async ({ page })
   await expect(page.locator('#langs')).toHaveText('TypeScript/JavaScript');
   await row(page, 'shop-web').click();
   await expect(page.locator('#pbody .kv')).toContainText(/TypeScript\/JavaScript\s*typescript \d+\.\d+\.\d+ · (override|from the project|from the PATH|pinned) · extractor depviewer-typescript-extractor 1\.0\.0/);
+});
+
+// The errors of a page's model, for one language and in all.
+const errorsOf = (page, lang) => page.evaluate(l => {
+  const m = document.documentElement.innerHTML.match(/"errors":(\d+),"analysis":(\[.*?\]),"edgeKinds"/);
+  return { all: +m[1], one: JSON.parse(m[2]).filter(a => a.language === l).reduce((n, a) => n + (a.errors || 0), 0) };
+}, lang);
+
+test('FR-119: a language with errors is marked as incomplete with their number', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  const langs = page.locator('#langs'), errors = await errorsOf(page, 'java');
+  expect(errors.one).toBeGreaterThan(0);
+  expect(errors.one).toBe(errors.all);
+  await expect(langs.locator('.incomplete')).toHaveText(`Java (incomplete: ${errors.one} errors)`);
+  await expect(langs).toHaveAttribute('title', new RegExp(`Java reported ${errors.one} errors`));
+  await expect(langs).toHaveAttribute('title', /javac does not see Kotlin/);
+});
+
+test('FR-119: Dart is incomplete before dart pub get and unmarked after it', async ({ page }) => {
+  test.skip(!fs.existsSync(path.join(build, 'fixture-dart-bare.html')), 'no Dart SDK');
+  await page.goto(page_('fixture-dart-bare.html'));
+  const errors = await errorsOf(page, 'dart');
+  expect(errors.one).toBeGreaterThan(0);
+  await expect(page.locator('#langs')).toHaveText(`Dart (incomplete: ${errors.one} errors)`);
+  await expect(page.locator('#langs')).not.toHaveAttribute('title', /Kotlin/);
+  await page.goto(page_('fixture-dart-got.html'));
+  await expect(page.locator('#langs')).toHaveText('Dart');
+  await expect(page.locator('#langs')).toHaveAttribute('title', 'Analysed languages, all resolved exactly.');
 });

@@ -210,6 +210,15 @@ OLD
   grep -q "hint.*for fmt" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "a standard-library package gave a download hint"; }
   grep -q "^go: example.com/ok: its go.work does not load, so it loads alone: .*gone" "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a go.work whose load fails is not reported"; }
+  # FR-119: the errors of a module that did not load are in an entry of its language without modules,
+  # also when no module loads.
+  python3 -I test/checks/errors.py "$OUT/go-odd.json" go=+
+  dv -o "$OUT/go-badmod.json" "$G/badmod" > "$OUT/go-badmod.log" 2>&1
+  python3 -I test/checks/errors.py "$OUT/go-badmod.json" go=1
+  for f in go-odd go-badmod; do
+    python3 -I -c 'import json,sys; sys.exit([a.get("errors") for a in json.load(open(sys.argv[1]))["analysis"] if not a["modules"]] != [1])' "$OUT/$f.json" \
+      || { cat "$OUT/$f.log"; fail "$f: no Go entry without modules holds the error of badmod"; }
+  done
   python3 -I - "$OUT/go-odd.json" <<'PY' || { cat "$OUT/go-odd.log"; fail "the odd Go modules give a wrong model"; }
 import json, sys
 d = json.load(open(sys.argv[1]))

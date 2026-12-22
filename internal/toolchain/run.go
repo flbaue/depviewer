@@ -89,12 +89,7 @@ func (t *Toolchain) run(r *run, tests bool) error {
 		return err
 	}
 	t.merge(r.modules[0].Name, frag)
-	// One provenance entry per source, so each module's source is recorded (spec FR-011).
-	sources, bySource := r.group(func(c *choice) string { return jsonv.Key(c.source) })
-	for _, s := range sources {
-		idx := bySource[s]
-		t.record(frag, r.pick(idx), r.choices[idx[0]])
-	}
+	t.provenance(frag, r)
 	return nil
 }
 
@@ -193,63 +188,6 @@ func orEmpty(l []any) []any {
 		return []any{}
 	}
 	return l
-}
-
-// record adds the provenance of a run's modules from one source: the fragment's `languages`, else the run's language.
-func (t *Toolchain) record(frag *jsonv.Object, ms []*discover.Module, c *choice) {
-	mods := distinct(ms)
-	langs, ok := frag.Get("languages").([]any)
-	if !ok {
-		t.model.Provenance(t.Language, mods, c.tool, c.version, c.source, c.exact, c.extractor, c.extractorVersion)
-		return
-	}
-	for _, o := range langs {
-		a, ok := o.(*jsonv.Object)
-		if !ok {
-			continue
-		}
-		in := mods
-		if l, ok := a.Get("modules").([]any); ok {
-			in = retain(mods, l)
-		}
-		if len(in) == 0 {
-			continue
-		}
-		t.model.Provenance(jsonv.Str(a.Get("language")), in, or(a.Get("tool"), c.tool), or(a.Get("version"), c.version),
-			or(a.Get("source"), c.source), a.Get("exact") != false, c.extractor, c.extractorVersion)
-	}
-}
-
-func or(v, def any) any {
-	if v == nil {
-		return def
-	}
-	return jsonv.Str(v)
-}
-
-func distinct(ms []*discover.Module) []string {
-	var out []string
-	seen := map[string]bool{}
-	for _, m := range ms {
-		if !seen[m.Name] {
-			seen[m.Name] = true
-			out = append(out, m.Name)
-		}
-	}
-	return out
-}
-
-func retain(names []string, keep []any) []string {
-	out := []string{}
-	for _, n := range names {
-		for _, k := range keep {
-			if k == n {
-				out = append(out, n)
-				break
-			}
-		}
-	}
-	return out
 }
 
 // keep saves a run's request and raw fragment in DEPVIEWER_FRAGMENTS, for test/checks/contract.py.

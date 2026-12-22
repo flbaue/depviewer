@@ -124,7 +124,7 @@ func TestJSON(t *testing.T) {
 	dir := m.FolderPackage("web", "src")
 	m.AddEdge(c.Idx, same.Idx, 2, 4)
 	m.AddEdges(same.Idx, c.Idx, 0, 2, nil)
-	m.Provenance("java", []string{"app"}, "javac", "17", "path", true, "x", "1")
+	m.AddProvenance(Provenance{Language: "java", Modules: []string{"app"}, Tool: "javac", Version: "17", Source: "path", Exact: true, Extractor: "x", ExtractorVersion: "1"})
 	got := m.JSON("T<", "2026-01-01 10:00", 3)
 	want := `{"title":"T<","generated":"2026-01-01 10:00","errors":3,` +
 		`"analysis":[{"language":"java","modules":["app"],"tool":"javac","version":"17","source":"path","exact":true,"extractor":{"name":"x","version":"1"}}],` +
@@ -170,13 +170,13 @@ func TestCounts(t *testing.T) {
 // added (FR-105).
 func TestTrustedProvenance(t *testing.T) {
 	m := New()
-	m.Provenance("java", []string{"app"}, "javac", "17", "path", true, "x", "1")
+	m.AddProvenance(Provenance{Language: "java", Modules: []string{"app"}, Tool: "javac", Version: "17", Source: "path", Exact: true, Extractor: "x", ExtractorVersion: "1"})
 	if got := m.JSON("", "", 0); strings.Contains(got, "trusted") {
 		t.Errorf("untrusted: %s", got)
 	}
 	m = New()
 	m.Trusted = true
-	m.Provenance("java", []string{"app"}, "javac", "17", "path", true, "x", "1")
+	m.AddProvenance(Provenance{Language: "java", Modules: []string{"app"}, Tool: "javac", Version: "17", Source: "path", Exact: true, Extractor: "x", ExtractorVersion: "1"})
 	if got := m.JSON("", "", 0); !strings.Contains(got, `"extractor":{"name":"x","version":"1"},"trusted":true}]`) {
 		t.Errorf("trusted: %s", got)
 	}

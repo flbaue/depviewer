@@ -237,7 +237,7 @@ func (e *extractor) failAll(ms []*module, err error) {
 	for _, m := range ms {
 		note("%s: go/packages failed, skipped: %s", m.name, lastLine(err.Error()))
 		m.failed = true
-		e.errors++
+		e.unloaded++
 	}
 }
 
