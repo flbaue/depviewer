@@ -306,6 +306,7 @@ class Outer {
     class Inner(val x: Int) { fun run() = 1 }
     object Obj { operator fun invoke(x: Int): Res = Res() }
     class Money private constructor(val x: Int) { companion object { operator fun invoke(x: String): Res = Res() } }
+    class Heir private constructor(val x: Int) { companion object : Maker() }
     class Case(val x: Int) { operator fun invoke() = 1; fun go() = 2 }
 }
 class U {
@@ -317,8 +318,10 @@ class U {
         (r).only() }
     fun obj(r: Res) = Outer.Obj(1).only()
     fun money(r: Res) = Outer.Money("x").only()
+    fun heir(r: Res) = Outer.Heir("x").only()
     fun case() = Outer.Case(1).go()
 }
+open class Maker { operator fun invoke(x: String): Res = Res() }
 class Res { fun only() = 1; fun run() = 2 }'
 for f in qualified imported; do
   sets_facts "main:a.U.$f -new-> *:java.util.AbstractMap.SimpleEntry" "main:a.U.$f -new-> *:java.util.AbstractMap"
@@ -328,6 +331,7 @@ sets_facts 'main:a.U.own -new-> main:a.Outer.Inner.Inner' 'main:a.U.own -call-> 
   'main:a.U.next -uses-> main:a.Outer.Inner' '!main:a.U.next -new-> main:a.Outer.Inner.Inner' 'main:a.U.next > main:a.Res.only' \
   'main:a.U.obj -uses-> main:a.Outer.Obj' 'main:a.U.obj > main:a.Res.only' \
   'main:a.U.money -uses-> main:a.Outer.Money' 'main:a.U.money > main:a.Res.only' \
+  'main:a.U.heir -uses-> main:a.Outer.Heir' 'main:a.U.heir > main:a.Res.only' \
   'main:a.U.case -new-> main:a.Outer.Case.Case' 'main:a.U.case -call-> main:a.Outer.Case.go'
 # The same class in an expression, with and without another file that names it (the order of files must not count).
 sets_tree nested-expression

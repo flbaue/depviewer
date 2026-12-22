@@ -358,7 +358,7 @@ final class KotlinScanner extends KotlinTypes {
                     int nt = !nodes.get(recv).kind.equals("ext-type") ? nested(recv, s)
                             : names.contains(i - 2) && positions.computeIfAbsent(f, x -> new KotlinTypePositions(this, x)).isType(i) ? nestedExternal(recv, s) : -1;
                     if (nt >= 0) {
-                        boolean made = call >= 0 && !invoked(see(aliasEnd(nt), f.root.place));
+                        boolean made = call >= 0 && !invoked(see(aliasEnd(nt), f.root.place), f.root.place);
                         named(sp, nt, made ? call : -1, line);
                         used.add(nt);
                         names.add(i);
@@ -413,8 +413,8 @@ final class KotlinScanner extends KotlinTypes {
     private final Map<KtFile, KotlinTypePositions> positions = new HashMap<>();
 
     /** Whether a call of a type's name runs an `invoke` of the object or of its companion, whose value is of an unknown type. */
-    private boolean invoked(int type) {
-        return type >= 0 && (nodes.get(type).kind.equals("object") || members.getOrDefault(companion.getOrDefault(type, -1), Map.of()).containsKey("invoke"));
+    private boolean invoked(int type, Root.Place place) {
+        return type >= 0 && (nodes.get(type).kind.equals("object") || companion.containsKey(type) && !lookup(companion.get(type), "invoke", place).isEmpty());
     }
 
     /** Records a named type: with a call, a new instance through its constructor. A nested library class counts for its outermost class too, as for Java. */
