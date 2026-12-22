@@ -99,8 +99,8 @@ func TestInitForce(t *testing.T) {
 	}
 }
 
-// TestInitForceUnusable: a file whose exclude list cannot be read, and a link that leads nowhere, stay
-// as they are even with --force: the list would be lost (FR-085).
+// TestInitForceUnusable: a file whose exclude list cannot be read stays as it is even with --force:
+// the list would be lost (FR-085).
 func TestInitForceUnusable(t *testing.T) {
 	_, p, file := initProject(t)
 	for _, text := range []string{"{", `{"exclude": ["**/gen", "a//b"], "views": []}`} {
@@ -114,11 +114,21 @@ func TestInitForceUnusable(t *testing.T) {
 			t.Errorf("the file is %q", got)
 		}
 	}
-	must(t, os.Remove(file))
-	must(t, os.Symlink("nowhere.json", file))
-	code, _, errOut := scanWith("init", "--force", p)
-	if want := "depviewer init: " + file + " is a link to a file that does not exist\n"; code != 2 || errOut != want {
-		t.Errorf("a dangling link: %d %q", code, errOut)
+}
+
+// TestInitForceLink: --force refuses a link that cannot be followed and keeps it (FR-085).
+func TestInitForceLink(t *testing.T) {
+	_, p, file := initProject(t)
+	for _, target := range []string{"nowhere.json", "architecture.json"} { // the second links to itself
+		must(t, os.Symlink(target, file))
+		code, _, errOut := scanWith("init", "--force", p)
+		if want := "depviewer init: " + file + " is a link to a file that cannot be read ("; code != 2 || !strings.HasPrefix(errOut, want) {
+			t.Errorf("a link to %s: %d %q", target, code, errOut)
+		}
+		if got, err := os.Readlink(file); err != nil || got != target {
+			t.Errorf("the link to %s is %q, %v", target, got, err)
+		}
+		must(t, os.Remove(file))
 	}
 }
 

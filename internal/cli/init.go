@@ -141,8 +141,8 @@ func (o *initOptions) mayWrite(file string) error {
 	if !o.force {
 		return bad(file + " exists (--force overwrites it)")
 	}
-	if !exists(file) {
-		return bad(file + " is a link to a file that does not exist")
+	if _, err := os.Stat(file); err != nil {
+		return bad(file + " is a link to a file that cannot be read (" + reason(err) + ")")
 	}
 	return nil
 }
