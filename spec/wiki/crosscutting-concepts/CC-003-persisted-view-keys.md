@@ -25,6 +25,7 @@ superseded-by:
 
 Elements are assigned to groups by key, never by model index: `R:<module>`, `P:<module>:<package>`, `F:<module>:<path>`, `X`, `XP:<package>`, `XT:<qualified type>`, `T:<module>:<qualified name>`.
 
+- Keys are built in one place each in the viewer and the core.
 - The core builds `T:` for project types. Under [[FR-132-group-types-independently-in-the-viewer]] the viewer uses the same key in `assign`, `matched` and `excluded`. Only explicit assignments persist in `assign`. The scanner recomputes pattern results.
 - A change to how a key is built needs a migration in `loadViews()` ([[CON-006-persisted-view-keys-keep-their-meaning]]).
 - `""` as a group means explicitly ungrouped. A missing parent or a parent loop degrades to a top-level group, `inGroup()` guards the walks.
