@@ -313,8 +313,8 @@ $('#viewFile').addEventListener('change', ev => {
       }
       // Without an embedded file the last imported one's other fields count, so that an export keeps them and
       // brings none back that the file no longer has (FR-026).
-      if (!EMBEDDED_VIEWS && !Array.isArray(data)) V = Object.assign({}, data, { views: V.views, current: V.current });
-      if (views.length) switchView(views[0].id);
+      if (!EMBEDDED_VIEWS) V = Object.assign({}, Array.isArray(data) ? null : data, { views: V.views, current: V.current });
+      if (views.length) switchView(views[0].id); else saveViews();
     } catch (e) { alert('Could not import ' + f.name + ': ' + e.message); }
     ev.target.value = '';
   };

@@ -132,3 +132,24 @@ test('FR-026: an import with an unknown version is rejected with a message', asy
   expect(dialog).toContain('version 2 is not supported');
   await expect(page.locator('#viewSel option')).toHaveCount(1);
 });
+
+test('FR-026: importing a bare list of views drops the fields of the file imported before', async ({ page }, info) => {
+  await page.goto(page_('fixture-bare.html'));
+  await page.locator('#viewFile').setInputFiles(file);
+  await expect(page.locator('#viewSel')).toHaveValue('layers');
+  await importFile(page, info, [{ id: 'list', name: 'List', groups: [], assign: {} }]);
+  await expect(page.locator('#viewSel')).toHaveValue('list');
+  expect(Object.keys(await exported(page))).toEqual(['views']);
+});
+
+test('FR-026: the fields of an imported file without views are still there after a reload', async ({ page }, info) => {
+  await page.goto(page_('fixture-bare.html'));
+  await page.locator('#viewFile').setInputFiles(file);
+  await expect(page.locator('#viewSel')).toHaveValue('layers');
+  await importFile(page, info, { exclude: ['other/**'], views: [] });
+  await expect(page.locator('#viewFile')).toHaveValue('');   // the import is done
+  const want = { exclude: ['other/**'], views: source().views };
+  expect(await exported(page)).toEqual(want);
+  await page.reload();
+  expect(await exported(page)).toEqual(want);
+});
