@@ -4,9 +4,9 @@ type: functional-requirement
 title: Allow small cycles and flag new dependencies between groups
 status: draft
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-22
 sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]"]
-related: []
+related: ["[[ISS-059-later-viewer-requirements-do-not-fit-the-redesigned-viewer]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
