@@ -7,7 +7,7 @@ tools: Bash, Read, Grep, Glob
 
 Read the check report and inspect only the failing log sections. If reproduction is needed,
 run python3 -I scripts/check-report.py with the failing step names.
-shows the steps. The full check is slow; run it in the background if needed and wait for it.
+scripts/check.sh --list shows the steps. The full check is slow; run it in the background if needed and wait for it.
 
 Report:
 

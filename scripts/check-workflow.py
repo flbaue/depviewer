@@ -1,0 +1,69 @@
+"""Exercise agent guidance, strict skips and report validity without a compiler."""
+from pathlib import Path
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+
+
+root = Path(__file__).resolve().parents[1]
+guide = root / "AGENTS.md"
+size = guide.stat().st_size
+assert size <= 6000, size
+for link in re.findall(r"\]\(([^)]+)\)", guide.read_text()):
+    assert (root / link).is_file(), link
+for name in ("capture", "implement", "inspect", "recover", "report", "resolve"):
+    assert (root / ".agents/skills" / ("sys42-" + name) / "SKILL.md").is_file()
+for skill in (root / ".agents/skills").iterdir():
+    alias = root / ".claude/skills" / skill.name
+    assert (alias / "SKILL.md").samefile(skill / "SKILL.md"), alias
+print(f"Root guide {size} bytes. Links and skill aliases resolve.")
+
+with tempfile.TemporaryDirectory() as directory:
+    repo = Path(directory)
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "DEPVIEWER_"))}
+    env.update(GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
+
+    def run(*args, code=0, **settings):
+        result = subprocess.run(args, cwd=repo, env={**env, **settings}, text=True,
+                                capture_output=True)
+        assert result.returncode == code, (args, result.stdout, result.stderr)
+        return result.stdout
+
+    (repo / "scripts/check").mkdir(parents=True)
+    for path in ("scripts/check-report.py", "scripts/check/summary.sh"):
+        shutil.copy(root / path, repo / path)
+    (repo / ".gitignore").write_text("/build/\n")
+    check = repo / "scripts/check.sh"
+    check.write_text("""#!/bin/sh
+set -eu
+if [ "$1" = --list ]; then echo sample; exit; fi
+fail() { echo "$*"; exit 1; }
+. scripts/check/summary.sh
+STEP=sample
+case "$CASE" in
+  missing) skip 'no tool' ;;
+  dirty) touch changed ;;
+  failed) echo 'broken'; exit 7 ;;
+esac
+finish_checks
+""")
+    check.chmod(0o755)
+    run("git", "init", "-b", "main")
+    run("git", "add", ".")
+    run("git", "-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "base")
+
+    def report(case, code=0, strict="0"):
+        return json.loads(run("python3", "-I", "scripts/check-report.py", "sample",
+                              code=code, CASE=case, DEPVIEWER_CHECK_STRICT=strict))
+
+    assert report("ok", strict="1")["eligible_for_reuse"]
+    partial = report("missing")
+    assert partial["status"] == "incomplete" and not partial["eligible_for_reuse"]
+    strict = report("missing", 1, "1")
+    assert strict["skipped"] == ["sample: no tool"] and strict["status"] == "failed"
+    assert report("failed", 7)["failure_tail"] == ["broken"]
+    assert not report("dirty")["eligible_for_reuse"]
+print("Verification report tests passed.")
