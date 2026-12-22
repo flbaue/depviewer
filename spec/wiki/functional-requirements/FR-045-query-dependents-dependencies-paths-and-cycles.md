@@ -43,7 +43,7 @@ The output is text. `--format json` prints a versioned document like the report 
 
 Exit codes: 0 when there is an answer, 1 when it is empty (no dependent, no dependency, no path, no cycle), 2 on an error, as for `check`.
 
-**Changed since delivery.** [[FR-070-read-dependencies-from-compiled-classes]] added the scan option `--classes` and [[FR-105-run-the-projects-build-only-when-trusted]] added `--trust-project`.
+**Changed since delivery.** [[FR-070-read-dependencies-from-compiled-classes]] added the scan option `--classes` and [[FR-105-run-the-projects-build-only-when-trusted]] added `--trust-project`. [[FR-116-exclude-folders-from-a-scan]] added `--exclude`, and [[FR-081-ask-whether-a-dependency-is-allowed]] added the command `allowed`.
 
 ## Acceptance criteria
 
