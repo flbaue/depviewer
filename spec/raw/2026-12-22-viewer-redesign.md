@@ -7,7 +7,7 @@ Drafted by the agent at the maintainer's request, for the maintainer to approve.
 ## The request
 
 The maintainer asked for a new design of the viewer, based on the screenshots in `docs/`. He then
-added six points:
+added seven points:
 
 1. The design considers the guide for first-time users of PR #96 (FR-094).
 2. In the dark mode of the first draft, grey and blue arcs were barely visible while another arc was
@@ -19,6 +19,7 @@ added six points:
    accepted violations are designed, and nothing else competes with red.
 6. After a second critique: open groups isolate too, narrow windows work, violations are marked in
    every list, search keeps the tree, and the panel counts places.
+7. The points the critiques left open are decided, see decisions 16 to 23.
 
 ## What the agent found
 
@@ -71,8 +72,8 @@ rules or what `check` reports.
   a cycle", in grey, because red means a broken rule there.
 - In the focus Cycles, red marks the upward arcs that close a cycle, as today, with a label
   "Cycle". Arcs that break a rule get no mark there.
-- One label stands for all red arcs of the same place (see the states below). With more than three such labels,
-  only the hovered or selected arcs show theirs. Labels do not overlap.
+- One label stands for all red arcs of the same place (see the states below). With more than three
+  such labels, only the hovered or selected arcs show theirs. Labels do not overlap.
 - Captions above the arcs name the sides and colours. They replace the legend in the panel.
 
 ### Hover and selection
@@ -91,9 +92,9 @@ rules or what `check` reports.
 
 The panel counts places. A place is a pair of files, at every depth: all references from one file to
 another are one place. For a target outside the project, its external package takes the place of the
-second file. The word "dependency" stays for a single reference (DT-003), as in the
-header. `check` counts violations, so its number can be higher. With `strict` in the fixture, 6
-entries under `layering` stand for 8 violations.
+second file. The word "dependency" stays for a single reference (DT-003), as in the header. `check`
+counts violations, so its number can be higher. With `strict` in the fixture, 6 entries under
+`layering` stand for 8 violations.
 
 - **No violation.** The panel says "No rule is broken" and lists the rules that were checked. If the
   scan is incomplete, it says that a violation could still be missing.
@@ -136,21 +137,37 @@ red if the rule has the severity `error` and the baseline does not accept them.
 - With one module, groups leave out its row. It stays once, for the code without a group and in
   views without groups, where a user assigns the whole module and reads the tool versions.
 - Code without a group stands under a row "Not in a group".
+- While scrolling, the group and the file of the topmost row stay visible at the top, at most two
+  rows. Of nested groups it is the innermost. Clicking one scrolls to its row. A screen reader and
+  the Tab key skip them, because the rows themselves stay in the tree.
+- Icons differ by shape. Packages have a folder, files a page, and types a circle with their
+  letter. Members have no icon, since the brackets after a name mark a method.
 
 ### Header
 
-- One row on a desktop: view, depth (Groups, Packages, Files, Types, Members), order, a menu "Show"
-  with the toggles, search and "New group".
-- The switch "Focus" stands below it, above the tree and next to the captions of the arcs.
+- One row on a desktop: view, depth (Groups, Packages, Files, Types, Members), a menu "Show" with
+  the order and the toggles, search and "New group".
+- The switch "Focus" stands below it, above the tree and next to the captions of the arcs. Depth and
+  focus look the same: a switch whose active value is filled.
 - "New group" is a quiet button. It stands out only while the guide for first-time users shows.
 - "Groups" is a new depth. It shows only the groups and the arcs between them.
 - Search highlights matches at the depth shown. A closed row says how many matches are inside it.
   The field shows their number, or "2 of 7" while stepping through them. Enter and Shift+Enter open
   the next and the previous match. Clearing the search closes what it opened.
-  Stepping marks the match and scrolls to it. Unlike today, it does not select it, so no arcs are
+- Stepping marks the match and scrolls to it. Unlike today, it does not select it, so no arcs are
   hidden. A selection made before stays.
-- Below a width of 1100 pixels, the details panel stands under the tree. No label, caption or menu
-  is cut off. A window of 1440 pixels at 150 % zoom is that narrow.
+- Below a width of 1200 pixels, the details panel stands under the tree and "New group" shrinks to a
+  "+" that keeps its name for screen readers. No other label, caption or menu is cut off. A window
+  of 1440 pixels at 150 % zoom is that narrow.
+
+### Phone
+
+Below a width of 700 pixels the viewer is made for reading. Changing groups works, but only in the
+details panel, without dragging.
+
+- A view with groups opens at the depth Groups. Without groups it opens at Packages.
+- Rows and controls are 44 pixels high.
+- The captions explain red too: "Broken rule" in the focus Rules and "Cycle" in the focus Cycles.
 
 ### Details panel
 
@@ -178,6 +195,9 @@ red if the rule has the severity `error` and the baseline does not accept them.
 - When a button changes the panel, the focus moves to the panel's heading.
 - At 320 pixels nothing outside the tree scrolls sideways, also with the text spacing of WCAG
   1.4.12.
+- The goal extends QR-008. It gets no quality requirement of its own.
+- The maintainer tests with VoiceOver before the last step is released. The test has two tasks:
+  reach the reference `Order.java:25`, and put a package into a group.
 - The viewer works with the system's high contrast mode. The documentation describes the keyboard
   control and known limits.
 
@@ -200,13 +220,19 @@ delivered:
 - There the panel shows one cycle of the groups Domain and Service with 3 arcs up and 1 down.
   Selecting it lists these four arcs.
 - Switching back to Rules gives the first picture again.
+- The menu "Show" offers "As in the rules" and Levelize in the focus Rules, but not "As in the
+  rules" in the focus Cycles.
 - Selecting the row `Order.java` shows 10 arcs, and the panel says that 18 are hidden.
 - Selecting the open group Domain shows 12 arcs, and the panel says that 16 are hidden. It lists
   Service with `PriceCalculator.java` first, marked "Breaks 3 rules".
 - Searching "total" finds 2 matches and opens no row. Enter opens `totals(List<Order>)`. After
-  clearing the search, the tree is as before.
+  clearing the search, the tree is as before. No row is selected and no arc hidden meanwhile.
+- At Members, with a row inside `Order.java` at the top of the tree, the rows Domain and
+  `Order.java` stay visible above it.
 - At widths of 700, 860 and 1024 pixels, the page and the tree do not scroll sideways, and the label
   "Breaks 3 rules", the captions and the menu "Show" are fully visible.
+- At a width of 390 pixels, the view opens at Groups, its rows and header controls are at least 44
+  pixels high, and a caption says "Broken rule".
 - At Members, selecting `Order.java:25` in the panel scrolls the tree to `total()` and
   `gross(double)`.
 - With `strict` on the rule `layering`, 6 arcs are red, and the panel lists 6 pairs of files under
@@ -231,14 +257,14 @@ For accessibility:
   UI tests compute it.
 - A user reaches the reference `Order.java:25` with the keyboard alone.
 - A user assigns `com.example.notify` to a new group with the keyboard alone.
-- A person has gone through these two with a screen reader before the last step is released.
+- The maintainer has done these two with VoiceOver before the last step is released.
 
 ## Steps
 
 Each step is a PR of its own:
 
-1. **Look and accessibility.** Colours, tree, header, folded help, keyboard and screen reader, axe
-   checks. Red keeps the meaning it has today.
+1. **Look and accessibility.** Colours, tree, icons, header, phone, folded help, keyboard and screen
+   reader, axe checks. Red keeps the meaning it has today.
 2. **Focus.** The switch, the meaning of red, labels for errors and warnings, violations or cycles
    first in the panel, the states and the mark for accepted violations from the core. The focus
    Rules still starts with Levelize, so other arcs of the example's cycle point upward and are red
@@ -275,14 +301,14 @@ Not in the design, or only in part, and not to be dropped by accident:
 | FR-042 | Conflict: changes which arcs are drawn as violations, their colour and their label |
 | FR-022 | **+ Group** becomes **New group**, also in `docs/viewer.md` and `docs/quick-start.md` |
 | FR-094 | The text and colours of the guide change. Its UI tests look for the legend in the panel and for "Click + Group" |
-| QR-008 | Covers only text contrast and width. WCAG 2.1 AA goes in here or into a sibling |
+| QR-008 | Extended from text contrast and width to WCAG 2.1 AA |
 | CON-009 | axe-core joins the approved test dependencies |
 | Roadmap | New release after m6. The planned tags of the releases after it move up by one minor version |
 | ISS-058 | Worth fixing first, because the guide leads new users to that button |
 
 ## Decisions in the clarification
 
-The maintainer's answers of 2026-12-22. Decisions 1 to 10 and 12 to 15 are
+The maintainer's answers of 2026-12-22. Decisions 1 to 10 and 12 to 23 are
 what the agent recommended:
 
 1. In a view with rules, red marks only broken rules. In views without rules it still marks cycles.
@@ -305,19 +331,18 @@ what the agent recommended:
 15. The fixes of the second critique are applied: isolating open rows, narrow windows, marked
     violations in lists, rule names on labels, group lists, search, hovering and the word "place".
 
+16. While scrolling, the group and the file of the topmost row stay visible.
+17. The order moves into the menu "Show", because the focus already sets it.
+18. Icons differ by shape. Types keep a letter in a circle, members have no icon.
+19. On a phone the viewer is made for reading, with controls 44 pixels high.
+20. Depth and focus use the same filled switch.
+21. Enter in the search marks a match and does not select it.
+22. WCAG 2.1 AA extends QR-008.
+23. The maintainer tests two tasks with VoiceOver before the last step is released.
+
 Decisions 9 and 10 followed an independent review of this text. Decisions 12 to 15 followed two
-design critiques by the agent, which proposed them.
+design critiques by the agent, which proposed them. Decisions 16 to 23 answer the questions the
+critiques left open.
 
-## Not decided
-
-The critiques also found these points. The capture run asks about them or files them:
-
-- Keep the parent rows visible at the top while scrolling.
-- Use one style for the switches of depth and focus.
-- Move the order into the menu "Show", since the focus already sets it.
-- Replace the letter icons that differ only in case, such as "C" for a class and "c" for a
-  constructor.
-- Make controls on a phone 44 pixels high, and explain red in the captions there.
-
-The clickable design shows decisions 7, 9 and 11 to 15. It hides the module row everywhere. This
+The clickable design shows decisions 7, 9 and 11 to 21. It hides the module row everywhere. This
 text wins where they differ.
