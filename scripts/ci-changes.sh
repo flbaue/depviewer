@@ -18,7 +18,7 @@ classify() {
     printf 'code=true\ngo=true\nbinaries=true\n'
     return
   fi
-  # docs/roadmap.md restates the wiki, and no step of scripts/check.sh reads it.
+  # docs/roadmap.md restates the wiki. Only the step sizes reads it, which the wiki job runs too.
   echo "code=$(anyoutside '^(spec/|docs/roadmap\.md$)')"
   # The Go module gremlins mutates (QR-012), with its root files such as embed.go.
   echo "go=$(any '^(cmd/|internal/|[^/]+\.go$|go\.(mod|sum)$|\.golangci\.yml$|\.gremlins\.ya?ml$|scripts/mutation\.sh$)')"

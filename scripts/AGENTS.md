@@ -26,7 +26,7 @@ compiles the two sources `check.sh` compiles with `-Werror` also with JDK 25, wh
 than JDK 17's, and in more jobs builds the six release binaries, compares a Windows scan with a Linux one and runs the
 GitHub Action of `action.yml` on a copy of the fixture. On a
 pull request, `scripts/ci-changes.sh` picks the jobs from the changed files: a change only to `spec/`
-and `docs/roadmap.md`, which no check reads, runs just the steps `wiki` and `sizes`, the mutation tests run only for a change to the Go module or
+and `docs/roadmap.md`, which only `sizes` reads, runs just the steps `wiki` and `sizes`, the mutation tests run only for a change to the Go module or
 its lint and mutation settings, and the binaries and the action only for a change outside `spec/`, `docs/`,
 `test/ui/` and the top-level Markdown files. A change to the workflows or to that script runs every
 job. The step `wiki` also runs `test/checks/wiki_links.py`, the tests of `spec/_system/scripts/`,
