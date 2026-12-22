@@ -399,6 +399,16 @@ every capture (the `sys42-capture` skill).
 - [[ISS-060-source-records-miss-pages-that-cite-them]] Source records miss pages that cite them (gap, minor, resolved)
 - [[ISS-061-the-viewer-s-escaping-of-names-has-no-test]] The viewer's escaping of names has no test (gap, minor, resolved)
 - [[ISS-062-the-mutation-tests-never-fail-below-their-thresholds]] The mutation tests never fail below their thresholds (gap, major, resolved)
+- [[ISS-063-modules-with-the-same-name-lose-code]] Modules with the same name lose code (contradiction, major, open)
+- [[ISS-064-the-order-of-folders-on-disk-decides-the-order-of-the-model]] The order of folders on disk decides the order of the model (gap, minor, open)
+- [[ISS-065-should-check-fail-by-default-when-the-scan-skipped-code]] Should check fail by default when the scan skipped code? (question, major, open)
+- [[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]] The model has no format version and no explicit keys (gap, major, open)
+- [[ISS-067-the-core-reads-back-the-model-it-wrote-as-untyped-json]] The core reads back the model it wrote as untyped JSON (gap, minor, open)
+- [[ISS-068-adding-a-language-changes-many-places-in-the-core]] Adding a language changes many places in the core (risk, minor, open)
+- [[ISS-069-evaluation-in-the-viewer-would-compute-the-scores-a-second-t]] Evaluation in the viewer would compute the scores a second time (risk, minor, open)
+- [[ISS-070-what-can-a-scan-reuse-when-files-have-not-changed]] What can a scan reuse when files have not changed? (question, minor, open)
+- [[ISS-071-projects-with-the-same-title-share-saved-views]] Projects with the same title share saved views (gap, minor, open)
+- [[ISS-072-the-mcp-server-answers-nothing-while-a-tool-runs]] The MCP server answers nothing while a tool runs (gap, minor, open)
 
 ## Sources
 

@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-010-viewer-reference]]", "[[SRC-016-spec-viewer-performance-on-large-projects]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
-related: []
+related: ["[[ISS-071-projects-with-the-same-title-share-saved-views]]"]
 tags: [building-block]
 parent: "[[CTX-001-depviewer-context]]"
 drivers: ["[[FR-013-explore-the-dependency-structure]]", "[[FR-021-draw-the-architecture-as-views-and-groups]]", "[[FR-040-show-rule-violations-in-the-viewer]]", "[[CON-002-the-viewer-is-one-self-contained-html-file]]", "[[QR-001-the-viewer-stays-responsive-on-large-projects]]", "[[QR-002-arcs-never-cover-the-labels]]", "[[QR-013-hand-written-files-have-at-most-500-lines]]"]

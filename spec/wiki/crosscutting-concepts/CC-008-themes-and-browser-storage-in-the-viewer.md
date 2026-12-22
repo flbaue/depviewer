@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-008-usage-reference]]"]
-related: []
+related: ["[[ISS-071-projects-with-the-same-title-share-saved-views]]"]
 tags: [crosscutting-concept]
 category: user-experience
 applies-to: ["[[BB-013-viewer]]"]

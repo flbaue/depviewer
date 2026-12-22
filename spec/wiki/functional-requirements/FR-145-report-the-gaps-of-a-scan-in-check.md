@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-22
 updated: 2026-12-22
 sources: ["[[SRC-067-chat-gaps-in-a-scan]]"]
-related: ["[[ISS-033-how-should-checks-report-incomplete-go-coverage]]", "[[DT-026-complete]]", "[[CC-006-exactness-before-completeness]]"]
+related: ["[[ISS-033-how-should-checks-report-incomplete-go-coverage]]", "[[DT-026-complete]]", "[[CC-006-exactness-before-completeness]]", "[[ISS-065-should-check-fail-by-default-when-the-scan-skipped-code]]", "[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

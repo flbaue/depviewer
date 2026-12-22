@@ -4,9 +4,9 @@ type: goal
 title: Teams hold new code to their architecture in CI
 status: accepted
 created: 2026-11-27
-updated: 2026-12-14
+updated: 2026-12-22
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
-related: ["[[ISS-011-how-long-may-the-check-take]]", "[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
+related: ["[[ISS-011-how-long-may-the-check-take]]", "[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]", "[[ISS-065-should-check-fail-by-default-when-the-scan-skipped-code]]"]
 tags: [goal]
 stereotype: objective
 parent: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]"]

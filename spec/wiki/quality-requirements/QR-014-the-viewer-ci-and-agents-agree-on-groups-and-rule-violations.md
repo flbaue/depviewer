@@ -6,7 +6,7 @@ status: accepted
 created: 2026-12-22
 updated: 2026-12-22
 sources: ["[[SRC-065-chat-consistent-architecture-checks]]"]
-related: []
+related: ["[[ISS-069-evaluation-in-the-viewer-would-compute-the-scores-a-second-t]]"]
 tags: [quality-requirement]
 dimensions: [reliable]
 priority: must

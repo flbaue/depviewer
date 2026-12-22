@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-22
 updated: 2026-12-22
 sources: ["[[SRC-068-chat-external-packages-by-ecosystem]]"]
-related: ["[[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]]", "[[DT-006-external]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]"]
+related: ["[[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]]", "[[DT-006-external]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]", "[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
