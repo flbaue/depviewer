@@ -23,6 +23,9 @@ final class KotlinScanner extends KotlinTypes {
         files.forEach(this::declare);
     }
 
+    /** Extensions on an alias of a library class, and that alias. */
+    private final Map<Integer, Integer> onLibrary = new HashMap<>();
+
     // ------------------------------------------------ resolution
 
     void index(Map<String, List<Integer>> m, String name, int idx) {
@@ -70,6 +73,7 @@ final class KotlinScanner extends KotlinTypes {
             boolean ext = (boolean) r[4] || self.kind.equals("interface") || target.kind.equals("class") || target.kind.equals("enum");
             addEdge(type, st, ext ? K_EXTENDS : K_IMPLEMENTS, f.t.get((int) r[2]).line);
         }
+        readAliases();
         // Declared (or simply inferred) types of properties, return types, alias targets.
         for (Object[] r : typeRefs) {
             KtFile f = (KtFile) r[1];
@@ -80,14 +84,13 @@ final class KotlinScanner extends KotlinTypes {
         }
         // Extension functions/properties are found as members of their receiver type.
         for (Object[] r : receivers) {
-            KtFile f = (KtFile) r[1];
-            @SuppressWarnings("unchecked") List<Integer> ts = (List<Integer>) r[4];
-            int t = qualifiedType(new Span(f, (int) r[0], (int) r[2], (int) r[3], ts, -1), (int) r[2], (int) r[3]);
-            if (t == -1) continue;
-            // What extends an `expect` type, or one with a copy per variant, extends every copy (spec FR-131).
-            List<Integer> types = new ArrayList<>(List.of(known(t)));
-            if (t < 0 || expected.contains(t)) types.addAll(others(nodes.get(known(t))));
-            for (int type : types) index(members.computeIfAbsent(type, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
+            for (int t : extended(written(r))) {
+                // What extends an `expect` type, or one with a copy per variant, extends every copy (spec FR-131).
+                List<Integer> types = new ArrayList<>(List.of(known(t)));
+                if (t < 0 || expected.contains(t)) types.addAll(others(nodes.get(known(t))));
+                for (int type : types) index(members.computeIfAbsent(type, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
+                if (library.contains(t)) onLibrary.put((int) r[0], t);
+            }
         }
         for (Object[] p : javaToKotlin) javaMemberRef((Raw) p[0], (int) p[1], (boolean) p[2]);
         for (Span sp : spans) refs(sp);
@@ -145,6 +148,19 @@ final class KotlinScanner extends KotlinTypes {
             if (!r.isEmpty()) return r;
         }
         return List.of();
+    }
+
+    /** The extensions on an alias of a library class that a file imports by name, for a value of that class. */
+    List<Integer> imported(KtFile f, String name, int type) {
+        String fq = f.imports.get(name);
+        if (fq == null || onLibrary.isEmpty()) return List.of();
+        int dot = fq.lastIndexOf('.');
+        List<Integer> l = topLevel(dot < 0 ? "" : fq.substring(0, dot), fq.substring(dot + 1)), out = new ArrayList<>();
+        if (l != null) for (int m : seen(l, f.root.place)) {
+            Integer alias = onLibrary.get(m);
+            if (alias != null && see(aliasTarget(alias), f.root.place) == see(aliasTarget(type), f.root.place)) out.add(m);
+        }
+        return out;
     }
 
     int pick(List<Integer> ms, boolean call) {
@@ -318,10 +334,14 @@ final class KotlinScanner extends KotlinTypes {
                     int nt = nested(recv, s);
                     if (nt >= 0) { addEdge(sp.from, nt, K_USES, line); used.add(nt); typeOf.put(i, nt); continue; }
                     List<Integer> ms = lookup(recv, s, f.root.place);
+                    if (ms.isEmpty()) ms = imported(f, s, recv);
                     if (!ms.isEmpty()) target = pick(ms, isCall);
                     else if (!nodes.get(recv).kind.startsWith("ext")) continue;   // project type without such member
                 }
-                if (target < 0) target = guess(sp, s, used, isCall);
+                if (target < 0) {
+                    target = guess(sp, s, used, isCall);
+                    if (recv != null && recv >= 0 && onLibrary.containsKey(target)) continue;   // a library class, not through the alias
+                }
                 if (target >= 0) { edge(sp, target, line); flow.value(valueType.getOrDefault(target, -1)); }
                 continue;
             }

@@ -84,6 +84,11 @@ resolved by name: imports, the same package, declared types of parameters, varia
 properties, and call chains like `event.order.total()`. When a name is ambiguous it is left out
 rather than guessed. Java ↔ Kotlin references are included in both directions.
 
+An extension declared on a type alias counts as one on the class the alias names. If the alias names a
+library class, a collection or a function type, only a call through the alias links to the extension, or
+one in a file that imports the extension by name. Another call on the library class is left out: every call
+of that name would link to the extension otherwise.
+
 Not resolved: overloads (an overloaded name links to the first match), generics, smart casts and
 other type inference; `.kts` files are not scanned. After a
 build, `--classes` reads the compiled classes, which link an overloaded call to the right overload

@@ -7,6 +7,11 @@ import static depviewer.Model.*;
 /** Kotlin type names: which type a name or a type expression means at a place (spec/wiki/functional-requirements/FR-061-resolve-kotlin-names-in-a-fixed-order.md). */
 abstract class KotlinTypes extends KotlinDeclarations {
 
+    /** The type aliases without copies: their entry in typeRefs. */
+    final Map<Integer, Object[]> aliases = new HashMap<>();
+    /** Those with extensions that name no project type: the extensions are found only through them or by import. */
+    final Set<Integer> library = new HashSet<>();
+
     /** The type with a qualified name at a place. */
     int typeAt(String q, Root.Place place) {
         Node n = type(q, place), any = n == null && hidden(q, place) ? any(q) : null;
@@ -45,8 +50,57 @@ abstract class KotlinTypes extends KotlinDeclarations {
         return t;
     }
 
-    /** The type of a value declared with a type: an alias's target, unless extensions may be on a copy of the alias. */
-    int valued(int t) { return nodes.get(t).copy.isEmpty() ? aliasTarget(t) : t; }
+    /** The type of a value declared with a type: an alias's target, unless extensions may be on the alias alone. */
+    int valued(int t) { return nodes.get(t).copy.isEmpty() && !library.contains(t) ? aliasTarget(t) : t; }
+
+    /** Finds the aliases, and which of them are in `library`: before valued() is asked, and without new externals for other receivers. */
+    void readAliases() {
+        Set<String> names = new HashSet<>();
+        for (Object[] r : typeRefs) {
+            Node n = nodes.get((int) r[0]);
+            if (n.kind.equals("typealias") && n.copy.isEmpty()) { aliases.put(n.idx, r); names.add(n.name); }
+        }
+        for (Object[] r : receivers) {
+            KtFile f = (KtFile) r[1];
+            for (int i = (int) r[2]; i < (int) r[3]; i++) {
+                String fq = f.imports.getOrDefault(f.t.get(i).s, f.t.get(i).s);
+                if (names.contains(fq.substring(fq.lastIndexOf('.') + 1))) { extended(written(r)); break; }
+            }
+        }
+    }
+
+    /** The type written in the tokens of an entry of typeRefs or receivers. */
+    int written(Object[] r) {
+        @SuppressWarnings("unchecked") List<Integer> ts = (List<Integer>) r[4];
+        return qualifiedType(new Span((KtFile) r[1], (int) r[0], (int) r[2], (int) r[3], ts, -1), (int) r[2], (int) r[3]);
+    }
+
+    /** Whether the type written in an entry of typeRefs is a function type, such as Foo.(Int) -> Unit, and not its receiver. */
+    static boolean functionType(Object[] r) {
+        List<Tok> t = ((KtFile) r[1]).t;
+        int angle = 0;
+        for (int i = (int) r[2]; i < (int) r[3]; i++) {
+            String s = t.get(i).s;
+            if (s.equals("<")) angle++;
+            else if (s.equals(">")) angle--;
+            else if (s.equals("->") && angle == 0) return true;
+        }
+        return false;
+    }
+
+    /** The types an extension on a type belongs to: the type and, for an alias, the project types it stands for. */
+    List<Integer> extended(int type) {
+        List<Integer> out = new ArrayList<>();
+        while (type != -1 && !out.contains(type)) {
+            out.add(type);
+            Object[] alias = aliases.get(known(type));
+            if (alias == null) break;
+            int target = written(alias);
+            if (target == -1 || functionType(alias) || target >= 0 && nodes.get(target).kind.equals("ext-type")) { library.add(type); break; }
+            type = target;
+        }
+        return out;
+    }
 
     /** Resolves a (possibly qualified) type name in tokens [s, e). */
     int qualifiedType(Span sp, int s, int e) {
