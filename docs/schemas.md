@@ -35,6 +35,6 @@ afterwards, or map the file name to the schema in your editor's settings instead
 - Fields the schemas do not name are allowed, so a misspelled optional field such as `severty` is
   no error, neither for the schema nor for `check`.
 - The schema is stricter than `check`: every field it names must have the type it gives, also where
-  `check` ignores a wrong value. For example a group needs an `id`, `parent` must be the id of a
-  group, and an optional field must be left out instead of `null`.
+  `check` ignores a wrong value. For example a group needs an `id`, `parent` must be
+  text and not empty, and an optional field must be left out instead of `null`.
 - The reports can gain fields without a new `format`. Ignore those you do not know.
