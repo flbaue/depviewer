@@ -22,6 +22,7 @@ final class KotlinTypePositions {
             else if (f.word(i, "typealias")) { int s = typeParameters(i + 2); if (f.is(s, "=")) mark(s + 1, end(s + 1)); }
             else if (f.word(i, "fun") || f.word(i, "val") || f.word(i, "var")) declaration(i);
         }
+        for (int i = 0; i < f.t.size(); i++) if (f.is(i, "@")) clearArguments(i);
     }
 
     /** Whether the name at a token can only be a class: capitalized and in a type, before `::`, called, or with such a class nested in it. */
@@ -36,6 +37,14 @@ final class KotlinTypePositions {
         int k = i;
         while (f.is(k - 1, ".") && f.ident(k - 2)) k -= 2;
         return f.word(k - 1, "by") && !propertyBy.get(k - 1);
+    }
+
+    /** The arguments of an annotation are values, also where the annotation stands in a type. */
+    private void clearArguments(int i) {
+        int e = parser.annotationEnd(f, i, f.t.size());
+        for (int k = i; k < e; k++) {
+            if (f.is(k, "(") && f.match[k] > k) { types.clear(k, f.match[k]); k = f.match[k]; }
+        }
     }
 
     private void mark(int s, int e) { if (e > s) types.set(s, e); }

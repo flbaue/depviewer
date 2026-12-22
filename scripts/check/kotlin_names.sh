@@ -334,6 +334,8 @@ class E {
     fun object2() = object : Wide2 by TimeUnit.Seconds { }
     fun next2(x: Any) { val u = TimeUnit.Seconds
         (x as Any).hashCode() }
+    fun marked2(x: @Level(TimeUnit.Seconds) Int, y: List<@Level(TimeUnit.Seconds) Int>) = 1
+    val marked3 = fun(@Level(TimeUnit.Seconds) x: Int) = 1
     fun compared2(b: Int) = listOf(b < TimeUnit.Seconds, b > 1)
     fun branch2(x: Any) = when (x) { is (Int) -> TimeUnit.Seconds; else -> 1 }
     val TimeUnit.Seconds: Int get() = 1
@@ -352,6 +354,7 @@ open class Wide(x: Any)
 interface Wide2
 annotation class Mark
 annotation class Gen<T>
+annotation class Level(val x: Any)
 class Body : Wide2 by TimeUnit.Seconds { }
 typealias Fun = (Map.Entry<String, Int>) -> Int
 class Header<T : Comparable<List<Item>>>(val a: Item) : Box2<List<Item>>() { fun own() = Item() }
@@ -360,7 +363,7 @@ fun <T : Comparable<List<Item>>> bound(x: T) = Item()'
 E='*:kotlin.collections.Map.Entry'
 for i in 1 2; do
   for f in E.parameter E.later E.result E.optional 'E.Entry<String,Int>.receiver' E.Map.Entry E.member E.inner E.annotated E.listed E.suppressed E.anonymous E.generic 'E.@receiver:Entry<String,Int>.targeted' Fun; do sets_facts "main:c.$f > $E"; done
-  for f in arrow branch passed cast2 test2 list2 loop2 text2 object2 next2 compared2 branch2; do sets_facts "main:c.E.$f > *:java.util.concurrent.TimeUnit" "!main:c.E.$f > *:java.util.concurrent.TimeUnit.Seconds"; done
+  for f in arrow branch passed cast2 test2 list2 loop2 text2 object2 next2 marked2 marked3 compared2 branch2; do sets_facts "main:c.E.$f > *:java.util.concurrent.TimeUnit" "!main:c.E.$f > *:java.util.concurrent.TimeUnit.Seconds"; done
   [ $i = 2 ] || sets_facts '!*:java.util.concurrent.TimeUnit.Seconds'
   sets_facts 'main:c.E.lazy2 > *:java.util.AbstractMap.SimpleEntry' '!main:c.Body > *:java.util.concurrent.TimeUnit.Seconds' '!main:c.E > *:kotlin.Any.small' 'main:c.E.lambda > *:java.util.AbstractMap.SimpleEntry' main:c.Header.own 'main:c.Header.own > main:c.Item' \
     'main:c.Header > main:c.Box2' 'main:c.EKt.bound > main:c.Item'
