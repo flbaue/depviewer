@@ -127,7 +127,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-058-compute-structure-metrics-and-trends]] Compute structure metrics and trends (requirement, Could, deprecated)
 - [[FR-059-diff-two-scans-or-branches]] Diff two scans or branches (requirement, Could, m11-structure-over-time, draft)
 - [[FR-060-map-kotlin-declarations-to-model-elements]] Map Kotlin declarations to model elements (requirement, Must, shipped-languages, review)
-- [[FR-061-resolve-kotlin-names-in-a-fixed-order]] Resolve Kotlin names in a fixed order (requirement, Must, shipped-languages, review)
+- [[FR-061-resolve-kotlin-names-in-a-fixed-order]] Resolve Kotlin names in a fixed order (requirement, Must, shipped-languages, accepted)
 - [[FR-062-link-java-references-to-kotlin-declarations]] Link Java references to Kotlin declarations (requirement, Must, shipped-languages, accepted)
 - [[FR-063-map-typescript-and-javascript-declarations-to-model-elements]] Map TypeScript and JavaScript declarations to model elements (requirement, Must, shipped-languages, accepted)
 - [[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]] Derive TypeScript and JavaScript dependencies from the type checker (requirement, Must, shipped-languages, accepted)

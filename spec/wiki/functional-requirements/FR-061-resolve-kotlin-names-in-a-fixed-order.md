@@ -2,7 +2,7 @@
 id: FR-061
 type: functional-requirement
 title: "Resolve Kotlin names in a fixed order"
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-012-spec-kotlin-support]]"]
@@ -16,8 +16,8 @@ priority: Must
 lane: backbone
 order: 2
 goal: []
-delivery: outdated
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery: implemented
+delivery-checked: "2026-12-22T04:20:43Z"
 ---
 
 # Resolve Kotlin names in a fixed order
