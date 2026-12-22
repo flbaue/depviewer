@@ -4,8 +4,8 @@ type: roadmap-entry
 title: "m7: more languages"
 status: draft
 created: 2026-12-10
-updated: 2026-12-14
-sources: ["[[SRC-050-chat-strategic-product-review]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
+updated: 2026-12-22
+sources: ["[[SRC-050-chat-strategic-product-review]]", "[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: ["[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [roadmap-entry]
 kind: "release"
@@ -18,4 +18,4 @@ uses: []
 
 # m7: more languages
 
-**Deliverable.** The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. When it is delivered, the maintainer tags it. The tag is planned as `v0.6.0`.
+**Deliverable.** The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`.
