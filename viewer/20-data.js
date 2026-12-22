@@ -66,14 +66,25 @@ const LANG_LABEL = { java: 'Java', kotlin: 'Kotlin', typescript: 'TypeScript/Jav
 const SOURCE_LABEL = { override: 'override', project: 'from the project', path: 'from the PATH', pinned: 'pinned' };
 const langLabel = l => LANG_LABEL[l] || String(l);
 
-// The header lists each language of the scan; a name-based one is marked as approximate.
+// The header lists each language of the scan; a name-based one is marked as approximate, and one
+// whose toolchain reported errors as incomplete with their number (spec FR-119).
 function showLanguages() {
   const el = $('#langs'), langs = new Map();
-  for (const a of D.analysis) langs.set(a.language, (langs.get(a.language) ?? true) && a.exact !== false);
+  for (const a of D.analysis) {
+    const l = langs.get(a.language) || { exact: true, errors: 0 };
+    langs.set(a.language, { exact: l.exact && a.exact !== false, errors: l.errors + (Number(a.errors) || 0) });
+  }
+  const count = n => `${n} error${n === 1 ? '' : 's'}`;
   el.hidden = !langs.size;
-  el.innerHTML = [...langs].map(([l, exact]) => exact ? esc(langLabel(l)) : `<span class="approx">${esc(langLabel(l))} (approximate)</span>`).join(' · ');
-  const approx = [...langs].filter(([, exact]) => !exact).map(([l]) => langLabel(l));
-  el.title = 'Analysed languages' + (approx.length ? `. ${approx.join(', ')} ${approx.length > 1 ? 'are' : 'is'} resolved by name: a few references can be missing.` : ', all resolved exactly.');
+  el.innerHTML = [...langs].map(([l, { exact, errors }]) => {
+    const marks = [...(exact ? [] : ['approximate']), ...(errors ? [`incomplete: ${count(errors)}`] : [])];
+    const cls = [...(exact ? [] : ['approx']), ...(errors ? ['incomplete'] : [])];
+    return marks.length ? `<span class="${cls.join(' ')}">${esc(langLabel(l))} (${esc(marks.join(', '))})</span>` : esc(langLabel(l));
+  }).join(' · ');
+  const approx = [...langs].filter(([, l]) => !l.exact).map(([l]) => langLabel(l));
+  const failed = [...langs].filter(([, l]) => l.errors).map(([l, { errors }]) => `${langLabel(l)} reported ${count(errors)}, so references can be missing or unresolved.`);
+  if (langs.has('kotlin') && langs.has('java') && langs.get('java').errors) failed.push('Java errors for references to Kotlin are expected: javac does not see Kotlin, and depviewer matches those references by name.');
+  el.title = ['Analysed languages' + (approx.length ? `. ${approx.join(', ')} ${approx.length > 1 ? 'are' : 'is'} resolved by name: a few references can be missing.` : failed.length ? '.' : ', all resolved exactly.'), ...failed].join(' ');
 }
 
 // One details line per language of a module: tool, version, source and extractor.

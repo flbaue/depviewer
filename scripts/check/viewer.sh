@@ -69,7 +69,7 @@ if [ -n "$CHROME" ]; then
       --window-size=1400,1000 --virtual-time-budget=5000 --dump-dom "file://$(pwd)/$OUT/fixture-go.html?level=4" > "$OUT/fixture-go.dom.html" 2>/dev/null
     grep -q '<span class="nm">cart</span>' "$OUT/fixture-go.dom.html" || fail "Go folder package cart missing"
     grep -q 'class="ic k-file go"' "$OUT/fixture-go.dom.html" || fail "Go file icon missing"
-    grep -Eq '<span id="langs"[^>]*>Go</span>' "$OUT/fixture-go.dom.html" || fail "the header must name the language Go"
+    grep -Eq '<span id="langs"[^>]*><span class="incomplete">Go \(incomplete: 5 errors\)</span></span>' "$OUT/fixture-go.dom.html" || fail "the header must name the language Go and its errors (FR-119)"
     grep -Eq '<span class="nm[^"]*">Cart</span>' "$OUT/fixture-go.dom.html" || fail "Go type Cart missing"
     grep -Eq 'data-arcs="[1-9]' "$OUT/fixture-go.dom.html" || fail "the Go fixture has no arcs"
     echo "ok (Go fixture renders)"
@@ -82,6 +82,7 @@ fi
 step_ui() {
 need_model
 need_ts
+need_dart_errors
 need_views
 step "UI scenarios (spec/wiki/quality-requirements/QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario.md)"
 dv -o "$OUT/fixture-arch.html" --views test/fixture-architecture.json test/fixture 2>/dev/null
@@ -111,6 +112,7 @@ sys.exit("check groups differ: %s" % bad if bad else 0)' "$V/levels-report.json"
 grep -q '"matched":{' "$OUT/fixture-arch.html" || fail "--views: pattern assignments not embedded"
 grep -q '"violations":\[{"rule":"layering"' "$OUT/fixture-arch.html" || fail "--views: violations not embedded"
 if command -v node >/dev/null 2>&1 && [ -d test/ui/node_modules/@playwright/test ]; then
+  [ -n "$HAVE_DART" ] || skip "FR-119 scenario of the Dart fixture skipped: dart not installed"
   B="$(pwd)/$OUT"
   (cd test/ui && DEPVIEWER_BUILD="$B" npx playwright test --output "$B/ui-results")
 else

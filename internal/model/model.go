@@ -156,14 +156,27 @@ func (e *Edge) addLine(l int) {
 	e.Lines = append(e.Lines, l)
 }
 
-// Provenance records which tool analysed a language in some modules
-// (spec/wiki/functional-requirements/FR-011-record-the-provenance-of-every-language-and-module.md).
-// language, tool, version, source, extractor and extractorVersion are nil or strings.
-func (m *Model) Provenance(language any, modules []string, tool, version, source any, exact bool, extractor, extractorVersion any) {
+// Provenance says which tool analysed a language in some modules
+// (spec/wiki/functional-requirements/FR-011-record-the-provenance-of-every-language-and-module.md)
+// and how many errors it reported (FR-119). The fields of type any are nil or strings.
+type Provenance struct {
+	Language                    any
+	Modules                     []string
+	Tool, Version, Source       any
+	Exact                       bool
+	Errors                      int
+	Extractor, ExtractorVersion any
+}
+
+// AddProvenance adds an entry to the model's analysis.
+func (m *Model) AddProvenance(p Provenance) {
 	a := jsonv.NewObject().
-		Set("language", language).Set("modules", modules).
-		Set("tool", tool).Set("version", version).Set("source", source).Set("exact", exact).
-		Set("extractor", jsonv.NewObject().Set("name", extractor).Set("version", extractorVersion))
+		Set("language", p.Language).Set("modules", p.Modules).
+		Set("tool", p.Tool).Set("version", p.Version).Set("source", p.Source).Set("exact", p.Exact)
+	if p.Errors > 0 { // left out at 0, as every default is
+		a.Set("errors", p.Errors)
+	}
+	a.Set("extractor", jsonv.NewObject().Set("name", p.Extractor).Set("version", p.ExtractorVersion))
 	if m.Trusted { // without the opt-in the field is left out, as every default is
 		a.Set("trusted", true)
 	}

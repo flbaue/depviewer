@@ -52,7 +52,11 @@ for p in frag.get("packages") or []:
     check(p.get("module") in modules and isinstance(p.get("package"), str), f"fragment: package entry {p}")
 for a in frag.get("languages") or []:
     check(isinstance(a.get("language"), str) and isinstance(a.get("tool"), str) and isinstance(a.get("exact"), bool)
-          and all(m in modules for m in a.get("modules") or [None]), f"fragment: languages entry {a}")
+          and all(m in modules for m in a.get("modules") or ([] if a.get("errors") else [None])), f"fragment: languages entry {a}")
+    check(is_int(a.get("errors", 0)), f"fragment: errors of languages entry {a}")
+# an entry without modules holds the errors of modules that are not in the model (FR-119)
+if frag.get("languages"):
+    check(sum(a.get("errors", 0) for a in frag["languages"]) == frag.get("errors"), "fragment: the errors of the languages do not add up")
 
 ids, loc_of_file, file_of = {}, {}, {}
 for i, n in enumerate(frag.get("nodes") or []):

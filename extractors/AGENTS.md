@@ -28,7 +28,8 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
    checks fail.
 3. Extractor in `extractors/<language>/`, written against the language's official tooling, with
    pinned dependencies, speaking the contract: `--describe`, the request file, the fragment with
-   `contract: 1`. Discovery, toolchain candidates and the extractor command go into the core
+   `contract: 1`. Count the toolchain's errors in `errors`; an extractor that writes `languages` also
+   gives each entry its own ([FR-119](../spec/wiki/functional-requirements/FR-119-count-errors-per-language-and-mark-incomplete-languages.md)). Discovery, toolchain candidates and the extractor command go into the core
    (`internal/discover`, `internal/toolchain`). File lists and test flags are computed in the core
    and passed to the extractor.
    `check.sh` runs `test/checks/contract.py` on every run; add the language's fixture to that step.

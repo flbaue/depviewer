@@ -197,7 +197,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-128-evaluate-with-the-decoupling-level]] Evaluate with the decoupling level (requirement, Could, unscheduled, draft)
 - [[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]] Evaluate change coupling and hotspots from the Git history (requirement, Could, unscheduled, draft)
 - [[FR-130-record-the-cyclomatic-complexity-of-methods]] Record the cyclomatic complexity of methods (requirement, Could, m11-structure-over-time, draft)
-- [[FR-131-keep-classes-with-the-same-name-in-different-source-sets]] Keep classes with the same name in different source sets (requirement, Should, unscheduled, draft)
+- [[FR-131-keep-classes-with-the-same-name-in-different-source-sets]] Keep classes with the same name in different source sets (requirement, Should, m6-mixed-repositories, draft)
 
 ## Quality requirements
 

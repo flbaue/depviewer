@@ -36,6 +36,8 @@ if [ "$runs" -gt 0 ]; then
   broken outside "outside its file" 'n = next(n for n in f["nodes"] if n["kind"] not in ("file", "package")); n["line"] = 100000'
   broken unknown-module "unknown module" 'next(n for n in f["nodes"] if n["kind"] == "file")["module"] = "nobody"'
   broken no-path "no path" 'next(n for n in f["nodes"] if n["kind"] == "file").pop("path")'
+  broken bad-errors "do not add up" 'f["languages"] = [{"language": "x", "tool": "x", "exact": True, "errors": f["errors"] + 1}]'
+  broken no-language-errors "do not add up" 'f["errors"] = 1; f["languages"] = [{"language": "x", "tool": "x", "exact": True}]'
   broken bad-lines "is not a list" 'f["edges"][0]["lines"] = 7'
   done
 fi

@@ -210,6 +210,15 @@ OLD
   grep -q "hint.*for fmt" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "a standard-library package gave a download hint"; }
   grep -q "^go: example.com/ok: its go.work does not load, so it loads alone: .*gone" "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a go.work whose load fails is not reported"; }
+  # FR-119: the errors of a module that did not load are in an entry of its language without modules,
+  # also when no module loads.
+  python3 -I test/checks/errors.py "$OUT/go-odd.json" go=+
+  dv -o "$OUT/go-badmod.json" "$G/badmod" > "$OUT/go-badmod.log" 2>&1
+  python3 -I test/checks/errors.py "$OUT/go-badmod.json" go=1
+  for f in go-odd go-badmod; do
+    python3 -I -c 'import json,sys; sys.exit([a.get("errors") for a in json.load(open(sys.argv[1]))["analysis"] if not a["modules"]] != [1])' "$OUT/$f.json" \
+      || { cat "$OUT/$f.log"; fail "$f: no Go entry without modules holds the error of badmod"; }
+  done
   python3 -I - "$OUT/go-odd.json" <<'PY' || { cat "$OUT/go-odd.log"; fail "the odd Go modules give a wrong model"; }
 import json, sys
 d = json.load(open(sys.argv[1]))
@@ -319,8 +328,15 @@ PY
   DEPVIEWER_GO="$DEVELGO" dv --trust-project -o "$OUT/fixture-go-devel.json" test/fixture-go/util > "$OUT/fixture-go-devel.log" 2>&1
   python3 -I -c 'import json,sys; sys.exit(not any(n.get("q") == "example.com/util.Sum" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-devel.json" \
     || { cat "$OUT/fixture-go-devel.log"; fail "--trust-project: a devel Go must load the modules"; }
+  # FR-119: the entry of a module that does not load names the Go that tried, here one a toolchain
+  # line switched to: the fake says so and leaves the rest to the real go.
+  sed -e '2d' -e 's/devel go1.28-abc123 Mon Jan 1/go1.28.1/' "$DEVELGO" > "$DEVROOT/bin/go.new" && chmod +x "$DEVROOT/bin/go.new" && mv "$DEVROOT/bin/go.new" "$DEVELGO"
+  DEPVIEWER_GO="$DEVELGO" dv --trust-project -o "$OUT/go-badmod-switch.json" "$OUT/go-odd/badmod" > "$OUT/go-badmod-switch.log" 2>&1
+  python3 -I -c 'import json,sys; sys.exit([(a["version"], a["modules"], a.get("errors")) for a in json.load(open(sys.argv[1]))["analysis"]] != [("1.28.1", [], 1)])' "$OUT/go-badmod-switch.json" \
+    || { cat "$OUT/go-badmod-switch.log"; fail "the errors of a module that did not load must name the Go that tried"; }
   # FR-109: under --trust-project the go switches toolchains as GOTOOLCHAIN says, and provenance names
-  # the Go that loaded each module. This downloads go1.26.1 into an empty module cache, so it runs
+  # the Go that loaded each module, also for toonew, which go1.26.1 tries and cannot load (FR-119).
+  # This downloads go1.26.1 into an empty module cache, so it runs
   # only with DEPVIEWER_CHECK_NETWORK=1 (CI sets it).
   if [ "${DEPVIEWER_CHECK_NETWORK:-}" = 1 ]; then
     # The cache lies outside the clone: a Go toolchain in build/ would be part of the core's ./...
@@ -328,7 +344,7 @@ PY
     NC=$(mktemp -d "${TMPDIR:-/tmp}/depviewer-gomodcache.XXXXXX")
     GOMODCACHE="$NC" GOTOOLCHAIN=go1.26.1 GOPROXY=https://proxy.golang.org GOFLAGS=-modcacherw \
       dv --trust-project -o "$OUT/fixture-go-network.json" test/fixture-go > "$OUT/fixture-go-network.log" 2>&1
-    python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["version"]=="1.26.1" and "example.com/shop" in a[0]["modules"]))' "$OUT/fixture-go-network.json" \
+    python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==2 and all(x["version"]=="1.26.1" for x in a) and "example.com/shop" in a[0]["modules"] and a[1]["modules"]==[] and a[1]["errors"]==1))' "$OUT/fixture-go-network.json" \
       || { chmod -R u+w "$NC"; rm -rf "$NC"; cat "$OUT/fixture-go-network.log"; fail "--trust-project: provenance does not name go1.26.1, the Go that loaded the modules"; }
     chmod -R u+w "$NC"; rm -rf "$NC"
   else

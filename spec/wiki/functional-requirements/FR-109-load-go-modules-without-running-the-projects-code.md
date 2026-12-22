@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Load Go modules without running the project's code"
 status: accepted
 created: 2026-12-09
-updated: 2026-12-11
+updated: 2026-12-22
 sources: ["[[SRC-056-chat-go-support]]"]
 related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
 tags: [functional-requirement]
@@ -34,7 +34,7 @@ A module whose `go` line, or a `go.work` whose `go` line, needs a newer Go than 
 
 A module that is neither in the module cache nor vendored is still scanned: its imports become externals named by import path ([[FR-112-derive-go-dependencies-from-the-type-checker]]), and one hint per module says to run `go mod download`. Files with `import "C"` are left out with one note per module.
 
-With `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]) the user's environment applies, including cgo, toolchain switching and module downloads. The platform stays `linux/amd64` ([[FR-110-find-go-modules-packages-and-files]]), so cgo files load where that is the host or where the user set `GOOS` and `GOARCH`. Provenance records the Go version that loaded each module.
+With `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]) the user's environment applies, including cgo, toolchain switching and module downloads. The platform stays `linux/amd64` ([[FR-110-find-go-modules-packages-and-files]]), so cgo files load where that is the host or where the user set `GOOS` and `GOARCH`. Provenance records the Go version that loaded each module. A module whose load fails is skipped with a note and counts as one error, in a Go entry without modules ([[FR-119-count-errors-per-language-and-mark-incomplete-languages]]).
 
 ## Acceptance criteria
 

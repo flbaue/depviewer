@@ -30,7 +30,8 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 {
   "title": "…", "generated": "yyyy-MM-dd HH:mm", "errors": 0,
   "analysis": [ { "language": "java|kotlin|typescript|dart|go", "modules": ["name"], "tool": "javac", "version": "21.0.5",
-                  "source": "override|project|path|pinned", "exact": true, "extractor": { "name": "…", "version": "…" },
+                  "source": "override|project|path|pinned", "exact": true, "errors": 3 /* left out at 0 */,
+                  "extractor": { "name": "…", "version": "…" },
                   "trusted": true /* only with --trust-project */ } ],
   "edgeKinds": ["uses", "extends", "implements", "call", "new", "access"],
   "nodes": [ { "n": "name", "k": "kind", "p": parentIndex, "l": line, "loc": lines,
@@ -49,7 +50,9 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   most specific target that exists in the model (member → type → external top-level type).
   Imports, `this`/`super`, local variables and compiler-generated code produce no edges.
 - `analysis` (provenance, [FR-011](../spec/wiki/functional-requirements/FR-011-record-the-provenance-of-every-language-and-module.md)) has one entry per language and set of
-  modules, in scan order. Rule violations take `exact` from it. It holds no local paths: models
+  modules, in scan order. Rule violations take `exact` from it. The entries' `errors`
+  add up to the model's ([FR-119](../spec/wiki/functional-requirements/FR-119-count-errors-per-language-and-mark-incomplete-languages.md));
+  an entry with no modules holds those of modules that did not load. It holds no local paths: models
   are shared. Without `--trust-project` a scan runs no code of the project
   ([CON-014](../spec/wiki/constraints/CON-014-a-scan-runs-no-code-of-the-scanned-project.md)): no
   toolchain from the project folder, javac with `-proc:none`.

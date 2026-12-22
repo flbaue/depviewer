@@ -150,12 +150,12 @@ final class JvmExtractor {
             if (rootOfFile.containsValue(r)) javaModules.add(r.module);
             if (rootOfKt.containsValue(r)) ktModules.add(r.module);
         }
-        if (!javaModules.isEmpty()) languages.add(language("java", javaModules, "javac", System.getProperty("java.version"), true, null));
-        if (!ktModules.isEmpty()) languages.add(language("kotlin", ktModules, KotlinScanner.EXTRACTOR, KotlinScanner.VERSION, false, "pinned"));
+        if (!javaModules.isEmpty()) languages.add(language("java", javaModules, "javac", System.getProperty("java.version"), true, null, errors[0]));
+        if (!ktModules.isEmpty()) languages.add(language("kotlin", ktModules, KotlinScanner.EXTRACTOR, KotlinScanner.VERSION, false, "pinned", 0));   // the built-in parser reports no errors
         return fragment(errors[0], languages);
     }
 
-    static Map<String, Object> language(String language, Set<String> modules, String tool, String version, boolean exact, String source) {
+    static Map<String, Object> language(String language, Set<String> modules, String tool, String version, boolean exact, String source, int errors) {
         Map<String, Object> a = new LinkedHashMap<>();
         a.put("language", language);
         a.put("modules", new ArrayList<Object>(modules));
@@ -163,6 +163,7 @@ final class JvmExtractor {
         a.put("version", version);
         a.put("exact", exact);
         if (source != null) a.put("source", source);
+        if (errors > 0) a.put("errors", errors);
         return a;
     }
 

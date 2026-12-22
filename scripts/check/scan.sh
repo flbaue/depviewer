@@ -6,6 +6,12 @@ need_model
 need_javas
 step "model"
 python3 -I test/checks/jvm.py "$OUT/fixture.json"
+# One more broken import in a .java file is one more error of Java, none of Kotlin (FR-119).
+rm -rf "$OUT/java-error" && mkdir "$OUT/java-error" && cp -R test/fixture "$OUT/java-error/fixture"
+O=src/main/java/com/example/domain/Order.java
+awk '{ print } /^package / { print "import no.such.Thing;" }' "test/fixture/$O" > "$OUT/java-error/fixture/$O"
+dv -o "$OUT/java-error.json" "$OUT/java-error/fixture" > "$OUT/java-error.log" 2>&1 || { cat "$OUT/java-error.log"; fail "scan with a broken import failed"; }
+python3 -I test/checks/errors.py "$OUT/java-error.json" --against "$OUT/fixture.json" java=1
 # A class with the same name in two Maven modules: both copies stay in the model (FR-099).
 dv -o "$OUT/fixture-maven.json" test/fixture-maven > "$OUT/fixture-maven.log" 2>&1 || { cat "$OUT/fixture-maven.log"; fail "scan of test/fixture-maven failed"; }
 python3 -I test/checks/maven.py "$OUT/fixture-maven.json"
@@ -243,6 +249,12 @@ if [ -n "$HAVE_DART" ]; then
   cat "$OUT/fixture-dart.log"
   python3 -I test/checks/dart.py "$OUT/fixture-dart.json"
   grep -q "^Dart: dart [0-9.]* (\(override\|path\): .*) for shop_app, shop_core" "$OUT/fixture-dart.log" || fail "the chosen Dart SDK is not reported"
+  # FR-119: before dart pub get Dart has errors, after it none, and no field for them.
+  need_dart_errors
+  python3 -I test/checks/errors.py "$OUT/fixture-dart-bare.json" dart=+
+  python3 -I test/checks/errors.py "$OUT/fixture-dart-got.json" dart=0
+  python3 -I -c 'import json,sys; a,b=[[x for x in json.load(open(p))["analysis"] if x["language"]=="dart"] for p in sys.argv[1:]]; sys.exit(not (len(a)==len(b)==1 and a[0]["exact"] is True and "errors" not in b[0]))' \
+    "$OUT/fixture-dart-bare.json" "$OUT/fixture-dart-got.json" || fail "Dart must stay exact, and have no errors field after dart pub get"
   # FR-010: a broken override is reported and the next candidate is tried.
   DEPVIEWER_DART="$OUT/no-such-dart" dv -o "$OUT/fixture-dart-next.json" test/fixture-dart > "$OUT/fixture-dart-next.log" 2>&1
   grep -qF "Dart: Dart SDK (override: $OUT/no-such-dart) could not be run, trying the next one" "$OUT/fixture-dart-next.log" \
