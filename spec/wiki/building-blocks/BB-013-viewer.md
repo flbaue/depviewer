@@ -4,7 +4,7 @@ type: building-block
 title: Viewer
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-22
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-010-viewer-reference]]", "[[SRC-016-spec-viewer-performance-on-large-projects]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
 related: []
 tags: [building-block]
@@ -28,4 +28,4 @@ superseded-by:
 ## Interfaces
 
 - **Provides:** the UI of [[FR-013-explore-the-dependency-structure]], [[FR-021-draw-the-architecture-as-views-and-groups]], [[FR-040-show-rule-violations-in-the-viewer]], and `document.body.dataset.rows/arcs/view/labels/bench` for the smoke test.
-- **Needs:** nothing at runtime. Browser storage for views.
+- **Needs:** nothing at runtime. Browser storage for views and for the closed guide.
