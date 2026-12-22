@@ -335,7 +335,8 @@ PY
   python3 -I -c 'import json,sys; sys.exit([(a["version"], a["modules"], a.get("errors")) for a in json.load(open(sys.argv[1]))["analysis"]] != [("1.28.1", [], 1)])' "$OUT/go-badmod-switch.json" \
     || { cat "$OUT/go-badmod-switch.log"; fail "the errors of a module that did not load must name the Go that tried"; }
   # FR-109: under --trust-project the go switches toolchains as GOTOOLCHAIN says, and provenance names
-  # the Go that loaded each module. This downloads go1.26.1 into an empty module cache, so it runs
+  # the Go that loaded each module, also for toonew, which go1.26.1 tries and cannot load (FR-119).
+  # This downloads go1.26.1 into an empty module cache, so it runs
   # only with DEPVIEWER_CHECK_NETWORK=1 (CI sets it).
   if [ "${DEPVIEWER_CHECK_NETWORK:-}" = 1 ]; then
     # The cache lies outside the clone: a Go toolchain in build/ would be part of the core's ./...
@@ -343,7 +344,7 @@ PY
     NC=$(mktemp -d "${TMPDIR:-/tmp}/depviewer-gomodcache.XXXXXX")
     GOMODCACHE="$NC" GOTOOLCHAIN=go1.26.1 GOPROXY=https://proxy.golang.org GOFLAGS=-modcacherw \
       dv --trust-project -o "$OUT/fixture-go-network.json" test/fixture-go > "$OUT/fixture-go-network.log" 2>&1
-    python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["version"]=="1.26.1" and "example.com/shop" in a[0]["modules"]))' "$OUT/fixture-go-network.json" \
+    python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==2 and all(x["version"]=="1.26.1" for x in a) and "example.com/shop" in a[0]["modules"] and a[1]["modules"]==[] and a[1]["errors"]==1))' "$OUT/fixture-go-network.json" \
       || { chmod -R u+w "$NC"; rm -rf "$NC"; cat "$OUT/fixture-go-network.log"; fail "--trust-project: provenance does not name go1.26.1, the Go that loaded the modules"; }
     chmod -R u+w "$NC"; rm -rf "$NC"
   else
