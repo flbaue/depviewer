@@ -151,7 +151,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-082-describe-the-architecture-in-a-few-lines]] Describe the architecture in a few lines (requirement, Could, shipped-agent-interface, review)
 - [[FR-083-document-agent-hooks-and-a-skill]] Document agent hooks and a skill (requirement, Could, shipped-agent-interface, review)
 - [[FR-084-start-and-maintain-the-architecture-file-easily]] Start and maintain the architecture file easily (feature, Could, m6-easy-start, draft)
-- [[FR-085-propose-a-draft-architecture-file]] Propose a draft architecture file (requirement, Could, m6-easy-start, draft)
+- [[FR-085-propose-a-draft-architecture-file]] Propose a draft architecture file (requirement, Could, m6-easy-start, review)
 - [[FR-086-validate-the-architecture-file-with-a-json-schema]] Validate the architecture file with a JSON Schema (requirement, Could, m6-easy-start, draft)
 - [[FR-087-edit-patterns-and-rules-in-the-viewer]] Edit patterns and rules in the viewer (requirement, Could, m6-easy-start, draft)
 - [[FR-088-explore-and-share-the-picture-beyond-the-tree]] Explore and share the picture beyond the tree (feature, Could, m6-easy-start + m8-explore-and-share, draft)

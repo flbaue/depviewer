@@ -124,7 +124,7 @@ mx() {
 }
 mx 2 'unknown option --bogus' --bogus "$fx"
 mx 2 '-o needs a value' -o
-mx 2 'unknown command "helpp" (check, query, describe, mcp, or a folder to scan)' helpp
+mx 2 'unknown command "helpp" (check, query, describe, init, mcp, or a folder to scan)' helpp
 mx 2 'the output file must end in .html, .htm or .json' -o x.txt --no-tests "$fx"
 mx 2 'not a directory: /nonexistent' "$fx" /nonexistent
 mx 2 '--views /nonexistent.json: no such file' --views /nonexistent.json "$fx"

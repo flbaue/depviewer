@@ -1,0 +1,196 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/flbaue/depviewer/internal/arch"
+)
+
+// initOptions are the command line of depviewer init
+// (spec/wiki/functional-requirements/FR-085-propose-a-draft-architecture-file.md).
+type initOptions struct {
+	dir         string
+	force, help bool
+	scan        options
+}
+
+// runInit drafts an architecture file: exit 0 when it was written, 1 when the scan failed or the file
+// cannot be written, 2 on invalid arguments and for an existing file without --force.
+func runInit(args []string, stdout, stderr io.Writer) int {
+	o, err := parseInit(args)
+	if err == nil && o.help {
+		_, _ = io.WriteString(stdout, help(initHelp))
+		return 0
+	}
+	if err == nil {
+		err = o.run(stdout, stderr)
+	}
+	if err == nil {
+		return 0
+	}
+	_, _ = fmt.Fprintln(stderr, "depviewer init: "+err.Error())
+	var inv *invalid
+	if errors.As(err, &inv) {
+		return 2
+	}
+	return 1
+}
+
+func parseInit(args []string) (*initOptions, error) {
+	o := &initOptions{}
+	var dirs []string
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; a {
+		case "--cp", "-cp", "--classpath", "--exclude":
+			if _, err := o.scan.option(args, i); err != nil {
+				return nil, err
+			}
+			i++
+		case "-h", "--help":
+			o.help = true
+			return o, nil
+		default:
+			if o.flag(a) {
+				continue
+			}
+			if strings.HasPrefix(a, "-") {
+				return nil, bad("unknown option " + a)
+			}
+			dirs = append(dirs, a)
+		}
+	}
+	return o, o.folder(dirs)
+}
+
+// flag sets an option without a value and tells whether a was one.
+func (o *initOptions) flag(a string) bool {
+	switch a {
+	case "--force":
+		o.force = true
+	case "--no-tests":
+		o.scan.noTests = true
+	default:
+		return o.scan.flag(a)
+	}
+	return true
+}
+
+func (o *initOptions) folder(dirs []string) error {
+	if len(dirs) > 1 {
+		return bad(fmt.Sprintf("init takes one project folder, not %d", len(dirs)))
+	}
+	o.dir = "."
+	if len(dirs) == 1 {
+		o.dir = dirs[0]
+	}
+	if !isDir(o.dir) {
+		return bad("not a directory: " + o.dir)
+	}
+	return nil
+}
+
+func (o *initOptions) run(stdout, stderr io.Writer) error {
+	file := filepath.Join(o.dir, "architecture.json")
+	if err := o.mayWrite(file); err != nil {
+		return err // before the scan, which would be for nothing
+	}
+	excludes, _ := arch.ReadExcludes(file) // the scan warns about a file it cannot read
+	tmp, err := scanTemp(&o.scan, []string{o.dir}, "", stderr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.Remove(tmp) }()
+	m, err := loadModel(true, tmp, options{}, nil, "", stderr)
+	if err != nil {
+		return err
+	}
+	for _, x := range o.scan.exclude { // check scans without the options given here
+		if !slices.Contains(excludes, x) {
+			excludes = append(excludes, x)
+		}
+	}
+	draft := arch.NewDraft(m.graph, excludes)
+	if draft == nil {
+		return fail("the project has only test code, nothing to draft from")
+	}
+	if err := o.mayWrite(file); err != nil {
+		return err // written during the scan
+	}
+	if err := replaceFile(file, []byte(draft.Text())); err != nil {
+		return err
+	}
+	_, err = io.WriteString(stdout, draftSummary(file, draft))
+	return err
+}
+
+// mayWrite refuses an existing file, also a link that leads nowhere, unless --force is given.
+func (o *initOptions) mayWrite(file string) error {
+	if _, err := os.Lstat(file); err == nil && !o.force {
+		return bad(file + " exists (--force overwrites it)")
+	}
+	return nil
+}
+
+// replaceFile writes a file whole or not at all: beside it first, then in its place. A link stays, and
+// so does the mode of an existing file.
+func replaceFile(file string, data []byte) error {
+	target := file
+	if t, err := filepath.EvalSymlinks(file); err == nil {
+		target = t
+	}
+	tmp := fmt.Sprintf("%s.%d.tmp", target, os.Getpid())
+	err := os.WriteFile(tmp, data, 0o644)
+	if info, e := os.Stat(target); err == nil && e == nil {
+		err = os.Chmod(tmp, info.Mode().Perm())
+	}
+	if err == nil {
+		err = os.Rename(tmp, target)
+	}
+	if err == nil {
+		return nil
+	}
+	_ = os.Remove(tmp)
+	return fail("cannot write " + file + ": " + reason(err))
+}
+
+// reason is the error without the names of the files, which the message names itself.
+func reason(err error) string {
+	var pe *fs.PathError
+	var le *os.LinkError
+	switch {
+	case errors.As(err, &pe):
+		err = pe.Err
+	case errors.As(err, &le):
+		err = le.Err
+	}
+	return err.Error()
+}
+
+// draftSummary says what the draft holds and what to do next.
+func draftSummary(file string, d *arch.Draft) string {
+	groups := "1 group"
+	if d.Groups != 1 {
+		groups = fmt.Sprintf("%d groups", d.Groups)
+	}
+	per := d.Per
+	if d.Below != "" {
+		per += " below " + d.Below
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "wrote %s: %s, one per %s, and the rules layers and no-cycles\n", file, groups, per)
+	if d.Ungrouped != "" {
+		fmt.Fprintf(&b, "note: the files directly in %s are in no group\n", d.Ungrouped)
+	}
+	for _, c := range d.Cycles {
+		fmt.Fprintf(&b, "note: %s depend on each other and share a layer\n", strings.Join(c, ", "))
+	}
+	b.WriteString("next: name the groups, correct their order, then run depviewer check\n")
+	return b.String()
+}

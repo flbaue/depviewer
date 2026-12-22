@@ -42,6 +42,7 @@ arch|the architecture file, selectors and assignment precedence
 rules|architecture rules and the check command
 query|the query command
 describe|the describe command
+init|the init command
 misuse|misuse of the command line
 agents|the agent docs
 mcp|the MCP server
@@ -159,6 +160,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/build.sh
 . scripts/check/rules.sh
 . scripts/check/agents.sh
+. scripts/check/init.sh
 . scripts/check/review.sh
 . scripts/check/viewer.sh
 
