@@ -189,5 +189,24 @@ The maintainer's answers of 2026-12-22, each the option the agent recommended:
 
 Decisions 9 and 10 followed an independent review of this text.
 
-The clickable design was made before all of these decisions. It shows no warnings, and it hides the module
-row everywhere. This text wins where they differ.
+The clickable design was made before all of these decisions. It shows no warnings, and it hides the
+module row everywhere. This text wins where they differ.
+
+## Open question
+
+The maintainer asked on 2026-12-22 whether the viewer should switch between a view with its rules and
+the same view with no rules applied. This is not decided.
+
+The agent recommends one switch "Rules", shown only in views that have rules and on by default:
+
+| | Rules on | Rules off |
+|---|---|---|
+| Groups | as in the view | as in the view |
+| Order | "As in the rules" | Levelize |
+| Red | broken rules | upward arcs that close a cycle |
+| Panel | starts with the broken rules | starts with the cycles |
+
+On, the view answers "where does the code break our rules?". Off, it answers "what does the code
+really look like?". The switch would replace "As in the rules" as an entry in the order menu. It
+changes only what is shown, never the rules or what `check` reports. A state "off" must be visible,
+so that nobody takes a view without red for a clean one.
