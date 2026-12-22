@@ -76,8 +76,9 @@ type options struct {
 	classes                            bool // read the compiled classes (FR-070)
 	trust                              bool // --trust-project: code of the project may run (FR-105)
 	help, version                      bool
-	internal                           bool                // a scan for check or query into a temporary model
-	dirs                               map[string][]string // what the scan found: the folders of the modules by name
+	internal                           bool                  // a scan for check or query into a temporary model
+	dirs                               map[string][]string   // what the scan found: the folders of the modules by name
+	plainFiles                         map[moduleFile]string // and the files of the plain source roots
 }
 
 func run(args []string, stdout, stderr io.Writer) error {

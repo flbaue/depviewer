@@ -348,13 +348,14 @@ func (r *checkRun) nothing(stdout io.Writer) error {
 // checkModel is the model check reads: its text, as the viewer embeds it, its parsed form, and the
 // folders of its modules when check scanned.
 type checkModel struct {
-	text  string
-	root  *jsonv.Object
-	nodes []any
-	graph *arch.Graph
-	dirs  map[string][]string // the folders of the modules by name, empty for --model
-	paths map[int]string      // what locate found
-	cwd   string              // the current folder, for locate
+	text       string
+	root       *jsonv.Object
+	nodes      []any
+	graph      *arch.Graph
+	dirs       map[string][]string   // the folders of the modules by name, empty for --model
+	plainFiles map[moduleFile]string // the files of the plain source roots, empty for --model
+	paths      map[int]string        // what locate found
+	cwd        string                // the current folder, for locate
 }
 
 // loadModel reads --model, or scans the project directories into a temporary model.
@@ -365,14 +366,13 @@ func (r *checkRun) loadModel(stderr io.Writer) (*checkModel, error) {
 // loadModel reads the model file when given, else scans the project directories with the scan
 // options into a temporary model; check and query share it.
 func loadModel(given bool, file string, o options, inputs []string, template string, stderr io.Writer) (*checkModel, error) {
-	var dirs map[string][]string
 	if !given {
-		tmp, d, err := scanToJSON(o, inputs, template, stderr)
+		tmp, err := scanToJSON(&o, inputs, template, stderr)
 		if err != nil {
 			return nil, err
 		}
 		defer func() { _ = os.Remove(tmp) }()
-		file, dirs = tmp, d
+		file = tmp
 	}
 	text, err := readText(file)
 	if err != nil {
@@ -387,26 +387,26 @@ func loadModel(given bool, file string, o options, inputs []string, template str
 	}
 	root := v.(*jsonv.Object)
 	nodes, _ := root.Get("nodes").([]any)
-	return &checkModel{text: text, root: root, nodes: nodes, graph: arch.NewGraph(root), dirs: dirs}, nil
+	return &checkModel{text: text, root: root, nodes: nodes, graph: arch.NewGraph(root), dirs: o.dirs, plainFiles: o.plainFiles}, nil
 }
 
 // scanToJSON scans the project directories with the scan options into a temporary JSON model and
-// returns it with the folders of its modules.
-func scanToJSON(o options, inputs []string, template string, stderr io.Writer) (string, map[string][]string, error) {
+// returns it. The options then hold the places of its modules and files.
+func scanToJSON(o *options, inputs []string, template string, stderr io.Writer) (string, error) {
 	f, err := os.CreateTemp("", "depviewer-check*.json")
 	if err != nil {
-		return "", nil, bad("scan failed: " + err.Error())
+		return "", bad("scan failed: " + err.Error())
 	}
 	_ = f.Close()
 	o.inputs, o.out, o.template, o.internal = inputs, f.Name(), template, true
 	if len(o.inputs) == 0 {
 		o.inputs = []string{"."}
 	}
-	if err := scan(&o, stderr); err != nil {
+	if err := scan(o, stderr); err != nil {
 		_ = os.Remove(f.Name())
-		return "", nil, bad(err.Error())
+		return "", bad(err.Error())
 	}
-	return f.Name(), o.dirs, nil
+	return f.Name(), nil
 }
 
 // checkFound is what the views checked found: each view's groups and violations, and the overlaps.

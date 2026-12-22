@@ -2,11 +2,11 @@
 id: FR-004
 type: functional-requirement
 title: Analyse Kotlin by name
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-22
 sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-009-supported-languages]]"]
-related: ["[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-040-kotlin-resolves-calls-against-a-local-after-its-block-ends]]"]
+related: ["[[FR-131-keep-classes-with-the-same-name-in-different-source-sets]]", "[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-040-kotlin-resolves-calls-against-a-local-after-its-block-ends]]", "[[ISS-029-source-sets-that-declare-one-class-share-one-node]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,7 +16,7 @@ priority: Must
 lane: backbone
 order: 3
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-06T17:42:54Z"
 ---
 
@@ -28,7 +28,7 @@ Kotlin projects must be scannable with only a JDK ([[QR-009-a-project-scans-with
 
 ## Requirement
 
-`.kt` files are read by the built-in parser and references are resolved by name: imports, the same package, declared types of parameters, variables and properties, and call chains. When a name is ambiguous no edge is produced ([[QR-004-no-dependency-is-invented]]). Java and Kotlin reference each other in both directions. `.kts` files and Multiplatform source sets are not scanned.
+`.kt` files are read by the built-in parser and references are resolved by name: imports, the same package, declared types of parameters, variables and properties, and call chains. When a name is ambiguous no edge is produced ([[QR-004-no-dependency-is-invented]]). Java and Kotlin reference each other in both directions. `.kts` files are not scanned. The source sets of a Multiplatform project are scanned like any other ([[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]).
 
 ## Acceptance criteria
 

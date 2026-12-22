@@ -128,49 +128,20 @@ func TestWalkWithHiddenExcluded(t *testing.T) {
 	}
 }
 
-// TestFindRootsAllExcluded: when every source root is excluded, the folder does not become a
-// plain source root; a plain folder still is one when only other folders are excluded.
-func TestFindRootsAllExcluded(t *testing.T) {
-	root := tree(t, map[string]string{"legacy/src/main/java/X.java": "", "tools/Gen.java": ""})
-	e, err := NewExcludes([]string{root}, []string{"legacy"}, nil, "")
-	must(t, err)
-	roots, err := FindRoots(root, true, e)
-	must(t, err)
-	if len(roots) != 0 {
-		t.Errorf("roots = %+v, want none", roots)
-	}
-	plain := tree(t, map[string]string{"build/Out.java": "", "x/A.java": ""})
-	e, err = NewExcludes([]string{plain}, []string{"build"}, nil, "")
-	must(t, err)
-	roots, err = FindRoots(plain, true, e)
-	must(t, err)
-	if len(roots) != 1 || roots[0].Dir != plain {
-		t.Errorf("plain folder with an excluded build/ = %+v", roots)
-	}
-}
-
 // TestFindRootsUnreadableExcluded: an excluded folder that cannot be read does not fail the scan
 // of a folder without source roots.
 func TestFindRootsUnreadableExcluded(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root reads every folder")
 	}
-	root := tree(t, map[string]string{"pgdata/x": "", "a/A.java": "", "z/legacy/src/main/java/X.java": ""})
+	root := tree(t, map[string]string{"pgdata/x": "", "a/A.java": ""})
 	locked := filepath.Join(root, "pgdata")
 	must(t, os.Chmod(locked, 0))
 	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
 	e, err := NewExcludes([]string{root}, []string{"pgdata"}, nil, "")
 	must(t, err)
-	must(t, os.RemoveAll(filepath.Join(root, "z")))
 	roots, err := FindRoots(root, true, e)
-	if err != nil || len(roots) != 1 || roots[0].Dir != root {
+	if err != nil || len(roots) != 1 || roots[0].Dir != filepath.Join(root, "a") {
 		t.Errorf("roots = %+v, err = %v", roots, err)
-	}
-	// With a source folder excluded as well, the unreadable folder does not change the answer.
-	must(t, os.MkdirAll(filepath.Join(root, "z", "legacy", "src", "main", "java"), 0o755))
-	e, err = NewExcludes([]string{root}, []string{"pgdata", "z"}, nil, "")
-	must(t, err)
-	if roots, err = FindRoots(root, true, e); err != nil || len(roots) != 0 {
-		t.Errorf("with z excluded: roots = %+v, err = %v", roots, err)
 	}
 }

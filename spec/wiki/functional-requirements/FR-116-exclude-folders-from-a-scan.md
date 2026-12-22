@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Exclude folders from a scan"
 status: draft
 created: 2026-12-10
-updated: 2026-12-21
+updated: 2026-12-22
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
 related: ["[[ISS-028-selectors-cannot-name-npm-scoped-modules]]"]
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-22T00:52:31Z"
 ---
 
 # Exclude folders from a scan

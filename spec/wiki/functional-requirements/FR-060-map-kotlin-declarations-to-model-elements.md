@@ -2,11 +2,11 @@
 id: FR-060
 type: functional-requirement
 title: "Map Kotlin declarations to model elements"
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-22
 sources: ["[[SRC-012-spec-kotlin-support]]"]
-related: []
+related: ["[[ISS-029-source-sets-that-declare-one-class-share-one-node]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,7 +16,7 @@ priority: Must
 lane: backbone
 order: 1
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-11-28T08:27:38Z"
 ---
 
@@ -28,7 +28,7 @@ Kotlin code must show up in the same tree as Java, with the same kinds and quali
 
 ## Requirement
 
-Kotlin sources come from `src/{main,test}/kotlin` (test roots flagged), from Java source roots and from folders without the standard layout. Each declaration becomes one [[DT-002-element]]:
+Kotlin sources come from `src/<set>/kotlin` (test sets flagged), from Java source roots and from folders outside every such root ([[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]). Each declaration becomes one [[DT-002-element]]:
 
 | Kotlin | Kind |
 |---|---|

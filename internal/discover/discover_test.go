@@ -69,9 +69,10 @@ func TestFindRoots(t *testing.T) {
 
 func TestFindRootsOfAPlainFolderAndOfARoot(t *testing.T) {
 	root := tree(t, map[string]string{"x/A.java": ""})
+	x := filepath.Join(root, "x")
 	roots, err := FindRoots(root, true, nil)
 	must(t, err)
-	if len(roots) != 1 || roots[0].Dir != root || roots[0].ProjectDir != root || roots[0].Module != filepath.Base(root) || roots[0].Test {
+	if len(roots) != 1 || roots[0].Dir != x || roots[0].ProjectDir != x || roots[0].Module != "x" || roots[0].Test {
 		t.Errorf("plain folder = %+v", roots)
 	}
 	// The start itself may be a source folder, and its name is never skipped.
@@ -329,7 +330,7 @@ func TestWalkDoesNotFollowLinks(t *testing.T) {
 	must(t, os.Symlink(filepath.Join(root, "real"), link))
 	roots, err := FindRoots(link, true, nil)
 	must(t, err)
-	if len(roots) != 1 || roots[0].Dir != link {
+	if len(roots) != 0 {
 		t.Errorf("a linked start is not walked into: %+v", roots)
 	}
 	ts, _, err := ToolchainModules(link, nil)

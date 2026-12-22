@@ -68,9 +68,9 @@ every capture (the `sys42-capture` skill).
 ## Functional requirements
 
 - [[FR-001-scan-a-code-base-into-one-model]] Scan a code base into one model (feature, Must, m6-mixed-repositories + shipped-languages + shipped-scanning, accepted)
-- [[FR-002-find-modules-by-their-build-markers]] Find modules by their build markers (requirement, Must, shipped-scanning, accepted)
+- [[FR-002-find-modules-by-their-build-markers]] Find modules by their build markers (requirement, Must, shipped-scanning, review)
 - [[FR-003-analyse-java-with-the-jdk-compiler]] Analyse Java with the JDK compiler (requirement, Must, shipped-languages, accepted)
-- [[FR-004-analyse-kotlin-by-name]] Analyse Kotlin by name (requirement, Must, shipped-languages, accepted)
+- [[FR-004-analyse-kotlin-by-name]] Analyse Kotlin by name (requirement, Must, shipped-languages, review)
 - [[FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler]] Analyse TypeScript and JavaScript with the TypeScript compiler (requirement, Must, shipped-languages, accepted)
 - [[FR-006-analyse-dart-with-the-dart-analyzer]] Analyse Dart with the Dart analyzer (requirement, Must, shipped-languages, accepted)
 - [[FR-007-skip-a-language-whose-toolchain-is-missing]] Skip a language whose toolchain is missing (requirement, Must, shipped-scanning, accepted)
@@ -126,7 +126,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-057-measure-and-compare-structure-over-time]] Measure and compare structure over time (feature, Could, m11-structure-over-time, review)
 - [[FR-058-compute-structure-metrics-and-trends]] Compute structure metrics and trends (requirement, Could, deprecated)
 - [[FR-059-diff-two-scans-or-branches]] Diff two scans or branches (requirement, Could, m11-structure-over-time, draft)
-- [[FR-060-map-kotlin-declarations-to-model-elements]] Map Kotlin declarations to model elements (requirement, Must, shipped-languages, accepted)
+- [[FR-060-map-kotlin-declarations-to-model-elements]] Map Kotlin declarations to model elements (requirement, Must, shipped-languages, review)
 - [[FR-061-resolve-kotlin-names-in-a-fixed-order]] Resolve Kotlin names in a fixed order (requirement, Must, shipped-languages, accepted)
 - [[FR-062-link-java-references-to-kotlin-declarations]] Link Java references to Kotlin declarations (requirement, Must, shipped-languages, accepted)
 - [[FR-063-map-typescript-and-javascript-declarations-to-model-elements]] Map TypeScript and JavaScript declarations to model elements (requirement, Must, shipped-languages, accepted)
@@ -197,6 +197,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-128-evaluate-with-the-decoupling-level]] Evaluate with the decoupling level (requirement, Could, unscheduled, draft)
 - [[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]] Evaluate change coupling and hotspots from the Git history (requirement, Could, unscheduled, draft)
 - [[FR-130-record-the-cyclomatic-complexity-of-methods]] Record the cyclomatic complexity of methods (requirement, Could, m11-structure-over-time, draft)
+- [[FR-131-keep-classes-with-the-same-name-in-different-source-sets]] Keep classes with the same name in different source sets (requirement, Should, unscheduled, draft)
 
 ## Quality requirements
 
@@ -221,7 +222,7 @@ every capture (the `sys42-capture` skill).
 - [[CON-003-no-network-access-during-a-scan]] No network access during a scan (accepted)
 - [[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]] The architecture file is JSON and a superset of the views format (accepted)
 - [[CON-005-selectors-are-resolved-only-in-the-scanner-core]] Selectors are resolved only in the scanner core (accepted)
-- [[CON-006-persisted-view-keys-keep-their-meaning]] Persisted view keys keep their meaning (accepted)
+- [[CON-006-persisted-view-keys-keep-their-meaning]] Persisted view keys keep their meaning (review)
 - [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (accepted)
 - [[CON-008-depviewer-is-open-source-under-the-agpl]] depviewer is open source under the AGPL (accepted)
 - [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (review)
@@ -336,12 +337,13 @@ every capture (the `sys42-capture` skill).
 - [[ISS-020-delivered-requirements-still-state-what-later-requirements-c]] Delivered requirements still state what later requirements changed (gap, minor, open)
 - [[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]] Go support is missing from the deployment, licence and network pages (gap, major, open)
 - [[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]] Is the T key a persisted view key, and does the viewer group types as check does? (contradiction, major, open)
-- [[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]] Renaming a plain source root's module without a migration breaks CON-006 (contradiction, major, open)
+- [[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]] Renaming a plain source root's module without a migration breaks CON-006 (contradiction, major, resolved)
 - [[ISS-024-small-contradictions-between-pages]] Small contradictions between pages (contradiction, minor, open)
 - [[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]] Goal horizons and roadmap entries name no existing release or source (gap, minor, resolved)
 - [[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]] Entity domain terms lack their blocks, and four concepts have no page (gap, minor, open)
 - [[ISS-027-check-the-mmi-table-of-fr-122-against-lilienthal-s-book]] Check the MMI table of FR-122 against Lilienthal's book (gap, major, open)
 - [[ISS-028-selectors-cannot-name-npm-scoped-modules]] Selectors cannot name npm scoped modules (gap, minor, resolved)
+- [[ISS-029-source-sets-that-declare-one-class-share-one-node]] Source sets that declare one class share one node (gap, major, resolved)
 - [[ISS-030-folding-nested-targets-can-lose-violation-references]] Folding nested targets can lose violation references (risk, major, open)
 - [[ISS-031-shared-go-declarations-can-hide-dependencies-of-later-variab]] Shared Go declarations can hide dependencies of later variables (ambiguity, minor, open)
 - [[ISS-032-go-init-functions-in-one-file-can-share-a-fingerprint]] Go init functions in one file can share a fingerprint (risk, minor, open)

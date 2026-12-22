@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -23,8 +24,10 @@ import static depviewer.Model.*;
  *   java -cp &lt;classes&gt; depviewer.JvmExtractor --describe &lt;source&gt;
  * </pre>
  *
- * The request's options carry `sourceRoots` ({dir, project, module, test}, every root the core found),
- * `classpath`, `classes` (read the compiled classes, spec FR-070) and `trust` (run annotation
+ * The request's options carry `sourceRoots` ({dir, project, module, test, builds?}, every root the core
+ * found; `builds` are folders besides the project's whose jars and compiled classes count),
+ * `classpath`, `classes` (read the compiled classes, spec FR-070), `leftOut` ({name,
+ * package, dir, module, builds}, files not in the scan because another has their path, spec FR-118) and `trust` (run annotation
  * processors, spec FR-105); each file names its root by index in `sourceRoot` and its place among all files in
  * `order`. The fragment lists the
  * model this process built in its order, packages included, so the core rebuilds it exactly
@@ -89,8 +92,11 @@ final class JvmExtractor {
         if (options.get("sourceRoots") instanceof List) {
             for (Object o : (List<?>) options.get("sourceRoots")) {
                 Map<?, ?> r = (Map<?, ?>) o;
-                roots.add(new Root(Path.of((String) r.get("dir")), Path.of((String) r.get("project")),
-                        (String) r.get("module"), Boolean.TRUE.equals(r.get("test"))));
+                Path project = Path.of((String) r.get("project"));
+                List<Path> builds = new ArrayList<>(List.of(project));
+                if (r.get("builds") instanceof List) for (Object b : (List<?>) r.get("builds")) builds.add(Path.of((String) b));
+                roots.add(new Root(Path.of((String) r.get("dir")), project, (String) r.get("module"),
+                        Boolean.TRUE.equals(r.get("test")), builds));
             }
         }
         String cp = options.get("classpath") instanceof String ? (String) options.get("classpath") : null;
@@ -117,7 +123,20 @@ final class JvmExtractor {
         java.resolve();
         kotlin.resolveAll();
         // With --classes: what the compiled classes use, linked to the model (spec FR-070).
-        if (Boolean.TRUE.equals(options.get("classes"))) System.err.println("java: " + new ClassMode().apply(roots));
+        Set<Path> sources = new HashSet<>(rootOfFile.keySet());
+        sources.addAll(rootOfKt.keySet());
+        Map<Root, Set<String>> leftOut = new LinkedHashMap<>();
+        if (options.get("leftOut") instanceof List) {
+            for (Object o : (List<?>) options.get("leftOut")) {
+                Map<?, ?> f = (Map<?, ?>) o;
+                Path dir = Path.of((String) f.get("dir"));
+                List<Path> builds = new ArrayList<>(List.of(dir));
+                for (Object b : (List<?>) f.get("builds")) builds.add(Path.of((String) b));
+                leftOut.put(new Root(dir, dir, (String) f.get("module"), false, builds),
+                        Set.of(ClassMode.key((String) f.get("package"), (String) f.get("name"))));
+            }
+        }
+        if (Boolean.TRUE.equals(options.get("classes"))) System.err.println("java: " + new ClassMode().apply(roots, sources, leftOut));
         if (errors[0] > 0) {
             System.err.printf("java: %d compile errors; unresolved references are listed under External > (unresolved).%n", errors[0]);
             System.err.println("java: missing libraries? Run 'mvn dependency:copy-dependencies' or pass --cp.");

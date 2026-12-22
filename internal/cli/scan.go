@@ -22,6 +22,7 @@ type found struct {
 	java, kotlin     []string       // absolute paths, in walk order
 	rootOf           map[string]int // file -> index in roots
 	ts, dart, goMods []discover.Module
+	leftOut          []discover.Clash // files of plain roots left out for another one with their path
 }
 
 // trustNote is what a scan with --trust-project says first (FR-105).
@@ -38,7 +39,7 @@ func scan(o *options, log io.Writer) error {
 	if err != nil {
 		return err
 	}
-	o.dirs = f.moduleDirs()
+	o.dirs, o.plainFiles = f.moduleDirs(), f.plainFiles()
 	if err := f.announce(log); err != nil {
 		return err
 	}
@@ -138,9 +139,7 @@ func discoverAll(o *options, log io.Writer) (*found, error) {
 		}
 		f.roots = append(f.roots, roots...)
 	}
-	for i := range f.roots {
-		f.roots[i].Index = i
-	}
+	f.settleRoots(log)
 	for _, in := range o.inputs {
 		ts, dart, err := discover.ToolchainModules(absolute(in), excludes)
 		if err != nil {
@@ -155,6 +154,40 @@ func discoverAll(o *options, log io.Writer) (*found, error) {
 	}
 	f.java, f.kotlin, f.rootOf, err = discover.JVMFiles(f.roots, excludes)
 	return f, err
+}
+
+// settleRoots settles the roots of all inputs, numbers them and prints the notes on plain roots: one
+// per root next to src/<set>/{java,kotlin} folders (FR-117) and one per file left out because its
+// module has another one with its path (FR-118).
+func (f *found) settleRoots(log io.Writer) {
+	var clashes []discover.Clash
+	f.roots, clashes = discover.SettlePlain(f.roots)
+	for i := range f.roots {
+		r := &f.roots[i]
+		r.Index = i
+		if !r.Outside {
+			continue
+		}
+		files := "1 file"
+		if n := len(r.Files()); n != 1 {
+			files = strconv.Itoa(n) + " files"
+		}
+		_, _ = fmt.Fprintf(log, "note: %s is outside every src/<set>/{java,kotlin} folder: %s scanned as module %s\n", shortPath(r.Dir), files, r.Module)
+	}
+	f.leftOut = clashes
+	for _, c := range clashes {
+		_, _ = fmt.Fprintf(log, "note: %s is left out: module %s already has %s with the same path\n", shortPath(c.Dropped), c.Module, shortPath(c.Kept))
+	}
+}
+
+// shortPath is path relative to the current folder when it lies in it, else path.
+func shortPath(path string) string {
+	if wd, err := os.Getwd(); err == nil {
+		if rel, err := filepath.Rel(wd, path); err == nil && filepath.IsLocal(rel) {
+			return rel
+		}
+	}
+	return path
 }
 
 // archExcludes are the "exclude" globs of an architecture file and the folder they are relative
@@ -263,16 +296,17 @@ func (f *found) jvmModuleCount() int {
 // it first. The request groups files by module; `order` is each file's place among all, which the
 // extractor restores and the model follows.
 func (f *found) jvmModules() []discover.Module {
+	type project struct{ dir, module string } // a plain root may lie in a project's folder
 	var ms []discover.Module
-	at := map[string]int{}
+	at := map[project]int{}
 	order := 0
 	for _, files := range [][]string{f.kotlin, f.java} {
 		for _, path := range files {
 			r := f.roots[f.rootOf[path]]
-			i, ok := at[r.ProjectDir]
+			i, ok := at[project{r.ProjectDir, r.Module}]
 			if !ok {
 				i = len(ms)
-				at[r.ProjectDir] = i
+				at[project{r.ProjectDir, r.Module}] = i
 				ms = append(ms, discover.Module{Dir: r.ProjectDir, Name: r.Module})
 			}
 			rel, _ := filepath.Rel(r.ProjectDir, path)
@@ -288,9 +322,32 @@ func (f *found) jvmModules() []discover.Module {
 func (f *found) sourceRoots() []any {
 	l := []any{}
 	for _, r := range f.roots {
-		l = append(l, jsonv.NewObject().Set("dir", r.Dir).Set("project", r.ProjectDir).Set("module", r.Module).Set("test", r.Test))
+		o := jsonv.NewObject().Set("dir", r.Dir).Set("project", r.ProjectDir).Set("module", r.Module).Set("test", r.Test)
+		if len(r.Builds) > 0 {
+			o.Set("builds", anys(r.Builds))
+		}
+		l = append(l, o)
 	}
 	return l
+}
+
+// leftOutFiles are the files left out for another one with their path, for the jvm extractor: a compiled
+// class may come from one of them.
+func (f *found) leftOutFiles() []any {
+	l := []any{}
+	for _, c := range f.leftOut {
+		l = append(l, jsonv.NewObject().Set("name", filepath.Base(c.Dropped)).Set("package", c.Package).
+			Set("dir", c.Root.Dir).Set("module", c.Module).Set("builds", anys(c.Root.Builds)))
+	}
+	return l
+}
+
+func anys(l []string) []any {
+	out := make([]any, len(l))
+	for i, s := range l {
+		out[i] = s
+	}
+	return out
 }
 
 // toolchains are the extractors of a scan, in their order. --trust-project reaches the jvm and Go
@@ -305,6 +362,7 @@ func toolchains(o *options, f *found, res toolchain.Resources, m *model.Model, l
 	}
 	if o.classes {
 		jvm.Options.Set("classes", true)
+		jvm.Options.Set("leftOut", f.leftOutFiles())
 	}
 	golang := toolchain.New("go", "Go", res, m, log)
 	if o.trust {

@@ -389,15 +389,16 @@ names, so a package in `build/` or `out/` is scanned:
 
 | Marker | Language | Module name |
 |---|---|---|
-| `src/{main,test}/{java,kotlin}` | Java / Kotlin | `artifactId` from `pom.xml`, else the folder name; in `android/app` of a Flutter app `android (<name from pubspec.yaml>)`, in another folder below `android/` `<folder> (<name>)` |
+| `src/<set>/{java,kotlin}`, such as `src/main/java` | Java / Kotlin | `artifactId` from `pom.xml`, else the folder name; in `android/app` of a Flutter app `android (<name from pubspec.yaml>)`, in another folder below `android/` `<folder> (<name>)` |
 | `package.json` | TypeScript / JavaScript | `name` from `package.json`, else the folder name |
 | `pubspec.yaml` | Dart | `name` from `pubspec.yaml`, else the folder name |
 | `go.mod` | Go | the `module` path in `go.mod` |
 
-A directory without any marker is scanned as a plain Java/Kotlin source root. Several markers in
-one tree (a monorepo, a Flutter app next to a backend) give several modules in one model. A
-language whose toolchain is missing is skipped with a note; the others are still scanned. Java and
-Kotlin are the exception: if their extractor cannot run, the scan stops with an error. Which
+`<set>` is any name. One with `test` or `Test` in it, such as `integrationTest`, holds test code. Java
+and Kotlin files outside these folders are [scanned too](languages.md#java-and-kotlin-files-outside-srcsetjavakotlin).
+Several markers in one tree (a monorepo, a Flutter app next to a backend) give several modules in one
+model. A language whose toolchain is missing is skipped with a note; the others are still scanned. Java
+and Kotlin are the exception: if their extractor cannot run, the scan stops with an error. Which
 toolchain each language uses is described in [languages](languages.md).
 
 The model records it in `analysis`, one entry per language and set of modules

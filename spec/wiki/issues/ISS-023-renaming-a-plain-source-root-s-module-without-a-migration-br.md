@@ -2,9 +2,9 @@
 id: ISS-023
 type: issue
 title: Renaming a plain source root's module without a migration breaks CON-006
-status: open
+status: resolved
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-21
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
 related: ["[[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]", "[[CC-003-persisted-view-keys]]", "[[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: contradiction
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-21
 ---
 
 # Renaming a plain source root's module without a migration breaks CON-006
@@ -32,4 +32,4 @@ resolved: null
 1. Keep the decision. Add an exception to CON-006 for keys whose old value depended on where the scan started, name FR-107's architecture file as the earlier case, and link CON-006 from FR-118 — recommended: it records a choice the maintainer has already made.
 2. Give FR-118 a migration of saved views, as FR-107 gives one for FR-069 — only possible where the old name can be worked out from the saved view.
 
-**Resolution.**
+**Resolution.** The maintainer chose option 1 on 2026-12-21, with the approval of the plan for FR-117 and FR-118. [[CON-006-persisted-view-keys-keep-their-meaning]] now names two exceptions: keys whose old value depended on where the scan started, and the architecture file, for which [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] is the earlier case. [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]] links CON-006. CON-006 goes back to `review`.

@@ -36,6 +36,41 @@ Kotlin references are resolved by name and leave such a class out. Not kept apar
 and a Kotlin class with the same qualified name in two modules, and two such Kotlin classes; each pair
 becomes one node.
 
+## Java and Kotlin files outside `src/<set>/{java,kotlin}`
+
+They are scanned too, except the ones in `src/<name>/resources` of a project that has a
+`src/<set>/{java,kotlin}` folder. depviewer finds their source roots by the package clauses:
+
+1. A file whose folder ends in its package path gives the folder above that path:
+   `tools/gen/src/g/Gen.java` with `package g` gives `tools/gen/src`.
+2. Any other file, also one in the default package, joins the nearest root above it.
+3. A file with no root above it makes its folder a root.
+
+No root lies above the scanned folder; of two scanned folders one of which holds the other, the wider
+one counts. The module is named after the root's folder, or after the
+folder above it when the root is called `src`: here `gen`. Roots with one name are one module. When
+two of their files have the same path, the scan keeps the first by sorted path and prints a note. A
+note also names each such root in a tree that has `src/<set>/{java,kotlin}` folders. To leave files
+out, use `--exclude`.
+
+For such a module, jars, `target/classpath.txt` and compiled classes are also looked for in the folder
+above its `src` and in the scanned folder. `--classes` leaves a class out when it cannot tell its source:
+in a project with `src/<set>/{java,kotlin}` folders, or when it fits several files equally well,
+also one left out for another with the same path.
+
+Up to v0.4 such files were scanned only in a tree without any `src/{main,test}/{java,kotlin}`
+folder, as one module named after the scanned folder. If your saved view, architecture file or
+baseline names that module, change it by hand: the module in the keys `R:<module>`,
+`P:<module>:<package>` and `F:<module>:<path>` (the path is now relative to the new root) and in
+`module:<name>` selectors. Write the baseline again with `--update-baseline`.
+
+Every `src/<set>/{java,kotlin}` folder of a project belongs to one module. Source sets that declare the
+same class, such as Android's `debug` and `release` or the `expect` and `actual` classes of Kotlin
+Multiplatform, are not kept apart: the model shows the class once, in the file scanned first. In Kotlin
+it gets the members and dependencies of all of them. In Java the other files stay empty, and each
+counts as an error (`duplicate class`). Leave the other sets out with `--exclude`, e.g.
+`--exclude '**/src/release'`.
+
 ## Kotlin
 
 There is no Kotlin compiler in the JDK, so Kotlin is read by a built-in parser. References are
@@ -44,7 +79,7 @@ properties, and call chains like `event.order.total()`. When a name is ambiguous
 rather than guessed. Java ↔ Kotlin references are included in both directions.
 
 Not resolved: overloads (an overloaded name links to the first match), generics, smart casts and
-other type inference; `.kts` files and Kotlin Multiplatform source sets are not scanned. After a
+other type inference; `.kts` files are not scanned. After a
 build, `--classes` reads the compiled classes, which link an overloaded call to the right overload
 and add calls the names miss ([usage](usage.md#compiled-classes-java-kotlin)). Exact
 resolution with the Kotlin compiler is planned in

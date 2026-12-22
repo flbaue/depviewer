@@ -203,6 +203,11 @@ func TestLocate(t *testing.T) {
 	if got := (&checkModel{graph: g}).locate(2); got != "src/B.java" {
 		t.Errorf("without folders: %s", got)
 	}
+	// A file of a plain root is where the scan read it, although the first folder has one too (FR-118).
+	plain := &checkModel{graph: g, dirs: m.dirs, plainFiles: map[moduleFile]string{{"m", "src/A.java"}: filepath.Join(dir, "two", "src", "A.java")}}
+	if got, all := plain.locate(1), plain.locations(1); got != "two/src/A.java" || !reflect.DeepEqual(all, []string{"two/src/A.java"}) {
+		t.Errorf("a plain root's file: %s, %v", got, all)
+	}
 	fresh := &checkModel{graph: g, dirs: m.dirs}
 	if got := fresh.locations(2); !reflect.DeepEqual(got, []string{"one/src/B.java", "two/src/B.java"}) {
 		t.Errorf("the locations of B in both folders: %v", got)
