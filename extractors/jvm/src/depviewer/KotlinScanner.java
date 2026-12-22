@@ -283,7 +283,7 @@ final class KotlinScanner extends KotlinTypes {
         return unique(wider, name, call, sp.f.root.place, aliased);
     }
 
-    /** The only match for a name in the types, -1 without one, LOST if a type whose copies the place does not see may have it. */
+    /** The only match for a name in the types, -1 without one, LOST if several match or a type whose copies the place does not see may. */
     int unique(Set<Integer> cands, String name, boolean call, Root.Place place, boolean aliased) {
         int found = -1;
         for (int c : cands) if (c < 0 || see(c, place) < 0 && !inCopies(c, name, call).isEmpty()) return LOST;
@@ -292,7 +292,7 @@ final class KotlinScanner extends KotlinTypes {
             if (!aliased) ms = ms.stream().filter(m -> !onLibrary.containsKey(m)).toList();
             if (ms.isEmpty()) continue;
             int m = pick(ms, call);
-            if (found >= 0 && found != m) return -1;   // ambiguous
+            if (found >= 0 && found != m) return LOST;   // ambiguous: not looked for elsewhere
             found = m;
         }
         return found;

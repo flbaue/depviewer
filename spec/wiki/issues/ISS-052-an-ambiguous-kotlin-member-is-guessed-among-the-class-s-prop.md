@@ -2,7 +2,7 @@
 id: ISS-052
 type: issue
 title: An ambiguous Kotlin member is guessed among the class's properties
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # An ambiguous Kotlin member is guessed among the class's properties
@@ -42,4 +42,4 @@ class Amb(val r: R) {
 
 **Recommendation.** Option 1. The scan invents a dependency against its own rule.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22. A member that matches several used types gives no edge, and the property types are not asked. The step `kotlin` of `scripts/check.sh` tests it.

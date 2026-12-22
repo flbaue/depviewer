@@ -336,7 +336,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         int ts = -1, te = -1;
         if (f.is(k, ":")) { ts = k + 1; te = typeEnd(f, ts, e); k = te; }
         // without an initialiser or accessor it ends here, as a declaration on the next line is the next one
-        int end = k < e && f.t.get(k).first && declStart(f, k, e) ? k : declEnd(f, k, e);
+        int end = k < e && f.t.get(k).first && declStart(f, k, e) ? k : declEnd(f, f.word(k, "by") ? k + 1 : k, e);
         String recv = recvEnd > 0 ? typeText(f, recvStart, recvEnd, true) + "." : "";
         String oq = ownerQ(f, owner);
         Node p = declare(f, "M:" + oq + "#" + recv + name, recv + name, "field", owner);

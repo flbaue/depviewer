@@ -2,7 +2,7 @@
 id: ISS-050
 type: issue
 title: Kotlin drops an object on the line after a property's equals sign
-status: open
+status: resolved
 created: 2026-12-22
 updated: 2026-12-22
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Kotlin drops an object on the line after a property's equals sign
@@ -43,4 +43,4 @@ class NextLine {
 
 **Recommendation.** Option 1. It is a small fix of specified behaviour.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-22. What follows a `=` or `by` on the next line is the value of the property. This holds for the `=` of an accessor, too. The step `kotlin` of `scripts/check.sh` tests each form.
