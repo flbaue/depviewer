@@ -1,0 +1,208 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/flbaue/depviewer/main/schema/architecture.schema.json",
+  "title": "depviewer architecture file",
+  "description": "Groups, patterns and rules for depviewer check and --views, version 1. Fields that are not listed here are allowed and ignored. Whether a rule names an existing group, and whether ids are unique, only depviewer check tells.",
+  "type": "object",
+  "properties": {
+    "$schema": { "description": "The JSON Schema an editor checks this file with.", "type": "string" },
+    "version": { "description": "The version of the format.", "type": "integer", "const": 1 },
+    "current": { "description": "The id of the view the viewer opens with.", "type": "string" },
+    "exclude": {
+      "description": "Files and folders a scan leaves out.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/glob" }
+    },
+    "views": { "type": "array", "items": {"$ref": "#/definitions/view"} }
+  },
+  "definitions": {
+    "view": {
+      "description": "One way to group the code, with its rules.",
+      "type": "object",
+      "properties": {
+        "id": { "description": "Required when the view has rules, and then without \"|\".", "type": "string" },
+        "name": { "type": "string" },
+        "groups": {
+          "description": "The groups. For each element the first group whose match selects it wins.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/group" }
+        },
+        "assign": {
+          "description": "Elements assigned by hand: the element's key and a group id. \"\" means in no group.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "rules": {
+          "description": "The rules depviewer check applies to this view.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/rule" }
+        }
+      },
+      "if": { "type": "object", "required": ["rules"], "properties": {"rules": {"type": "array", "minItems": 1}} },
+      "then": { "type": "object", "required": ["id"], "properties": {"id": {"allOf": [{"$ref": "#/definitions/ruleId"}]}} }
+    },
+    "group": {
+      "description": "A group of code.",
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "allOf": [{"$ref": "#/definitions/groupId"}] },
+        "name": { "type": "string" },
+        "color": { "description": "A CSS colour, such as #577590.", "type": "string" },
+        "parent": { "description": "The id of the group this one is nested in.", "allOf": [{"$ref": "#/definitions/groupId"}] },
+        "match": {
+          "description": "Selects the group's code by pattern, in order. A leading ! removes what an earlier selector selected.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/selector" }
+        }
+      }
+    },
+    "rule": {
+      "description": "A rule the code must follow.",
+      "type": "object",
+      "required": ["id", "kind"],
+      "properties": {
+        "id": { "description": "Unique in its view.", "allOf": [{"$ref": "#/definitions/ruleId"}] },
+        "kind": {
+          "description": "What the rule checks.",
+          "type": "string",
+          "enum": ["layers", "forbid", "allow-only", "independent", "no-cycles", "no-ungrouped"]
+        },
+        "severity": {
+          "description": "A warning fails the check only with --fail-on warning.",
+          "type": "string",
+          "enum": ["error", "warning"],
+          "default": "error"
+        },
+        "description": { "description": "Why the rule exists.", "type": "string" },
+        "tests": { "description": "Also check references from or to test code.", "type": "boolean", "default": false },
+        "strict": { "description": "For layers: a dependency may not skip a layer.", "type": "boolean", "default": false },
+        "edgeKinds": {
+          "description": "The dependency kinds the rule looks at. Default: all.",
+          "type": "array",
+          "items": { "type": "string", "enum": ["uses", "extends", "implements", "call", "new", "access"] },
+          "minItems": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": { "type": "object", "required": ["kind"], "properties": {"kind": {"const": "layers"}} },
+          "then": {
+            "type": "object",
+            "required": ["order"],
+            "properties": {
+              "order": {
+                "description": "The groups from the top layer to the bottom one. A layer may depend only on those below it.",
+                "oneOf": [
+                  { "$ref": "#/definitions/groupId" },
+                  { "type": "array", "items": {"$ref": "#/definitions/groupId"}, "minItems": 1 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": { "type": "object", "required": ["kind"], "properties": {"kind": {"const": "forbid"}} },
+          "then": {
+            "type": "object",
+            "required": ["from", "to"],
+            "properties": {
+              "from": {
+                "description": "Where the forbidden dependency starts.",
+                "oneOf": [
+                  { "$ref": "#/definitions/endpoint" },
+                  { "type": "array", "items": {"$ref": "#/definitions/endpoint"}, "minItems": 1 }
+                ]
+              },
+              "to": {
+                "description": "Where it ends.",
+                "oneOf": [
+                  { "$ref": "#/definitions/endpoint" },
+                  { "type": "array", "items": {"$ref": "#/definitions/endpoint"}, "minItems": 1 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": { "type": "object", "required": ["kind"], "properties": {"kind": {"const": "allow-only"}} },
+          "then": {
+            "type": "object",
+            "required": ["from", "to"],
+            "properties": {
+              "from": {
+                "description": "The code whose dependencies are limited.",
+                "oneOf": [
+                  { "$ref": "#/definitions/endpoint" },
+                  { "type": "array", "items": {"$ref": "#/definitions/endpoint"}, "minItems": 1 }
+                ]
+              },
+              "to": {
+                "description": "All it may depend on.",
+                "oneOf": [
+                  { "$ref": "#/definitions/endpoint" },
+                  { "type": "array", "items": {"$ref": "#/definitions/endpoint"}, "minItems": 1 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": { "type": "object", "required": ["kind"], "properties": {"kind": {"const": "independent"}} },
+          "then": {
+            "type": "object",
+            "required": ["groups"],
+            "properties": {
+              "groups": {
+                "description": "The groups that may not depend on each other.",
+                "type": "array",
+                "items": { "$ref": "#/definitions/groupId" },
+                "minItems": 2
+              }
+            }
+          }
+        },
+        {
+          "if": { "type": "object", "required": ["kind"], "properties": {"kind": {"const": "no-cycles"}} },
+          "then": {
+            "type": "object",
+            "required": ["level"],
+            "properties": {
+              "level": {
+                "description": "The level at which cycles count.",
+                "type": "string",
+                "enum": ["package", "file", "type"]
+              },
+              "within": { "description": "Only cycles inside this group.", "allOf": [{"$ref": "#/definitions/groupId"}] }
+            }
+          }
+        },
+        {
+          "if": { "type": "object", "required": ["kind"], "properties": {"kind": {"const": "no-ungrouped"}} },
+          "then": {
+            "type": "object",
+            "properties": {
+              "scope": {
+                "description": "Only the elements this selector selects.",
+                "allOf": [{"$ref": "#/definitions/selector"}]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ruleId": { "type": "string", "pattern": "^[^|]+$" },
+    "groupId": { "type": "string", "minLength": 1 },
+    "endpoint": { "description": "A group id or an ext: selector.", "type": "string", "pattern": "^(?!ext:$)[\\s\\S]+$" },
+    "selector": {
+      "description": "A selector <kind>:<pattern>. * matches within one segment, ** across segments.",
+      "type": "string",
+      "pattern": "^!?(?:(?:module|package|path|ext):[\\s\\S]+|type:(?:[^@]+|[\\s\\S]+@(?:class|interface|enum|record|annotation|object|typealias|namespace|mixin|extension)))$"
+    },
+    "glob": {
+      "description": "A glob relative to the scanned folder, such as gen/**. No absolute path and no . or .. segment.",
+      "type": "string",
+      "pattern": "^(?:\\./)*(?!\\.\\.?(?:/|$))[^/]+(?:/(?!\\.\\.?(?:/|$))[^/]+)*/?$"
+    }
+  }
+}

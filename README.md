@@ -54,6 +54,7 @@ better. The release notes say so, and you may have to assign your groups again.
 - [Quick start](docs/quick-start.md): from zero to your first architecture view.
 - [Usage](docs/usage.md): command line, what gets scanned, classpath, output files.
 - [Drafting an architecture file](docs/drafting.md): groups and rules proposed from your code.
+- [JSON Schemas](docs/schemas.md): completion and checks for the architecture file in your editor.
 - [Code review](docs/code-review.md): violations as SARIF annotations on pull requests, only for
   the files a change touches, with the GitHub Action.
 - [Supported languages](docs/languages.md): how each language is analysed, toolchains and limits.

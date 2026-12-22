@@ -8,7 +8,7 @@
 # Every run first compiles the jvm extractor (extractors/jvm, javac -Xlint:all -Werror), builds the Go
 # core and joins the viewer from viewer/. A step builds the rest it needs itself, such as the
 # fixture models, but runs no other step's checks: `scripts/check.sh ui` scans the fixture and runs
-# the UI scenarios. Steps whose tool is missing (node, dart, Chrome, Playwright Test, the pinned
+# the UI scenarios. Steps whose tool is missing (node, dart, Chrome, Playwright Test, ajv, the pinned
 # golangci-lint, PyYAML for the wiki scripts) are
 # skipped with a note; CI has all of them. The Kotlin compiler and Lombok, which only the tests use,
 # are downloaded at a pinned version into build/tools (scripts/check/precision.sh).
@@ -45,6 +45,7 @@ rules|architecture rules and the check command
 query|the query command
 describe|the describe command
 init|the init command
+schema|the JSON Schemas of the architecture file and the reports
 misuse|misuse of the command line
 agents|the agent docs
 mcp|the MCP server
@@ -166,6 +167,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/rules.sh
 . scripts/check/agents.sh
 . scripts/check/init.sh
+. scripts/check/schema.sh
 . scripts/check/review.sh
 . scripts/check/viewer.sh
 

@@ -89,7 +89,7 @@ jobs:
       # Built from source: its release binaries are built with an older Go than go.mod names.
       - name: Install golangci-lint
         run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
-      - name: Install the UI test runner (Playwright Test, pinned in test/ui)
+      - name: Install the UI test runner and the schema validator (Playwright Test and ajv, pinned in test/ui)
         working-directory: test/ui
         run: |
           npm ci
@@ -103,6 +103,7 @@ jobs:
           command -v dart
           command -v google-chrome
           test -d test/ui/node_modules/@playwright/test
+          test -d test/ui/node_modules/ajv
           python3 -I -c 'import yaml'   # else check.sh skips the wiki scripts
       - run: scripts/check.sh
         env:

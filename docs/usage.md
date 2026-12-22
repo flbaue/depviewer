@@ -103,7 +103,7 @@ it with a [baseline](#baseline) so only new violations fail the build.
 
 Without `--rules` it reads `architecture.json` from the first project directory. With `--model` you
 must pass `--rules`, and no language toolchain is needed. The file is plain JSON, without comments.
-`version` is optional (missing means 1). Fields depviewer does not know are ignored. `depviewer init` [drafts one](drafting.md).
+`version` is optional (missing means 1). Fields depviewer does not know are ignored. `depviewer init` [drafts one](drafting.md), and a [JSON Schema](schemas.md) checks it in your editor.
 
 Without `--view` it checks every view that has rules. A file without rules prints `no rules` and
 exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`, `--trust-project`,
@@ -222,7 +222,7 @@ src/main/java/com/example/domain/Order.java:25  error  layering  dom -> svc
 errors: 3, warnings: 0, baselined: 0, resolved: 0, overlaps: 0
 ```
 
-`--format json` prints `format: 1`, the model's `title`, `generated` and `analysis` (which tool
+`--format json` ([schema](schemas.md)) prints `format: 1`, the model's `title`, `generated` and `analysis` (which tool
 analysed each language, see [What gets scanned](#what-gets-scanned)), a `summary` with the counts
 `error`, `warning`, `baselined`, `resolved` and `overlaps`, the `violations` and the `resolved`
 fingerprints. A violation has `rule`, `view`, `severity`, `kind` (the rule's kind), `from` and `to`
@@ -365,7 +365,7 @@ com.example.domain -> com.example.service
   com.example.domain.Order.total() -> com.example.service.PriceCalculator  uses  src/main/java/com/example/domain/Order.java:25
 ```
 
-`--format json` prints `format: 1`, the model's `title`, `generated` and `analysis`, the `command`,
+`--format json` ([schema](schemas.md)) prints `format: 1`, the model's `title`, `generated` and `analysis`, the `command`,
 its `selectors` and `level`, and the answer: `elements` for `dependents` and `dependencies`, `path`
 (the hops in order, each with `from`, `to` and `dependencies`) or `cycles` (each with `members` and
 `dependencies`). `allowed` gives `allowed` (true or false) and `rules`: each rule the dependency

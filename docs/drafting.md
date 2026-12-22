@@ -35,4 +35,5 @@ If the list cannot be read, for example because the file is no valid JSON, `init
 | 1 | The scan failed or found no code outside tests, or the file cannot be written. |
 | 2 | Invalid arguments, or the file exists and `--force` is not given or cannot keep its `"exclude"` list. |
 
-The fields of the file, the selectors and the rules are described in [usage](usage.md#checking-the-architecture).
+The fields of the file, the selectors and the rules are described in [usage](usage.md#checking-the-architecture). A
+[JSON Schema](schemas.md) checks the file in your editor.
