@@ -209,7 +209,7 @@ func TestDraftPrefix(t *testing.T) {
 		{"no package", []string{"m:Main"}, []string{"m: module:m"}, `[m]`, "", ""},
 		{"no package beside one", []string{"m:Main", "m:p.a A"}, []string{"p: package:p.**"}, `[p]`, "", "m"},
 		{"folders", []string{"m:/src/app a.ts", "m:/src/core b.ts"}, []string{"app: package:src/app/**", "core: package:src/core/**"}, `[app, core]`, "src", ""},
-		{"a folder with @", []string{"m:/src/@app a.ts", "m:/src/core b.ts"}, []string{"@app: package:src/*app/**", "core: package:src/core/**"}, `[@app, core]`, "src", ""},
+		{"a folder with @", []string{"m:/src/@app a.ts", "m:/src/core b.ts"}, []string{"@app: package:src/@app/**", "core: package:src/core/**"}, `[@app, core]`, "src", ""},
 		{"a folder and a package", []string{"m:/app a.ts", "m:app.x B", "m:core C"}, []string{"app: package:app/**, package:app.**", "core: package:core.**"}, `[app, core]`, "", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -246,19 +246,16 @@ func TestDraftThroughPrefix(t *testing.T) {
 	}
 }
 
-// TestDraftModules: several modules get a group each. A name with "@" gets a pattern that selects
-// it alone, else its key in assign (FR-085, FR-027).
+// TestDraftModules: several modules get a group each. A name with "@" gets an exact
+// pattern too (FR-085, FR-027).
 func TestDraftModules(t *testing.T) {
 	g := draftModel(t, []string{"@acme/core:/src c.ts", "@acme/app:/src a.ts", "!e2e:/src t.ts"}, []string{"@acme/app:/src a.ts > @acme/core:/src c.ts"})
-	d, view := wantDraft(t, g, []string{"@acme/app: module:*acme/app", "@acme/core: module:*acme/core"}, `[@acme/app, @acme/core]`)
+	d, view := wantDraft(t, g, []string{"@acme/app: module:@acme/app", "@acme/core: module:@acme/core"}, `[@acme/app, @acme/core]`)
 	if d.Per != "module" || view.Get("assign").(*jsonv.Object).Len() != 0 {
 		t.Errorf("%+v %s", d, Show(view.Get("assign")))
 	}
 	g = draftModel(t, []string{"@acme/app:/src a.ts", "acme/app:/src b.ts"}, nil)
-	_, view = wantDraft(t, g, []string{"@acme/app:", "acme/app: module:acme/app"}, `[@acme/app, acme/app]`)
-	if got := Show(view.Get("assign").(*jsonv.Object).Get("R:@acme/app")); got != "@acme/app" {
-		t.Errorf("assign: %q", got)
-	}
+	_, view = wantDraft(t, g, []string{"@acme/app: module:@acme/app", "acme/app: module:acme/app"}, `[@acme/app, acme/app]`)
 	res := noLayerViolation(t, view, g)
 	for i, name := range g.Module {
 		if res.Group[i] != name {

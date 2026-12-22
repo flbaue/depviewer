@@ -151,8 +151,8 @@ A group can select its elements by pattern instead of by hand. `match` lists sel
 `package:com.example.domain.**` selects `com.example.domain` and every package below it. A leading
 `!` removes what an earlier selector of the same group selected; selectors apply in order. A
 TypeScript or Dart type is named `<path>#<Name>`, so select it with `type:**Name`; a Go type is
-named `<import path>.<Name>`, so select it with `type:**.Name`. An unknown kind,
-an unknown `@<kind>` or `@` on any other kind than `type:` is rejected with exit code 2.
+named `<import path>.<Name>`, so select it with `type:**.Name`. An unknown kind
+or `@<kind>` is rejected with exit code 2. Elsewhere `@` is part of the name (`module:@acme/core`).
 
 ### Which group an element is in
 
