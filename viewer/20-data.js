@@ -94,25 +94,31 @@ const provenanceOf = mod => D.analysis.filter(a => Array.isArray(a.modules) && a
 // ------------------------------------------------------------------ views & groups
 
 const storeKey = () => 'depviewer:views:' + D.title;
+// What a user edits here. Every other field, also one the viewer does not know, is the architecture file's.
+const VIEW_EDITS = new Set(['id', 'name', 'groups', 'assign']), GROUP_EDITS = new Set(['id', 'name', 'color', 'parent']);
+function takeFromFile(stored, file, edits) {
+  for (const k of Object.keys(stored)) if (!edits.has(k) && !hasOwn(file, k)) delete stored[k];
+  for (const k of Object.keys(file)) if (!edits.has(k)) stored[k] = file[k];
+}
 function loadViews() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(storeKey())); } catch (e) { s = null; }
   const emb = EMBEDDED_VIEWS && Array.isArray(EMBEDDED_VIEWS.views) ? JSON.parse(JSON.stringify(EMBEDDED_VIEWS)) : null;
   if (!(s && Array.isArray(s.views)) && emb) s = emb;
   V = s && Array.isArray(s.views) ? s : { views: [], current: null };
-  // Patterns, rules and what the scanner resolved from them come from the architecture file, not from
-  // browser storage (spec/wiki/functional-requirements/FR-041-show-pattern-assignments-as-by-pattern.md).
+  // Patterns, rules, what the scanner resolved from them and all fields the viewer does not edit come
+  // from the architecture file, not from browser storage (spec/wiki/functional-requirements/FR-041-show-pattern-assignments-as-by-pattern.md).
   // Views and groups new in the file are added; stored groups and manual assignments stay.
   if (emb && s !== emb) {
-    if (emb.version != null) V.version = emb.version;
+    V = Object.assign({}, emb, { views: V.views, current: V.current });
     for (const e of emb.views) {
       const v = V.views.find(x => x && x.id === e.id);
       if (!v) { V.views.push(e); continue; }
-      for (const k of ['matched', 'excluded', 'violations', 'rules']) if (k in e) v[k] = e[k]; else delete v[k];
+      takeFromFile(v, e, VIEW_EDITS);
       v.groups = v.groups || [];
       for (const g of v.groups) {
         const eg = (e.groups || []).find(x => x.id === g.id);
-        if (eg && 'match' in eg) g.match = eg.match; else delete g.match;
+        if (eg) takeFromFile(g, eg, GROUP_EDITS); else delete g.match;
       }
       for (const eg of e.groups || []) if (!v.groups.some(g => g.id === eg.id)) v.groups.push(eg);
     }
@@ -140,6 +146,13 @@ function migrateAndroid(v) {
 // What the scanner resolved is tied to one scan (violations name edges by index), so it is not stored.
 const scanFree = x => { const c = Object.assign({}, x); delete c.matched; delete c.excluded; delete c.violations; return c; };
 function saveViews() { try { localStorage.setItem(storeKey(), JSON.stringify(Object.assign({}, V, { views: V.views.map(scanFree) }))); } catch (e) { /* storage unavailable */ } }
+// The architecture file Export views writes: fields the viewer does not know stay (FR-026), and `current` is
+// the embedded file's, not the view selected now.
+function exportFile() {
+  const out = Object.assign({}, V, { views: V.views.map(scanFree) }), first = EMBEDDED_VIEWS && EMBEDDED_VIEWS.current;
+  if (V.views.some(v => v.id === first)) out.current = first; else delete out.current;
+  return out;
+}
 const curView = () => V.views.find(v => v.id === V.current) || null;
 
 function renderViewSel() {

@@ -285,8 +285,7 @@ $('#viewMenu').addEventListener('click', ev => {
     case 'export': {
       // Resolved pattern assignments and violations are the scanner's, not part of the file
       // (spec/wiki/functional-requirements/FR-043-keep-rules-and-patterns-on-export.md).
-      const views = V.views.map(scanFree);
-      const blob = new Blob([JSON.stringify(V.version != null ? { version: V.version, views } : { views }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(exportFile(), null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = D.title.replace(/[^\w.-]+/g, '_') + '-views.json';
@@ -311,6 +310,8 @@ $('#viewFile').addEventListener('change', ev => {
         migrateAndroid(v);
         V.views = V.views.filter(x => x.id !== v.id).concat(v);
       }
+      // Without an embedded file the imported one's other fields count, so that an export keeps them (FR-026).
+      if (!EMBEDDED_VIEWS && !Array.isArray(data)) V = Object.assign({}, V, data, { views: V.views, current: V.current });
       if (views.length) switchView(views[0].id);
     } catch (e) { alert('Could not import ' + f.name + ': ' + e.message); }
     ev.target.value = '';

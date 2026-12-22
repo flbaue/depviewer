@@ -25,8 +25,8 @@ The editor loads it from that address. depviewer ignores the field and never loa
 keep to one release, write its tag instead of `main`. Tags before the schemas were added do not
 have them.
 
-*Export views* in the viewer and `init --force` write a file without `$schema`. Add it again
-afterwards, or map the file name to the schema in your editor's settings instead.
+`init --force` writes a file without `$schema`. Add it again afterwards, or map the file name to
+the schema in your editor's settings instead.
 
 ## What a schema cannot tell
 

@@ -81,8 +81,9 @@ Scanned with `--views architecture.json` (or `check --out`), a view with `match`
 - An arc's details list the rule violations on it, with rule, severity and **exact** or **by name**
   (Kotlin). An arc with an error is drawn in the violation colour even when it points downward. An
   element that `no-ungrouped` reports lists the rule in its own details.
-- *Export views* writes `version`, `match` and `rules` back unchanged, with your manual assignments
-  and without what the scanner resolved. Patterns, rules and violations always come from the
+- *Export views* writes `version`, `match`, `rules` and every other field of the file, such as
+  `exclude` and `$schema`, back unchanged, with your manual assignments and without what the
+  scanner resolved. Patterns, rules, violations and those other fields always come from the
   embedded file, and groups or views new in it are added. Groups and manual assignments already
   stored in this browser win over the file's: after a change to `assign` or a group's parent in the
   file, delete the view in the browser (or use a private window) to see the file's version.

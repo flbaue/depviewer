@@ -89,6 +89,7 @@ dv -o "$OUT/fixture-bare.html" test/fixture 2>/dev/null   # no views (FR-094)
 dv -o "$OUT/fixture-arch.html" --views test/fixture-architecture.json test/fixture 2>/dev/null
 dv -o "$OUT/fixture-forbid.html" --views "$V/forbid.json" test/fixture 2>/dev/null
 dv -o "$OUT/fixture-exclude.html" --views "$V/exclude.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-fields.html" --views "$V/fields.json" test/fixture 2>/dev/null
 dv -o "$OUT/fixture-ungrouped.html" --views "$V/ungrouped.json" test/fixture 2>/dev/null
 # levels.json (need_views): Status.java, which dom excludes, inherits svc from its package, and the
 # subpackage event stays in dom (FR-028), in check and in the viewer.

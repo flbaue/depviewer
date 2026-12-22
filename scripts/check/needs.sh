@@ -83,6 +83,8 @@ need_views() {
   # levels.json: com.example.domain assigned to svc by hand. Its subpackage event is still selected by
   # dom's pattern, and Status.java, which dom excludes, inherits svc (FR-028).
   python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; d=[g for g in v["groups"] if g["id"]=="dom"][0]; d["match"]=["package:com.example.domain.**", "!path:**/Status.java"]; v["assign"]["P:fixture:com.example.domain"]="svc"; v["rules"].append({"id": "app-svc", "kind": "forbid", "from": "app", "to": "svc"}); json.dump(a,open(sys.argv[1],"w"))' "$V/levels.json"
+  # fields.json: $schema, exclude and fields depviewer does not know, in the file, a view and a group (FR-026).
+  python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a={"$schema": "https://example.com/architecture.schema.json", "exclude": ["generated/**"], **a, "x-owner": {"team": "shop"}}; v=a["views"][0]; v["x-note"]="view"; v["groups"][0]["x-note"]="group"; json.dump(a,open(sys.argv[1],"w"))' "$V/fields.json"
   HAVE_VIEWS=1
 }
 
