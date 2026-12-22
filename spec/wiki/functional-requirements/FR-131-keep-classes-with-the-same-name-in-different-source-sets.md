@@ -32,7 +32,7 @@ When source sets of one module declare a class with the same qualified name, in 
 
 A reference links to the copy in its own source set. From a set without a copy it is left out as ambiguous, as [[FR-099-keep-classes-with-the-same-name-in-different-modules]] does between modules. No build file is read to choose one. When FR-099 chooses a module that has several copies, this rule decides between them.
 
-The copies share one type key and one fingerprint, so accepting a violation of the class in one set accepts the same one in the others. With `--classes` ([[FR-070-read-dependencies-from-compiled-classes]]), a compiled class goes to the copy in the source set its output folder names, `main` or `test`. If that set has no copy, the class is left out.
+The copies share one type key and one fingerprint, so accepting a violation of the class in one set accepts the same one in the others. With `--classes` ([[FR-070-read-dependencies-from-compiled-classes]]), a compiled class goes to the source file it names. If several sets have a file of that name with the class, it goes to the one in the set its output folder names, `main` or `test`. If that set has none, the class is left out.
 
 Persisted view keys keep their meaning ([[CON-006-persisted-view-keys-keep-their-meaning]]), and a module without such copies gives the same model as before.
 
@@ -43,7 +43,7 @@ Persisted view keys keep their meaning ([[CON-006-persisted-view-keys-keep-their
 - [ ] With the Kotlin class `Platform` as `expect` in `src/commonMain/kotlin` and as `actual` in `src/jvmMain/kotlin` and `src/jsMain/kotlin`, the model has three `Platform` types, and the file in `commonMain` shows no dependency that only the file in `jvmMain` has.
 - [ ] In the same Kotlin project, a use of `Platform` in `src/jvmMain/kotlin` links to the copy in `jvmMain`, and a use in `src/jvmTest/kotlin`, which has no copy, links to none.
 - [ ] In that project, an `expect fun`, an `expect val` and an `expect class` with an `actual typealias` have a declaration in every set that has one. Uses link as they do for `Platform`.
-- [ ] With `--classes`, a compiled class in `target/classes` that `debug` and `release` declare, but `main` does not, adds no dependency and changes none.
+- [ ] With `--classes`, a compiled class in `target/classes` that `debug` and `release` declare in files of one name, but `main` does not, adds no dependency and changes none.
 - [ ] The scan of `test/fixture-maven/` gives the same model as before.
 
 ## Hierarchy

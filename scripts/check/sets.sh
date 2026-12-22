@@ -19,6 +19,9 @@ sets_java
 sets_kotlin
 sets_mixed
 sets_modules
+sets_files
+sets_values
+sets_facade
 sets_classes
 }
 
@@ -144,6 +147,81 @@ sets_facts errors=0 debug:a.Config release:a.Config main:a.Config 'debug:a.Use_d
   'main:a.L.l > main:a.Config.lib' 'test:a.LT.l > main:a.Config.lib' '!main:b.O > *:a.Config'
 }
 
+# Files with several copied classes: a file compiled for one of them must bring no second copy of another.
+sets_files() {
+sets_tree files
+sets_src debug/java/a/X.java 'package a; class A { int d; } class B { int e; }'
+sets_src release/java/a/A.java 'package a; class A { int r; }'
+sets_src release/java/a/B.java 'package a; class B { int s; }'
+sets_src main/java/a/B.java 'package a; class B { int m; }'
+sets_src main/java/a/U.java 'package a; class U { A a; int u(B b) { return b.m; } }'
+sets_facts errors=0 debug:a.A.d debug:a.B.e release:a.A.r release:a.B.s main:a.B.m 'main:a.U.u > main:a.B.m' '!main:a.U > *:a.A' '!main:a.U > *:?a.B.m'
+rm "$P/src/release/java/a/B.java"
+sets_facts errors=0 debug:a.A.d debug:a.B.e release:a.A.r main:a.B.m 'main:a.U.u > main:a.B.m'
+}
+
+# Kotlin values whose type has copies: the copy the use sees counts, not the one the declaration sees.
+sets_values() {
+sets_tree values
+sets_src commonMain/kotlin/a/Platform.kt 'package a
+expect class Platform { fun name(): Int }
+expect class Lock { fun lock() }
+fun Lock.withLock() { }
+fun make(): Platform = Platform()
+fun all(): List<Platform> = listOf()
+open class Holder(val p: Platform)
+open class Sub : Platform()'
+sets_src jvmMain/kotlin/a/Platform.kt 'package a
+class JvmLock { fun lock() { } }
+actual typealias Lock = JvmLock
+actual class Platform { actual fun name(): Int = 1
+  fun jvm() = 2 }
+class U { fun a() { make().name() }
+  fun b(h: Holder) { h.p.name() }
+  fun c() { make().jvm() }
+  fun d(l: Lock) { l.withLock() }
+  fun e() { Lock().withLock() }
+  fun f() { Sub().jvm() }
+  fun g() { all().jvm() } }'
+sets_src jvmTest/kotlin/a/T.kt 'package a
+class Other { fun name() = 1 }
+class T { fun s(o: Other, q: Platform) { q.name() }
+  fun t(o: Other) { make().name() }
+  fun u(o: Other) { Platform().name() }
+  fun v(o: Other, q: a.Platform) { q.name() }
+  fun w(o: Other, q: List<Platform>) { q.name() }
+  fun x(o: Other) { o.name() } }'
+sets_facts errors=0 'jvmMain:a.U.a > jvmMain:a.Platform.name' '!jvmMain:a.U > commonMain:a.Platform' 'jvmMain:a.U.b > jvmMain:a.Platform.name' \
+  'jvmMain:a.U.c > jvmMain:a.Platform.jvm' 'jvmMain:a.U.d > commonMain:a.PlatformKt.Lock.withLock' 'jvmMain:a.U.e > commonMain:a.PlatformKt.Lock.withLock' \
+  'jvmMain:a.U.f > jvmMain:a.Platform.jvm' 'jvmMain:a.U.g > jvmMain:a.Platform.jvm' '!jvmTest:a.T > *:a.Platform' '!jvmTest:a.T.s > *:a.Other.name' '!jvmTest:a.T.t > *:a.Other.name' \
+  '!jvmTest:a.T.u > *:a.Other.name' '!jvmTest:a.T.v > *:a.Other.name' '!jvmTest:a.T.w > *:a.Other.name' 'jvmTest:a.T.x > jvmTest:a.Other.name'
+sets_tree javavalues
+sets_src main/java/a/Maker.java 'package a; public class Maker { public static Config make() { return null; } public static class Sub extends Config { } }'
+sets_src main/kotlin/a/Ext.kt 'package a
+fun Config.ext() { }'
+for s in debug release; do
+  sets_src $s/java/a/Config.java "package a; public class Config { public void $s() { } }"
+  sets_src $s/kotlin/a/Use$s.kt "package a
+class Use$s { fun a() { Maker.make().$s() }
+  fun b(m: Maker.Sub) { m.$s() }
+  fun c(c: Config) { c.ext() } }"
+done
+sets_facts errors=0 'debug:a.Usedebug.a > debug:a.Config.debug' 'release:a.Userelease.a > release:a.Config.release' 'debug:a.Usedebug.b > debug:a.Config.debug' \
+  'release:a.Userelease.b > release:a.Config.release' 'debug:a.Usedebug.c > main:a.ExtKt.Config.ext' 'release:a.Userelease.c > main:a.ExtKt.Config.ext' '!debug:a > release:a.Config'
+}
+
+# Java calls a Kotlin function one set declares, in a file several sets have.
+sets_facade() {
+sets_tree facade
+sets_src main/kotlin/a/Util.kt 'package a
+fun m() { }'
+sets_src test/kotlin/a/Util.kt 'package a
+fun t() { }'
+sets_src androidTest/java/a/J.java 'package a; class J { void j() { UtilKt.m(); } void k() { UtilKt.none(); } }'
+sets_src test/java/a/K.java 'package a; class K { void k() { UtilKt.m(); UtilKt.t(); } }'
+sets_facts 'androidTest:a.J.j > main:a.UtilKt.m' '!androidTest:a.J > test:Util.kt' '!androidTest:a.J > main:Util.kt' 'test:a.K.k > main:a.UtilKt.m' 'test:a.K.k > test:a.UtilKt.t'
+}
+
 # --classes: a compiled class goes to the copy of the set its folder names, else to none.
 sets_classes() {
 sets_tree classes
@@ -160,4 +238,19 @@ grep -q "^java: compiled classes: 2 read, 0 older .*, 0 added$" "$L.log" || { ca
 mv "$P/src/main" "$P/src/release"
 sets_facts --classes errors=0 '!debug:a.F > *:a.X' 'release:a.F.main > release:a.X.x'
 grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a compiled class several sets declare must be left out"; }
+# Two files with one name but other classes: the class decides.
+sets_tree sources
+sets_src gen/java/a/Same.java 'package a;
+class Gen { void g() {
+  K.k(); } }'
+sets_src main/java/a/Same.java 'package a;
+class Mn { void a() {
+  int i = 0; } }'
+sets_src main/java/a/K.java 'package a; class K { static void k() { } }'
+javac --release 17 -d "$P/target/classes" "$P"/src/*/java/a/*.java
+sets_facts --classes errors=0 '!main:a.Mn > main:a.K' 'gen:a.Gen.g > main:a.K.k'
+grep -q "^java: compiled classes: 3 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a class is read for the wrong file"; }
+mv "$P/src/main" "$P/src/extra"
+sets_facts --classes errors=0 '!extra:a.Mn > extra:a.K'
+grep -q "^java: compiled classes: 3 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a class only one set declares is left out"; }
 }

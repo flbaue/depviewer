@@ -82,6 +82,28 @@ final class Copies {
         return p == null ? null : byId.get("T:" + prefix(p) + q);
     }
 
+    /** A copy of a type or facade that several source sets declare, for a place that sees none; else null. */
+    static Node any(String q) {
+        String top = top(q, sets);
+        if (top == null && sets.contains(q + "#")) top = q + "#";
+        if (top != null) for (Root.Place p : all.get(top)) {
+            Node n = byId.get("T:" + prefix(p) + q);
+            if (n != null) return n;
+        }
+        return null;
+    }
+
+    /** The other copies of a type in its module. */
+    static List<Integer> others(Node n) {
+        List<Integer> out = new ArrayList<>();
+        String top = top(n.q, sets);
+        if (top != null) for (Root.Place p : all.get(top)) {
+            Node o = byId.get("T:" + prefix(p) + n.q);
+            if (o != null && o != n && p.module().equals(place(n).module())) out.add(o.idx);
+        }
+        return out;
+    }
+
     /** As type, for a compiled class: also a copy that only another module has beside it. */
     static Node compiled(String q, Root.Place from) {
         String top = top(q, java.keySet());

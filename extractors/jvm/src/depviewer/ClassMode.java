@@ -50,7 +50,7 @@ final class ClassMode {
         List<Claim> all = new ArrayList<>(claims);
         leftOut.forEach((r, keys) -> r.builds.forEach(b -> all.add(new Claim(r, b, false, keys))));
         for (Claim c : claims) {
-            Map<String, Node> files = owned(c, all);
+            Map<String, List<Node>> files = owned(c, all);
             for (String dir : DIRS) if (dir.contains("test") == c.test) readDir(c.project, c.build.resolve(dir), files);
         }
         link();
@@ -69,12 +69,12 @@ final class ClassMode {
         final String module;
         final boolean test;
         final int rank;   // whose the folder is: 0 a project's own, 1 a plain root's own or the one above its src, 2 only near a plain root
-        final Map<String, Node> files = new HashMap<>();   // null for a file that is not in the scan
+        final Map<String, List<Node>> files = new HashMap<>();   // empty for a file that is not in the scan
 
         /** The claim of files that are not in the scan: it keeps their classes from the others. */
         Claim(Root r, Path build, boolean test, Set<String> keys) {
             this(r, build, test);
-            for (String k : keys) files.put(k, null);
+            for (String k : keys) files.put(k, List.of());
         }
 
         Claim(Root r, Path build, boolean test) {
@@ -118,8 +118,8 @@ final class ClassMode {
      * roots may lie near one folder, and copies of a class would else each get the uses of the same
      * compiled one (spec FR-118).
      */
-    static Map<String, Node> owned(Claim c, List<Claim> claims) {
-        Map<String, Node> out = new HashMap<>(c.files);
+    static Map<String, List<Node>> owned(Claim c, List<Claim> claims) {
+        Map<String, List<Node>> out = new HashMap<>(c.files);
         if (c.rank == 0) return out;
         for (Claim o : claims) {
             if (o != c && o.test == c.test && o.rank <= c.rank && o.build.equals(c.build)) out.keySet().removeAll(o.files.keySet());
@@ -129,27 +129,36 @@ final class ClassMode {
 
     /**
      * The project's main or test file nodes by package folder and file name, as a class file names its
-     * source. The files of another project with the same module name are not its own. Of files that
-     * several source sets have (spec FR-131), it is the one of the set main or test, as the folders of
-     * compiled classes are named; without one the class can come from any of them: null.
+     * source. The files of another project with the same module name are not its own.
      */
-    Map<String, Node> filesOf(Path project, String module, boolean test, Set<Path> sources) {
-        Map<String, Node> out = new HashMap<>();
+    Map<String, List<Node>> filesOf(Path project, String module, boolean test, Set<Path> sources) {
+        Map<String, List<Node>> out = new HashMap<>();
         for (Node n : nodes) {
             if (!n.kind.equals("file") || n.test != test || !n.id.startsWith("F:" + module + ":")) continue;
             if (!sources.contains(project.resolve(n.path).normalize())) continue;
-            Node pkg = nodes.get(n.parent);
-            String key = key(pkg.q, n.name);
-            Node other = out.get(key);
-            String set = test ? "test" : "main";
-            if (!out.containsKey(key)) out.put(key, n);
-            else if (other != null && (other.place.equals(n.place) || other.place.set().equals(set))) continue;
-            else out.put(key, n.place.set().equals(set) ? n : null);
+            List<Node> same = out.computeIfAbsent(key(nodes.get(n.parent).q, n.name), k -> new ArrayList<>(1));
+            if (same.stream().noneMatch(o -> o.place.equals(n.place))) same.add(n);
         }
         return out;
     }
 
-    void readDir(Path project, Path dir, Map<String, Node> files) throws IOException {
+    /**
+     * The file a compiled class comes from, of those with its source's package and name in several source
+     * sets (spec FR-131): the only one that declares the class, else the one in main or test, as the
+     * folders of compiled classes are named. Without one it can come from any of them: null.
+     */
+    Node source(ClassFiles.ClassInfo c, List<Node> files) {
+        if (files == null || files.size() < 2) return files == null || files.isEmpty() ? null : files.get(0);
+        String top = c.name.split("\\$", 2)[0].replace('/', '.');
+        List<Node> own = new ArrayList<>(files);
+        own.removeIf(f -> children.getOrDefault(f.idx, List.of()).stream().noneMatch(n -> top.equals(n.q)));
+        if (own.isEmpty()) own = files;   // a file facade
+        if (own.size() == 1) return own.get(0);
+        for (Node f : own) if (f.place.set().equals(f.test ? "test" : "main")) return f;
+        return null;
+    }
+
+    void readDir(Path project, Path dir, Map<String, List<Node>> files) throws IOException {
         if (!Files.isDirectory(dir)) return;
         List<Path> found;
         try (Stream<Path> s = Files.walk(dir)) {
@@ -164,7 +173,7 @@ final class ClassMode {
             }
             if (c == null || c.sourceFile == null) continue;
             int slash = c.name.lastIndexOf('/');
-            Node file = files.get((slash < 0 ? "" : c.name.substring(0, slash + 1)) + c.sourceFile);
+            Node file = source(c, files.get((slash < 0 ? "" : c.name.substring(0, slash + 1)) + c.sourceFile));
             if (file == null || own(classes.get(c.name), file.place) != null) continue;
             Path source = project.resolve(file.path);
             if (Files.exists(source) && Files.getLastModifiedTime(source).compareTo(Files.getLastModifiedTime(f)) > 0) {

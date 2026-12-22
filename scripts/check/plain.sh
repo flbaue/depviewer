@@ -76,6 +76,7 @@ S=extractors/jvm/src
 plain_scan self --no-tests .
 python3 -I test/checks/plain.py "$L.json" --module jvm "$S" || fail "the scan of the clone lacks files of $S in the module jvm"
 grep -q "^note: $S is outside every " "$L.log" || { cat "$L.log"; fail "no note on $S"; }
+dv check "$S" > "$OUT/plain/self-check.log" 2>&1 || { cat "$OUT/plain/self-check.log"; fail "$S breaks the rules of its architecture.json"; }
 plain_scan self-extractors extractors; python3 -I test/checks/plain.py "$L.json" --module jvm "$S"
 plain_tree src
 mkdir -p "$P/src/extractors/jvm" && cp -R "$S" "$P/src/extractors/jvm/" && printf 'class Hello { }\n' > "$P/src/Hello.java"

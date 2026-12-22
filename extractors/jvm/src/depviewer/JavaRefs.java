@@ -60,10 +60,14 @@ final class JavaRefs {
                 for (String g : r.guesses) {
                     Node n = Copies.type(g, r.place);
                     if (n != null && n.kotlin) { to = n.idx; break; }   // name matching only for Kotlin targets
-                    if (hidden = Copies.hidden(g, r.place)) break;   // spec FR-131: ambiguous
+                    if (hidden = Copies.hidden(g, r.place)) {   // spec FR-131: ambiguous
+                        n = Copies.any(g);   // a function in a file with that name may still be the only one
+                        if (n != null && n.kind.equals("file") && !r.tail.isEmpty()) javaToKotlin.add(new Object[]{r, n.idx, true});
+                        break;
+                    }
                 }
                 if (hidden) continue;
-                if (to >= 0 && !r.tail.isEmpty()) { javaToKotlin.add(new Object[]{r, to}); continue; }   // needs the member index
+                if (to >= 0 && !r.tail.isEmpty()) { javaToKotlin.add(new Object[]{r, to, false}); continue; }   // needs the member index
             }
             if (to < 0) to = resolveType(r.type, r.place);
             addEdge(r.from, to, r.kind, r.line);

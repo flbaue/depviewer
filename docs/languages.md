@@ -72,8 +72,9 @@ reference links to the copy in its own source set. In a set without a copy, such
 `debug` and `release`, it is left out as ambiguous, as no build file is read to choose one.
 
 The copies share one name in selectors, saved views and baselines: accepting a violation of the class
-in `debug` also accepts the same one in `release`. With `--classes`, a compiled class goes to the copy in
-`main` or `test`, as its output folder says, and is left out if neither set has one. A module whose
+in `debug` also accepts the same one in `release`. With `--classes`, a compiled class goes to the source file
+it names. If several sets have a file of that name with the class, it goes to the one in `main` or
+`test`, as its output folder says, and is left out if that set has none. A module whose
 source sets declare the same Java class is compiled once more for each set with a copy.
 
 ## Kotlin

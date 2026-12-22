@@ -24,16 +24,6 @@ abstract class KotlinDeclarations extends KotlinTokens {
 
     // ------------------------------------------------ declarations
 
-    /** Reads the files, finds the names several source sets declare (spec FR-131) and declares each file. */
-    void declareAll(Map<Path, Root> rootOfFile) throws IOException {
-        List<KtFile> files = new ArrayList<>();
-        for (Map.Entry<Path, Root> e : rootOfFile.entrySet()) files.add(read(e.getKey(), e.getValue()));
-        KotlinCopies names = new KotlinCopies();
-        files.forEach(names::read);
-        Copies.settle();
-        files.forEach(this::declare);
-    }
-
     KtFile read(Path file, Root root) throws IOException {
         String src = Files.readString(file);
         List<Tok> toks = new ArrayList<>();

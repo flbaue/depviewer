@@ -142,16 +142,24 @@ final class JavaGroups {
                        Map<Root.Place, List<Object>> views, Map<Path, List<String>> copies) {
         Group g = new Group(place);
         List<Object> view = place == null ? List.of() : views.get(place);
-        for (CompilationUnitTree cu : units) {
-            Path file = path(cu);
-            Root.Place p = rootOfFile.get(file).place;
-            List<String> names = copies.get(file);
-            // A copy is compiled in the groups that see it, and the first one in those that see none: a
-            // place without one then still compiles, though its references to it are left out.
-            if (names != null && names.stream().noneMatch(q -> p.equals(chosen(q, place)))) continue;
-            g.files.add(file);
-            if (view.equals(views.get(p))) g.scanned.add(file);
+        for (CompilationUnitTree cu : units) if (view.equals(views.get(rootOfFile.get(path(cu)).place))) g.scanned.add(path(cu));
+        // Files without a copy are in every group. Of the others come first the scanned ones, then those with
+        // a copy the place sees, then one for each name it sees no copy of: the place then still compiles,
+        // though its references to the name are left out. No file may bring a second copy of a name.
+        Map<String, Root.Place> taken = new HashMap<>();
+        Set<Path> in = new HashSet<>();
+        for (int pass = 0; pass < 3; pass++) {
+            for (Map.Entry<Path, List<String>> e : copies.entrySet()) {
+                Root.Place p = rootOfFile.get(e.getKey()).place;
+                boolean wanted = pass == 0 ? g.scanned.contains(e.getKey()) : pass == 1
+                        ? e.getValue().stream().anyMatch(q -> p.equals(Copies.seen(q, place)))
+                        : e.getValue().stream().anyMatch(q -> Copies.seen(q, place) == null);
+                if (!wanted || e.getValue().stream().anyMatch(q -> !p.equals(taken.getOrDefault(q, p)))) continue;
+                e.getValue().forEach(q -> taken.put(q, p));
+                in.add(e.getKey());
+            }
         }
+        for (CompilationUnitTree cu : units) if (!copies.containsKey(path(cu)) || in.contains(path(cu))) g.files.add(path(cu));
         return g;
     }
 
