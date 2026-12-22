@@ -160,7 +160,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-091-export-the-picture-as-an-image]] Export the picture as an image (requirement, Could, m8-explore-and-share, draft)
 - [[FR-092-open-a-reference-in-the-ide]] Open a reference in the IDE (requirement, Could, m8-explore-and-share, draft)
 - [[FR-093-try-moving-an-element-and-see-the-effect]] Try moving an element and see the effect (requirement, Could, m8-explore-and-share, draft)
-- [[FR-094-guide-first-time-users-in-the-viewer]] Guide first-time users in the viewer (requirement, Could, m6-easy-start, draft)
+- [[FR-094-guide-first-time-users-in-the-viewer]] Guide first-time users in the viewer (requirement, Could, m6-easy-start, review)
 - [[FR-095-keep-the-scan-loop-short]] Keep the scan loop short (feature, Could, m9-scan-speed, draft)
 - [[FR-096-reuse-the-results-of-unchanged-files]] Reuse the results of unchanged files (requirement, Could, m9-scan-speed, draft)
 - [[FR-097-rescan-when-files-change]] Rescan when files change (requirement, Could, m9-scan-speed, draft)
@@ -374,6 +374,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-055-kotlin-reads-the-type-arguments-of-an-alias-only-roughly]] Kotlin reads the type arguments of an alias only roughly (gap, minor, open)
 - [[ISS-056-kotlin-drops-an-object-on-the-line-after-an-operator-or-else]] Kotlin drops an object on the line after an operator or else (gap, minor, open)
 - [[ISS-057-kotlin-takes-an-annotation-inside-a-type-or-value-for-the-ty]] Kotlin takes an annotation inside a type or value for the type (gap, minor, open)
+- [[ISS-058-the-group-button-saves-an-event-as-the-group-s-parent]] The + Group button saves an event as the group's parent (gap, minor, open)
 
 ## Sources
 

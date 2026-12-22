@@ -6,6 +6,26 @@ function groupOptions(v, selected, exclude) {
     .map(([p, g]) => `<option value="${esc(g.id)}"${g.id === selected ? ' selected' : ''}>${esc(p)}</option>`).join('');
 }
 
+// The guide for first-time users shows while there is no view and until it is closed, in this browser for every
+// project (spec/wiki/functional-requirements/FR-094-guide-first-time-users-in-the-viewer.md).
+const GUIDE_KEY = 'depviewer:guide';
+let guideClosed = false;
+try { guideClosed = localStorage.getItem(GUIDE_KEY) === 'closed'; } catch (e) { /* storage unavailable */ }
+const guideShown = () => !guideClosed && !V.views.length;
+const guideHtml = () => `<section class="guide" aria-label="First steps">
+      <div class="head"><h2>First steps</h2><button data-guide="close" aria-label="Close the guide" title="Close the guide">✕</button></div>
+      <ol><li><b>Read the arcs.</b> An arc connects a row with one it depends on. Green arcs on the left point down, blue ones on the right point up. Red ones close a cycle.</li>
+      <li><b>Look closer.</b> Click <b>+</b> to open a row. Click a row or an arc to see its dependencies here.</li>
+      <li><b>Draw your first group.</b> Click <b>+ Group</b>, type a name and press Enter. Then drag packages, files or modules onto it. The code itself does not change.</li></ol></section>`;
+function closeGuide() {
+  guideClosed = true;
+  try { localStorage.setItem(GUIDE_KEY, 'closed'); } catch (e) { /* storage unavailable */ }
+  showPanel();
+  const legend = pbody.querySelector('h3');   // the button is gone: keep the focus of keyboard users in the panel
+  legend.tabIndex = -1;
+  legend.focus();
+}
+
 function showPanel() {
   if (!M) { pbody.innerHTML = ''; return; }
   if (st.selArc) {
@@ -18,8 +38,8 @@ function showPanel() {
   }
   const n = st.sel;
   if (!n) {
-    const v = curView();
-    pbody.innerHTML = `<h3 style="margin-top:0">Legend</h3><div class="legend">
+    const v = curView(), guide = guideShown();
+    pbody.innerHTML = `${guide ? guideHtml() : ''}<h3 style="margin-top:0">Legend</h3><div class="legend">
       <i style="border-color:var(--down)"></i><span>Downward dependency (left side)</span>
       <i style="border-color:var(--up)"></i><span>Upward dependency (right side)</span>
       <i style="border-color:var(--cyc)"></i><span>Upward dependency that closes a cycle</span>
@@ -29,7 +49,7 @@ function showPanel() {
       ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
       <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
-        : `<p>Click <b>+ Group</b> to create a view with an empty group, then drag packages or files onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
+        : guide ? '' : `<p>Click <b>+ Group</b> to create a view with an empty group, then drag packages or files onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
       <p>Views are saved in this browser. Use ⋯ › Export views to keep or share them.</p>
       <h3>How to use</h3>
       <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
@@ -199,6 +219,7 @@ svg.addEventListener('click', ev => {
 });
 
 pbody.addEventListener('click', ev => {
+  if (ev.target.closest('[data-guide]')) { closeGuide(); return; }
   const x = ev.target.closest('[data-unassign]');
   if (x) { assign(x.dataset.unassign, null); return; }
   const u = ev.target.closest('[data-unmanual]');

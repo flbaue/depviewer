@@ -3,6 +3,12 @@
 Reference for the viewer's features. For a guided first tour see the
 [quick start](quick-start.md#4-read-the-picture).
 
+## First steps
+
+While a project has no view, the details panel starts with a short guide: how to read the arcs, how to
+look closer and how to draw the first group. **✕** closes it, and the browser remembers that for the
+viewers of all projects. The legend and the help below it stay.
+
 ## Tree and arcs
 
 - The tree shows module › package › file › type › method/field. Package chains with a single

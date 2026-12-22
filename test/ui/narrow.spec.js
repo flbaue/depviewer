@@ -2,7 +2,7 @@
 // and dark: at 320 CSS pixels the page needs no sideways scrolling outside the tree, and the text the
 // browser draws reaches a contrast of 4.5:1 against its background (WCAG AA).
 const { test, expect } = require('@playwright/test');
-const { row, openPhysical } = require('./helpers');
+const { page_, row, openPhysical } = require('./helpers');
 
 // Every visible text element: its colour, the first opaque background behind it and the contrast.
 const contrasts = page => page.evaluate(() => {
@@ -27,6 +27,13 @@ const contrasts = page => page.evaluate(() => {
   return out;
 });
 
+// The parts outside the tree that scroll sideways, and how far the page does.
+const overflows = page => page.evaluate(() => ({
+  page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  parts: [...document.querySelectorAll('header, main, aside, #pbody')]
+    .filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'hidden').map(e => e.tagName + '#' + e.id),
+}));
+
 for (const colorScheme of ['light', 'dark']) {
   test.describe(`QR-008 in ${colorScheme}`, () => {
     test.use({ colorScheme, viewport: { width: 320, height: 640 } });
@@ -34,11 +41,7 @@ for (const colorScheme of ['light', 'dark']) {
     test('QR-008: at 320 pixels the page needs no sideways scrolling outside the tree', async ({ page }) => {
       await openPhysical(page, 'fixture.html', '?level=2');
       await row(page, 'Order.java').click();
-      const overflow = await page.evaluate(() => ({
-        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        parts: [...document.querySelectorAll('header, main, aside, #pbody')]
-          .filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'hidden').map(e => e.tagName + '#' + e.id),
-      }));
+      const overflow = await overflows(page);
       expect(overflow.page, 'sideways scrolling of the page').toBeLessThanOrEqual(0);
       expect(overflow.parts, 'parts outside the tree that scroll sideways').toEqual([]);
     });
@@ -50,6 +53,13 @@ for (const colorScheme of ['light', 'dark']) {
       const all = await contrasts(page);
       expect(all.length).toBeGreaterThan(20);
       expect(all.filter(c => c.ratio < 4.5)).toEqual([]);
+    });
+
+    test('QR-008: the guide for first-time users fits and has the contrast', async ({ page }) => {
+      await page.goto(page_('fixture-bare.html'));
+      await expect(page.locator('#pbody .guide')).toBeVisible();
+      expect(await overflows(page)).toEqual({ page: 0, parts: [] });
+      expect((await contrasts(page)).filter(c => c.ratio < 4.5)).toEqual([]);
     });
   });
 }

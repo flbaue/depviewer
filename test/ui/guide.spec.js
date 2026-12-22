@@ -1,0 +1,67 @@
+// FR-094: without a view the viewer guides first-time users, until they close the guide.
+// build/fixture-bare.html is the fixture built without --views.
+const { test, expect } = require('@playwright/test');
+const { page_, row } = require('./helpers');
+
+const guide = page => page.locator('#pbody .guide');
+const close = page => guide(page).getByRole('button', { name: 'Close the guide' });
+
+test('FR-094: the guide shows without a view and explains arcs and the first group', async ({ page }) => {
+  await page.goto(page_('fixture-bare.html'));
+  await expect(guide(page)).toBeVisible();
+  await expect(guide(page)).toContainText('Read the arcs');
+  await expect(guide(page)).toContainText('Draw your first group');
+  // The legend and the help stay, but + Group is explained once.
+  await expect(page.locator('#pbody .legend')).toBeVisible();
+  await expect(page.locator('#pbody .help')).toContainText('How to use');
+  await expect(page.locator('#pbody .help')).not.toContainText('Click + Group');
+});
+
+test('FR-094: a viewer with embedded views shows no guide, in a view or in the physical structure', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await expect(page.locator('#pbody .legend')).toBeVisible();
+  await expect(guide(page)).toHaveCount(0);
+  await page.selectOption('#viewSel', '');
+  await expect(page.locator('#pbody .help')).toContainText('Click + Group');
+  await expect(guide(page)).toHaveCount(0);
+});
+
+test('FR-094: a closed guide stays closed, also in the viewer of another project', async ({ page }) => {
+  await page.goto(page_('fixture-bare.html'));
+  await close(page).click();
+  await expect(guide(page)).toHaveCount(0);
+  await expect(page.locator('#pbody .help')).toContainText('Click + Group');
+  for (const name of ['fixture-bare.html', 'fixture-ts.html']) {
+    await page.goto(page_(name));
+    await expect(page.locator('#pbody .legend')).toBeVisible();
+    await expect(guide(page)).toHaveCount(0);
+  }
+});
+
+test('FR-094: closing the guide with the keyboard moves the focus to the legend', async ({ page }) => {
+  await page.goto(page_('fixture-bare.html'));
+  await expect(guide(page).getByRole('heading', { name: 'First steps', exact: true })).toBeVisible();
+  await close(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Legend' })).toBeFocused();
+});
+
+test('FR-094: without browser storage the guide still closes', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('no storage'); } }));
+  await page.goto(page_('fixture-bare.html'));
+  await close(page).click();
+  await expect(guide(page)).toHaveCount(0);
+  await row(page, 'domain').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pbody .legend')).toBeVisible();
+  await expect(guide(page)).toHaveCount(0);
+});
+
+test('FR-094: the first group ends the guide', async ({ page }) => {
+  await page.goto(page_('fixture-bare.html'));
+  await expect(guide(page)).toBeVisible();
+  await page.click('#addGroup');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#pbody .help')).toContainText('You are in the view');
+  await expect(guide(page)).toHaveCount(0);
+});

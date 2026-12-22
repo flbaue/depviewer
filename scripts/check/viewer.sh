@@ -85,6 +85,7 @@ need_ts
 need_dart_errors
 need_views
 step "UI scenarios (spec/wiki/quality-requirements/QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario.md)"
+dv -o "$OUT/fixture-bare.html" test/fixture 2>/dev/null   # no views (FR-094)
 dv -o "$OUT/fixture-arch.html" --views test/fixture-architecture.json test/fixture 2>/dev/null
 dv -o "$OUT/fixture-forbid.html" --views "$V/forbid.json" test/fixture 2>/dev/null
 dv -o "$OUT/fixture-exclude.html" --views "$V/exclude.json" test/fixture 2>/dev/null
