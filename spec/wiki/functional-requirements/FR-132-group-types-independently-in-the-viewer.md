@@ -5,7 +5,7 @@ title: Group types independently in the viewer
 status: draft
 created: 2026-12-22
 updated: 2026-12-22
-sources: ["[[SRC-064-chat-group-types-in-the-viewer]]"]
+sources: ["[[SRC-064-chat-group-types-in-the-viewer]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose

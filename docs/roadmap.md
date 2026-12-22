@@ -1,15 +1,16 @@
 # Roadmap
 
-What depviewer does today and what comes next. The source of truth is the spec: every item below
-is a functional requirement in the [spec wiki](../spec/README.md). Each entry of its
-[roadmap](../spec/wiki/roadmap/) is a release on one topic, and every requirement is on exactly
-one release, except those under Unscheduled. A feature is in the releases of its requirements. The planned releases are numbered in
-the order they are planned to be built. Two releases with the same number ship together. When a
-planned release is delivered, together with any other of the same number, the maintainer tags it,
-and the tag publishes it as a GitHub Release with the binaries. The planned tag of each release
-assumes the order below and no minor tag in between. A fix-only patch tag may come at any time.
-Plans are not promises: their content and order can change. Nothing on this page changes the spec.
-It only restates it in plain words.
+What depviewer does today and what comes next. The source of truth is the spec: every item below is
+a functional requirement in the [spec wiki](../spec/README.md). Each entry of its
+[roadmap](../spec/wiki/roadmap/) is a release on one topic, and every requirement is on exactly one
+release, except those under Unscheduled. A feature is in the releases of its requirements. The
+planned releases are listed in the order they are planned to be built. A number is a name and stays
+when the order changes. Two releases with the same number ship together. When a planned release is
+delivered, together with any other of the same number, the maintainer tags it, and the tag publishes
+it as a GitHub Release with the binaries. The planned tag of each release assumes the order below
+and no minor tag in between. A fix-only patch tag may come at any time. Plans are not promises:
+their content and order can change. Nothing on this page changes the spec. It only restates it in
+plain words.
 
 ## Shipped
 
@@ -153,9 +154,27 @@ The first scan of a mixed repository comes out right without workarounds: folder
 - [FR-119 Count errors per language and mark incomplete languages](../spec/wiki/functional-requirements/FR-119-count-errors-per-language-and-mark-incomplete-languages.md)
 - [FR-131 Keep classes with the same name in different source sets](../spec/wiki/functional-requirements/FR-131-keep-classes-with-the-same-name-in-different-source-sets.md)
 
+### m12: viewer redesign
+
+The viewer gets a new design: it opens with the broken rules, isolates what a user selects, works on narrow windows and phones, and meets WCAG 2.1 AA. It ships after m6 and before m7, although its number is higher. When it is delivered, the maintainer tags it. The tag is planned as `v0.6.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-019-m12-viewer-redesign.md))
+
+- [FR-133 Show a plain tree with captioned arcs](../spec/wiki/functional-requirements/FR-133-show-a-plain-tree-with-captioned-arcs.md)
+- [FR-134 Choose view, depth and order in one header](../spec/wiki/functional-requirements/FR-134-choose-view-depth-and-order-in-one-header.md)
+- [FR-135 Isolate the arcs of a selection](../spec/wiki/functional-requirements/FR-135-isolate-the-arcs-of-a-selection.md)
+- [FR-136 Step through search matches without selecting them](../spec/wiki/functional-requirements/FR-136-step-through-search-matches-without-selecting-them.md)
+- [FR-137 Assign code to a group from the details](../spec/wiki/functional-requirements/FR-137-assign-code-to-a-group-from-the-details.md)
+- [FR-138 Read the viewer on a phone](../spec/wiki/functional-requirements/FR-138-read-the-viewer-on-a-phone.md)
+- [FR-139 Use the viewer with the keyboard and a screen reader](../spec/wiki/functional-requirements/FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader.md)
+- [FR-132 Group types independently in the viewer](../spec/wiki/functional-requirements/FR-132-group-types-independently-in-the-viewer.md)
+- [FR-140 Switch the viewer between rules and cycles](../spec/wiki/functional-requirements/FR-140-switch-the-viewer-between-rules-and-cycles.md)
+- [FR-141 Label the arcs and rows that break rules](../spec/wiki/functional-requirements/FR-141-label-the-arcs-and-rows-that-break-rules.md)
+- [FR-142 Work through the broken rules in the panel](../spec/wiki/functional-requirements/FR-142-work-through-the-broken-rules-in-the-panel.md)
+- [FR-143 Show accepted violations apart from new ones](../spec/wiki/functional-requirements/FR-143-show-accepted-violations-apart-from-new-ones.md)
+- [FR-144 Order the groups as in the rules](../spec/wiki/functional-requirements/FR-144-order-the-groups-as-in-the-rules.md)
+
 ### m7: more languages
 
-The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. When it is delivered, the maintainer tags it. The tag is planned as `v0.6.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-003-m7-more-languages.md))
+The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-003-m7-more-languages.md))
 
 - [FR-052 Analyse Kotlin with the Kotlin compiler](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md)
 - [FR-054 Analyse C#](../spec/wiki/functional-requirements/FR-054-analyse-c.md)
@@ -164,7 +183,7 @@ The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Py
 
 ### m8: explore and share
 
-The picture outgrows the tree: the viewer's state travels in a link, a reference opens in the IDE, an overview shows the whole structure, the picture exports as an image, moving an element shows its effect, and a call on an interface follows to its implementations. When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-004-m8-explore-and-share.md))
+The picture outgrows the tree: the viewer's state travels in a link, a reference opens in the IDE, an overview shows the whole structure, the picture exports as an image, moving an element shows its effect, and a call on an interface follows to its implementations. When it is delivered, the maintainer tags it. The tag is planned as `v0.8.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-004-m8-explore-and-share.md))
 
 - [FR-089 Show an overview of the whole structure](../spec/wiki/functional-requirements/FR-089-show-an-overview-of-the-whole-structure.md)
 - [FR-090 Share the viewer's state as a link](../spec/wiki/functional-requirements/FR-090-share-the-viewers-state-as-a-link.md)
@@ -175,7 +194,7 @@ The picture outgrows the tree: the viewer's state travels in a link, a reference
 
 ### m9: module dependencies
 
-depviewer reads the module dependencies the build files declare, shows the undeclared and unused ones and checks module dependencies against the build files. The release key is still the one of the release that also held the scan speed, now [m9: scan speed and the cache](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md). When it and [m9: scan speed and the cache](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md) are both delivered, the maintainer tags them together. The tag is planned as `v0.8.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md))
+depviewer reads the module dependencies the build files declare, shows the undeclared and unused ones and checks module dependencies against the build files. The release key is still the one of the release that also held the scan speed, now [m9: scan speed and the cache](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md). When it and [m9: scan speed and the cache](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md) are both delivered, the maintainer tags them together. The tag is planned as `v0.9.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md))
 
 - [FR-101 Read declared module dependencies from build files](../spec/wiki/functional-requirements/FR-101-read-declared-module-dependencies-from-build-files.md)
 - [FR-102 Show undeclared and unused module dependencies](../spec/wiki/functional-requirements/FR-102-show-undeclared-and-unused-module-dependencies.md)
@@ -183,7 +202,7 @@ depviewer reads the module dependencies the build files declare, shows the undec
 
 ### m9: scan speed and the cache
 
-Repeated scans get faster and leave less behind: they reuse the results of unchanged files, rescan when files change and remove old cache folders. These requirements were planned for [m9: module dependencies](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md) and ship with it. They are a release of their own because their topic is speed and the cache, not the build files. When it and [m9: module dependencies](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md) are both delivered, the maintainer tags them together. The tag is planned as `v0.8.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md))
+Repeated scans get faster and leave less behind: they reuse the results of unchanged files, rescan when files change and remove old cache folders. These requirements were planned for [m9: module dependencies](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md) and ship with it. They are a release of their own because their topic is speed and the cache, not the build files. When it and [m9: module dependencies](../spec/wiki/roadmap/RDM-005-m9-build-and-speed.md) are both delivered, the maintainer tags them together. The tag is planned as `v0.9.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-015-m9-scan-speed-and-the-cache.md))
 
 - [FR-096 Reuse the results of unchanged files](../spec/wiki/functional-requirements/FR-096-reuse-the-results-of-unchanged-files.md)
 - [FR-097 Rescan when files change](../spec/wiki/functional-requirements/FR-097-rescan-when-files-change.md)
@@ -191,7 +210,7 @@ Repeated scans get faster and leave less behind: they reuse the results of uncha
 
 ### m10: answers at a glance
 
-`query` and `check` answer in a form an agent or a person reads at a glance: dependencies between elements summarised, cycles in short and violations summarised by rule. When it is delivered, the maintainer tags it. The tag is planned as `v0.9.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-016-m10-answers-at-a-glance.md))
+`query` and `check` answer in a form an agent or a person reads at a glance: dependencies between elements summarised, cycles in short and violations summarised by rule. When it is delivered, the maintainer tags it. The tag is planned as `v0.10.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-016-m10-answers-at-a-glance.md))
 
 - [FR-113 Summarise dependencies between elements](../spec/wiki/functional-requirements/FR-113-summarise-dependencies-between-elements.md)
 - [FR-114 Show cycles in short](../spec/wiki/functional-requirements/FR-114-show-cycles-in-short.md)
@@ -199,7 +218,7 @@ Repeated scans get faster and leave less behind: they reuse the results of uncha
 
 ### m11: structure over time
 
-depviewer evaluates and compares the structure. `depviewer evaluate mmi` scores the code after Carola Lilienthal's Modularity Maturity Index from 0 to 10: how much code is assigned to domain groups and layers, how balanced their sizes are, the proportions, the layering violations, the cycles and the pattern consistency, each criterion with its value and score, and with `--before` how they changed against an earlier model. The viewer shows the evaluation and updates it while the user edits a view, lists removed dependencies, and the MCP server gets an `evaluate` tool. More evaluation models can follow under the same command. `depviewer diff` shows the dependencies a change added and removed, rolled up to a level, and the violations it added and resolved, and the viewer colours the added and removed arcs. `no-cycles` takes a limit on the size of a cycle, and `no-growth` warns on each new pair of groups. When it is delivered, the maintainer tags it. The tag is planned as `v0.10.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-m11-structure-over-time.md))
+depviewer evaluates and compares the structure. `depviewer evaluate mmi` scores the code after Carola Lilienthal's Modularity Maturity Index from 0 to 10: how much code is assigned to domain groups and layers, how balanced their sizes are, the proportions, the layering violations, the cycles and the pattern consistency, each criterion with its value and score, and with `--before` how they changed against an earlier model. The viewer shows the evaluation and updates it while the user edits a view, lists removed dependencies, and the MCP server gets an `evaluate` tool. More evaluation models can follow under the same command. `depviewer diff` shows the dependencies a change added and removed, rolled up to a level, and the violations it added and resolved, and the viewer colours the added and removed arcs. `no-cycles` takes a limit on the size of a cycle, and `no-growth` warns on each new pair of groups. When it is delivered, the maintainer tags it. The tag is planned as `v0.11.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-m11-structure-over-time.md))
 
 - [FR-059 Diff two scans or branches](../spec/wiki/functional-requirements/FR-059-diff-two-scans-or-branches.md)
 - [FR-120 Allow small cycles and flag new dependencies between groups](../spec/wiki/functional-requirements/FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups.md)
@@ -211,10 +230,6 @@ depviewer evaluates and compares the structure. `depviewer evaluate mmi` scores 
 ## Unscheduled
 
 The maintainer has yet to schedule these requirements.
-
-### Viewer
-
-- [Group types independently in the viewer](../spec/wiki/functional-requirements/FR-132-group-types-independently-in-the-viewer.md) (FR-132)
 
 ### Evaluation models after the Modularity Maturity Index on m11
 
