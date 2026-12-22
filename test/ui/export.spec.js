@@ -92,3 +92,43 @@ test('FR-026: views drawn in the browser are exported with no other field', asyn
   await page.locator('#addGroup').click();
   expect(Object.keys(await exported(page))).toEqual(['views']);
 });
+
+// Imports `content` as a file.
+async function importFile(page, info, content) {
+  const f = info.outputPath('import.json');
+  fs.writeFileSync(f, JSON.stringify(content));
+  await page.locator('#viewFile').setInputFiles(f);
+}
+
+test('FR-026: a second import replaces the fields of the first, so a removed exclude does not come back', async ({ page }, info) => {
+  await page.goto(page_('fixture-bare.html'));
+  await page.locator('#viewFile').setInputFiles(file);
+  await expect(page.locator('#viewSel')).toHaveValue('layers');
+  const { current, exclude, 'x-owner': owner, ...edited } = source();
+  edited.views[0].id = 'edited';
+  await importFile(page, info, edited);
+  await expect(page.locator('#viewSel')).toHaveValue('edited');
+  const { views, ...fields } = await exported(page);
+  const { views: _, ...want } = edited;
+  expect(fields).toEqual(want);
+});
+
+test('FR-026: the fields of an imported file go with its last view', async ({ page }) => {
+  await page.goto(page_('fixture-bare.html'));
+  page.on('dialog', d => d.accept());
+  await page.locator('#viewFile').setInputFiles(file);
+  await expect(page.locator('#viewSel')).toHaveValue('layers');
+  await page.locator('#viewMenu summary').click();
+  await page.locator('#viewMenu button[data-m="delete"]').click();
+  await page.locator('#addGroup').click();
+  expect(Object.keys(await exported(page))).toEqual(['views']);
+});
+
+test('FR-026: an import with an unknown version is rejected with a message', async ({ page }, info) => {
+  await page.goto(page_('fixture-bare.html'));
+  const [dialog] = await Promise.all([
+    page.waitForEvent('dialog').then(async d => { const m = d.message(); await d.accept(); return m; }),
+    importFile(page, info, { ...source(), version: 2 })]);
+  expect(dialog).toContain('version 2 is not supported');
+  await expect(page.locator('#viewSel option')).toHaveCount(1);
+});
