@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-05
 sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-009-supported-languages]]"]
-related: ["[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]"]
+related: ["[[ISS-004-should-name-based-violations-fail-the-build-by-default]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-040-kotlin-resolves-calls-against-a-local-after-its-block-ends]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

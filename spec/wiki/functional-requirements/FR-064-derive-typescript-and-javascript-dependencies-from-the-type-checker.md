@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-11-28
 sources: ["[[SRC-013-spec-typescript-and-javascript-support]]"]
-related: []
+related: ["[[ISS-039-java-and-typescript-treat-type-arguments-as-base-types]]", "[[ISS-041-bracket-calls-and-destructuring-lose-method-dependencies]]", "[[ISS-042-parentheses-turn-javascript-and-typescript-calls-into-access]]", "[[ISS-043-javascript-can-report-zero-errors-for-an-unresolved-call]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

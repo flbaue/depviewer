@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-11-28
 sources: ["[[SRC-014-spec-dart-support]]"]
-related: []
+related: ["[[ISS-044-dart-omits-calls-to-overloaded-operators]]", "[[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
