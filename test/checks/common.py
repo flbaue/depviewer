@@ -67,7 +67,14 @@ class Checker:
             if "p" in n:
                 self.check(n["p"] < i, f"node {i} ({self.qname(n)}) appears before its parent")
 
+    def errors_add_up(self):
+        """The errors of the analysis entries add up to the model's (spec FR-119); an entry has none, not 0."""
+        errors = [a["errors"] for a in self.data.get("analysis") or [] if "errors" in a]
+        self.check(all(type(e) is int and e > 0 for e in errors), f"analysis: errors {errors} are not counts above 0")
+        self.check(sum(errors) == self.data["errors"], f"analysis: errors {errors} do not add up to the model's {self.data['errors']}")
+
     def finish(self, name):
+        self.errors_add_up()
         if self.failures:
             print(f"{name}: model check FAILED ({len(self.failures)}):")
             for f in self.failures:

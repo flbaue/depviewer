@@ -65,7 +65,7 @@ type merger struct {
 
 // merge adds a fragment's packages, nodes, externals and edges to the model.
 func (t *Toolchain) merge(module string, frag *jsonv.Object) {
-	t.Errors += jsonv.Int(frag.Get("errors"))
+	t.Errors += errorsOf(frag)
 	// Packages are '/' paths (folders) unless the fragment says '.', as for Java and Kotlin.
 	g := &merger{t: t, module: module, dotted: frag.Get("packageSep") == ".", prefix: "L:" + t.Language + ":" + module + ":",
 		ids: map[string]int{}, dropped: map[string]bool{}}

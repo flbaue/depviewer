@@ -36,6 +36,22 @@ need_dart() {
   HAVE_DART_MODEL=1
 }
 
+# need_dart_errors: build/fixture-dart-bare.{json,html}, a copy of the Dart fixture before dart pub
+# get, and build/fixture-dart-got.{json,html}, the same copy after it (FR-119), if dart is installed.
+need_dart_errors() {
+  [ -n "$HAVE_DART" ] && [ -z "${HAVE_DART_ERRORS:-}" ] || return 0
+  D="$OUT/dart-errors"; rm -rf "$D" && cp -R test/fixture-dart "$D"
+  find "$D" -name .dart_tool -prune -exec rm -rf {} +
+  find "$D" -name pubspec.lock -exec rm -f {} +
+  for state in bare got; do
+    [ $state = bare ] || (cd "$D" && "$DART_BIN" pub get --offline >/dev/null)
+    for f in json html; do
+      dv -o "$OUT/fixture-dart-$state.$f" "$D" 2> "$OUT/fixture-dart-$state.log" || { cat "$OUT/fixture-dart-$state.log"; fail "Dart scan failed ($state)"; }
+    done
+  done
+  HAVE_DART_ERRORS=1
+}
+
 # need_go: build/fixture-go.json, its log build/fixture-go.log and build/fixture-go.html, if go is installed.
 need_go() {
   [ -n "$HAVE_GO" ] && [ -z "${HAVE_GO_MODEL:-}" ] || return 0

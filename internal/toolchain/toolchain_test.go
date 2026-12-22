@@ -182,7 +182,7 @@ func TestJVMRunMergesTheFragment(t *testing.T) {
 	if r.tc.Errors != 2 {
 		t.Errorf("errors = %d", r.tc.Errors)
 	}
-	wantModel := `"analysis":[{"language":"jvm","modules":["app"],"tool":"java","version":"17.0.1","source":"override","exact":true,"extractor":{"name":"fake-x","version":"1.2"}}],` +
+	wantModel := `"analysis":[{"language":"jvm","modules":["app"],"tool":"java","version":"17.0.1","source":"override","exact":true,"errors":2,"extractor":{"name":"fake-x","version":"1.2"}}],` +
 		`"edgeKinds":["uses","extends","implements","call","new","access"],"nodes":[{"n":"app","k":"module"},
 {"n":"com","k":"package","p":0},
 {"n":"x","k":"package","p":1,"q":"com.x"},
@@ -230,10 +230,10 @@ func TestRunGroupsModulesByToolchain(t *testing.T) {
 	}
 }
 
-func TestRecordWithoutLanguages(t *testing.T) {
+func TestProvenanceWithoutLanguages(t *testing.T) {
 	r := newRig(t, "typescript", "TypeScript/JavaScript")
 	c := &choice{tool: "typescript", version: "5", source: "path", exact: false, extractor: "e", extractorVersion: "1"}
-	r.tc.record(jsonv.NewObject(), []*discover.Module{{Name: "a"}, {Name: "a"}}, c)
+	r.tc.provenance(jsonv.NewObject(), &run{modules: []*discover.Module{{Name: "a"}, {Name: "a"}}, choices: []*choice{c, c}})
 	if got := jsonv.Write(r.m.Analysis); got != `[{"language":"typescript","modules":["a"],"tool":"typescript","version":"5","source":"path","exact":false,"extractor":{"name":"e","version":"1"}}]` {
 		t.Errorf("analysis = %s", got)
 	}
@@ -246,10 +246,7 @@ func TestEachSourceGetsItsOwnProvenance(t *testing.T) {
 	run.add(&discover.Module{Name: "a"}, &choice{source: "project", path: "/ts", tool: "typescript", version: "5"})
 	run.add(&discover.Module{Name: "b"}, &choice{source: "path", path: "/ts", tool: "typescript", version: "5"})
 	run.add(&discover.Module{Name: "c"}, &choice{source: "project", path: "/ts", tool: "typescript", version: "5"})
-	keys, groups := run.group(func(c *choice) string { return jsonv.Key(c.source) })
-	for _, k := range keys {
-		r.tc.record(frag.(*jsonv.Object), run.pick(groups[k]), run.choices[groups[k][0]])
-	}
+	r.tc.provenance(frag.(*jsonv.Object), run)
 	got := jsonv.Write(r.m.Analysis)
 	if !strings.Contains(got, `"modules":["a","c"],"tool":"typescript","version":"5","source":"project"`) || !strings.Contains(got, `"modules":["b"],"tool":"typescript","version":"5","source":"path"`) {
 		t.Errorf("analysis = %s", got)

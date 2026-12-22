@@ -411,12 +411,12 @@ The model records it in `analysis`, one entry per language and set of modules
 ```
 
 `source` is `override` (a `DEPVIEWER_<TOOL>` variable), `project` (the project's own, only with
-`--trust-project`), `path` or
-`pinned` (shipped with depviewer, like the Kotlin parser). Java is analysed by the JDK of the jvm
-extractor: `DEPVIEWER_JAVA` (`source: override`), else the `java` on the `PATH` or, failing that,
-`$JAVA_HOME/bin/java` (both `source: path`). `exact` is `false` for a language resolved by name
-(Kotlin). With `--trust-project` every entry also has `"trusted": true`; without it the field is left
-out, and the scan ran no code of the project.
+`--trust-project`), `path` or `pinned` (shipped with depviewer, like the Kotlin parser). Java uses the
+extractor's JDK: `DEPVIEWER_JAVA` (`override`), else `java` on the `PATH` or `$JAVA_HOME/bin/java` (both
+`path`). `exact` is `false` for a language resolved by name (Kotlin). `errors` counts what the toolchain
+reported, so the result can be incomplete; it is left out at 0. An entry with an empty `modules`
+list counts Go modules that did not load. `"trusted": true` marks a scan with `--trust-project`; without
+it the scan ran no code of the project.
 
 ## Libraries and the classpath (Java, Kotlin)
 
