@@ -194,13 +194,8 @@ final class KotlinScanner extends KotlinTypes {
 
     /** Index of the '(' if the identifier at i is called (also foo<T>(...)), else -1. */
     int callParen(KtFile f, int i) {
-        if (f.is(i + 1, "(") && f.t.get(i + 1).start == f.t.get(i).end) return i + 1;
-        if (f.is(i + 1, "(")) return i + 1;
-        if (f.is(i + 1, "<")) {
-            int g = angleEnd(f, i + 1, f.t.size());
-            if (g > 0 && f.is(g + 1, "(")) return g + 1;
-        }
-        return -1;
+        int g = f.is(i + 1, "<") ? angleEnd(f, i + 1, f.t.size()) : i;
+        return g >= i && f.is(g + 1, "(") && !f.t.get(g + 1).first ? g + 1 : -1;   // on the next line it is no call
     }
 
     /**
@@ -363,11 +358,12 @@ final class KotlinScanner extends KotlinTypes {
                     int nt = !nodes.get(recv).kind.equals("ext-type") ? nested(recv, s)
                             : names.contains(i - 2) && positions.computeIfAbsent(f, x -> new KotlinTypePositions(this, x)).isType(i) ? nestedExternal(recv, s) : -1;
                     if (nt >= 0) {
-                        named(sp, nt, call, line);
+                        boolean made = call >= 0 && !invoked(see(aliasEnd(nt), f.root.place));
+                        named(sp, nt, made ? call : -1, line);
                         used.add(nt);
                         names.add(i);
                         typeOf.put(i, nt);
-                        if (call >= 0 && f.match[call] > call) typeOf.put(f.match[call], nt);
+                        if (made && f.match[call] > call) typeOf.put(f.match[call], nt);
                         continue;
                     }
                     List<Integer> ms = lookup(recv, s, f.root.place);
@@ -415,6 +411,11 @@ final class KotlinScanner extends KotlinTypes {
     }
 
     private final Map<KtFile, KotlinTypePositions> positions = new HashMap<>();
+
+    /** Whether a call of a type's name runs an `invoke` of the object or of its companion, whose value is of an unknown type. */
+    private boolean invoked(int type) {
+        return type >= 0 && (nodes.get(type).kind.equals("object") || members.getOrDefault(companion.getOrDefault(type, -1), Map.of()).containsKey("invoke"));
+    }
 
     /** Records a named type: with a call, a new instance through its constructor. A nested library class counts for its outermost class too, as for Java. */
     private void named(Span sp, int type, int call, int line) {

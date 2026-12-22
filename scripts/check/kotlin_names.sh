@@ -302,18 +302,33 @@ sets_tree nested-new
 sets_src main/kotlin/a/New.kt 'package a
 import java.util.AbstractMap
 import java.util.AbstractMap.SimpleEntry
-class Outer { class Inner(val x: Int) { fun run() = 1 } }
+class Outer {
+    class Inner(val x: Int) { fun run() = 1 }
+    object Obj { operator fun invoke(x: Int): Res = Res() }
+    class Money private constructor(val x: Int) { companion object { operator fun invoke(x: String): Res = Res() } }
+    class Case(val x: Int) { operator fun invoke() = 1; fun go() = 2 }
+}
 class U {
     fun qualified() = AbstractMap.SimpleEntry(1, 2)
     fun imported() = SimpleEntry(1, 2)
     fun own() = Outer.Inner(1).run()
     fun named() = Outer.Inner::class
-}'
+    fun next(x: Any, r: Res) { val u = x as Outer.Inner
+        (r).only() }
+    fun obj(r: Res) = Outer.Obj(1).only()
+    fun money(r: Res) = Outer.Money("x").only()
+    fun case() = Outer.Case(1).go()
+}
+class Res { fun only() = 1; fun run() = 2 }'
 for f in qualified imported; do
   sets_facts "main:a.U.$f -new-> *:java.util.AbstractMap.SimpleEntry" "main:a.U.$f -new-> *:java.util.AbstractMap"
 done
 sets_facts 'main:a.U.own -new-> main:a.Outer.Inner.Inner' 'main:a.U.own -call-> main:a.Outer.Inner.run' \
-  'main:a.U.named -uses-> main:a.Outer.Inner' '!main:a.U.named -new-> main:a.Outer.Inner'
+  'main:a.U.named -uses-> main:a.Outer.Inner' '!main:a.U.named -new-> main:a.Outer.Inner' \
+  'main:a.U.next -uses-> main:a.Outer.Inner' '!main:a.U.next -new-> main:a.Outer.Inner.Inner' 'main:a.U.next > main:a.Res.only' \
+  'main:a.U.obj -uses-> main:a.Outer.Obj' 'main:a.U.obj > main:a.Res.only' \
+  'main:a.U.money -uses-> main:a.Outer.Money' 'main:a.U.money > main:a.Res.only' \
+  'main:a.U.case -new-> main:a.Outer.Case.Case' 'main:a.U.case -call-> main:a.Outer.Case.go'
 # The same class in an expression, with and without another file that names it (the order of files must not count).
 sets_tree nested-expression
 sets_src main/kotlin/c/E.kt 'package c
@@ -352,6 +367,8 @@ class E {
     fun next2(x: Any) { val u = TimeUnit.Seconds
         (x as Any).hashCode() }
     fun marked2(x: @Level(TimeUnit.Seconds) Int, y: List<@Level(TimeUnit.Seconds) Int>) = 1
+    fun marked4(x: @Level(Array<Map.Entry<String, Int>>::class) Int) = 1
+    fun labelled(l: List<Any>) = l.map { return@map(it as Map.Entry<String, Int>) }
     val marked3 = fun(@Level(TimeUnit.Seconds) x: Int) = 1
     fun compared2(b: Int) = listOf(b < TimeUnit.Seconds, b > 1)
     fun branch2(x: Any) = when (x) { is (Int) -> TimeUnit.Seconds; else -> 1 }
@@ -379,7 +396,7 @@ open class Box2<T>
 fun <T : Comparable<List<Item>>> bound(x: T) = Item()'
 E='*:kotlin.collections.Map.Entry'
 for i in 1 2; do
-  for f in E.parameter E.later E.result E.optional 'E.Entry<String,Int>.receiver' E.Map.Entry E.member E.inner E.annotated E.listed E.suppressed E.anonymous E.generic 'E.@receiver:Entry<String,Int>.targeted' Fun; do sets_facts "main:c.$f > $E"; done
+  for f in E.parameter E.later E.result E.optional 'E.Entry<String,Int>.receiver' E.Map.Entry E.member E.inner E.annotated E.listed E.suppressed E.anonymous E.generic E.marked4 E.labelled 'E.@receiver:Entry<String,Int>.targeted' Fun; do sets_facts "main:c.$f > $E"; done
   for f in arrow branch passed cast2 test2 list2 loop2 text2 object2 next2 marked2 marked3 compared2 branch2; do sets_facts "main:c.E.$f > *:java.util.concurrent.TimeUnit" "!main:c.E.$f > *:java.util.concurrent.TimeUnit.Seconds"; done
   [ $i = 2 ] || sets_facts '!*:java.util.concurrent.TimeUnit.Seconds'
   sets_facts 'main:c.E.lazy2 > *:java.util.AbstractMap.SimpleEntry' '!main:c.Body > *:java.util.concurrent.TimeUnit.Seconds' '!main:c.E > *:kotlin.Any.small' 'main:c.E.lambda > *:java.util.AbstractMap.SimpleEntry' main:c.Header.own 'main:c.Header.own > main:c.Item' \
