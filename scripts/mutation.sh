@@ -18,4 +18,7 @@ fi
 # took 13 GB until the CI runner shut down. A memory limit per process makes it fail at once, so
 # it counts as killed. Two workers keep a small machine responsive; pass --workers to change it.
 ulimit -v 4000000 2>/dev/null || echo "note: no memory limit per process on this system"
+# The time limit per mutant follows from a first test run. From Go's test cache that run takes no time,
+# and most mutants would time out, which counts as neither killed nor lived. So no run is cached.
+export GOFLAGS="${GOFLAGS:-} -count=1"
 "$TOOLS/gremlins" unleash --workers 2 "$@" .
