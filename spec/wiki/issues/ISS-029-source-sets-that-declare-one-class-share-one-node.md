@@ -2,18 +2,18 @@
 id: ISS-029
 type: issue
 title: Source sets that declare one class share one node
-status: open
+status: resolved
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
-related: ["[[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]"]
+related: ["[[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]", "[[FR-131-keep-classes-with-the-same-name-in-different-source-sets]]", "[[FR-004-analyse-kotlin-by-name]]", "[[FR-060-map-kotlin-declarations-to-model-elements]]"]
 tags: [issue]
 severity: major
 kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-22
 ---
 
 # Source sets that declare one class share one node
@@ -32,4 +32,4 @@ resolved: null
 2. When two sets of a module declare the same class, scan only the first and name the other file in a note, as [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]] does for files with one path — less work, but it hides code.
 3. Keep the documented limitation, and only correct FR-004 and FR-060.
 
-**Resolution.**
+**Resolution.** The maintainer chose option 1 on 2026-12-22. [[FR-131-keep-classes-with-the-same-name-in-different-source-sets]] keeps the copies apart and is not planned for a release yet. FR-004 and FR-060 now name every source set and go back to `review`. Until FR-131 is built, `docs/languages.md` keeps the limitation and the way around it.
