@@ -12,7 +12,7 @@ kind: "release"
 release-key: "m12-viewer-redesign"
 target-date:
 responsible: "[[STK-004-maintainer]]"
-targets: [{"to": "[[FR-133-show-a-plain-tree-with-captioned-arcs]]"}, {"to": "[[FR-134-choose-view-depth-and-order-in-one-header]]"}, {"to": "[[FR-135-isolate-the-arcs-of-a-selection]]"}, {"to": "[[FR-136-step-through-search-matches-without-selecting-them]]"}, {"to": "[[FR-137-assign-code-to-a-group-from-the-details]]"}, {"to": "[[FR-138-read-the-viewer-on-a-phone]]"}, {"to": "[[FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader]]"}, {"to": "[[FR-132-group-types-independently-in-the-viewer]]"}, {"to": "[[FR-140-switch-the-viewer-between-rules-and-cycles]]"}, {"to": "[[FR-141-label-the-arcs-and-rows-that-break-rules]]"}, {"to": "[[FR-142-work-through-the-broken-rules-in-the-panel]]"}, {"to": "[[FR-143-show-accepted-violations-apart-from-new-ones]]"}, {"to": "[[FR-144-order-the-groups-as-in-the-rules]]"}]
+targets: [{"to": "[[FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader]]"}, {"to": "[[FR-133-show-a-plain-tree-with-captioned-arcs]]"}, {"to": "[[FR-134-choose-view-depth-and-order-in-one-header]]"}, {"to": "[[FR-135-isolate-the-arcs-of-a-selection]]"}, {"to": "[[FR-136-step-through-search-matches-without-selecting-them]]"}, {"to": "[[FR-137-assign-code-to-a-group-from-the-details]]"}, {"to": "[[FR-138-read-the-viewer-on-a-phone]]"}, {"to": "[[FR-132-group-types-independently-in-the-viewer]]"}, {"to": "[[FR-140-switch-the-viewer-between-rules-and-cycles]]"}, {"to": "[[FR-141-label-the-arcs-and-rows-that-break-rules]]"}, {"to": "[[FR-142-work-through-the-broken-rules-in-the-panel]]"}, {"to": "[[FR-143-show-accepted-violations-apart-from-new-ones]]"}, {"to": "[[FR-144-order-the-groups-as-in-the-rules]]"}]
 uses: []
 ---
 
@@ -22,6 +22,8 @@ uses: []
 
 **Order.** Each requirement is a PR of its own. [[ISS-058-the-group-button-saves-an-event-as-the-group-s-parent]] is fixed first.
 
-1. Look and accessibility: [[FR-133-show-a-plain-tree-with-captioned-arcs]] to [[FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader]].
+1. Look and accessibility: [[FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader]] first, because the others build on its keyboard control, then [[FR-133-show-a-plain-tree-with-captioned-arcs]] to [[FR-138-read-the-viewer-on-a-phone]].
 2. Focus: [[FR-132-group-types-independently-in-the-viewer]], then [[FR-140-switch-the-viewer-between-rules-and-cycles]] to [[FR-143-show-accepted-violations-apart-from-new-ones]].
 3. Order: [[FR-144-order-the-groups-as-in-the-rules]].
+
+**Before the release.** The maintainer reaches the reference `Order.java:25` ([[FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader]]) and assigns `com.example.notify` to a new group and then to Service ([[FR-137-assign-code-to-a-group-from-the-details]]) with VoiceOver.

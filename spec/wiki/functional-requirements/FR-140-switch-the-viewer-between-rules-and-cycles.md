@@ -47,6 +47,7 @@ A view with rules has a switch "Focus" with the values "Rules" and "Cycles" belo
 - [ ] In the focus Cycles at Files, Domain stands above Service, the three arcs from `OrderService.java` to Domain are red and `Order.java` to `PriceCalculator.java` is grey.
 - [ ] There the panel shows one cycle of the groups Domain and Service with 3 arcs up and 1 down. Selecting it lists these four arcs.
 - [ ] Without `--views`, at Files, the three upward arcs from `OrderService.java` into `com.example.domain` are red and no switch shows.
+- [ ] At a width of 390 pixels, a caption of the arcs says "Broken rule" in the focus Rules and "Cycle" in the focus Cycles.
 
 ## Hierarchy
 

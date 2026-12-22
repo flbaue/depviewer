@@ -28,12 +28,13 @@ Today the other arcs fade to 7 % opacity, so they are neither readable nor gone.
 
 ## Requirement
 
-- Hovering a row or an arc makes its arcs thicker and fades the others, which stay readable. Red arcs do not fade.
+- Hovering a row or an arc makes its arcs thicker and fades the others, which stay readable. Red arcs do not fade. Only the hovered row gets a tint.
 - To an open row belong the arcs that enter or leave it, not those between two rows inside it.
 - Selecting a row, an arc or a cycle hides the arcs that do not belong to it, and the panel says how many. "Overview" and Esc show all again, wherever the keyboard focus is. Esc first closes an open menu.
 - A selection survives a change of depth. For a row that is closed away, the nearest visible parent stands in. For an arc it is the arc that holds the same [[DT-027-place|place]], and of an arc with several places the first one. If both ends fall into one row, the overview shows until a finer depth shows the arc again. A cycle stays selected.
 - Selecting an arc or a cycle scrolls the tree so that both ends are visible. If they do not fit, it shows the row where the dependency starts, and a button at the edge names the other end and leads to it.
 - An entry under "References" opens both ends in the tree and selects the arc between them. The panel keeps the list, marks the entry and keeps the focus there.
+- When an entry of the panel leads to details, the focus moves to their heading. "Overview" and Esc bring it back to the entry, or to the heading of the list if no open part of the list holds it.
 - A selected group lists the groups it depends on and the groups that use it, each with its rows inside.
 
 ## Acceptance criteria

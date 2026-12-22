@@ -28,7 +28,7 @@ A new user opens a tree with arcs and no hint how to read it or how to draw a vi
 
 ## Requirement
 
-When no view exists, the viewer shows a short guide: how to read the arcs, how to look closer and how to create the first group. It stands above the legend in the details panel, so that it covers no code. The user can close it. The browser remembers that for the viewers of all projects ([[CC-008-themes-and-browser-storage-in-the-viewer]]). [[FR-133-show-a-plain-tree-with-captioned-arcs]] changes its colours and folds the help below it.
+When no view exists, the viewer shows a short guide: how to read the arcs, how to look closer and how to create the first group. It stands above the legend in the details panel, so that it covers no code. The user can close it. The browser remembers that for the viewers of all projects ([[CC-008-themes-and-browser-storage-in-the-viewer]]). [[FR-133-show-a-plain-tree-with-captioned-arcs]] removes the legend, changes the colours and folds the help below the guide. [[FR-134-choose-view-depth-and-order-in-one-header]] renames *+ Group* to **New group**.
 
 ## Acceptance criteria
 

@@ -35,7 +35,7 @@ Arcs and tree look like this:
 - Icons differ by shape: a folder for packages, a page with the language letters for files ([[FR-068-show-the-kind-and-language-of-every-row]]), a circle with a letter for types. Members have none. The brackets after a name mark a method.
 - With one module, groups leave out its row. It stays once, for the code without a group and in views without groups. Code without a group stands under a row "Not in a group".
 - Names take at most 45 % of the width of the tree. Below 700 pixels they take what the arcs and their labels leave. A longer signature becomes `name(…)`, any other long name loses its middle. The full name shows on hover, on keyboard focus, in the details and to a screen reader.
-- While scrolling, the group (of nested groups the innermost) and the file of the topmost row stay visible at the top. Clicking one scrolls to its row.
+- While scrolling, the group (of nested groups the innermost) and the file of the topmost row stay visible at the top. Clicking one scrolls to its row. They never cover the row with the keyboard focus, and a screen reader and the Tab key skip them.
 - The help in the panel is folded. The guide ([[FR-094-guide-first-time-users-in-the-viewer]]) names the new colours and has a button **New group**.
 
 Until [[FR-140-switch-the-viewer-between-rules-and-cycles]] is delivered, red keeps the meaning of [[FR-016-highlight-cycles]].

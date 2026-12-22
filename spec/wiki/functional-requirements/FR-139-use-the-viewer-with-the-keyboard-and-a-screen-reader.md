@@ -32,14 +32,11 @@ The measures for contrast, zoom and high contrast mode are in [[QR-008-the-viewe
 
 - The tree is one tab stop, with arrow keys, Home, End, Enter and Esc. The references of an arc are reachable from the details of its row.
 - Rows tell a screen reader their kind, level, open state, number of references and whether they are part of a cycle or a violation. Search results and changes of the panel are announced.
-- When an entry of the panel leads to details, the focus moves to their heading. "Overview" and Esc bring it back to the entry, or to the heading of the list if no open part of the list holds it.
-- The rows that stay visible while scrolling ([[FR-133-show-a-plain-tree-with-captioned-arcs]]) never cover the row with the focus. A screen reader and the Tab key skip them.
 - The documentation describes the keyboard control and known limits.
 
 ## Acceptance criteria
 
 - [ ] A user reaches the reference `Order.java:25` with the keyboard alone.
-- [ ] The maintainer has done this and the assignment in [[FR-137-assign-code-to-a-group-from-the-details]] with VoiceOver before the last step of the redesign is released.
 
 ## Hierarchy
 

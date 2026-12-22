@@ -41,9 +41,10 @@ This replaces how [[FR-042-mark-arcs-that-violate-a-rule]] draws violations. It 
 
 - [ ] On the view "Layers" without the rule `no-pkg-cycles`, at Files, `Order.java` to `PriceCalculator.java` is red and its label names 2 rules. With the severity of both rules set to `warning`, no arc is red and the same arc is labelled "2 warnings".
 - [ ] There, with `strict` on `layering`, 6 arcs are red. The rows Application, Infrastructure and Domain say "3 broken", "2 broken" and "1 broken".
-- [ ] There, selecting `Main.java` shows 3 red arcs with the label "layering" that do not overlap, and the panel lists `OrderService.java`, `Order.java` and `Status.java` first, each with "Breaks layering".
+- [ ] There, selecting `Main.java` shows 3 red arcs with the label "layering" that do not overlap.
 - [ ] `Orders.kt` holds `OrderService` in Application and `Repository` in Infrastructure, and a rule forbids the call from the first to the second. At Files the row `Orders.kt` carries the label, and at Types the arc is red.
 - [ ] At widths of 700, 860 and 1024 pixels the label "Breaks 2 rules" is fully visible.
+- [ ] In a copy with a file name of 77 characters and a method signature of 90, at Files and at Members, the label of the red arc is fully inside the tree at 1440, 1200, 1024, 700, 390 and 320 pixels.
 
 ## Hierarchy
 

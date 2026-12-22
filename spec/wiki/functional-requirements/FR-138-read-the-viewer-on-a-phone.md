@@ -38,7 +38,6 @@ Below a width of 700 pixels the viewer is made for reading.
 ## Acceptance criteria
 
 - [ ] At a width of 390 pixels, the view "Layers" opens at Groups, and its rows and header controls are at least 44 pixels high. `com.example.notify` can be put into a group there.
-- [ ] With [[FR-140-switch-the-viewer-between-rules-and-cycles]], a caption says "Broken rule" there, and "Cycle" in the focus Cycles.
 
 ## Hierarchy
 

@@ -158,13 +158,13 @@ The first scan of a mixed repository comes out right without workarounds: folder
 
 The viewer gets a new design: it opens with the broken rules, isolates what a user selects, works on narrow windows and phones, and meets WCAG 2.1 AA. It ships after m6 and before m7, although its number is higher. When it is delivered, the maintainer tags it. The tag is planned as `v0.6.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-019-m12-viewer-redesign.md))
 
+- [FR-139 Use the viewer with the keyboard and a screen reader](../spec/wiki/functional-requirements/FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader.md)
 - [FR-133 Show a plain tree with captioned arcs](../spec/wiki/functional-requirements/FR-133-show-a-plain-tree-with-captioned-arcs.md)
 - [FR-134 Choose view, depth and order in one header](../spec/wiki/functional-requirements/FR-134-choose-view-depth-and-order-in-one-header.md)
 - [FR-135 Isolate the arcs of a selection](../spec/wiki/functional-requirements/FR-135-isolate-the-arcs-of-a-selection.md)
 - [FR-136 Step through search matches without selecting them](../spec/wiki/functional-requirements/FR-136-step-through-search-matches-without-selecting-them.md)
 - [FR-137 Assign code to a group from the details](../spec/wiki/functional-requirements/FR-137-assign-code-to-a-group-from-the-details.md)
 - [FR-138 Read the viewer on a phone](../spec/wiki/functional-requirements/FR-138-read-the-viewer-on-a-phone.md)
-- [FR-139 Use the viewer with the keyboard and a screen reader](../spec/wiki/functional-requirements/FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader.md)
 - [FR-132 Group types independently in the viewer](../spec/wiki/functional-requirements/FR-132-group-types-independently-in-the-viewer.md)
 - [FR-140 Switch the viewer between rules and cycles](../spec/wiki/functional-requirements/FR-140-switch-the-viewer-between-rules-and-cycles.md)
 - [FR-141 Label the arcs and rows that break rules](../spec/wiki/functional-requirements/FR-141-label-the-arcs-and-rows-that-break-rules.md)

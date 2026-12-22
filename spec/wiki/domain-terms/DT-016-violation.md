@@ -24,4 +24,4 @@ relationships: [{to: "[[DT-015-rule]]", label: breaks, kind: association, multip
 
 **In context.** Reported by `check` as text or JSON, embedded in the viewer, marked `exact` and `baselined` where that applies.
 
-**Distinguish from.** A [[DT-027-place|place]], the pair of files the viewer counts. An upward [[DT-004-arc]] in the viewer, which goes against a levelization but not necessarily against a rule.
+**Distinguish from.** A [[DT-027-place|place]], the pair of files the viewer counts. Also from an upward [[DT-004-arc]] in the viewer, which goes against a levelization but not necessarily against a rule.

@@ -42,6 +42,8 @@ A new order "As in the rules" sorts the groups of a view by its `layers` rule. T
 - [ ] The focus Cycles does not offer "As in the rules". Switching to it and back to Rules gives the first picture again.
 - [ ] With `strict` on `layering`, 6 arcs are red, and the panel lists 6 pairs of files under `layering`, 1 under `domain-pure` and 1 under `no-pkg-cycles`. From the first place, "Next" leads to `Main.java` to `OrderService.java` and says "2 of 6".
 - [ ] In a copy without the call in `Order.java:25`, no arc is red and the panel says "No rule is broken".
+- [ ] Selecting the open group Domain lists Service with `PriceCalculator.java` first, marked "Breaks 3 rules".
+- [ ] With `strict` on `layering` and a baseline that accepts all violations but those of `Order.java:25`, exactly one arc is red.
 
 ## Hierarchy
 

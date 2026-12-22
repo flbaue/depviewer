@@ -37,7 +37,7 @@ This changes [[FR-018-find-elements-by-name]]. Search still finds names at every
 
 ## Acceptance criteria
 
-- [ ] On the view "Layers" at Files, searching "total" finds 2 matches and opens no row. Enter opens `totals(List<Order>)`. After clearing the search, the tree is as before. No row is selected and no arc hidden meanwhile.
+- [ ] On the view "Layers" at Files, searching "total" finds 2 matches and opens no row. Enter and Enter again open `total()` and `totals(List<Order>)`, in the order of the tree, and the field says "1 of 2", then "2 of 2". After clearing the search, the tree is as before. No row is selected and no arc hidden meanwhile.
 
 ## Hierarchy
 

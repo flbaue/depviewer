@@ -38,7 +38,7 @@ In the focus Rules without a selection, the panel starts with the broken rules, 
 - **Accepted violations** come after the new ones, with their number ([[FR-143-show-accepted-violations-apart-from-new-ones]]).
 - **Groups changed since the scan.** Once an element's group differs from the scanned one, the panel says that the rules were checked with the old groups. The scan's violations stay, and "No rule is broken" does not show. The note goes when the groups match again ([[SRC-066-chat-redesign-of-the-viewer]]).
 
-The details of a violation say for each rule whether it is **exact** or **by name**, as today ([[DT-024-exact]], [[SRC-066-chat-redesign-of-the-viewer]]). They have buttons for the previous and the next place and say "2 of 6". They step through all new places once: errors before warnings, then places that break more rules, then the order of the tree. Accepted places have a round of their own. The list keeps its open rules, scroll position and focus when a user comes back. The buttons keep the focus, and a screen reader hears the new title.
+The details of a violation say for each rule whether it is **exact** or **by name**, as today ([[DT-024-exact]], [[SRC-066-chat-redesign-of-the-viewer]]). They have buttons for the previous and the next place and say "2 of 6". They step through all new places once: errors before warnings, then places that break more rules, then the order of the tree as the focus starts with it, so choosing another order changes no list. Accepted places have a round of their own. The list keeps its open rules, scroll position and focus when a user comes back. The buttons keep the focus, and a screen reader hears the new title.
 
 The lists of a selected row show the dependencies that break a rule first, with the rule. Accepted ones are marked in grey.
 
@@ -49,6 +49,7 @@ The lists of a selected row show the dependencies that break a rule first, with 
 - [ ] There, closing `layering`, opening `domain-pure`, selecting its entry and pressing "Overview" shows the list as it was left, with the focus on that entry.
 - [ ] In a copy without the call in `Order.java:25` and without `no-pkg-cycles`, the panel says "No rule is broken". After moving `com.example.notify` to Service it says instead that the groups changed since the scan. Undoing the move brings the first text back.
 - [ ] After selecting a violation in the panel, Esc shows all arcs again.
+- [ ] With `strict` on `layering` and without `no-pkg-cycles`, the panel of the selected `Main.java` lists `OrderService.java`, `Order.java` and `Status.java` first, each with "Breaks layering".
 
 ## Hierarchy
 
