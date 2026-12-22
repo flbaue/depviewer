@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-22T03:15:33Z"
 ---
 
 # Keep classes with the same name in different source sets
