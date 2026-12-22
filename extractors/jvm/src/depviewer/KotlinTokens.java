@@ -49,6 +49,7 @@ abstract class KotlinTokens {
         final boolean ident;
         boolean first;   // first token on its line
         String str;      // content of a string literal token
+        int endLine;     // the line a string literal ends on
 
         Tok(String s, int line, int start, int end, boolean ident) {
             this.s = s; this.line = line; this.start = start; this.end = end; this.ident = ident;
@@ -116,6 +117,7 @@ abstract class KotlinTokens {
                 }
                 Tok t = new Tok("\"", startLine, start, i, false);
                 t.str = text.toString();
+                t.endLine = line;
                 out.add(t);
                 continue;
             }

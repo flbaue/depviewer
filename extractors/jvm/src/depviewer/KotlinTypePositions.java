@@ -15,9 +15,10 @@ final class KotlinTypePositions {
         this.parser = parser;
         this.f = f;
         for (int i = 0; i < f.t.size(); i++) {
-            if (f.is(i, ":") || f.word(i, "is")) mark(i + 1, end(i + 1));
+            if (f.is(i, ":")) mark(i + 1, end(i + 1));
+            else if (f.word(i, "is")) mark(i + 1, f.is(i + 1, "(") ? f.match[i + 1] + 1 : end(i + 1));   // an arrow belongs to `when`
             else if (f.word(i, "as")) { int s = f.is(i + 1, "?") ? i + 2 : i + 1; mark(s, end(s)); }
-            else if (f.is(i, "<")) mark(i, parser.angleEnd(f, i, f.t.size()));
+            else if (f.is(i, "<") && adjacent(i)) mark(i, parser.angleEnd(f, i, f.t.size()));
             else if (f.word(i, "typealias")) { int s = typeParameters(i + 2); if (f.is(s, "=")) mark(s + 1, end(s + 1)); }
             else if (f.word(i, "fun") || f.word(i, "val") || f.word(i, "var")) declaration(i);
         }
@@ -28,7 +29,7 @@ final class KotlinTypePositions {
         if (!Character.isUpperCase(f.t.get(i).s.charAt(0))) return false;
         if (types.get(i)) return true;
         int next = typeParameters(i + 1);
-        return f.is(next, "(") || f.is(next, "::") || f.is(next, "{") && !classDelegate(i) || f.is(next, ".") && f.ident(next + 1) && isType(next + 1);
+        return f.is(next, "(") && !f.t.get(next).first || f.is(next, "::") || f.is(next, "{") && !classDelegate(i) || f.is(next, ".") && f.ident(next + 1) && isType(next + 1);
     }
 
     private boolean classDelegate(int i) {
@@ -42,7 +43,7 @@ final class KotlinTypePositions {
     /** The receiver of a function or property is a type. The last name is its own. */
     private void declaration(int i) {
         int s = typeParameters(i + 1), e = end(s);
-        if (e > s && f.ident(e - 1)) mark(s, e - 1);
+        if (e > s) mark(s, f.ident(e - 1) ? e - 1 : e);
         int k = f.is(e, ":") ? end(e + 1) : e;
         if (!f.word(i, "fun") && f.word(k, "by")) propertyBy.set(k);
     }
@@ -66,14 +67,13 @@ final class KotlinTypePositions {
         return f.is(e, "&") ? end(e + 1) : e;
     }
 
-    /** The token after annotations and `suspend`. The arguments of an annotation follow its name without a space. */
+    /** Whether no space stands before a token, as before type arguments but not before the sign of a comparison. */
+    private boolean adjacent(int k) { return k < f.t.size() && f.t.get(k).start == f.t.get(k - 1).end; }
+
+    /** The token after annotations and `suspend`. */
     private int modifiers(int s) {
         int k = s;
-        while (f.is(k, "@") && f.ident(k + 1)) {
-            k += 2;
-            while (f.is(k, ".") && f.ident(k + 1)) k += 2;
-            if (f.is(k, "(") && f.t.get(k).start == f.t.get(k - 1).end && f.match[k] > k) k = f.match[k] + 1;
-        }
+        while (f.is(k, "@")) k = parser.annotationEnd(f, k, f.t.size());
         return f.word(k, "suspend") && (f.ident(k + 1) || f.is(k + 1, "(")) ? k + 1 : k;
     }
 }

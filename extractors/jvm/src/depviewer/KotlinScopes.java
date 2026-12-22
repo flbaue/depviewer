@@ -80,7 +80,7 @@ final class KotlinScopes {
     /** Whether a token starts a line. After a string, the line it ends on counts. */
     private boolean newLine(int k) {
         KotlinTokens.Tok before = f.t.get(Math.max(0, k - 1));
-        return f.t.get(k).first && (before.str == null || before.line + before.str.chars().filter(c -> c == '\n').count() < f.t.get(k).line);
+        return f.t.get(k).first && (before.str == null || before.endLine < f.t.get(k).line);
     }
 
     /** Whether the first token of a line goes on with the statement of the line before. */
@@ -117,7 +117,8 @@ final class KotlinScopes {
         KotlinTokens.Tok t = f.t.get(k);
         if (f.ident(k)) return !f.is(k - 1, "@") && !infix(k);
         if (t.ident) return Set.of("this", "true", "false", "null").contains(t.s) || t.s.equals("class") && f.is(k - 1, "::");
-        return t.str != null || Set.of("0", "'", "]", "}", "!!", "++", "--", "?").contains(t.s) || t.s.equals(")") && !header(k)
+        return t.str != null || Set.of("0", "'", "]", "}", "!!").contains(t.s) || t.s.equals("?") && !f.word(k - 1, "as")
+                || (t.s.equals("++") || t.s.equals("--")) && k > span.s && !newLine(k) && value(k - 1) || t.s.equals(")") && !header(k)
                 || t.s.equals(">") && !greater(k);
     }
 
