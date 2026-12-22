@@ -35,8 +35,10 @@ abstract class KotlinTypes extends KotlinDeclarations {
     }
 
     int firstProjectType(Span sp) {
-        for (int i = sp.s; i < sp.e; i++) {
-            if (!sp.f.ident(i) || (i > sp.s && (sp.f.is(i - 1, ".") || sp.f.is(i - 1, "::")))) continue;
+        int s = sp.s;
+        while (s < sp.e && sp.f.is(s, "@")) s = annotationEnd(sp.f, s, sp.e);   // of the value, not its type
+        for (int i = s; i < sp.e; i++) {
+            if (!sp.f.ident(i) || (i > s && (sp.f.is(i - 1, ".") || sp.f.is(i - 1, "::")))) continue;
             int t = typeName(sp, sp.f.t.get(i).s);
             if (t < -1) return t;
             if (t >= 0 && !nodes.get(t).kind.startsWith("ext")) return valued(t);

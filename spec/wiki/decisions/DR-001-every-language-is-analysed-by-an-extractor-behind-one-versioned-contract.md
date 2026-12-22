@@ -61,7 +61,7 @@ Chosen option: **1**, because it gives one contract for everything and a languag
 
 ### Confirmation
 
-Java- and Kotlin-only scans give identical JSON before and after the move, except `generated` and `analysis` ([[QR-006-internal-refactors-do-not-change-the-output]]). Every extractor passes the conformance test in `scripts/check.sh`. CI tests the oldest and newest supported toolchain.
+Java- and Kotlin-only scans give identical JSON before and after the move, except `generated` and `analysis` ([[QR-006-internal-refactors-do-not-change-the-output]]). Every extractor passes the conformance test in `scripts/check.sh`. CI tests Go with its oldest supported and its latest release, and Java, Node.js and Dart with one version each ([[CON-010-extractors-pin-their-dependencies]]).
 
 ## Pros and Cons of the Options
 
