@@ -2,7 +2,7 @@
 id: SOL-003
 type: solution-strategy
 title: Zero setup and small enough to inspect
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]

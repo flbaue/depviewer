@@ -2,7 +2,7 @@
 id: CON-010
 type: constraint
 title: Extractors pin their dependencies
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-056-chat-go-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-003-adr-0001-architecture-for-language-support]]"]
