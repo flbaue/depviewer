@@ -93,7 +93,9 @@ rules or what `check` reports.
   many are hidden. "Overview" shows all again, and so does Esc, wherever the
   keyboard focus is. Esc first closes an open menu.
 - A selection survives a change of depth. For a row that is closed away, the nearest visible parent
-  stands in. For an arc it is the arc that holds the same place, and a cycle stays selected.
+  stands in. For an arc it is the arc that holds the same place, and of an arc with several places
+  the first one. If both ends fall into one row, the overview shows until a finer depth shows the
+  arc again. A cycle stays selected.
 - Selecting an arc or a cycle scrolls the tree so that both ends are visible. If they do not fit, it
   shows the row the dependency starts at, and a button at the edge names the other end and leads to
   it.
@@ -113,8 +115,9 @@ counts violations, so its number can be higher. With `strict` in the fixture, 6 
   number. The first rule is open. A rule with more than 20 entries shows 20 and a button for all.
   The list keeps its open rules, its scroll position and its keyboard focus when a user comes back
   from an entry. The details of a violation have buttons for the previous and the next place and say
-  "2 of 6". They step through all new places, each once, whatever rule the user came from. Places
-  that break the most rules come first. Accepted places have a round of their own.
+  "2 of 6". They step through all new places, each once, whatever rule the user came from. Errors
+  come before warnings, then places that break more rules, then the order of the tree. Accepted
+  places have a round of their own.
 - **Only warnings.** The panel says so in its title, for example "One place has three warnings". Its
   card is not red.
 - **Code in no group.** A violation of `no-ungrouped` names an element and has no arc. The panel
@@ -201,7 +204,8 @@ there, without dragging.
 - An entry under "References" opens both ends in the tree and selects the arc between them. The
   panel keeps the list of the place, marks the entry in it and keeps the focus there.
 - The details of a module, package or file always offer its group, with every group of the view,
-  "Not in a group" and "New group…". A member follows its type and has no choice (FR-023).
+  "Not in a group" and "New group…". Types get it with FR-132. A member follows its type and has no
+  choice (FR-023).
 - A selected group lists the groups it depends on and the groups that use it, each with its rows
   inside.
 - The help is folded.
@@ -219,8 +223,9 @@ there, without dragging.
 - Rows tell a screen reader their kind, level, open state, number of references and whether they
   are part of a cycle or a violation. Search results and changes of the panel are announced.
 - When an entry of the panel leads to details, the focus moves to their heading. "Overview" and Esc
-  bring it back to the entry. "Previous" and "Next" keep it on their button, and a screen reader
-  hears the new title. After naming a new group it moves to the group's row.
+  bring it back to the entry of the place shown, or to the heading of the list if no open rule lists
+  that place. "Previous" and "Next" keep it on their button, and a screen reader hears the new
+  title. After naming a new group it moves to the group's row.
 - A row with the focus is never covered by the rows that stay visible.
 - At 320 pixels nothing outside the tree scrolls sideways, also with the text spacing of WCAG
   1.4.12.
@@ -269,7 +274,7 @@ delivered:
 - Selecting `Order.java`, then the depths Types, Packages and Files, shows the details of
   `Order.java`, `com.example.domain` and `Order.java`.
 - Selecting the reference `Order.java:25` in the details opens `total()` and `gross(double)` and
-  marks the arc between them.
+  selects the arc between them. The list and the focus stay.
 - At a width of 390 pixels, the view opens at Groups, its rows and header controls are at least 44
   pixels high, and a caption says "Broken rule". `com.example.notify` can be put into a group there.
 - At Members, selecting `Order.java:25` in the panel scrolls the tree to `total()` and
@@ -408,7 +413,10 @@ suggested a side panel down to a width of 1000 pixels. That stays as in the head
 the arcs need the width. The agent proposed the details: the widths of 700 and 1200 pixels, the "+"
 for "New group", Packages as the phone's depth without groups, how the pinned rows behave, how names
 are shortened and what they get on a phone, the row for the captions below 360 pixels, what the
-groups' rows count and "to check", the order of the places, and that red arcs do not fade at all.
+groups' rows count and "to check", the order of the places and the round for accepted ones, where
+the focus goes after each button, what a reference keeps in the panel, and that red arcs do not fade
+at all.
 
-The clickable design shows decisions 7, 9, 11 to 21 and 24 to 30. It hides the module row everywhere,
-and it assigns only packages to groups, not files or modules. This text wins where they differ.
+The clickable design shows decisions 7, 9, 11 to 21 and 24 to 30. It hides the module row
+everywhere, and it assigns only packages to groups, not files or modules. This text wins where they
+differ.
