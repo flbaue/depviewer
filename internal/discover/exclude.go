@@ -56,9 +56,6 @@ func (e *Excludes) add(bases, globs []string) error {
 	return nil
 }
 
-// empty tells whether there is no glob at all. A nil Excludes is empty.
-func (e *Excludes) empty() bool { return e == nil || len(e.entries) == 0 }
-
 // match tells whether the absolute path is excluded by any glob: the path itself
 // or any folder above it matches (a matched folder is skipped whole, spec FR-116).
 // The walk checks its start with match and everything below with matchOne, since it

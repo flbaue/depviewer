@@ -67,7 +67,7 @@ printf '%s\n' "$P/one/services/a/src/Main.java" > "$OUT/plain/dropped.txt"
 printf '%s\n' "$P/one/libs/a/src/Main.java" > "$OUT/plain/kept.txt"
 expect 0 "errors: 0" --rules "$R" --changed "$OUT/plain/dropped.txt" "$P/one"
 expect 1 "errors: 1" --rules "$R" --changed "$OUT/plain/kept.txt" "$P/one"
-expect 1 "\"uri\": *\"$P/one/libs/a/src/Main.java\"" --rules "$R" --format sarif "$P/one"
+expect 1 "\"uri\": *\"$P/one/libs/a/src/Main.java\"" --rules "$R" --format sarif "$P/one/services" "$P/one/libs"
 }
 
 # depviewer's own Java files are the module jvm wherever the scan starts.
@@ -145,6 +145,17 @@ plain_scan copies --classes "$P"
 grep -q "^java: compiled classes: 2 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a copy of a class gets the uses of the project's class"; }
 plain_scan copies-excluded --exclude src/main --classes "$P"
 grep -q "^java: compiled classes: 0 read" "$L.log" || { cat "$L.log"; fail "a copy gets the uses of an excluded class"; }
+# The same with copies in the project's own folder.
+mkdir -p "$P/a" && cp "$P"/examples/src/a/*.java "$P/a/"
+plain_scan copies-inside --exclude src --exclude examples --classes "$P"
+grep -q "^java: compiled classes: 0 read" "$L.log" || { cat "$L.log"; fail "a copy in the project's folder gets the uses of an excluded class"; }
+# Its jars still count for them, also when none of its sources is scanned.
+plain_tree jars
+plain_src src/test/java/m/T.java 'package m; class T { }'
+plain_src examples/src/a/A.java 'package a; class A { q.Q q; }'
+mkdir -p "$P/lib" && jar cf "$P/lib/q.jar" -C "$OUT/plain/builds/lib/classes" .
+plain_scan jars --no-tests "$P"
+grep -q '"errors":0,' "$L.json" || { cat "$L.log"; fail "lib/ of a project without scanned sources is not used"; }
 # The class of a file that a clash left out: its place in the model is another file's.
 plain_tree contested
 plain_src services/a/src/Main.java 'class Main {
@@ -160,6 +171,21 @@ plain_src libs/a/src/Main.java 'class Main {
 touch "$P"/target/classes/*.class
 plain_scan contested --classes "$P"
 grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a file gets the uses of the one left out for it"; }
+# The same with both roots, a and a/src, in one project folder.
+plain_tree contested-own
+plain_src a/src/p/Main.java 'package p; class Main {
+  void one() { }
+  void two() {
+    X.x(); } }'
+plain_src a/src/p/X.java 'package p; class X { static void x() { } }'
+javac --release 17 -d "$P/a/target/classes" "$P"/a/src/p/*.java
+plain_src a/p/Main.java 'package p; class Main {
+  void other() {
+    int i = 0;
+    i++; } }'
+touch "$P"/a/target/classes/p/*.class
+plain_scan contested-own --classes "$P"
+grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a file in the project folder gets the uses of the one left out for it"; }
 # A root's own project folder comes before the scan's other modules, here a copy of the class.
 plain_tree own
 plain_src src/a/A.java 'package a; class A { void f() { } }'

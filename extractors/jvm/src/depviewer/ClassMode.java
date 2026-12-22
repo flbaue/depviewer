@@ -77,7 +77,7 @@ final class ClassMode {
     }
 
     /** Each project's claims on its folders: main classes for main files, test classes for test files. */
-    List<Claim> claims(List<Root> roots, Set<Path> sources, Set<Path> contested) {
+    List<Claim> claims(List<Root> roots, Set<Path> sources, Set<Path> contested) throws IOException {
         List<Claim> out = new ArrayList<>();
         Set<List<Object>> done = new HashSet<>();   // the roots of one project share its folders
         for (Root r : roots) {
@@ -86,13 +86,23 @@ final class ClassMode {
                 for (boolean test : new boolean[]{false, true}) {
                     Claim c = new Claim(r, build, test);
                     c.files = filesOf(r.projectDir, r.module, test, sources);
-                    // Classes that only lie nearby may come from the file that was left out.
-                    if (c.rank == 2) c.files.values().removeIf(n -> contested.contains(r.projectDir.resolve(n.path).normalize()));
+                    // Classes near a plain root may come from sources that are not in the scan.
+                    if (c.rank > 0 && hasSourceSets(build)) c.files.clear();
+                    if (c.rank > 0) c.files.values().removeIf(n -> contested.contains(r.projectDir.resolve(n.path).normalize()));
                     out.add(c);
                 }
             }
         }
         return out;
+    }
+
+    /** Whether a folder is a project with src/<set>/{java,kotlin} folders, scanned or not: its classes are theirs. */
+    static boolean hasSourceSets(Path project) throws IOException {
+        Path src = project.resolve("src");
+        if (!Files.isDirectory(src)) return false;
+        try (Stream<Path> sets = Files.list(src)) {
+            return sets.anyMatch(s -> Files.isDirectory(s.resolve("java")) || Files.isDirectory(s.resolve("kotlin")));
+        }
     }
 
     /**

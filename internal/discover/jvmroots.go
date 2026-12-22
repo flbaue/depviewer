@@ -65,11 +65,9 @@ func testSet(set string) bool { return strings.Contains(set, "test") || strings.
 // src/<set>/{java,kotlin} folder, excluded or not. Its Java and Kotlin files are data (FR-117).
 func resourceFolder(path string) bool {
 	src := filepath.Dir(filepath.Dir(path))
-	return filepath.Base(path) == "resources" && filepath.Base(src) == "src" && hasSets(src)
-}
-
-// hasSets tells whether a folder src holds a <set>/{java,kotlin} folder, excluded or not.
-func hasSets(src string) bool {
+	if filepath.Base(path) != "resources" || filepath.Base(src) != "src" {
+		return false
+	}
 	sets, _ := os.ReadDir(src) // a folder that cannot be read has no source set to see
 	for _, set := range sets {
 		if isDir(filepath.Join(src, set.Name(), "java")) || isDir(filepath.Join(src, set.Name(), "kotlin")) {
@@ -97,11 +95,11 @@ func FindRoots(in string, withTests bool, excludes *Excludes) ([]Root, error) {
 			}
 			return nil
 		}
-		if path != in && (SkipDirs[filepath.Base(path)] || resourceFolder(path)) {
-			return fs.SkipDir
-		}
 		set := sourceSet(in, path)
-		if set == "" {
+		switch {
+		case path != in && notScanned(path):
+			return fs.SkipDir
+		case set == "":
 			return nil
 		}
 		sets = true
@@ -120,6 +118,9 @@ func FindRoots(in string, withTests bool, excludes *Excludes) ([]Root, error) {
 	return found, nil
 }
 
+// notScanned tells whether the search for source folders skips a folder.
+func notScanned(path string) bool { return SkipDirs[filepath.Base(path)] || resourceFolder(path) }
+
 // newRoot is the root of a src/<set>/{java,kotlin} folder, in the module of its project.
 func newRoot(path string, test bool) Root {
 	project := filepath.Dir(filepath.Dir(filepath.Dir(path)))
@@ -135,37 +136,41 @@ func newRoot(path string, test bool) Root {
 func JVMFiles(roots []Root, excludes *Excludes) (java, kotlin []string, rootOf map[string]int, err error) {
 	rootOf = map[string]int{}
 	for i, r := range roots {
-		add := func(path string) {
+		files, err := r.find(excludes)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		for _, path := range files {
 			if _, seen := rootOf[path]; seen {
-				return
+				continue
 			}
+			rootOf[path] = i
 			if strings.HasSuffix(path, ".java") {
 				java = append(java, path)
 			} else {
 				kotlin = append(kotlin, path)
 			}
-			rootOf[path] = i
-		}
-		if r.Plain {
-			for _, path := range r.files {
-				add(path)
-			}
-			continue
-		}
-		err = walk(r.Dir, excludes, func(path string, dir bool) error {
-			if dir && path != r.Dir && SkipDirs[filepath.Base(path)] {
-				return fs.SkipDir // nothing below a skipped folder is kept
-			}
-			if r.source(path) {
-				add(path)
-			}
-			return nil
-		})
-		if err != nil {
-			return nil, nil, nil, err
 		}
 	}
 	return java, kotlin, rootOf, nil
+}
+
+// find returns the files of the root, in walk order.
+func (r Root) find(excludes *Excludes) ([]string, error) {
+	if r.Plain {
+		return r.files, nil
+	}
+	var files []string
+	err := walk(r.Dir, excludes, func(path string, dir bool) error {
+		if dir && path != r.Dir && SkipDirs[filepath.Base(path)] {
+			return fs.SkipDir // nothing below a skipped folder is kept
+		}
+		if r.source(path) {
+			files = append(files, path)
+		}
+		return nil
+	})
+	return files, err
 }
 
 // source tells whether a path below the root is a file to analyse: in the android/ folder of a Flutter
