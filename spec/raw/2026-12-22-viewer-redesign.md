@@ -77,9 +77,10 @@ rules or what `check` reports.
 - One label stands for all red arcs of the same place (see the states below). With more than three
   such labels, only the hovered or selected arcs show theirs. Labels do not overlap.
 - In the focus Rules, a group's row says how many places inside it break rules, for example "3
-  broken". A place counts where its dependency starts. With nested groups the innermost visible group
-  counts it. With warnings only, the row says "1 to check". So a violation outside the visible area
-  still shows.
+  broken". A place counts where its dependency starts. With nested groups the innermost visible
+  group counts it. "Not in a group" counts too. Accepted violations do not count, and next to errors
+  neither do warnings. A group with warnings only says "1 to check". So a violation outside the
+  visible area still shows.
 - Captions above the arcs name the sides and colours. They replace the legend in the panel.
 
 ### Hover and selection
@@ -91,8 +92,8 @@ rules or what `check` reports.
 - Selecting a row, an arc or a cycle hides the arcs that do not belong to it. The panel says how
   many are hidden. "Overview" shows all again, and so does Esc, wherever the
   keyboard focus is. Esc first closes an open menu.
-- A selection survives a change of depth. If its row is closed away, the nearest visible parent
-  stands for it.
+- A selection survives a change of depth. For a row that is closed away, the nearest visible parent
+  stands in. For an arc it is the arc that holds the same place, and a cycle stays selected.
 - Selecting an arc or a cycle scrolls the tree so that both ends are visible. If they do not fit, it
   shows the row the dependency starts at, and a button at the edge names the other end and leads to
   it.
@@ -111,8 +112,9 @@ counts violations, so its number can be higher. With `strict` in the fixture, 6 
 - **Several places.** The panel gives their number and groups them by rule, each rule with its
   number. The first rule is open. A rule with more than 20 entries shows 20 and a button for all.
   The list keeps its open rules, its scroll position and its keyboard focus when a user comes back
-  from an entry. The details of a violation have buttons for the previous and the next one and say
-  "2 of 6".
+  from an entry. The details of a violation have buttons for the previous and the next place and say
+  "2 of 6". They step through all new places, each once, whatever rule the user came from. Places
+  that break the most rules come first. Accepted places have a round of their own.
 - **Only warnings.** The panel says so in its title, for example "One place has three warnings". Its
   card is not red.
 - **Code in no group.** A violation of `no-ungrouped` names an element and has no arc. The panel
@@ -146,9 +148,10 @@ red if the rule has the severity `error` and the baseline does not accept them.
 - Rows are plain. A coloured rail at the left edge shows each group and its nesting, and a group's
   own row has a light tint of its colour.
 - A dotted line leads from a name to its anchor.
-- Names take at most 45 % of the width of the tree, on a phone a little more, so that the arcs stay
-  in view. A longer signature becomes `name(…)`, any other long name loses its middle. The full name
-  shows on hover, on keyboard focus, in the details and to a screen reader.
+- Names take at most 45 % of the width of the tree. Below 700 pixels they take what the arcs and
+  their labels leave. So the arcs always stay in view. A longer signature becomes `name(…)`, any
+  other long name loses its middle. The full name shows on hover, on keyboard focus, in the details
+  and to a screen reader.
 - With one module, groups leave out its row. It stays once, for the code without a group and in
   views without groups, where a user assigns the whole module and reads the tool versions.
 - Code without a group stands under a row "Not in a group".
@@ -195,10 +198,10 @@ there, without dragging.
   is per language.
 - The lists of a selected row mark the dependencies that break a rule, name the rule and show them
   first. Accepted violations are marked too, in grey.
-- An entry under "References" opens both ends in the tree and marks the arc between them. The list
-  stays.
-- The details of a row always offer its group, with every group of the view, "Not in a group" and
-  "New group…".
+- An entry under "References" opens both ends in the tree and selects the arc between them. The
+  panel keeps the list of the place, marks the entry in it and keeps the focus there.
+- The details of a module, package or file always offer its group, with every group of the view,
+  "Not in a group" and "New group…". A member follows its type and has no choice (FR-023).
 - A selected group lists the groups it depends on and the groups that use it, each with its rows
   inside.
 - The help is folded.
@@ -215,14 +218,16 @@ there, without dragging.
 - Everything that can be dragged can also be assigned in the details panel.
 - Rows tell a screen reader their kind, level, open state, number of references and whether they
   are part of a cycle or a violation. Search results and changes of the panel are announced.
-- When a button changes the panel, the focus moves to the panel's heading. After naming a new group
-  it moves to the group's row. A row with the focus is never covered by the rows that stay visible.
+- When an entry of the panel leads to details, the focus moves to their heading. "Overview" and Esc
+  bring it back to the entry. "Previous" and "Next" keep it on their button, and a screen reader
+  hears the new title. After naming a new group it moves to the group's row.
+- A row with the focus is never covered by the rows that stay visible.
 - At 320 pixels nothing outside the tree scrolls sideways, also with the text spacing of WCAG
   1.4.12.
 - The goal extends QR-008. It gets no quality requirement of its own.
-- In the system's high contrast mode the active values of depth and focus, the selected row, the
-  anchors and the arcs are visible. The documentation describes the keyboard
-  control and known limits.
+- In the system's high contrast mode the active values of depth and focus, the rails in the colours
+  of the groups, the selected row, the anchors and the arcs are visible. The documentation describes
+  the keyboard control and known limits.
 
 ## Criteria
 
@@ -257,8 +262,10 @@ delivered:
   `Order.java` stay visible above it, and no other row. Core does not.
 - At widths of 700, 860 and 1024 pixels, the page and the tree do not scroll sideways, and the label
   "Breaks 3 rules", the captions and the menu "Show" are fully visible.
-- With a file name of 77 characters and a signature of 90, the tree does not scroll sideways at 1440,
-  1200, 1024, 700, 390 and 320 pixels, and the label of the red arc is fully inside it.
+- In a copy with a file name of 77 characters and a method signature of 90, at Files and at Members,
+  the tree does not scroll sideways at 1440, 1200, 1024, 700, 390 and 320 pixels, and the label of
+  the red arc is fully inside it. From 700 pixels on, no name reaches beyond 45 % of the tree.
+  Hovering that file or moving the keyboard focus to it shows its full name.
 - Selecting `Order.java`, then the depths Types, Packages and Files, shows the details of
   `Order.java`, `com.example.domain` and `Order.java`.
 - Selecting the reference `Order.java:25` in the details opens `total()` and `gross(double)` and
@@ -291,8 +298,8 @@ For accessibility:
 - While any row is hovered, every arc that does not belong to it has a contrast of at least 3:1 to
   each row colour it crosses, in light and dark. axe-core does not check this, so the UI tests
   compute it.
-- With forced colours, the active values of depth and focus differ from the others in more than bold
-  text, and the anchors and arcs are visible.
+- With forced colours, the active values of depth and focus and the selected row differ from the
+  others in more than bold text, and the rails, anchors and arcs are visible.
 - After selecting a violation in the panel, Esc shows all arcs again. After opening "Show", Esc
   closes it and the focus is on its button.
 - A user reaches the reference `Order.java:25` with the keyboard alone.
@@ -305,11 +312,13 @@ For accessibility:
 Each step is a PR of its own:
 
 1. **Look and accessibility.** Colours, tree, icons, header, phone, folded help, keyboard and screen
-   reader, axe checks. Red keeps the meaning it has today.
+   reader, axe checks, long names, references that lead to their members. Red keeps the meaning it
+   has today.
 2. **Focus.** The switch, the meaning of red, labels for errors and warnings, violations or cycles
-   first in the panel, the states and the mark for accepted violations from the core. The focus
-   Rules still starts with Levelize, so other arcs of the example's cycle point upward and are red
-   until step 3. Isolating a selection belongs to step 1.
+   first in the panel, stepping through the list, the counts on the groups' rows, the states and the
+   mark for accepted violations from the core. The focus Rules still starts with Levelize, so other
+   arcs of the example's cycle point upward and are red until step 3. Isolating a selection belongs
+   to step 1.
 3. **Order.** "As in the rules" and its use as the default.
 
 Before step 1, ISS-058 is fixed. The guide of FR-094 is on `main` since PR #96.
@@ -339,8 +348,9 @@ Not in the design, or only in part, and not to be dropped by accident:
 | FR-013 | The group and the file stay visible while scrolling. Long names are shortened |
 | FR-068 | Members lose their icon. File rows keep the letters of their language |
 | FR-017 | Hovering and selecting change what the tree shows. References lead to their members, and a selection survives a change of depth |
-| FR-023 | The details always offer every group, a new one included |
-| FR-018 | Enter no longer selects the match. Adds the number of matches, the matches inside closed rows, and closing what the search opened |
+| FR-023 | "New group…" in the details, and "Not in a group" instead of "(none)" |
+| FR-040 | The groups' rows count the places that break rules. The list keeps its state, and the details step through it |
+| FR-018 | Enter no longer selects the match. Adds the number of matches, the matches inside closed rows, and closing what the search opened. Esc clears the selection from everywhere |
 | FR-039 | The core marks accepted violations in the viewer file |
 | FR-042 | Conflict: changes which arcs are drawn as violations, their colour and their label |
 | FR-022 | **+ Group** becomes **New group**, also in `docs/viewer.md` and `docs/quick-start.md` |
@@ -382,13 +392,14 @@ what the agent recommended:
 21. Enter in the search marks a match and does not select it.
 22. WCAG 2.1 AA extends QR-008.
 23. The maintainer tests two tasks with VoiceOver before the last step is released.
-24. Names take at most 45 % of the tree. Long ones are shortened and shown in full on demand.
+24. Names take at most 45 % of the tree, except on a phone. Long ones are shortened and shown in
+    full on demand.
 25. The list of violations keeps its state, and the details step to the previous and next one.
 26. References lead to their members, and a selection survives a change of depth.
 27. The details always offer every group.
 28. The groups' rows count the places that break rules.
 29. Red arcs do not fade, Esc works everywhere, and the keyboard focus never gets lost.
-30. High contrast mode keeps switches, anchors and arcs visible.
+30. High contrast mode keeps switches, group colours, the selected row, anchors and arcs visible.
 
 Decisions 9 and 10 followed an independent review of this text. Decisions 12 to 15 followed two
 design critiques by the agent, which proposed them. Decisions 16 to 23 answer the questions the
@@ -396,7 +407,8 @@ critiques left open. Decisions 24 to 30 followed a review by a fresh agent. The 
 suggested a side panel down to a width of 1000 pixels. That stays as in the header section, because
 the arcs need the width. The agent proposed the details: the widths of 700 and 1200 pixels, the "+"
 for "New group", Packages as the phone's depth without groups, how the pinned rows behave, how names
-are shortened, and where a place counts.
+are shortened and what they get on a phone, the row for the captions below 360 pixels, what the
+groups' rows count and "to check", the order of the places, and that red arcs do not fade at all.
 
 The clickable design shows decisions 7, 9, 11 to 21 and 24 to 30. It hides the module row everywhere,
 and it assigns only packages to groups, not files or modules. This text wins where they differ.
