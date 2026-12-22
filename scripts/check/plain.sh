@@ -149,6 +149,14 @@ grep -q "^java: compiled classes: 0 read" "$L.log" || { cat "$L.log"; fail "a co
 mkdir -p "$P/a" && cp "$P"/examples/src/a/*.java "$P/a/" && touch "$P"/target/classes/a/*.class
 plain_scan copies-inside --exclude src --exclude examples --classes "$P"
 grep -q "^java: compiled classes: 0 read, 0 older" "$L.log" || { cat "$L.log"; fail "a copy in the project's folder gets the uses of an excluded class"; }
+# A src folder that cannot be read does not stop the scan.
+chmod 000 "$P/src"
+if ls "$P/src" >/dev/null 2>&1; then
+  skip "unreadable src folder skipped: root reads it anyway"
+else
+  (plain_scan src-unreadable --exclude src --exclude examples --classes "$P") || { chmod 755 "$P/src"; fail "an unreadable src folder stops the scan"; }
+fi
+chmod 755 "$P/src"
 # Its jars still count for them, also when none of its sources is scanned.
 plain_tree jars
 plain_src src/test/java/m/T.java 'package m; class T { }'
@@ -171,6 +179,12 @@ plain_src libs/a/src/Main.java 'class Main {
 touch "$P"/target/classes/*.class
 plain_scan contested --classes "$P"
 grep -q "^java: compiled classes: 1 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a file gets the uses of the one left out for it"; }
+# Nor with inputs that overlap, where the kept file belongs to the narrower one.
+plain_src libs/a/src/X.java 'class X { static void x() { } }'
+touch "$P"/target/classes/*.class
+plain_scan contested-overlap --classes "$P/services" "$P"
+grep -q "^java: compiled classes: 0 read, 0 older .*, 0 added$" "$L.log" || { cat "$L.log"; fail "a file gets the uses of the one left out when the inputs overlap"; }
+rm "$P/libs/a/src/X.java"
 # A third file that fits the class does not get it either.
 mkdir -p "$P/c/src" && cp "$P/libs/a/src/Main.java" "$P/c/src/" && touch "$P"/target/classes/*.class
 plain_scan contested-third --classes "$P"

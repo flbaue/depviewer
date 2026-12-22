@@ -3,6 +3,7 @@ package discover
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -111,7 +112,9 @@ type Clash struct {
 }
 
 // SettlePlain settles the plain roots of all inputs of a scan (FR-118): a file two inputs found stays
-// in its first root, also when that is a src/<set>/{java,kotlin} folder, and of the files with one path in modules of one name the first by path stays.
+// in its first root, also when that is a src/<set>/{java,kotlin} folder, and of the files with one path
+// in modules of one name the first by path stays. A plain root that keeps a file from another one gets
+// its build folders too, so that the order and overlap of the inputs do not change what they are worth.
 // Plain roots without a file are left out.
 func SettlePlain(roots []Root) ([]Root, []Clash) {
 	type key struct{ module, path string }
@@ -121,11 +124,17 @@ func SettlePlain(roots []Root) ([]Root, []Clash) {
 		root int
 	}
 	var all []entry
-	seen := map[string]bool{}
+	seen := map[string]int{}
 	for i := range roots {
-		roots[i].files = keep(roots[i].files, func(f string) bool { return !seen[f] && !ownedBySet(roots[:i], f) })
+		roots[i].files = keep(roots[i].files, func(f string) bool {
+			first, ok := seen[f]
+			if ok {
+				roots[first].lend(roots[i])
+			}
+			return !ok && !ownedBySet(roots[:i], f)
+		})
 		for _, f := range roots[i].files {
-			seen[f] = true
+			seen[f] = i
 			all = append(all, entry{key{roots[i].Module, relSlash(roots[i].Dir, f)}, f, i})
 		}
 	}
@@ -148,6 +157,15 @@ func SettlePlain(roots []Root) ([]Root, []Clash) {
 		}
 	}
 	return out, clashes
+}
+
+// lend adds the folders where another root looks for jars and compiled classes.
+func (r *Root) lend(o Root) {
+	for _, b := range append([]string{o.ProjectDir}, o.Builds...) {
+		if b != r.ProjectDir && !slices.Contains(r.Builds, b) {
+			r.Builds = append(r.Builds, b)
+		}
+	}
 }
 
 // ownedBySet tells whether one of the src/<set>/{java,kotlin} roots holds the file.
