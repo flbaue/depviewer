@@ -55,8 +55,16 @@ func (e *extractor) edgesOf(m *module, abs string, p *packages.Package, af *ast.
 	})
 	spans := e.spans(af, info)
 	sort.SliceStable(spans, func(i, j int) bool { return spans[i].start < spans[j].start })
-	from := func(pos token.Pos) string { return innermost(spans, pos, fileID) }
-	e.curFileID = fileID
+	shared := e.sharedSpans(af, info, fileID)
+	from := func(pos token.Pos) owners {
+		for _, s := range shared {
+			if s.start <= pos && pos < s.end {
+				return owners{ids: s.ids}
+			}
+		}
+		id := innermost(spans, pos, fileID)
+		return owners{ids: []string{id}, check: id == fileID}
+	}
 	ast.Inspect(af, func(n ast.Node) bool {
 		switch x := n.(type) {
 		case *ast.SelectorExpr:
@@ -67,6 +75,68 @@ func (e *extractor) edgesOf(m *module, abs string, p *packages.Package, af *ast.
 		}
 		return true
 	})
+}
+
+// owners are the elements a reference counts for; check is set for one in a declaration without a
+// node, such as var _ I = T{}, which is a check at compile time.
+type owners struct {
+	ids   []string
+	check bool
+}
+
+// sharedSpan is a part of a declaration that several names share.
+type sharedSpan struct {
+	start, end token.Pos
+	ids        []string
+}
+
+// sharedSpans are the parts of declarations with several names: their type counts for each name, and
+// the one call that gives all their values for the file, once (FR-112).
+func (e *extractor) sharedSpans(af *ast.File, info *types.Info, fileID string) []sharedSpan {
+	var out []sharedSpan
+	add := func(x ast.Expr, ids []string) {
+		if x != nil && len(ids) > 0 {
+			out = append(out, sharedSpan{x.Pos(), x.End(), ids})
+		}
+	}
+	nodes := func(names []*ast.Ident) []string {
+		var ids []string
+		for _, n := range names {
+			if obj := info.Defs[n]; obj != nil && e.declObj[e.objKey(obj)] != "" {
+				ids = append(ids, e.declObj[e.objKey(obj)])
+			}
+		}
+		return ids
+	}
+	for _, decl := range af.Decls {
+		d, ok := decl.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, spec := range d.Specs {
+			switch sp := spec.(type) {
+			case *ast.TypeSpec:
+				if t, ok := sp.Type.(*ast.StructType); ok {
+					for _, f := range t.Fields.List {
+						if len(f.Names) > 1 {
+							add(f.Type, nodes(f.Names))
+						}
+					}
+				}
+			case *ast.ValueSpec:
+				if ids := nodes(sp.Names); len(sp.Names) > 1 {
+					add(sp.Type, ids)
+					if len(sp.Values) == 1 {
+						if len(ids) > 1 {
+							ids = []string{fileID}
+						}
+						add(sp.Values[0], ids)
+					}
+				}
+			}
+		}
+	}
+	return out
 }
 
 // spans are the ranges of the declarations of a file that have a node: functions and methods,
@@ -97,12 +167,10 @@ func (e *extractor) spans(af *ast.File, info *types.Info) []span {
 					e.memberSpans(sp, add)
 				case *ast.ValueSpec:
 					for k, n := range sp.Names {
-						if k == 0 { // the type and values without a name of their own
-							top = true
+						top = true
+						if len(sp.Names) == 1 {
 							add(n, sp.Pos(), sp.End())
-						}
-						top = false
-						if len(sp.Values) == len(sp.Names) {
+						} else if len(sp.Values) == len(sp.Names) {
 							add(n, sp.Values[k].Pos(), sp.Values[k].End())
 						}
 					}
@@ -150,7 +218,7 @@ func (e *extractor) memberSpans(ts *ast.TypeSpec, add func(*ast.Ident, token.Pos
 }
 
 // identEdge emits the edge of one resolved identifier.
-func (e *extractor) identEdge(m *module, ident *ast.Ident, info *types.Info, parents map[ast.Node]ast.Node, from func(token.Pos) string) {
+func (e *extractor) identEdge(m *module, ident *ast.Ident, info *types.Info, parents map[ast.Node]ast.Node, from func(token.Pos) owners) {
 	obj := info.Uses[ident]
 	if obj == nil || obj.Pkg() == nil || !packageLevelOrMember(obj) {
 		return // predeclared (int, error, any, len, nil), package names, locals, type parameters, labels
@@ -159,19 +227,22 @@ func (e *extractor) identEdge(m *module, ident *ast.Ident, info *types.Info, par
 		return // an embedded field's only edge is the extends edge of its struct (FR-111)
 	}
 	kind, target := kindOf(ident, obj, parents, info)
-	if from(ident.Pos()) == e.curFileID {
+	own := from(ident.Pos())
+	if own.check {
 		kind = "uses" // var _ I = T{}: a compile-time check, no call or creation at run time (FR-112)
 	}
 	line := e.pos(ident.Pos()).Line
 	if owner := e.ourPkgs[pkgKey(m.group(), target.Pkg().Path())]; owner != nil || e.joined(m, target) {
 		if id, ok := e.declObj[e.objKey(target)]; ok {
-			e.addEdge(from(ident.Pos()), id, kind, line)
+			for _, o := range own.ids {
+				e.addEdge(o, id, kind, line)
+			}
 		}
 		return // without a node: declared in a file that was skipped
 	}
 	// another package, or a module no go.work joins with this one: an external, as go build sees it
 	if name := topLevelName(target, ident, parents, info); name != "" {
-		e.emitExt(from(ident.Pos()), target.Pkg().Path(), name, kind, line)
+		e.emitExt(own.ids, target.Pkg().Path(), name, kind, line)
 	}
 }
 
@@ -349,13 +420,15 @@ func namedOf(t types.Type) string {
 	return ""
 }
 
-func (e *extractor) emitExt(from, pkgPath, name, kind string, line int) {
+func (e *extractor) emitExt(from []string, pkgPath, name, kind string, line int) {
 	id := "ext:" + pkgPath + "#" + name
 	if !e.extIDs[id] {
 		e.extIDs[id] = true
 		e.externals = append(e.externals, &fexternal{ID: id, Package: pkgPath, Name: name, Q: pkgPath + "." + name})
 	}
-	e.addEdge(from, id, kind, line)
+	for _, o := range from {
+		e.addEdge(o, id, kind, line)
+	}
 }
 
 func (e *extractor) addEdge(from, to, kind string, line int) {

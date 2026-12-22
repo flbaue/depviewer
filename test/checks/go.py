@@ -89,6 +89,20 @@ node("example.com/vendored.Do", "ext-type")                           # the vend
 node("example.com/missing/thing.Name", "ext-type")                    # the missing module likewise
 check(not any(k[2] == "implements" for k in c.edges), "Go has no implements edges")
 
+# A type several names share counts for each of them, one call that gives all their values for the file (ISS-031).
+SV = CART + "."
+for n in ("sharedA", "sharedB", "Shared.first", "Shared.second"):
+    edge(SV + n, CART + ".Item", "uses")
+edge("cart/shared.go", CART + ".pair", "call")
+for n in ("left", "right"):
+    edge(SV + n, CART + ".pair", "call", present=False)
+edge(SV + "only", CART + ".pair", "call")               # the other name is blank
+edge(SV + "own1", CART + ".one", "call")                # a value of its own
+edge(SV + "own2", CART + ".two", "call")
+edge(SV + "own1", CART + ".two", "call", present=False)
+edge(SV + "own3", CART + ".two", "call", present=False)   # the value of the blank name
+edge("cart/shared.go", CART + ".two", "uses")
+
 # Generics: a method on a generic receiver is a child of its type; type parameters and local types
 # give no edge, not even to a package-level type of the same name.
 LIST, T = UTIL + ".List", UTIL + ".T"
