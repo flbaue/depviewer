@@ -6,10 +6,12 @@ A declaration is `<set>:<qualified name>`, in the file src/<set>/...; the set `*
   errors=<n>             the model's errors
   debug:a.Config         is in the model, once
   !main:a.Config         is not
+  a:U -new-> a:C         the same, with an edge of this kind
   debug:a.U > debug:a.C  the first uses the second, or a member of it; ! for: does not
 A name also stands for its members in a dependency. A method's name goes without its parameters.
 """
 import json
+import re
 import sys
 
 d = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -35,11 +37,15 @@ def is_same(k, want, members):
 KINDS = ("module", "package", "file", "ext-root", "ext-package")
 decls = [key(i) for i, n in enumerate(nodes) if n["k"] not in KINDS]
 uses = [(key(e[0]), key(e[1])) for e in d["edges"]]
+kinds = [d["edgeKinds"][e[2]] for e in d["edges"]]
 failures = []
 for fact in sys.argv[2:]:
     no, f = fact.startswith("!"), fact.lstrip("!")
     if f.startswith("errors="):
         ok = d["errors"] == int(f[7:])
+    elif "-> " in f:
+        a, kind, b = re.fullmatch(r"(.*) -(\w+)-> (.*)", f).groups()
+        ok = any(k == kind and is_same(x, a, True) and is_same(y, b, True) for (x, y), k in zip(uses, kinds)) != no
     elif " > " in f:
         a, b = f.split(" > ")
         ok = any(is_same(x, a, True) and is_same(y, b, True) for x, y in uses) != no

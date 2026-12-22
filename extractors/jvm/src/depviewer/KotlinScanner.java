@@ -362,7 +362,14 @@ final class KotlinScanner extends KotlinTypes {
                     recv = seen;
                     int nt = !nodes.get(recv).kind.equals("ext-type") ? nested(recv, s)
                             : names.contains(i - 2) && positions.computeIfAbsent(f, x -> new KotlinTypePositions(this, x)).isType(i) ? nestedExternal(recv, s) : -1;
-                    if (nt >= 0) { addEdge(sp.from, nt, K_USES, line); used.add(nt); typeOf.put(i, nt); names.add(i); outer(sp, nt, K_USES, line); continue; }
+                    if (nt >= 0) {
+                        named(sp, nt, call, line);
+                        used.add(nt);
+                        names.add(i);
+                        typeOf.put(i, nt);
+                        if (call >= 0 && f.match[call] > call) typeOf.put(f.match[call], nt);
+                        continue;
+                    }
                     List<Integer> ms = lookup(recv, s, f.root.place);
                     if (ms.isEmpty()) ms = imported(f, s, recv);
                     if (!ms.isEmpty()) target = pick(ms, isCall);
@@ -393,14 +400,7 @@ final class KotlinScanner extends KotlinTypes {
                 continue;
             }
             if (ty >= 0) {
-                int target = ty, kind = sp.kind >= 0 ? sp.kind : K_USES;
-                if (c2 >= 0 && sp.kind < 0) {
-                    kind = K_NEW;
-                    List<Integer> ctors = members.getOrDefault(see(aliasEnd(ty), f.root.place), Map.of()).get("<init>");
-                    if (ctors != null && !ctors.isEmpty()) target = ctors.get(0);
-                }
-                addEdge(sp.from, target, kind, t.get(at).line);
-                outer(sp, ty, kind, t.get(at).line);
+                named(sp, ty, c2, t.get(at).line);
                 names.add(at);
                 int at2 = valued(ty);
                 used.add(at2);
@@ -416,8 +416,15 @@ final class KotlinScanner extends KotlinTypes {
 
     private final Map<KtFile, KotlinTypePositions> positions = new HashMap<>();
 
-    /** A nested library class counts for its outermost class too, as for Java. */
-    private void outer(Span sp, int type, int kind, int line) {
+    /** Records a named type: with a call, a new instance through its constructor. A nested library class counts for its outermost class too, as for Java. */
+    private void named(Span sp, int type, int call, int line) {
+        int target = type, kind = sp.kind >= 0 ? sp.kind : K_USES;
+        if (call >= 0 && sp.kind < 0) {
+            kind = K_NEW;
+            List<Integer> ctors = members.getOrDefault(see(aliasEnd(type), sp.f.root.place), Map.of()).get("<init>");
+            if (ctors != null && !ctors.isEmpty()) target = ctors.get(0);
+        }
+        addEdge(sp.from, target, kind, line);
         if (outermost.containsKey(type)) addEdge(sp.from, outermost.get(type), kind, line);
     }
 

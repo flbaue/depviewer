@@ -297,6 +297,23 @@ sets_facts "!main:b.U.outer > $E.Ent.isEmpty" "main:b.U.entry > $E.Ent.isEmpty" 
   'main:b.U.entryImport > *:java.util.AbstractMap' \
   'main:b.U.constant > *:kotlin.text.RegexOption' '!main:b.U.constant > *:kotlin.text.RegexOption.IGNORE_CASE' \
   '!main:b.U.constantImport > *:kotlin.text.RegexOption.MULTILINE'
+# A constructor called through the outer class is a new instance, as with an import.
+sets_tree nested-new
+sets_src main/kotlin/a/New.kt 'package a
+import java.util.AbstractMap
+import java.util.AbstractMap.SimpleEntry
+class Outer { class Inner(val x: Int) { fun run() = 1 } }
+class U {
+    fun qualified() = AbstractMap.SimpleEntry(1, 2)
+    fun imported() = SimpleEntry(1, 2)
+    fun own() = Outer.Inner(1).run()
+    fun named() = Outer.Inner::class
+}'
+for f in qualified imported; do
+  sets_facts "main:a.U.$f -new-> *:java.util.AbstractMap.SimpleEntry" "main:a.U.$f -new-> *:java.util.AbstractMap"
+done
+sets_facts 'main:a.U.own -new-> main:a.Outer.Inner.Inner' 'main:a.U.own -call-> main:a.Outer.Inner.run' \
+  'main:a.U.named -uses-> main:a.Outer.Inner' '!main:a.U.named -new-> main:a.Outer.Inner'
 # The same class in an expression, with and without another file that names it (the order of files must not count).
 sets_tree nested-expression
 sets_src main/kotlin/c/E.kt 'package c
