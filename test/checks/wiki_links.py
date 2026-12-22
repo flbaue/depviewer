@@ -3,6 +3,7 @@
 - Broken links: every [[link]] on a wiki page or source record names a page, a source record or
   another Markdown file of the vault, by its filename or one of its `aliases:`.
 - Reciprocal `related:`: when page A lists B, B lists A.
+- Sources: when a wiki page lists a source record in `sources:`, the record's `ingested-pages:` lists the page.
 - Source drift: the archived original at each source record's `origin:` in `raw/` exists, and its
   sha256 matches the record. An origin outside `raw/` (a living doc such as `../AGENTS.md`, a URL
   or a verbal source) is skipped: its drift is an inspect finding for the maintainer.
@@ -84,19 +85,24 @@ def known_names(root):
 def check(root):
     """The errors of the wiki under root, and the number of pages checked."""
     pages = sorted(root.glob("wiki/**/*.md")) + sorted(root.glob("raw/sources/*.md"))
-    names, related, errors = known_names(root), {}, []
+    names, related, cited, errors = known_names(root), {}, {}, []
     for page in pages + [p for p in [root / "_system" / "index.md"] if p.is_file()]:
         text = read(page)
         errors += [f"{page.relative_to(root)}: broken link [[{t}]]" for t in targets(text) if t not in names]
         front = FRONT.match(text)
         if front and page in pages:
             related[page.stem] = {names.get(t, t) for t in targets(field(front[1], "related"))}
+            for source in targets(field(front[1], "sources")):
+                cited.setdefault(names.get(source, source), set()).add(page.stem)
     for page, others in sorted(related.items()):
         for other in sorted(others):
             if other in related and page not in related[other]:
                 errors.append(f"{page}: related lists {other}, which does not list it back")
     for record in sorted(root.glob("raw/sources/*.md")):
         errors += drift(root, record)
+        front = FRONT.match(read(record))
+        listed = {names.get(t, t) for t in targets(field(front[1], "ingested-pages"))} if front else set()
+        errors += [f"{record.stem}: ingested-pages lacks {p}" for p in sorted(cited.get(record.stem, set()) - listed)]
     return errors, len(pages)
 
 
@@ -125,14 +131,15 @@ def self_test():
         (root / "_system" / "anchor.md").write_text("---\naliases: [Q42]\n---\n")
         (root / "raw" / "s.md").write_text("source\n")
         sha = hashlib.sha256(b"source\n").hexdigest()
-        (root / "raw" / "sources" / "SRC-001-s.md").write_text(f"---\norigin: raw/s.md\nsha256: {sha}\n---\n")
+        (root / "raw" / "sources" / "SRC-001-s.md").write_text(f'---\norigin: raw/s.md\nsha256: {sha}\n'
+                                                                'ingested-pages: ["[[FR-002-b]]"]\n---\n')
         (root / "raw" / "sources" / "SRC-002-u.md").write_text("---\norigin: https://example.org/x\nsha256: n/a\n---\n")
         (root / "raw" / "sources" / "SRC-003-v.md").write_text("---\norigin: the maintainer, in a call\n---\n")
         (root / "raw" / "d.png").write_bytes(b"png")
         a = root / "wiki" / "x" / "FR-001-a.md"
         a.write_text('---\nrelated:\n  - "[[FR-002-b]]"\n---\n[[Q42]] [[SRC-001-s|s]] | [[FR-002-b\\|b]] |'
                      ' [[FR-002-b#Rationale]] [[wiki/x/FR-002-b.md]] ![[d.png]]\n')
-        (root / "wiki" / "x" / "FR-002-b.md").write_text('---\nrelated: ["[[FR-001-a]]",\n  "[[Q42]]"]\n---\n'
+        (root / "wiki" / "x" / "FR-002-b.md").write_text('---\nrelated: ["[[FR-001-a]]",\n  "[[Q42]]"]\nsources: ["[[SRC-001-s|s]]"]\n---\n'
                                                        '`[[not-a-link]]`\n```\n[[nor-this]]\n```\n')
         (root / "raw" / "sources" / "SRC-005-l.md").write_text("---\norigin: ../living.md\nsha256: 00\n---\n")
         (root / "_system" / "index.md").write_text("[[FR-001-a]]\n")
@@ -142,12 +149,12 @@ def self_test():
         (root / "raw" / "s.md").write_text("changed\n")
         (root / "raw" / "sources" / "SRC-004-w.md").write_text("---\norigin: raw/gone.md\nsha256: n/a\n---\n")
         (root / "raw" / "t.md").write_text("t\n")
-        (root / "wiki" / "x" / "FR-003-c.md").write_text('---\nrelated: ["[[Q42]]",\n  "[[FR-001-a]]"]\n---\n')
+        (root / "wiki" / "x" / "FR-003-c.md").write_text('---\nrelated: ["[[Q42]]",\n  "[[FR-001-a]]"]\nsources: ["[[SRC-001-s]]"]\n---\n')
         (root / "raw" / "sources" / "SRC-006-t.md").write_text("---\norigin: raw/t.md\n---\n")
         (root / "_system" / "index.md").write_text("[[FR-405-gone]]\n")
         errors = "\n".join(check(root)[0])
         for wanted in ("FR-001-a.md: broken link [[FR-404-gone]]", "FR-002-b: related lists FR-001-a",
-                       "FR-003-c: related lists FR-001-a", "sha256 does not match", "origin raw/gone.md does not exist",
+                       "FR-003-c: related lists FR-001-a", "SRC-001-s: ingested-pages lacks FR-003-c", "sha256 does not match", "origin raw/gone.md does not exist",
                        "no sha256 for raw/t.md", "index.md: broken link [[FR-405-gone]]"):
             if wanted not in errors:
                 sys.exit(f"FAIL: wiki_links.py missed a planted error: {wanted}")
@@ -165,4 +172,4 @@ for e in found:
     print("FAIL:", e)
 if found:
     sys.exit(1)
-print(f"ok ({count} pages: links, related, sources)")
+print(f"ok ({count} pages: links, related, sources, ingested pages)")

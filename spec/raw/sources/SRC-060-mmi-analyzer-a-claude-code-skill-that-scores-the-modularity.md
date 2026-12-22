@@ -10,7 +10,7 @@ source-type: document
 origin: "https://github.com/wfukatsu/claude-skills/blob/a473c961733640533439915b4d623fa48eede7af/skills/mmi-analyzer/references/mmi_scoring_table.md"
 captured: "2026-12-14"
 sha256: 702bee101afbb58a0c76849062b3e54dad4d3ee9da786842843c15e7c23601eb
-ingested-pages: ["[[FR-122-evaluate-with-the-modularity-maturity-index]]", "[[FR-123-evaluate-the-architecture-with-an-evaluation-model]]", "[[FR-130-record-the-cyclomatic-complexity-of-methods]]", "[[FR-059-diff-two-scans-or-branches]]", "[[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]]", "[[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]]"]
+ingested-pages: ["[[FR-122-evaluate-with-the-modularity-maturity-index]]", "[[FR-123-evaluate-the-architecture-with-an-evaluation-model]]", "[[FR-130-record-the-cyclomatic-complexity-of-methods]]", "[[FR-059-diff-two-scans-or-branches]]", "[[FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups]]", "[[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]]", "[[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]]", "[[ISS-027-check-the-mmi-table-of-fr-122-against-lilienthal-s-book]]"]
 ---
 
 # mmi-analyzer: a Claude Code skill that scores the Modularity Maturity Index

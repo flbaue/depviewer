@@ -10,7 +10,7 @@ source-type: document
 origin: "https://claude.ai/artifact/WdKWPjqQYA7U1BdtxXx432"
 captured: "2026-12-14"
 sha256:
-ingested-pages: ["[[FR-122-evaluate-with-the-modularity-maturity-index]]"]
+ingested-pages: ["[[FR-122-evaluate-with-the-modularity-maturity-index]]", "[[ISS-027-check-the-mmi-table-of-fr-122-against-lilienthal-s-book]]"]
 ---
 
 # Research doc: Modularity Maturity Index, how it works in practice
