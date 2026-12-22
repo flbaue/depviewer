@@ -4,9 +4,9 @@ type: functional-requirement
 title: Show evaluation results in the viewer and over MCP
 status: draft
 created: 2026-12-14
-updated: 2026-12-21
+updated: 2026-12-22
 sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]"]
-related: ["[[ISS-027-check-the-mmi-table-of-fr-122-against-lilienthal-s-book]]"]
+related: ["[[ISS-027-check-the-mmi-table-of-fr-122-against-lilienthal-s-book]]", "[[ISS-069-evaluation-in-the-viewer-would-compute-the-scores-a-second-t]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

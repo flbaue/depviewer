@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Reuse the results of unchanged files"
 status: draft
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-22
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
-related: []
+related: ["[[ISS-070-what-can-a-scan-reuse-when-files-have-not-changed]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

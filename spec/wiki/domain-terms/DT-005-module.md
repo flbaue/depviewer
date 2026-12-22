@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-008-usage-reference]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-056-chat-go-support]]"]
-related: ["[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]"]
+related: ["[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]", "[[ISS-063-modules-with-the-same-name-lose-code]]"]
 tags: [domain-term]
 aliases: []
 bounded-context: depviewer

@@ -4,9 +4,9 @@ type: quality-requirement
 title: No dependency is invented
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-22
 sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-008-usage-reference]]"]
-related: []
+related: ["[[ISS-063-modules-with-the-same-name-lose-code]]"]
 tags: [quality-requirement]
 dimensions: [reliable]
 priority: must

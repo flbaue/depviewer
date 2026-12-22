@@ -4,9 +4,9 @@ type: quality-requirement
 title: The check takes about as long as a scan
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-12-22
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
-related: ["[[ISS-011-how-long-may-the-check-take]]"]
+related: ["[[ISS-011-how-long-may-the-check-take]]", "[[ISS-067-the-core-reads-back-the-model-it-wrote-as-untyped-json]]"]
 tags: [quality-requirement]
 dimensions: [efficient]
 priority: should

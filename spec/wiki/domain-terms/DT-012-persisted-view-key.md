@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-064-chat-group-types-in-the-viewer]]"]
-related: ["[[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]]"]
+related: ["[[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]]", "[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]"]
 tags: [domain-term]
 aliases: [view key]
 bounded-context: depviewer

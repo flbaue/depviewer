@@ -6,7 +6,7 @@ status: review
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-003-adr-0001-architecture-for-language-support]]"]
-related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]"]
+related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]", "[[ISS-068-adding-a-language-changes-many-places-in-the-core]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: feature

@@ -4,9 +4,9 @@ type: building-block
 title: MCP server
 status: review
 created: 2026-11-27
-updated: 2026-12-07
+updated: 2026-12-22
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-050-chat-strategic-product-review]]"]
-related: []
+related: ["[[ISS-072-the-mcp-server-answers-nothing-while-a-tool-runs]]"]
 tags: [building-block]
 parent: "[[BB-016-go-scanner-core]]"
 drivers: ["[[FR-047-serve-scan-query-and-check-over-mcp]]", "[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]", "[[GOAL-004-one-answer-in-every-interface]]"]
