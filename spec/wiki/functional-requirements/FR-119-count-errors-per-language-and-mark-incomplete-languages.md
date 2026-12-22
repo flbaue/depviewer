@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-22T02:28:42Z"
 ---
 
 # Count errors per language and mark incomplete languages
