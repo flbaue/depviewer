@@ -17,7 +17,7 @@ testable: true
 
 **Q42 dimensions.** Maintainable, reliable.
 
-Moving or rewriting code, must not change what users get.
+Moving or rewriting code must not change what users get.
 
 **Scenario (Q42 quality scenario).**  <!-- follows [[Q42]], https://quality.arc42.org -->
 - **Source.** The [[STK-004-maintainer|maintainer]].
