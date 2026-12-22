@@ -15,12 +15,13 @@ alone, and then how to run that check from hooks, a skill or MCP. The full refer
   Dart SDK for Dart, Go 1.26+ for Go ([languages](languages.md)). Commands that read a saved model with `--model`
   need none.
 - An architecture file with rules, usually `architecture.json` in the project root
-  ([checking the architecture](usage.md#checking-the-architecture)). Without rules, `check` prints
+  ([checking the architecture](usage.md#checking-the-architecture)). `depviewer init` drafts one for a
+  human to edit ([drafting](drafting.md)). Without rules, `check` prints
   `no rules` and exits 0.
 - `jq` to filter the JSON report, or any other JSON tool.
 
 Each command explains itself: `depviewer --help`, `depviewer check --help`,
-`depviewer query --help`, `depviewer describe --help` and `depviewer mcp --help` print its options,
+`depviewer query --help`, `depviewer describe --help`, `depviewer init --help` and `depviewer mcp --help` print its options,
 exit codes and links to these docs.
 
 Progress and compiler notes go to stderr. Reports and answers go to stdout, so redirect only stdout

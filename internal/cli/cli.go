@@ -49,7 +49,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	return 1
 }
 
-// runCommand runs query, describe or mcp when the command line starts with it; ok is false otherwise.
+// runCommand runs query, describe, init or mcp when the command line starts with it; ok is false otherwise.
 func runCommand(args []string, stdout, stderr io.Writer) (code int, ok bool) {
 	if len(args) == 0 {
 		return 0, false
@@ -59,6 +59,8 @@ func runCommand(args []string, stdout, stderr io.Writer) (code int, ok bool) {
 		return runQuery(args[1:], stdout, stderr), true
 	case "describe":
 		return runDescribe(args[1:], stdout, stderr), true
+	case "init":
+		return runInit(args[1:], stdout, stderr), true
 	case "mcp":
 		return runMCP(args[1:], os.Stdin, stdout, stderr), true
 	}
@@ -144,10 +146,10 @@ func checkInputs(inputs []string) error {
 	first := inputs[0]
 	switch {
 	case isDir(first):
-	case first == "check" || first == "query" || first == "describe" || first == "mcp":
+	case first == "check" || first == "query" || first == "describe" || first == "init" || first == "mcp":
 		return bad(first + " comes first, before the options (" + first + " --help)")
 	default:
-		return bad(fmt.Sprintf("unknown command %q (check, query, describe, mcp, or a folder to scan)", first))
+		return bad(fmt.Sprintf("unknown command %q (check, query, describe, init, mcp, or a folder to scan)", first))
 	}
 	for _, in := range inputs[1:] {
 		if !isDir(in) {

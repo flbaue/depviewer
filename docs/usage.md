@@ -41,13 +41,13 @@ Without a folder, the scan reads the current folder. Each language needs its too
 | `--classes` | Also read the compiled classes of a build for the Java/Kotlin dependencies they hold (see [below](#compiled-classes-java-kotlin)). |
 | `--trust-project` | Let code of the project run: its own toolchains, javac's annotation processors and Go's cgo (see [below](#trusting-the-project)). |
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in `DEPVIEWER_HOME/viewer/`, or the binary's own). |
-| `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help` and `mcp --help` show the page of that command. |
+| `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help`, `init --help` and `mcp --help` show the page of that command. |
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The file was written. |
 | 1 | The scan failed: the jvm extractor failed or no JDK was found for Java and Kotlin, no source files were found, or the output file cannot be written (`cannot write <file>: <reason>`). |
-| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query`, `describe`, `mcp` or a folder (`unknown command "<argument>"`). A command wins over a folder of the same name: scan such a folder as `./mcp`. |
+| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query`, `describe`, `init`, `mcp` or a folder (`unknown command "<argument>"`). A command wins over a folder of the same name: scan such a folder as `./mcp`. |
 
 ### The release binary and a clone
 
@@ -103,7 +103,7 @@ it with a [baseline](#baseline) so only new violations fail the build.
 
 Without `--rules` it reads `architecture.json` from the first project directory. With `--model` you
 must pass `--rules`, and no language toolchain is needed. The file is plain JSON, without comments.
-`version` is optional (missing means 1). Fields depviewer does not know are ignored.
+`version` is optional (missing means 1). Fields depviewer does not know are ignored. `depviewer init` [drafts one](drafting.md).
 
 Without `--view` it checks every view that has rules. A file without rules prints `no rules` and
 exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`, `--trust-project`,

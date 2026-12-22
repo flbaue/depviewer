@@ -9,6 +9,7 @@ const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
        depviewer check [options] (<project-dir>... | --model <deps.json>)
        depviewer query <command> [options] (<project-dir>... | --model <deps.json>)
        depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
+       depviewer init [options] [<project-dir>]
        depviewer mcp
 
   Scans the code below each folder into one model and writes the viewer or the model. Finds
@@ -23,6 +24,7 @@ Commands:
   check                checks the code against the rules of an architecture file (check --help)
   query                answers dependents, dependencies, path, cycles and allowed (query --help)
   describe             prints the groups and rules of an architecture file (describe --help)
+  init                 drafts an architecture file from the code (init --help)
   mcp                  serves scan, check, describe and the queries to AI agents over MCP (mcp --help)
 
 Options:
@@ -176,6 +178,33 @@ Exit codes:
 
 Docs: {docs}/usage.md#describing-the-architecture
       {docs}/agents.md (the loop for AI agents)
+`
+
+const initHelp = `Usage: depviewer init [options] [<project-dir>]
+
+  Scans the project folder (default: the current folder) and writes a draft architecture.json
+  into it, as a start to edit: one group per module, or per package below the package all code
+  shares when there is only one module, in an order the code follows today, with a layers rule
+  over them and a no-cycles rule. Groups that depend on each other share a layer. Test code
+  and libraries get no group.
+
+Options:
+  --force              overwrite an existing architecture.json; only its "exclude" list is kept
+  --cp <classpath>     scan option: extra classpath for Java/Kotlin libraries
+  --classes            scan option: also read the compiled classes
+  --trust-project      scan option: let code of the project run
+  --no-tests           scan option: skip test source folders
+  --exclude <glob>     scan option: leave out matching files and folders, repeatable; also
+                       written to the "exclude" list
+  -h, --help           print this help
+
+Exit codes:
+  0  the file was written
+  1  the scan failed or found no code outside tests, or the file cannot be written
+  2  invalid arguments, or the file exists and --force is not given or cannot keep its
+     "exclude" list
+
+Docs: {docs}/drafting.md
 `
 
 const mcpHelp = `Usage: depviewer mcp
