@@ -373,6 +373,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-054-kotlin-reads-a-nested-library-class-as-its-outer-class]] Kotlin reads a nested library class as its outer class (gap, minor, open)
 - [[ISS-055-kotlin-reads-the-type-arguments-of-an-alias-only-roughly]] Kotlin reads the type arguments of an alias only roughly (gap, minor, open)
 - [[ISS-056-kotlin-drops-an-object-on-the-line-after-an-operator-or-else]] Kotlin drops an object on the line after an operator or else (gap, minor, open)
+- [[ISS-057-kotlin-takes-an-annotation-inside-a-type-or-value-for-the-ty]] Kotlin takes an annotation inside a type or value for the type (gap, minor, open)
 
 ## Sources
 
