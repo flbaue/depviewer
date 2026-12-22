@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-11-28
 sources: ["[[SRC-009-supported-languages]]", "[[SRC-004-guide-for-ai-coding-agents]]"]
-related: []
+related: ["[[ISS-038-java-omits-the-types-named-in-a-permits-clause]]", "[[ISS-039-java-and-typescript-treat-type-arguments-as-base-types]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

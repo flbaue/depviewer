@@ -350,6 +350,15 @@ every capture (the `sys42-capture` skill).
 - [[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]] Should external packages have distinct identities by ecosystem? (question, minor, open)
 - [[ISS-036-how-can-ci-catch-new-violations-in-unchanged-callers]] How can CI catch new violations in unchanged callers? (gap, major, open)
 - [[ISS-037-go-methods-in-separate-files-can-escape-type-cycle-checks]] Go methods in separate files can escape type cycle checks (risk, major, open)
+- [[ISS-038-java-omits-the-types-named-in-a-permits-clause]] Java omits the types named in a permits clause (gap, major, open)
+- [[ISS-039-java-and-typescript-treat-type-arguments-as-base-types]] Java and TypeScript treat type arguments as base types (gap, major, open)
+- [[ISS-040-kotlin-resolves-calls-against-a-local-after-its-block-ends]] Kotlin resolves calls against a local after its block ends (gap, major, open)
+- [[ISS-041-bracket-calls-and-destructuring-lose-method-dependencies]] Bracket calls and destructuring lose method dependencies (gap, major, open)
+- [[ISS-042-parentheses-turn-javascript-and-typescript-calls-into-access]] Parentheses turn JavaScript and TypeScript calls into accesses (gap, minor, open)
+- [[ISS-043-javascript-can-report-zero-errors-for-an-unresolved-call]] JavaScript can report zero errors for an unresolved call (gap, major, open)
+- [[ISS-044-dart-omits-calls-to-overloaded-operators]] Dart omits calls to overloaded operators (gap, major, open)
+- [[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]] Dart assigns a shared field type only to the first field (gap, minor, open)
+- [[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]] How should extractor tests compare equivalent source forms? (question, minor, open)
 
 ## Sources
 
