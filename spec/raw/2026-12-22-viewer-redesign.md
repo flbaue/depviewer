@@ -23,7 +23,8 @@ Seen on `main` at `f96bdbb`, with `test/fixture` and `test/fixture-architecture.
    `PriceCalculator`, which breaks `layering`, `domain-pure` and `no-pkg-cycles`. The viewer draws
    that arc in the same blue as an upward arc that breaks nothing.
 2. The three red arcs lead from Service to Domain. The `layers` rule allows that direction.
-   They are part of the cycle that breaks `no-pkg-cycles`, but `Order.java:25` is what closes it.
+   They are part of the cycle that breaks `no-pkg-cycles`, but `Order.java:25` is the only dependency in it that goes
+   against the layers.
    Levelize puts Domain above Service, so the allowed direction points upward.
 3. The details panel starts with the legend and help. It does not say that rules are broken.
 4. Depth is shown by blue bands behind all rows. They compete with the arcs.
@@ -61,9 +62,9 @@ Seen on `main` at `f96bdbb`, with `test/fixture` and `test/fixture-architecture.
 - Inside a group, rows are levelized.
 
 Levelize shows the actual order of the code, the `layers` rule the intended one (DT-007). In the
-intended order, a dependency from a lower to a higher layer points upward, with two exceptions that
-are still red: one that skips a layer under `strict`, and one between groups the tree cannot put in
-the rule's order, such as an order that places another layer between two subgroups of Core.
+intended order, a dependency from a lower to a higher layer points upward. The exception is an order
+the tree cannot show, such as one that places another layer between two subgroups of Core. A
+dependency that skips a layer under `strict` points downward. All of these are red.
 
 ### Tree
 
@@ -106,7 +107,7 @@ the rule's order, such as an order that places another layer between two subgrou
 
 ## Criteria
 
-On `test/fixture`, scanned with `test/fixture-architecture.json`, at Files:
+On `test/fixture`, scanned with `test/fixture-architecture.json`, at Files, once step 3 is delivered:
 
 - The view "Layers" opens in "As in the rules": Application, Infrastructure, Core with Service above
   Domain, "Not in a group", External.
@@ -139,6 +140,8 @@ Each step is a PR of its own:
 1. **Look and accessibility.** Colours, tree, header, folded help, keyboard and screen reader, axe
    checks. Red keeps the meaning it has today.
 2. **Violations.** The meaning of red, labels for errors and warnings, violations first in the panel.
+   The view still opens in Levelize, so other arcs of the example's cycle point upward and are red
+   until step 3.
 3. **Order.** "As in the rules" and its use as the default.
 
 Before step 1, PR #96 is merged and ISS-058 is fixed.
@@ -195,7 +198,7 @@ module row everywhere. This text wins where they differ.
 ## Open question
 
 The maintainer asked on 2026-12-22 whether the viewer should switch between the view with its rules
-and no rules applied, "to focus more on the cycles". How it works is not decided.
+and no rules applied, "to focus more on the cycles". Whether to add it, and how it works, is not decided.
 
 The agent recommends a switch "Focus" with the values "Rules" and "Cycles". "Rules" is the default in
 a view with rules. A view without rules always has the focus "Cycles" and shows no switch.
@@ -204,9 +207,9 @@ a view with rules. A view without rules always has the focus "Cycles" and shows 
 |---|---|---|
 | Question it answers | Where does the code break our rules? | What depends on each other in a circle? |
 | Groups | as in the view | as in the view |
-| Order | "As in the rules" | Levelize |
+| Order | "As in the rules" with a `layers` rule, otherwise Levelize | Levelize |
 | Red | broken rules | upward arcs that close a cycle |
-| Panel | starts with the broken rules | starts with a list of the cycles, each with its members and the dependencies that close it |
+| Panel | starts with the broken rules | starts with a list of the cycles, each with its members and the arcs that point upward in Levelize |
 | Selecting an entry | shows the arc that breaks the rules | shows all arcs of the cycle and fades the others |
 
 A named focus is clearer than "rules off": the name says what red means, and nobody takes a view
