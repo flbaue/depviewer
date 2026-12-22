@@ -55,7 +55,7 @@ test('FR-119: Dart is incomplete before dart pub get and unmarked after it', asy
   const errors = await errorsOf(page, 'dart');
   expect(errors.one).toBeGreaterThan(0);
   await expect(page.locator('#langs')).toHaveText(`Dart (incomplete: ${errors.one} errors)`);
-  await expect(page.locator('#langs')).not.toHaveAttribute('title', /Kotlin/);
+  await expect(page.locator('#langs')).toHaveAttribute('title', `Analysed languages. Dart reported ${errors.one} errors, so references can be missing or unresolved.`);
   await page.goto(page_('fixture-dart-got.html'));
   await expect(page.locator('#langs')).toHaveText('Dart');
   await expect(page.locator('#langs')).toHaveAttribute('title', 'Analysed languages, all resolved exactly.');

@@ -24,12 +24,20 @@ func TestErrorsPerLanguage(t *testing.T) {
 		"errors and no entry":                 {`"errors": 3, "languages": []`, `[["jvm",[],3]]`},
 		"more errors than the run's":          {`"errors": 3, "languages": [{"language": "java", "modules": ["app"], "errors": 2}, {"language": "kotlin", "modules": ["lib"], "errors": 9}]`, `[["java",["app"],2],["kotlin",["lib"],1]]`},
 		"negative errors":                     {`"errors": -3, "languages": [{"language": "java", "modules": ["app"], "errors": -2}]`, `[["java",["app"],null]]`},
+		"errors beyond any count":             {`"errors": 1e300`, `[["jvm",["app","lib"],1000000000]]`},
 	} {
 		r := newRig(t, "jvm", "Java/Kotlin")
 		r.jvm(t, describeJSON("17.0.1", true, `, "exact": true`), `{"contract": 1, `+c.fragment+`}`)
 		must(t, r.tc.Scan([]discover.Module{module("app", "/p/app", discover.File{Path: "A.java"}), module("lib", "/p/lib", discover.File{Path: "B.kt"})}, true))
 		if got := entries(r.m.Analysis); got != c.want {
 			t.Errorf("%s: %s, want %s", name, got, c.want)
+		}
+		sum := 0
+		for _, o := range r.m.Analysis {
+			sum += jsonv.Int(o.(*jsonv.Object).Get("errors"))
+		}
+		if sum != r.tc.Errors {
+			t.Errorf("%s: the entries have %d errors, the model %d", name, sum, r.tc.Errors)
 		}
 	}
 }

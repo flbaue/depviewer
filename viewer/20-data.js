@@ -84,7 +84,7 @@ function showLanguages() {
   const approx = [...langs].filter(([, l]) => !l.exact).map(([l]) => langLabel(l));
   const failed = [...langs].filter(([, l]) => l.errors).map(([l, { errors }]) => `${langLabel(l)} reported ${count(errors)}, so references can be missing or unresolved.`);
   if (langs.has('kotlin') && langs.has('java') && langs.get('java').errors) failed.push('Java errors for references to Kotlin are expected: javac does not see Kotlin, and depviewer matches those references by name.');
-  el.title = ['Analysed languages' + (approx.length ? `. ${approx.join(', ')} ${approx.length > 1 ? 'are' : 'is'} resolved by name: a few references can be missing.` : ', all resolved exactly.'), ...failed].join(' ');
+  el.title = ['Analysed languages' + (approx.length ? `. ${approx.join(', ')} ${approx.length > 1 ? 'are' : 'is'} resolved by name: a few references can be missing.` : failed.length ? '.' : ', all resolved exactly.'), ...failed].join(' ');
 }
 
 // One details line per language of a module: tool, version, source and extractor.

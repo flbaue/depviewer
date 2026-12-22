@@ -55,7 +55,7 @@ for a in frag.get("languages") or []:
           and all(m in modules for m in a.get("modules") or ([] if a.get("errors") else [None])), f"fragment: languages entry {a}")
     check(is_int(a.get("errors", 0)), f"fragment: errors of languages entry {a}")
 # an entry without modules holds the errors of modules that are not in the model (FR-119)
-if any("errors" in a for a in frag.get("languages") or []):
+if frag.get("languages"):
     check(sum(a.get("errors", 0) for a in frag["languages"]) == frag.get("errors"), "fragment: the errors of the languages do not add up")
 
 ids, loc_of_file, file_of = {}, {}, {}

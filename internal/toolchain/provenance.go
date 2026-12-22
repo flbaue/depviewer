@@ -14,7 +14,7 @@ func (t *Toolchain) provenance(frag *jsonv.Object, r *run) {
 	if !ok {
 		langs = []any{jsonv.NewObject()}
 	}
-	count := &tally{left: max(0, jsonv.Int(frag.Get("errors"))), counted: map[int]bool{}}
+	count := &tally{left: errorsOf(frag), counted: map[int]bool{}}
 	var entries []model.Provenance
 	sources, bySource := r.group(func(c *choice) string { return jsonv.Key(c.source) })
 	for _, s := range sources {
@@ -51,6 +51,14 @@ func (t *Toolchain) entriesOf(langs []any, mods []string, c *choice, count *tall
 	return entries
 }
 
+// maxErrors holds a run's count so low that the sum of all runs fits an int.
+const maxErrors = 1_000_000_000
+
+// errorsOf is the `errors` of a fragment or of an entry of its `languages`, held to a sane count.
+func errorsOf(o *jsonv.Object) int {
+	return min(max(0, jsonv.Int(o.Get("errors"))), maxErrors)
+}
+
 // tally hands a run's errors out to its entries.
 type tally struct {
 	left    int          // errors no entry has yet
@@ -64,7 +72,7 @@ func (c *tally) take(i int, a *jsonv.Object) int {
 		return 0
 	}
 	c.counted[i] = true
-	n := min(max(0, jsonv.Int(a.Get("errors"))), c.left)
+	n := min(errorsOf(a), c.left)
 	c.left -= n
 	return n
 }

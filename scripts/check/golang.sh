@@ -328,6 +328,12 @@ PY
   DEPVIEWER_GO="$DEVELGO" dv --trust-project -o "$OUT/fixture-go-devel.json" test/fixture-go/util > "$OUT/fixture-go-devel.log" 2>&1
   python3 -I -c 'import json,sys; sys.exit(not any(n.get("q") == "example.com/util.Sum" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-devel.json" \
     || { cat "$OUT/fixture-go-devel.log"; fail "--trust-project: a devel Go must load the modules"; }
+  # FR-119: the entry of a module that does not load names the Go that tried, here one a toolchain
+  # line switched to: the fake says so and leaves the rest to the real go.
+  sed -e '2d' -e 's/devel go1.28-abc123 Mon Jan 1/go1.28.1/' "$DEVELGO" > "$DEVROOT/bin/go.new" && chmod +x "$DEVROOT/bin/go.new" && mv "$DEVROOT/bin/go.new" "$DEVELGO"
+  DEPVIEWER_GO="$DEVELGO" dv --trust-project -o "$OUT/go-badmod-switch.json" "$OUT/go-odd/badmod" > "$OUT/go-badmod-switch.log" 2>&1
+  python3 -I -c 'import json,sys; sys.exit([(a["version"], a["modules"], a.get("errors")) for a in json.load(open(sys.argv[1]))["analysis"]] != [("1.28.1", [], 1)])' "$OUT/go-badmod-switch.json" \
+    || { cat "$OUT/go-badmod-switch.log"; fail "the errors of a module that did not load must name the Go that tried"; }
   # FR-109: under --trust-project the go switches toolchains as GOTOOLCHAIN says, and provenance names
   # the Go that loaded each module. This downloads go1.26.1 into an empty module cache, so it runs
   # only with DEPVIEWER_CHECK_NETWORK=1 (CI sets it).
