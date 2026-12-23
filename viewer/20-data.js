@@ -56,7 +56,7 @@ function load(data) {
   }
   const edges = data.edges.map(([f, t, k, c, l], i) => ({ i, f: nodes[f], t: nodes[t], k: kinds[k] || 'uses', c: c || 1, lines: l || [] }));
   const analysis = Array.isArray(data.analysis) ? data.analysis.filter(a => a && typeof a === 'object') : [];
-  D = { title: data.title || 'Dependencies', generated: data.generated || '', errors: data.errors || 0, nodes, edges, byOKey, analysis };
+  D = { title: data.title || 'Dependencies', generated: data.generated || '', errors: data.errors || 0, nodes, edges, byOKey, analysis, own: data === EMBEDDED };
   $('#title').textContent = D.title;
   showLanguages();
   document.title = D.title + ' – Dependencies';
@@ -119,6 +119,11 @@ function loadViews() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(storeKey())); } catch (e) { s = null; }
   const emb = EMBEDDED_VIEWS && Array.isArray(EMBEDDED_VIEWS.views) ? JSON.parse(JSON.stringify(EMBEDDED_VIEWS)) : null;
+  // What the scanner found belongs to its own model, not to another one loaded into the page: it names nodes by index.
+  if (emb && !D.own) for (const e of emb.views) {
+    delete e.violations;
+    for (const m of [e.matched, e.excluded]) for (const k of Object.keys(m || {})) if (k[0] === '#') delete m[k];
+  }
   if (!(s && Array.isArray(s.views)) && emb) s = emb;
   V = s && Array.isArray(s.views) ? s : { views: [], current: null };
   // Patterns, rules, what the scanner resolved from them and all fields the viewer does not edit come
@@ -412,6 +417,8 @@ function build() {
     }
   };
   roots.forEach(r => walk(r, []));
+  // Around both a type in another group and what it is written in, its lines count once.
+  for (const n of list) if (n.apart && n.op.gen === gen) for (const a of n.anc) if (a !== n && n.op.anc.includes(a)) a.loc -= n.loc;
   M = { roots, free, oneModule, groups, nodes: list, byKey: new Map(list.map(n => [n.key, n])) };
   $('#levels button[data-v="0"]').disabled = !groups.length;
 }

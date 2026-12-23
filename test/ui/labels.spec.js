@@ -95,3 +95,38 @@ test('FR-141: the label is whole and inside the tree at every width, also next t
     }
   }
 });
+
+test('FR-141: a forbidden cycle without an upward arc is marked as a whole', async ({ page }, info) => {
+  // The package a holds X.java and Z.java, its subpackage a.b holds Y.java: X uses Y, and Y uses Z.
+  const file = (n, dir, p) => ({ k: 'file', n, path: dir + n, p });
+  const model = { title: 'sub', edgeKinds: ['uses'], nodes: [{ k: 'module', n: 'sub' }, { k: 'package', n: 'a', q: 'a', p: 0 }, { k: 'package', n: 'b', q: 'a.b', p: 1 },
+    file('X.java', 'a/', 1), file('Z.java', 'a/', 1), file('Y.java', 'a/b/', 2)], edges: [[3, 5, 0, 1, [1]], [5, 4, 0, 1, [2]]] };
+  await openChecked(page, info, { rules: v => { v.groups = []; v.assign = {}; v.rules = [{ id: 'cyc', kind: 'no-cycles', level: 'package' }]; },
+    model: m => { for (const k of Object.keys(m)) delete m[k]; Object.assign(m, model); } });
+  expect(await red(page)).toEqual(['X.java > Y.java', 'Y.java > Z.java']);
+  await expect(labels(page)).toHaveText(['cyc', 'cyc']);
+});
+
+test('FR-141: hovering stays fast with a thousand labels', async ({ page }, info) => {
+  test.setTimeout(60000);
+  await openChecked(page, info, { rules: v => { v.groups = [{ id: 'g1', name: 'G1', color: '#e07a2f' }, { id: 'g2', name: 'G2', color: '#2a9d8f' }]; v.assign = { 'P:many:a': 'g1', 'P:many:b': 'g2' }; v.rules = [{ id: 'no', kind: 'forbid', from: 'g1', to: 'g2' }]; },
+    model: m => {
+      for (const k of Object.keys(m)) delete m[k];
+      const nodes = [{ k: 'module', n: 'many' }, { k: 'package', n: 'a', q: 'a', p: 0 }, { k: 'package', n: 'b', q: 'b', p: 0 }], edges = [];
+      for (const [i, d] of ['a', 'b'].entries()) for (let j = 0; j < 1000; j++) nodes.push({ k: 'file', n: `${d}${j}.java`, path: `${d}/${d}${j}.java`, p: i + 1 });
+      for (let j = 0; j < 3000; j++) edges.push([3 + j % 1000, 1003 + (j * 7 + Math.floor(j / 1000)) % 1000, 0, 1, [1]]);
+      Object.assign(m, { title: 'many', edgeKinds: ['uses'], nodes, edges });
+    } });
+  await row(page, 'G1').locator('.nm').click();
+  await page.evaluate(() => { const v = document.querySelector('#view'); v.scrollTop = v.scrollHeight / 2; });
+  await expect(labels(page).first()).toBeAttached();
+  const n = await labels(page).count();
+  expect(n).toBeGreaterThan(0);
+  expect(n).toBeLessThan(400);   // only around the visible part
+  const ms = await page.evaluate(() => {
+    const at = i => document.querySelectorAll('#rows .row')[i], times = [];
+    for (let i = 3; i < 12; i++) { const t = performance.now(); at(i).dispatchEvent(new MouseEvent('mousemove', { bubbles: true, screenX: i })); void document.body.offsetHeight; times.push(performance.now() - t); }
+    return times.sort((a, b) => a - b)[4];
+  });
+  expect(ms).toBeLessThan(100);
+});
