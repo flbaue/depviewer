@@ -4,7 +4,7 @@ type: functional-requirement
 title: Read the viewer on a phone
 status: draft
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 26
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-23T17:00:30Z"
 ---
 
 # Read the viewer on a phone

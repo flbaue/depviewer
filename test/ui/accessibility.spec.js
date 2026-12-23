@@ -2,7 +2,7 @@
 // test/checks/viewer_contrast.py checks the arcs on row colours. While a row is hovered they come with FR-135.
 const { test, expect } = require('@playwright/test');
 const axe = require('axe-core');
-const { page_, row, openPhysical, clickArc } = require('./helpers');
+const { page_, row, reach, openPhysical, clickArc } = require('./helpers');
 
 async function violations(page, where) {
   if (!await page.evaluate(() => !!window.axe)) await page.evaluate(axe.source);
@@ -19,7 +19,7 @@ for (const [name, use] of Object.entries({
   test.describe(name, () => {
     test.use(use);
     test(`QR-008: axe-core finds nothing in ${name}`, async ({ page }) => {
-      await page.goto(page_('fixture-bare.html'));
+      await page.goto(page_('fixture-bare.html') + '?level=2');
       await violations(page, 'guide');
       await page.goto(page_('fixture-arch.html') + '?level=4');
       await violations(page, 'overview of a view');
@@ -31,14 +31,15 @@ for (const [name, use] of Object.entries({
       await page.click('#addGroup');
       await violations(page, 'new group being named, sorted by lines');
       await openPhysical(page, 'fixture.html', '?level=2');
-      await row(page, 'Order.java').locator('.nm').click();
+      await (await reach(page, 'Order.java')).locator('.nm').click();
       await page.evaluate(() => document.querySelectorAll('#pbody details').forEach(d => { d.open = true; }));
       await violations(page, 'details of a file');
       await clickArc(page, 'Order.java', 'PriceCalculator.java');
       await page.setViewportSize({ width: page.viewportSize().width, height: 480 });
       await page.locator('#pbody li[data-e] button').first().click();
       await violations(page, 'marked reference and the button to the other end');
-      await row(page, 'com.example').locator('.nm').click();
+      await page.locator('#view').evaluate(e => { e.scrollTop = 0; });
+      await (await reach(page, 'com.example')).locator('.nm').click();
       await violations(page, 'details of a package');
       await page.click('#viewMenu summary');
       await violations(page, 'details of an arc, open menu');
@@ -52,7 +53,7 @@ test.describe('text spacing', () => {
   test.use({ viewport: { width: 320, height: 640 } });
   test('QR-008: with the text spacing of WCAG 1.4.12 nothing outside the tree scrolls sideways at 320 pixels', async ({ page }) => {
     await openPhysical(page, 'fixture.html', '?level=2');
-    await row(page, 'Order.java').locator('.nm').click();
+    await (await reach(page, 'Order.java')).locator('.nm').click();
     await page.addStyleTag({ content: '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }' });
     const wide = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('header, main, aside, #pbody')]
       .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.tagName + '#' + e.id));
@@ -66,12 +67,12 @@ test.describe('text spacing', () => {
 test.describe('forced colours', () => {
   test.use({ forcedColors: 'active' });
   test('QR-008: with forced colours the active depth, the selected row, rails, anchors and arcs stay visible', async ({ page }) => {
-    await page.goto(page_('fixture.html'));
+    await page.goto(page_('fixture.html') + '?level=2');
     const css = (selector, prop, pseudo) => page.locator(selector).first().evaluate((e, [p, ps]) => getComputedStyle(e, ps)[p], [prop, pseudo]);
     const canvas = await css('body', 'backgroundColor');
     expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
     expect(await css('#levels button[aria-pressed=true]', 'backgroundColor')).not.toBe(await css('#levels button[aria-pressed=false]', 'backgroundColor'));
-    await row(page, 'Order.java').locator('.nm').click();
+    await (await reach(page, 'Order.java')).locator('.nm').click();
     expect(await css('#rows .row.sel', 'backgroundColor')).not.toBe(canvas);
     expect(await css('#rows .row .rail', 'backgroundColor')).not.toBe(canvas);
     expect(await css('#arcs circle.anc', 'fill')).not.toBe(canvas);
@@ -81,7 +82,7 @@ test.describe('forced colours', () => {
 
 test('QR-008: the keyboard focus is visible on every tab stop', async ({ page }) => {
   await openPhysical(page, 'fixture.html', '?level=2');
-  await row(page, 'Order.java').locator('.nm').click();
+  await (await reach(page, 'Order.java')).locator('.nm').click();
   await page.evaluate(() => { document.activeElement.blur(); });
   const seen = new Set();
   for (let i = 0; i < 60; i++) {

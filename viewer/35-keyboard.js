@@ -81,7 +81,7 @@ rowsEl.addEventListener('blur', () => { drawPins(); showFullName(); });
 function rowText(n) {
   return [KIND_LABEL[n.k] || n.k, `depends on ${n.nOut}, used by ${n.nIn}`,
     ...(n.k === 'group' && !n.children.length ? ['empty'] : []), ...(st.sort === 'loc' ? [`${n.loc} lines`] : st.sort === 'elems' ? [`${n.elems} elements`] : []),
-    ...(n.found ? [`${n.found} matches inside`.replace(/^(1 match)es/, '$1')] : []), ...(n.cyc ? ['part of a cycle'] : []), ...(n.viol || ownViolations(n).length ? ['part of a rule violation'] : [])].join(', ');
+    ...(n.found ? [`${n.found} matches inside`.replace(/^(1 match)es/, '$1')] : []), ...(n.cyc ? ['part of a cycle'] : []), ...n.marks.map(m => m.text), ...(n.viol || ownViolations(n).length ? ['part of a rule violation'] : [])].join(', ');
 }
 const rowLabel = n => `${n.n}, ${rowText(n)}`;
 function rowAria(n) {
@@ -98,8 +98,8 @@ function countReferences() {
     const A = e.f.anc, B = e.t.anc;
     let i = 0;
     while (i < A.length && i < B.length && A[i] === B[i]) i++;
-    for (let j = i; j < A.length; j++) { A[j].nOut += e.c; if (e.viol) A[j].viol = true; }
-    for (let j = i; j < B.length; j++) { B[j].nIn += e.c; if (e.viol) B[j].viol = true; }
+    for (let j = i; j < A.length; j++) { A[j].nOut += e.c; if (e.hits) A[j].viol = true; }
+    for (let j = i; j < B.length; j++) { B[j].nIn += e.c; if (e.hits) B[j].viol = true; }
   }
 }
 
@@ -111,26 +111,29 @@ function announce(text) {
   liveTimer = setTimeout(() => { $('#live').textContent = text; }, 150);
 }
 
-const panelSubject = () => st.selArc ? 'arc ' + st.selArc.key : st.sel ? 'row ' + st.sel.key : '';
+const panelSubject = () => st.selArc ? 'arc ' + st.selArc.key : st.selCyc ? 'cycle ' + st.selCyc.key : st.sel ? 'row ' + st.sel.key : '';
 function announcePanel() {
   const a = st.selArc, n = st.sel;
-  announce(a ? `${frozen ? 'Selected: ' : 'Details of '}${a.from.n} depends on ${a.to.n}, ${a.count} reference${a.count === 1 ? '' : 's'}` : n ? 'Details of ' + rowLabel(n) : 'Selection cleared');
+  announce(a ? `${frozen ? 'Selected: ' : 'Details of '}${a.from.n} depends on ${a.to.n}, ${a.count} reference${a.count === 1 ? '' : 's'}` : n ? 'Details of ' + rowLabel(n) : st.selCyc ? 'Cycle of ' + cycleName(st.selCyc) : 'Selection cleared');
 }
 
 // Renders the panel. A control in it that had the focus keeps it. When the panel shows something else,
 // its heading gets the focus. Without the focus in the panel, the change is announced.
-let shown = '';
+let shown = '', shownPick = null, shownOrigin = null;
 function showPanel() {
   const had = pbody.contains(document.activeElement) ? document.activeElement : null;
   const id = e => e.tagName + JSON.stringify(e.dataset) + (e.tagName === 'SELECT' ? '' : e.textContent), was = had && id(had);
-  const subject = panelSubject(), same = subject === shown;
-  shown = subject;
+  const subject = panelSubject(), origin = st.sel && st.sel.origin;
+  // In another group the row of the same package can have another key.
+  const same = subject === shown || !!origin && origin === shownOrigin && st.pick === shownPick;
+  shown = subject; shownPick = st.pick; shownOrigin = origin;
   if (keepsList()) { markRef(); if (!same) announcePanel(); return; }
   frozen = false;
   renderPanel();
+  const back = backInOverview(!!had);
   if (!had) { if (!same) announcePanel(); return; }
   const to = same && [...pbody.querySelectorAll('button, select, summary')].find(e => id(e) === was);
-  if (!to) { focusHeading(); return; }
+  if (!to) { if (!back) focusHeading(); return; }
   const closed = to.closest('details:not([open])');
   if (closed) closed.open = true;
   to.focus();

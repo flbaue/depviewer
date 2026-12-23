@@ -1,6 +1,6 @@
 // <option>s for all groups of a view as full paths ("Core › Domain"), optionally leaving out a subtree.
-function groupOptions(v, selected, exclude) {
-  return `<option value="">(none)</option>` + v.groups
+function groupOptions(v, selected, exclude, none = '(none)') {
+  return `<option value="">${none}</option>` + v.groups
     .filter(g => !exclude || !inGroup(v, g.id, exclude))
     .map(g => [groupPath(v, g), g]).sort((a, b) => a[0].localeCompare(b[0]))
     .map(([p, g]) => `<option value="${esc(g.id)}"${g.id === selected ? ' selected' : ''}>${esc(p)}</option>`).join('');
@@ -17,12 +17,17 @@ const guideHtml = () => `<section class="guide" aria-label="First steps">
       <div class="head"><h2>First steps</h2><button data-guide="close" aria-label="Close the guide" title="Close the guide">✕</button></div>
       <ol><li><b>Read the arcs.</b> An arc connects a row with one it depends on. Grey arcs on the left point down, blue ones on the right point up. Red ones close a cycle.</li>
       <li><b>Look closer.</b> Click <b>+</b> to open a row. Click a row or an arc to see its dependencies here.</li>
-      <li><b>Draw your first group.</b> Click <button data-guide="group">New group</button>, type a name and press Enter. Then drag packages, files or modules onto it. The code itself does not change.</li></ol></section>`;
+      <li><b>Draw your first group.</b> Click <button data-guide="group">New group</button>, type a name and press Enter. Then drag packages, files, types or modules onto it. The code itself does not change.</li></ol></section>`;
 function closeGuide() {
   guideClosed = true;
   try { localStorage.setItem(GUIDE_KEY, 'closed'); } catch (e) { /* storage unavailable */ }
   showPanel();
   focusHeading();   // the button is gone: keep the focus of keyboard users in the panel
+}
+
+function rulesHtml(b) {
+  const l = b ? [...b.errors, ...b.warnings] : [];
+  return l.length ? `<h3>Rule violations</h3><ul style="padding-left:0">${l.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity)} · ${x.exact ? 'exact' : 'by name'}</li>`).join('')}</ul>` : '';
 }
 
 function renderPanel() {
@@ -32,26 +37,26 @@ function renderPanel() {
   if (st.selArc) {
     const a = st.selArc;
     pbody.innerHTML = nav + `<h2>${icon(a.from)}${esc(a.from.n)}</h2><div class="sub" style="margin:2px 0 2px 22px">depends on</div><h2>${icon(a.to)}${esc(a.to.n)}</h2>` +
-      `<div class="kv"><span>References</span><span>${a.count}</span>${a.cyc ? '<span>Cycle</span><span style="color:var(--cyc)">yes — the two sides depend on each other</span>' : ''}</div>` +
-      (a.viol ? `<h3>Rule violations</h3><ul style="padding-left:0">${a.viol.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · ${x.exact === false ? 'by name' : 'exact'}</li>`).join('')}</ul>` : '') +
+      `<div class="kv"><span>References</span><span>${a.count}</span>${a.cyc ? `<span>Cycle</span><span class="${inRules() ? '' : 'red'}">yes — the two sides depend on each other</span>` : ''}</div>` +
+      rulesHtml(a.broken) +
       `<h3>Dependencies</h3><ul style="padding-left:0">${a.edges.slice(0, 500).map(edgeLi).join('')}</ul>`;
     return;
   }
+  if (st.selCyc) { pbody.innerHTML = nav + cycleHtml(st.selCyc); return; }
   const n = panelRow = st.sel;
   if (!n) {
     const v = curView(), guide = guideShown();
-    pbody.innerHTML = `${guide ? guideHtml() : ''}<h2>Overview</h2><p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
-      ${D.errors ? `<p class="help">The scan reported ${D.errors} compile errors; references that could not be resolved are listed under External › (unresolved).</p>` : ''}
+    pbody.innerHTML = `${guide ? guideHtml() : ''}<h2>Overview</h2>${inRules() ? '' : cyclesHtml()}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
-      ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
+      ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files, types or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
       <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
-        : guide ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages or files onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
+        : guide ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages, files or types onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
       <p>Views are saved in this browser. Use ⋯ › Export views to keep or share them.</p>
       <h3>How to use</h3>
       <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
-      <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; a red bar marks elements that are part of a cycle.</p>
-      <p>Hover a row or arc to highlight it, click to see the individual references with line numbers. Double-click a row (or click +/−) to expand it.</p></div></details>`;
+      <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; in the focus Cycles, a red bar marks elements that are part of a cycle.</p>
+      <p>Hover a row or arc to highlight it, click to see the individual references with line numbers. Double-click a row (or click +/−) to expand it.</p></div></details>${scanHtml()}`;
     return;
   }
   const out = active.filter(e => within(e.f, n) && !within(e.t, n) && (!e.nest || st.nest));
@@ -59,7 +64,8 @@ function renderPanel() {
   const sum = l => l.reduce((s, e) => s + e.c, 0);
   const cycWith = n.cyc ? (n.parent && n.parent !== M.free ? n.parent.sorted : M.top).filter(x => x !== n && x.scc === n.scc) : [];
   const kv = [['Kind', (KIND_LABEL[n.k] || n.k) + (n.v && VIS[n.v] && !n.ext ? ` · ${VIS[n.v]}` : '') + (n.st ? ' · static' : '')]];
-  if (n.file && LEVEL[n.k] >= 2 && !n.ext) kv.push(['Location', `${n.file.path || n.file.n}${n.line > 1 ? ':' + n.line : ''}`]);
+  const file = !n.ext && LEVEL[n.k] >= 2 && fileOf(n);
+  if (file) kv.push(['Location', `${file.path || file.n}${n.line > 1 ? ':' + n.line : ''}`]);
   if (n.loc) kv.push(['Lines', n.loc]);
   if (n.elems) kv.push(['Elements', n.elems]);
   if (st.sort === 'levelize' && n !== M.free) kv.push(['Level', n.level]);
@@ -71,7 +77,7 @@ function renderPanel() {
       .sort((a, b) => origLabel(a).localeCompare(origLabel(b)));
     extra = `<h3>Assigned (${items.length})</h3>` + (items.length
       ? `<ul style="padding-left:0">${items.map(o => `<li class="item" data-o="${esc(o.okey)}"><button class="ref">${icon(o)}${esc(origLabel(o))}</button><button class="x" data-unassign="${esc(o.okey)}" title="Remove from group" aria-label="Remove ${esc(origLabel(o))} from the group">✕</button></li>`).join('')}</ul>`
-      : `<p class="help">Nothing directly. Drag packages, files or modules onto the group row${n.children.some(c => c.k === 'group') ? ', or into one of its subgroups' : ''}.</p>`);
+      : `<p class="help">Nothing directly. Drag packages, files, types or modules onto the group row${n.children.some(c => c.k === 'group') ? ', or into one of its subgroups' : ''}.</p>`);
   }
   let gs = groupSelect(n);
   if (n.k === 'group') {
@@ -81,11 +87,11 @@ function renderPanel() {
   }
   // no-ungrouped violations name the element itself (spec/wiki/functional-requirements/FR-040-show-rule-violations-in-the-viewer.md).
   const own = ownViolations(n);
-  pbody.innerHTML = nav + `<h2>${icon(n)}${esc(n.n)}${n.cyc ? '<span class="badge">cycle</span>' : ''}</h2>` +
+  pbody.innerHTML = nav + `<h2>${icon(n)}${esc(n.n)}${n.cyc ? `<span class="badge${inRules() ? ' quiet' : ''}">cycle</span>` : ''}</h2>` +
     (n.q !== n.n ? `<div class="sub">${esc(n.q)}</div>` : '') +
     `<div class="kv">${kv.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}${gs}</div>` + extra +
     (own.length ? `<h3>Rule violations</h3><ul style="padding-left:0">${own.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · in no group</li>`).join('')}</ul>` : '') +
-    (cycWith.length ? `<h3 style="color:var(--cyc)">In a cycle with</h3><ul style="padding-left:0">${cycWith.map(x => `<li data-k="${esc(x.key)}"><button class="ref">${icon(x)}${esc(x.n)}</button></li>`).join('')}</ul>` : '') +
+    (cycWith.length ? `<h3 class="${inRules() ? '' : 'red'}">In a cycle with</h3><ul style="padding-left:0">${cycWith.map(x => `<li data-k="${esc(x.key)}"><button class="ref">${icon(x)}${esc(x.n)}</button></li>`).join('')}</ul>` : '') +
     `<h3>Depends on (${sum(out)})</h3>${groupList(out, 'out', n.k === 'group')}` +
     `<h3>Used by (${sum(inc)})</h3>${groupList(inc, 'in', n.k === 'group')}`;
 }
@@ -249,7 +255,9 @@ pbody.addEventListener('click', ev => {
   const u = ev.target.closest('[data-unmanual]');
   if (u) { unassignManual(u.dataset.unmanual); return; }
   if (ev.target.closest('[data-nav]')) { setPick(null); return; }
+  if (ev.target.dataset.all === 'cycles') { allCycles = true; renderPanel(); focusHeading(); return; }
   const li = ev.target.closest('li'); if (!li) return;
+  if (li.dataset.cyc) { selectCycle(li.dataset.cyc); return; }
   if (li.dataset.e) { followRef(+li.dataset.e); return; }
   let n = null;
   if (li.dataset.k) n = M.byKey.get(li.dataset.k);
@@ -258,8 +266,33 @@ pbody.addEventListener('click', ev => {
 });
 pbody.addEventListener('toggle', ev => { if (ev.target.classList.contains('fold')) helpOpen = ev.target.open; }, true);
 pbody.addEventListener('change', ev => {
-  if (ev.target.dataset.assign) assign(ev.target.dataset.assign, ev.target.value || null);
+  if (isNew(ev.target)) { if (passing(ev)) askNew(ev.target); else addGroup(null, ev.target.dataset.assign); }
+  else if (ev.target.dataset.assign) assign(ev.target.dataset.assign, ev.target.value || null);
   else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
+});
+
+// In a closed list a key such as ArrowDown chooses at once. "New group…" then waits for Enter, so that nobody
+// creates a group in passing.
+const isNew = s => !!s.dataset.assign && 'new' in s.selectedOptions[0].dataset;
+let choiceKey = null;
+const passing = () => choiceKey !== null && choiceKey !== 'Enter' && choiceKey !== ' ';
+function askNew(select) {
+  select.insertAdjacentHTML('afterend', ' <span class="sub ask">Press Enter to create it</span>');
+  announce('New group. Press Enter to create it');
+}
+pbody.addEventListener('keydown', ev => {
+  if (!ev.target.dataset.assign) return;
+  choiceKey = ev.key;
+  setTimeout(() => { choiceKey = null; });
+  const asked = ev.target.parentElement.querySelector('.ask');
+  if (asked && ev.key === 'Enter') { ev.preventDefault(); addGroup(null, ev.target.dataset.assign); }
+});
+// Leaving it chooses the group again that it had. The panel is not rendered: the focus is on its way to a control in it.
+pbody.addEventListener('focusout', ev => {
+  const s = ev.target, asked = s.isConnected && s.dataset.assign && s.parentElement.querySelector('.ask');
+  if (!asked) return;
+  asked.remove();
+  s.selectedIndex = Math.max(0, [...s.options].findIndex(o => o.defaultSelected));
 });
 
 function readFile(f) {

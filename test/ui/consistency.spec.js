@@ -110,10 +110,6 @@ for (const pattern of [false, true]) {
         }
       }
       expect(placements).toMatchObject({ OrderService: 'Application', Database: 'Storage' });
-      // FR-132: remove this expected failure when the viewer supports independent type groups.
-      // A missing row or any other unexpected group must still fail the suite.
-      expect(['Application', 'Infrastructure']).toContain(placements.Repository);
-      test.fail(true, 'FR-132: Repository currently inherits Application from Orders.kt');
       expect(placements.Repository).toBe('Infrastructure');
     });
   });

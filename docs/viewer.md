@@ -25,15 +25,18 @@ same as the one in the header. The overview and the folded **Help** below it sta
 Below a width of 1200 pixels the details stand under the tree and **New group** is a **+**. The numbers
 of files, types, members, dependencies and cycles are in the overview.
 
+On a phone (below 700 pixels) a view with groups opens at **Groups**, anything else at **Packages**. Rows and
+controls are large enough for a finger. Rename, delete and assign in the details.
+
 ## Tree and arcs
 
 - The tree shows module › package › file › type › method/field. Package chains with a single
   child are merged (`com.example.domain`).
 - Arcs connect the **visible** rows. A collapsed node rolls up the dependencies of everything
   inside it, so you can look at the same code at package, file, type or member level.
-- Downward dependencies arc on the left (grey), upward ones on the right (blue). Upward
-  dependencies that close a cycle are red, and every row that is part of a cycle gets a red bar.
-  Thicker arcs stand for more references. The captions above the arcs say the same.
+- Downward dependencies arc on the left (grey), upward ones on the right (blue). Thicker arcs stand for
+  more references. What is red depends on the [focus](#rules-or-cycles). The captions above the arcs say
+  the same.
 - Arcs never cover the labels: long arcs become tall, narrow ellipses instead. A dotted line leads
   from a name to its anchor.
 - Packages have a folder, files a page with the letters of their language and types a circle with a
@@ -43,6 +46,24 @@ of files, types, members, dependencies and cycles are in the overview.
   name. The details show it too.
 - While you scroll, the group and the file of the topmost row stay visible at the top. Click one to
   scroll to its row.
+
+## Rules or cycles
+
+A view with [rules](usage.md#checking-the-architecture) has the switch **Rules** and **Cycles** above the tree. It opens in
+**Rules**. Every other view shows its cycles and has no switch.
+
+- **Rules**: red arcs break a rule of severity `error`, and a label names the rule, or how many. An arc that
+  only breaks rules of severity `warning` keeps its colour and gets an outlined label such as "1 warning".
+  A group says how many places that start in it break rules ("3 broken"), or only have warnings
+  ("1 to check"). A place is all references from one file to another. If both ends are in one closed file,
+  the file's row has the label. Of a forbidden cycle only the arcs that point upward are marked, or all if none does. Rows of a
+  cycle say "in a cycle" in grey.
+- **Cycles**: red arcs point upward and close a cycle. They have the label "Cycle", and every row that is
+  part of a cycle gets a red bar. The details list the cycles. Select one to see only its arcs, those up
+  and those down. Broken rules have no mark here.
+
+The switch changes only what you see, not the rules or the result of `check`. It sets the order back to
+**Levelize**. In both, the details end with how complete the scan is per language.
 
 ## Sorting and levels
 
@@ -97,13 +118,13 @@ The **Tab** key goes through the header, the tree and the details. The tree is o
 - A screen reader hears the kind, level, position and open state of a row, how many references leave
   and enter it, and whether it is part of a cycle or a rule violation. It also hears the number of
   search matches, the match you jump to and what the details show.
-- With the system's high contrast mode, the viewer uses its colours. Arcs that close a cycle are dashed.
+- With the system's high contrast mode, the viewer uses its colours. Red arcs are dashed.
 
 Known limits:
 
 - Arcs cannot be focused. Their references are in the details of the rows they connect.
-- Only the colour tells a red arc from a blue
-  one outside the high contrast mode.
+- With more than three red arcs, only those of the row or arc under the mouse, or of the selection, have a
+  label. The others differ from blue ones by colour only, outside the high contrast mode.
 - Wider letter spacing set in the browser can cut off the end of long names in the tree.
 
 ## Views and groups
@@ -114,9 +135,11 @@ changing it. Each view is an independent set of groups; keep as many as you like
 - **New group** creates an empty group, and a view if none is selected. **+ Sub** on a group row
   creates a nested group; you can also drag one group onto another, or pick a parent in the
   group's details.
-- Drag modules, packages or files onto a group row, or pick the group in the details panel of a
-  selected element. A package takes everything inside it; a more specific assignment wins. Types
-  and members move with their file. Dragging an element (or a group) onto an ungrouped row moves
+- Drag modules, packages, files or types onto a group row, or pick the group in the details panel of a
+  selected element. The choice also has **Not in a group** and **New group…**, which creates a group with
+  the element in it. A package takes everything inside it; a more specific assignment wins. A type
+  in another group than its file stands below its package there, and copies of a type in several source
+  sets move together. Members move with their type. Dragging an element (or a group) onto an ungrouped row moves
   it back out.
 - A coloured rail at the left edge shows the group of each row, with one more rail for each nested
   group. Code without a group stands under the row **Not in a group**. With a single module, only

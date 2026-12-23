@@ -26,9 +26,10 @@ const rowX = n => Math.min(12 + n.depth * geo.ind, Math.max(12, geo.limit - 90))
 const nameX = n => rowX(n) + 19 + (hasIcon(n) ? 22 : 0);
 const nameRoom = n => Math.max(12, geo.limit - nameX(n) - extraWidth(n));
 // Short texts after the name. The layout keeps room for them, so no arc covers them.
-const notes = n => n.found ? [`${n.found} match${n.found === 1 ? '' : 'es'}`] : [];
-const extraWidth = n => geo.metric + notes(n).reduce((w, s) => w + textWidth(s, plainRow) + 10, 0);
+const notes = n => [...n.marks, ...(n.cyc && inRules() ? [{ text: phone() ? 'cycle' : 'in a cycle' }] : []), ...(n.found ? [{ text: `${n.found} match${n.found === 1 ? '' : 'es'}` }] : [])];
+const extraWidth = n => geo.metric + notes(n).reduce((w, m) => w + noteWidth(m) + 10, 0);
 const plainRow = { k: 'file' };
+const noteWidth = m => m.cls ? Math.min(170, textWidth(m.text, plainRow) + 14) : textWidth(m.text, plainRow);
 
 // A name that is too long: a signature becomes name(…), any other loses its middle.
 function shortName(n) {
@@ -55,7 +56,7 @@ const isMatch = n => !!st.query && n !== M.free && n.n.toLowerCase().includes(st
 function rowHTML(n) {
   const cls = ['row', 'd' + Math.min(n.depth, 7)];
   if (n.sep) cls.push('sep');
-  if (n.cyc) cls.push('cyc');
+  if (n.cyc && !inRules()) cls.push('cyc');
   if (st.sel === n) cls.push('sel');
   if (n.group) cls.push('ing');
   if (n.k === 'group') cls.push('grp');
@@ -64,15 +65,15 @@ function rowHTML(n) {
   if (n === hit) cls.push('now');
   const open = st.expanded.has(n.key), has = n.sorted.length > 0;
   const drag = curView() && (assignTarget(n) || n.k === 'group') && st.editing !== n.key ? ' draggable="true"' : '';
-  const bar = n.cyc ? `--bar:${n.anc.filter(a => a.k === 'group').length * 6}px;` : '';
+  const bar = n.cyc && !inRules() ? `--bar:${n.anc.filter(a => a.k === 'group').length * 6}px;` : '';
   const style = `${bar}--room:${Math.ceil(nameRoom(n))}px;top:${n.row * H}px;padding-left:${rowX(n)}px${n.group ? `;--gc:${esc(n.group.color)}` : ''}`;
   const name = shortName(n), cut = name !== n.n;
   const nm = `<span class="nm${n.test ? ' test' : ''}${n.st ? ' stat' : ''}"${cut ? ' aria-hidden="true"' : ''}>${esc(name)}</span>`;
-  const note = notes(n).map(s => `<span class="note" aria-hidden="true">${esc(s)}</span>`).join('');
+  const note = notes(n).map(m => `<span class="note${m.cls ? ' lab ' + m.cls : ''}" aria-hidden="true">${esc(m.text)}</span>`).join('');
   let body;
   if (n.k === 'group') {
     body = (st.editing === n.key ? `<input class="gname" value="${esc(n.n)}" spellcheck="false" aria-label="Name of the group">` : nm) + note +
-      (n.children.length ? '' : `<span class="metric hint" aria-hidden="true">empty — drag packages or files here</span>`) +
+      (n.children.length ? '' : `<span class="metric hint" aria-hidden="true">empty${phone() ? '' : ' — drag packages, files or types here'}</span>`) +
       `<span class="gact" aria-hidden="true"><button tabindex="-1" data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button tabindex="-1" data-act="rename" title="Rename group">Rename</button><button tabindex="-1" data-act="delete" title="Delete group">Delete</button></span>`;
   } else {
     const metric = st.sort === 'loc' ? n.loc : st.sort === 'elems' ? n.elems : '';
@@ -86,10 +87,11 @@ function rowHTML(n) {
 // The captions above the arcs name the sides and colours. They stand left and right of the anchors, in a
 // narrow window in one short row.
 function drawCaptions() {
-  const narrow = window.innerWidth < 700, cap = (cls, text, short) => `<span class="${cls}"><i></i>${narrow ? short : text}</span>`;
+  const narrow = phone(), cap = (cls, text, short) => `<span class="${cls}"><i></i>${narrow ? short : text}</span>`;
   $('#caps').hidden = !rows.length;
-  $('#caps').innerHTML = `<div>${st.nest ? cap('nest', 'Dashed: own parent', 'Dashed: own parent') : ''}${allArcs.some(a => a.cls === 'viol') ? cap('viol', 'Blue, left: breaks a rule', 'Blue left: broken rule') : ''}${cap('down', 'Grey, left: downward', 'Grey left: down')}</div>` +
-    `<div>${cap('up', 'Blue, right: upward', 'Blue right: up')}${cap('cyc', 'Red, right: closes a cycle', 'Red right: cycle')}</div>`;
+  showFocus();
+  $('#capsL').innerHTML = `${st.nest ? cap('nest', 'Dashed: own parent', 'Dashed: own parent') : ''}${cap('down', 'Grey, left: downward', 'Grey left: down')}`;
+  $('#capsR').innerHTML = cap('up', 'Blue, right: upward', 'Blue right: up') + (inRules() ? cap('cyc', 'Red: broken rule', 'Broken rule') : cap('cyc', 'Red, right: closes a cycle', 'Cycle'));
 }
 
 // While scrolling, the innermost group and the file of the topmost row stay visible at the top. A group

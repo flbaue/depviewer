@@ -3,7 +3,9 @@
 const EMBEDDED = /*DEPS_DATA*/null;
 const EMBEDDED_VIEWS = /*DEPS_VIEWS*/null;
 
-const H = 24, IND = 16;
+const IND = 16;
+const phone = () => window.innerWidth < 700;   // the width in the CSS, too
+let H = 24;   // the height of a row, 44 on a phone. draw() sets it and `--h`
 const ARCS_L = 30, ARCS_R = 64;   // what the arcs keep left and right of the anchors in a window below 700 pixels
 const LEVEL = { group: 0, ungrouped: 0, module: 0, package: 1, file: 2, class: 3, interface: 3, enum: 3, record: 3, annotation: 3,
   object: 3, typealias: 3, namespace: 3, mixin: 3, extension: 3, ctor: 4, method: 4, field: 4, enumconst: 4, 'ext-root': 0, 'ext-package': 2, 'ext-type': 3 };
@@ -15,6 +17,7 @@ const KIND_LABEL = { group: 'Group', ungrouped: 'Code without a group', module: 
 const VIS = { '+': 'public', '#': 'protected', '-': 'private', '~': 'package-private' };
 const CONTAINER = new Set(['module', 'package', 'ext-root', 'ext-package']);
 const UNIT = new Set(['file', 'ext-type']);
+const isType = n => LEVEL[n.k] === 3 && n.k !== 'ext-type';
 const COLORS = ['#e07a2f', '#2a9d8f', '#8e5cd9', '#e05780', '#3a86ff', '#6a994e', '#c9a227', '#577590', '#d62828', '#4d908e'];
 
 const $ = s => document.querySelector(s);
@@ -28,9 +31,9 @@ let M = null;   // display tree for the current view
 let V = { views: [], current: null };
 let gen = 0, rows = [], allArcs = [], arcs = [], active = [], rowArcs = new Map();
 let win = { lo: 0, hi: 0 }, geo = null;   // rows in the DOM (spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md), arc geometry
-const st = { sort: 'levelize', tests: false, ext: true, nest: false, only: false, level: 2, expanded: new Set(),
+const st = { focus: 'rules', sort: 'levelize', tests: false, ext: true, nest: false, only: false, level: 2, expanded: new Set(),
   part: new Set(), bare: false,   // rows that show only their subgroups or subpackages, and whether the depth Groups is on
-  pick: null, sel: null, selArc: null,   // what the user selected, and the visible row or arc that stands for it (33-selection.js)
+  pick: null, sel: null, selArc: null, selCyc: null,   // what the user selected, and the visible row or arc that stands for it (33-selection.js)
   active: null, hover: null, hoverArc: null, query: '', editing: null };
 
 // ------------------------------------------------------------------ data
@@ -44,9 +47,12 @@ function load(data) {
   for (const n of nodes) { // parents come before children
     n.mod = n.op ? n.op.mod : n.n;
     n.okey = n.k === 'module' ? 'R:' + n.n : n.k === 'package' ? 'P:' + n.mod + ':' + n.q : n.k === 'file' ? 'F:' + n.mod + ':' + n.path
-      : n.k === 'ext-root' ? 'X' : n.k === 'ext-package' ? 'XP:' + n.q : n.k === 'ext-type' ? 'XT:' + n.q : null;
+      : n.k === 'ext-root' ? 'X' : n.k === 'ext-package' ? 'XP:' + n.q : n.k === 'ext-type' ? 'XT:' + n.q
+      : isType(n) ? 'T:' + n.mod + ':' + n.q : null;
     n.unit = n.k === 'file' || n.k === 'ext-package' ? n : n.op ? n.op.unit : null;   // one end of a place (DT-027)
+    if (isType(n) && byOKey.has(n.okey)) { byOKey.get(n.okey).copies.push(n); continue; }   // in another source set
     if (n.okey) { byOKey.set(n.okey, n); if (UNIT.has(n.k)) n.key = n.okey; }
+    if (isType(n)) n.copies = [n];
   }
   const edges = data.edges.map(([f, t, k, c, l], i) => ({ i, f: nodes[f], t: nodes[t], k: kinds[k] || 'uses', c: c || 1, lines: l || [] }));
   const analysis = Array.isArray(data.analysis) ? data.analysis.filter(a => a && typeof a === 'object') : [];
@@ -57,10 +63,11 @@ function load(data) {
   $('#empty').hidden = true;
   st.pick = st.active = st.hover = null; activeAt = 0;
   loadViews();
+  startFocus();
   build();
-  // ?level=0..4 opens the tree at Groups / Packages / Files / Types / Members (default: Files)
+  // ?level=0..4 opens the tree at Groups / Packages / Files / Types / Members (default: Files, on a phone Groups)
   const lv = new URLSearchParams(location.search).get('level');
-  expandTo(/^[0-4]$/.test(lv) ? +lv : 2);
+  expandTo(/^[0-4]$/.test(lv) ? +lv : phone() ? 0 : 2);
   refresh();
 }
 
@@ -72,12 +79,16 @@ const langLabel = l => LANG_LABEL[l] || String(l);
 
 // The header lists each language of the scan; a name-based one is marked as approximate, and one
 // whose toolchain reported errors as incomplete with their number (spec FR-119).
-function showLanguages() {
-  const el = $('#langs'), langs = new Map();
+function languages() {
+  const langs = new Map();
   for (const a of D.analysis) {
     const l = langs.get(a.language) || { exact: true, errors: 0 };
     langs.set(a.language, { exact: l.exact && a.exact !== false, errors: l.errors + (Number(a.errors) || 0) });
   }
+  return langs;
+}
+function showLanguages() {
+  const el = $('#langs'), langs = languages();
   const count = n => `${n} error${n === 1 ? '' : 's'}`;
   el.hidden = !langs.size;
   el.innerHTML = [...langs].map(([l, { exact, errors }]) => {
@@ -168,6 +179,7 @@ function renderViewSel() {
 function switchView(id) {
   V.current = id || null; saveViews(); renderViewSel();
   st.pick = null;
+  startFocus();
   build(); expandTo(st.level); refresh();
 }
 
@@ -177,14 +189,19 @@ function newView(name) {
   return v;
 }
 
-function addGroup(parentId) {
+// A new group, inside another one or with an element in it.
+function addGroup(parentId, okey) {
   if (!D) return;
   let v = curView();
   if (!v) v = newView('View ' + (V.views.length + 1));
   const g = { id: uid(), name: (parentId ? 'Subgroup ' : 'Group ') + (v.groups.length + 1), color: COLORS[v.groups.length % COLORS.length] };
   if (parentId) { g.parent = parentId; if (!st.bare) st.expanded.add('G:' + parentId); }
-  v.groups.push(g); saveViews();
-  rebuild(); refresh();
+  v.groups.push(g);
+  const o = okey && byKeyOf(okey);
+  if (o) { put(v, o, g.id); if (!st.pick) st.pick = { row: okey, o }; }
+  saveViews(); rebuild();
+  if (o && !st.bare) openTo(findDisplay(o));
+  refresh();
   editName(M.byKey.get('G:' + g.id));
 }
 
@@ -238,8 +255,9 @@ const isOrigDesc = (d, o) => { for (let a = d; a; a = a.op) if (a === o) return 
 // Same order as arch.Resolve in the scanner core (internal/arch); `manual` false leaves out all manual assignments.
 function decide(v, o, ownManual = true, manual = true) {
   if (manual && ownManual && hasOwn(v.assign, o.okey)) return { gid: v.assign[o.okey] || null, from: 'manual', at: o };
-  if (hasOwn(v.matched, o.okey)) return { gid: v.matched[o.okey] || null, from: 'match', at: o };
-  const ex = v.excluded && hasOwn(v.excluded, o.okey) ? v.excluded[o.okey] : null;
+  const key = hasOwn(v.matched, o.okey) ? o.okey : '#' + o.i;   // copies of a type: by index
+  if (hasOwn(v.matched, key)) return { gid: v.matched[key] || null, from: 'match', at: o };
+  const ex = v.excluded && (v.excluded[o.okey] || v.excluded['#' + o.i]) || null;
   for (let p = o.op; p; p = p.op) {
     const d = decide(v, p, true, manual);
     if (!d.gid || !ex || !ex.includes(d.gid)) return d;
@@ -254,27 +272,39 @@ function byPattern(v, o) {
   return d.from ? d.gid : undefined;
 }
 
-// The original element a display node stands for when it is assigned (types/members move with their file).
+// The original element a display node stands for when it is assigned. A member follows its type and has no choice.
 function assignTarget(n) {
-  if (!n || n.k === 'group') return null;
+  if (!n || n.k === 'group' || LEVEL[n.k] === 4) return null;
   if (n.clone) return n.origin;
-  if (UNIT.has(n.k)) return n;
-  return n.file || null;
+  return n.okey ? n : null;
 }
 
+// The copies of a type in several source sets have one key, so they move together.
+const copies = o => isType(o) ? D.byOKey.get(o.okey).copies : [o];
+// Puts an element into a group (null: into none). It takes along everything inside it, but no type that also
+// has a copy elsewhere.
+function put(v, o, gid) {
+  const all = copies(o);
+  for (const k of Object.keys(v.assign)) {
+    const d = D.byOKey.get(k);
+    if (d && d.okey !== o.okey && copies(d).every(c => all.some(a => isOrigDesc(c, a)))) delete v.assign[k];
+  }
+  delete v.assign[o.okey];
+  if (all.some(c => (gid || null) !== inherited(v, c))) v.assign[o.okey] = gid || '';
+}
+// The element of a key: the copy that the user selected, if there are several.
+const byKeyOf = okey => st.pick && st.pick.o && st.pick.o.okey === okey ? st.pick.o : D.byOKey.get(okey);
 function assign(okey, gid) {
-  const v = curView(), o = D.byOKey.get(okey);
+  const v = curView(), o = byKeyOf(okey);
   if (!v || !o) return;
-  for (const k of Object.keys(v.assign)) { const d = D.byOKey.get(k); if (d && d !== o && isOrigDesc(d, o)) delete v.assign[k]; }
-  delete v.assign[okey];
-  if ((gid || null) !== inherited(v, o)) v.assign[okey] = gid || '';
+  put(v, o, gid);
   saveViews();
   rebuildAt(o);
 }
 
 // Drops the manual assignment of an element, so its pattern assignment (or its parent's group) applies again.
 function unassignManual(okey) {
-  const v = curView(), o = D.byOKey.get(okey);
+  const v = curView(), o = byKeyOf(okey);
   if (!v || !o) return;
   delete v.assign[okey];
   saveViews();
@@ -333,6 +363,18 @@ function build() {
     return c;
   };
   for (const u of D.nodes) if (UNIT.has(u.k)) { const p = container(u.op, eff(u)); u.parent = p; p.children.push(u); }
+  // A type in another group than what it is in leaves it, and stands below its package there.
+  const own = k => k[0] === 'T' || k[0] === '#';
+  if (v && [v.assign, v.matched, v.excluded || {}].some(x => Object.keys(x).some(own))) {
+    const at = new Map(D.nodes.filter(n => n.k === 'file').map(n => [n, eff(n)]));
+    for (const t of D.nodes) if (isType(t)) {
+      const G = eff(t); at.set(t, G);
+      if (G === at.get(t.op)) continue;
+      t.op.children = t.op.children.filter(c => c !== t);
+      let u = t.op; while (!CONTAINER.has(u.k)) u = u.op;
+      const p = container(u, G); t.parent = p; p.children.push(t);
+    }
+  }
 
   const loose = top.filter(n => n.k !== 'ext-root');
   const free = topGroups.length && loose.length ? mk({ key: 'U', n: 'Not in a group', k: 'ungrouped', q: 'Not in a group', clone: false, children: loose }) : null;
@@ -350,13 +392,16 @@ function build() {
   };
   roots.forEach(compact);
 
+  const inTest = o => !!o && LEVEL[o.k] >= 2 && (o.test0 || inTest(o.op));
   const list = [];
   const walk = (n, anc) => {
     n.gen = gen; list.push(n);
     n.anc = anc.concat(n); n.depth = anc.length;
     n.ext = n.k.startsWith('ext');
-    n.test = n.test0 || !!(n.parent && LEVEL[n.parent.k] >= 2 && n.parent.test);
+    n.apart = isType(n) && n.parent !== n.op;   // not in its file, because of its group
+    n.test = n.test0 || (n.apart && inTest(n.op)) || !!(n.parent && LEVEL[n.parent.k] >= 2 && n.parent.test);
     n.file = n.k === 'file' ? n : n.parent ? n.parent.file : null;
+    n.unitRow = n.k === 'file' || n.k === 'ext-package' || n.apart ? n : n.parent ? n.parent.unitRow : null;   // what stands in a package
     n.type = LEVEL[n.k] === 3 && !n.ext ? n : n.parent ? n.parent.type : null;
     n.group = n.k === 'group' ? n : n.parent ? n.parent.group : null;
     n.loc = n.loc0;
@@ -368,6 +413,12 @@ function build() {
     }
   };
   roots.forEach(r => walk(r, []));
+  // Around both a type in another group and what it is written in, its lines count once.
+  for (const n of list) if (n.apart) {
+    const around = new Set();
+    for (let o = n.op; o; o = o.op) if (o.gen === gen && (isType(o) || o.k === 'file')) for (const a of o.anc) if (CONTAINER.has(a.k) || a.k === 'group' || a === free) around.add(a);
+    for (const a of n.anc) if (around.has(a)) a.loc -= n.loc;
+  }
   M = { roots, free, oneModule, groups, nodes: list, byKey: new Map(list.map(n => [n.key, n])) };
   $('#levels button[data-v="0"]').disabled = !groups.length;
 }

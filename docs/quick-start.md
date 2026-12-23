@@ -72,7 +72,8 @@ open myproject.html
 - **Arcs** connect rows that depend on each other. The arrow points at the dependency.
   - **Grey, left side:** downward dependency. This is the normal direction.
   - **Blue, right side:** upward dependency.
-  - **Red, right side:** upward dependency that closes a **cycle**. Rows that are part of a cycle
+  - **Red, right side:** upward dependency that closes a **cycle**. In a view with rules, red means a
+    broken rule and there are no red bars until you switch to **Cycles**. Rows that are part of a cycle
     get a red bar on their left edge.
 - **Collapsed rows roll up** everything inside them: the arcs of a collapsed package are the
   dependencies of all its files.
@@ -103,7 +104,7 @@ regroup it, for example into layers, without changing the code:
 
 1. Click **New group**. This creates a view and an empty group, with its name ready to edit: type a
    name (e.g. *Domain*) and press **Enter**. Later, hover the group row and click **Rename**.
-2. **Drag** packages, files or modules onto the group row, or select an element and pick a group
+2. **Drag** packages, files, types or modules onto the group row, or select an element and pick a group
    in the panel. A package takes everything inside it along; a more specific assignment wins.
 3. Add more groups (*Application*, *Infrastructure*, …). **+ Sub** on a group row nests groups,
    e.g. *Core* containing *Domain* and *Service*.

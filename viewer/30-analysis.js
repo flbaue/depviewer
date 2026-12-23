@@ -33,8 +33,12 @@ function analyze() {
     s.add(e.b);
   }
   const cycles = {};
+  M.cycles = [];
   const cycName = n => n.k === 'group' ? 'group' : ['module', 'package', 'file', 'type', 'member'][LEVEL[n.k]];
   const byName = (a, b) => (KRANK[a.k] - KRANK[b.k]) || a.n.localeCompare(b.n);
+  // Groups (and subgroups) stay above other siblings, levelized among themselves; External at the bottom.
+  const groupsFirst = l => l.filter(c => c.k === 'group').concat(l.filter(c => c.k !== 'group' && c.k !== 'ext-root'), l.filter(c => c.k === 'ext-root'));
+  const start = new Map();   // the order the focus starts with, whatever the user chose since
   let sccN = 0;
   const proc = (parent, kids) => {
     kids = kids.filter(c => !c.hid);
@@ -61,14 +65,16 @@ function analyze() {
       for (const v of comp) for (const w of g.get(v) || []) if (w.scc !== id && w.scc != null) lv = Math.max(lv, w.level + 1);
       const sk = comp.map(v => (KRANK[v.k] + 1) + '|' + v.n).sort()[0];
       for (const v of comp) { v.level = lv; v.cyc = comp.length > 1; v.sccKey = sk; }
-      if (comp.length > 1) { const c = cycName(comp[0]); cycles[c] = (cycles[c] || 0) + 1; }
+      if (comp.length > 1) {
+        const c = cycName(comp[0]); cycles[c] = (cycles[c] || 0) + 1;
+        M.cycles.push({ scc: id, key: comp.map(v => v.key).sort().join(' '), members: comp });
+      }
     }
-    if (st.sort === 'levelize') kids.sort((a, b) => (b.level - a.level) || (a.sccKey < b.sccKey ? -1 : a.sccKey > b.sccKey ? 1 : 0) || byName(a, b));
-    else if (st.sort === 'loc') kids.sort((a, b) => (b.loc - a.loc) || byName(a, b));
-    else if (st.sort === 'elems') kids.sort((a, b) => (b.elems - a.elems) || byName(a, b));
-    else kids.sort(byName);
-    // Groups (and subgroups) stay above other siblings, levelized among themselves; External at the bottom.
-    kids = kids.filter(c => c.k === 'group').concat(kids.filter(c => c.k !== 'group' && c.k !== 'ext-root'), kids.filter(c => c.k === 'ext-root'));
+    kids.sort((a, b) => (b.level - a.level) || (a.sccKey < b.sccKey ? -1 : a.sccKey > b.sccKey ? 1 : 0) || byName(a, b));
+    kids = groupsFirst(kids);
+    start.set(parent, kids);
+    if (st.sort !== 'levelize') kids = groupsFirst([...kids].sort(st.sort === 'loc' ? (a, b) => (b.loc - a.loc) || byName(a, b)
+      : st.sort === 'elems' ? (a, b) => (b.elems - a.elems) || byName(a, b) : byName));
     for (const c of kids) c.sorted = proc(c, c.children);
     return kids;
   };
@@ -85,15 +91,15 @@ function analyze() {
   };
   if (st.sort === 'levelize') separate(M.sorted);
   for (const e of active) e.cyc = !e.nest && e.a.scc === e.b.scc;
-  // Rule violations the scanner found for this view, per edge (spec/wiki/functional-requirements/FR-042-mark-arcs-that-violate-a-rule.md).
-  const cv = curView(), vmap = new Map();
-  if (cv && Array.isArray(cv.violations))
-    for (const x of cv.violations) for (const [f, t] of x.edges || []) {
-      const k = f + '>' + t;
-      let l = vmap.get(k); if (!l) vmap.set(k, l = []);
-      if (!l.some(y => y.rule === x.rule)) l.push(x);
-    }
-  for (const e of active) e.viol = vmap.size ? vmap.get(e.f.i + '>' + e.t.i) || null : null;
+  // Every element's place in the order at the start: first what shows, then the rest.
+  let at = 0;
+  for (const n of M.nodes) n.start = -1;
+  const place = l => { for (const n of l) { n.start = at++; place(start.get(n) || []); } };
+  const top = start.get(null);
+  place(free ? top.filter(n => n.k === 'group') : top);
+  if (free) { free.start = at++; place(top.filter(n => n.start < 0)); }
+  for (const n of M.nodes) if (n.start < 0) n.start = at++;
+  findPlaces(curView());
   countReferences();
 
   const vis = M.nodes.filter(n => !n.hid && !n.ext);
@@ -102,6 +108,15 @@ function analyze() {
   let ord = 0;   // the order of the tree, also of what is closed
   const number = l => { for (const n of l) { n.ord = ord++; number(n.sorted); } };
   number(M.sorted);
+  // The cycles in the order of the tree, the outermost first, and their arcs between their own elements.
+  const pairs = new Map();
+  for (const e of active) if (e.cyc) { let s = pairs.get(e.a.scc); if (!s) pairs.set(e.a.scc, s = new Map()); s.set(e.a.key + '>' + e.b.key, e.b.ord < e.a.ord); }
+  for (const c of M.cycles) {
+    c.members.sort((a, b) => a.ord - b.ord);
+    const ups = [...(pairs.get(c.scc) || new Map()).values()];
+    c.up = ups.filter(Boolean).length; c.down = ups.length - c.up;
+  }
+  M.cycles.sort((a, b) => a.members[0].depth - b.members[0].depth || a.members[0].ord - b.members[0].ord);
   const cyc = ['group', 'module', 'package', 'file', 'type', 'member'].filter(k => cycles[k]).map(k => `${cycles[k]} ${k}`).join(', ');
   M.stats = `${count(n => n.k === 'file')} files · ${count(n => LEVEL[n.k] === 3)} types · ${count(n => LEVEL[n.k] === 4)} members · ${deps} deps · ` +
     (cyc ? `<span style="color:var(--cyc)">cycles: ${cyc}</span>` : 'no cycles') + (D.generated ? ` · ${esc(D.generated)}` : '');
@@ -111,8 +126,9 @@ function analyze() {
 
 const within = (x, n) => x.anc[n.depth] === n;
 const short = n => n.ext ? n.q : LEVEL[n.k] === 4 && n.parent ? n.parent.n + '.' + n.n : n.n;
+const fileOf = n => { let o = n; while (o && o.k !== 'file') o = o.op; return o; };   // also of a type that stands in another group
 const where = e => {
-  const f = e.f.file;
+  const f = fileOf(e.f);
   return f ? `${f.n}:${e.lines.slice(0, 6).join(', ')}${e.lines.length > 6 ? '…' : ''}` : '';
 };
 const edgeLi = e => `<li data-e="${e.i}"><button class="ref"><span class="kind">${esc(e.k)}</span>${esc(short(e.f))} → ${esc(short(e.t))}` +
@@ -131,24 +147,29 @@ function groupList(edges, side, byGroup) {
     }
     return [...groups.values()].sort((a, b) => b.c - a.c);
   };
-  const item = (g, open, inner) => `<details${open ? ' open' : ''}><summary>${icon(g.n)}<span class="nm" style="${g.cyc ? 'color:var(--cyc)' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}<span class="cnt">${g.c}</span></summary>${inner}</details>`;
+  const item = (g, open, inner) => `<details${open ? ' open' : ''}><summary>${icon(g.n)}<span class="nm${g.cyc && !inRules() ? ' red' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}<span class="cnt">${g.c}</span></summary>${inner}</details>`;
   const byRow = (list, rowOf) => { const l = bucket(list, rowOf); return l.map(g => item(g, l.length === 1, `<ul>${g.edges.slice(0, 300).map(edgeLi).join('')}</ul>`)).join(''); };
-  const visible = o => rep(o) || (o.ext ? o.anc[0] : o), inside = o => ['group', 'ungrouped', 'ext-root'].includes(visible(o).k) ? o.file || (o.ext && o.parent) || o : visible(o);   // at the depth Groups, External has no row
+  const visible = o => rep(o) || (o.ext ? o.anc[0] : o), inside = o => ['group', 'ungrouped', 'ext-root'].includes(visible(o).k) ? o.unitRow || o : visible(o);   // at the depth Groups, External has no row
   return `<div class="deps">${!edges.length ? '<p class="help">None.</p>' : !byGroup ? byRow(edges, visible)
     : bucket(edges, o => o.group || o.anc[0]).map((g, i, l) => item(g, l.length === 1, byRow(g.edges, inside))).join('')}</div>`;
 }
 
 function groupSelect(n) {
-  const v = curView(), o = assignTarget(n);
-  if (!v || !o) return '';
+  const v = curView(), own = assignTarget(n), o = own || n.type || n.file;
+  if (!o || n.k === 'group') return '';
+  const more = '<option data-new>New group…</option>';
+  if (!v) return n.ext || !own ? '' : `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}"><option value="">Not in a group</option>${more}</select></span>`;
   const d = decide(v, o), pat = byPattern(v, d.at || o);
-  const what = o === n || (n.origins && n.origins.includes(o)) ? '' : ` <span class="sub">(${esc(o.n)})</span>`;
   let how = '';
   if (d.from === 'match') how = ' <span class="sub how">by pattern</span>';
   else if (d.from === 'manual' && pat !== undefined && pat !== d.gid) {
     how = ' <span class="sub how">manual (overrides pattern)</span>';
-    if (d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again" aria-label="Remove the manual assignment">✕</button>`;
+    if (own && d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again" aria-label="Remove the manual assignment">✕</button>`;
   }
-  return `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid)}</select>${what}${how}</span>`;
+  if (!own) {   // a member
+    const g = v.groups.find(x => x.id === d.gid);
+    return `<span>Group</span><span>${g ? esc(groupPath(v, g)) : 'Not in a group'} <span class="sub">(as ${esc(o.n)})</span>${how}</span>`;
+  }
+  const what = o === n || (n.origins && n.origins.includes(o)) ? '' : ` <span class="sub">(${esc(o.n)})</span>`;
+  return `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid, null, 'Not in a group')}${more}</select>${what}${how}</span>`;
 }
-
