@@ -55,3 +55,24 @@ test('FR-143: neither an export nor the browser storage holds the mark', async (
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#viewMenu [data-m=export]')]);
   expect(fs.readFileSync(await download.path(), 'utf8')).not.toContain('baselined');
 });
+
+for (const tests of [false, true]) {
+  test(`FR-143: an accepted entry leads to test code in no group, with tests ${tests ? 'shown' : 'hidden'}`, async ({ page }, info) => {
+    await openChecked(page, info, { rules: v => { strict(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped', tests: true }); }, accept: () => true });
+    for (const name of ['Channel.kt', 'Notifications.kt']) {
+      await row(page, name).locator('.nm').click();
+      await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
+      await page.keyboard.press('Escape');
+    }
+    await page.click('#showMenu > summary');
+    await page.setChecked('#optTests', tests);
+    await page.check('#optOnly');
+    await page.keyboard.press('Escape');
+    const list = old(page).locator('details').filter({ has: page.locator('summary', { hasText: 'all-grouped' }) }), entry = list.locator('li button').filter({ hasText: 'com.example.notify' });
+    if (!await entry.isVisible()) await list.locator('summary').click();
+    await entry.click();
+    await expect(page.locator('#optOnly')).not.toBeChecked();
+    await expect(page.locator('#optTests')).toBeChecked();
+    await expect(page.locator('.row.sel')).toContainText('com.example.notify');
+  });
+}
