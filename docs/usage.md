@@ -269,7 +269,7 @@ sorted, as one JSON array to commit. With `--baseline baseline.json`, the violat
 reported as `baselined` and never fail the check. Entries that no longer occur are reported as
 `resolved`: run `--update-baseline` again to drop them, so the baseline only shrinks. One baseline
 file can hold all views: with `--view`, entries of the other views are kept and never reported as
-`resolved`.
+`resolved`. The viewer of `--out` shows accepted violations [apart](viewer.md#rules-or-cycles).
 
 ## Describing the architecture
 
@@ -496,5 +496,5 @@ build. For Java, which javac already resolves exactly, the classes change nothin
 
 | Parameter | Meaning |
 |---|---|
-| `?level=0` … `4` | Open the tree at Groups, Packages, Files, Types or Members (default: Files). Without groups, `0` opens Packages. |
+| `?level=0` … `4` | Open the tree at Groups, Packages, Files, Types or Members (default: Files, below 700 pixels Groups or without groups Packages). Without groups, `0` opens Packages. |
 | `?data=<url>` | Load a `.json` file into the viewer (needs HTTP; browsers block it on `file://`). |

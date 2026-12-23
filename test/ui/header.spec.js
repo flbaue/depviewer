@@ -60,7 +60,8 @@ test('FR-134: at the depth Groups the details follow a closed group, name Extern
   await page.locator('#rows').focus();
   while (await page.locator('#rows .row.act .nm').textContent() !== 'Core') await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowLeft');
-  await expect(uses.filter({ hasText: 'Domain' })).toHaveCount(0);
+  await expect(row(page, 'Domain')).toHaveCount(0);
+  await expect(uses.filter({ hasText: 'Domain' })).toHaveCount(1); // the details of a group name the groups, open or closed (FR-135)
   // Taking something out of a group shows no code.
   await depth(page, 'Groups').click();
   await row(page, 'Domain').locator('.nm').click();
@@ -150,7 +151,7 @@ test('FR-134: the menu Show holds the orders and toggles, and the lines between 
   expect(await page.locator('#rows .row.sep').count()).toBeGreaterThan(0);
   await showMenu(page).click();
   const menu = page.locator('#showMenu .menu-list');
-  await expect(menu.locator('#sort button')).toHaveText(['Levelize', 'A–Z', 'Lines', 'Elements']);
+  await expect(menu.locator('#sort button:visible')).toHaveText(['Levelize', 'A–Z', 'Lines', 'Elements']);
   for (const name of ['Tests', 'External', 'Parent deps', 'Only groups']) await expect(menu.getByRole('checkbox', { name })).toHaveCount(1);
   await menu.getByRole('button', { name: 'A–Z' }).click();
   await expect(menu.getByRole('button', { name: 'A–Z' })).toHaveAttribute('aria-pressed', 'true');

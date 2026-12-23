@@ -21,7 +21,7 @@ async function clickArc(page, from, to) {
     return -1;
   }, [from, to]);
   expect(i, `arc ${from} → ${to}`).toBeGreaterThanOrEqual(0);
-  return page.locator(`#arcs path.arc[data-a="${i}"]`);
+  return page.locator('#arcs path.arc'); // the only one that a selected arc leaves (FR-135)
 }
 
 test('FR-041: a pattern assignment shows as by pattern, a drag overrides it, removing the override brings it back', async ({ page }) => {

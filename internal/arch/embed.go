@@ -2,6 +2,7 @@ package arch
 
 import (
 	"sort"
+	"strconv"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
@@ -31,9 +32,9 @@ func ResolvedViews(a *Architecture, modelJSON string) (string, error) {
 
 // Embed is the architecture file as the viewer gets it: each view with patterns gains matched (the
 // persisted view keys whose group comes from a pattern), and each checked view gains violations
-// (rule, severity, exact, kind and the edges as node index pairs). T: keys are left out: the viewer
-// assigns files, not types.
+// (rule, severity, exact, kind and the edges as node index pairs).
 func Embed(root *jsonv.Object, nodes []any, violations map[string][]*Violation, g *Graph) string {
+	keys := viewerKeys(g)
 	out := jsonv.NewObject()
 	for _, k := range root.Keys() {
 		out.Set(k, root.Get(k))
@@ -46,8 +47,8 @@ func Embed(root *jsonv.Object, nodes []any, violations map[string][]*Violation, 
 			view.Remove("violations")
 			view.Remove("excluded")
 			if hasPatterns(view) {
-				view.Set("matched", matched(view, nodes, g))
-				if ex := excluded(view, nodes, g); ex.Len() > 0 {
+				view.Set("matched", matched(view, nodes, keys))
+				if ex := excluded(view, nodes, keys); ex.Len() > 0 {
 					view.Set("excluded", ex)
 				}
 			}
@@ -105,6 +106,9 @@ func violationEntry(v *Violation, g *Graph) (*jsonv.Object, bool) {
 	x.Set("severity", v.Severity)
 	x.Set("exact", v.Exact)
 	x.Set("kind", v.Kind)
+	if v.Baselined {
+		x.Set("baselined", true)
+	}
 	if len(v.Refs) == 0 { // no-ungrouped: the element, by the key the viewer knows (a type: its file)
 		e := v.From
 		for e >= 0 && (TypeKinds[g.Kind[e]] || MemberKinds[g.Kind[e]]) {
@@ -134,27 +138,49 @@ func edgePairs(refs []*Ref) []any {
 	return pairs
 }
 
+// viewerKeys is how matched and excluded name each node: by its persisted view key, "" for a
+// member. Copies of a type in several source sets share a key but match patterns one by one, so each is "#" and
+// its index in the model, which holds for this scan only (spec FR-132).
+func viewerKeys(g *Graph) []string {
+	count := map[string]int{}
+	for i, k := range g.Key {
+		if TypeKinds[g.Kind[i]] {
+			count[k]++
+		}
+	}
+	keys := make([]string, g.N)
+	for i, k := range g.Key {
+		switch {
+		case MemberKinds[g.Kind[i]]: // moves with its type
+		case count[k] > 1:
+			keys[i] = "#" + strconv.Itoa(i)
+		default:
+			keys[i] = k
+		}
+	}
+	return keys
+}
+
 // matched is the pattern assignments for the viewer: each element's first group whose match selects
 // it directly. The viewer applies them as Resolve does.
-func matched(view *jsonv.Object, nodes []any, g *Graph) *jsonv.Object {
+func matched(view *jsonv.Object, nodes []any, keys []string) *jsonv.Object {
 	direct := Resolve(view, nodes).Direct
 	out := jsonv.NewObject()
-	for i := 0; i < g.N; i++ {
-		if direct[i] == "" || MemberKinds[g.Kind[i]] || TypeKinds[g.Kind[i]] || g.Key[i] == "" {
-			continue
+	for i, key := range keys {
+		if direct[i] != "" && key != "" {
+			out.Set(key, direct[i])
 		}
-		out.Set(g.Key[i], direct[i])
 	}
 	return out
 }
 
 // excluded is, per persisted view key, the groups whose ! selectors keep the element out, so it
 // never inherits them.
-func excluded(view *jsonv.Object, nodes []any, g *Graph) *jsonv.Object {
+func excluded(view *jsonv.Object, nodes []any, keys []string) *jsonv.Object {
 	r := Resolve(view, nodes)
 	out := jsonv.NewObject()
-	for i := 0; i < g.N; i++ {
-		if MemberKinds[g.Kind[i]] || TypeKinds[g.Kind[i]] || g.Key[i] == "" {
+	for i, key := range keys {
+		if key == "" {
 			continue
 		}
 		var gs []string
@@ -171,7 +197,7 @@ func excluded(view *jsonv.Object, nodes []any, g *Graph) *jsonv.Object {
 		for a, s := range gs {
 			vals[a] = s
 		}
-		out.Set(g.Key[i], vals)
+		out.Set(key, vals)
 	}
 	return out
 }

@@ -72,11 +72,12 @@ open myproject.html
 - **Arcs** connect rows that depend on each other. The arrow points at the dependency.
   - **Grey, left side:** downward dependency. This is the normal direction.
   - **Blue, right side:** upward dependency.
-  - **Red, right side:** upward dependency that closes a **cycle**. Rows that are part of a cycle
+  - **Red, right side:** upward dependency that closes a **cycle**. In a view with rules, red means a
+    broken rule and there are no red bars until you switch to **Cycles**. Rows that are part of a cycle
     get a red bar on their left edge.
 - **Collapsed rows roll up** everything inside them: the arcs of a collapsed package are the
   dependencies of all its files.
-- **Levelize** (the default sort) puts every element above the elements it depends on. Lines
+- **Levelize** (the default sort without a rule for layers) puts every element above the elements it depends on. Lines
   between rows separate levels. In a clean design almost all arcs are grey.
 - The overview shows totals and how many cycles there are, at which level.
 
@@ -86,10 +87,10 @@ open myproject.html
 |---|---|
 | Change the detail level | Groups (once you have some) · Packages · Files · Types · Members |
 | Open or close one row | Click **+ / −**, or double-click the row |
-| See what a row uses and what uses it | **Hover** the row; its arcs and related rows light up |
-| See the individual references | **Click** a row or an arc. The details panel lists every reference with kind and file:line. Click one to jump there |
+| See what a row uses and what uses it | **Hover** the row to see its arcs stand out, or **click** it to hide all others |
+| See the individual references | **Click** a row or an arc. The details panel lists every reference with kind and file:line. Click one to see it in the tree |
 | Find an element | Type in **Find…**, then **Enter** for the next match (**Shift+Enter** for the previous) |
-| Sort differently | **Show:** Levelize · A–Z · Lines · Elements (lines of code / number of types and members) |
+| Sort differently | **Show:** As in the rules · Levelize · A–Z · Lines · Elements (lines of code / number of types and members) |
 | Hide noise | In **Show**, untick **Tests** and **External** (JDK and library types); tick **Parent deps** to also see members using their own class |
 | Clear the selection | **Esc** |
 
@@ -103,7 +104,7 @@ regroup it, for example into layers, without changing the code:
 
 1. Click **New group**. This creates a view and an empty group, with its name ready to edit: type a
    name (e.g. *Domain*) and press **Enter**. Later, hover the group row and click **Rename**.
-2. **Drag** packages, files or modules onto the group row, or select an element and pick a group
+2. **Drag** packages, files, types or modules onto the group row, or select an element and pick a group
    in the panel. A package takes everything inside it along; a more specific assignment wins.
 3. Add more groups (*Application*, *Infrastructure*, …). **+ Sub** on a group row nests groups,
    e.g. *Core* containing *Domain* and *Service*.

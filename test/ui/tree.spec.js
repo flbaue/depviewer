@@ -37,7 +37,7 @@ test('FR-133: assigning the only module moves all its code into the group', asyn
   await page.locator('#pbody select[data-assign]').selectOption({ label: 'Infrastructure' });
   expect(await names(page)).not.toContain('Not in a group');
   expect(await names(page)).not.toContain('fixture');
-  await row(page, 'Infrastructure').locator('.nm').click();
+  await expect(page.locator('#pbody h2')).toHaveText('Infrastructure'); // it stands for the selected module
   await expect(page.locator('#pbody .item', { hasText: 'fixture' })).toHaveCount(1);
   await page.locator('#pbody .item .ref', { hasText: 'fixture' }).click(); // its row is the group's
   await expect(page.locator('#pbody h2')).toHaveText('Infrastructure');
@@ -147,7 +147,7 @@ test('FR-133: downward arcs are grey on the left, upward ones blue on the right,
   await expect(caps).toContainText('Dashed: own parent');
   await page.goto(page_('fixture-forbid.html'));
   await page.selectOption('#viewSel', 'layers');
-  await expect(caps).toContainText('Blue, left: breaks a rule');
+  await expect(caps).toContainText('Red: broken rule'); // since FR-140 red means a broken rule there
 });
 
 test('FR-133: the innermost group and the file of the topmost row stay visible while scrolling', async ({ page }) => {
@@ -310,7 +310,7 @@ test('FR-133: a file dropped on the group that stays visible at the top is assig
 test('FR-133: in a narrow window the captions stand in one row and still name sides and colours', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(page_('fixture.html'));
-  for (const text of ['Grey left: down', 'Blue right: up', 'Red right: cycle']) await expect(page.locator('#caps')).toContainText(text);
+  for (const text of ['Grey left: down', 'Blue right: up', 'Cycle']) await expect(page.locator('#caps')).toContainText(text);
   expect((await page.locator('#caps').boundingBox()).height).toBeLessThan(30);
 });
 

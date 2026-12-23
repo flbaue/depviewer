@@ -15,8 +15,8 @@ done
 
 mkdir -p build docs
 scripts/build.sh >/dev/null
-DEPVIEWER_HOME="$(pwd)" build/depviewer -o build/fixture.html --views test/fixture-views.json test/fixture 2>/dev/null
-url="file://$(pwd)/build/fixture.html"
+DEPVIEWER_HOME="$(pwd)" build/depviewer -o build/screenshot.html --views test/fixture-architecture.json test/fixture 2>/dev/null
+url="file://$(pwd)/build/screenshot.html"
 for theme in dark:0 light:1; do
   name=${theme%%:*}; scheme=${theme##*:}
   "$CHROME" --headless=new --disable-gpu --no-sandbox --no-first-run --user-data-dir="build/chrome-shot-$name" \

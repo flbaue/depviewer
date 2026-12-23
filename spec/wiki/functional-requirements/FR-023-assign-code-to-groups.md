@@ -4,7 +4,7 @@ type: functional-requirement
 title: Assign code to groups
 status: accepted
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-010-viewer-reference]]", "[[SRC-064-chat-group-types-in-the-viewer]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Must
 lane: backbone
 order: 2
 goal: []
-delivery: outdated
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery: implemented
+delivery-checked: "2026-12-23T17:28:22Z"
 ---
 
 # Assign code to groups

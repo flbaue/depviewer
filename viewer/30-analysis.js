@@ -33,8 +33,13 @@ function analyze() {
     s.add(e.b);
   }
   const cycles = {};
+  M.cycles = [];
   const cycName = n => n.k === 'group' ? 'group' : ['module', 'package', 'file', 'type', 'member'][LEVEL[n.k]];
   const byName = (a, b) => (KRANK[a.k] - KRANK[b.k]) || a.n.localeCompare(b.n);
+  // Groups (and subgroups) stay above other siblings, levelized among themselves; External at the bottom.
+  const groupsFirst = l => l.filter(c => c.k === 'group').concat(l.filter(c => c.k !== 'group' && c.k !== 'ext-root'), l.filter(c => c.k === 'ext-root'));
+  const rank = rulesOrder(curView());
+  const start = new Map();   // the order the focus starts with, whatever the user chose since
   let sccN = 0;
   const proc = (parent, kids) => {
     kids = kids.filter(c => !c.hid);
@@ -61,14 +66,18 @@ function analyze() {
       for (const v of comp) for (const w of g.get(v) || []) if (w.scc !== id && w.scc != null) lv = Math.max(lv, w.level + 1);
       const sk = comp.map(v => (KRANK[v.k] + 1) + '|' + v.n).sort()[0];
       for (const v of comp) { v.level = lv; v.cyc = comp.length > 1; v.sccKey = sk; }
-      if (comp.length > 1) { const c = cycName(comp[0]); cycles[c] = (cycles[c] || 0) + 1; }
+      if (comp.length > 1) {
+        const c = cycName(comp[0]); cycles[c] = (cycles[c] || 0) + 1;
+        M.cycles.push({ scc: id, key: comp.map(v => v.key).sort().join(' '), members: comp });
+      }
     }
-    if (st.sort === 'levelize') kids.sort((a, b) => (b.level - a.level) || (a.sccKey < b.sccKey ? -1 : a.sccKey > b.sccKey ? 1 : 0) || byName(a, b));
-    else if (st.sort === 'loc') kids.sort((a, b) => (b.loc - a.loc) || byName(a, b));
-    else if (st.sort === 'elems') kids.sort((a, b) => (b.elems - a.elems) || byName(a, b));
-    else kids.sort(byName);
-    // Groups (and subgroups) stay above other siblings, levelized among themselves; External at the bottom.
-    kids = kids.filter(c => c.k === 'group').concat(kids.filter(c => c.k !== 'group' && c.k !== 'ext-root'), kids.filter(c => c.k === 'ext-root'));
+    kids.sort((a, b) => (b.level - a.level) || (a.sccKey < b.sccKey ? -1 : a.sccKey > b.sccKey ? 1 : 0) || byName(a, b));
+    kids = groupsFirst(kids);
+    const asRules = rank ? [...kids].sort((a, b) => rank(a) - rank(b)) : kids;
+    start.set(parent, asRules);
+    if (st.sort === 'rules') kids = asRules;
+    else if (st.sort !== 'levelize') kids = groupsFirst([...kids].sort(st.sort === 'loc' ? (a, b) => (b.loc - a.loc) || byName(a, b)
+      : st.sort === 'elems' ? (a, b) => (b.elems - a.elems) || byName(a, b) : byName));
     for (const c of kids) c.sorted = proc(c, c.children);
     return kids;
   };
@@ -80,201 +89,93 @@ function analyze() {
     M.sorted = [...M.top.filter(n => n.k === 'group'), ...(free.sorted.length ? [free] : []), ...M.top.filter(n => n.k === 'ext-root')];
   }
   const separate = kids => {
-    for (let i = 1; i < kids.length; i++) kids[i].sep = kids[i].level !== kids[i - 1].level || kids[i].k === 'ungrouped' || kids[i - 1].k === 'ungrouped' || (kids[i].k === 'group') !== (kids[i - 1].k === 'group');
+    for (let i = 1; i < kids.length; i++) kids[i].sep = kids[i].level !== kids[i - 1].level || kids[i].k === 'ungrouped' || kids[i - 1].k === 'ungrouped' || kids[i].k === 'group' && st.sort === 'rules' || (kids[i].k === 'group') !== (kids[i - 1].k === 'group');
     for (const k of kids) separate(k.sorted);
   };
-  if (st.sort === 'levelize') separate(M.sorted);
+  if (byLevel()) separate(M.sorted);
   for (const e of active) e.cyc = !e.nest && e.a.scc === e.b.scc;
-  // Rule violations the scanner found for this view, per edge (spec/wiki/functional-requirements/FR-042-mark-arcs-that-violate-a-rule.md).
-  const cv = curView(), vmap = new Map();
-  if (cv && Array.isArray(cv.violations))
-    for (const x of cv.violations) for (const [f, t] of x.edges || []) {
-      const k = f + '>' + t;
-      let l = vmap.get(k); if (!l) vmap.set(k, l = []);
-      if (!l.some(y => y.rule === x.rule)) l.push(x);
-    }
-  for (const e of active) e.viol = vmap.size ? vmap.get(e.f.i + '>' + e.t.i) || null : null;
+  // Every element's place in the order at the start: first what shows, then the rest.
+  let at = 0;
+  for (const n of M.nodes) n.start = -1;
+  const place = l => { for (const n of l) { n.start = at++; place(start.get(n) || []); } };
+  const top = start.get(null);
+  place(free ? top.filter(n => n.k === 'group') : top);
+  if (free) { free.start = at++; place(top.filter(n => n.start < 0)); }
+  for (const n of M.nodes) if (n.start < 0) n.start = at++;
+  findPlaces(curView());
   countReferences();
 
   const vis = M.nodes.filter(n => !n.hid && !n.ext);
   const count = f => vis.filter(f).length;
   const deps = active.filter(e => !e.f.ext).reduce((s, e) => s + e.c, 0);
+  let ord = 0;   // the order of the tree, also of what is closed
+  const number = l => { for (const n of l) { n.ord = ord++; number(n.sorted); } };
+  number(M.sorted);
+  // The cycles in the order of the tree, the outermost first, and their arcs between their own elements.
+  const pairs = new Map();
+  for (const e of active) if (e.cyc) { let s = pairs.get(e.a.scc); if (!s) pairs.set(e.a.scc, s = new Map()); s.set(e.a.key + '>' + e.b.key, e.b.ord < e.a.ord); }
+  for (const c of M.cycles) {
+    c.members.sort((a, b) => a.ord - b.ord);
+    const ups = [...(pairs.get(c.scc) || new Map()).values()];
+    c.up = ups.filter(Boolean).length; c.down = ups.length - c.up;
+  }
+  M.cycles.sort((a, b) => a.members[0].depth - b.members[0].depth || a.members[0].ord - b.members[0].ord);
   const cyc = ['group', 'module', 'package', 'file', 'type', 'member'].filter(k => cycles[k]).map(k => `${cycles[k]} ${k}`).join(', ');
   M.stats = `${count(n => n.k === 'file')} files · ${count(n => LEVEL[n.k] === 3)} types · ${count(n => LEVEL[n.k] === 4)} members · ${deps} deps · ` +
-    (cyc ? `<span style="color:var(--cyc)">cycles: ${cyc}</span>` : 'no cycles') + (D.generated ? ` · ${esc(D.generated)}` : '');
+    (cyc ? `<span class="${inRules() ? '' : 'red'}">cycles: ${cyc}</span>` : 'no cycles') + (D.generated ? ` · ${esc(D.generated)}` : '');
 }
-
-// ------------------------------------------------------------------ rendering
-
-function computeRows() {
-  for (const n of M.nodes) n.row = -1;
-  rows = [];
-  const walk = list => { for (const [i, n] of list.entries()) { n.row = rows.length; n.pos = i + 1; n.of = list.length; rows.push(n);
-    if (st.expanded.has(n.key)) walk(n.sorted); else if (st.part.has(n.key)) walk(n.sorted.filter(c => c.k === 'group')); } };
-  walk(st.bare ? M.sorted.filter(n => n.k !== 'ext-root') : M.sorted);
-  // Nearest visible ancestor-or-self of every node: the first collapsed node on its path, else
-  // the node itself (null when that one is hidden). M.nodes lists parents before children.
-  for (const n of M.nodes) {
-    const p = n.anc.length > 1 ? n.anc[n.anc.length - 2] : null;
-    const stop = p ? p.stop : null;
-    n.stop = stop && !(n.k === 'group' && stop === p && st.part.has(p.key)) ? stop : st.expanded.has(n.key) ? null : n;
-    const r = n.stop || n;
-    n.rp = r.row >= 0 ? r : null;
-  }
-}
-
-const rep = n => n.rp;
-
-function computeArcs() {
-  const map = new Map();
-  for (const e of active) {
-    if (e.nest && !st.nest) continue;
-    const rf = rep(e.f), rt = rep(e.t);
-    if (!rf || !rt || rf === rt) continue;
-    const id = rf.row * rows.length + rt.row;
-    let a = map.get(id);
-    if (!a) map.set(id, a = { key: rf.key + '>' + rt.key, from: rf, to: rt, count: 0, edges: [], cyc: false, nest: e.nest, viol: null });
-    a.count += e.c; a.edges.push(e); a.cyc = a.cyc || e.cyc;
-    if (e.viol) for (const x of e.viol) { if (!a.viol) a.viol = []; if (!a.viol.includes(x)) a.viol.push(x); }
-  }
-  return [...map.values()];
-}
-
-function draw() {
-  if (!M) return;
-  computeRows();
-  keepActive();
-  const W = view.clientWidth, HT = rows.length * H, narrow = window.innerWidth < 700;
-  let maxLabel = 0;
-  // Names end at 45 % of the width, in a narrow window where the arcs need the rest. So the tree never scrolls sideways.
-  const limit = narrow ? W - ARCS_L - ARCS_R : Math.floor(W * 0.45), deepest = rows.reduce((d, n) => Math.max(d, n.depth), 0);
-  const ind = Math.max(6, Math.min(IND, Math.floor((limit - 100) / Math.max(1, deepest))));
-  geo = { limit, ind, metric: st.sort === 'loc' || st.sort === 'elems' ? 44 : 0 };
-  for (const n of rows) maxLabel = Math.max(maxLabel, nameX(n) + Math.min(textWidth(n.n, n), nameRoom(n)) + geo.metric);
-  maxLabel = Math.ceil(maxLabel);
-  const ax = Math.round(narrow ? Math.min(Math.max(maxLabel + ARCS_L, W * 0.55), W - ARCS_R) : Math.max(maxLabel + W * 0.1, W * 0.5));
-  // Left (downward) arcs stay between the widest label and the anchor column (spec/wiki/quality-requirements/QR-002-arcs-never-cover-the-labels.md).
-  Object.assign(geo, { ax, maxL: Math.max(5, ax - maxLabel - 12), maxR: Math.max(24, W - ax - 14) });
-  arcs = computeArcs();
-  rowArcs = new Map();
-  const add = (n, i) => { let l = rowArcs.get(n); if (!l) rowArcs.set(n, l = []); l.push(i); };
-  for (const a of arcs) { a.lo = Math.min(a.from.row, a.to.row); a.hi = Math.max(a.from.row, a.to.row); }
-  arcs.sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo)); // long arcs below short ones
-  arcs.forEach((a, i) => {
-    const up = a.to.row < a.from.row, err = !!a.viol && a.viol.some(x => x.severity !== 'warning');
-    a.cls = a.nest ? 'nest' : a.cyc && up ? 'cyc' : up ? 'up' : err ? 'viol' : 'down';
-    add(a.from, i); add(a.to, i);
-  });
-  svg.setAttribute('width', W);
-  svg.setAttribute('height', HT);
-  $('#tree').style.setProperty('--ax', ax + 'px');
-  rowsEl.style.height = HT + 'px';
-  if (st.selArc) st.selArc = arcs.find(x => x.key === st.selArc.key) || null;
-  drawCaptions();
-  renderWindow(true);
-  // Read by scripts/check.sh (headless smoke test).
-  document.body.dataset.rows = rows.length;
-  document.body.dataset.arcs = arcs.length;
-  document.body.dataset.view = (curView() || { name: '' }).name;
-  document.body.dataset.labels = maxLabel;
-}
-
-// Only the rows around the visible part of the scroll area, and the arcs that pass through them,
-// are in the DOM. Re-rendered when the visible part gets within one screen of the window's edge.
-const MARKERS = `<defs>${['down', 'up', 'cyc', 'nest', 'viol'].map(c => `<marker id="m-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--${c === 'viol' ? 'up' : c})"/></marker>`).join('')}</defs>`;
-function renderWindow(force) {
-  if (!M || !geo) return;
-  const screen = Math.max(1, Math.ceil(view.clientHeight / H));
-  const first = Math.floor(view.scrollTop / H), last = first + screen;
-  if (!force && (win.lo === 0 || first - win.lo >= screen) && (win.hi >= rows.length || win.hi - last >= screen)) return;
-  const lo = Math.max(0, first - 2 * screen), hi = Math.min(rows.length, last + 2 * screen);
-  win = { lo, hi };
-  renders++;
-  rowsEl.innerHTML = rows.slice(lo, hi).map(rowHTML).join('');
-  const { ax, maxL, maxR } = geo;
-  // Arcs that only pass through the window (both ends outside) are bundled into one path per colour
-  // and width: no arrowheads (they are off-screen) and no hover. The selection's arcs stay single.
-  const keep = new Set(st.selArc ? [st.selArc] : st.sel ? (rowArcs.get(st.sel) || []).map(i => arcs[i]) : []);
-  const inWin = r => r >= lo && r < hi, bundles = new Map();
-  let paths = '', hits = '', anchors = '';
-  arcs.forEach((a, i) => {
-    if (a.hi < lo || a.lo >= hi) return;
-    const y1 = a.from.row * H + H / 2, y2 = a.to.row * H + H / 2, up = y2 < y1;
-    const ry = Math.abs(y2 - y1) / 2, rx = Math.max(5, Math.min(ry, up ? maxR : maxL));
-    const dir = up ? 1 : -1;
-    const d = `M${ax + dir * 5} ${y1}A${rx.toFixed(1)} ${ry} 0 0 0 ${ax + dir * 8} ${y2}`;
-    const w = (1.1 + Math.min(2.6, Math.log2(a.count) * 0.55)).toFixed(2);
-    if (!inWin(a.from.row) && !inWin(a.to.row) && !keep.has(a)) {
-      const k = a.cls + ' ' + (Math.round(w * 4) / 4).toFixed(2);
-      bundles.set(k, (bundles.get(k) || '') + d);
-      return;
-    }
-    paths += `<path class="arc ${a.cls}" data-a="${i}" d="${d}" stroke-width="${w}" marker-end="url(#m-${a.cls})"/>`;
-    hits += `<path class="hit" data-a="${i}" d="${d}"/>`;
-  });
-  for (let r = lo; r < hi; r++) if (rowArcs.has(rows[r])) anchors += `<circle class="anc" data-r="${r}" cx="${ax}" cy="${r * H + H / 2}" r="4"/>`;
-  let bundled = '';
-  for (const [k, d] of bundles) { const [cls, w] = k.split(' '); bundled += `<path class="arc ${cls}" d="${d}" stroke-width="${w}"/>`; }
-  svg.innerHTML = MARKERS + bundled + paths + anchors + hits;
-  focus();
-  markActive();   // also draws the rows at the top
-  const input = rowsEl.querySelector('.gname');
-  if (input) { input.focus(); input.select(); }
-}
-const rowEl = r => r >= win.lo && r < win.hi ? rowsEl.children[r - win.lo] : null;
-
-function focus() {
-  const fa = st.hoverArc || st.selArc;
-  const fn = fa ? null : (st.hover || (st.sel && st.sel.row >= 0 ? st.sel : null));
-  const on = new Set(), peers = new Set();
-  if (fa) { on.add(arcs.indexOf(fa)); peers.add(fa.from); peers.add(fa.to); }
-  else if (fn) for (const i of rowArcs.get(fn) || []) { on.add(i); peers.add(arcs[i].from); peers.add(arcs[i].to); }
-  svg.classList.toggle('focus', !!(fa || fn));
-  svg.querySelectorAll('path.arc').forEach(p => p.classList.toggle('on', on.has(+p.dataset.a)));
-  svg.querySelectorAll('circle.anc').forEach(c => c.classList.toggle('on', peers.has(rows[+c.dataset.r])));
-  const rs = rowsEl.children;
-  for (let i = 0; i < rs.length; i++) { const n = rows[win.lo + i]; rs[i].classList.toggle('peer', peers.has(n) && n !== fn); }
-}
-
-function refresh() { analyze(); draw(); showPanel(); }
 
 // ------------------------------------------------------------------ panel
 
 const within = (x, n) => x.anc[n.depth] === n;
 const short = n => n.ext ? n.q : LEVEL[n.k] === 4 && n.parent ? n.parent.n + '.' + n.n : n.n;
+const fileOf = n => { let o = n; while (o && o.k !== 'file') o = o.op; return o; };   // also of a type that stands in another group
 const where = e => {
-  const f = e.f.file;
+  const f = fileOf(e.f);
   return f ? `${f.n}:${e.lines.slice(0, 6).join(', ')}${e.lines.length > 6 ? '…' : ''}` : '';
 };
-const edgeLi = e => `<li data-k="${esc(e.f.key)}"><button class="ref"><span class="kind">${esc(e.k)}</span>${esc(short(e.f))} → ${esc(short(e.t))}` +
+const edgeLi = e => `<li data-e="${e.i}"><button class="ref"><span class="kind">${esc(e.k)}</span>${esc(short(e.f))} → ${esc(short(e.t))}` +
   `${e.c > 1 ? ` <span class="cnt">×${e.c}</span>` : ''}<span class="where">${esc(where(e))}</span></button></li>`;
 const origLabel = o => o.k === 'file' ? (o.path || o.n) : o.q || o.n;
 
-function groupList(edges, side) {
-  const groups = new Map();
-  for (const e of edges) {
-    const other = side === 'out' ? e.t : e.f;
-    const r = rep(other) || (other.ext ? other.anc[0] : other);   // at the depth Groups, External has no row
-    let g = groups.get(r); if (!g) groups.set(r, g = { n: r, c: 0, edges: [], cyc: false });
-    g.c += e.c; g.edges.push(e); g.cyc = g.cyc || e.cyc;
-  }
-  const list = [...groups.values()].sort((a, b) => b.c - a.c);
-  if (!list.length) return '<p class="help">None.</p>';
-  return list.map(g => `<details${list.length === 1 ? ' open' : ''}><summary>${icon(g.n)}<span class="nm" style="${g.cyc ? 'color:var(--cyc)' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}<span class="cnt">${g.c}</span></summary>` +
-    `<ul>${g.edges.slice(0, 300).map(edgeLi).join('')}</ul></details>`).join('');
+// The dependencies of a row by the visible row on the other side. For a selected group: by the other group, and
+// in it by its rows, or by its files while it is closed.
+function groupList(edges, side, byGroup) {
+  const bucket = (list, rowOf) => {
+    const groups = new Map();
+    for (const e of list) {
+      const r = rowOf(side === 'out' ? e.t : e.f);
+      let g = groups.get(r); if (!g) groups.set(r, g = { n: r, c: 0, edges: [], cyc: false, hit: 0 });
+      g.c += e.c; g.edges.push(e); g.cyc = g.cyc || e.cyc;
+      if (e.hits) g.hit = Math.max(g.hit, e.hits.some(isError) ? 3 : 2); else if (e.acc) g.hit = Math.max(g.hit, 1);
+    }
+    // What breaks a rule comes first, and so do its references.
+    for (const g of groups.values()) if (g.hit) g.edges.sort((a, b) => !!b.hits - !!a.hits || !!b.acc - !!a.acc);
+    return [...groups.values()].sort((a, b) => b.hit - a.hit || b.c - a.c);
+  };
+  const item = (g, open, inner) => `<details${open ? ' open' : ''}><summary>${icon(g.n)}<span class="nm${g.cyc && !inRules() ? ' red' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}${g.hit ? `<span class="brk${g.hit > 2 ? ' red' : g.hit > 1 ? '' : ' sub'}">${esc(g.hit > 1 ? listText(broken(g.edges)) : 'Accepted: ' + [...broken(g.edges, 'acc').errors, ...broken(g.edges, 'acc').warnings].map(x => x.rule).join(', '))}</span>` : ''}<span class="cnt">${g.c}</span></summary>${inner}</details>`;
+  const byRow = (list, rowOf) => { const l = bucket(list, rowOf); return l.map(g => item(g, l.length === 1, `<ul>${g.edges.slice(0, 300).map(edgeLi).join('')}</ul>`)).join(''); };
+  const visible = o => rep(o) || (o.ext ? o.anc[0] : o), inside = o => ['group', 'ungrouped', 'ext-root'].includes(visible(o).k) ? o.unitRow || o : visible(o);   // at the depth Groups, External has no row
+  return `<div class="deps">${!edges.length ? '<p class="help">None.</p>' : !byGroup ? byRow(edges, visible)
+    : bucket(edges, o => o.group || o.anc[0]).map((g, i, l) => item(g, l.length === 1, byRow(g.edges, inside))).join('')}</div>`;
 }
 
 function groupSelect(n) {
-  const v = curView(), o = assignTarget(n);
-  if (!v || !o) return '';
+  const v = curView(), own = assignTarget(n), o = own || n.type || n.file;
+  if (!o || n.k === 'group') return '';
+  const more = '<option data-new>New group…</option>';
+  if (!v) return n.ext || !own ? '' : `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}"><option value="">Not in a group</option>${more}</select></span>`;
   const d = decide(v, o), pat = byPattern(v, d.at || o);
-  const what = o === n || (n.origins && n.origins.includes(o)) ? '' : ` <span class="sub">(${esc(o.n)})</span>`;
   let how = '';
   if (d.from === 'match') how = ' <span class="sub how">by pattern</span>';
   else if (d.from === 'manual' && pat !== undefined && pat !== d.gid) {
     how = ' <span class="sub how">manual (overrides pattern)</span>';
-    if (d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again" aria-label="Remove the manual assignment">✕</button>`;
+    if (own && d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again" aria-label="Remove the manual assignment">✕</button>`;
   }
-  return `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid)}</select>${what}${how}</span>`;
+  if (!own) {   // a member
+    const g = v.groups.find(x => x.id === d.gid);
+    return `<span>Group</span><span>${g ? esc(groupPath(v, g)) : 'Not in a group'} <span class="sub">(as ${esc(o.n)})</span>${how}</span>`;
+  }
+  const what = o === n || (n.origins && n.origins.includes(o)) ? '' : ` <span class="sub">(${esc(o.n)})</span>`;
+  return `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid, null, 'Not in a group')}${more}</select>${what}${how}</span>`;
 }
-

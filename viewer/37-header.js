@@ -15,6 +15,10 @@ for (const m of menus) {
   m.addEventListener('focusout', ev => { if (ev.relatedTarget && !m.contains(ev.relatedTarget)) m.open = false; });
 }
 document.addEventListener('click', ev => { for (const m of menus) if (m.open && !m.contains(ev.target)) m.open = false; });
+// A menu ends in the window, and scrolls if it is longer.
+function fitMenu(m) { const l = m.querySelector('.menu-list'); l.style.maxHeight = Math.max(96, window.innerHeight - l.getBoundingClientRect().top - 8) + 'px'; }
+for (const m of menus) m.addEventListener('toggle', () => { if (m.open) fitMenu(m); });
+window.addEventListener('resize', () => menus.filter(m => m.open).forEach(fitMenu));
 // Closes the open menu and leads back to its button. False without an open menu.
 function closeMenu() {
   const m = menus.find(x => x.open);
@@ -35,11 +39,11 @@ $('#levels').addEventListener('click', ev => {
 });
 const opt = (id, key, rebuild) => $(id).addEventListener('change', ev => {
   st[key] = ev.target.checked;
+  frozen = false;   // a list that stays would name what is hidden now
   if (!M) return;
   if (rebuild) build();
   analyze();
-  if (st.sel && (st.sel.hid || st.sel.gen !== gen)) st.sel = null;
-  st.selArc = null; draw(); showPanel();
+  draw(); showPanel();
 });
 opt('#optTests', 'tests'); opt('#optExt', 'ext'); opt('#optNest', 'nest'); opt('#optOnly', 'only', true);
 
@@ -56,6 +60,7 @@ $('#viewMenu').addEventListener('click', ev => {
     case 'dup': {
       if (!v) return alert('Select a view first.');
       const c = JSON.parse(JSON.stringify(v)); c.id = uid(); c.name = v.name + ' (copy)';
+      delete c.violations;   // the scan checked the original, whose groups can now differ
       V.views.push(c); switchView(c.id); break;
     }
     case 'rename': {
@@ -91,9 +96,9 @@ $('#viewFile').addEventListener('change', ev => {
       const views = Array.isArray(data) ? data : data.views;
       if (!Array.isArray(views)) throw new Error('no "views" array');
       if (data.version != null && data.version !== 1) throw new Error(`version ${data.version} is not supported`);
+      const wrong = importError(views); if (wrong) throw new Error(wrong);
       for (const v of views) {
-        v.groups = v.groups || []; v.assign = v.assign || {}; v.matched = v.matched || {};
-        migrateAndroid(v);
+        markImported(complete(v));
         V.views = V.views.filter(x => x.id !== v.id).concat(v);
       }
       // Without an embedded file the last imported one's other fields count, so that an export keeps them and

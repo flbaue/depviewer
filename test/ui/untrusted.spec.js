@@ -68,6 +68,10 @@ for (const inView of [false, true]) {
     await clickArc(page, evil('run') + '()', evil('go') + '()');
     await expect(page.locator('#pbody')).toContainText(evil('go'));
     await harmless(page, 'references of an arc');
+    await page.setViewportSize({ width: 1000, height: 420 });
+    await page.locator('#pbody li[data-e] button').first().click();
+    await expect(page.locator('#otherEnd')).toContainText('<img');
+    await harmless(page, 'button to the other end');
 
     await page.fill('#find', 'onerror');
     await harmless(page, 'search');

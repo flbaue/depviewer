@@ -4,7 +4,7 @@ type: functional-requirement
 title: Label the arcs and rows that break rules
 status: draft
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: ["[[ISS-059-later-viewer-requirements-do-not-fit-the-redesigned-viewer]]"]
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 29
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-23T17:17:00Z"
 ---
 
 # Label the arcs and rows that break rules
@@ -32,7 +32,7 @@ This replaces how [[FR-042-mark-arcs-that-violate-a-rule]] draws violations. It 
 
 - An arc that breaks a rule of severity `error` is red, thicker and labelled with the name of that rule, or with the number of `error` rules if there are several. The details also list the warnings.
 - An arc that breaks only rules of severity `warning` keeps its colour and gets an outlined label such as "1 warning".
-- A broken `no-cycles` rule reports every dependency of the cycle. Of these, only the arcs that point upward in the order the focus starts with count as breaking it. Choosing another order moves rows but changes no red arc, list or count, so such an arc can point downward ([[SRC-066-chat-redesign-of-the-viewer]]).
+- A broken `no-cycles` rule reports every dependency of the cycle. Of these, only the arcs that point upward in the order the focus starts with count as breaking it. If none points upward, as with a package and its subpackage, all of them count, so no violation goes unseen. Choosing another order moves rows but changes no red arc, list or count, so such an arc can point downward ([[SRC-066-chat-redesign-of-the-viewer]]).
 - One label stands for all red arcs of the same [[DT-027-place|place]]. With more than three labels, only hovered or selected arcs show theirs. Labels do not overlap.
 - A group's row says how many places that start in it break rules, for example "3 broken". The innermost visible group counts. "Not in a group" counts too. A group with warnings only says "1 to check". Accepted violations do not count, and next to errors neither do warnings.
 - A place that starts in two groups counts in both rows. A place inside one file is labelled on the file's row while the file is closed ([[SRC-066-chat-redesign-of-the-viewer]]).
