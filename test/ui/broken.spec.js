@@ -1,6 +1,6 @@
 // The panel starts with the broken rules (spec/wiki/functional-requirements/FR-142-work-through-the-broken-rules-in-the-panel.md).
 const { test, expect } = require('@playwright/test');
-const { openChecked, noCycleRule, strict, row, arcList, clickArc } = require('./helpers');
+const { openChecked, noCycleRule, strict, row, reach, arcList, clickArc } = require('./helpers');
 
 const title = page => page.locator('#pbody h2').first();
 const rule = (page, id) => page.locator('#pbody details[data-rule]').filter({ has: page.locator('summary', { hasText: id }) });
@@ -276,4 +276,44 @@ test('FR-142: code in no group leads to the part that still has none', async ({ 
   await rule(page, 'all-grouped').locator('li button').click();
   await expect(page.locator('#optOnly')).toBeChecked();
   await expect(page.locator('.row.sel .nm')).toHaveText('notify');
+});
+
+const onlyGroups = async page => { await page.click('#showMenu > summary'); await page.check('#optOnly'); await page.keyboard.press('Escape'); };
+const toService = async (page, name) => {
+  await row(page, name).locator('.nm').click();
+  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
+  await page.keyboard.press('Escape');
+};
+
+test('FR-142: an external package in no group leads to the part that still has none', async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped', scope: 'ext:java.util.**' }); } });
+  await page.click('#showMenu > summary');
+  await page.check('#optExt');
+  await page.keyboard.press('Escape');
+  await (await reach(page, 'java.util')).locator('.nm').click();
+  await page.locator('#view').focus();
+  await page.keyboard.press('ArrowRight');
+  await (await reach(page, 'List')).locator('.nm').click();
+  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
+  await page.keyboard.press('Escape');
+  await onlyGroups(page);
+  const list = rule(page, 'all-grouped');
+  if (!await list.locator('li').first().isVisible()) await list.locator('summary').click();
+  await list.locator('li button').filter({ hasText: /^java\.util$/ }).click();
+  await expect(page.locator('#optOnly')).not.toBeChecked();
+  await expect(page.locator('.row.sel')).toHaveCount(1);
+  await expect(page.locator('#pbody select[data-assign]')).toHaveValue('');
+});
+
+test('FR-142: test code in no group shows if its rule checks tests', async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped', tests: true }); } });
+  for (const name of ['Channel.kt', 'Notifications.kt']) await toService(page, name);
+  await expect(page.locator('#optTests')).not.toBeChecked();
+  await onlyGroups(page);
+  const list = rule(page, 'all-grouped'), entry = list.locator('li button').filter({ hasText: 'com.example.notify' });
+  if (!await entry.isVisible()) await list.locator('summary').click();
+  await entry.click();
+  await expect(page.locator('#optOnly')).not.toBeChecked();
+  await expect(page.locator('#optTests')).toBeChecked();
+  await expect(page.locator('.row.sel')).toContainText('com.example.notify');
 });
