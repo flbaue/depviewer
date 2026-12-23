@@ -33,18 +33,20 @@ For every skipped input and every language with errors, the gaps that [[FR-145-r
 | Code | Cause | What to try |
 |---|---|---|
 | `java-library-missing` | A library is not on the classpath | Let the build write `target/classpath.txt` ([[FR-106-read-what-an-existing-build-wrote]]) or pass `--cp` |
-| `java-kotlin-references` | `javac` does not see the project's Kotlin code | Nothing, this is expected |
+| `java-kotlin-references` | `javac` does not see the project's Kotlin code | Nothing, this is expected: depviewer matches these references by name |
 | `processor-crashed` | An annotation processor threw an exception ([[FR-147-use-the-project-s-toolchain-on-every-scan]]) | Check that the project builds with the same JDK. Calls to generated members can be missing |
 | `go-module-missing` | A module is not downloaded | `go mod download` |
 | `go-too-old` | The module needs a newer Go | Install the version it names or let `GOTOOLCHAIN` switch |
 | `dart-packages-missing` | The package has no package configuration | `dart pub get` or `flutter pub get` |
-| `toolchain-missing` | A language was skipped | Install its toolchain or set `DEPVIEWER_<TOOL>` |
+| `npm-packages-missing` | An imported package is not installed | `npm install`, or the project's own package manager |
+| `toolchain-missing` | A language was skipped because no supported toolchain was found | Install one or set `DEPVIEWER_<TOOL>` |
+| `extractor-not-prepared` | A language was skipped because depviewer could not install or start its extractor | Allow the one-time download or restore depviewer's cache folder |
 | `other-errors` | Any other error | Build the project and fix the first error shown |
 
 - **Terminal.** Every scan prints one note per cause and module, with the suggestion.
 - **JSON.** Each skipped input and each language with errors in `gaps` carries its causes, each with `code`, `message` and `fix`. The reports of `query` get the same `gaps` as those of `check`, so MCP has them too.
 - **Viewer.** The tooltip of the *incomplete* mark names the causes and what to try.
-- **Docs.** A page "Incomplete results" explains each code. `docs/agents.md` tells agents that no violations on an incomplete scan prove nothing, to try the fix and scan again, and otherwise to report the gap.
+- **Docs.** A page "Incomplete results" explains each code. `docs/agents.md` tells agents that no violations on an incomplete scan prove nothing, to try the fix and scan again, and otherwise to report the gap. A scan whose only cause is `java-kotlin-references` is excepted.
 
 depviewer only suggests a command and never runs it ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]). Exit codes do not change.
 
@@ -55,6 +57,8 @@ depviewer only suggests a command and never runs it ([[CON-015-a-scan-uses-the-p
 - [ ] A scan of a copy of `test/fixture-dart/` without `.dart_tool/` gives `dart-packages-missing` in the JSON of `check` and `query`, and the viewer's tooltip names `dart pub get`.
 - [ ] The Go fixture's missing module gives `go-module-missing`, and the scan downloads nothing with `GOPROXY=off`.
 - [ ] Without a Dart SDK, a project with a Dart package gives `toolchain-missing` and names `DEPVIEWER_DART`.
+- [ ] A TypeScript project that imports a package without `node_modules` gives `npm-packages-missing`.
+- [ ] With a Dart SDK but a failing `dart pub get` for the extractor, a project with a Dart package gives `extractor-not-prepared`, not `toolchain-missing`.
 - [ ] A complete scan has no cause in any report.
 - [ ] A check fails when a code of the core is missing in the docs page.
 

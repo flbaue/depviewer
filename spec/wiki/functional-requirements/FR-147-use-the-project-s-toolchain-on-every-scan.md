@@ -33,7 +33,7 @@ Every scan, also through `check`, `query`, `init` and MCP, does what `--trust-pr
 - **The flag is gone.** `--trust-project` exits 2 with a message that it is no longer needed. The model and the reports no longer carry `trusted`.
 - **A crashing processor.** When an annotation processor throws an exception, javac runs again without processors. The scan names the crash in a note and counts it as an error, so Java is marked incomplete ([[FR-119-count-errors-per-language-and-mark-incomplete-languages]]).
 - **Network.** depviewer itself downloads only its extractors' dependencies. Go follows its own settings, such as `GOPROXY`.
-- **No change to the project.** The one exception to Go's own settings: every load passes `-mod=readonly`, or `-mod=vendor` where `vendor/modules.txt` exists, also when `GOFLAGS` says `-mod=mod`. So a scan never writes `go.mod` or `go.sum`.
+- **No change to the project.** A scan never writes `go.mod`, `go.sum` or `go.work.sum`, whatever `GOFLAGS` says. Every load passes `-mod=readonly`, or `-mod=vendor` where the module, or its workspace when it has one, is vendored. `-mod=readonly` alone does not stop Go from writing `go.work.sum`, so the load needs a further measure there. The platform default of [[FR-110-find-go-modules-packages-and-files]] stays.
 
 The PR that builds this also updates the pages that describe the flag. [[CON-014-a-scan-runs-no-code-of-the-scanned-project]], [[FR-105-run-the-projects-build-only-when-trusted]] and [[DT-025-trusted-project]] are deprecated. [[CON-003-no-network-access-during-a-scan]], [[FR-010-choose-the-toolchain-in-a-fixed-order]], [[FR-011-record-the-provenance-of-every-language-and-module]], [[FR-109-load-go-modules-without-running-the-projects-code]] and every other page and doc that names `--trust-project` or rests on CON-014 change, and so does the invariant in the root `AGENTS.md`. The release notes say that scripts must drop the flag and that `check` can report new violations.
 
@@ -44,6 +44,7 @@ The PR that builds this also updates the pages that describe the flag. [[CON-014
 - [ ] On a `linux/amd64` host with a C compiler, the Go fixture's cgo file is in the model.
 - [ ] With `GOPROXY=off` and a module missing from the cache, the scan finishes, downloads nothing and hints at `go mod download`.
 - [ ] With `GOFLAGS=-mod=mod` and no `go.sum`, a scan leaves the project folder unchanged.
+- [ ] A scan of a `go.work` whose modules need a checksum that no `go.sum` or `go.work.sum` has leaves the project folder unchanged.
 - [ ] With a processor on the classpath that throws an exception, the scan finishes, has the dependencies of a scan without processors, and its `java` entry has `errors` above 0.
 - [ ] `depviewer --trust-project .` exits 2 and says that the option is no longer needed.
 - [ ] No model or report contains `trusted`.
