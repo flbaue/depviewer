@@ -32,6 +32,7 @@ function colourArcs() {
   for (const a of allArcs) {
     const up = a.to.row < a.from.row;
     a.broken = rules ? broken(a.edges) : null;
+    a.accepted = rules ? broken(a.edges, 'acc') : null;
     a.red = rules ? a.broken.errors.length > 0 : a.cyc && up && !a.nest;
     a.warn = rules && !a.red && a.broken.warnings.length > 0;
     a.cls = a.red ? (rules ? 'viol' : 'cyc') : a.nest ? 'nest' : up ? 'up' : 'down';

@@ -144,13 +144,13 @@ function groupList(edges, side, byGroup) {
       const r = rowOf(side === 'out' ? e.t : e.f);
       let g = groups.get(r); if (!g) groups.set(r, g = { n: r, c: 0, edges: [], cyc: false, hit: 0 });
       g.c += e.c; g.edges.push(e); g.cyc = g.cyc || e.cyc;
-      if (e.hits) g.hit = Math.max(g.hit, e.hits.some(isError) ? 2 : 1);
+      if (e.hits) g.hit = Math.max(g.hit, e.hits.some(isError) ? 3 : 2); else if (e.acc) g.hit = Math.max(g.hit, 1);
     }
     // What breaks a rule comes first, and so do its references.
-    for (const g of groups.values()) if (g.hit) g.edges.sort((a, b) => !!b.hits - !!a.hits);
+    for (const g of groups.values()) if (g.hit) g.edges.sort((a, b) => !!b.hits - !!a.hits || !!b.acc - !!a.acc);
     return [...groups.values()].sort((a, b) => b.hit - a.hit || b.c - a.c);
   };
-  const item = (g, open, inner) => `<details${open ? ' open' : ''}><summary>${icon(g.n)}<span class="nm${g.cyc && !inRules() ? ' red' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}${g.hit ? `<span class="brk${g.hit > 1 ? ' red' : ''}">${esc(listText(broken(g.edges)))}</span>` : ''}<span class="cnt">${g.c}</span></summary>${inner}</details>`;
+  const item = (g, open, inner) => `<details${open ? ' open' : ''}><summary>${icon(g.n)}<span class="nm${g.cyc && !inRules() ? ' red' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}${g.hit ? `<span class="brk${g.hit > 2 ? ' red' : g.hit > 1 ? '' : ' sub'}">${esc(g.hit > 1 ? listText(broken(g.edges)) : 'Accepted: ' + [...broken(g.edges, 'acc').errors, ...broken(g.edges, 'acc').warnings].map(x => x.rule).join(', '))}</span>` : ''}<span class="cnt">${g.c}</span></summary>${inner}</details>`;
   const byRow = (list, rowOf) => { const l = bucket(list, rowOf); return l.map(g => item(g, l.length === 1, `<ul>${g.edges.slice(0, 300).map(edgeLi).join('')}</ul>`)).join(''); };
   const visible = o => rep(o) || (o.ext ? o.anc[0] : o), inside = o => ['group', 'ungrouped', 'ext-root'].includes(visible(o).k) ? o.unitRow || o : visible(o);   // at the depth Groups, External has no row
   return `<div class="deps">${!edges.length ? '<p class="help">None.</p>' : !byGroup ? byRow(edges, visible)

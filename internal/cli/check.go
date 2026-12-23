@@ -245,6 +245,9 @@ func (c *checkOptions) run(stdout, stderr io.Writer) (int, error) {
 		return 0, err
 	}
 	found := r.check(m, info)
+	for _, v := range found.all { // the viewer shows them apart, too (FR-143)
+		v.Baselined = c.update || r.inBaseline[v.Fingerprint]
+	}
 	if err := r.writeViewer(m, found); err != nil {
 		return 0, err
 	}

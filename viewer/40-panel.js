@@ -25,9 +25,9 @@ function closeGuide() {
   focusHeading();   // the button is gone: keep the focus of keyboard users in the panel
 }
 
-function rulesHtml(b) {
+function rulesHtml(b, title = 'Rule violations', cls = 'viol') {
   const l = b ? [...b.errors, ...b.warnings] : [];
-  return l.length ? `<h3>Rule violations</h3><ul style="padding-left:0">${l.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity)} · ${x.exact ? 'exact' : 'by name'}</li>`).join('')}</ul>` : '';
+  return l.length ? `<h3>${title}</h3><ul style="padding-left:0">${l.map(x => `<li class="${cls}"><b>${esc(x.rule)}</b> · ${esc(x.severity)} · ${x.exact ? 'exact' : 'by name'}</li>`).join('')}</ul>` : '';
 }
 
 function renderPanel() {
@@ -39,7 +39,7 @@ function renderPanel() {
     const a = st.selArc;
     pbody.innerHTML = nav + `<h2>${icon(a.from)}${esc(a.from.n)}</h2><div class="sub" style="margin:2px 0 2px 22px">depends on</div><h2>${icon(a.to)}${esc(a.to.n)}</h2>` +
       `<div class="kv"><span>References</span><span>${a.count}</span>${a.cyc ? `<span>Cycle</span><span class="${inRules() ? '' : 'red'}">yes — the two sides depend on each other</span>` : ''}</div>` +
-      rulesHtml(a.broken) +
+      rulesHtml(a.broken) + rulesHtml(a.accepted, 'Accepted in the baseline', 'accepted') +
       `<h3>Dependencies</h3><ul style="padding-left:0">${a.edges.slice(0, 500).map(edgeLi).join('')}</ul>`;
     return;
   }
@@ -91,7 +91,7 @@ function renderPanel() {
   pbody.innerHTML = nav + `<h2>${icon(n)}${esc(n.n)}${n.cyc ? `<span class="badge${inRules() ? ' quiet' : ''}">cycle</span>` : ''}</h2>` +
     (n.q !== n.n ? `<div class="sub">${esc(n.q)}</div>` : '') +
     `<div class="kv">${kv.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}${gs}</div>` + extra +
-    (own.length ? `<h3>Rule violations</h3><ul style="padding-left:0">${own.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · in no group</li>`).join('')}</ul>` : '') +
+    (own.length ? `<h3>Rule violations</h3><ul style="padding-left:0">${own.map(x => `<li class="${x.baselined ? 'accepted' : 'viol'}"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · in no group${x.baselined ? ' · accepted in the baseline' : ''}</li>`).join('')}</ul>` : '') +
     (cycWith.length ? `<h3 class="${inRules() ? '' : 'red'}">In a cycle with</h3><ul style="padding-left:0">${cycWith.map(x => `<li data-k="${esc(x.key)}"><button class="ref">${icon(x)}${esc(x.n)}</button></li>`).join('')}</ul>` : '') +
     `<h3>Depends on (${sum(out)})</h3>${groupList(out, 'out', n.k === 'group')}` +
     `<h3>Used by (${sum(inc)})</h3>${groupList(inc, 'in', n.k === 'group')}`;
