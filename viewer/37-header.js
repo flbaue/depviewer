@@ -56,6 +56,7 @@ $('#viewMenu').addEventListener('click', ev => {
     case 'dup': {
       if (!v) return alert('Select a view first.');
       const c = JSON.parse(JSON.stringify(v)); c.id = uid(); c.name = v.name + ' (copy)';
+      delete c.violations;   // the scan checked the original, whose groups can now differ
       V.views.push(c); switchView(c.id); break;
     }
     case 'rename': {
