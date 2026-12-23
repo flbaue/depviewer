@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------ the broken rules in the panel
-// spec/wiki/functional-requirements/FR-142-start-the-panel-with-the-broken-rules.md
+// spec/wiki/functional-requirements/FR-142-work-through-the-broken-rules-in-the-panel.md
 //
 // In the focus Rules the panel starts with the places that break rules, by rule, then the code in no group.
 // `M.places` is their order (36-rules.js), in the lists as with "Previous" and "Next".
@@ -54,7 +54,7 @@ function placeLi(p, rule) {
 function ruleDetails(id, warn, items, first) {
   const open = ruleLists.open ? ruleLists.open.has(id) : first, all = ruleLists.all.has(id);
   return `<details data-rule="${esc(id)}"${open ? ' open' : ''}><summary><b class="nm">${esc(id)}</b>${warn ? '<span class="sub">warning</span>' : ''}<span class="cnt">${items.length}</span></summary><ul>` +
-    `${(all ? items : items.slice(0, LIST_MAX)).join('')}</ul>${all || items.length <= LIST_MAX ? '' : `<button data-all="${esc(id)}">Show all ${items.length}</button>`}</details>`;
+    `${(all ? items : items.slice(0, LIST_MAX)).join('')}</ul>${all || items.length <= LIST_MAX ? '' : `<button data-all="rule ${esc(id)}">Show all ${items.length}</button>`}</details>`;
 }
 
 function brokenTitle(places, ungrouped) {
@@ -98,9 +98,9 @@ pbody.addEventListener('toggle', ev => {
   ruleLists.open = new Set([...pbody.querySelectorAll('details[data-rule][open]')].map(d => d.dataset.rule));
 }, true);
 function showAll(button) {
-  const id = button.dataset.all;
-  if (id === 'cycles') allCycles = true; else ruleLists.all.add(id);
-  const list = () => id === 'cycles' ? pbody.querySelector('ul.cycles') : [...pbody.querySelectorAll('details[data-rule]')].find(d => d.dataset.rule === id);
+  const cycles = button.dataset.all === 'cycles', id = button.dataset.all.slice(5);
+  if (cycles) allCycles = true; else ruleLists.all.add(id);
+  const list = () => cycles ? pbody.querySelector('ul.cycles') : [...pbody.querySelectorAll('details[data-rule]')].find(d => d.dataset.rule === id);
   renderPanel();
   const next = list() && list().querySelectorAll('li button')[LIST_MAX];
   if (next) next.focus(); else focusHeading();
@@ -111,9 +111,9 @@ function selectPlace(key, rule) {
   const p = M.places.find(x => x.key === key); if (!p) return;
   leaveOverview('[data-place]', li => li.dataset.place === key, rule);
   const e = p.edges[0];
-  showHidden(e.f); showHidden(e.t);
   if (e.nest && !st.nest) { st.nest = true; $('#optNest').checked = true; }
-  if (st.only && [e.f, e.t].some(n => n.gen !== gen || !n.group)) { st.only = false; $('#optOnly').checked = false; build(); }
+  if (st.only && [e.f, e.t].some(n => n.gen !== gen || !n.group)) { st.only = false; $('#optOnly').checked = false; build(); analyze(); }
+  showHidden(e.f); showHidden(e.t);
   analyze();
   const row = n => p.f === p.t ? n : n.unitRow || n;
   openTo(row(e.f)); openTo(row(e.t));
@@ -128,7 +128,8 @@ function showHidden(n) {
 
 // The place of the selected arc among all of its round, and the buttons to the ones beside it.
 function placeAt() {
-  if (!st.selArc || !st.pick || !inRules()) return null;
+  // An arc between the files of a place can have only references that break nothing.
+  if (!st.selArc || !st.pick || !inRules() || !st.selArc.edges.some(e => e.hits && placeOf(e) === st.pick.place)) return null;
   const list = M.places, i = list.findIndex(p => p.key === st.pick.place);
   return i < 0 ? null : { list, i };
 }
