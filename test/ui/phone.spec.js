@@ -83,3 +83,23 @@ test('FR-138: at 320 pixels the captions stand in one row of their own', async (
   expect(caps.top).toBeGreaterThanOrEqual(head.bottom - 1);
   expect(view.top).toBeGreaterThanOrEqual(caps.bottom - 1);
 });
+
+test('FR-138: in a short window every option of a menu can be reached', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto(page_('fixture.html'));
+  for (const [menu, last] of [['#showMenu', '.menu-list .chk >> nth=-1'], ['#viewMenu', '.menu-list button >> nth=-1']]) {
+    await page.locator(menu + ' > summary').click();
+    const list = page.locator(menu + ' .menu-list');
+    await expect.poll(() => list.evaluate(e => e.getBoundingClientRect().bottom), menu).toBeLessThanOrEqual(375);
+    expect(await list.evaluate(e => e.clientHeight), menu).toBeGreaterThan(88);
+    await list.evaluate(e => { e.scrollTop = e.scrollHeight; });
+    const box = await page.locator(menu + ' ' + last).boundingBox();
+    expect(box.y + box.height, menu).toBeLessThanOrEqual(375);
+    await page.keyboard.press('Escape');
+  }
+  // The room is measured again after a turn.
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.locator('#showMenu > summary').click();
+  await page.setViewportSize({ width: 667, height: 375 });
+  await expect.poll(() => page.locator('#showMenu .menu-list').evaluate(e => e.getBoundingClientRect().bottom)).toBeLessThanOrEqual(375);
+});

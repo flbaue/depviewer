@@ -15,7 +15,7 @@ function findMatches() {
   walk(M.sorted);
   for (const h of hits) if (h.rp && h.rp !== h) h.rp.found++;
   // A new tree has new rows for packages and modules.
-  if (hit && !hits.includes(hit)) hit = hits.find(h => h.key === hit.key || h.origin && h.origin === hit.origin) || null;
+  if (hit && !hits.includes(hit)) hit = hits.find(h => h.key === hit.key) || hits.find(h => h.origin && h.origin === hit.origin) || null;
 }
 function showCount() {
   const at = hits.indexOf(hit);

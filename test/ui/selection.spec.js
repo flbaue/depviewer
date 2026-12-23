@@ -234,3 +234,12 @@ test('FR-135: the details of a group name the visible rows of the other groups',
   const service = page.locator('#pbody .deps').first().locator('> details', { hasText: 'Service' });
   await expect(service.locator('details > summary .nm')).toHaveText(['com.example.service']);
 });
+
+test('FR-135: the button to the other end shows also when only the height of the window changes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(page_('fixture.html') + '?level=2');
+  await clickArc(page, 'Main.java', 'java.lang');
+  await expect(page.locator('#otherEnd')).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await expect(page.locator('#otherEnd')).toBeVisible();
+});
