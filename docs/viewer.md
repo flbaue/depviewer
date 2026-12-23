@@ -115,7 +115,8 @@ changing it. Each view is an independent set of groups; keep as many as you like
   creates a nested group; you can also drag one group onto another, or pick a parent in the
   group's details.
 - Drag modules, packages or files onto a group row, or pick the group in the details panel of a
-  selected element. A package takes everything inside it; a more specific assignment wins. Types
+  selected element. The choice also has **Not in a group** and **New group…**, which creates a group with
+  the element in it. A package takes everything inside it; a more specific assignment wins. Types
   and members move with their file. Dragging an element (or a group) onto an ungrouped row moves
   it back out.
 - A coloured rail at the left edge shows the group of each row, with one more rail for each nested

@@ -119,12 +119,14 @@ function announcePanel() {
 
 // Renders the panel. A control in it that had the focus keeps it. When the panel shows something else,
 // its heading gets the focus. Without the focus in the panel, the change is announced.
-let shown = '';
+let shown = '', shownPick = null, shownOrigin = null;
 function showPanel() {
   const had = pbody.contains(document.activeElement) ? document.activeElement : null;
   const id = e => e.tagName + JSON.stringify(e.dataset) + (e.tagName === 'SELECT' ? '' : e.textContent), was = had && id(had);
-  const subject = panelSubject(), same = subject === shown;
-  shown = subject;
+  const subject = panelSubject(), origin = st.sel && st.sel.origin;
+  // In another group the row of the same package can have another key.
+  const same = subject === shown || !!origin && origin === shownOrigin && st.pick === shownPick;
+  shown = subject; shownPick = st.pick; shownOrigin = origin;
   if (keepsList()) { markRef(); if (!same) announcePanel(); return; }
   frozen = false;
   renderPanel();

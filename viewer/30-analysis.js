@@ -139,16 +139,21 @@ function groupList(edges, side, byGroup) {
 }
 
 function groupSelect(n) {
-  const v = curView(), o = assignTarget(n);
-  if (!v || !o) return '';
+  const v = curView(), own = assignTarget(n), o = own || n.type || n.file;
+  if (!o || n.k === 'group') return '';
+  const more = '<option data-new>New group…</option>';
+  if (!v) return n.ext || !own ? '' : `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}"><option value="">Not in a group</option>${more}</select></span>`;
   const d = decide(v, o), pat = byPattern(v, d.at || o);
-  const what = o === n || (n.origins && n.origins.includes(o)) ? '' : ` <span class="sub">(${esc(o.n)})</span>`;
   let how = '';
   if (d.from === 'match') how = ' <span class="sub how">by pattern</span>';
   else if (d.from === 'manual' && pat !== undefined && pat !== d.gid) {
     how = ' <span class="sub how">manual (overrides pattern)</span>';
-    if (d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again" aria-label="Remove the manual assignment">✕</button>`;
+    if (own && d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again" aria-label="Remove the manual assignment">✕</button>`;
   }
-  return `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid)}</select>${what}${how}</span>`;
+  if (!own) {   // a member
+    const g = v.groups.find(x => x.id === d.gid);
+    return `<span>Group</span><span>${g ? esc(groupPath(v, g)) : 'Not in a group'} <span class="sub">(as ${esc(o.n)})</span>${how}</span>`;
+  }
+  const what = o === n || (n.origins && n.origins.includes(o)) ? '' : ` <span class="sub">(${esc(o.n)})</span>`;
+  return `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid, null, 'Not in a group')}${more}</select>${what}${how}</span>`;
 }
-

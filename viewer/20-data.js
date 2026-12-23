@@ -177,14 +177,19 @@ function newView(name) {
   return v;
 }
 
-function addGroup(parentId) {
+// A new group, inside another one or with an element in it.
+function addGroup(parentId, okey) {
   if (!D) return;
   let v = curView();
   if (!v) v = newView('View ' + (V.views.length + 1));
   const g = { id: uid(), name: (parentId ? 'Subgroup ' : 'Group ') + (v.groups.length + 1), color: COLORS[v.groups.length % COLORS.length] };
   if (parentId) { g.parent = parentId; if (!st.bare) st.expanded.add('G:' + parentId); }
-  v.groups.push(g); saveViews();
-  rebuild(); refresh();
+  v.groups.push(g);
+  const o = okey && D.byOKey.get(okey);
+  if (o) { put(v, o, g.id); if (!st.pick) st.pick = { row: okey, o }; }
+  saveViews(); rebuild();
+  if (o && !st.bare) openTo(findDisplay(o));
+  refresh();
   editName(M.byKey.get('G:' + g.id));
 }
 
@@ -254,20 +259,25 @@ function byPattern(v, o) {
   return d.from ? d.gid : undefined;
 }
 
-// The original element a display node stands for when it is assigned (types/members move with their file).
+// The original element a display node stands for when it is assigned. Types move with their file, and a member
+// follows its type and has no choice.
 function assignTarget(n) {
-  if (!n || n.k === 'group') return null;
+  if (!n || n.k === 'group' || LEVEL[n.k] === 4) return null;
   if (n.clone) return n.origin;
   if (UNIT.has(n.k)) return n;
   return n.file || null;
 }
 
+// Puts an element into a group (null: into none). It takes along everything inside it.
+function put(v, o, gid) {
+  for (const k of Object.keys(v.assign)) { const d = D.byOKey.get(k); if (d && d !== o && isOrigDesc(d, o)) delete v.assign[k]; }
+  delete v.assign[o.okey];
+  if ((gid || null) !== inherited(v, o)) v.assign[o.okey] = gid || '';
+}
 function assign(okey, gid) {
   const v = curView(), o = D.byOKey.get(okey);
   if (!v || !o) return;
-  for (const k of Object.keys(v.assign)) { const d = D.byOKey.get(k); if (d && d !== o && isOrigDesc(d, o)) delete v.assign[k]; }
-  delete v.assign[okey];
-  if ((gid || null) !== inherited(v, o)) v.assign[okey] = gid || '';
+  put(v, o, gid);
   saveViews();
   rebuildAt(o);
 }

@@ -1,6 +1,6 @@
 // <option>s for all groups of a view as full paths ("Core › Domain"), optionally leaving out a subtree.
-function groupOptions(v, selected, exclude) {
-  return `<option value="">(none)</option>` + v.groups
+function groupOptions(v, selected, exclude, none = '(none)') {
+  return `<option value="">${none}</option>` + v.groups
     .filter(g => !exclude || !inGroup(v, g.id, exclude))
     .map(g => [groupPath(v, g), g]).sort((a, b) => a[0].localeCompare(b[0]))
     .map(([p, g]) => `<option value="${esc(g.id)}"${g.id === selected ? ' selected' : ''}>${esc(p)}</option>`).join('');
@@ -258,8 +258,33 @@ pbody.addEventListener('click', ev => {
 });
 pbody.addEventListener('toggle', ev => { if (ev.target.classList.contains('fold')) helpOpen = ev.target.open; }, true);
 pbody.addEventListener('change', ev => {
-  if (ev.target.dataset.assign) assign(ev.target.dataset.assign, ev.target.value || null);
+  if (isNew(ev.target)) { if (passing(ev)) askNew(ev.target); else addGroup(null, ev.target.dataset.assign); }
+  else if (ev.target.dataset.assign) assign(ev.target.dataset.assign, ev.target.value || null);
   else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
+});
+
+// In a closed list a key such as ArrowDown chooses at once. "New group…" then waits for Enter, so that nobody
+// creates a group in passing.
+const isNew = s => !!s.dataset.assign && 'new' in s.selectedOptions[0].dataset;
+let choiceKey = null;
+const passing = () => choiceKey !== null && choiceKey !== 'Enter' && choiceKey !== ' ';
+function askNew(select) {
+  select.insertAdjacentHTML('afterend', ' <span class="sub ask">Press Enter to create it</span>');
+  announce('New group. Press Enter to create it');
+}
+pbody.addEventListener('keydown', ev => {
+  if (!ev.target.dataset.assign) return;
+  choiceKey = ev.key;
+  setTimeout(() => { choiceKey = null; });
+  const asked = ev.target.parentElement.querySelector('.ask');
+  if (asked && ev.key === 'Enter') { ev.preventDefault(); addGroup(null, ev.target.dataset.assign); }
+});
+// Leaving it chooses the group again that it had. The panel is not rendered: the focus is on its way to a control in it.
+pbody.addEventListener('focusout', ev => {
+  const s = ev.target, asked = s.isConnected && s.dataset.assign && s.parentElement.querySelector('.ask');
+  if (!asked) return;
+  asked.remove();
+  s.selectedIndex = Math.max(0, [...s.options].findIndex(o => o.defaultSelected));
 });
 
 function readFile(f) {
