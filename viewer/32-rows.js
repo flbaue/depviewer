@@ -24,7 +24,11 @@ function textWidth(s, n) {
 const hasIcon = n => LEVEL[n.k] !== 4;
 const rowX = n => Math.min(12 + n.depth * geo.ind, Math.max(12, geo.limit - 90));
 const nameX = n => rowX(n) + 19 + (hasIcon(n) ? 22 : 0);
-const nameRoom = n => Math.max(12, geo.limit - nameX(n) - geo.metric);
+const nameRoom = n => Math.max(12, geo.limit - nameX(n) - extraWidth(n));
+// Short texts after the name. The layout keeps room for them, so no arc covers them.
+const notes = n => n.found ? [`${n.found} match${n.found === 1 ? '' : 'es'}`] : [];
+const extraWidth = n => geo.metric + notes(n).reduce((w, s) => w + textWidth(s, plainRow) + 10, 0);
+const plainRow = { k: 'file' };
 
 // A name that is too long: a signature becomes name(…), any other loses its middle.
 function shortName(n) {
@@ -57,20 +61,22 @@ function rowHTML(n) {
   if (n.k === 'group') cls.push('grp');
   if (n === M.free) cls.push('free');
   if (isMatch(n)) cls.push('match');
+  if (n === hit) cls.push('now');
   const open = st.expanded.has(n.key), has = n.sorted.length > 0;
   const drag = curView() && (assignTarget(n) || n.k === 'group') && st.editing !== n.key ? ' draggable="true"' : '';
   const bar = n.cyc ? `--bar:${n.anc.filter(a => a.k === 'group').length * 6}px;` : '';
   const style = `${bar}--room:${Math.ceil(nameRoom(n))}px;top:${n.row * H}px;padding-left:${rowX(n)}px${n.group ? `;--gc:${esc(n.group.color)}` : ''}`;
   const name = shortName(n), cut = name !== n.n;
   const nm = `<span class="nm${n.test ? ' test' : ''}${n.st ? ' stat' : ''}"${cut ? ' aria-hidden="true"' : ''}>${esc(name)}</span>`;
+  const note = notes(n).map(s => `<span class="note" aria-hidden="true">${esc(s)}</span>`).join('');
   let body;
   if (n.k === 'group') {
-    body = (st.editing === n.key ? `<input class="gname" value="${esc(n.n)}" spellcheck="false" aria-label="Name of the group">` : nm) +
+    body = (st.editing === n.key ? `<input class="gname" value="${esc(n.n)}" spellcheck="false" aria-label="Name of the group">` : nm) + note +
       (n.children.length ? '' : `<span class="metric hint" aria-hidden="true">empty — drag packages or files here</span>`) +
       `<span class="gact" aria-hidden="true"><button tabindex="-1" data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button tabindex="-1" data-act="rename" title="Rename group">Rename</button><button tabindex="-1" data-act="delete" title="Delete group">Delete</button></span>`;
   } else {
     const metric = st.sort === 'loc' ? n.loc : st.sort === 'elems' ? n.elems : '';
-    body = nm + (metric !== '' ? `<span class="metric" aria-hidden="true">${metric}</span>` : '');
+    body = nm + note + (metric !== '' ? `<span class="metric" aria-hidden="true">${metric}</span>` : '');
   }
   const title = `${KIND_LABEL[n.k] || n.k}: ${n.q}${n.cyc ? ' — part of a cycle' : ''}${drag ? ' — drag onto a group to assign' : ''}`;
   return `<div class="${cls.join(' ')}" data-r="${n.row}"${drag} style="${style}" title="${esc(title)}"${rowAria(n)}>${rails(n)}` +

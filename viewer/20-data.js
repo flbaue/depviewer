@@ -31,7 +31,7 @@ let win = { lo: 0, hi: 0 }, geo = null;   // rows in the DOM (spec/wiki/crosscut
 const st = { sort: 'levelize', tests: false, ext: true, nest: false, only: false, level: 2, expanded: new Set(),
   part: new Set(), bare: false,   // rows that show only their subgroups or subpackages, and whether the depth Groups is on
   pick: null, sel: null, selArc: null,   // what the user selected, and the visible row or arc that stands for it (33-selection.js)
-  active: null, hover: null, hoverArc: null, query: '', findPos: -1, editing: null };
+  active: null, hover: null, hoverArc: null, query: '', editing: null };
 
 // ------------------------------------------------------------------ data
 
@@ -376,7 +376,7 @@ function build() {
 // with code and subgroups shows only those (`part`), and so does a package with files and subpackages.
 function expandTo(L) {
   st.level = L;
-  st.expanded.clear(); st.part.clear();
+  st.expanded.clear(); st.part.clear(); opened = null;
   st.bare = L === 0 && M.groups.length > 0;
   if (L === 0) L = st.bare ? 0 : 1;
   for (const n of M.nodes) {

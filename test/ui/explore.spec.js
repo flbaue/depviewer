@@ -74,24 +74,19 @@ test('FR-018: Find expands the tree to the first match and scrolls to it', async
   await page.fill('#find', 'Repository');
   await page.press('#find', 'Enter');
   const hit = row(page, 'InMemoryOrderRepository.java');
-  await expect(hit).toHaveClass(/\bsel\b/);
+  await expect(hit).toHaveClass(/\bnow\b/);
   await expect(hit).toBeInViewport();
   // Shift+Enter goes back from the next match to this one.
   await page.press('#find', 'Enter');
-  await expect(hit).not.toHaveClass(/\bsel\b/);
+  await expect(hit).not.toHaveClass(/\bnow\b/);
   await page.press('#find', 'Shift+Enter');
-  await expect(hit).toHaveClass(/\bsel\b/);
-  // Esc in the field clears the selection.
+  await expect(hit).toHaveClass(/\bnow\b/);
+  // Esc clears the search and the selection.
+  await hit.locator('.nm').click();
   await page.press('#find', 'Escape');
+  await expect(page.locator('#find')).toHaveValue('');
   await expect(page.locator('#rows .row.sel')).toHaveCount(0);
   await expect(page.locator('#pbody h2')).toHaveText('Overview');
-  // So does Esc outside the field.
-  await page.fill('#find', 'Repository');
-  await page.press('#find', 'Enter');
-  await expect(hit).toHaveClass(/\bsel\b/);
-  await page.locator('#find').blur();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#rows .row.sel')).toHaveCount(0);
 });
 
 test('FR-019: turning Tests off removes the rows of src/test/ and their arcs', async ({ page }) => {

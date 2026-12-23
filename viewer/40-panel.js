@@ -262,29 +262,6 @@ pbody.addEventListener('change', ev => {
   else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
 });
 
-// The elements whose name contains the query, in the order of the tree.
-function matches() {
-  const hits = [];
-  const walk = l => l.forEach(n => { if (isMatch(n)) hits.push(n); walk(n.sorted); });
-  if (M && st.query) walk(M.sorted);
-  return hits;
-}
-$('#find').addEventListener('input', ev => {
-  st.query = ev.target.value.trim().toLowerCase(); st.findPos = -1;
-  rowsEl.querySelectorAll('.row').forEach(r => r.classList.toggle('match', isMatch(rows[+r.dataset.r])));
-  const n = matches().length;
-  if (st.query) announce(`${n || 'No'} match${n === 1 ? '' : 'es'}`); // Esc empties the field and has its own text
-});
-$('#find').addEventListener('keydown', ev => {
-  if (ev.key !== 'Enter' || !st.query || !M) return;
-  const hits = matches();
-  if (!hits.length) return;
-  st.findPos = (st.findPos + (ev.shiftKey ? -1 : 1) + hits.length) % hits.length;
-  const n = hits[st.findPos];
-  reveal(n);
-  announce(`Match ${st.findPos + 1} of ${hits.length}: ${rowLabel(n)}`);
-});
-
 function readFile(f) {
   const r = new FileReader();
   r.onload = () => { try { load(JSON.parse(r.result)); } catch (e) { alert('Could not read ' + f.name + ': ' + e.message); } };

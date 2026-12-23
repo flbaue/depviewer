@@ -134,9 +134,11 @@ test('FR-139: a screen reader hears the search results and what the panel shows'
   await page.fill('#find', 'nothing has this name');
   await expect(live).toHaveText('No matches');
   await press(page, 'Escape');
-  await expect(live).toHaveText('Selection cleared');
+  await expect(live).toHaveText('Search cleared');
   await row(page, 'Order.java').locator('.nm').click();
   await expect(live).toHaveText(/^Details of Order\.java, Source file, depends on \d+, used by \d+/);
+  await press(page, 'Escape');
+  await expect(live).toHaveText('Selection cleared');
 });
 
 test('FR-139: with the keyboard a group is renamed, gets a subgroup and is deleted, and the focus is never lost', async ({ page }) => {

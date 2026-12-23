@@ -18,7 +18,7 @@
 <style>
 :root {
   --bg: #ffffff; --fg: #1d2330; --muted: #4b505d; --line: #d3d9e4; --panel: #f7f9fc; --toolbar: #eef1f6;
-  --sep: #7f8aa0; --sel: #ffe27a; --peer: #fff4c2; --match: #ff9d00;
+  --sep: #7f8aa0; --sel: #ffe27a; --peer: #fff4c2; --match: #ff9d00; --now-fg: #1d2330;
   --down: #666c78; --up: #2a73cc; --cyc: #d22334; --nest: #6f778a; --down-f: #787e88; --up-f: #3b7ed0; --nest-f: #767e90;
   --pkg: #9f6928; --file: #3d6fb4; --obj: #b8487a; --kt: #7f52ff; --tal: #597790; --ts: #3178c6; --jsf: #867400; --dart: #0175c2; --go: #007d9c; --ns: #6b6f8f; --mix: #2b8265; --xtn: #9a6a2f; --cls: #2c8453; --ifc: #7c4dcc; --enm: #986c27; --rec: #188282; --ann: #8a5a9e;
   --ext: #6d7584; --mod: #4d5d80;
@@ -28,7 +28,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12161d; --fg: #e3e8f0; --muted: #a6aebc; --line: #2b3340; --panel: #171c24; --toolbar: #1a2029;
-    --sep: #6f7b91; --sel: #4d3f0f; --peer: #3a3418; --match: #ffb340;
+    --sep: #6f7b91; --sel: #4d3f0f; --peer: #3a3418; --match: #ffb340; --now-fg: #12161d;
     --down: #a9b0bd; --up: #5ea2f0; --cyc: #ff5466; --nest: #8e98aa; --down-f: #868d98; --up-f: #5490d5; --nest-f: #848e9f;
     --pkg: #d49a52; --file: #6c9be0; --obj: #e07aa6; --kt: #a68bff; --tal: #8fb0c9; --ts: #69a7f0; --jsf: #e6cf3a; --dart: #4fb3f0; --go: #5dc9e2; --ns: #a3a8c8; --mix: #5fc9a0; --xtn: #d9a560; --cls: #4fbf82; --ifc: #a585f0; --enm: #cc9a4a; --rec: #3cbcbc; --ann: #b88ad0;
     --ext: #8e98aa; --mod: #8898c0;
@@ -38,7 +38,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #12161d; --fg: #e3e8f0; --muted: #a6aebc; --line: #2b3340; --panel: #171c24; --toolbar: #1a2029;
-  --sep: #6f7b91; --sel: #4d3f0f; --peer: #3a3418; --match: #ffb340;
+  --sep: #6f7b91; --sel: #4d3f0f; --peer: #3a3418; --match: #ffb340; --now-fg: #12161d;
   --down: #a9b0bd; --up: #5ea2f0; --cyc: #ff5466; --nest: #8e98aa; --down-f: #868d98; --up-f: #5490d5; --nest-f: #848e9f;
   --pkg: #d49a52; --file: #6c9be0; --obj: #e07aa6; --kt: #a68bff; --tal: #8fb0c9; --ts: #69a7f0; --jsf: #e6cf3a; --dart: #4fb3f0; --go: #5dc9e2; --ns: #a3a8c8; --mix: #5fc9a0; --xtn: #d9a560; --cls: #4fbf82; --ifc: #a585f0; --enm: #cc9a4a; --rec: #3cbcbc; --ann: #b88ad0;
   --ext: #8e98aa; --mod: #8898c0;
@@ -74,7 +74,10 @@ header button, header .btn, header label { white-space: nowrap; }
 #view:focus-visible, aside:focus-visible, #pbody summary:focus-visible, #pbody .ref:focus-visible { outline-offset: -2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 label.chk { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; white-space: nowrap; }
-input[type=search] { font: inherit; background: var(--btn); color: var(--fg); border: 1px solid var(--btn-b); border-radius: 6px; padding: 3px 8px; width: 170px; }
+input[type=search] { font: inherit; background: var(--btn); color: var(--fg); border: 1px solid var(--btn-b); border-radius: 6px; padding: 3px 8px; width: 100%; }
+.find { position: relative; width: 180px; }
+#findCount { position: absolute; right: 26px; top: 0; bottom: 0; display: flex; align-items: center; color: var(--muted); font-size: 11.5px; pointer-events: none; }
+.find:has(#findCount:not(:empty)) input { padding-right: 62px; }
 
 main { flex: 1; display: flex; min-height: 0; }
 #tree { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -100,6 +103,7 @@ main { flex: 1; display: flex; min-height: 0; }
 .row.hov.sel, .row.sel { background: var(--sel); }
 .row.cyc::before { content: ""; position: absolute; left: var(--bar); top: 3px; bottom: 3px; width: 4px; background: var(--cyc); border-radius: 2px; }
 .row.match .nm { outline: 2px solid var(--match); outline-offset: 1px; border-radius: 2px; }
+.row.now .nm { background: var(--match); color: var(--now-fg); }
 .tog { width: 14px; height: 14px; flex: none; display: inline-grid; place-items: center; border: 1px solid var(--muted); border-radius: 2px; font: 12px/1 ui-monospace, monospace; color: var(--fg); margin-right: 5px; cursor: pointer; background: var(--bg); }
 .tog.none { visibility: hidden; }
 .nm { overflow: hidden; text-overflow: ellipsis; }
@@ -117,6 +121,7 @@ main { flex: 1; display: flex; min-height: 0; }
 .nm.test { color: var(--muted); }
 .nm.stat { font-style: italic; }
 .metric { color: var(--muted); font-size: 11px; margin-left: 8px; font-variant-numeric: tabular-nums; }
+.note { flex: none; color: var(--muted); font-size: 11.5px; font-weight: 400; margin-left: 8px; }
 .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* Kinds differ by shape: a folder, a page with the letters of its language, a circle with a letter. */
@@ -248,7 +253,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   header { gap: 6px 8px; }
   .seg { flex-wrap: wrap; }
   .seg button { padding: 3px 5px; }
-  input[type=search] { flex: 1 1 100px; width: 100px; min-width: 0; }
+  .find { flex: 1 1 140px; min-width: 0; }
   #caps, #caps > div { flex-wrap: wrap; gap: 2px 6px; }
   #caps { padding: 4px 6px; font-size: 11.5px; }
   #caps i { width: 10px; margin-right: 3px; }
@@ -314,7 +319,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
       <label class="chk" title="Hide everything that is not assigned to a group"><input type="checkbox" id="optOnly"> Only groups</label>
     </div>
   </details>
-  <input type="search" id="find" aria-label="Find" placeholder="Find… (Enter = next)">
+  <div class="find"><input type="search" id="find" aria-label="Find" placeholder="Find… (Enter = next)"><span id="findCount" aria-hidden="true"></span></div>
   <button id="addGroup" aria-label="New group" title="Add an empty group (creates a view if needed)"><span class="wide">New group</span><span class="tight">+</span></button>
 </header>
 <main>
