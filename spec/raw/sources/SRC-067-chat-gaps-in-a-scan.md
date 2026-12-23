@@ -19,7 +19,7 @@ The maintainer's decisions on how `check` reports what its scan left out ([[ISS-
 
 ## Closing round
 1. Which exit code does `--require-complete` return for an incomplete scan? → 2, like a failed scan, also when there are violations (recommended option).
-2. Which release? → [[RDM-016-m10-answers-at-a-glance]] (recommended option).
+2. Which release? → [[RDM-016-m10-answers-at-a-glance]] (recommended option). Moved to [[RDM-020-m13-edit-mode]] on 2026-12-23 ([[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]], answer 6).
 3. What does `--require-complete` do with a model from an earlier version, which does not say what was skipped? → It exits 2 and says that skipped inputs are unknown (recommended option).
 4. And together with `--fail-on never`? → It exits 2 on an incomplete scan, because `--fail-on` is about violations (recommended option).
 5. Are excluded folders a gap? → No, the user chose to leave them out (recommended option).

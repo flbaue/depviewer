@@ -74,7 +74,7 @@ every capture (the `sys42-capture` skill).
 
 ## Functional requirements
 
-- [[FR-001-scan-a-code-base-into-one-model]] Scan a code base into one model (feature, Must, m6-mixed-repositories + shipped-languages + shipped-scanning, review)
+- [[FR-001-scan-a-code-base-into-one-model]] Scan a code base into one model (feature, Must, m6-mixed-repositories + m7-more-languages + m13-edit-mode + shipped-languages + shipped-scanning, review)
 - [[FR-002-find-modules-by-their-build-markers]] Find modules by their build markers (requirement, Must, shipped-scanning, review)
 - [[FR-003-analyse-java-with-the-jdk-compiler]] Analyse Java with the JDK compiler (requirement, Must, shipped-languages, review)
 - [[FR-004-analyse-kotlin-by-name]] Analyse Kotlin by name (requirement, Must, shipped-languages, review)
@@ -86,7 +86,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-010-choose-the-toolchain-in-a-fixed-order]] Choose the toolchain in a fixed order (requirement, Must, shipped-scanning, accepted)
 - [[FR-011-record-the-provenance-of-every-language-and-module]] Record the provenance of every language and module (requirement, Must, shipped-scanning, accepted)
 - [[FR-012-link-the-modules-of-a-monorepo]] Link the modules of a monorepo (requirement, Must, shipped-scanning, accepted)
-- [[FR-013-explore-the-dependency-structure]] Explore the dependency structure (feature, Must, m12-viewer-redesign + shipped-explore, accepted)
+- [[FR-013-explore-the-dependency-structure]] Explore the dependency structure (feature, Must, m12-viewer-redesign + m13-edit-mode + shipped-explore, accepted)
 - [[FR-014-roll-up-dependencies-of-collapsed-rows]] Roll up dependencies of collapsed rows (requirement, Must, shipped-explore, accepted)
 - [[FR-015-levelize-and-sort-siblings]] Levelize and sort siblings (requirement, Must, shipped-explore, accepted)
 - [[FR-016-highlight-cycles]] Highlight cycles (requirement, Must, shipped-explore, accepted)
@@ -108,12 +108,12 @@ every capture (the `sys42-capture` skill).
 - [[FR-032-report-cycles-as-violations]] Report cycles as violations (requirement, Must, shipped-rules-and-check, accepted)
 - [[FR-033-require-every-element-to-be-grouped]] Require every element to be grouped (requirement, Should, shipped-rules-and-check, accepted)
 - [[FR-034-exempt-test-sources-by-default]] Exempt test sources by default (requirement, Must, shipped-rules-and-check, accepted)
-- [[FR-035-run-the-check-from-the-command-line-and-in-ci]] Run the check from the command line and in CI (feature, Must, m10-answers-at-a-glance + shipped-rules-and-check, accepted)
+- [[FR-035-run-the-check-from-the-command-line-and-in-ci]] Run the check from the command line and in CI (feature, Must, m10-answers-at-a-glance + m13-edit-mode + shipped-rules-and-check, accepted)
 - [[FR-036-provide-the-check-command-and-its-exit-codes]] Provide the check command and its exit codes (requirement, Must, shipped-rules-and-check, accepted)
 - [[FR-037-report-violations-as-text]] Report violations as text (requirement, Must, shipped-rules-and-check, accepted)
 - [[FR-038-report-violations-as-versioned-json]] Report violations as versioned JSON (requirement, Must, shipped-rules-and-check, accepted)
 - [[FR-039-accept-existing-violations-in-a-baseline]] Accept existing violations in a baseline (requirement, Must, shipped-rules-and-check, review)
-- [[FR-040-show-rule-violations-in-the-viewer]] Show rule violations in the viewer (feature, Should, m12-viewer-redesign + shipped-rules-and-check, accepted)
+- [[FR-040-show-rule-violations-in-the-viewer]] Show rule violations in the viewer (feature, Should, m12-viewer-redesign + m13-edit-mode + shipped-rules-and-check, accepted)
 - [[FR-041-show-pattern-assignments-as-by-pattern]] Show pattern assignments as by pattern (requirement, Should, shipped-rules-and-check, accepted)
 - [[FR-042-mark-arcs-that-violate-a-rule]] Mark arcs that violate a rule (requirement, Should, shipped-rules-and-check, accepted)
 - [[FR-043-keep-rules-and-patterns-on-export]] Keep rules and patterns on export (requirement, Should, shipped-rules-and-check, review)
