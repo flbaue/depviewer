@@ -1,0 +1,65 @@
+// Groups in the details (spec/wiki/functional-requirements/FR-137-assign-code-to-a-group-from-the-details.md).
+const { test, expect } = require('@playwright/test');
+const { page_, row, tree, openPhysical } = require('./helpers');
+
+const choice = page => page.locator('#pbody select[data-assign]');
+const pick = (page, name) => row(page, name).locator('.nm').click();
+const press = async (page, ...keys) => { for (const k of keys) await page.keyboard.press(k); };
+const until = async (page, key, done, what) => { for (let i = 0; i < 80; i++) { if (await done()) return; await page.keyboard.press(key); } throw new Error('not reached: ' + what); };
+const under = async (page, name) => { // the group a row is in
+  const t = await tree(page), i = t.findIndex(r => r.startsWith(name + '@')), d = +t[i].split('@')[1];
+  for (let j = i, at = d; j >= 0; j--) { const [n, x] = t[j].split('@'); if (+x < at) { at = +x; if (await row(page, n).first().evaluate(e => e.classList.contains('grp') || e.classList.contains('free'))) return n; } }
+  return null;
+};
+
+test('FR-137: with the keyboard alone a package goes to a new group and then to Service', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await until(page, 'Tab', () => page.evaluate(() => document.activeElement.id === 'rows'), 'the tree');
+  await until(page, 'ArrowDown', async () => await page.locator('#rows .row.act .nm').textContent() === 'com.example.notify', 'com.example.notify');
+  await press(page, 'Enter');
+  const toChoice = () => until(page, 'Tab', () => page.evaluate(() => document.activeElement.matches('#pbody select[data-assign]')), 'the choice');
+  await toChoice();
+  await press(page, 'n'); // the next choice with this letter, also in a closed list
+  await expect(page.locator('.gname')).toBeFocused();
+  await page.keyboard.type('Messaging');
+  await press(page, 'Enter');
+  await expect(page.locator('#rows')).toBeFocused();
+  await expect(page.locator('#rows .row.act .nm')).toHaveText('Messaging');
+  expect(await under(page, 'com.example.notify')).toBe('Messaging');
+  // The package is still selected, with its choice.
+  await toChoice();
+  await expect(choice(page).locator('option:checked')).toHaveText('Messaging');
+  await page.keyboard.type('Core › S');
+  expect(await under(page, 'notify')).toBe('Service');
+  await expect(choice(page)).toBeFocused();
+});
+
+test('FR-137: modules, packages and files offer every group, "Not in a group" and "New group…", members none', async ({ page }) => {
+  await page.goto(page_('fixture.html') + '?level=4');
+  const all = ['Not in a group', 'Application', 'Core', 'Core › Domain', 'Core › Service', 'Infrastructure', 'New group…'];
+  for (const [name, at] of [['fixture', 'Not in a group'], ['com.example.notify', 'Not in a group'], ['Order.java', 'Core › Domain']]) {
+    await pick(page, name);
+    await expect(choice(page).locator('option')).toHaveText(all);
+    await expect(choice(page).locator('option:checked')).toHaveText(at);
+  }
+  await pick(page, 'total()');
+  await expect(choice(page)).toHaveCount(0);
+  await expect(page.locator('#pbody .kv')).toContainText('Core › Domain');
+  await expect(row(page, 'total()')).not.toHaveAttribute('draggable', 'true');
+  // "Not in a group" takes it out.
+  await pick(page, 'Order.java');
+  await choice(page).selectOption({ label: 'Not in a group' });
+  expect(await under(page, 'Order.java')).toBe('Not in a group');
+});
+
+test('FR-137: without a view, "New group…" creates a view with the group and the element in it', async ({ page }) => {
+  await page.goto(page_('fixture-bare.html'));
+  await pick(page, 'domain');
+  await expect(choice(page).locator('option')).toHaveText(['Not in a group', 'New group…']);
+  await choice(page).selectOption({ label: 'New group…' });
+  await page.keyboard.type('Domain');
+  await press(page, 'Enter');
+  await expect(page.locator('#viewSel option:checked')).toHaveText('View 1');
+  expect((await tree(page)).slice(0, 2)).toEqual(['Domain@0', 'com.example.domain@1']);
+  await expect(page.locator('#pbody h2').first()).toHaveText('com.example.domain');
+});

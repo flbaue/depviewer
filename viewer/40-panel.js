@@ -1,6 +1,6 @@
 // <option>s for all groups of a view as full paths ("Core › Domain"), optionally leaving out a subtree.
-function groupOptions(v, selected, exclude) {
-  return `<option value="">(none)</option>` + v.groups
+function groupOptions(v, selected, exclude, none = '(none)') {
+  return `<option value="">${none}</option>` + v.groups
     .filter(g => !exclude || !inGroup(v, g.id, exclude))
     .map(g => [groupPath(v, g), g]).sort((a, b) => a[0].localeCompare(b[0]))
     .map(([p, g]) => `<option value="${esc(g.id)}"${g.id === selected ? ' selected' : ''}>${esc(p)}</option>`).join('');
@@ -258,7 +258,8 @@ pbody.addEventListener('click', ev => {
 });
 pbody.addEventListener('toggle', ev => { if (ev.target.classList.contains('fold')) helpOpen = ev.target.open; }, true);
 pbody.addEventListener('change', ev => {
-  if (ev.target.dataset.assign) assign(ev.target.dataset.assign, ev.target.value || null);
+  if (ev.target.dataset.assign && ev.target.value === NEW_GROUP) addGroup(null, ev.target.dataset.assign);
+  else if (ev.target.dataset.assign) assign(ev.target.dataset.assign, ev.target.value || null);
   else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
 });
 

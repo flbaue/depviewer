@@ -138,9 +138,15 @@ function groupList(edges, side, byGroup) {
     : bucket(edges, o => o.group || o.anc[0]).map((g, i, l) => item(g, l.length === 1, byRow(g.edges, inside))).join('')}</div>`;
 }
 
+const NEW_GROUP = '+';   // the value of "New group…" in the choice. No group has it: the core and the viewer give other ids
 function groupSelect(n) {
   const v = curView(), o = assignTarget(n);
-  if (!v || !o) return '';
+  if (!o) {
+    const g = v && n.group && v.groups.find(x => x.id === n.group.gid);
+    return LEVEL[n.k] === 4 && v ? `<span>Group</span><span>${g ? esc(groupPath(v, g)) : 'Not in a group'} <span class="sub">(as ${esc((n.type || n.file).n)})</span></span>` : '';
+  }
+  const more = `<option value="${NEW_GROUP}">New group…</option>`;
+  if (!v) return n.ext ? '' : `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}"><option value="">Not in a group</option>${more}</select></span>`;
   const d = decide(v, o), pat = byPattern(v, d.at || o);
   const what = o === n || (n.origins && n.origins.includes(o)) ? '' : ` <span class="sub">(${esc(o.n)})</span>`;
   let how = '';
@@ -149,6 +155,6 @@ function groupSelect(n) {
     how = ' <span class="sub how">manual (overrides pattern)</span>';
     if (d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again" aria-label="Remove the manual assignment">✕</button>`;
   }
-  return `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid)}</select>${what}${how}</span>`;
+  return `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid, null, 'Not in a group')}${more}</select>${what}${how}</span>`;
 }
 
