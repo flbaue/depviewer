@@ -96,6 +96,15 @@ main { flex: 1; display: flex; min-height: 0; }
 .row .note.warn { color: var(--fg); }
 .red { color: var(--cyc) !important; }
 .badge.quiet { background: none; color: var(--muted); border: 1px solid var(--btn-b); }
+.card { border: 1px solid var(--btn-b); border-left: 4px solid var(--btn-b); border-radius: 6px; padding: 6px 8px; margin: 8px 0; }
+.card.viol { border-left-color: var(--cyc); }
+.card ul { padding: 0 !important; }
+.brk { font-size: 11.5px; white-space: nowrap; }
+.steps { display: inline-flex; align-items: center; gap: 6px; flex: 1 0 100%; white-space: nowrap; }
+#pbody .nav { flex-wrap: wrap; }
+[aria-disabled="true"] { color: var(--muted); cursor: default; }
+#pbody .checked { padding: 0; }
+#pbody .checked li { cursor: default; }
 .cycles, #pbody .scan ul { padding: 0 !important; }
 #pbody .scan li { cursor: default; padding: 1px 0; }
 #pbody .scan li:hover { background: none; }

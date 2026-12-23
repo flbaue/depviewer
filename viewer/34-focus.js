@@ -13,6 +13,8 @@ function startFocus(focus = 'rules') {
   st.sort = 'levelize';
   press('#sort button', b => b.dataset.v === st.sort);
   if (st.pick && st.pick.cycle) st.pick = null;
+  entry = null;
+  resetLists();
 }
 function showFocus() {
   $('#focus').hidden = !rulesOf(curView()).length;
@@ -120,11 +122,12 @@ function selectCycle(key) {
 // The entry of the overview that led to the details, and how far the overview was scrolled. Coming back finds both.
 let entry = null;
 const aside = pbody.parentElement;
-function leaveOverview(sel, is) { entry = { sel, is, top: st.pick ? entry ? entry.top : 0 : aside.scrollTop }; }
+function leaveOverview(sel, is, rule) { entry = { sel, is, rule, top: st.pick ? entry ? entry.top : 0 : aside.scrollTop }; }
 function backInOverview(focused) {
   if (!entry || st.pick) return false;
   aside.scrollTop = entry.top;
-  const li = [...pbody.querySelectorAll('li' + entry.sel)].find(entry.is), b = li && li.checkVisibility() && li.querySelector('button');
+  const l = [...pbody.querySelectorAll('li' + entry.sel)].filter(li => entry.is(li) && li.checkVisibility()), { rule } = entry;
+  const li = l.find(x => rule && x.closest('[data-rule]').dataset.rule === rule) || l[0], b = li && li.querySelector('button');
   entry = null;
   if (b && focused) b.focus();
   return !!b;

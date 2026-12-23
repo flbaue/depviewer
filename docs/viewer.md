@@ -62,6 +62,17 @@ A view with [rules](usage.md#checking-the-architecture) has the switch **Rules**
   part of a cycle gets a red bar. The details list the cycles. Select one to see only its arcs, those up
   and those down. Broken rules have no mark here.
 
+In **Rules**, the details start with the broken rules:
+
+- They count places and group them by rule. The first rule is open. A single place shows at once, with its
+  line and its rules.
+- Select a place to see its arc. **Previous** and **Next** lead through all places: errors before warnings,
+  then those that break more rules. **Overview** or **Esc** brings the list back as you left it.
+- Code that a `no-ungrouped` rule finds in no group is listed under its rule.
+- "No rule is broken" lists the rules checked. After you change groups, the details say that the rules were
+  checked with the old groups, until you scan again or undo the change.
+- The lists of a selected row show first what breaks a rule.
+
 The switch changes only what you see, not the rules or the result of `check`. It sets the order back to
 **Levelize**. In both, the details end with how complete the scan is per language.
 

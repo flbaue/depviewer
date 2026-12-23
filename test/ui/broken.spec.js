@@ -1,0 +1,168 @@
+// The panel starts with the broken rules (spec/wiki/functional-requirements/FR-142-start-the-panel-with-the-broken-rules.md).
+const { test, expect } = require('@playwright/test');
+const { openChecked, noCycleRule, strict, row, arcList } = require('./helpers');
+
+const title = page => page.locator('#pbody h2').first();
+const rule = (page, id) => page.locator('#pbody details[data-rule]').filter({ has: page.locator('summary', { hasText: id }) });
+const place = (page, from, to) => page.locator('#pbody li[data-place]:visible').filter({ hasText: `${from} → ${to}` });
+const inView = (page, name) => row(page, name).evaluate(r => { const b = r.getBoundingClientRect(), v = document.querySelector('#view').getBoundingClientRect(); return b.top >= v.top && b.bottom <= v.bottom; });
+const nav = (page, name) => page.locator('#pbody .nav').getByRole('button', { name });
+const pages = page => page.locator('#pbody .nav .at');
+const shownArcs = async page => (await arcList(page)).length;
+
+test('FR-142: one place shows with its line and its rules, and selecting it at Members leads to both ends', async ({ page }, info) => {
+  await openChecked(page, info, { rules: noCycleRule, query: '?level=4' });
+  await expect(title(page)).toHaveText('One place breaks two rules');
+  const card = page.locator('#pbody .card');
+  await expect(card).toContainText('Order.java → PriceCalculator.java');
+  await expect(card).toContainText('Order.java:25');
+  await expect(card.locator('.viol')).toHaveText(['layering · exact', 'domain-pure · exact']);
+  const all = await shownArcs(page);
+  await card.getByRole('button').click();
+  expect(await arcList(page)).toMatchObject([{ from: 'total()', to: 'gross(double)' }]);
+  for (const name of ['total()', 'gross(double)']) expect(await inView(page, name)).toBe(true);
+  await expect(page.locator('#pbody .viol')).toHaveText(['layering · error · exact', 'domain-pure · error · exact']);
+  await expect(nav(page, 'Next')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  expect(await shownArcs(page)).toBe(all);
+  await expect(card.getByRole('button')).toBeFocused();
+});
+
+test('FR-142: several places are grouped by rule, and the buttons step through each once', async ({ page }, info) => {
+  await openChecked(page, info, { rules: strict });
+  await expect(title(page)).toHaveText('Six places break rules');
+  await expect(rule(page, 'layering').locator('summary .cnt')).toHaveText('6');
+  await expect(rule(page, 'domain-pure').locator('summary .cnt')).toHaveText('1');
+  await expect(rule(page, 'layering')).toHaveAttribute('open', '');
+  await expect(rule(page, 'domain-pure')).not.toHaveAttribute('open', '');
+  const entries = page.locator('#pbody details[data-rule]').first().locator('li');
+  await expect(entries).toHaveCount(6);
+  await expect(entries.first()).toContainText('Order.java → PriceCalculator.java');   // it breaks two rules
+  await entries.first().getByRole('button').click();
+  await expect(pages(page)).toHaveText('1 of 6');
+  await expect(nav(page, 'Previous')).toHaveAttribute('aria-disabled', 'true');
+  const seen = new Set();
+  for (let i = 2; i <= 6; i++) {
+    await nav(page, 'Next').click();
+    await expect(pages(page)).toHaveText(`${i} of 6`);
+    await expect(nav(page, 'Next')).toBeFocused();
+    const [a] = await arcList(page);
+    seen.add(a.from + ' > ' + a.to);
+    await expect(page.locator('#live')).toContainText(`${i} of 6`);
+  }
+  expect(seen.size).toBe(5);
+  await expect(nav(page, 'Next')).toHaveAttribute('aria-disabled', 'true');
+  await nav(page, 'Overview').click();
+  await expect(page.locator('#pbody li[data-place] button').nth(5)).toBeFocused();   // the place shown last
+  // Another order of the rows changes no list.
+  const list = await entries.allTextContents();
+  await page.click('#showMenu > summary');
+  await page.click('#sort button[data-v=alpha]');
+  expect(await entries.allTextContents()).toEqual(list);
+});
+
+test('FR-142: the list comes back as the user left it', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1000, height: 380 });
+  await openChecked(page, info, { rules: strict });
+  await rule(page, 'layering').locator('summary').click();
+  await rule(page, 'domain-pure').locator('summary').click();
+  await page.evaluate(() => { document.querySelector('aside').scrollTop = 40; });
+  const top = await page.evaluate(() => document.querySelector('aside').scrollTop);
+  expect(top).toBeGreaterThan(0);
+  const entry = place(page, 'Order.java', 'PriceCalculator.java').getByRole('button');
+  await entry.focus();
+  await page.keyboard.press('Enter');
+  await nav(page, 'Overview').click();
+  await expect(rule(page, 'layering')).not.toHaveAttribute('open', '');
+  await expect(rule(page, 'domain-pure')).toHaveAttribute('open', '');
+  await expect(entry).toBeFocused();
+  expect(await page.evaluate(() => document.querySelector('aside').scrollTop)).toBe(top);
+  // A place that no open rule lists leads to the heading.
+  await entry.click();
+  await nav(page, 'Next').click();
+  await nav(page, 'Overview').click();
+  await expect(title(page)).toBeFocused();
+});
+
+const noCall = m => {
+  const at = n => m.nodes.findIndex(x => x.n === n), total = at('total()'), gross = at('gross(double)');
+  m.edges = m.edges.filter(e => !(e[0] === total && (e[1] === gross || e[1] === m.nodes[gross].p)));
+};
+test('FR-142: without a violation it says so, until a group differs from the scan', async ({ page }, info) => {
+  await openChecked(page, info, { rules: noCycleRule, model: noCall });
+  await expect(title(page)).toHaveText('No rule is broken');
+  await expect(page.locator('#pbody .checked li')).toHaveText([/^layering/, /^domain-pure/]);
+  await expect(page.locator('#pbody')).toContainText('The scan is incomplete, so a violation could be missing');
+  const move = async to => {
+    await page.locator('.row .nm', { hasText: /^(com\.example\.)?notify$/ }).click();   // shorter next to com.example.service
+    await page.locator('#pbody select[data-assign]').selectOption({ label: to });
+    await page.keyboard.press('Escape');
+  };
+  await move('Core › Service');
+  await expect(title(page)).toHaveText('The groups changed since the scan');
+  await expect(page.locator('#pbody')).not.toContainText('No rule is broken');
+  await expect(page.locator('#pbody')).toContainText('The rules were checked with the old groups');
+  await move('Not in a group');
+  await expect(title(page)).toHaveText('No rule is broken');
+});
+
+test('FR-142: with warnings only the title says so and the card is not red', async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.forEach(r => { r.severity = 'warning'; }); } });
+  await expect(title(page)).toHaveText('One place has two warnings');
+  await expect(page.locator('#pbody .card')).toHaveClass(/\bwarn\b/);
+});
+
+test('FR-142: code in no group counts apart from the places, and selecting it selects its row', async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped' }); } });
+  await expect(title(page)).toHaveText('One place breaks two rules, one package is in no group');
+  const entry = rule(page, 'all-grouped').locator('li');
+  if (!await entry.isVisible()) await rule(page, 'all-grouped').locator('summary').click();
+  await entry.getByRole('button').click();
+  await expect(page.locator('.row.sel')).toContainText('com.example.notify');
+  await page.keyboard.press('Escape');
+  await expect(entry.getByRole('button')).toBeFocused();
+});
+
+test('FR-142: a rule with more than 20 entries shows 20 and a button for all', async ({ page }, info) => {
+  await openChecked(page, info, { rules: strict, model: m => {
+    const main = m.nodes.findIndex(n => n.n === 'Main.java'), order = m.nodes.findIndex(n => n.n === 'Order.java');
+    for (let i = 0; i < 25; i++) { m.nodes.push({ ...m.nodes[main], n: `Main${i}.java`, path: m.nodes[main].path.replace('Main', 'Main' + i) }); m.edges.push([m.nodes.length - 1, order, 0, 1, [3]]); }
+  } });
+  await expect(title(page)).toHaveText('31 places break rules');
+  await expect(rule(page, 'layering').locator('li')).toHaveCount(20);
+  await rule(page, 'layering').getByRole('button', { name: 'Show all 31' }).click();
+  await expect(rule(page, 'layering').locator('li')).toHaveCount(31);
+  await expect(rule(page, 'layering').locator('li').nth(20).getByRole('button')).toBeFocused();
+});
+
+test('FR-142: a place that a toggle hides opens it', async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules = [{ id: 'no-util', kind: 'forbid', from: 'infra', to: 'ext:java.util.**' }]; } });
+  await page.click('#showMenu > summary');
+  await page.uncheck('#optExt');
+  await page.check('#optOnly');
+  await page.keyboard.press('Escape');
+  await page.locator('#pbody li[data-place] button, #pbody .card button').first().click();
+  await expect(page.locator('#optExt')).toBeChecked();
+  expect(await arcList(page)).toHaveLength(1);
+  expect((await arcList(page))[0].cls).toBe('viol');
+});
+
+test('FR-142: the lists of a selected row show first what breaks a rule, with the rule', async ({ page }, info) => {
+  await openChecked(page, info, { rules: strict });
+  await row(page, 'Main.java').locator('.nm').click();
+  const items = page.locator('#pbody .deps').first().locator(':scope > details > summary');
+  for (const [i, name] of ['OrderService.java', 'Order.java', 'Status.java'].entries()) {
+    await expect(items.nth(i)).toContainText(name);
+    await expect(items.nth(i)).toContainText('Breaks layering');
+  }
+  await expect(items.nth(3)).not.toContainText('Breaks');
+});
+
+test('FR-142: rules without a result are not called kept', async ({ page }, info) => {
+  await openChecked(page, info, { rules: noCycleRule, model: noCall });
+  const html = require('fs').readFileSync(info.outputPath('checked.html'), 'utf8').replace(/"violations":\[\]/, '"x":[]');
+  await page.route('http://localhost/unchecked.html', route => route.fulfill({ contentType: 'text/html', body: html }));
+  await page.goto('http://localhost/unchecked.html');
+  await expect(title(page)).toHaveText('The rules were not checked');
+  await expect(page.locator('#pbody')).not.toContainText('No rule is broken');
+});
