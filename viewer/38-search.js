@@ -67,5 +67,5 @@ function clearSearch() {
 $('#find').addEventListener('keydown', ev => {
   if (!M || !st.query) return;
   if (ev.key === 'Enter') step(ev.shiftKey ? -1 : 1);
-  else if (ev.key === 'Tab' && !ev.shiftKey && hit) { ev.preventDefault(); setActive(hit); focusTree(); }   // into the tree, at the match
+  else if (ev.key === 'Tab' && !ev.shiftKey && hit) { ev.preventDefault(); if (hit.rp) setActive(hit.rp); focusTree(); }   // into the tree, at the match
 });
