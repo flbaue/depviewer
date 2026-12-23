@@ -68,7 +68,8 @@ open myproject.html
   <img alt="The example project in the viewer: a tree of groups, packages and files on the left, dependency arcs next to it, a red one labelled Breaks 3 rules, and on the right the details with the broken rules" src="screenshot-light.png">
 </picture>
 
-- **Left:** your code as a tree: group › module › package › file › type › member. The groups come from the view.
+- **Left:** your code as a tree: group › module › package › file › type › member. The groups come
+  from the view. With a single module, a group shows its packages directly.
 - **Arcs** connect rows that depend on each other. The arrow points at the dependency.
   - **Grey, left side:** downward dependency. This is the normal direction.
   - **Blue, right side:** upward dependency.
