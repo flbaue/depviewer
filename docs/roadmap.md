@@ -14,8 +14,8 @@ plain words.
 
 ## Shipped
 
-These releases group what is delivered by topic, not by the order it was built in. What they hold
-came out in the tags `v0.1.0` to `v0.4.1`. Their 74 requirements are the
+The releases without a number group what came out in the tags `v0.1.0` to `v0.4.1` by topic, not by
+the order it was built in. The two m6 releases came out as `v0.5.0`. Together their 82 requirements are the
 [functional requirements](../spec/wiki/functional-requirements/) with `delivery: implemented` or
 `outdated`.
 
@@ -133,11 +133,9 @@ The scanner core is one Go binary that scans, resolves views and the architectur
 - [FR-076 Build release binaries for six platforms](../spec/wiki/functional-requirements/FR-076-build-release-binaries-for-six-platforms.md)
 - [FR-108 Build depviewer from a clone like a release](../spec/wiki/functional-requirements/FR-108-build-depviewer-from-a-clone-like-a-release.md)
 
-## Planned
-
 ### m6: easy start
 
-Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema and guides first-time users in the viewer. When it and [m6: mixed repositories](../spec/wiki/roadmap/RDM-014-m6-mixed-repositories.md) are both delivered, the maintainer tags them together. The tag is planned as `v0.5.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-002-m6-easy-start.md))
+Starting and maintaining the architecture file gets easy: depviewer proposes a draft architecture file from the scanned code, validates the file against a JSON Schema and guides first-time users in the viewer. Released together with [m6: mixed repositories](../spec/wiki/roadmap/RDM-014-m6-mixed-repositories.md) as `v0.5.0` on 2026-12-23. ([Roadmap entry](../spec/wiki/roadmap/RDM-002-m6-easy-start.md))
 
 - [FR-085 Propose a draft architecture file](../spec/wiki/functional-requirements/FR-085-propose-a-draft-architecture-file.md)
 - [FR-086 Validate the architecture file with a JSON Schema](../spec/wiki/functional-requirements/FR-086-validate-the-architecture-file-with-a-json-schema.md)
@@ -145,13 +143,15 @@ Starting and maintaining the architecture file gets easy: depviewer proposes a d
 
 ### m6: mixed repositories
 
-The first scan of a mixed repository comes out right without workarounds: folders can be excluded, Java and Kotlin files outside every source root are found, a plain source root's module is named after its project folder, copies of a class in different source sets stay apart, and a language with errors is counted and marked incomplete. These requirements ship with [m6: easy start](../spec/wiki/roadmap/RDM-002-m6-easy-start.md) and were first planned for it, all but [FR-131](../spec/wiki/functional-requirements/FR-131-keep-classes-with-the-same-name-in-different-source-sets.md), which the maintainer added on 2026-12-22 because FR-117 made its problem visible. They are a release of their own because their topic is the scan, not the architecture file. When it and [m6: easy start](../spec/wiki/roadmap/RDM-002-m6-easy-start.md) are both delivered, the maintainer tags them together. The tag is planned as `v0.5.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-014-m6-mixed-repositories.md))
+The first scan of a mixed repository comes out right without workarounds: folders can be excluded, Java and Kotlin files outside every source root are found, a plain source root's module is named after its project folder, copies of a class in different source sets stay apart, and a language with errors is counted and marked incomplete. These requirements shipped with [m6: easy start](../spec/wiki/roadmap/RDM-002-m6-easy-start.md) and were first planned for it, all but [FR-131](../spec/wiki/functional-requirements/FR-131-keep-classes-with-the-same-name-in-different-source-sets.md), which the maintainer added on 2026-12-22 because FR-117 made its problem visible. They are a release of their own because their topic is the scan, not the architecture file. Both were released as `v0.5.0` on 2026-12-23. ([Roadmap entry](../spec/wiki/roadmap/RDM-014-m6-mixed-repositories.md))
 
 - [FR-116 Exclude folders from a scan](../spec/wiki/functional-requirements/FR-116-exclude-folders-from-a-scan.md)
 - [FR-117 Scan Java and Kotlin files outside every source root](../spec/wiki/functional-requirements/FR-117-scan-java-and-kotlin-files-outside-every-source-root.md)
 - [FR-118 Name a plain source root's module after its project folder](../spec/wiki/functional-requirements/FR-118-name-a-plain-source-roots-module-after-its-project-folder.md)
 - [FR-119 Count errors per language and mark incomplete languages](../spec/wiki/functional-requirements/FR-119-count-errors-per-language-and-mark-incomplete-languages.md)
 - [FR-131 Keep classes with the same name in different source sets](../spec/wiki/functional-requirements/FR-131-keep-classes-with-the-same-name-in-different-source-sets.md)
+
+## Planned
 
 ### m12: viewer redesign
 
