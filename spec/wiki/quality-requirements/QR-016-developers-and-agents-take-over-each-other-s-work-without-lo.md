@@ -22,7 +22,7 @@ A developer and an AI agent work on the same architecture in turns. Neither may 
 **Scenario (Q42 quality scenario).**  <!-- follows [[Q42]], https://quality.arc42.org -->
 - **Source.** A developer with [[DT-032-edit-mode]] and an agent with the command line, MCP and file edits only.
 - **Stimulus.** The agent adds a pattern and a rule to the architecture file. The developer rejects the rule, renames a group and saves. The agent then continues.
-- **Environment.** The fixture in a Git repository, on two machines that share only the repository.
+- **Environment.** The fixture in a Git repository. Once both work in one folder, where the changes are not committed yet. Once they work on two machines, where each commits to a shared branch and names the commit it last saw with `--since`.
 - **Response.** Each side sees what the other changed and its effect, corrects it and goes on.
 - **Measure.** Each side lists all of the other's changes, with the same entries and numbers of violations in edit mode, on the command line and over MCP. No change is lost or undone unless one of them chose that. The handover needs nothing but the files in the repository. Every function that changes the architecture is available to both, which the table of [[FR-159-let-agents-edit-the-architecture-as-developers-do]] shows.
 

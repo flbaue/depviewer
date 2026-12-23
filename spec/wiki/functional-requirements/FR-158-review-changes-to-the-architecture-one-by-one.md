@@ -30,11 +30,11 @@ An agent and a developer both change the architecture file. Each must see what t
 
 The file is where they meet. depviewer lists the changes between the architecture file and its version in the last commit, one entry per view, group and rule that was added, changed or deleted, with what changed in it: name, parent, patterns, assignments, order or options. Every other changed field of the file, such as `exclude`, is an entry too.
 
-Each entry says how many violations it adds and removes: the core checks the file as it is and with only this entry put back, and compares. Entries that need each other, such as a new rule and the new group it names, form one entry. A change of `exclude` shows no numbers, because its effect needs a new scan.
+Each entry says how many violations it adds and removes: the core checks the file as it is and with only this entry put back, and compares. An entry that needs another one, such as a new rule that names a new group, says so. Rejecting the group rejects the rule too, after the app has said which rules that are, and the group's numbers include them. Rejecting the rule keeps the group. A change of `exclude` shows no numbers, because its effect needs a new scan.
 
 - **In edit mode** the user goes through the list. *Accept* keeps a change, *Edit* opens it in its usual form, and *Reject* puts the committed state of that entry back into the [[DT-033-draft]]. *Save* writes the result ([[FR-153-save-the-draft-to-the-architecture-file]]). An accepted mark lasts until edit mode ends. The commit settles the changes.
 - **On the command line** the new command `depviewer changes` prints the same list as text, or as JSON with `--format json`, so an agent sees what a developer changed. An MCP tool returns the JSON. The command scans, or takes `--model`, with the options of `check`. It exits 0 when it could compare, and 2 when the scan, a file or Git fails.
-- **Another base:** `changes` and `edit` take `--since <commit>` or `--since-file <file>`. Only this comparison needs Git. Without Git or a commit, edit mode compares with the file as it was opened, and the command asks for `--since-file`.
+- **Another base:** `changes` and `edit` take `--since <commit>` or `--since-file <file>`. After a pull or in a pull request, the changes are committed already, so the user or agent names the commit last seen or the target branch. Only this comparison needs Git. Without Git or a commit, edit mode compares with the file as it was opened, and the command asks for `--since-file`.
 - **Reading the commit** runs no program the repository's Git configuration names, as in [[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]].
 
 > [!assumption] The names of the command and its options are the agent's proposal.
@@ -42,7 +42,8 @@ Each entry says how many violations it adds and removes: the core checks the fil
 ## Acceptance criteria
 
 - [ ] In a copy of the fixture with `test/fixture-architecture.json` committed as its architecture file, an agent adds the pattern `package:com.example.notify` to Domain and a rule that forbids Domain to depend on Service. That gives two entries: the pattern with 13 added violations, and the rule with 1.
-- [ ] A new group and a new rule that names it are one entry, and rejecting it removes both.
+- [ ] With a new group and a new rule that names it, rejecting the rule keeps the group. Rejecting the group names the rule and removes both.
+- [ ] After the change of the first criterion is committed, `changes` lists nothing, and `changes --since HEAD~1` lists the same two entries.
 - [ ] A changed `exclude` list is an entry without numbers.
 - [ ] Rejecting the rule and saving leaves the pattern in the file and removes the rule.
 - [ ] After the developer changes a rule in edit mode and saves, `changes --format json` names that rule and the changed option.

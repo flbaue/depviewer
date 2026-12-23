@@ -28,7 +28,7 @@ One command must lead from a project to an app that can edit its architecture.
 
 ## Requirement
 
-`depviewer edit [options] [<project-dir>...]` scans the folders, starts a web server on `127.0.0.1` with a free port, prints its address and opens it in the browser. It runs until Ctrl+C. It takes the scan options of `check`, `--rules <file>` (default: `architecture.json` in the first folder), `--baseline <file>` and the options of [[FR-158-review-changes-to-the-architecture-one-by-one]] for the base of a comparison.
+`depviewer edit [options] [<project-dir>...]` scans the folders, starts a web server on `127.0.0.1` with a free port, prints its address and opens it in the browser. It runs until Ctrl+C. It takes the scan options of `check`, `--rules <file>` (default: `architecture.json` in the first folder) and `--baseline <file>`. [[FR-158-review-changes-to-the-architecture-one-by-one]] adds the options for the base of a comparison.
 
 - **The app** is the viewer with its functions, plus editing. A scan that fails ends the command with the exit code of `check`.
 - **Without an architecture file** the app offers two starts: the draft `depviewer init` would write ([[FR-085-propose-a-draft-architecture-file]]), or an empty view. Neither writes a file.
