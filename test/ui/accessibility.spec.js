@@ -2,7 +2,7 @@
 // test/checks/viewer_contrast.py checks the arcs on row colours. While a row is hovered they come with FR-135.
 const { test, expect } = require('@playwright/test');
 const axe = require('axe-core');
-const { page_, row, reach, openPhysical, clickArc } = require('./helpers');
+const { page_, row, reach, openPhysical, clickArc, openChecked, strict } = require('./helpers');
 
 async function violations(page, where) {
   if (!await page.evaluate(() => !!window.axe)) await page.evaluate(axe.source);
@@ -45,6 +45,20 @@ for (const [name, use] of Object.entries({
       await violations(page, 'details of an arc, open menu');
       await page.goto(page_('viewer.html'));
       await violations(page, 'without data');
+    });
+    test(`QR-008: axe-core finds nothing in the lists of rules in ${name}`, async ({ page }, info) => {
+      const old = v => !/Order\.java$/.test(v.from.path);
+      await openChecked(page, info, { rules: strict, accept: old, query: '?level=2' });
+      await expect(page.locator('#pbody .accepted')).toBeVisible();
+      await violations(page, 'a new violation and accepted ones');
+      await page.locator('#pbody .accepted li[data-place] button').first().click();
+      await violations(page, 'an accepted place');
+      await openChecked(page, info, { rules: strict, accept: () => true, name: 'accepted' });
+      await violations(page, 'only accepted violations');
+      await openChecked(page, info, { rules: strict, name: 'broken' });
+      await violations(page, 'broken rules');
+      await page.locator('#pbody li[data-place] button').first().click();
+      await violations(page, 'a broken place with the buttons to the others');
     });
   });
 }

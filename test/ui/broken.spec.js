@@ -158,6 +158,36 @@ for (const first of ['external', 'only']) test(`FR-142: a place that a toggle hi
   expect((await arcList(page))[0].cls).toBe('viol');
 });
 
+for (const toggle of ['only groups', 'tests']) test(`FR-142: selecting code in no group shows it again, hidden by ${toggle}`, async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped', tests: true }); },
+    model: m => { if (toggle === 'tests') for (const n of m.nodes) if (/^(Channel|Notifications)\.kt$/.test(n.n)) n.t = 1; } });
+  if (toggle === 'only groups') { await page.click('#showMenu > summary'); await page.check('#optOnly'); await page.keyboard.press('Escape'); }
+  await expect(row(page, 'Channel.kt')).toHaveCount(0);
+  const list = rule(page, 'all-grouped');
+  if (!await list.locator('li').first().isVisible()) await list.locator('summary').click();
+  await list.locator('li button').first().click();
+  await expect(page.locator('.row.sel')).toContainText('com.example.notify');
+});
+
+test('FR-142: a place whose test type the user moved back into the type around it shows its arc', async ({ page }, info) => {
+  await openChecked(page, info, { query: '?level=3', rules: v => { v.assign['T:fixture:OuterTest.InnerTest'] = 'dom'; v.rules = [{ id: 'not-up', kind: 'forbid', from: 'dom', to: 'svc', tests: true }]; }, model: m => {
+    const file = m.nodes.findIndex(n => n.n === 'OrderService.java'), i = m.nodes.length;
+    m.nodes.push({ k: 'class', n: 'OuterTest', q: 'OuterTest', t: 1, l: 90, p: file }, { k: 'class', n: 'InnerTest', q: 'OuterTest.InnerTest', t: 1, l: 91, p: i });
+    m.edges = [[i + 1, i, 0, 1, [91]]];
+  } });
+  await expect(title(page)).toHaveText('One place breaks a rule');
+  await page.click('#showMenu > summary');
+  await page.check('#optTests');
+  await page.keyboard.press('Escape');
+  await row(page, 'InnerTest').locator('.nm').click();
+  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
+  await page.reload();   // tests are hidden again
+  await page.locator('#pbody li[data-place] button').first().click();
+  await expect(page.locator('#optTests')).toBeChecked();
+  await expect(page.locator('#optNest')).toBeChecked();
+  await expect(page.locator('#pbody h2')).toHaveText(['InnerTest', 'OuterTest']);
+});
+
 test('FR-142: the lists of a selected row show first what breaks a rule, with the rule', async ({ page }, info) => {
   await openChecked(page, info, { rules: strict });
   await row(page, 'Main.java').locator('.nm').click();
