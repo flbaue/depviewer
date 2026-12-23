@@ -37,6 +37,7 @@ function computeArcs() {
 function draw() {
   if (!M) return;
   computeRows();
+  findMatches();
   keepActive();
   st.hoverArc = null;
   const W = view.clientWidth, HT = rows.length * H, narrow = window.innerWidth < 700;
@@ -45,7 +46,7 @@ function draw() {
   const limit = narrow ? W - ARCS_L - ARCS_R : Math.floor(W * 0.45), deepest = rows.reduce((d, n) => Math.max(d, n.depth), 0);
   const ind = Math.max(6, Math.min(IND, Math.floor((limit - 100) / Math.max(1, deepest))));
   geo = { limit, ind, metric: st.sort === 'loc' || st.sort === 'elems' ? 44 : 0 };
-  for (const n of rows) maxLabel = Math.max(maxLabel, nameX(n) + Math.min(textWidth(n.n, n), nameRoom(n)) + geo.metric);
+  for (const n of rows) maxLabel = Math.max(maxLabel, nameX(n) + Math.min(textWidth(n.n, n), nameRoom(n)) + extraWidth(n));
   maxLabel = Math.ceil(maxLabel);
   const ax = Math.round(narrow ? Math.min(Math.max(maxLabel + ARCS_L, W * 0.55), W - ARCS_R) : Math.max(maxLabel + W * 0.1, W * 0.5));
   // Left (downward) arcs stay between the widest label and the anchor column (spec/wiki/quality-requirements/QR-002-arcs-never-cover-the-labels.md).
@@ -63,6 +64,7 @@ function draw() {
   $('#tree').style.setProperty('--ax', ax + 'px');
   rowsEl.style.height = HT + 'px';
   drawCaptions();
+  showCount();
   renderWindow(true);
   // Read by scripts/check.sh (headless smoke test).
   document.body.dataset.rows = rows.length;

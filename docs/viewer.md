@@ -71,8 +71,11 @@ of files, types, members, dependencies and cycles are in the overview.
   is often incomplete, because `javac` does not see Kotlin; depviewer matches those references by name.
   A module's details show, per language, the tool and version, where it came from (override,
   the project, the `PATH` or pinned), the extractor and its version.
-- **Find…** highlights matching rows; **Enter** / **Shift+Enter** jump to the next/previous match
-  and expand the tree as needed. **Esc** clears the selection.
+- **Find…** highlights the rows whose name matches, at the depth shown. A closed row says how many
+  matches are inside it, and the field how many there are.
+- **Enter** / **Shift+Enter** in the field open the next/previous match, mark it and scroll to it. They do
+  not select it, so a selection stays. **Tab** then enters the tree at the match. Clearing the field, also
+  with **Esc**, closes what the search opened.
 
 ## Keyboard and screen reader
 

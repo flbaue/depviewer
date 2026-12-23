@@ -48,6 +48,7 @@ rows = ["bg", "sel", "peer"] + [f"tint{i}" for i in range(len(colors))]
 PAIRS = (
     # text in rows, the header, the toolbar and the details panel
     [(fg, bg) for fg in ("fg", "muted") for bg in rows + ["panel", "toolbar"]]
+    + [("now-fg", "match")]
     + [("cyc", "toolbar")]                                   # "cycles: n" in the header
     # one-letter kind icons: a letter on a coloured badge
     + [("ic-fg", b) for b in ("mod", "pkg", "ext", "cls", "ifc", "enm", "rec", "obj",
