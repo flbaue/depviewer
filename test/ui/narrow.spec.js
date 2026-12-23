@@ -2,7 +2,7 @@
 // and dark: at 320 CSS pixels the page needs no sideways scrolling outside the tree, and the text the
 // browser draws reaches a contrast of 4.5:1 against its background (WCAG AA).
 const { test, expect } = require('@playwright/test');
-const { page_, row, openPhysical } = require('./helpers');
+const { page_, row, reach, openPhysical } = require('./helpers');
 
 // Every visible text element: its colour, the first opaque background behind it and the contrast.
 const contrasts = page => page.evaluate(() => {
@@ -41,7 +41,7 @@ for (const colorScheme of ['light', 'dark']) {
 
     test('QR-008: at 320 pixels the page needs no sideways scrolling outside the tree', async ({ page }) => {
       await openPhysical(page, 'fixture.html', '?level=2');
-      await row(page, 'Order.java').click();
+      await (await reach(page, 'Order.java')).click();
       const overflow = await overflows(page);
       expect(overflow.page, 'sideways scrolling of the page').toBeLessThanOrEqual(0);
       expect(overflow.parts, 'parts outside the tree that scroll sideways').toEqual([]);
@@ -49,7 +49,7 @@ for (const colorScheme of ['light', 'dark']) {
 
     test('QR-008: text reaches a contrast of 4.5:1', async ({ page }) => {
       await openPhysical(page, 'fixture.html', '?level=2');
-      await row(page, 'Order.java').click();
+      await (await reach(page, 'Order.java')).click();
       expect(await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)).toBe(colorScheme === 'dark');
       const all = await contrasts(page);
       expect(all.length).toBeGreaterThan(20);
@@ -57,7 +57,7 @@ for (const colorScheme of ['light', 'dark']) {
     });
 
     test('QR-008: the guide for first-time users fits and has the contrast', async ({ page }) => {
-      await page.goto(page_('fixture-bare.html'));
+      await page.goto(page_('fixture-bare.html') + '?level=2');
       await expect(page.locator('#pbody .guide')).toBeVisible();
       expect(await overflows(page)).toEqual({ page: 0, parts: [] });
       expect((await contrasts(page)).filter(c => c.ratio < 4.5)).toEqual([]);

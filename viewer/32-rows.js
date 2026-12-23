@@ -72,7 +72,7 @@ function rowHTML(n) {
   let body;
   if (n.k === 'group') {
     body = (st.editing === n.key ? `<input class="gname" value="${esc(n.n)}" spellcheck="false" aria-label="Name of the group">` : nm) + note +
-      (n.children.length ? '' : `<span class="metric hint" aria-hidden="true">empty — drag packages or files here</span>`) +
+      (n.children.length ? '' : `<span class="metric hint" aria-hidden="true">empty${phone() ? '' : ' — drag packages or files here'}</span>`) +
       `<span class="gact" aria-hidden="true"><button tabindex="-1" data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button tabindex="-1" data-act="rename" title="Rename group">Rename</button><button tabindex="-1" data-act="delete" title="Delete group">Delete</button></span>`;
   } else {
     const metric = st.sort === 'loc' ? n.loc : st.sort === 'elems' ? n.elems : '';
@@ -86,7 +86,7 @@ function rowHTML(n) {
 // The captions above the arcs name the sides and colours. They stand left and right of the anchors, in a
 // narrow window in one short row.
 function drawCaptions() {
-  const narrow = window.innerWidth < 700, cap = (cls, text, short) => `<span class="${cls}"><i></i>${narrow ? short : text}</span>`;
+  const narrow = phone(), cap = (cls, text, short) => `<span class="${cls}"><i></i>${narrow ? short : text}</span>`;
   $('#caps').hidden = !rows.length;
   $('#caps').innerHTML = `<div>${st.nest ? cap('nest', 'Dashed: own parent', 'Dashed: own parent') : ''}${allArcs.some(a => a.cls === 'viol') ? cap('viol', 'Blue, left: breaks a rule', 'Blue left: broken rule') : ''}${cap('down', 'Grey, left: downward', 'Grey left: down')}</div>` +
     `<div>${cap('up', 'Blue, right: upward', 'Blue right: up')}${cap('cyc', 'Red, right: closes a cycle', 'Red right: cycle')}</div>`;

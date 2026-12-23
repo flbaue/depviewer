@@ -216,8 +216,11 @@ test('FR-135: beside a list that stays, the buttons of its group still work, and
 test('FR-135: selecting with the keyboard while the mouse rests on another arc fades nothing', async ({ page }) => {
   await page.goto(page_('fixture.html'));
   const far = (await arcList(page)).find(a => a.from === 'Main.java' && a.to === 'java.lang');
-  await page.evaluate(i => document.querySelector(`#arcs path.hit[data-a="${i}"]`).dispatchEvent(new MouseEvent('mouseover', { bubbles: true })), far.i);
-  await expect(page.locator('#arcs')).toHaveClass(/focus/);
+  // The first drawing after loading can come late and forget the arc under the mouse.
+  await expect(async () => {
+    await page.evaluate(i => document.querySelector(`#arcs path.hit[data-a="${i}"]`).dispatchEvent(new MouseEvent('mouseover', { bubbles: true })), far.i);
+    await expect(page.locator('#arcs')).toHaveClass(/focus/, { timeout: 300 });
+  }).toPass();
   await page.locator('#rows').focus();
   while (await page.locator('#rows .row.act .nm').textContent() !== 'OrderRepository.java') await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
