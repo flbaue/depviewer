@@ -251,6 +251,7 @@ every capture (the `sys42-capture` skill).
 - [[QR-013-hand-written-files-have-at-most-500-lines]] Hand-written files have at most 500 lines (should, accepted)
 - [[QR-014-the-viewer-ci-and-agents-agree-on-groups-and-rule-violations]] The viewer, CI and agents agree on groups and rule violations (must, accepted)
 - [[QR-015-edit-mode-answers-only-its-own-browser-tab]] Edit mode answers only its own browser tab (must, draft)
+- [[QR-016-developers-and-agents-take-over-each-other-s-work-without-lo]] Developers and agents take over each other's work without loss (must, draft)
 
 ## Constraints
 

@@ -176,8 +176,8 @@ The viewer gets a new design: it opens with the broken rules, isolates what a us
 
 An architect shapes the architecture in the browser: `depviewer edit` opens a project, groups code, edits patterns and all six kinds of rules, shows the effect of each step and saves to the architecture file. Agents can do the same, and each side can review the other's changes. A plain scan shows the architecture it finds, and the viewer file becomes read-only. It ships after m12 and before m7, although its number is higher: the keys of the planned releases stay. When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-020-m13-edit-mode.md))
 
-- [FR-157 Show the architecture on every scan](../spec/wiki/functional-requirements/FR-157-show-the-architecture-on-every-scan.md)
 - [FR-150 Open a project in edit mode](../spec/wiki/functional-requirements/FR-150-open-a-project-in-edit-mode.md)
+- [FR-157 Show the architecture on every scan](../spec/wiki/functional-requirements/FR-157-show-the-architecture-on-every-scan.md)
 - [FR-151 Group code on a draft](../spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md)
 - [FR-153 Save the draft to the architecture file](../spec/wiki/functional-requirements/FR-153-save-the-draft-to-the-architecture-file.md)
 - [FR-152 Edit rules with forms](../spec/wiki/functional-requirements/FR-152-edit-rules-with-forms.md)

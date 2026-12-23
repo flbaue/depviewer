@@ -30,11 +30,12 @@ Before a refactoring, a team wants to know whether moving a class breaks a cycle
 
 In [[DT-032-edit-mode]], a user moves a file or type to another package without changing code, and the app shows the arcs, levels and cycles as they would be.
 
-The core resolves the patterns for the new place, so the moved element gets the group that place gives it.
+The core resolves the patterns for the new place, so the moved element gets the group that place gives it. An agent can ask for the same without the app, and the PR adds that way to the table in [[FR-159-let-agents-edit-the-architecture-as-developers-do]].
 
 ## Acceptance criteria
 
 - [ ] Moving `PriceCalculator` into `com.example.domain` in the fixture removes the cycle of domain and service from the picture.
+- [ ] An agent gets the same cycles for that move without a browser.
 
 ## Hierarchy
 

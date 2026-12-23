@@ -4,8 +4,8 @@ type: functional-requirement
 title: Evaluate with the Modularity Maturity Index
 status: draft
 created: 2026-12-14
-updated: 2026-12-21
-sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]", "[[SRC-061-lilienthal-langlebige-softwarearchitekturen-front-matter-and]]", "[[SRC-062-blog-the-modularity-maturity-index-kmaxat]]", "[[SRC-063-research-doc-modularity-maturity-index-how-it-works-in-pract]]"]
+updated: 2026-12-23
+sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]", "[[SRC-061-lilienthal-langlebige-softwarearchitekturen-front-matter-and]]", "[[SRC-062-blog-the-modularity-maturity-index-kmaxat]]", "[[SRC-063-research-doc-modularity-maturity-index-how-it-works-in-pract]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: ["[[ISS-027-check-the-mmi-table-of-fr-122-against-lilienthal-s-book]]"]
 tags: [functional-requirement]
 stereotype: prose
@@ -88,7 +88,7 @@ The fixture's architecture file with `"role": "layers"` added to the view `layer
 - [ ] Without the `layers` role, or with the role on a copy of the view without its rules, 2.1.1 has no value, sub-category 2.1 has no score, and the report gives no MMI and no hierarchy score and names 2.1.
 - [ ] A model without `cc` leaves 1.3.4 without a value, and sub-category 1.3 is still 10.
 - [ ] A second view with `"role": "layers"`, or a view with `"role": "tiers"`, makes `check`, `describe` and `evaluate mmi` exit 2.
-- [ ] A view with `role` and a group with `interface`, exported from the viewer and read back, keep both, and a view copied in the viewer has no role.
+- [ ] A file whose view has a `role` and whose group has an `interface` keeps both when edit mode saves it, and a view copied there has no role.
 
 ## Hierarchy
 

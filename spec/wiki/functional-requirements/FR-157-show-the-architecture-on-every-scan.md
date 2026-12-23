@@ -31,10 +31,11 @@ delivery-checked:
 A scan that writes the viewer reads `architecture.json` in the first scanned folder and shows its views, rules and violations, as `check --out` does. `--rules <file>` names another file. `--views` is gone: it exits 2 with a message that names `--rules`.
 
 - **Without the file** the viewer shows the plain tree, and the scan prints one hint that names `depviewer edit`.
-- **An invalid file** ends the scan with exit code 2, as `check` does.
+- **An invalid file** ends the scan with exit code 2, as `check` does, whatever the output.
 - **Broken rules** do not change the exit code of a scan. Failing stays the task of `check`.
 - **Accepted violations** show only in the viewer that `check --baseline … --out …` writes. The scan has no `--baseline`.
-- **A `.json` output** holds the model only, as before.
+- **A `.json` output** holds the model only, as before. The file's `exclude` list still applies.
+- **The MCP tool `scan`** takes `rules` in place of `views`.
 
 The PR that builds this updates [[FR-009-write-the-viewer-or-the-model]], [[FR-116-exclude-folders-from-a-scan]], [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] and the other pages and docs that name `--views`.
 

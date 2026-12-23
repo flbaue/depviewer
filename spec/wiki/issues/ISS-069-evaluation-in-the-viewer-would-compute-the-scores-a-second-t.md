@@ -13,7 +13,7 @@ kind: risk
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-23
 ---
 
 # Evaluation in the viewer would compute the scores a second time

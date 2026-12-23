@@ -24,7 +24,7 @@ delivery-checked:
 
 ## Rationale
 
-The values of an evaluation model help most while a user draws groups in the viewer, and agents want them as one tool call. The maintainer put both on m11 with the first evaluation model ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]).
+The values of an evaluation model help most while a user draws groups in edit mode, and agents want them as one tool call. The maintainer put both on m11 with the first evaluation model ([[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]).
 
 ## Requirement
 

@@ -24,7 +24,7 @@ delivery-checked:
 
 ## Rationale
 
-What a developer can do in the app, an agent must be able to do too, or the two cannot take over each other's work.
+What a developer can do in the app, an agent must be able to do too, or the two cannot take over each other's work ([[QR-016-developers-and-agents-take-over-each-other-s-work-without-lo]]).
 
 ## Requirement
 
@@ -37,7 +37,7 @@ An agent needs no browser and no running edit mode. It works on the files, and e
 | See the effect before saving | `check --rules <draft file>`, with `--model` without a new scan |
 | Accept violations ([[FR-154-accept-violations-in-edit-mode]]) | `check --update-baseline` or the MCP tool `update_baseline` |
 | Rescan ([[FR-155-rescan-in-edit-mode]]) | `scan` or `check` |
-| Review the other's changes ([[FR-158-review-changes-to-the-architecture-one-by-one]]) | `describe --changes` or its MCP tool |
+| Review the other's changes ([[FR-158-review-changes-to-the-architecture-one-by-one]]) | `depviewer changes` or its MCP tool |
 
 `docs/agents.md` describes the loop: read the changes, edit, check the effect, and leave the commit to the developer unless told otherwise. It tells an agent to say why in the `description` of a rule it adds, and not to accept violations on its own. A later function of edit mode is delivered only with its row in this table.
 
