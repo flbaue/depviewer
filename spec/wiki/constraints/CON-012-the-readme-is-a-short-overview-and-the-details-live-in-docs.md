@@ -4,9 +4,9 @@ type: constraint
 title: The README is a short overview and the details live in docs
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-23
 sources: ["[[SRC-024-github-issue-8-clean-up-readme-short-overview-and-goal-move-details-into-separate]]", "[[SRC-004-guide-for-ai-coding-agents]]"]
-related: []
+related: ["[[ISS-074-the-readme-is-longer-than-its-constraint-allows]]"]
 tags: [constraint]
 category: organizational
 ---
