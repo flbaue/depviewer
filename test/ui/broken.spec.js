@@ -158,6 +158,13 @@ test('FR-142: the lists of a selected row show first what breaks a rule, with th
   await expect(items.nth(3)).not.toContainText('Breaks');
 });
 
+test('FR-142: a copy of a view was not checked', async ({ page }, info) => {
+  await openChecked(page, info, { rules: noCycleRule });
+  await page.click('#viewMenu > summary');
+  await page.click('#viewMenu [data-m=dup]');
+  await expect(title(page)).toHaveText('The rules were not checked');
+});
+
 test('FR-142: rules without a result are not called kept', async ({ page }, info) => {
   await openChecked(page, info, { rules: noCycleRule, model: noCall });
   const html = require('fs').readFileSync(info.outputPath('checked.html'), 'utf8').replace(/"violations":\[\]/, '"x":[]');
