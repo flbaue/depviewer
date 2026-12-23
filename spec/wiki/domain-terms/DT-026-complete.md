@@ -4,9 +4,9 @@ type: domain-term
 title: Complete
 status: draft
 created: 2026-12-10
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]", "[[SRC-067-chat-gaps-in-a-scan]]"]
-related: ["[[DT-024-exact]]", "[[FR-119-count-errors-per-language-and-mark-incomplete-languages]]", "[[FR-145-report-the-gaps-of-a-scan-in-check]]"]
+related: ["[[DT-024-exact]]", "[[FR-119-count-errors-per-language-and-mark-incomplete-languages]]", "[[FR-145-report-the-gaps-of-a-scan-in-check]]", "[[FR-148-say-how-to-complete-a-scan]]"]
 tags: [domain-term]
 aliases: [completeness, incomplete]
 bounded-context: depviewer
