@@ -28,7 +28,7 @@ let V = { views: [], current: null };
 let gen = 0, rows = [], arcs = [], active = [], rowArcs = new Map();
 let win = { lo: 0, hi: 0 }, geo = null;   // rows in the DOM (spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md), arc geometry
 const st = { sort: 'levelize', tests: false, ext: true, nest: false, only: false, level: 2, expanded: new Set(),
-  sel: null, selArc: null, hover: null, hoverArc: null, query: '', findPos: -1, editing: null };
+  sel: null, selArc: null, active: null, hover: null, hoverArc: null, query: '', findPos: -1, editing: null };
 
 // ------------------------------------------------------------------ data
 
@@ -51,7 +51,7 @@ function load(data) {
   showLanguages();
   document.title = D.title + ' – Dependencies';
   $('#empty').hidden = true;
-  st.sel = st.selArc = st.hover = null;
+  st.sel = st.selArc = st.active = st.hover = null; activeAt = 0;
   loadViews();
   build();
   // ?level=1..4 opens the tree at Packages / Files / Types / Members (default: Files)
@@ -180,9 +180,8 @@ function addGroup(parentId) {
   const g = { id: uid(), name: (parentId ? 'Subgroup ' : 'Group ') + (v.groups.length + 1), color: COLORS[v.groups.length % COLORS.length] };
   if (parentId) { g.parent = parentId; st.expanded.add('G:' + parentId); }
   v.groups.push(g); saveViews();
-  st.editing = 'G:' + g.id;
   build(); refresh();
-  if (!parentId) view.scrollTop = 0;
+  editName(M.byKey.get('G:' + g.id));
 }
 
 function renameGroup(gid, name) {
@@ -367,6 +366,6 @@ function expandTo(L) {
     if (L === 1 ? (n.k === 'group' || n.k === 'module' || n.k === 'ext-root' || (n.k === 'package' && n.children.some(c => c.k === 'package'))) : lv < L)
       st.expanded.add(n.key);
   }
-  document.querySelectorAll('#levels button').forEach(b => b.classList.toggle('on', +b.dataset.v === L));
+  press('#levels button', b => +b.dataset.v === L);
 }
 

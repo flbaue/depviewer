@@ -21,12 +21,10 @@ function closeGuide() {
   guideClosed = true;
   try { localStorage.setItem(GUIDE_KEY, 'closed'); } catch (e) { /* storage unavailable */ }
   showPanel();
-  const legend = pbody.querySelector('h3');   // the button is gone: keep the focus of keyboard users in the panel
-  legend.tabIndex = -1;
-  legend.focus();
+  focusHeading();   // the button is gone: keep the focus of keyboard users in the panel
 }
 
-function showPanel() {
+function renderPanel() {
   if (!M) { pbody.innerHTML = ''; return; }
   if (st.selArc) {
     const a = st.selArc;
@@ -74,24 +72,31 @@ function showPanel() {
     const items = Object.entries(v.assign).filter(([, g]) => g === n.gid).map(([k]) => D.byOKey.get(k)).filter(Boolean)
       .sort((a, b) => origLabel(a).localeCompare(origLabel(b)));
     extra = `<h3>Assigned (${items.length})</h3>` + (items.length
-      ? `<ul style="padding-left:0">${items.map(o => `<li data-o="${esc(o.okey)}"><button class="x" data-unassign="${esc(o.okey)}" title="Remove from group">✕</button>${icon(o)}${esc(origLabel(o))}</li>`).join('')}</ul>`
+      ? `<ul style="padding-left:0">${items.map(o => `<li class="item" data-o="${esc(o.okey)}"><button class="ref">${icon(o)}${esc(origLabel(o))}</button><button class="x" data-unassign="${esc(o.okey)}" title="Remove from group" aria-label="Remove ${esc(origLabel(o))} from the group">✕</button></li>`).join('')}</ul>`
       : `<p class="help">Nothing directly. Drag packages, files or modules onto the group row${n.children.some(c => c.k === 'group') ? ', or into one of its subgroups' : ''}.</p>`);
   }
   let gs = groupSelect(n);
   if (n.k === 'group') {
     const v = curView(), g = v.groups.find(x => x.id === n.gid);
-    gs = `<span>Parent</span><span><select data-parent="${esc(n.gid)}">${groupOptions(v, g.parent || null, n.gid)}</select></span>`;
+    extra = `<div class="acts"><button data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button data-act="rename">Rename</button><button data-act="delete">Delete</button></div>` + extra;
+    gs = `<span>Parent</span><span><select aria-label="Parent" data-parent="${esc(n.gid)}">${groupOptions(v, g.parent || null, n.gid)}</select></span>`;
   }
   // no-ungrouped violations name the element itself (spec/wiki/functional-requirements/FR-040-show-rule-violations-in-the-viewer.md).
-  const cv = curView(), okeys = (n.origins || [n]).map(o => o.okey).filter(Boolean);
-  const own = cv && Array.isArray(cv.violations) ? cv.violations.filter(x => Array.isArray(x.keys) && x.keys.some(k => okeys.includes(k))) : [];
+  const own = ownViolations(n);
   pbody.innerHTML = `<h2>${icon(n)}${esc(n.n)}${n.cyc ? '<span class="badge">cycle</span>' : ''}</h2>` +
     (n.q !== n.n ? `<div class="sub">${esc(n.q)}</div>` : '') +
     `<div class="kv">${kv.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}${gs}</div>` + extra +
     (own.length ? `<h3>Rule violations</h3><ul style="padding-left:0">${own.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · in no group</li>`).join('')}</ul>` : '') +
-    (cycWith.length ? `<h3 style="color:var(--cyc)">In a cycle with</h3><ul style="padding-left:0">${cycWith.map(x => `<li data-k="${esc(x.key)}">${icon(x)}${esc(x.n)}</li>`).join('')}</ul>` : '') +
+    (cycWith.length ? `<h3 style="color:var(--cyc)">In a cycle with</h3><ul style="padding-left:0">${cycWith.map(x => `<li data-k="${esc(x.key)}"><button class="ref">${icon(x)}${esc(x.n)}</button></li>`).join('')}</ul>` : '') +
     `<h3>Depends on (${sum(out)})</h3>${groupList(out, 'out')}` +
     `<h3>Used by (${sum(inc)})</h3>${groupList(inc, 'in')}`;
+}
+
+function ownViolations(n) {
+  const v = curView();
+  if (!v || !Array.isArray(v.violations)) return [];
+  const okeys = (n.origins || [n]).map(o => o.okey).filter(Boolean);
+  return v.violations.filter(x => Array.isArray(x.keys) && x.keys.some(k => okeys.includes(k)));
 }
 
 // ------------------------------------------------------------------ interaction
@@ -107,6 +112,8 @@ function reveal(n, select = true) {
   for (const a of n.anc.slice(0, -1)) st.expanded.add(a.key);
   if (select) { st.sel = n; st.selArc = null; }
   draw(); showPanel();
+  if (n.row < 0) return;   // still hidden, e.g. by Only groups
+  setActive(n);
   const y = n.row * H;
   if (y < view.scrollTop || y > view.scrollTop + view.clientHeight - H) { view.scrollTop = y - view.clientHeight / 2; renderWindow(false); }
 }
@@ -114,18 +121,34 @@ function reveal(n, select = true) {
 function toggle(n) {
   if (!n.sorted.length) return;
   st.expanded.has(n.key) ? st.expanded.delete(n.key) : st.expanded.add(n.key);
-  document.querySelectorAll('#levels button').forEach(b => b.classList.remove('on'));
+  press('#levels button', () => false);
   draw();
   if (st.sel) showPanel();
 }
 
 function select(n) {
   st.sel = st.sel === n ? null : n; st.selArc = null;
-  rowsEl.querySelectorAll('.row.sel').forEach(r => r.classList.remove('sel'));
-  if (st.sel && rowEl(n.row)) rowEl(n.row).classList.add('sel');
+  setActive(n);
+  markSelected();
   focus(); showPanel();
 }
 
+function markSelected() {
+  rowsEl.querySelectorAll('.row').forEach(r => {
+    const is = rows[+r.dataset.r] === st.sel;
+    r.classList.toggle('sel', is);
+    r.setAttribute('aria-selected', is);
+  });
+}
+
+// Edits the name of a group in its row. Enter and Esc lead back to the tree.
+function editName(n) {
+  for (const a of n.anc.slice(0, -1)) st.expanded.add(a.key);
+  draw();
+  goTo(n);
+  st.editing = n.key;
+  draw();
+}
 function commitEdit(input, save) {
   const n = M.byKey.get(st.editing);
   st.editing = null;
@@ -133,26 +156,28 @@ function commitEdit(input, save) {
   build(); refresh();
 }
 
+function groupAction(act, n) {
+  if (act === 'rename') editName(n);
+  else if (act === 'delete') deleteGroup(n.gid);
+  else if (act === 'sub') addGroup(n.gid);
+}
 rowsEl.addEventListener('click', ev => {
   if (ev.target.classList.contains('gname')) return;
   const n = nodeAt(ev.target); if (!n) return;
   const act = ev.target.dataset && ev.target.dataset.act;
-  if (act === 'rename') { st.editing = n.key; draw(); return; }
-  if (act === 'delete') return deleteGroup(n.gid);
-  if (act === 'sub') return addGroup(n.gid);
-  if (ev.target.classList.contains('tog')) return toggle(n);
+  if (act) return groupAction(act, n);
+  if (ev.target.classList.contains('tog')) { setActive(n); return toggle(n); }
   select(n);
 });
 rowsEl.addEventListener('dblclick', ev => {
   const n = nodeAt(ev.target);
   if (!n || ev.target.classList.contains('tog') || ev.target.closest('.gact') || ev.target.classList.contains('gname')) return;
-  if (n.k === 'group' && ev.target.classList.contains('nm')) { st.editing = n.key; draw(); return; }
+  if (n.k === 'group' && ev.target.classList.contains('nm')) { editName(n); return; }
   toggle(n);
 });
 rowsEl.addEventListener('keydown', ev => {
   if (!ev.target.classList.contains('gname')) return;
-  if (ev.key === 'Enter') commitEdit(ev.target, true);
-  else if (ev.key === 'Escape') commitEdit(ev.target, false);
+  if (ev.key === 'Enter' || ev.key === 'Escape') { commitEdit(ev.target, ev.key === 'Enter'); focusTree(); }
   ev.stopPropagation();
 });
 rowsEl.addEventListener('focusout', ev => { if (ev.target.classList.contains('gname') && st.editing) commitEdit(ev.target, true); });
@@ -214,12 +239,14 @@ svg.addEventListener('click', ev => {
   if (!ev.target.classList.contains('hit')) return;
   const a = arcs[+ev.target.dataset.a];
   st.selArc = st.selArc === a ? null : a; st.sel = null;
-  rowsEl.querySelectorAll('.row.sel').forEach(r => r.classList.remove('sel'));
+  markSelected();
   focus(); showPanel();
 });
 
 pbody.addEventListener('click', ev => {
   if (ev.target.closest('[data-guide]')) { closeGuide(); return; }
+  const act = ev.target.closest('[data-act]');
+  if (act) { groupAction(act.dataset.act, st.sel); return; }
   const x = ev.target.closest('[data-unassign]');
   if (x) { assign(x.dataset.unassign, null); return; }
   const u = ev.target.closest('[data-unmanual]');
@@ -234,15 +261,11 @@ pbody.addEventListener('change', ev => {
   if (ev.target.dataset.assign) assign(ev.target.dataset.assign, ev.target.value || null);
   else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
 });
-document.addEventListener('keydown', ev => {
-  // Esc clears the selection, also in Find…, but not while a group name or another field is edited.
-  if (ev.key === 'Escape' && (ev.target.id === 'find' || !/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))) { st.sel = st.selArc = null; draw(); showPanel(); }
-});
 
 $('#sort').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || !M) return;
   st.sort = b.dataset.v;
-  document.querySelectorAll('#sort button').forEach(x => x.classList.toggle('on', x === b));
+  press('#sort button', x => x === b);
   refresh();
 });
 $('#levels').addEventListener('click', ev => {
@@ -321,19 +344,27 @@ $('#viewFile').addEventListener('change', ev => {
   r.readAsText(f);
 });
 
+// The elements whose name contains the query, in the order of the tree.
+function matches() {
+  const hits = [];
+  const walk = l => l.forEach(n => { if (n.n.toLowerCase().includes(st.query)) hits.push(n); walk(n.sorted); });
+  if (M && st.query) walk(M.sorted);
+  return hits;
+}
 $('#find').addEventListener('input', ev => {
   st.query = ev.target.value.trim().toLowerCase(); st.findPos = -1;
   rowsEl.querySelectorAll('.row').forEach(r => r.classList.toggle('match', !!st.query && rows[+r.dataset.r].n.toLowerCase().includes(st.query)));
+  const n = matches().length;
+  if (st.query) announce(`${n || 'No'} match${n === 1 ? '' : 'es'}`); // Esc empties the field and has its own text
 });
 $('#find').addEventListener('keydown', ev => {
   if (ev.key !== 'Enter' || !st.query || !M) return;
-  const order = [];
-  const walk = l => l.forEach(n => { order.push(n); walk(n.sorted); });
-  walk(M.sorted);
-  const hits = order.filter(n => n.n.toLowerCase().includes(st.query));
+  const hits = matches();
   if (!hits.length) return;
   st.findPos = (st.findPos + (ev.shiftKey ? -1 : 1) + hits.length) % hits.length;
-  reveal(hits[st.findPos]);
+  const n = hits[st.findPos];
+  reveal(n);
+  announce(`Match ${st.findPos + 1} of ${hits.length}: ${rowLabel(n)}`);
 });
 
 function readFile(f) {
@@ -342,6 +373,7 @@ function readFile(f) {
   r.readAsText(f);
 }
 const isFileDrag = ev => ev.dataTransfer && [...ev.dataTransfer.types].includes('Files');
+$('#openFile').addEventListener('click', () => $('#file').click());
 $('#file').addEventListener('change', ev => ev.target.files[0] && readFile(ev.target.files[0]));
 window.addEventListener('dragover', ev => { if (isFileDrag(ev)) { ev.preventDefault(); document.body.classList.add('drag'); } });
 window.addEventListener('dragleave', () => document.body.classList.remove('drag'));

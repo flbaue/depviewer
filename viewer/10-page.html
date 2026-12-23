@@ -23,7 +23,7 @@
   --down: #4b9a17; --up: #2a73cc; --cyc: #d22334; --nest: #9aa3b5;
   --pkg: #9f6928; --file: #3d6fb4; --obj: #b8487a; --kt: #7f52ff; --tal: #597790; --ts: #3178c6; --jsf: #867400; --dart: #0175c2; --go: #007d9c; --ns: #6b6f8f; --mix: #2b8265; --xtn: #9a6a2f; --cls: #2c8453; --ifc: #7c4dcc; --enm: #986c27; --rec: #188282; --ann: #8a5a9e;
   --mth: #3765c0; --ctor: #2f8f8f; --fld: #e39a2b; --ext: #6d7584; --mod: #4d5d80; --priv: #c8453b;
-  --btn: #ffffff; --btn-b: #c3cad6; --ic-fg: #ffffff; --on-fg: #ffffff; --accent: #2a73cc;
+  --btn: #ffffff; --btn-b: #7f8798; --ic-fg: #ffffff; --on-fg: #ffffff; --accent: #2a73cc;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -34,7 +34,7 @@
     --down: #6cc23a; --up: #5ea2f0; --cyc: #ff5466; --nest: #6f7b91;
     --pkg: #d49a52; --file: #6c9be0; --obj: #e07aa6; --kt: #a68bff; --tal: #8fb0c9; --ts: #69a7f0; --jsf: #e6cf3a; --dart: #4fb3f0; --go: #5dc9e2; --ns: #a3a8c8; --mix: #5fc9a0; --xtn: #d9a560; --cls: #4fbf82; --ifc: #a585f0; --enm: #cc9a4a; --rec: #3cbcbc; --ann: #b88ad0;
     --mth: #6f97f0; --ctor: #52c0c0; --fld: #f0b050; --ext: #8e98aa; --mod: #8898c0; --priv: #f07a70;
-    --btn: #222935; --btn-b: #3a4455; --ic-fg: #12161d; --on-fg: #12161d; --accent: #5ea2f0;
+    --btn: #222935; --btn-b: #707c93; --ic-fg: #12161d; --on-fg: #12161d; --accent: #5ea2f0;
     color-scheme: dark;
   }
 }
@@ -45,7 +45,7 @@
   --down: #6cc23a; --up: #5ea2f0; --cyc: #ff5466; --nest: #6f7b91;
   --pkg: #d49a52; --file: #6c9be0; --obj: #e07aa6; --kt: #a68bff; --tal: #8fb0c9; --ts: #69a7f0; --jsf: #e6cf3a; --dart: #4fb3f0; --go: #5dc9e2; --ns: #a3a8c8; --mix: #5fc9a0; --xtn: #d9a560; --cls: #4fbf82; --ifc: #a585f0; --enm: #cc9a4a; --rec: #3cbcbc; --ann: #b88ad0;
   --mth: #6f97f0; --ctor: #52c0c0; --fld: #f0b050; --ext: #8e98aa; --mod: #8898c0; --priv: #f07a70;
-  --btn: #222935; --btn-b: #3a4455; --ic-fg: #12161d; --on-fg: #12161d; --accent: #5ea2f0;
+  --btn: #222935; --btn-b: #707c93; --ic-fg: #12161d; --on-fg: #12161d; --accent: #5ea2f0;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -66,12 +66,20 @@ header .brand #langs .incomplete { color: var(--cyc); }
 button, .btn { font: inherit; background: var(--btn); color: var(--fg); border: 1px solid var(--btn-b); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
 button:hover, .btn:hover { border-color: var(--accent); }
 .seg button.on { background: var(--accent); color: var(--on-fg); }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.seg button:focus-visible { outline-offset: -3px; }
+.seg button.on:focus-visible { outline-color: var(--on-fg); }
+#rows:focus-visible { outline: none; }
+#rows:focus-visible .row.act { outline: 2px solid var(--fg); outline-offset: -2px; }
+#view:focus-visible, aside:focus-visible, #pbody summary:focus-visible, #pbody .ref:focus-visible { outline-offset: -2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 label.chk { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; white-space: nowrap; }
 input[type=search] { font: inherit; background: var(--btn); color: var(--fg); border: 1px solid var(--btn-b); border-radius: 6px; padding: 3px 8px; width: 170px; }
 
 main { flex: 1; display: flex; min-height: 0; }
 #view { flex: 1; overflow: auto; position: relative; min-width: 0; }
 #canvas { position: relative; min-height: 100%; }
+#view:has(> #empty:not([hidden])) #canvas { display: none; }
 #rows { position: relative; }
 #arcs { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 
@@ -151,6 +159,10 @@ aside { width: 360px; border-left: 1px solid var(--line); background: var(--pane
 #pbody li:hover { background: var(--peer); }
 #pbody li .kind { display: inline-block; font-size: 10.5px; padding: 0 5px; border-radius: 8px; border: 1px solid var(--btn-b); color: var(--muted); margin-right: 4px; }
 #pbody li .where { color: var(--muted); display: block; font-size: 11px; }
+#pbody .ref { display: block; width: calc(100% + 8px); margin: -3px -4px; border: 0; border-radius: 4px; padding: 3px 4px; background: none; text-align: left; line-height: inherit; word-break: inherit; }
+#pbody li.item { display: flex; align-items: center; }
+#pbody li.item .ref { flex: 1; min-width: 0; }
+.acts { display: flex; gap: 4px; margin-top: 8px; }
 .legend { display: grid; grid-template-columns: 28px 1fr; gap: 6px 8px; align-items: center; margin-top: 6px; }
 .legend i { display: block; height: 0; border-top: 2.5px solid; }
 .help { color: var(--muted); font-size: 12px; }
@@ -182,7 +194,7 @@ select { font: inherit; background: var(--btn); color: var(--fg); border: 1px so
 .gact button { padding: 0 6px; font-size: 11px; line-height: 18px; }
 .gname { font: inherit; font-weight: 600; padding: 1px 4px; border: 1px solid var(--accent); border-radius: 4px; background: var(--bg); color: var(--fg); width: 220px; }
 body.dragging #arcs path.hit { pointer-events: none; }
-#pbody li .x { float: right; border: 0; background: transparent; color: var(--muted); padding: 0 4px; }
+#pbody li .x { flex: none; border: 0; background: transparent; color: var(--muted); padding: 0 4px; }
 #pbody li .x:hover { color: var(--cyc); }
 #pbody select { max-width: 100%; }
 
@@ -195,15 +207,28 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   aside { width: auto; height: 38vh; border-left: 0; border-top: 1px solid var(--line); }
   input[type=search] { width: 130px; }
 }
+/* High contrast: the system replaces colours and drops shadows, so rails and lines are drawn anew. */
+@media (forced-colors: active) {
+  #arcs { --down: CanvasText; --up: LinkText; --cyc: LinkText; --nest: GrayText; --muted: CanvasText; --accent: Highlight; }
+  #arcs path.cyc { stroke-dasharray: 9 3; }
+  .ic, .badge { forced-color-adjust: none; }
+  .seg button.on, .row.sel { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .seg button.on:focus-visible, #rows:focus-visible .row.act.sel { outline-color: HighlightText; }
+  .row.sel .metric, .row.sel .nm { color: HighlightText; }
+  .row.sel .tog { background: Highlight; color: HighlightText; border-color: HighlightText; }
+  .row.sep { border-top: 1px solid CanvasText; }
+  .row.ing::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--gc); forced-color-adjust: none; }
+  .row.cyc::before { left: 5px; background: CanvasText; forced-color-adjust: none; }
+}
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><b id="title">Dependency Viewer</b><span id="stats"></span><span id="langs" hidden></span></div>
   <div class="grp"><span class="lbl">View</span>
-    <select id="viewSel" title="Physical structure, or one of your views with groups"></select>
+    <select id="viewSel" aria-label="View" title="Physical structure, or one of your views with groups"></select>
     <button id="addGroup" title="Add an empty group (creates a view if needed)">+ Group</button>
-    <details class="menu" id="viewMenu"><summary class="btn" title="View actions">⋯</summary>
+    <details class="menu" id="viewMenu"><summary class="btn" title="View actions" aria-label="View actions">⋯</summary>
       <div class="menu-list">
         <button data-m="new">New view</button>
         <button data-m="dup">Duplicate view</button>
@@ -218,19 +243,19 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
     <label class="chk" title="Hide everything that is not assigned to a group"><input type="checkbox" id="optOnly"> Only groups</label>
   </div>
   <div class="grp"><span class="lbl">Sort</span>
-    <div class="seg" id="sort">
-      <button data-v="levelize" class="on" title="Order siblings so that everything depends only on things below it">Levelize</button>
-      <button data-v="alpha">A–Z</button>
-      <button data-v="loc" title="Lines of code">Lines</button>
-      <button data-v="elems" title="Number of contained types and members">Elements</button>
+    <div class="seg" id="sort" role="group" aria-label="Sort">
+      <button data-v="levelize" class="on" aria-pressed="true" title="Order siblings so that everything depends only on things below it">Levelize</button>
+      <button data-v="alpha" aria-pressed="false">A–Z</button>
+      <button data-v="loc" aria-pressed="false" title="Lines of code">Lines</button>
+      <button data-v="elems" aria-pressed="false" title="Number of contained types and members">Elements</button>
     </div>
   </div>
   <div class="grp"><span class="lbl">Show</span>
-    <div class="seg" id="levels">
-      <button data-v="1">Packages</button>
-      <button data-v="2">Files</button>
-      <button data-v="3">Types</button>
-      <button data-v="4">Members</button>
+    <div class="seg" id="levels" role="group" aria-label="Show">
+      <button data-v="1" aria-pressed="false">Packages</button>
+      <button data-v="2" aria-pressed="false">Files</button>
+      <button data-v="3" aria-pressed="false">Types</button>
+      <button data-v="4" aria-pressed="false">Members</button>
     </div>
   </div>
   <div class="grp">
@@ -239,22 +264,23 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
     <label class="chk" title="Dependencies between an element and its own parent, e.g. a method using its class"><input type="checkbox" id="optNest"> Parent deps</label>
   </div>
   <div class="grp">
-    <input type="search" id="find" placeholder="Find… (Enter = next)">
-    <label class="btn" title="Open a deps.json file">Open…<input type="file" id="file" accept=".json,application/json" hidden></label>
+    <input type="search" id="find" aria-label="Find" placeholder="Find… (Enter = next)">
+    <button id="openFile" title="Open a deps.json file">Open…</button><input type="file" id="file" accept=".json,application/json" hidden>
   </div>
 </header>
 <main>
   <div id="view">
     <div id="canvas">
       <div id="rows"></div>
-      <svg id="arcs" xmlns="http://www.w3.org/2000/svg"></svg>
+      <svg id="arcs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
     </div>
-    <div id="empty" hidden>
+    <div id="empty" tabindex="0" hidden>
       <p><b>No data loaded.</b></p>
       <p>Generate a viewer for a Java project with <code>depviewer path/to/project</code>, or drop a <code>deps.json</code> file here.</p>
     </div>
   </div>
-  <aside><div id="pbody"></div></aside>
+  <aside aria-label="Details" tabindex="0"><div id="pbody"></div></aside>
 </main>
+<div id="live" class="sr" role="status"></div>
 
 <script>

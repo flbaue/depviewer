@@ -81,6 +81,7 @@ function analyze() {
       if (!l.some(y => y.rule === x.rule)) l.push(x);
     }
   for (const e of active) e.viol = vmap.size ? vmap.get(e.f.i + '>' + e.t.i) || null : null;
+  countReferences();
 
   const vis = M.nodes.filter(n => !n.hid && !n.ext);
   const count = f => vis.filter(f).length;
@@ -95,7 +96,7 @@ function analyze() {
 function computeRows() {
   for (const n of M.nodes) n.row = -1;
   rows = [];
-  const walk = list => { for (const n of list) { n.row = rows.length; rows.push(n); if (st.expanded.has(n.key) && n.sorted.length) walk(n.sorted); } };
+  const walk = list => { for (const [i, n] of list.entries()) { n.row = rows.length; n.pos = i + 1; n.of = list.length; rows.push(n); if (st.expanded.has(n.key) && n.sorted.length) walk(n.sorted); } };
   walk(M.sorted);
   // Nearest visible ancestor-or-self of every node: the first collapsed node on its path, else
   // the node itself (null when that one is hidden). M.nodes lists parents before children.
@@ -139,8 +140,8 @@ function textWidth(s) {
 // File icon by language: J (default, Java), K, TS, JS, D, GO
 const fileLang = name => /\.kt$/.test(name) ? ' kt' : /\.[cm]?tsx?$/.test(name) ? ' ts' : /\.[cm]?jsx?$/.test(name) ? ' js' : /\.dart$/.test(name) ? ' dart' : /\.go$/.test(name) ? ' go' : '';
 const icon = n => n.k === 'group'
-  ? `<span class="ic k-group" style="--gc:${esc(n.color)}"></span>`
-  : `<span class="ic k-${n.k}${n.k === 'file' ? fileLang(n.n) : ''}${n.v === '-' && LEVEL[n.k] === 4 ? ' priv' : ''}"></span>`;
+  ? `<span class="ic k-group" style="--gc:${esc(n.color)}" aria-hidden="true"></span>`
+  : `<span class="ic k-${n.k}${n.k === 'file' ? fileLang(n.n) : ''}${n.v === '-' && LEVEL[n.k] === 4 ? ' priv' : ''}" aria-hidden="true"></span>`;
 
 function rowHTML(n) {
   const cls = ['row', 'd' + Math.min(n.depth, 7)];
@@ -155,21 +156,22 @@ function rowHTML(n) {
   const style = `top:${n.row * H}px;padding-left:${6 + n.depth * IND}px${n.group ? `;--gc:${esc(n.group.color)}` : ''}`;
   let body;
   if (n.k === 'group') {
-    body = (st.editing === n.key ? `<input class="gname" value="${esc(n.n)}" spellcheck="false">` : `<span class="nm">${esc(n.n)}</span>`) +
-      (n.children.length ? '' : `<span class="metric">empty — drag packages or files here</span>`) +
-      `<span class="gact"><button data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button data-act="rename" title="Rename group">Rename</button><button data-act="delete" title="Delete group">Delete</button></span>`;
+    body = (st.editing === n.key ? `<input class="gname" value="${esc(n.n)}" spellcheck="false" aria-label="Name of the group">` : `<span class="nm">${esc(n.n)}</span>`) +
+      (n.children.length ? '' : `<span class="metric" aria-hidden="true">empty — drag packages or files here</span>`) +
+      `<span class="gact" aria-hidden="true"><button tabindex="-1" data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button tabindex="-1" data-act="rename" title="Rename group">Rename</button><button tabindex="-1" data-act="delete" title="Delete group">Delete</button></span>`;
   } else {
     const metric = st.sort === 'loc' ? n.loc : st.sort === 'elems' ? n.elems : '';
-    body = `<span class="nm${n.test ? ' test' : ''}${n.st ? ' stat' : ''}">${esc(n.n)}</span>` + (metric !== '' ? `<span class="metric">${metric}</span>` : '');
+    body = `<span class="nm${n.test ? ' test' : ''}${n.st ? ' stat' : ''}">${esc(n.n)}</span>` + (metric !== '' ? `<span class="metric" aria-hidden="true">${metric}</span>` : '');
   }
   const title = `${KIND_LABEL[n.k] || n.k}: ${n.q}${n.cyc ? ' — part of a cycle' : ''}${drag ? ' — drag onto a group to assign' : ''}`;
-  return `<div class="${cls.join(' ')}" data-r="${n.row}"${drag} style="${style}" title="${esc(title)}">` +
-    `<span class="tog${has ? '' : ' none'}">${open ? '−' : '+'}</span>${icon(n)}${body}</div>`;
+  return `<div class="${cls.join(' ')}" data-r="${n.row}"${drag} style="${style}" title="${esc(title)}"${rowAria(n)}>` +
+    `<span class="tog${has ? '' : ' none'}" aria-hidden="true">${open ? '−' : '+'}</span>${icon(n)}${body}<span class="sr">, ${esc(rowText(n))}</span></div>`;
 }
 
 function draw() {
   if (!M) return;
   computeRows();
+  keepActive();
   const W = view.clientWidth, HT = rows.length * H;
   let maxLabel = 0;
   const metric = st.sort === 'loc' || st.sort === 'elems' ? 44 : 0;
@@ -211,6 +213,7 @@ function renderWindow(force) {
   if (!force && (win.lo === 0 || first - win.lo >= screen) && (win.hi >= rows.length || win.hi - last >= screen)) return;
   const lo = Math.max(0, first - 2 * screen), hi = Math.min(rows.length, last + 2 * screen);
   win = { lo, hi };
+  renders++;
   rowsEl.innerHTML = rows.slice(lo, hi).map(rowHTML).join('');
   const { ax, maxL, maxR } = geo;
   // Arcs that only pass through the window (both ends outside) are bundled into one path per colour
@@ -238,6 +241,7 @@ function renderWindow(force) {
   for (const [k, d] of bundles) { const [cls, w] = k.split(' '); bundled += `<path class="arc ${cls}" d="${d}" stroke-width="${w}"/>`; }
   svg.innerHTML = MARKERS + bundled + paths + anchors + hits;
   focus();
+  markActive();
   const input = rowsEl.querySelector('.gname');
   if (input) { input.focus(); input.select(); }
 }
@@ -266,8 +270,8 @@ const where = e => {
   const f = e.f.file;
   return f ? `${f.n}:${e.lines.slice(0, 6).join(', ')}${e.lines.length > 6 ? '…' : ''}` : '';
 };
-const edgeLi = e => `<li data-k="${esc(e.f.key)}"><span class="kind">${esc(e.k)}</span>${esc(short(e.f))} → ${esc(short(e.t))}` +
-  `${e.c > 1 ? ` <span class="cnt">×${e.c}</span>` : ''}<span class="where">${esc(where(e))}</span></li>`;
+const edgeLi = e => `<li data-k="${esc(e.f.key)}"><button class="ref"><span class="kind">${esc(e.k)}</span>${esc(short(e.f))} → ${esc(short(e.t))}` +
+  `${e.c > 1 ? ` <span class="cnt">×${e.c}</span>` : ''}<span class="where">${esc(where(e))}</span></button></li>`;
 const origLabel = o => o.k === 'file' ? (o.path || o.n) : o.q || o.n;
 
 function groupList(edges, side) {
@@ -280,7 +284,7 @@ function groupList(edges, side) {
   }
   const list = [...groups.values()].sort((a, b) => b.c - a.c);
   if (!list.length) return '<p class="help">None.</p>';
-  return list.map(g => `<details${list.length === 1 ? ' open' : ''}><summary>${icon(g.n)}<span class="nm" style="${g.cyc ? 'color:var(--cyc)' : ''}">${esc(g.n.n)}</span><span class="cnt">${g.c}</span></summary>` +
+  return list.map(g => `<details${list.length === 1 ? ' open' : ''}><summary>${icon(g.n)}<span class="nm" style="${g.cyc ? 'color:var(--cyc)' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}<span class="cnt">${g.c}</span></summary>` +
     `<ul>${g.edges.slice(0, 300).map(edgeLi).join('')}</ul></details>`).join('');
 }
 
@@ -293,8 +297,8 @@ function groupSelect(n) {
   if (d.from === 'match') how = ' <span class="sub how">by pattern</span>';
   else if (d.from === 'manual' && pat !== undefined && pat !== d.gid) {
     how = ' <span class="sub how">manual (overrides pattern)</span>';
-    if (d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again">✕</button>`;
+    if (d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again" aria-label="Remove the manual assignment">✕</button>`;
   }
-  return `<span>Group</span><span><select data-assign="${esc(o.okey)}">${groupOptions(v, d.gid)}</select>${what}${how}</span>`;
+  return `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid)}</select>${what}${how}</span>`;
 }
 

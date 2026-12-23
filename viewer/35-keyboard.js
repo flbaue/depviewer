@@ -1,0 +1,154 @@
+// ------------------------------------------------------------------ keyboard and screen reader
+// spec/wiki/functional-requirements/FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader.md
+//
+// The tree (#rows) is one tab stop and keeps the focus itself: aria-activedescendant names the active
+// row. So the focus survives that rows are redrawn and leave the DOM while scrolling (CC-007).
+
+let renders = 0;          // part of the rows' ids: a redrawn active row is announced with its new state
+let activeAt = 0;         // where the active row was, for when it is gone
+let pointing = false;     // the tree gets the focus from a click, which must not scroll it
+let away = false;         // the window lost the focus while the tree had it
+
+// After computeRows(): the active row, else the closed row it is in, else the one now at its place.
+function keepActive() {
+  const n = st.active && M.byKey.get(st.active.key);
+  st.active = n && n.rp || rows[Math.min(activeAt, rows.length - 1)] || null;
+  if (st.active) activeAt = st.active.row;
+}
+
+// Marks the active row in the DOM. It has no element while it is scrolled far away.
+function markActive() {
+  rowsEl.querySelectorAll('.row.act').forEach(r => r.classList.remove('act'));
+  const tree = { role: 'tree', tabindex: 0, 'aria-label': 'Elements and their dependencies' }; // without rows it is none
+  for (const [k, v] of Object.entries(tree)) if (rows.length) rowsEl.setAttribute(k, v); else rowsEl.removeAttribute(k);
+  const el = st.active && rowEl(st.active.row);
+  if (el) { el.classList.add('act'); rowsEl.setAttribute('aria-activedescendant', el.id); }
+  else rowsEl.removeAttribute('aria-activedescendant');
+}
+
+function setActive(n) { st.active = n; activeAt = n.row; markActive(); }
+
+// Makes a visible row the active one and scrolls just as far as it takes to see it.
+function goTo(n) {
+  const top = n.row * H, low = top + H - view.clientHeight;
+  if (view.scrollTop > top) view.scrollTop = top;
+  else if (view.scrollTop < low) view.scrollTop = low;
+  renderWindow(false);
+  setActive(n);
+}
+
+const focusTree = () => rowsEl.focus({ preventScroll: true });
+
+function treeKey(key) {
+  const n = st.active, open = st.expanded.has(n.key) && n.sorted.length > 0;
+  switch (key) {
+    case 'ArrowDown': return goTo(rows[Math.min(n.row + 1, rows.length - 1)]);
+    case 'ArrowUp': return goTo(rows[Math.max(n.row - 1, 0)]);
+    case 'Home': return goTo(rows[0]);
+    case 'End': return goTo(rows[rows.length - 1]);
+    case 'ArrowRight':
+      if (open) return goTo(n.sorted[0]);
+      toggle(n); return goTo(n);
+    case 'ArrowLeft':
+      if (open) toggle(n);
+      return goTo(open || !n.parent ? n : n.parent);
+    case 'Enter': case ' ':
+      goTo(n);
+      if (st.sel !== n) select(n);
+  }
+}
+const TREE_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter', ' ']);
+rowsEl.addEventListener('keydown', ev => {
+  if (ev.target !== rowsEl || !st.active || !TREE_KEYS.has(ev.key) || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+  ev.preventDefault();
+  treeKey(ev.key);
+});
+rowsEl.addEventListener('mousedown', () => { pointing = true; setTimeout(() => { pointing = false; }); });
+// Back in the window the tree gets its focus again: that must not scroll away from what the user reads.
+window.addEventListener('blur', () => { away = document.activeElement === rowsEl; });
+rowsEl.addEventListener('focus', () => {
+  if (!pointing && !away && st.active) goTo(st.active);
+  away = false;
+});
+
+// What a screen reader hears of a row after its name: kind, references and state. Level, position and
+// whether it is open are ARIA attributes of their own.
+function rowText(n) {
+  return [KIND_LABEL[n.k] || n.k, `depends on ${n.nOut}, used by ${n.nIn}`,
+    ...(n.k === 'group' && !n.children.length ? ['empty'] : []), ...(st.sort === 'loc' ? [`${n.loc} lines`] : st.sort === 'elems' ? [`${n.elems} elements`] : []),
+    ...(n.cyc ? ['part of a cycle'] : []), ...(n.viol || ownViolations(n).length ? ['part of a rule violation'] : [])].join(', ');
+}
+const rowLabel = n => `${n.n}, ${rowText(n)}`;
+function rowAria(n) {
+  const open = n.sorted.length ? ` aria-expanded="${st.expanded.has(n.key)}"` : '';
+  return ` id="row-${renders}-${n.row}" role="treeitem" aria-level="${n.depth + 1}" aria-posinset="${n.pos}" aria-setsize="${n.of}"${open}` +
+    ` aria-selected="${st.sel === n}" aria-description="${n.q === n.n ? '' : esc(n.q)}"`;
+}
+
+// References that leave and enter each node, as the details count them, and whether one breaks a rule.
+function countReferences() {
+  for (const n of M.nodes) { n.nOut = n.nIn = 0; n.viol = false; }
+  for (const e of active) {
+    if (e.nest && !st.nest) continue;
+    const A = e.f.anc, B = e.t.anc;
+    let i = 0;
+    while (i < A.length && i < B.length && A[i] === B[i]) i++;
+    for (let j = i; j < A.length; j++) { A[j].nOut += e.c; if (e.viol) A[j].viol = true; }
+    for (let j = i; j < B.length; j++) { B[j].nIn += e.c; if (e.viol) B[j].viol = true; }
+  }
+}
+
+// A short text for screen readers. The latest one wins, and the same text is read again.
+let liveTimer = 0;
+function announce(text) {
+  $('#live').textContent = '';
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => { $('#live').textContent = text; }, 150);
+}
+
+const panelSubject = () => st.selArc ? 'arc ' + st.selArc.key : st.sel ? 'row ' + st.sel.key : '';
+function announcePanel() {
+  const a = st.selArc, n = st.sel;
+  announce(a ? `Details of ${a.from.n} depends on ${a.to.n}, ${a.count} reference${a.count === 1 ? '' : 's'}` : n ? 'Details of ' + rowLabel(n) : 'Selection cleared');
+}
+
+// Renders the panel. A control in it that had the focus keeps it. When the panel shows something else,
+// its heading gets the focus. Without the focus in the panel, the change is announced.
+let shown = '';
+function showPanel() {
+  const had = pbody.contains(document.activeElement) ? document.activeElement : null;
+  const id = e => e.tagName + JSON.stringify(e.dataset) + (e.tagName === 'SELECT' ? '' : e.textContent), was = had && id(had);
+  const subject = panelSubject(), same = subject === shown;
+  shown = subject;
+  renderPanel();
+  if (!had) { if (!same) announcePanel(); return; }
+  const to = same && [...pbody.querySelectorAll('button, select, summary')].find(e => id(e) === was);
+  if (!to) { focusHeading(); return; }
+  const closed = to.closest('details:not([open])');
+  if (closed) closed.open = true;
+  to.focus();
+}
+function focusHeading() {
+  const h = pbody.querySelector('h2, h3');
+  if (!h) return;
+  h.tabIndex = -1;
+  h.focus();
+}
+
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape') return;
+  // Esc first closes the open menu. Then it clears the selection, also in Find…, but not while a group
+  // name or another field is edited. From the panel, whose content it takes away, it leads to the tree.
+  const menu = $('#viewMenu');
+  if (menu.open) { menu.open = false; menu.querySelector('summary').focus(); return; }
+  if (ev.target.id !== 'find' && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
+  if (pbody.parentElement.contains(document.activeElement) && rows.length) focusTree();
+  st.sel = st.selArc = null;
+  draw(); showPanel();
+});
+
+const press = (buttons, on) => document.querySelectorAll(buttons).forEach(b => {
+  const is = on(b);
+  b.classList.toggle('on', is);
+  b.setAttribute('aria-pressed', is);
+});

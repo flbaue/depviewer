@@ -46,6 +46,36 @@ viewers of all projects. The legend and the help below it stay.
 - Toggles: **Tests**, **External** (JDK and library types; external types nothing visible uses are
   hidden) and **Parent deps** (members using their own class).
 
+## Keyboard and screen reader
+
+The **Tab** key goes through the header, the tree and the details. The tree is one stop:
+
+| Key | In the tree |
+|---|---|
+| **↑** **↓**, **Home**, **End** | Go to the previous, next, first or last row |
+| **→** | Open the row, then go to its first child |
+| **←** | Close the row, or go to its parent |
+| **Enter** or **Space** | Show the details of the row |
+| **Esc** | Close the open menu, else clear the selection. From the details it leads back to the tree, but not from a choice such as **Group** |
+
+- To reach a single reference, press **Enter** on a row and **Tab** to the details. **Enter** opens a
+  row of *Depends on* or *Used by*, and **Tab** goes through its references. **Enter** on one jumps to
+  its element.
+- The details of a group have **+ Sub**, **Rename** and **Delete**. Its **Parent** and the **Group** of
+  other elements replace dragging.
+- A screen reader hears the kind, level, position and open state of a row, how many references leave
+  and enter it, and whether it is part of a cycle or a rule violation. It also hears the number of
+  search matches, the match you jump to and what the details show.
+- With the system's high contrast mode, the viewer uses its colours. Arcs that close a cycle are dashed.
+
+Known limits:
+
+- Arcs cannot be focused. Their references are in the details of the rows they connect.
+- The arcs' colours have too little contrast on the darker rows in light mode, and arcs that do not
+  belong to the selection fade until they are hard to see. Only the colour tells a red arc from a blue
+  one outside the high contrast mode.
+- Wider letter spacing set in the browser can make long names in the tree run into the arcs.
+
 ## Views and groups
 
 A view regroups the code into your own structure — layers, bounded contexts, features — without

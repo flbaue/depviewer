@@ -1,7 +1,7 @@
-"""Text contrast of the viewer in light and dark (spec/wiki/quality-requirements/QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen.md).
+"""Contrast of text and control borders of the viewer in light and dark (spec/wiki/quality-requirements/QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen.md).
 
 Reads the colour variables of the viewer and checks every pair of text colour and background the
-viewer uses against WCAG AA (4.5:1). Also checks that the two dark blocks (prefers-color-scheme and
+viewer uses against WCAG AA (4.5:1), and every pair of control border and background (3:1). Also checks that the two dark blocks (prefers-color-scheme and
 data-theme="dark") define the same colours.
 
 Usage: python3 -I test/checks/viewer_contrast.py build/viewer.html   (as scripts/check.sh joins viewer/)
@@ -10,6 +10,7 @@ import re
 import sys
 
 MIN = 4.5
+MIN_CONTROL = 3.0   # borders of controls (WCAG 1.4.11)
 html = open(sys.argv[1], encoding="utf-8").read()
 
 
@@ -47,18 +48,19 @@ PAIRS = (
     # selected segment button and the cycle badge in the details
     + [("on-fg", "accent"), ("on-fg", "cyc")]
 )
+CONTROL_PAIRS = [("btn-b", b) for b in ("btn", "bg", "panel", "toolbar")]
 
 failures = []
 if dark_media != dark:
     diff = sorted(k for k in set(dark) | set(dark_media) if dark.get(k) != dark_media.get(k))
     failures.append(f"the two dark blocks differ in: {', '.join(diff)}")
 for name, theme in (("light", light), ("dark", dark)):
-    for fg, bg in PAIRS:
+    for fg, bg, least in [(*p, MIN) for p in PAIRS] + [(*p, MIN_CONTROL) for p in CONTROL_PAIRS]:
         if fg not in theme or bg not in theme:
             failures.append(f"{name}: --{fg} or --{bg} is not defined")
             continue
         r = ratio(theme[fg], theme[bg])
-        if r < MIN:
+        if r < least:
             failures.append(f"{name}: --{fg} {theme[fg]} on --{bg} {theme[bg]} is {r:.2f}:1")
 
 if failures:
@@ -66,4 +68,4 @@ if failures:
     for f in failures:
         print("  - " + f)
     sys.exit(1)
-print(f"viewer contrast ok ({len(PAIRS)} pairs at {MIN}:1 in light and dark)")
+print(f"viewer contrast ok ({len(PAIRS)} pairs at {MIN}:1, {len(CONTROL_PAIRS)} at {MIN_CONTROL}:1 in light and dark)")

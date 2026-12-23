@@ -42,7 +42,7 @@ test('FR-041: a pattern assignment shows as by pattern, a drag overrides it, rem
   await pick(page, 'OrderRepository.java');
   await expect(page.locator('#pbody .kv')).toContainText('manual (overrides pattern)');
 
-  await page.locator('#pbody [data-unmanual]').click();
+  await page.getByRole('button', { name: 'Remove the manual assignment' }).click();
   await pick(page, 'OrderRepository.java');
   await expect(select).toHaveValue('dom');
   await expect(page.locator('#pbody .kv')).toContainText('by pattern');
