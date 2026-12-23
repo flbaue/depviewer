@@ -114,7 +114,7 @@ function announce(text) {
 const panelSubject = () => st.selArc ? 'arc ' + st.selArc.key : st.sel ? 'row ' + st.sel.key : '';
 function announcePanel() {
   const a = st.selArc, n = st.sel;
-  announce(a ? `Details of ${a.from.n} depends on ${a.to.n}, ${a.count} reference${a.count === 1 ? '' : 's'}` : n ? 'Details of ' + rowLabel(n) : 'Selection cleared');
+  announce(a ? `${frozen ? 'Selected: ' : 'Details of '}${a.from.n} depends on ${a.to.n}, ${a.count} reference${a.count === 1 ? '' : 's'}` : n ? 'Details of ' + rowLabel(n) : 'Selection cleared');
 }
 
 // Renders the panel. A control in it that had the focus keeps it. When the panel shows something else,
@@ -125,6 +125,8 @@ function showPanel() {
   const id = e => e.tagName + JSON.stringify(e.dataset) + (e.tagName === 'SELECT' ? '' : e.textContent), was = had && id(had);
   const subject = panelSubject(), same = subject === shown;
   shown = subject;
+  if (keepsList()) { markRef(); if (!same) announcePanel(); return; }
+  frozen = false;
   renderPanel();
   if (!had) { if (!same) announcePanel(); return; }
   const to = same && [...pbody.querySelectorAll('button, select, summary')].find(e => id(e) === was);
@@ -134,7 +136,7 @@ function showPanel() {
   to.focus();
 }
 function focusHeading() {
-  const h = pbody.querySelector('h2, h3');
+  const h = pbody.querySelector(':scope > h2') || pbody.querySelector('h2, h3');
   if (!h) return;
   h.tabIndex = -1;
   h.focus();
@@ -142,14 +144,12 @@ function focusHeading() {
 
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
-  // Esc first closes the open menu. Then it clears the selection, also in Find…, but not while a group
-  // name or another field is edited. From the panel, whose content it takes away, it leads to the tree.
+  // Esc first closes the open menu. Then it clears the selection, wherever the focus is, but not while a group
+  // name is edited. From the panel it leads to the tree, or to the overview if an entry there led to the details.
   hideFullName();
   if (closeMenu()) return;
-  if (ev.target.id !== 'find' && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
-  if (pbody.parentElement.contains(document.activeElement) && rows.length) focusTree();
-  st.sel = st.selArc = null;
-  draw(); showPanel();
+  if (pbody.parentElement.contains(document.activeElement) && rows.length && !(st.pick && st.pick.viaPanel)) focusTree();
+  setPick(null);
 });
 
 const press = (buttons, on) => document.querySelectorAll(buttons).forEach(b => {

@@ -63,7 +63,6 @@ function rowHTML(n) {
   const style = `${bar}--room:${Math.ceil(nameRoom(n))}px;top:${n.row * H}px;padding-left:${rowX(n)}px${n.group ? `;--gc:${esc(n.group.color)}` : ''}`;
   const name = shortName(n), cut = name !== n.n;
   const nm = `<span class="nm${n.test ? ' test' : ''}${n.st ? ' stat' : ''}"${cut ? ' aria-hidden="true"' : ''}>${esc(name)}</span>`;
-  const lead = rowArcs.has(n) ? '<span class="lead" aria-hidden="true"></span>' : '';
   let body;
   if (n.k === 'group') {
     body = (st.editing === n.key ? `<input class="gname" value="${esc(n.n)}" spellcheck="false" aria-label="Name of the group">` : nm) +
@@ -75,7 +74,7 @@ function rowHTML(n) {
   }
   const title = `${KIND_LABEL[n.k] || n.k}: ${n.q}${n.cyc ? ' — part of a cycle' : ''}${drag ? ' — drag onto a group to assign' : ''}`;
   return `<div class="${cls.join(' ')}" data-r="${n.row}"${drag} style="${style}" title="${esc(title)}"${rowAria(n)}>${rails(n)}` +
-    `<span class="tog${has ? '' : ' none'}" aria-hidden="true">${open ? '−' : '+'}</span>${icon(n)}${body}<span class="sr">${cut ? esc(n.n) : ''}, ${esc(rowText(n))}</span>${lead}</div>`;
+    `<span class="tog${has ? '' : ' none'}" aria-hidden="true">${open ? '−' : '+'}</span>${icon(n)}${body}<span class="sr">${cut ? esc(n.n) : ''}, ${esc(rowText(n))}</span><span class="lead" aria-hidden="true"></span></div>`;
 }
 
 // The captions above the arcs name the sides and colours. They stand left and right of the anchors, in a
@@ -83,7 +82,7 @@ function rowHTML(n) {
 function drawCaptions() {
   const narrow = window.innerWidth < 700, cap = (cls, text, short) => `<span class="${cls}"><i></i>${narrow ? short : text}</span>`;
   $('#caps').hidden = !rows.length;
-  $('#caps').innerHTML = `<div>${st.nest ? cap('nest', 'Dashed: own parent', 'Dashed: own parent') : ''}${arcs.some(a => a.cls === 'viol') ? cap('viol', 'Blue, left: breaks a rule', 'Blue left: broken rule') : ''}${cap('down', 'Grey, left: downward', 'Grey left: down')}</div>` +
+  $('#caps').innerHTML = `<div>${st.nest ? cap('nest', 'Dashed: own parent', 'Dashed: own parent') : ''}${allArcs.some(a => a.cls === 'viol') ? cap('viol', 'Blue, left: breaks a rule', 'Blue left: broken rule') : ''}${cap('down', 'Grey, left: downward', 'Grey left: down')}</div>` +
     `<div>${cap('up', 'Blue, right: upward', 'Blue right: up')}${cap('cyc', 'Red, right: closes a cycle', 'Red right: cycle')}</div>`;
 }
 
@@ -110,7 +109,7 @@ function pinsAt(s) {
 }
 
 function drawPins() {
-  if (!M || !geo || !rows.length) { pinsEl.innerHTML = pinned = ''; return; }
+  if (!M || !geo || !rows.length) { pinsEl.innerHTML = pinned = ''; endEl.hidden = true; return; }
   const s = view.scrollTop;
   let list = s > 0 && pinning() ? pinsAt(s) : [];
   // They never cover the row with the keyboard focus.
@@ -120,6 +119,7 @@ function drawPins() {
     `${rails(n)}${icon(n)}<span class="nm">${esc(shortName(n))}</span></div>`).join('');
   if (html !== pinned) pinsEl.innerHTML = pinned = html;
   list.forEach((p, i) => { pinsEl.children[i].style.top = p.y + 'px'; });
+  drawEnd();
 }
 pinsEl.addEventListener('mousedown', ev => ev.preventDefault());   // the focus stays where it is
 pinsEl.addEventListener('click', ev => {

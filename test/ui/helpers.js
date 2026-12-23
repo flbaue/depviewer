@@ -23,8 +23,9 @@ function arcList(page) {
   }));
 }
 
-// Clicks the arc from `from` to `to`.
+// Clicks the arc from `from` to `to`. A selection hides other arcs, so it is cleared first.
 async function clickArc(page, from, to) {
+  if (await page.locator('#pbody [data-nav=overview]').count()) await page.locator('#pbody [data-nav=overview]').click();
   const a = (await arcList(page)).find(x => x.from === from && x.to === to);
   expect(a, `arc ${from} → ${to}`).toBeTruthy();
   await page.evaluate(i => document.querySelector(`#arcs path.hit[data-a="${i}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })), a.i);

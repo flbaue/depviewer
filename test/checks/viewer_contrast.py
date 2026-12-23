@@ -57,7 +57,7 @@ PAIRS = (
     # selected segment button and the cycle badge in the details
     + [("on-fg", "accent"), ("on-fg", "cyc")]
 )
-CONTROL_PAIRS = [("btn-b", b) for b in ("btn", "bg", "panel", "toolbar")] + [(a, b) for a in ("down", "up", "cyc", "nest") for b in rows]
+CONTROL_PAIRS = [("btn-b", b) for b in ("btn", "bg", "panel", "toolbar")] + [(a, b) for a in ("down", "up", "cyc", "nest", "down-f", "up-f", "nest-f") for b in rows]
 
 failures = []
 if dark_media != dark:

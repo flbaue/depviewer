@@ -5,7 +5,7 @@ const { page_, row, openPhysical, arcList, clickArc, tree, iconText } = require(
 
 test('FR-014: a collapsed package carries the dependencies of its classes in one arc', async ({ page }) => {
   await openPhysical(page, 'fixture.html', '?level=1');
-  // domain has a subpackage, so Packages shows its files; Order.java depends on service.
+  await row(page, 'domain').locator('.tog').click();
   const before = (await arcList(page)).filter(a => a.to === 'service' && /\.java$/.test(a.from));
   expect(before.map(a => a.from)).toEqual(['Order.java']);
 
@@ -34,7 +34,6 @@ test('FR-015: the packages of the domain/service cycle share one level', async (
 
 test('FR-016: the domain/service cycle shows red arcs and red bars on both packages', async ({ page }) => {
   await openPhysical(page, 'fixture.html', '?level=1');
-  await row(page, 'domain').locator('.tog').click();
   await expect(row(page, 'domain')).toHaveClass(/\bcyc\b/);
   await expect(row(page, 'service')).toHaveClass(/\bcyc\b/);
   await expect(row(page, 'app')).not.toHaveClass(/\bcyc\b/);
@@ -59,9 +58,10 @@ test('FR-017: clicking the arc from Order to PriceCalculator lists the call at O
   await expect(ref.locator('.kind')).toHaveText('call');
   await expect(ref).toContainText('Order.total() → PriceCalculator.gross(double)');
   await expect(ref.locator('.where')).toContainText('Order.java:25');
-  // Clicking the reference jumps to its element.
+  // Clicking the reference opens both ends (FR-135).
   await ref.click();
-  await expect(page.locator('#pbody h2')).toContainText('total()');
+  await expect(row(page, 'total()')).toHaveCount(1);
+  await expect(row(page, 'gross(double)')).toHaveCount(1);
 });
 
 test('FR-018: Find expands the tree to the first match and scrolls to it', async ({ page }) => {

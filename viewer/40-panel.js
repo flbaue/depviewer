@@ -28,9 +28,10 @@ function closeGuide() {
 function renderPanel() {
   $('#addGroup').classList.toggle('cta', !!M && guideShown());
   if (!M) { pbody.innerHTML = ''; return; }
+  const nav = `<div class="nav"><button data-nav="overview" title="Show all arcs again (Esc)">Overview</button><span id="hiddenArcs">${hiddenText()}</span></div>`;
   if (st.selArc) {
     const a = st.selArc;
-    pbody.innerHTML = `<h2>${icon(a.from)}${esc(a.from.n)}</h2><div class="sub" style="margin:2px 0 2px 22px">depends on</div><h2>${icon(a.to)}${esc(a.to.n)}</h2>` +
+    pbody.innerHTML = nav + `<h2>${icon(a.from)}${esc(a.from.n)}</h2><div class="sub" style="margin:2px 0 2px 22px">depends on</div><h2>${icon(a.to)}${esc(a.to.n)}</h2>` +
       `<div class="kv"><span>References</span><span>${a.count}</span>${a.cyc ? '<span>Cycle</span><span style="color:var(--cyc)">yes — the two sides depend on each other</span>' : ''}</div>` +
       (a.viol ? `<h3>Rule violations</h3><ul style="padding-left:0">${a.viol.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · ${x.exact === false ? 'by name' : 'exact'}</li>`).join('')}</ul>` : '') +
       `<h3>Dependencies</h3><ul style="padding-left:0">${a.edges.slice(0, 500).map(edgeLi).join('')}</ul>`;
@@ -80,13 +81,13 @@ function renderPanel() {
   }
   // no-ungrouped violations name the element itself (spec/wiki/functional-requirements/FR-040-show-rule-violations-in-the-viewer.md).
   const own = ownViolations(n);
-  pbody.innerHTML = `<h2>${icon(n)}${esc(n.n)}${n.cyc ? '<span class="badge">cycle</span>' : ''}</h2>` +
+  pbody.innerHTML = nav + `<h2>${icon(n)}${esc(n.n)}${n.cyc ? '<span class="badge">cycle</span>' : ''}</h2>` +
     (n.q !== n.n ? `<div class="sub">${esc(n.q)}</div>` : '') +
     `<div class="kv">${kv.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}${gs}</div>` + extra +
     (own.length ? `<h3>Rule violations</h3><ul style="padding-left:0">${own.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · in no group</li>`).join('')}</ul>` : '') +
     (cycWith.length ? `<h3 style="color:var(--cyc)">In a cycle with</h3><ul style="padding-left:0">${cycWith.map(x => `<li data-k="${esc(x.key)}"><button class="ref">${icon(x)}${esc(x.n)}</button></li>`).join('')}</ul>` : '') +
-    `<h3>Depends on (${sum(out)})</h3>${groupList(out, 'out')}` +
-    `<h3>Used by (${sum(inc)})</h3>${groupList(inc, 'in')}`;
+    `<h3>Depends on (${sum(out)})</h3>${groupList(out, 'out', n.k === 'group')}` +
+    `<h3>Used by (${sum(inc)})</h3>${groupList(inc, 'in', n.k === 'group')}`;
 }
 
 function ownViolations(n) {
@@ -100,14 +101,14 @@ function ownViolations(n) {
 
 const nodeAt = el => { const r = el.closest && el.closest('.row, .pin'); return r ? rows[+r.dataset.r] : null; };
 
-function reveal(n, select = true) {
+function reveal(n, viaPanel = false) {
   if (n.hid) {
     if (n.test) { st.tests = true; $('#optTests').checked = true; }
     if (n.ext) { st.ext = true; $('#optExt').checked = true; }
     analyze();
   }
   openTo(n);
-  if (select) { st.sel = n; st.selArc = null; }
+  st.pick = rowPick(n, viaPanel);
   draw(); showPanel();
   if (n.row < 0) return;   // still hidden, e.g. by Only groups
   setActive(n);
@@ -121,22 +122,13 @@ function toggle(n) {
   st.part.delete(n.key);
   leaveDepth();
   draw();
-  if (st.sel) showPanel();
+  if (st.pick) showPanel();
 }
 
 function select(n) {
-  st.sel = st.sel === n ? null : n; st.selArc = null;
+  const off = st.sel === n;
   setActive(n);
-  markSelected();
-  focus(); showPanel();
-}
-
-function markSelected() {
-  rowsEl.querySelectorAll('.row').forEach(r => {
-    const is = rows[+r.dataset.r] === st.sel;
-    r.classList.toggle('sel', is);
-    r.setAttribute('aria-selected', is);
-  });
+  setPick(off ? null : rowPick(n));
 }
 
 // Edits the name of a group in its row. Enter and Esc lead back to the tree.
@@ -242,9 +234,9 @@ svg.addEventListener('mouseout', ev => { if (ev.target.classList.contains('hit')
 svg.addEventListener('click', ev => {
   if (!ev.target.classList.contains('hit')) return;
   const a = arcs[+ev.target.dataset.a];
-  st.selArc = st.selArc === a ? null : a; st.sel = null;
-  markSelected();
-  focus(); showPanel();
+  st.hoverArc = null;
+  setPick(st.selArc === a ? null : arcPick(a));
+  showEnds();
 });
 
 pbody.addEventListener('click', ev => {
@@ -256,11 +248,13 @@ pbody.addEventListener('click', ev => {
   if (x) { assign(x.dataset.unassign, null); return; }
   const u = ev.target.closest('[data-unmanual]');
   if (u) { unassignManual(u.dataset.unmanual); return; }
+  if (ev.target.closest('[data-nav]')) { setPick(null); return; }
   const li = ev.target.closest('li'); if (!li) return;
+  if (li.dataset.e) { followRef(+li.dataset.e); return; }
   let n = null;
   if (li.dataset.k) n = M.byKey.get(li.dataset.k);
   else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && findDisplay(o); }
-  if (n) reveal(n);
+  if (n) reveal(n, true);
 });
 pbody.addEventListener('toggle', ev => { if (ev.target.classList.contains('fold')) helpOpen = ev.target.open; }, true);
 pbody.addEventListener('change', ev => {

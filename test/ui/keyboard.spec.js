@@ -31,8 +31,11 @@ test('FR-139: the reference Order.java:25 is reached with the keyboard alone', a
   if (await page.evaluate(() => document.activeElement.tagName === 'SUMMARY')) await press(page, 'Enter');
   await until(page, 'Tab', async () => /gross\(double\).*Order\.java:25/.test(await focusedText(page)), 'Order.java:25');
   await press(page, 'Enter');
-  await expect(page.locator('#pbody h2')).toContainText('total()');
-  await expect(page.locator('#pbody h2')).toBeFocused();
+  // Both ends open in the tree. The list stays, with the focus on the reference (FR-135).
+  await expect(row(page, 'total()')).toHaveCount(1);
+  await expect(row(page, 'gross(double)')).toHaveCount(1);
+  expect(await focusedText(page)).toMatch(/gross\(double\).*Order\.java:25/);
+  await expect(page.locator('#pbody h2')).toHaveText('Order.java');
 });
 
 test('FR-139: the tree is one tab stop, and the arrow keys, Home and End move in it', async ({ page }) => {

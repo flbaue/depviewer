@@ -37,7 +37,7 @@ test('FR-133: assigning the only module moves all its code into the group', asyn
   await page.locator('#pbody select[data-assign]').selectOption({ label: 'Infrastructure' });
   expect(await names(page)).not.toContain('Not in a group');
   expect(await names(page)).not.toContain('fixture');
-  await row(page, 'Infrastructure').locator('.nm').click();
+  await expect(page.locator('#pbody h2')).toHaveText('Infrastructure'); // it stands for the selected module
   await expect(page.locator('#pbody .item', { hasText: 'fixture' })).toHaveCount(1);
   await page.locator('#pbody .item .ref', { hasText: 'fixture' }).click(); // its row is the group's
   await expect(page.locator('#pbody h2')).toHaveText('Infrastructure');
