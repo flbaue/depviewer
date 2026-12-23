@@ -28,7 +28,7 @@ A target structure breaks its own rules on the first day. Without a baseline, CI
 
 ## Requirement
 
-With `--baseline <file>`, the app shows accepted violations apart from new ones ([[FR-143-show-accepted-violations-apart-from-new-ones]]). *Accept current violations* first shows how many violations it would newly accept and how many entries it would drop, then writes the file as `check --update-baseline` does ([[FR-039-accept-existing-violations-in-a-baseline]]).
+With `--baseline <file>`, the app shows accepted violations apart from new ones ([[FR-143-show-accepted-violations-apart-from-new-ones]]). *Accept current violations* first shows how many violations it would newly accept and how many entries it would drop, and names what the scan skipped, then writes the file as `check --update-baseline` does ([[FR-039-accept-existing-violations-in-a-baseline]]).
 
 It is a separate action, available only while the draft has no unsaved change, so the [[DT-017-baseline]] always fits the saved rules. Without `--baseline`, the app names the option instead.
 

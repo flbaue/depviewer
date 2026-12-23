@@ -26,7 +26,7 @@ The maintainer's decisions on how `check` reports what its scan left out ([[ISS-
 
 ## Decisions in the opening round
 - What counts as a gap? → Skipped modules and languages, languages with errors and the known limits of an extractor (recommended option).
-- Does a gap change the exit code? → Only with a new option. Known limits never do (recommended option).
+- Does a gap change the exit code? → Only with a new option. Known limits never do (recommended option). Replaced on 2026-12-23 for skipped inputs ([[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]], answer 7).
 - What is the option called? → `--require-complete` (recommended option).
 - Where do the gaps appear? → In the text, JSON and SARIF reports of `check`, not in the viewer (recommended option).
 - Priority? → `Should` (recommended option).

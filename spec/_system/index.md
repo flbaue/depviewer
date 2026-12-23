@@ -233,6 +233,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-157-show-the-architecture-on-every-scan]] Show the architecture on every scan (requirement, Should, m13-edit-mode, draft)
 - [[FR-158-review-changes-to-the-architecture-one-by-one]] Review changes to the architecture one by one (requirement, Should, m13-edit-mode, draft)
 - [[FR-159-let-agents-edit-the-architecture-as-developers-do]] Let agents edit the architecture as developers do (requirement, Should, m13-edit-mode, draft)
+- [[FR-160-write-the-model-in-one-versioned-format]] Write the model in one versioned format (requirement, Should, m13-edit-mode, draft)
 
 ## Quality requirements
 
@@ -423,8 +424,8 @@ every capture (the `sys42-capture` skill).
 - [[ISS-062-the-mutation-tests-never-fail-below-their-thresholds]] The mutation tests never fail below their thresholds (gap, major, resolved)
 - [[ISS-063-modules-with-the-same-name-lose-code]] Modules with the same name lose code (contradiction, major, open)
 - [[ISS-064-the-order-of-folders-on-disk-decides-the-order-of-the-model]] The order of folders on disk decides the order of the model (gap, minor, open)
-- [[ISS-065-should-check-fail-by-default-when-the-scan-skipped-code]] Should check fail by default when the scan skipped code? (question, major, open)
-- [[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]] The model has no format version and no explicit keys (gap, major, open)
+- [[ISS-065-should-check-fail-by-default-when-the-scan-skipped-code]] Should check fail by default when the scan skipped code? (question, major, resolved)
+- [[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]] The model has no format version and no explicit keys (gap, major, resolved)
 - [[ISS-067-the-core-reads-back-the-model-it-wrote-as-untyped-json]] The core reads back the model it wrote as untyped JSON (gap, minor, open)
 - [[ISS-068-adding-a-language-changes-many-places-in-the-core]] Adding a language changes many places in the core (risk, minor, open)
 - [[ISS-069-evaluation-in-the-viewer-would-compute-the-scores-a-second-t]] Evaluation in the viewer would compute the scores a second time (risk, minor, resolved)

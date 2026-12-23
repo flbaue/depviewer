@@ -4,9 +4,9 @@ type: functional-requirement
 title: Tell external packages of different ecosystems apart
 status: draft
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-068-chat-external-packages-by-ecosystem]]"]
-related: ["[[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]]", "[[DT-006-external]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]", "[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]"]
+related: ["[[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]]", "[[DT-006-external]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]", "[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]", "[[FR-160-write-the-model-in-one-versioned-format]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -28,7 +28,7 @@ Go and Node both have a package `os`. In a project with both languages they are 
 
 ## Requirement
 
-Each [[DT-006-external]] package and type belongs to one ecosystem: `jvm` for Java and Kotlin, `npm` for TypeScript and JavaScript with Node's own modules, `go` or `dart`. Two ecosystems with the same package name give two elements.
+Each [[DT-006-external]] package and type belongs to one ecosystem: `jvm` for Java and Kotlin, `npm` for TypeScript and JavaScript with Node's own modules, `go` or `dart`. Two ecosystems with the same package name give two elements. The model already carries the ecosystem ([[FR-160-write-the-model-in-one-versioned-format]]).
 
 - **Selectors** ([[FR-027-select-code-by-patterns]]): `ext:os@go` selects the package of one ecosystem, `ext:os` those of all. Only `@` and a known ecosystem at the end count as the suffix, so `ext:@angular/core` keeps its meaning and `ext:@angular/core@npm` works.
 - **Keys** ([[DT-012-persisted-view-key]]): new keys carry the suffix, `XP:os@go` and `XT:os.File@go`. A key without it, from an earlier version, stands for every ecosystem.

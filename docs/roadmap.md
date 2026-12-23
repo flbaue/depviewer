@@ -174,9 +174,10 @@ The viewer gets a new design: it opens with the broken rules, isolates what a us
 
 ### m13: edit mode
 
-An architect shapes the architecture in the browser: `depviewer edit` opens a project, groups code, edits patterns and all six kinds of rules, shows the effect of each step and saves to the architecture file. Agents can do the same, and each side can review the other's changes. Every scan uses the project's toolchain, without `--trust-project`. `check` reports what a scan left out, and depviewer says how to complete it. A plain scan shows the architecture it finds, and the viewer file becomes read-only. It ships after m12 and before m7, although its number is higher: the keys of the planned releases stay. When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-020-m13-edit-mode.md))
+An architect shapes the architecture in the browser: `depviewer edit` opens a project, groups code, edits patterns and all six kinds of rules, shows the effect of each step and saves to the architecture file. Agents can do the same, and each side can review the other's changes. Every scan uses the project's toolchain, without `--trust-project`. The model has a versioned format. `check` fails when code was skipped, and depviewer says how to complete it. A plain scan shows the architecture it finds, and the viewer file becomes read-only. It ships after m12 and before m7, although its number is higher: the keys of the planned releases stay. When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-020-m13-edit-mode.md))
 
 - [FR-147 Use the project's toolchain on every scan](../spec/wiki/functional-requirements/FR-147-use-the-project-s-toolchain-on-every-scan.md)
+- [FR-160 Write the model in one versioned format](../spec/wiki/functional-requirements/FR-160-write-the-model-in-one-versioned-format.md)
 - [FR-145 Report the gaps of a scan in check](../spec/wiki/functional-requirements/FR-145-report-the-gaps-of-a-scan-in-check.md)
 - [FR-148 Say how to complete a scan](../spec/wiki/functional-requirements/FR-148-say-how-to-complete-a-scan.md)
 - [FR-150 Open a project in edit mode](../spec/wiki/functional-requirements/FR-150-open-a-project-in-edit-mode.md)
