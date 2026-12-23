@@ -412,6 +412,10 @@ every capture (the `sys42-capture` skill).
 - [[ISS-070-what-can-a-scan-reuse-when-files-have-not-changed]] What can a scan reuse when files have not changed? (question, minor, open)
 - [[ISS-071-projects-with-the-same-title-share-saved-views]] Projects with the same title share saved views (gap, minor, open)
 - [[ISS-072-the-mcp-server-answers-nothing-while-a-tool-runs]] The MCP server answers nothing while a tool runs (gap, minor, open)
+- [[ISS-073-three-pages-describe-an-earlier-state-of-the-viewer-and-the]] Three pages describe an earlier state of the viewer and the roadmap (gap, minor, open)
+- [[ISS-074-the-readme-is-longer-than-its-constraint-allows]] The README is longer than its constraint allows (contradiction, minor, open)
+- [[ISS-075-the-go-core-does-not-name-the-latest-go-release]] The Go core does not name the latest Go release (contradiction, minor, open)
+- [[ISS-076-the-precedence-of-groups-has-no-ui-scenario-of-its-own]] The precedence of groups has no UI scenario of its own (gap, minor, open)
 
 ## Sources
 

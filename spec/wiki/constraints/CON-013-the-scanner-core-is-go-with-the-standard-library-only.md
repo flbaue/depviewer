@@ -4,9 +4,9 @@ type: constraint
 title: The scanner core is Go with the standard library only
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-23
 sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-042-chat-decisions-while-building-the-first-slice-of-the-go-core]]"]
-related: ["[[CON-001-the-scanner-core-needs-only-a-jdk-17]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]"]
+related: ["[[CON-001-the-scanner-core-needs-only-a-jdk-17]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[ISS-075-the-go-core-does-not-name-the-latest-go-release]]"]
 tags: [constraint]
 category: technical
 ---

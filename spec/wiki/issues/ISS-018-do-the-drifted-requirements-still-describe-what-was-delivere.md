@@ -4,7 +4,7 @@ type: issue
 title: Do the drifted requirements still describe what was delivered?
 status: in-progress
 created: 2026-12-11
-updated: 2026-12-22
+updated: 2026-12-23
 sources: []
 related: ["[[FR-002-find-modules-by-their-build-markers]]", "[[FR-008-resolve-library-types-from-the-classpath]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-053-analyse-go]]", "[[FR-068-show-the-kind-and-language-of-every-row]]", "[[FR-077-explain-each-command-in-its-help]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[FR-109-load-go-modules-without-running-the-projects-code]]", "[[FR-110-find-go-modules-packages-and-files]]", "[[FR-111-map-go-declarations-to-model-elements]]", "[[FR-112-derive-go-dependencies-from-the-type-checker]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]"]
 tags: [issue]
@@ -18,7 +18,7 @@ resolved: null
 
 # Do the drifted requirements still describe what was delivered?
 
-**What's unresolved.** The text of 38 delivered requirements changed after their delivery was last checked, so `delivery.py` marks them `delivery: outdated`: 13 by 2026-12-11 and 25 more by 2026-12-22. Only the maintainer may confirm that a change leaves the delivered behaviour as it was.
+**What's unresolved.** The text of 41 delivered requirements changed after their delivery was last checked, so `delivery.py` marks them `delivery: outdated`: 13 by 2026-12-11, 25 more by 2026-12-22 and 3 more by 2026-12-23. Only the maintainer may confirm that a change leaves the delivered behaviour as it was.
 
 **Affects.** [[FR-002-find-modules-by-their-build-markers]], [[FR-008-resolve-library-types-from-the-classpath]], [[FR-010-choose-the-toolchain-in-a-fixed-order]], [[FR-011-record-the-provenance-of-every-language-and-module]], [[FR-053-analyse-go]], [[FR-068-show-the-kind-and-language-of-every-row]], [[FR-077-explain-each-command-in-its-help]], [[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]], [[FR-099-keep-classes-with-the-same-name-in-different-modules]], [[FR-109-load-go-modules-without-running-the-projects-code]], [[FR-110-find-go-modules-packages-and-files]], [[FR-111-map-go-declarations-to-model-elements]], [[FR-112-derive-go-dependencies-from-the-type-checker]].
 
@@ -41,6 +41,11 @@ resolved: null
 - **Only a pointer to a later requirement, with its source or an Issue link:** [[FR-014-roll-up-dependencies-of-collapsed-rows]], [[FR-015-levelize-and-sort-siblings]], [[FR-016-highlight-cycles]], [[FR-017-show-details-and-jump-to-references]], [[FR-018-find-elements-by-name]], [[FR-022-create-views-and-nested-groups]], [[FR-039-accept-existing-violations-in-a-baseline]], [[FR-042-mark-arcs-that-violate-a-rule]], [[FR-094-guide-first-time-users-in-the-viewer]]. The capture of the viewer redesign wrote them.
 - **Text changed by a capture or Resolve run:** [[FR-023-assign-code-to-groups]] and [[FR-041-show-pattern-assignments-as-by-pattern]] (types and [[FR-132-group-types-independently-in-the-viewer]]), [[FR-105-run-the-projects-build-only-when-trusted]] (Go under `--trust-project`).
 - **Text changed together with code:** [[FR-004-analyse-kotlin-by-name]] and [[FR-060-map-kotlin-declarations-to-model-elements]] (every source set, and values on the next line), [[FR-061-resolve-kotlin-names-in-a-fixed-order]] (guesses among property types), [[FR-085-propose-a-draft-architecture-file]] (order through files in the prefix, a kept `exclude` list).
+
+**Added on 2026-12-23.** Three more pages, linked here only for the same reason:
+
+- **Text changed for [[FR-087-edit-patterns-in-the-viewer]]:** [[FR-024-share-views-as-a-file]] and [[FR-043-keep-rules-and-patterns-on-export]] now say that `match` comes from the file and is exported unchanged unless the user edited it in the viewer.
+- **Text changed after the delivery was recorded:** [[FR-141-label-the-arcs-and-rows-that-break-rules]] now says that all arcs of a broken `no-cycles` rule count when none points upward.
 
 **Options.**
 1. Confirm, one requirement at a time, that the meaning is unchanged or that the code meets the new text, then restore `implemented` with a new `delivery-checked` — recommended for the changes of status, links and pointers only, and for FR-077 and FR-078.

@@ -4,9 +4,9 @@ type: quality-requirement
 title: Every delivered viewer requirement has an automated UI scenario
 status: review
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
-related: ["[[CC-005-spec-first-then-test-driven]]", "[[ISS-017-which-delivered-viewer-requirements-still-lack-a-ui-scenario]]"]
+related: ["[[CC-005-spec-first-then-test-driven]]", "[[ISS-017-which-delivered-viewer-requirements-still-lack-a-ui-scenario]]", "[[ISS-076-the-precedence-of-groups-has-no-ui-scenario-of-its-own]]"]
 tags: [quality-requirement]
 dimensions: [maintainable, reliable]
 priority: should
