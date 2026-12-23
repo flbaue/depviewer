@@ -19,10 +19,10 @@ function startFocus(focus = 'rules') {
 // The order "As in the rules": the rank of a sibling by the first rule for layers (FR-144), or null without one.
 // A parent has the rank of its highest listed subgroup. What the rule does not list stays below, levelized.
 function rulesOrder(v) {
-  const rule = inRules() && rulesOf(v).find(r => r.kind === 'layers' && Array.isArray(r.order));
+  const rule = inRules() && rulesOf(v).find(r => r.kind === 'layers' && r.order);
   if (!rule) return null;
-  const ranks = new Map(), last = rule.order.length + 1;
-  rule.order.forEach((id, i) => {
+  const order = [].concat(rule.order), ranks = new Map(), last = order.length + 1;   // a single group can be a string
+  order.forEach((id, i) => {
     const seen = new Set();
     for (let g = v.groups.find(x => x.id === id); g && !seen.has(g.id); g = v.groups.find(x => x.id === g.parent)) { seen.add(g.id); if (!ranks.has(g.id)) ranks.set(g.id, i); }
   });

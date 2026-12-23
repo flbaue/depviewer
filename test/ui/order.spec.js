@@ -100,3 +100,8 @@ test('FR-144: a group the rule does not list stands below the listed ones', asyn
   expect(names.slice(0, 4)).toEqual(['Core', 'Domain', 'Service', 'Application']);
   expect(names.slice(4, 6).sort()).toEqual(['Infrastructure', 'Notify']);
 });
+
+test('FR-144: the first rule for layers counts, also with a single group', async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { v.rules = [{ id: 'one', kind: 'layers', order: 'dom' }, { id: 'later', kind: 'layers', order: ['app', 'dom'] }]; } });
+  expect((await groups(page).allTextContents()).slice(0, 2)).toEqual(['Core', 'Domain']);
+});
