@@ -17,7 +17,7 @@ const guideHtml = () => `<section class="guide" aria-label="First steps">
       <div class="head"><h2>First steps</h2><button data-guide="close" aria-label="Close the guide" title="Close the guide">✕</button></div>
       <ol><li><b>Read the arcs.</b> An arc connects a row with one it depends on. Grey arcs on the left point down, blue ones on the right point up. Red ones close a cycle.</li>
       <li><b>Look closer.</b> Click <b>+</b> to open a row. Click a row or an arc to see its dependencies here.</li>
-      <li><b>Draw your first group.</b> Click <button data-guide="group">New group</button>, type a name and press Enter. Then drag packages, files or modules onto it. The code itself does not change.</li></ol></section>`;
+      <li><b>Draw your first group.</b> Click <button data-guide="group">New group</button>, type a name and press Enter. Then drag packages, files, types or modules onto it. The code itself does not change.</li></ol></section>`;
 function closeGuide() {
   guideClosed = true;
   try { localStorage.setItem(GUIDE_KEY, 'closed'); } catch (e) { /* storage unavailable */ }
@@ -49,14 +49,14 @@ function renderPanel() {
     const guide = guideShown();
     pbody.innerHTML = `${guide ? guideHtml() : ''}${rules ? brokenHtml(v) : '<h2>Overview</h2>' + cyclesHtml()}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
-      ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
+      ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files, types or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
       <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
-        : guide ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages or files onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
+        : guide ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages, files or types onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
       <p>Views are saved in this browser. Use ⋯ › Export views to keep or share them.</p>
       <h3>How to use</h3>
       <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
-      <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; a red bar marks elements that are part of a cycle.</p>
+      <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; in the focus Cycles, a red bar marks elements that are part of a cycle.</p>
       <p>Hover a row or arc to highlight it, click to see the individual references with line numbers. Double-click a row (or click +/−) to expand it.</p></div></details>${scanHtml()}`;
     return;
   }
@@ -287,7 +287,13 @@ pbody.addEventListener('keydown', ev => {
   const asked = ev.target.parentElement.querySelector('.ask');
   if (asked && ev.key === 'Enter') { ev.preventDefault(); addGroup(null, ev.target.dataset.assign); }
 });
-pbody.addEventListener('focusout', ev => { if (ev.target.isConnected && ev.target.parentElement.querySelector('.ask')) renderPanel(); });
+// Leaving it chooses the group again that it had. The panel is not rendered: the focus is on its way to a control in it.
+pbody.addEventListener('focusout', ev => {
+  const s = ev.target, asked = s.isConnected && s.dataset.assign && s.parentElement.querySelector('.ask');
+  if (!asked) return;
+  asked.remove();
+  s.selectedIndex = Math.max(0, [...s.options].findIndex(o => o.defaultSelected));
+});
 
 function readFile(f) {
   const r = new FileReader();

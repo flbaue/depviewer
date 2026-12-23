@@ -117,7 +117,7 @@ function selectPlace(key, rule) {
   analyze();
   const row = n => p.f === p.t ? n : n.unitRow || n;
   openTo(row(e.f)); openTo(row(e.t));
-  st.pick = { arc: row(e.f).key + '>' + row(e.t).key, place: key, viaPanel: true };
+  st.pick = { arc: row(e.f).key + '>' + row(e.t).key, place: key, refs: new Set(p.edges), viaPanel: true };
   draw(); showEnds(); showPanel();
 }
 function showHidden(n) {

@@ -27,8 +27,9 @@ function computeArcs() {
     if (!rf || !rt || rf === rt) continue;
     const id = rf.row * rows.length + rt.row;
     let a = map.get(id);
-    if (!a) map.set(id, a = { key: rf.key + '>' + rt.key, from: rf, to: rt, count: 0, edges: [], cyc: false, scc: e.cyc ? e.a.scc : 0, nest: e.nest });
+    if (!a) map.set(id, a = { key: rf.key + '>' + rt.key, from: rf, to: rt, count: 0, edges: [], cyc: false, sccs: new Set(), nest: e.nest });
     a.count += e.c; a.edges.push(e); a.cyc = a.cyc || e.cyc;
+    if (e.cyc) a.sccs.add(e.a.scc);
   }
   return [...map.values()];
 }
