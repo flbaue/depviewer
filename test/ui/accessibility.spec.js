@@ -59,6 +59,16 @@ for (const [name, use] of Object.entries({
       await violations(page, 'broken rules');
       await page.locator('#pbody li[data-place] button').first().click();
       await violations(page, 'a broken place with the buttons to the others');
+      await page.keyboard.press('Escape');
+      await page.locator('#view').evaluate(e => { e.scrollTop = 0; });
+      await page.locator('#rows .row.grp .nm').first().click();
+      await page.locator('#pbody textarea').fill('package:x');
+      await violations(page, 'edited patterns');
+      await page.locator('#pbody textarea').fill('packages:x');
+      await violations(page, 'a line that is no selector');
+      await page.locator('#pbody [data-nav=overview]').click();
+      await page.locator('#pbody .differs').scrollIntoViewIfNeeded();
+      await violations(page, 'groups that differ from the file');
     });
   });
 }

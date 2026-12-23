@@ -202,3 +202,99 @@ test('FR-087: writing in the field changes no layout above the list, and Esc lea
   await page.keyboard.press('Escape');
   await expect(field(page)).toHaveCount(0);
 });
+
+test('FR-087: once the file has the edited patterns, later changes of the file count again', async ({ page }, info) => {
+  await open(page, info, source());
+  await select(page, 'Domain');
+  await field(page).fill('package:x');
+  const file = source();
+  for (const [i, theirs] of ['package:x', 'package:y'].entries()) {
+    groupIn(file, 'dom').match = [theirs];
+    await open(page, info, file, 'b' + i);   // the user only looks at it
+    await expect(differs(page)).toHaveCount(0);
+  }
+  await select(page, 'Domain');
+  await expect(field(page)).toHaveValue('package:y');
+});
+
+test('FR-087: the file\'s patterns can be taken after following a reference', async ({ page }, info) => {
+  await open(page, info, source());
+  await select(page, 'Service');
+  await field(page).fill('package:x');
+  await page.evaluate(() => document.querySelectorAll('#pbody .deps details').forEach(d => { d.open = true; }));
+  await page.locator('#pbody li[data-e] button').first().click();
+  await expect(page.locator('#rows .row.sel')).toHaveCount(0);   // the arc is selected now
+  await page.getByRole('button', { name: 'Take the file’s patterns' }).click();
+  await expect(field(page)).toHaveValue('package:com.example.service.**');
+  await expect(field(page)).toBeFocused();
+  await expect(note(page)).toBeEmpty();
+});
+
+test('FR-087: patterns typed back stay when the file no longer has the group', async ({ page }, info) => {
+  await open(page, info, source());
+  await select(page, 'Infrastructure');
+  await field(page).fill('package:x');
+  const file = source(), view = file.views[0];
+  view.groups = view.groups.filter(g => g.id !== 'infra');
+  view.rules = [];
+  await open(page, info, file, 'b');
+  await select(page, 'Infrastructure');
+  await field(page).fill('path:**/infra/**');
+  await page.reload();
+  await select(page, 'Infrastructure');
+  await expect(field(page)).toHaveValue('path:**/infra/**');
+});
+
+test('FR-087: a file with a line that is no selector is not imported', async ({ page }, info) => {
+  await open(page, info, source());
+  const file = source(), at = info.outputPath('import.json');
+  groupIn(file, 'svc').match = ['package:a', 'packages:zz'];
+  fs.writeFileSync(at, JSON.stringify(file));
+  const says = new Promise(done => page.once('dialog', d => { done(d.message()); d.accept(); }));
+  await page.locator('#viewFile').setInputFiles(at);
+  expect(await says).toContain('group "Service": pattern 2 must start with module');
+  expect(await exported(page)).toEqual(source());
+});
+
+test('FR-087: a field of the file with any name stays the file\'s', async ({ page }, info) => {
+  const file = source();
+  groupIn(file, 'svc').editedFrom = ['package:old'];
+  await open(page, info, file);
+  await select(page, 'Service');
+  await expect(note(page)).toBeEmpty();
+  expect(await exported(page)).toEqual(file);
+});
+
+test('FR-087: Overview leads back to the entry of the group', async ({ page }, info) => {
+  await open(page, info, source());
+  for (const name of ['Application', 'Service']) { await select(page, name); await field(page).fill('package:x'); }
+  await overview(page);
+  const entry = differs(page).locator('li button').nth(1);
+  await entry.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#pbody [data-nav=overview]').focus();
+  await page.keyboard.press('Enter');
+  await expect(entry).toBeFocused();
+});
+
+test('FR-087: markup in names and patterns shows as text', async ({ page }, info) => {
+  const evil = what => `<img src=x onerror="window.pwned='${what}'">`, file = source();
+  groupIn(file, 'svc').name = evil('group');
+  groupIn(file, 'svc').match = ['package:' + evil('theirs')];
+  await open(page, info, file);
+  await select(page, evil('group'));
+  await field(page).fill('package:</textarea>' + evil('mine'));
+  await field(page).fill('type:A@' + evil('kind'));
+  await expect(note(page)).toContainText('<img');
+  await field(page).fill('package:</textarea>' + evil('mine'));
+  await overview(page);
+  await expect(differs(page)).toContainText('<img');
+  groupIn(file, 'svc').match = ['package:' + evil('later')];
+  await open(page, info, file, 'b');
+  await select(page, evil('group'));
+  await expect(field(page)).toHaveValue('package:</textarea>' + evil('mine'));
+  await expect(note(page)).toContainText(evil('later'));
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.pwned)).toBeUndefined();
+  expect(await page.locator('img').count()).toBe(0);
+});

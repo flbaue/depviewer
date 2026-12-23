@@ -1,8 +1,9 @@
 // ------------------------------------------------------------------ patterns, and what differs from the file
 // spec/wiki/functional-requirements/FR-087-edit-patterns-in-the-viewer.md
-// The browser stores an edited group with `editedFrom`, the patterns the file had then. No export has it.
+// The browser stores an edited group with MARK, the patterns the file had then. No export has it.
 // The viewer never resolves a pattern (spec/wiki/constraints/CON-005-selectors-are-resolved-only-in-the-scanner-core.md).
 
+const MARK = 'depviewer:editedFrom';   // no field of a file has this name
 const listOf = m => Array.isArray(m) ? m : [];
 const sameList = (a, b) => JSON.stringify(listOf(a)) === JSON.stringify(listOf(b));
 
@@ -31,25 +32,47 @@ function fileGroup(v, gid) {
 }
 
 // A stored group takes the file's patterns, unless the user edited them here and the file does not have the same.
+// True if the edit ends because the file has it.
 function mergeGroup(g, eg) {
-  const mine = Array.isArray(g.editedFrom) ? { match: listOf(g.match), from: g.editedFrom } : null;
-  if (eg) takeFromFile(g, eg, GROUP_EDITS); else { delete g.match; delete g.editedFrom; }
-  if (mine && !sameList(mine.match, eg && eg.match)) setMatch(g, mine.match, mine.from);
+  const mine = Array.isArray(g[MARK]) ? { match: listOf(g.match), from: g[MARK] } : null;
+  if (eg) takeFromFile(g, eg, GROUP_EDITS); else { delete g.match; delete g[MARK]; }
+  if (!mine) return false;
+  if (sameList(mine.match, eg && eg.match)) return true;
+  setMatch(g, mine.match, mine.from);
+  return false;
+}
+// Ends edits in the browser storage at once. Otherwise they come back when the file changes. Nothing else is stored:
+// what is new in the file stays the file's until the user changes something.
+function forgetEdits(ended) {
+  try {
+    const s = JSON.parse(localStorage.getItem(storeKey()));
+    for (const { view, group } of ended) delete s.views.find(v => v.id === view).groups.find(g => g.id === group)[MARK];
+    localStorage.setItem(storeKey(), JSON.stringify(s));
+  } catch (e) { /* storage unavailable */ }
 }
 function setMatch(g, match, from) {
   if (match.length) g.match = match; else delete g.match;
-  g.editedFrom = from;
+  g[MARK] = from;
 }
 // Imported patterns that differ from the embedded file's count as edited here.
 function markImported(v) {
   const e = fileView(v.id);
   for (const g of v.groups) {
-    delete g.editedFrom;
+    delete g[MARK];
     const eg = e && e.groups.find(x => x.id === g.id);
-    if (e && !sameList(g.match, eg && eg.match)) g.editedFrom = listOf(eg && eg.match);
+    if (e && !sameList(g.match, eg && eg.match)) g[MARK] = listOf(eg && eg.match);
   }
 }
-const withoutMarks = v => Object.assign({}, v, { groups: v.groups.map(g => { const c = Object.assign({}, g); delete c.editedFrom; return c; }) });
+const withoutMarks = v => Object.assign({}, v, { groups: v.groups.map(g => { const c = Object.assign({}, g); delete c[MARK]; return c; }) });
+
+// The first pattern of imported views that is no selector. A scan rejects such a file, too.
+function importError(views) {
+  for (const v of views) for (const g of listOf(v.groups)) for (const [i, m] of listOf(g.match).entries()) {
+    const error = selectorError(String(m));
+    if (error) return `group "${g.name || g.id}": pattern ${i + 1} ${error}`;
+  }
+  return '';
+}
 
 // What is wrong with the first line that is no selector, as in Parse of internal/arch/selector.go.
 const TYPE_KINDS = ['class', 'interface', 'enum', 'record', 'annotation', 'object', 'typealias', 'namespace', 'mixin', 'extension'];
@@ -57,7 +80,7 @@ function selectorError(text) {
   const m = /^!?(module|package|path|type|ext):([^]*)$/.exec(text);
   if (!m) return 'must start with module, package, path, type or ext and a colon, such as package:com.example.**';
   const at = m[1] === 'type' ? m[2].lastIndexOf('@') : -1;
-  if (at >= 0 && !TYPE_KINDS.includes(m[2].slice(at + 1))) return `"${m[2].slice(at + 1)}" is no kind of type (${TYPE_KINDS.join(', ')})`;
+  if (at >= 0 && !TYPE_KINDS.includes(m[2].slice(at + 1))) return `is wrong: "${m[2].slice(at + 1)}" is no kind of type (${TYPE_KINDS.join(', ')})`;
   return (at >= 0 ? m[2].slice(0, at) : m[2]) ? '' : 'has no pattern';
 }
 
@@ -69,25 +92,27 @@ function editPatterns(g, text) {
     const s = listOf(g.match).includes(l) ? l : l.trim();
     if (!s) continue;
     const error = selectorError(s);
-    if (error) { drafts.set(g, { text, error: `Line ${i + 1} ${error[0] === '"' ? 'is wrong: ' : ''}${error}. Not saved yet.` }); return; }
+    if (error) { drafts.set(g, { text, error: `Line ${i + 1} ${error}. Not saved yet.` }); return; }
     match.push(s);
   }
-  const v = curView(), eg = fileGroup(v, g.id), from = g.editedFrom || listOf(g.match);
-  if (sameList(match, eg ? eg.match : from)) takeFilePatterns(g, eg ? eg.match : from);
+  const v = curView(), eg = fileGroup(v, g.id), from = g[MARK] || listOf(g.match);
+  // Without the group in the file, it has no patterns. Without the view, nothing can replace the ones here.
+  const theirs = eg ? eg.match : fileView(v.id) ? undefined : from;
+  if (sameList(match, theirs)) takeFilePatterns(g, theirs);
   else setMatch(g, match, from);
   saveViews();
 }
 function takeFilePatterns(g, match) {
   drafts.delete(g);
   if (match) g.match = match; else delete g.match;
-  delete g.editedFrom;
+  delete g[MARK];
 }
 
 function noteHtml(g) {
   const d = drafts.get(g), eg = fileGroup(curView(), g.id);
   if (d) return `<b class="red">${esc(d.error)}</b>`;
-  if (!g.editedFrom) return '';
-  const theirs = eg && !sameList(eg.match, g.editedFrom);
+  if (!g[MARK]) return '';
+  const theirs = eg && !sameList(eg.match, g[MARK]);
   return `<b>Edited in this browser</b>, not in the file of this scan.${theirs ? ` The file changed too. It has ${listOf(eg.match).length
     ? `now: <ul>${eg.match.map(m => `<li><code>${esc(m)}</code></li>`).join('')}</ul>` : 'no pattern now.'}` : ''}`;
 }
@@ -98,7 +123,7 @@ function patternsHtml(g) {
     <button data-file="patterns"${canTake(g) ? '' : ' hidden'}>Take the file’s patterns</button>
     <p id="patHelp" class="help">One per line, such as <code>package:com.example.**</code>. They place code at the next scan with the exported file (⋯ › Export views).</p>`;
 }
-const canTake = g => !!(g.editedFrom || drafts.has(g)) && !!fileGroup(curView(), g.id);
+const canTake = g => !!(g[MARK] || drafts.has(g)) && !!fileGroup(curView(), g.id);
 // While the user writes, only the note changes, so the field keeps the focus and leaving it moves nothing.
 function renderNote(g) {
   const bad = drafts.has(g), field = pbody.querySelector('[data-patterns]');
@@ -137,10 +162,12 @@ function differsHtml(v) {
 function takeFile(what) {
   const v = curView();
   if (what === 'patterns') {
-    const g = v.groups.find(x => x.id === panelRow.gid);
+    const field = pbody.querySelector('[data-patterns]'), g = v.groups.find(x => x.id === field.dataset.patterns);
     takeFilePatterns(g, fileGroup(v, g.id).match);
-    saveViews(); renderPanel();
-    pbody.querySelector('[data-patterns]').focus();
+    saveViews();
+    // The details stay as they are, also beside the arc of a reference the user followed.
+    field.value = listOf(g.match).join('\n'); renderNote(g);
+    field.focus();
     announce('The file’s patterns are back');
     return;
   }

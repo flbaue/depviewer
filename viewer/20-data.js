@@ -124,6 +124,7 @@ function loadViews() {
   // Patterns, rules, what the scanner resolved from them and all fields the viewer does not edit come
   // from the architecture file, not from browser storage (spec/wiki/functional-requirements/FR-041-show-pattern-assignments-as-by-pattern.md).
   // Views and groups new in the file are added; stored groups, manual assignments and edited patterns stay.
+  const ended = [];   // edited patterns the file has now
   if (emb && s !== emb) {
     V = Object.assign({}, emb, { views: V.views, current: V.current });
     for (const e of emb.views) {
@@ -131,10 +132,11 @@ function loadViews() {
       if (!v) { V.views.push(e); continue; }
       takeFromFile(v, e, VIEW_EDITS);
       v.groups = v.groups || [];
-      for (const g of v.groups) mergeGroup(g, (e.groups || []).find(x => x.id === g.id));
+      for (const g of v.groups) if (mergeGroup(g, (e.groups || []).find(x => x.id === g.id))) ended.push({ view: v.id, group: g.id });
       for (const eg of e.groups || []) if (!v.groups.some(g => g.id === eg.id)) v.groups.push(eg);
     }
   }
+  if (ended.length) forgetEdits(ended);
   V.views.forEach(complete);
   if (!V.views.some(v => v.id === V.current)) V.current = null;
   renderViewSel();

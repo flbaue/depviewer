@@ -96,6 +96,7 @@ $('#viewFile').addEventListener('change', ev => {
       const views = Array.isArray(data) ? data : data.views;
       if (!Array.isArray(views)) throw new Error('no "views" array');
       if (data.version != null && data.version !== 1) throw new Error(`version ${data.version} is not supported`);
+      const wrong = importError(views); if (wrong) throw new Error(wrong);
       for (const v of views) {
         markImported(complete(v));
         V.views = V.views.filter(x => x.id !== v.id).concat(v);

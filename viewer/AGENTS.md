@@ -16,7 +16,7 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
   other fields of the file, a view or a group are the architecture file's: they win over browser storage and an export
   keeps them (FR-026). `current` is exported only from an embedded file, never the view selected now.
   Without an embedded file they are the last imported file's, until its last view is deleted.
-  `match` is the exception: a group edited here has `editedFrom` in browser storage, never in an export,
+  `match` is the exception: a group edited here has `depviewer:editedFrom` in browser storage, never in an export,
   and keeps its own until the file has the same (FR-087).
   `""` means "explicitly ungrouped" (overrides an assigned ancestor), so a group id must not be `""`
   (the core rejects it in an architecture file and in `--views`). `parent` nests a group; a
