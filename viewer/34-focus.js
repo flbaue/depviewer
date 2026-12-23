@@ -44,7 +44,7 @@ let labels = [];   // { arcs, text, cls, w }
 function findLabels() {
   const at = new Map();
   for (const a of allArcs) {
-    if (!a.red) continue;
+    if (!a.red || inRules()) continue;   // labels for broken rules come with FR-141
     const place = placeOf(firstEdge(a.edges));
     const l = at.get(place); if (l) l.arcs.push(a); else at.set(place, { arcs: [a], cls: a.cls });
   }
