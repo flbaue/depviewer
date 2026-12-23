@@ -59,10 +59,10 @@ function rowHTML(n) {
   if (isMatch(n)) cls.push('match');
   const open = st.expanded.has(n.key), has = n.sorted.length > 0;
   const drag = curView() && (assignTarget(n) || n.k === 'group') && st.editing !== n.key ? ' draggable="true"' : '';
-  const bar = n.cyc ? `;--bar:${n.anc.filter(a => a.k === 'group').length * 6}px` : '';
-  const style = `top:${n.row * H}px;padding-left:${rowX(n)}px${bar}${n.group ? `;--gc:${esc(n.group.color)}` : ''}`;
+  const bar = n.cyc ? `--bar:${n.anc.filter(a => a.k === 'group').length * 6}px;` : '';
+  const style = `${bar}--room:${Math.ceil(nameRoom(n))}px;top:${n.row * H}px;padding-left:${rowX(n)}px${n.group ? `;--gc:${esc(n.group.color)}` : ''}`;
   const name = shortName(n), cut = name !== n.n;
-  const nm = `<span class="nm${n.test ? ' test' : ''}${n.st ? ' stat' : ''}" style="max-width:${Math.ceil(nameRoom(n))}px"${cut ? ' aria-hidden="true"' : ''}>${esc(name)}</span>`;
+  const nm = `<span class="nm${n.test ? ' test' : ''}${n.st ? ' stat' : ''}"${cut ? ' aria-hidden="true"' : ''}>${esc(name)}</span>`;
   const lead = rowArcs.has(n) ? '<span class="lead" aria-hidden="true"></span>' : '';
   let body;
   if (n.k === 'group') {
