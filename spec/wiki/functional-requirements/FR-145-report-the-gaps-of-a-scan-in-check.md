@@ -42,10 +42,11 @@ Code that was not seen fails the check ([[ISS-065-should-check-fail-by-default-w
 - **Errors** fail the check with exit code 2 only with `--require-complete`, because some are expected, such as Java references to Kotlin.
 - **Both options** together exit 2 as misuse. Known limits never change the exit code.
 - **The report** is written in full first. This holds with `--fail-on never` too, which is about violations only.
-- **MCP:** the tool `check` returns the report with its gaps, not an error, so an agent sees what is missing. `check` and `update_baseline` take `allowIncomplete`.
-- **The GitHub Action** uploads the report, lists what was skipped and then fails the step. It takes an input for `--allow-incomplete`.
+- **MCP:** the tool `check` returns the report with its gaps, not an error, so an agent sees what is missing. `update_baseline` takes `allowIncomplete`.
+- **The GitHub Action** lists what was skipped and the violations in its log, keeps the path of the report in its output `sarif` and fails the step. It uploads no report of a scan that skipped code, because GitHub would show the alerts of that code as fixed. It takes an input for `--allow-incomplete`, which lets the step pass and still uploads nothing.
+- **Two meanings of exit code 2:** on an incomplete scan the report is written, on invalid input there is none. MCP and the Action tell them apart by that.
 - **The baseline:** `--update-baseline` on such a scan exits 2 and leaves the file unchanged, because it would drop the entries of the code it did not see. With `--allow-incomplete` it writes.
-- **Without rules** to check, `check` scans nothing and exits 0, as today.
+- **Without a scan:** when `check` has nothing to do, because the checked views have no rules or patterns and neither `--out` nor `--update-baseline` is given, it exits 0 as today and lists no gaps.
 
 > [!assumption] What MCP, the GitHub Action, `--update-baseline` and both options together do is the agent's proposal.
 
@@ -60,7 +61,8 @@ The viewer does not change.
 - [ ] The MCP tool `check` on that project returns the report with the skipped module.
 - [ ] `check --update-baseline` on that project exits 2 and leaves the baseline byte-identical. With `--allow-incomplete` it writes the file, and so does the MCP tool with `allowIncomplete`.
 - [ ] `check --allow-incomplete --require-complete` exits 2 with a message that names both options.
-- [ ] The GitHub Action on that project uploads the SARIF report, names the skipped module and fails.
+- [ ] The GitHub Action on that project names the skipped module, uploads nothing and fails. With the input for `--allow-incomplete` it passes when no rule is broken, and uploads nothing either.
+- [ ] With an invalid architecture file, the MCP tool `check` still returns an error, and the Action sets no `sarif` output.
 - [ ] A check of `test/fixture-dart/` without `.dart_tool/` reports Dart with its number of errors and exits 0 when no rule is broken. With `--require-complete` it exits 2.
 - [ ] A check of a Go project that has `import _ "embed"` names side-effect imports as a known limit, and exits 0 with `--require-complete`.
 - [ ] `check --model` on a model of the first project gives the same `gaps` as the check of its folder.
