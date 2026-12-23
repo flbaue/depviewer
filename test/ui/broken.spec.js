@@ -249,3 +249,31 @@ test('FR-142: an arc that breaks nothing has no place among the broken ones', as
   await expect(page.locator('#pbody li.viol')).toHaveCount(0);
   await expect(pages(page)).toHaveCount(0);
 });
+
+test('FR-142: code in no group leads to the part that still has none', async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped' }); } });
+  await row(page, 'Channel.kt').locator('.nm').click();
+  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
+  await page.keyboard.press('Escape');
+  for (const only of [true, false]) {
+    await page.click('#showMenu > summary');
+    await page.setChecked('#optOnly', only);
+    await page.keyboard.press('Escape');
+    const list = rule(page, 'all-grouped');
+    if (!await list.locator('li').isVisible()) await list.locator('summary').click();
+    await list.locator('li button').click();
+    await expect(page.locator('#optOnly')).not.toBeChecked();
+    await expect(page.locator('.row.sel')).toContainText('com.example.notify');
+    await page.keyboard.press('Escape');
+  }
+  // Without such a part it leads to the grouped code, and "Only groups" stays.
+  await row(page, 'Notifications.kt').locator('.nm').click();
+  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
+  await page.keyboard.press('Escape');
+  await page.click('#showMenu > summary');
+  await page.check('#optOnly');
+  await page.keyboard.press('Escape');
+  await rule(page, 'all-grouped').locator('li button').click();
+  await expect(page.locator('#optOnly')).toBeChecked();
+  await expect(page.locator('.row.sel .nm')).toHaveText('notify');
+});
