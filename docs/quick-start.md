@@ -72,7 +72,8 @@ open myproject.html
 - **Arcs** connect rows that depend on each other. The arrow points at the dependency.
   - **Grey, left side:** downward dependency. This is the normal direction.
   - **Blue, right side:** upward dependency.
-  - **Red, right side:** upward dependency that closes a **cycle**. Rows that are part of a cycle
+  - **Red, right side:** upward dependency that closes a **cycle**. In a view with rules, red means a
+    broken rule and there are no red bars until you switch to **Cycles**. Rows that are part of a cycle
     get a red bar on their left edge.
 - **Collapsed rows roll up** everything inside them: the arcs of a collapsed package are the
   dependencies of all its files.

@@ -111,10 +111,10 @@ function announce(text) {
   liveTimer = setTimeout(() => { $('#live').textContent = text; }, 150);
 }
 
-const panelSubject = () => st.selArc ? 'arc ' + st.selArc.key : st.sel ? 'row ' + st.sel.key : '';
+const panelSubject = () => st.selArc ? 'arc ' + st.selArc.key : st.selCyc ? 'cycle ' + st.selCyc.key : st.sel ? 'row ' + st.sel.key : '';
 function announcePanel() {
   const a = st.selArc, n = st.sel;
-  announce(a ? `${frozen ? 'Selected: ' : 'Details of '}${a.from.n} depends on ${a.to.n}, ${a.count} reference${a.count === 1 ? '' : 's'}` : n ? 'Details of ' + rowLabel(n) : 'Selection cleared');
+  announce(a ? `${frozen ? 'Selected: ' : 'Details of '}${a.from.n} depends on ${a.to.n}, ${a.count} reference${a.count === 1 ? '' : 's'}` : n ? 'Details of ' + rowLabel(n) : st.selCyc ? 'Cycle of ' + cycleName(st.selCyc) : 'Selection cleared');
 }
 
 // Renders the panel. A control in it that had the focus keeps it. When the panel shows something else,
@@ -130,9 +130,10 @@ function showPanel() {
   if (keepsList()) { markRef(); if (!same) announcePanel(); return; }
   frozen = false;
   renderPanel();
+  const back = backInOverview(!!had);
   if (!had) { if (!same) announcePanel(); return; }
   const to = same && [...pbody.querySelectorAll('button, select, summary')].find(e => id(e) === was);
-  if (!to) { focusHeading(); return; }
+  if (!to) { if (!back) focusHeading(); return; }
   const closed = to.closest('details:not([open])');
   if (closed) closed.open = true;
   to.focus();

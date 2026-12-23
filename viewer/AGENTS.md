@@ -3,7 +3,7 @@
 This file is for AI agents and extends the [AGENTS.md](../AGENTS.md) at the root, whose workflow,
 rules and invariants still apply. Paths in code spans are relative to the repository root unless a list names the files of one folder; links are relative to this file.
 
-Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `30-analysis.js`, `31-draw.js`, `32-rows.js`, `33-selection.js`, `35-keyboard.js`, `37-header.js`, `38-search.js` and `40-panel.js` (one IIFE across them, whose last lines load the data, so every `const` comes before them) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
+Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `30-analysis.js`, `31-draw.js`, `32-rows.js`, `33-selection.js`, `34-focus.js`, `35-keyboard.js`, `37-header.js`, `38-search.js` and `40-panel.js` (one IIFE across them, whose last lines load the data, so every `const` comes before them) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
 
 ## Invariants
 
@@ -53,6 +53,8 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
 - A type in another group than its file is not below its file row (`n.apart`). `n.file` is the file row above, `fileOf(n)` the file
   in the project. Copies of a type share a key ([FR-132](../spec/wiki/functional-requirements/FR-132-group-types-independently-in-the-viewer.md)).
   In `matched` and `excluded` each copy is `#` and its index instead, which is never stored.
+- `inRules()` tells the focus Rules from Cycles. `colourArcs()` decides which arcs are red in it, `findLabels()` and
+  `drawLabels()` name them. `e.viol` is set in the focus Rules only.
 - A row is `H` pixels high: 24, or 44 below 700 pixels (`phone()`). `draw()` sets it and `--h`. Never write 24.
 - Short texts after a name come from `notes(n)`: `extraWidth(n)` keeps room for them, so that no arc covers them.
 - A row shows `shortName(n)`. The full name must stay reachable: `#full` on hover and focus, the details and the `.sr` text.

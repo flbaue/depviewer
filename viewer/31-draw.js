@@ -27,8 +27,9 @@ function computeArcs() {
     if (!rf || !rt || rf === rt) continue;
     const id = rf.row * rows.length + rt.row;
     let a = map.get(id);
-    if (!a) map.set(id, a = { key: rf.key + '>' + rt.key, from: rf, to: rt, count: 0, edges: [], cyc: false, nest: e.nest, viol: null });
+    if (!a) map.set(id, a = { key: rf.key + '>' + rt.key, from: rf, to: rt, count: 0, edges: [], cyc: false, sccs: new Set(), nest: e.nest, viol: null });
     a.count += e.c; a.edges.push(e); a.cyc = a.cyc || e.cyc;
+    if (e.cyc) a.sccs.add(e.a.scc);
     if (e.viol) for (const x of e.viol) { if (!a.viol) a.viol = []; if (!a.viol.includes(x)) a.viol.push(x); }
   }
   return [...map.values()];
@@ -38,6 +39,9 @@ function draw() {
   if (!M) return;
   computeRows();
   findMatches();
+  allArcs = computeArcs();
+  colourArcs();
+  findLabels();
   keepActive();
   st.hoverArc = null;
   const top = view.scrollTop / H, was = H, narrow = phone();
@@ -45,21 +49,17 @@ function draw() {
   const W = view.clientWidth, HT = rows.length * H;
   let maxLabel = 0;
   // Names end at 45 % of the width, in a narrow window where the arcs need the rest. So the tree never scrolls sideways.
-  const limit = narrow ? W - ARCS_L - ARCS_R : Math.floor(W * 0.45), deepest = rows.reduce((d, n) => Math.max(d, n.depth), 0);
+  const room = Math.max(ARCS_R, narrow ? Math.min(labelRoom(), W * 0.4) : 0);   // right of the anchors, on a phone also for the labels
+  const limit = narrow ? W - ARCS_L - room : Math.floor(W * 0.45), deepest = rows.reduce((d, n) => Math.max(d, n.depth), 0);
   const ind = Math.max(6, Math.min(IND, Math.floor((limit - 100) / Math.max(1, deepest))));
   geo = { limit, ind, metric: st.sort === 'loc' || st.sort === 'elems' ? 44 : 0 };
   for (const n of rows) maxLabel = Math.max(maxLabel, nameX(n) + Math.min(textWidth(n.n, n), nameRoom(n)) + extraWidth(n));
   maxLabel = Math.ceil(maxLabel);
-  const ax = Math.round(narrow ? Math.min(Math.max(maxLabel + ARCS_L, W * 0.55), W - ARCS_R) : Math.max(maxLabel + W * 0.1, W * 0.5));
+  const ax = Math.round(narrow ? Math.min(Math.max(maxLabel + ARCS_L, W * 0.55), W - room) : Math.max(maxLabel + W * 0.1, W * 0.5));
   // Left (downward) arcs stay between the widest label and the anchor column (spec/wiki/quality-requirements/QR-002-arcs-never-cover-the-labels.md).
   Object.assign(geo, { ax, maxL: Math.max(5, ax - maxLabel - 12), maxR: Math.max(24, W - ax - 14) });
-  allArcs = computeArcs();
   for (const a of allArcs) { a.lo = Math.min(a.from.row, a.to.row); a.hi = Math.max(a.from.row, a.to.row); }
   allArcs.sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo)); // long arcs below short ones
-  for (const a of allArcs) {
-    const up = a.to.row < a.from.row, err = !!a.viol && a.viol.some(x => x.severity !== 'warning');
-    a.cls = a.nest ? 'nest' : a.cyc && up ? 'cyc' : up ? 'up' : err ? 'viol' : 'down';
-  }
   isolate();
   svg.setAttribute('width', W);
   svg.setAttribute('height', HT);
@@ -69,18 +69,18 @@ function draw() {
   if (H !== was) view.scrollTop = top * H;   // the same row stays at the top
   drawCaptions();
   showCount();
+  document.body.dataset.labels = maxLabel;
   renderWindow(true);
   // Read by scripts/check.sh (headless smoke test).
   document.body.dataset.rows = rows.length;
   document.body.dataset.arcs = allArcs.length;
   document.body.dataset.view = (curView() || { name: '' }).name;
-  document.body.dataset.labels = maxLabel;
 }
 
 // Only the rows around the visible part of the scroll area, and the arcs that pass through them,
 // are in the DOM. Re-rendered when the visible part gets within one screen of the window's edge.
 // Every colour that fades has a faded arrowhead.
-const MARKERS = `<defs>${['down', 'up', 'cyc', 'nest', 'viol', 'down-f', 'up-f', 'nest-f', 'viol-f'].map(c => `<marker id="m-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--${c.replace('viol', 'up')})"/></marker>`).join('')}</defs>`;
+const MARKERS = `<defs>${['down', 'up', 'cyc', 'nest', 'viol', 'down-f', 'up-f', 'nest-f'].map(c => `<marker id="m-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--${c.replace('viol', 'cyc')})"/></marker>`).join('')}</defs>`;
 function renderWindow(force) {
   if (!M || !geo) return;
   const screen = Math.max(1, Math.ceil(view.clientHeight / H));
@@ -108,7 +108,7 @@ function renderArcs() {
   const { lo, hi } = win;
   // Arcs that only pass through the window (both ends outside) are bundled into one path per colour
   // and width: no arrowheads (they are off-screen) and no hover. Those of a selection stay single if they are few.
-  const keep = st.selArc || st.sel && arcs.length <= 500;
+  const keep = st.selArc || (st.sel || st.selCyc) && arcs.length <= 500;
   const inWin = r => r >= lo && r < hi, bundles = new Map();
   let paths = '', hits = '', anchors = '';
   single = new Set();
@@ -144,6 +144,7 @@ function focus() {
   for (const i of on) if (arcs[i]) { ends.add(arcs[i].from); ends.add(arcs[i].to); }
   if (st.selArc) on.add(arcs.indexOf(st.selArc));
   svg.classList.toggle('focus', !!(fa || fn));
+  drawLabels(new Set([...on].map(i => arcs[i])));
   svg.querySelectorAll('path.arc').forEach(p => p.classList.toggle('on', on.has(+(p.dataset.a || -1))));
   svg.querySelectorAll('circle.anc').forEach(c => c.classList.toggle('on', ends.has(rows[+c.dataset.r])));
   // Arcs of an open row that only pass through are drawn over their bundle.

@@ -32,16 +32,16 @@ function renderPanel() {
   if (st.selArc) {
     const a = st.selArc;
     pbody.innerHTML = nav + `<h2>${icon(a.from)}${esc(a.from.n)}</h2><div class="sub" style="margin:2px 0 2px 22px">depends on</div><h2>${icon(a.to)}${esc(a.to.n)}</h2>` +
-      `<div class="kv"><span>References</span><span>${a.count}</span>${a.cyc ? '<span>Cycle</span><span style="color:var(--cyc)">yes — the two sides depend on each other</span>' : ''}</div>` +
+      `<div class="kv"><span>References</span><span>${a.count}</span>${a.cyc ? `<span>Cycle</span><span class="${inRules() ? '' : 'red'}">yes — the two sides depend on each other</span>` : ''}</div>` +
       (a.viol ? `<h3>Rule violations</h3><ul style="padding-left:0">${a.viol.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · ${x.exact === false ? 'by name' : 'exact'}</li>`).join('')}</ul>` : '') +
       `<h3>Dependencies</h3><ul style="padding-left:0">${a.edges.slice(0, 500).map(edgeLi).join('')}</ul>`;
     return;
   }
+  if (st.selCyc) { pbody.innerHTML = nav + cycleHtml(st.selCyc); return; }
   const n = panelRow = st.sel;
   if (!n) {
     const v = curView(), guide = guideShown();
-    pbody.innerHTML = `${guide ? guideHtml() : ''}<h2>Overview</h2><p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
-      ${D.errors ? `<p class="help">The scan reported ${D.errors} compile errors; references that could not be resolved are listed under External › (unresolved).</p>` : ''}
+    pbody.innerHTML = `${guide ? guideHtml() : ''}<h2>Overview</h2>${inRules() ? '' : cyclesHtml()}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
       ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files, types or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
@@ -50,8 +50,8 @@ function renderPanel() {
       <p>Views are saved in this browser. Use ⋯ › Export views to keep or share them.</p>
       <h3>How to use</h3>
       <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
-      <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; a red bar marks elements that are part of a cycle.</p>
-      <p>Hover a row or arc to highlight it, click to see the individual references with line numbers. Double-click a row (or click +/−) to expand it.</p></div></details>`;
+      <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; in the focus Cycles, a red bar marks elements that are part of a cycle.</p>
+      <p>Hover a row or arc to highlight it, click to see the individual references with line numbers. Double-click a row (or click +/−) to expand it.</p></div></details>${scanHtml()}`;
     return;
   }
   const out = active.filter(e => within(e.f, n) && !within(e.t, n) && (!e.nest || st.nest));
@@ -82,11 +82,11 @@ function renderPanel() {
   }
   // no-ungrouped violations name the element itself (spec/wiki/functional-requirements/FR-040-show-rule-violations-in-the-viewer.md).
   const own = ownViolations(n);
-  pbody.innerHTML = nav + `<h2>${icon(n)}${esc(n.n)}${n.cyc ? '<span class="badge">cycle</span>' : ''}</h2>` +
+  pbody.innerHTML = nav + `<h2>${icon(n)}${esc(n.n)}${n.cyc ? `<span class="badge${inRules() ? ' quiet' : ''}">cycle</span>` : ''}</h2>` +
     (n.q !== n.n ? `<div class="sub">${esc(n.q)}</div>` : '') +
     `<div class="kv">${kv.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}${gs}</div>` + extra +
     (own.length ? `<h3>Rule violations</h3><ul style="padding-left:0">${own.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · in no group</li>`).join('')}</ul>` : '') +
-    (cycWith.length ? `<h3 style="color:var(--cyc)">In a cycle with</h3><ul style="padding-left:0">${cycWith.map(x => `<li data-k="${esc(x.key)}"><button class="ref">${icon(x)}${esc(x.n)}</button></li>`).join('')}</ul>` : '') +
+    (cycWith.length ? `<h3 class="${inRules() ? '' : 'red'}">In a cycle with</h3><ul style="padding-left:0">${cycWith.map(x => `<li data-k="${esc(x.key)}"><button class="ref">${icon(x)}${esc(x.n)}</button></li>`).join('')}</ul>` : '') +
     `<h3>Depends on (${sum(out)})</h3>${groupList(out, 'out', n.k === 'group')}` +
     `<h3>Used by (${sum(inc)})</h3>${groupList(inc, 'in', n.k === 'group')}`;
 }
@@ -250,7 +250,9 @@ pbody.addEventListener('click', ev => {
   const u = ev.target.closest('[data-unmanual]');
   if (u) { unassignManual(u.dataset.unmanual); return; }
   if (ev.target.closest('[data-nav]')) { setPick(null); return; }
+  if (ev.target.dataset.all === 'cycles') { allCycles = true; renderPanel(); focusHeading(); return; }
   const li = ev.target.closest('li'); if (!li) return;
+  if (li.dataset.cyc) { selectCycle(li.dataset.cyc); return; }
   if (li.dataset.e) { followRef(+li.dataset.e); return; }
   let n = null;
   if (li.dataset.k) n = M.byKey.get(li.dataset.k);

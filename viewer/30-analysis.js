@@ -33,6 +33,7 @@ function analyze() {
     s.add(e.b);
   }
   const cycles = {};
+  M.cycles = [];
   const cycName = n => n.k === 'group' ? 'group' : ['module', 'package', 'file', 'type', 'member'][LEVEL[n.k]];
   const byName = (a, b) => (KRANK[a.k] - KRANK[b.k]) || a.n.localeCompare(b.n);
   let sccN = 0;
@@ -61,7 +62,10 @@ function analyze() {
       for (const v of comp) for (const w of g.get(v) || []) if (w.scc !== id && w.scc != null) lv = Math.max(lv, w.level + 1);
       const sk = comp.map(v => (KRANK[v.k] + 1) + '|' + v.n).sort()[0];
       for (const v of comp) { v.level = lv; v.cyc = comp.length > 1; v.sccKey = sk; }
-      if (comp.length > 1) { const c = cycName(comp[0]); cycles[c] = (cycles[c] || 0) + 1; }
+      if (comp.length > 1) {
+        const c = cycName(comp[0]); cycles[c] = (cycles[c] || 0) + 1;
+        M.cycles.push({ scc: id, key: comp.map(v => v.key).sort().join(' '), members: comp });
+      }
     }
     if (st.sort === 'levelize') kids.sort((a, b) => (b.level - a.level) || (a.sccKey < b.sccKey ? -1 : a.sccKey > b.sccKey ? 1 : 0) || byName(a, b));
     else if (st.sort === 'loc') kids.sort((a, b) => (b.loc - a.loc) || byName(a, b));
@@ -87,13 +91,13 @@ function analyze() {
   for (const e of active) e.cyc = !e.nest && e.a.scc === e.b.scc;
   // Rule violations the scanner found for this view, per edge (spec/wiki/functional-requirements/FR-042-mark-arcs-that-violate-a-rule.md).
   const cv = curView(), vmap = new Map();
-  if (cv && Array.isArray(cv.violations))
+  if (inRules() && Array.isArray(cv.violations))
     for (const x of cv.violations) for (const [f, t] of x.edges || []) {
       const k = f + '>' + t;
       let l = vmap.get(k); if (!l) vmap.set(k, l = []);
       if (!l.some(y => y.rule === x.rule)) l.push(x);
     }
-  for (const e of active) e.viol = vmap.size ? vmap.get(e.f.i + '>' + e.t.i) || null : null;
+  for (const e of active) e.viol = vmap.size && inRules() ? vmap.get(e.f.i + '>' + e.t.i) || null : null;
   countReferences();
 
   const vis = M.nodes.filter(n => !n.hid && !n.ext);
@@ -102,6 +106,15 @@ function analyze() {
   let ord = 0;   // the order of the tree, also of what is closed
   const number = l => { for (const n of l) { n.ord = ord++; number(n.sorted); } };
   number(M.sorted);
+  // The cycles in the order of the tree, the outermost first, and their arcs between their own elements.
+  const pairs = new Map();
+  for (const e of active) if (e.cyc) { let s = pairs.get(e.a.scc); if (!s) pairs.set(e.a.scc, s = new Map()); s.set(e.a.key + '>' + e.b.key, e.b.ord < e.a.ord); }
+  for (const c of M.cycles) {
+    c.members.sort((a, b) => a.ord - b.ord);
+    const ups = [...(pairs.get(c.scc) || new Map()).values()];
+    c.up = ups.filter(Boolean).length; c.down = ups.length - c.up;
+  }
+  M.cycles.sort((a, b) => a.members[0].depth - b.members[0].depth || a.members[0].ord - b.members[0].ord);
   const cyc = ['group', 'module', 'package', 'file', 'type', 'member'].filter(k => cycles[k]).map(k => `${cycles[k]} ${k}`).join(', ');
   M.stats = `${count(n => n.k === 'file')} files · ${count(n => LEVEL[n.k] === 3)} types · ${count(n => LEVEL[n.k] === 4)} members · ${deps} deps · ` +
     (cyc ? `<span style="color:var(--cyc)">cycles: ${cyc}</span>` : 'no cycles') + (D.generated ? ` · ${esc(D.generated)}` : '');
@@ -132,7 +145,7 @@ function groupList(edges, side, byGroup) {
     }
     return [...groups.values()].sort((a, b) => b.c - a.c);
   };
-  const item = (g, open, inner) => `<details${open ? ' open' : ''}><summary>${icon(g.n)}<span class="nm" style="${g.cyc ? 'color:var(--cyc)' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}<span class="cnt">${g.c}</span></summary>${inner}</details>`;
+  const item = (g, open, inner) => `<details${open ? ' open' : ''}><summary>${icon(g.n)}<span class="nm${g.cyc && !inRules() ? ' red' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}<span class="cnt">${g.c}</span></summary>${inner}</details>`;
   const byRow = (list, rowOf) => { const l = bucket(list, rowOf); return l.map(g => item(g, l.length === 1, `<ul>${g.edges.slice(0, 300).map(edgeLi).join('')}</ul>`)).join(''); };
   const visible = o => rep(o) || (o.ext ? o.anc[0] : o), inside = o => ['group', 'ungrouped', 'ext-root'].includes(visible(o).k) ? o.unitRow || o : visible(o);   // at the depth Groups, External has no row
   return `<div class="deps">${!edges.length ? '<p class="help">None.</p>' : !byGroup ? byRow(edges, visible)
