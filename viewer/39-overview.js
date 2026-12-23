@@ -13,9 +13,9 @@ let ruleLists = { open: null, all: new Set() };   // what the user opened: `open
 const resetLists = () => { ruleLists = { open: null, all: new Set() }; allCycles = false; };
 
 // The elements that violations name themselves, by rule: code in no group.
-function ungroupedOf(v) {
+function ungroupedOf(v, accepted) {
   const rules = new Map();
-  for (const x of Array.isArray(v.violations) ? v.violations : []) for (const k of x.keys || []) {
+  for (const x of Array.isArray(v.violations) ? v.violations : []) if (!!x.baselined === accepted) for (const k of x.keys || []) {
     const o = D.byOKey.get(k); if (!o) continue;
     if (!rules.has(x.rule)) rules.set(x.rule, { severity: x.severity || 'error', items: new Set() });
     rules.get(x.rule).items.add(o);
@@ -47,13 +47,13 @@ function groupsChanged(v) {
 
 const placeName = p => `${esc(short(p.f))} → ${esc(short(p.t))}`;
 const byName = x => x.exact ? '' : ' · by name';
-function placeLi(p, rule) {
-  const x = [...p.errors, ...p.warnings].find(r => r.rule === rule), e = p.edges.find(e => e.hits.some(h => h.rule === rule));
+function placeLi(p, rule, what) {
+  const x = [...p.errors, ...p.warnings].find(r => r.rule === rule), e = p.edges.find(e => e[what].some(h => h.rule === rule));
   return `<li data-place="${esc(p.key)}"><button class="ref">${placeName(p)}<span class="where">${esc(where(e))}${byName(x)}</span></button></li>`;
 }
-function ruleDetails(id, warn, items, first) {
+function ruleDetails({ id, name, warn, items }, first) {
   const open = ruleLists.open ? ruleLists.open.has(id) : first, all = ruleLists.all.has(id);
-  return `<details data-rule="${esc(id)}"${open ? ' open' : ''}><summary><b class="nm">${esc(id)}</b>${warn ? '<span class="sub">warning</span>' : ''}<span class="cnt">${items.length}</span></summary><ul>` +
+  return `<details data-rule="${esc(id)}"${open ? ' open' : ''}><summary><b class="nm">${esc(name)}</b>${warn ? '<span class="sub">warning</span>' : ''}<span class="cnt">${items.length}</span></summary><ul>` +
     `${(all ? items : items.slice(0, LIST_MAX)).join('')}</ul>${all || items.length <= LIST_MAX ? '' : `<button data-all="rule ${esc(id)}">Show all ${items.length}</button>`}</details>`;
 }
 
@@ -72,25 +72,34 @@ function brokenTitle(places, ungrouped) {
   return capital(parts.join(', '));
 }
 
+// The rules with their entries, in the order of the file, those of severity error first, then the code in no group.
+// `more` names the lists of the accepted ones apart.
+function byRule(v, places, apart, what, more = '') {
+  const rules = new Map(), order = rulesOf(v).map(r => r.id);
+  for (const p of places) for (const x of [...p.errors, ...p.warnings]) {
+    if (!rules.has(x.rule)) rules.set(x.rule, { id: more + x.rule, name: x.rule, warn: !isError(x), items: [] });
+    rules.get(x.rule).items.push(placeLi(p, x.rule, what));
+  }
+  return [...[...rules.values()].sort((a, b) => a.warn - b.warn || order.indexOf(a.name) - order.indexOf(b.name)),
+    ...[...apart].map(([name, r]) => ({ id: more + name, name, warn: r.severity === 'warning', items: [...r.items].map(o => `<li data-o="${esc(o.okey)}" data-by="${esc(name)}"><button class="ref">${icon(o)}${esc(origLabel(o))}</button></li>`) }))];
+}
+const itemsOf = apart => [...new Set([...apart.values()].flatMap(x => [...x.items]))];
+
 function brokenHtml(v) {
-  const places = M.places, apart = ungroupedOf(v), ungrouped = [...new Set([...apart.values()].flatMap(x => [...x.items]))];
+  const places = M.places, apart = ungroupedOf(v, false), ungrouped = itemsOf(apart), acceptedApart = ungroupedOf(v, true), accepted = M.accepted.length + itemsOf(acceptedApart).length;
   const old = groupsChanged(v), note = old ? '<p class="help note-old">The rules were checked with the old groups. Scan again to check them with the new ones.</p>' : '';
   if (!Array.isArray(v.violations)) return '<h2>The rules were not checked</h2><p class="help">This view has rules, but no result of a scan. Scan with its architecture file to check them.</p>';
-  if (!places.length && !ungrouped.length) {
+  if (!places.length && !ungrouped.length && !accepted) {
     if (old) return `<h2>The groups changed since the scan</h2>${note}`;
     const partly = D.errors || [...languages().values()].some(l => l.errors);
     return `<h2>No rule is broken</h2>${partly ? '<p class="help">The scan is incomplete, so a violation could be missing.</p>' : ''}<h3>Rules checked</h3><ul class="checked">${rulesOf(v).map(r => `<li>${esc(r.id || r.kind)}${r.description ? `<span class="where">${esc(r.description)}</span>` : ''}</li>`).join('')}</ul>`;
   }
-  const head = `<h2>${brokenTitle(places, ungrouped)}</h2>${note}`, only = places.length === 1 ? places[0] : null;
-  const elements = o => `<li data-o="${esc(o.okey)}"><button class="ref">${icon(o)}${esc(origLabel(o))}</button></li>`;
-  const rules = new Map();
-  if (!only) for (const p of places) for (const x of [...p.errors, ...p.warnings]) { if (!rules.has(x.rule)) rules.set(x.rule, { warn: !isError(x), items: [] }); rules.get(x.rule).items.push(placeLi(p, x.rule)); }
+  const head = `<h2>${places.length || ungrouped.length ? brokenTitle(places, ungrouped) : 'Nothing new breaks a rule'}</h2>${note}`, only = places.length === 1 ? places[0] : null;
   const card = only ? `<div class="card ${only.errors.length ? 'viol' : 'warn'}"><ul><li data-place="${esc(only.key)}"><button class="ref">${placeName(only)}<span class="where">${esc(where(only.edges[0]))}</span></button></li></ul>` +
     `<ul>${[...only.errors, ...only.warnings].map(x => `<li class="viol"><b>${esc(x.rule)}</b>${only.errors.length && !isError(x) ? ' · warning' : ''} · ${x.exact ? 'exact' : 'by name'}</li>`).join('')}</ul></div>` : '';
-  // The rules in the order of the file, those of severity error first, then the code in no group.
-  const order = rulesOf(v).map(r => r.id), sorted = [...rules].sort((a, b) => a[1].warn - b[1].warn || order.indexOf(a[0]) - order.indexOf(b[0]));
-  const lists = [...sorted.map(([id, r]) => [id, r.warn, r.items]), ...[...apart].map(([id, r]) => [id, r.severity === 'warning', [...r.items].map(elements)])];
-  return `${head}${card}<div class="deps">${lists.map(([id, warn, items], i) => ruleDetails(id, warn, items, i === 0)).join('')}</div>`;
+  const lists = byRule(v, only ? [] : places, apart, 'hits'), kept = byRule(v, M.accepted, acceptedApart, 'acc', 'accepted ');
+  const html = (l, from) => `<div class="deps">${l.map((r, i) => ruleDetails(r, i + from === 0)).join('')}</div>`;
+  return `${head}${card}${html(lists, 0)}${accepted ? `<section class="accepted"><h3>Accepted in the baseline (${accepted})</h3>${html(kept, lists.length)}</section>` : ''}`;
 }
 
 // The toggle event comes a moment after the change, when the panel can already show something else. So the click counts,
@@ -110,7 +119,7 @@ function showAll(button) {
 
 // Selects a place: its files open to their rows, or to the elements if both are one file. What hides it shows again.
 function selectPlace(key, rule) {
-  const p = M.places.find(x => x.key === key); if (!p) return;
+  const p = M.places.find(x => x.key === key) || M.accepted.find(x => x.key === key); if (!p) return;
   leaveOverview('[data-place]', li => li.dataset.place === key, rule);
   const e = p.edges[0];
   if (st.only && [e.f, e.t].some(n => n.gen !== gen || !n.group)) showAllCode();
@@ -142,15 +151,15 @@ function showHidden(n) {
 // The place of the selected arc among all of its round, and the buttons to the ones beside it.
 function placeAt() {
   // An arc between the files of a place can have only references that break nothing.
-  if (!st.selArc || !st.pick || !inRules() || !st.selArc.edges.some(e => e.hits && placeOf(e) === st.pick.place)) return null;
-  const list = M.places, i = list.findIndex(p => p.key === st.pick.place);
-  return i < 0 ? null : { list, i };
+  if (!st.selArc || !st.pick || !inRules() || !st.selArc.edges.some(e => (e.hits || e.acc) && placeOf(e) === st.pick.place)) return null;
+  for (const list of [M.places, M.accepted]) { const i = list.findIndex(p => p.key === st.pick.place); if (i >= 0) return { list, i, of: `${list.length}${list === M.accepted ? ' accepted' : ''}` }; }
+  return null;
 }
 function stepHtml() {
   const at = placeAt();
   if (!at || at.list.length < 2) return '';
   const b = (step, name, off) => `<button data-step="${step}"${off ? ' aria-disabled="true"' : ''}>${name}</button>`;
-  return `<span class="steps">${b(-1, 'Previous', !at.i)}<span class="at">${at.i + 1} of ${at.list.length}</span>${b(1, 'Next', at.i === at.list.length - 1)}</span>`;
+  return `<span class="steps">${b(-1, 'Previous', !at.i)}<span class="at">${at.i + 1} of ${at.of}</span>${b(1, 'Next', at.i === at.list.length - 1)}</span>`;
 }
 function stepPlace(by) {
   const at = placeAt(), p = at && at.list[at.i + by];
@@ -158,5 +167,5 @@ function stepPlace(by) {
   selectPlace(p.key, entry && entry.rule);
   const b = pbody.querySelector(`[data-step="${by}"]`);
   if (b) b.focus();
-  announce(`${at.i + 1 + by} of ${at.list.length}: ${p.f.n} depends on ${p.t.n}. ${breaksText(p)}`);
+  announce(`${at.i + 1 + by} of ${at.of}: ${p.f.n} depends on ${p.t.n}. ${breaksText(p)}`);
 }

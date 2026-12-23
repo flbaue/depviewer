@@ -245,6 +245,7 @@ func (c *checkOptions) run(stdout, stderr io.Writer) (int, error) {
 		return 0, err
 	}
 	found := r.check(m, info)
+	r.markAccepted(found.all)
 	if err := r.writeViewer(m, found); err != nil {
 		return 0, err
 	}
@@ -255,6 +256,13 @@ func (c *checkOptions) run(stdout, stderr io.Writer) (int, error) {
 		return 0, r.updateBaseline(found.all, info)
 	}
 	return r.report(m, found, stdout)
+}
+
+// markAccepted marks what the baseline accepts. The viewer shows it apart, too (spec FR-143).
+func (r *checkRun) markAccepted(vs []*arch.Violation) {
+	for _, v := range vs {
+		v.Baselined = r.update || r.inBaseline[v.Fingerprint]
+	}
 }
 
 // prepare loads the architecture file, picks the views and reads the baseline.

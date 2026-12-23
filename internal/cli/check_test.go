@@ -391,3 +391,22 @@ func TestCheckGoResults(t *testing.T) {
 type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) { return 0, os.ErrClosed }
+
+// TestCheckOutBaseline: --out marks the violations the baseline accepts, and only those (FR-143).
+func TestCheckOutBaseline(t *testing.T) {
+	e := newEnv(t)
+	writeFile(t, filepath.Join(e.home, "viewer", "10-page.html"), "<script>D = /*DEPS_DATA*/null; V = /*DEPS_VIEWS*/null;</script>", 0o644)
+	html, baseline := filepath.Join(e.dir, "check.html"), filepath.Join(e.dir, "baseline.json")
+	marks := func(want bool, args ...string) {
+		t.Helper()
+		checkWith(t, append([]string{"--out", html}, args...)...)
+		got := read(t, html)
+		if all, marked := strings.Count(got, `"exact":true,"kind"`), strings.Count(got, `"kind":"layers","baselined":true`)+strings.Count(got, `"kind":"no-cycles","baselined":true`)+strings.Count(got, `"kind":"no-ungrouped","baselined":true`); all == 0 || want != (marked == all) || !want && marked != 0 {
+			t.Errorf("%v: %d of %d violations are marked", args, marked, all)
+		}
+	}
+	marks(false)
+	checkWith(t, "--baseline", baseline, "--update-baseline")
+	marks(true, "--baseline", baseline)
+	marks(true, "--baseline", baseline, "--update-baseline")
+}

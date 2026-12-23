@@ -11,7 +11,7 @@ const placeOf = e => (e.f.unit || e.f).i + '>' + (e.t.unit || e.t).i;
 const unitOrd = n => (n.unitRow || n).ord;
 const inTreeOrder = (a, b) => unitOrd(a.f) - unitOrd(b.f) || unitOrd(a.t) - unitOrd(b.t);
 const firstEdge = l => l.reduce((m, e) => inTreeOrder(e, m) < 0 ? e : m);
-const hitsOr = l => { const h = l.filter(e => e.hits); return h.length ? h : l; };
+const hitsOr = l => { const h = l.filter(e => e.hits), a = h.length ? h : l.filter(e => e.acc); return a.length ? a : l; };
 const arcPick = (a, viaPanel = false) => ({ arc: a.key, place: placeOf(firstEdge(hitsOr(a.edges))), refs: new Set(a.edges), viaPanel });
 
 // Does an arc enter or leave a row? Arcs between two rows inside an open row do not belong to it.
@@ -31,7 +31,7 @@ function isolate() {
     st.selCyc = M.cycles.find(c => c.key === p.cycle) || null;
     if (!st.selCyc) st.pick = null;
   } else if (p && p.arc) {
-    const hit = a => a.edges.some(e => e.hits && placeOf(e) === p.place);   // rather the arc that breaks a rule
+    const hit = a => a.edges.some(e => (e.hits || e.acc) && placeOf(e) === p.place);   // rather the arc that breaks a rule
     // Two arcs of one file have the same place if a type of it is in another group: the one with its references counts.
     const same = a => a.edges.some(e => p.refs.has(e) && placeOf(e) === p.place);
     st.selArc = allArcs.find(a => a.key === p.arc) || allArcs.filter(a => a.edges.some(e => placeOf(e) === p.place))

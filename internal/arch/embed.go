@@ -106,6 +106,9 @@ func violationEntry(v *Violation, g *Graph) (*jsonv.Object, bool) {
 	x.Set("severity", v.Severity)
 	x.Set("exact", v.Exact)
 	x.Set("kind", v.Kind)
+	if v.Baselined {
+		x.Set("baselined", true)
+	}
 	if len(v.Refs) == 0 { // no-ungrouped: the element, by the key the viewer knows (a type: its file)
 		e := v.From
 		for e >= 0 && (TypeKinds[g.Kind[e]] || MemberKinds[g.Kind[e]]) {

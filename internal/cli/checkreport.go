@@ -126,13 +126,12 @@ func (r *checkRun) updateBaseline(all []*arch.Violation, info io.Writer) error {
 	return err
 }
 
-// report marks the baselined violations, writes the report and returns the exit code. With
+// report writes the report and returns the exit code. With
 // --changed, it reports only the violations whose source is in a listed file, but the baseline
 // entries it reports as resolved are those no violation of the whole model has (FR-050).
 func (r *checkRun) report(m *checkModel, f *checkFound, stdout io.Writer) (int, error) {
 	current := map[string]bool{}
 	for _, v := range f.all {
-		v.Baselined = r.inBaseline[v.Fingerprint]
 		current[v.Fingerprint] = true
 	}
 	resolved := []string{}
