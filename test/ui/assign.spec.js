@@ -29,7 +29,7 @@ test('FR-137: with the keyboard alone a package goes to a new group and then to 
   // The package is still selected, with its choice.
   await toChoice();
   await expect(choice(page).locator('option:checked')).toHaveText('Messaging');
-  await page.keyboard.type('Core › S');
+  await until(page, 'ArrowUp', async () => await choice(page).locator('option:checked').textContent() === 'Core › Service', 'Service');
   expect(await under(page, 'notify')).toBe('Service');
   await expect(choice(page)).toBeFocused();
 });
