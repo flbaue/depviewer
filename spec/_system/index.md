@@ -218,6 +218,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-144-order-the-groups-as-in-the-rules]] Order the groups as in the rules (requirement, Should, m12-viewer-redesign, draft)
 - [[FR-145-report-the-gaps-of-a-scan-in-check]] Report the gaps of a scan in check (requirement, Should, m10-answers-at-a-glance, draft)
 - [[FR-146-tell-external-packages-of-different-ecosystems-apart]] Tell external packages of different ecosystems apart (requirement, Could, draft)
+- [[FR-147-use-the-project-s-toolchain-on-every-scan]] Use the project's toolchain on every scan (requirement, Should, draft)
 
 ## Quality requirements
 
@@ -252,6 +253,7 @@ every capture (the `sys42-capture` skill).
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
 - [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
 - [[CON-014-a-scan-runs-no-code-of-the-scanned-project]] A scan runs no code of the scanned project (review)
+- [[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]] A scan uses the project's toolchain but never runs its build (draft)
 
 ## Solution strategy
 
@@ -480,3 +482,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-066-chat-redesign-of-the-viewer]] Chat: Redesign of the viewer (ingested)
 - [[SRC-067-chat-gaps-in-a-scan]] Chat: Gaps in a scan (ingested)
 - [[SRC-068-chat-external-packages-by-ecosystem]] Chat: External packages by ecosystem (ingested)
+- [[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]] Chat: Use the project's toolchain without asking for trust (ingested)
