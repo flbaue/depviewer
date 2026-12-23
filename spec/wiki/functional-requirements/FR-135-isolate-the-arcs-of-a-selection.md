@@ -4,7 +4,7 @@ type: functional-requirement
 title: Isolate the arcs of a selection
 status: draft
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 23
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-23T16:50:32Z"
 ---
 
 # Isolate the arcs of a selection

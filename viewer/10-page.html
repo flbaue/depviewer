@@ -18,8 +18,8 @@
 <style>
 :root {
   --bg: #ffffff; --fg: #1d2330; --muted: #4b505d; --line: #d3d9e4; --panel: #f7f9fc; --toolbar: #eef1f6;
-  --sep: #7f8aa0; --sel: #ffe27a; --peer: #fff4c2; --match: #ff9d00;
-  --down: #666c78; --up: #2a73cc; --cyc: #d22334; --nest: #6f778a;
+  --sep: #7f8aa0; --sel: #ffe27a; --peer: #fff4c2; --match: #ff9d00; --now-fg: #1d2330;
+  --down: #666c78; --up: #2a73cc; --cyc: #d22334; --nest: #6f778a; --down-f: #787e88; --up-f: #3b7ed0; --nest-f: #767e90;
   --pkg: #9f6928; --file: #3d6fb4; --obj: #b8487a; --kt: #7f52ff; --tal: #597790; --ts: #3178c6; --jsf: #867400; --dart: #0175c2; --go: #007d9c; --ns: #6b6f8f; --mix: #2b8265; --xtn: #9a6a2f; --cls: #2c8453; --ifc: #7c4dcc; --enm: #986c27; --rec: #188282; --ann: #8a5a9e;
   --ext: #6d7584; --mod: #4d5d80;
   --btn: #ffffff; --btn-b: #7f8798; --ic-fg: #ffffff; --on-fg: #ffffff; --accent: #2a73cc;
@@ -28,8 +28,8 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12161d; --fg: #e3e8f0; --muted: #a6aebc; --line: #2b3340; --panel: #171c24; --toolbar: #1a2029;
-    --sep: #6f7b91; --sel: #4d3f0f; --peer: #3a3418; --match: #ffb340;
-    --down: #a9b0bd; --up: #5ea2f0; --cyc: #ff5466; --nest: #8e98aa;
+    --sep: #6f7b91; --sel: #4d3f0f; --peer: #3a3418; --match: #ffb340; --now-fg: #12161d;
+    --down: #a9b0bd; --up: #5ea2f0; --cyc: #ff5466; --nest: #8e98aa; --down-f: #868d98; --up-f: #5490d5; --nest-f: #848e9f;
     --pkg: #d49a52; --file: #6c9be0; --obj: #e07aa6; --kt: #a68bff; --tal: #8fb0c9; --ts: #69a7f0; --jsf: #e6cf3a; --dart: #4fb3f0; --go: #5dc9e2; --ns: #a3a8c8; --mix: #5fc9a0; --xtn: #d9a560; --cls: #4fbf82; --ifc: #a585f0; --enm: #cc9a4a; --rec: #3cbcbc; --ann: #b88ad0;
     --ext: #8e98aa; --mod: #8898c0;
     --btn: #222935; --btn-b: #707c93; --ic-fg: #12161d; --on-fg: #12161d; --accent: #5ea2f0;
@@ -38,8 +38,8 @@
 }
 :root[data-theme="dark"] {
   --bg: #12161d; --fg: #e3e8f0; --muted: #a6aebc; --line: #2b3340; --panel: #171c24; --toolbar: #1a2029;
-  --sep: #6f7b91; --sel: #4d3f0f; --peer: #3a3418; --match: #ffb340;
-  --down: #a9b0bd; --up: #5ea2f0; --cyc: #ff5466; --nest: #8e98aa;
+  --sep: #6f7b91; --sel: #4d3f0f; --peer: #3a3418; --match: #ffb340; --now-fg: #12161d;
+  --down: #a9b0bd; --up: #5ea2f0; --cyc: #ff5466; --nest: #8e98aa; --down-f: #868d98; --up-f: #5490d5; --nest-f: #848e9f;
   --pkg: #d49a52; --file: #6c9be0; --obj: #e07aa6; --kt: #a68bff; --tal: #8fb0c9; --ts: #69a7f0; --jsf: #e6cf3a; --dart: #4fb3f0; --go: #5dc9e2; --ns: #a3a8c8; --mix: #5fc9a0; --xtn: #d9a560; --cls: #4fbf82; --ifc: #a585f0; --enm: #cc9a4a; --rec: #3cbcbc; --ann: #b88ad0;
   --ext: #8e98aa; --mod: #8898c0;
   --btn: #222935; --btn-b: #707c93; --ic-fg: #12161d; --on-fg: #12161d; --accent: #5ea2f0;
@@ -74,10 +74,13 @@ header button, header .btn, header label { white-space: nowrap; }
 #view:focus-visible, aside:focus-visible, #pbody summary:focus-visible, #pbody .ref:focus-visible { outline-offset: -2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 label.chk { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; white-space: nowrap; }
-input[type=search] { font: inherit; background: var(--btn); color: var(--fg); border: 1px solid var(--btn-b); border-radius: 6px; padding: 3px 8px; width: 170px; }
+input[type=search] { font: inherit; background: var(--btn); color: var(--fg); border: 1px solid var(--btn-b); border-radius: 6px; padding: 3px 8px; width: 100%; }
+.find { position: relative; width: 180px; }
+#findCount { position: absolute; right: 26px; top: 0; bottom: 0; display: flex; align-items: center; color: var(--muted); font-size: 11.5px; pointer-events: none; }
+.find:has(#findCount:not(:empty)) input { padding-right: 62px; }
 
 main { flex: 1; display: flex; min-height: 0; }
-#tree { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#tree { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #caps { display: flex; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
 #caps > div { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 0 8px; }
 #caps > div:first-child { width: var(--ax); flex: none; justify-content: flex-end; }
@@ -96,15 +99,17 @@ main { flex: 1; display: flex; min-height: 0; }
 .row { height: 24px; display: flex; align-items: center; white-space: nowrap; position: absolute; left: 0; right: 0; padding-right: calc(100% - var(--ax) + 4px); cursor: default; user-select: none; }
 .row, .pin { overflow: hidden; }
 .row.sep { box-shadow: inset 0 1px 0 var(--sep); }
-.row.peer { background: var(--peer); }
-.row.sel { background: var(--sel); }
+.row.hov { background: var(--peer); }
+.row.hov.sel, .row.sel { background: var(--sel); }
 .row.cyc::before { content: ""; position: absolute; left: var(--bar); top: 3px; bottom: 3px; width: 4px; background: var(--cyc); border-radius: 2px; }
 .row.match .nm { outline: 2px solid var(--match); outline-offset: 1px; border-radius: 2px; }
+.row.now .nm { background: var(--match); color: var(--now-fg); }
 .tog { width: 14px; height: 14px; flex: none; display: inline-grid; place-items: center; border: 1px solid var(--muted); border-radius: 2px; font: 12px/1 ui-monospace, monospace; color: var(--fg); margin-right: 5px; cursor: pointer; background: var(--bg); }
 .tog.none { visibility: hidden; }
 .nm { overflow: hidden; text-overflow: ellipsis; }
 .row .nm, .pin .nm { flex: none; }
 .row .nm { max-width: var(--room); }
+.row:not(.linked) .lead { visibility: hidden; }
 .lead { flex: 1; min-width: 0; margin-left: 6px; border-bottom: 1.5px dotted var(--sep); }
 .rail { position: absolute; top: 0; bottom: 0; width: 4px; background: var(--gc); }
 /* The group and the file of the topmost row, over the rows and arcs. */
@@ -116,6 +121,7 @@ main { flex: 1; display: flex; min-height: 0; }
 .nm.test { color: var(--muted); }
 .nm.stat { font-style: italic; }
 .metric { color: var(--muted); font-size: 11px; margin-left: 8px; font-variant-numeric: tabular-nums; }
+.note { flex: none; color: var(--muted); font-size: 11.5px; font-weight: 400; margin-left: 8px; }
 .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* Kinds differ by shape: a folder, a page with the letters of its language, a circle with a letter. */
@@ -146,18 +152,29 @@ main { flex: 1; display: flex; min-height: 0; }
 .k-ext-root { background: var(--ext); } .k-ext-root::before { content: "X"; }
 .k-ungrouped { border: 1.5px dashed var(--muted); }
 
-#arcs path.arc { fill: none; stroke-linecap: round; transition: opacity .12s; }
+#arcs path.arc { fill: none; stroke-linecap: round; stroke-width: var(--w); }
 #arcs path.down { stroke: var(--down); } #arcs path.up { stroke: var(--up); }
 #arcs path.cyc { stroke: var(--cyc); } #arcs path.nest { stroke: var(--nest); stroke-dasharray: 3 3; }
 #arcs path.viol { stroke: var(--up); }
-#arcs.focus path.arc { opacity: .07; }
-#arcs.focus path.arc.on { opacity: 1; }
+/* While a row or an arc is hovered, the others fade as far as 3:1 on every row colour allows, but not the red ones. */
+#arcs.focus path.arc:not(.on, .cyc) { stroke-width: 1px; }
+#arcs.focus path.down:not(.on) { stroke: var(--down-f); marker-end: url(#m-down-f); }
+#arcs.focus path.up:not(.on) { stroke: var(--up-f); marker-end: url(#m-up-f); }
+#arcs.focus path.viol:not(.on) { stroke: var(--up-f); marker-end: url(#m-viol-f); }
+#arcs.focus path.nest:not(.on) { stroke: var(--nest-f); marker-end: url(#m-nest-f); }
+#arcs path.arc.on { stroke-width: calc(var(--w) + 1.4px); }
 #arcs path.hit { fill: none; stroke: transparent; stroke-width: 9; pointer-events: stroke; cursor: pointer; }
 #arcs circle.anc { stroke: var(--bg); stroke-width: 1.5; fill: var(--muted); }
 #arcs circle.anc.on { fill: var(--accent); }
 
 aside { width: 360px; border-left: 1px solid var(--line); background: var(--panel); overflow: auto; flex: none; }
+#otherEnd { position: absolute; right: 20px; z-index: 5; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+#otherEnd[hidden] { display: none; }
 #pbody { padding: 12px 14px 24px; }
+#pbody .nav { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: var(--muted); font-size: 12px; }
+#pbody .ref[aria-current] { background: var(--sel); font-weight: 600; }
+#pbody .ref[aria-current] .where { color: inherit; }
+#pbody details details { margin-left: 14px; }
 #pbody h2 { font-size: 15px; margin: 0 0 2px; display: flex; align-items: center; word-break: break-all; }
 #pbody h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 16px 0 6px; }
 #pbody .sub { color: var(--muted); word-break: break-all; font-size: 12px; }
@@ -206,7 +223,7 @@ select { font: inherit; background: var(--btn); color: var(--fg); border: 1px so
 .menu-list hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
 .row.grp, .row.free, .pin.group { font-weight: 600; }
 .row.grp { flex-wrap: nowrap; gap: 0; }
-.row.grp:not(.sel, .peer), .pin.group { background: color-mix(in srgb, var(--gc) 12%, var(--bg)); }
+.row.grp:not(.sel, .hov), .pin.group { background: color-mix(in srgb, var(--gc) 12%, var(--bg)); }
 .row.drop, .pin.drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .row[draggable="true"] { cursor: grab; }
 .k-group { background: var(--gc); border-radius: 4px; }
@@ -236,7 +253,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   header { gap: 6px 8px; }
   .seg { flex-wrap: wrap; }
   .seg button { padding: 3px 5px; }
-  input[type=search] { flex: 1 1 100px; width: 100px; min-width: 0; }
+  .find { flex: 1 1 140px; min-width: 0; }
   #caps, #caps > div { flex-wrap: wrap; gap: 2px 6px; }
   #caps { padding: 4px 6px; font-size: 11.5px; }
   #caps i { width: 10px; margin-right: 3px; }
@@ -244,13 +261,14 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
 }
 /* High contrast: the system replaces colours and drops shadows, so rails and lines are drawn anew. */
 @media (forced-colors: active) {
-  #arcs, #caps { --down: CanvasText; --up: LinkText; --cyc: LinkText; --nest: GrayText; --muted: CanvasText; --accent: Highlight; }
+  #arcs, #caps { --down: CanvasText; --up: LinkText; --cyc: LinkText; --nest: GrayText; --down-f: GrayText; --up-f: GrayText; --nest-f: GrayText; --muted: CanvasText; --accent: Highlight; }
   #arcs path.cyc { stroke-dasharray: 9 3; }
   #caps .cyc i { border-top-style: dashed; }
   .ic, .badge { forced-color-adjust: none; }
   .seg button.on, .row.sel { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .seg button.on:focus-visible, #rows:focus-visible .row.act.sel { outline-color: HighlightText; }
   .row.sel .metric, .row.sel .nm { color: HighlightText; }
+  .row.now .nm { forced-color-adjust: none; background: Mark; color: MarkText; }
   .row.sel .tog { background: Highlight; color: HighlightText; border-color: HighlightText; }
   .row.sep { border-top: 1px solid CanvasText; }
   .rail { forced-color-adjust: none; }
@@ -302,7 +320,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
       <label class="chk" title="Hide everything that is not assigned to a group"><input type="checkbox" id="optOnly"> Only groups</label>
     </div>
   </details>
-  <input type="search" id="find" aria-label="Find" placeholder="Find… (Enter = next)">
+  <div class="find"><input type="search" id="find" aria-label="Find" placeholder="Find… (Enter = next)"><span id="findCount" aria-hidden="true"></span></div>
   <button id="addGroup" aria-label="New group" title="Add an empty group (creates a view if needed)"><span class="wide">New group</span><span class="tight">+</span></button>
 </header>
 <main>
@@ -320,6 +338,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
       <p>Generate a viewer for a Java project with <code>depviewer path/to/project</code>, or drop a <code>deps.json</code> file here.</p>
     </div>
   </div>
+  <button id="otherEnd" hidden></button>
   </div>
   <aside aria-label="Details" tabindex="0"><div id="pbody"></div></aside>
 </main>

@@ -35,11 +35,11 @@ $('#levels').addEventListener('click', ev => {
 });
 const opt = (id, key, rebuild) => $(id).addEventListener('change', ev => {
   st[key] = ev.target.checked;
+  frozen = false;   // a list that stays would name what is hidden now
   if (!M) return;
   if (rebuild) build();
   analyze();
-  if (st.sel && (st.sel.hid || st.sel.gen !== gen)) st.sel = null;
-  st.selArc = null; draw(); showPanel();
+  draw(); showPanel();
 });
 opt('#optTests', 'tests'); opt('#optExt', 'ext'); opt('#optNest', 'nest'); opt('#optOnly', 'only', true);
 

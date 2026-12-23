@@ -86,8 +86,8 @@ open myproject.html
 |---|---|
 | Change the detail level | Groups (once you have some) · Packages · Files · Types · Members |
 | Open or close one row | Click **+ / −**, or double-click the row |
-| See what a row uses and what uses it | **Hover** the row; its arcs and related rows light up |
-| See the individual references | **Click** a row or an arc. The details panel lists every reference with kind and file:line. Click one to jump there |
+| See what a row uses and what uses it | **Hover** the row to see its arcs stand out, or **click** it to hide all others |
+| See the individual references | **Click** a row or an arc. The details panel lists every reference with kind and file:line. Click one to see it in the tree |
 | Find an element | Type in **Find…**, then **Enter** for the next match (**Shift+Enter** for the previous) |
 | Sort differently | **Show:** Levelize · A–Z · Lines · Elements (lines of code / number of types and members) |
 | Hide noise | In **Show**, untick **Tests** and **External** (JDK and library types); tick **Parent deps** to also see members using their own class |

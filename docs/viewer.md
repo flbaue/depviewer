@@ -14,7 +14,8 @@ same as the one in the header. The overview and the folded **Help** below it sta
 
 - **View** and its menu **⋯**, which also opens a `deps.json` with **Open…**.
 - The depth, **Groups · Packages · Files · Types · Members**, expands the whole tree to that level.
-  **Groups** shows only the groups and the arcs between them, without **External**. Opening a single
+  **Groups** shows only the groups and the arcs between them, without **External**. **Packages** shows
+  a package with subpackages without its files: open it with `+`. Opening a single
   row leaves the depth. Without groups it is off.
 - **Show** holds the [order](#sorting-and-levels) and the toggles **Tests**, **External** (JDK and
   library types; external types nothing visible uses are hidden), **Parent deps** (members using
@@ -53,18 +54,28 @@ of files, types, members, dependencies and cycles are in the overview.
 
 ## Details and navigation
 
-- Hover a row or an arc to highlight it and the rows it connects.
+- Hover a row or an arc to make its arcs thicker and fade the others. Red arcs do not fade. To an open
+  row, such as a group, belong the arcs that enter or leave it, not those inside it.
+- Select a row or an arc to hide all other arcs. The details say how many are hidden. **Overview** or
+  **Esc** shows them again.
+- A selection survives a change of depth: the nearest visible row or arc stands in for it.
+- If the two ends of a selected arc do not fit on the screen, a button at the edge leads to the other end.
 - Click a row for its details: kind, location, size, level, and everything it depends on and is
   used by, grouped by the visible row on the other side. Click an arc for the individual
-  references (kind and `file:line`). Click a reference to jump to its element.
+  references (kind and `file:line`). Click a reference to open both of its ends in the tree and select the
+  arc between them. The list stays.
+- A selected group lists the groups it depends on and the groups that use it, with their rows inside.
 - The header lists the scanned languages; one resolved by name (Kotlin) is marked *approximate*.
   One whose toolchain reported errors is marked *incomplete* with their number: references can be
   missing or unresolved, for example before `dart pub get` or without the jars. Java next to Kotlin
   is often incomplete, because `javac` does not see Kotlin; depviewer matches those references by name.
   A module's details show, per language, the tool and version, where it came from (override,
   the project, the `PATH` or pinned), the extractor and its version.
-- **Find…** highlights matching rows; **Enter** / **Shift+Enter** jump to the next/previous match
-  and expand the tree as needed. **Esc** clears the selection.
+- **Find…** highlights the rows whose name matches, at the depth shown. A closed row says how many
+  matches are inside it, and the field how many there are.
+- **Enter** / **Shift+Enter** in the field open the next/previous match, mark it and scroll to it. They do
+  not select it, so a selection stays. **Tab** then enters the tree at the match. Clearing the field, also
+  with **Esc**, closes what the search opened.
 
 ## Keyboard and screen reader
 
@@ -76,11 +87,11 @@ The **Tab** key goes through the header, the tree and the details. The tree is o
 | **→** | Open the row, then go to its first child |
 | **←** | Close the row, or go to its parent |
 | **Enter** or **Space** | Show the details of the row |
-| **Esc** | Hide the full name of a shortened row. Close the open menu, else clear the selection. From the details it leads back to the tree, but not from a choice such as **Group** |
+| **Esc** | Hide the full name of a shortened row. Close the open menu, else clear the selection. From the details it leads back to the tree |
 
 - To reach a single reference, press **Enter** on a row and **Tab** to the details. **Enter** opens a
-  row of *Depends on* or *Used by*, and **Tab** goes through its references. **Enter** on one jumps to
-  its element.
+  row of *Depends on* or *Used by*, and **Tab** goes through its references. **Enter** on one selects its
+  arc in the tree.
 - The details of a group have **+ Sub**, **Rename** and **Delete**. Its **Parent** and the **Group** of
   other elements replace dragging.
 - A screen reader hears the kind, level, position and open state of a row, how many references leave
@@ -91,7 +102,7 @@ The **Tab** key goes through the header, the tree and the details. The tree is o
 Known limits:
 
 - Arcs cannot be focused. Their references are in the details of the rows they connect.
-- Arcs that do not belong to the selection fade until they are hard to see. Only the colour tells a red arc from a blue
+- Only the colour tells a red arc from a blue
   one outside the high contrast mode.
 - Wider letter spacing set in the browser can cut off the end of long names in the tree.
 

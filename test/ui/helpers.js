@@ -23,8 +23,9 @@ function arcList(page) {
   }));
 }
 
-// Clicks the arc from `from` to `to`.
+// Clicks the arc from `from` to `to`. A selection hides other arcs, so it is cleared first.
 async function clickArc(page, from, to) {
+  if (await page.locator('#pbody [data-nav=overview]').count()) await page.locator('#pbody [data-nav=overview]').click();
   const a = (await arcList(page)).find(x => x.from === from && x.to === to);
   expect(a, `arc ${from} → ${to}`).toBeTruthy();
   await page.evaluate(i => document.querySelector(`#arcs path.hit[data-a="${i}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })), a.i);
@@ -36,6 +37,12 @@ const tree = page => page.evaluate(() => [...document.querySelectorAll('#rows .r
   .map(r => r.querySelector('.nm').textContent + '@' + r.className.match(/\bd(\d)\b/)[1]));
 
 // The letters of a row's icon, drawn by CSS.
-const iconText = (page, name) => row(page, name).locator('.ic').evaluate(e => getComputedStyle(e, '::before').content.replace(/"/g, ''));
+// A drawing in between can replace the row. A replaced element has no style, so look again.
+const iconText = async (page, name) => {
+  for (;;) {
+    const text = await row(page, name).locator('.ic').evaluate(e => e.isConnected ? getComputedStyle(e, '::before').content.replace(/"/g, '') : null);
+    if (text !== null) return text;
+  }
+};
 
 module.exports = { page_, row, openPhysical, arcList, clickArc, tree, iconText };

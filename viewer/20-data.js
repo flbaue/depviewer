@@ -26,11 +26,12 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 let D = null;   // loaded data (original structure)
 let M = null;   // display tree for the current view
 let V = { views: [], current: null };
-let gen = 0, rows = [], arcs = [], active = [], rowArcs = new Map();
+let gen = 0, rows = [], allArcs = [], arcs = [], active = [], rowArcs = new Map();
 let win = { lo: 0, hi: 0 }, geo = null;   // rows in the DOM (spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md), arc geometry
 const st = { sort: 'levelize', tests: false, ext: true, nest: false, only: false, level: 2, expanded: new Set(),
-  part: new Set(), bare: false,   // the depth Groups: groups that show only their subgroups, and whether it is on
-  sel: null, selArc: null, active: null, hover: null, hoverArc: null, query: '', findPos: -1, editing: null };
+  part: new Set(), bare: false,   // rows that show only their subgroups or subpackages, and whether the depth Groups is on
+  pick: null, sel: null, selArc: null,   // what the user selected, and the visible row or arc that stands for it (33-selection.js)
+  active: null, hover: null, hoverArc: null, query: '', editing: null };
 
 // ------------------------------------------------------------------ data
 
@@ -44,16 +45,17 @@ function load(data) {
     n.mod = n.op ? n.op.mod : n.n;
     n.okey = n.k === 'module' ? 'R:' + n.n : n.k === 'package' ? 'P:' + n.mod + ':' + n.q : n.k === 'file' ? 'F:' + n.mod + ':' + n.path
       : n.k === 'ext-root' ? 'X' : n.k === 'ext-package' ? 'XP:' + n.q : n.k === 'ext-type' ? 'XT:' + n.q : null;
+    n.unit = n.k === 'file' || n.k === 'ext-package' ? n : n.op ? n.op.unit : null;   // one end of a place (DT-027)
     if (n.okey) { byOKey.set(n.okey, n); if (UNIT.has(n.k)) n.key = n.okey; }
   }
-  const edges = data.edges.map(([f, t, k, c, l]) => ({ f: nodes[f], t: nodes[t], k: kinds[k] || 'uses', c: c || 1, lines: l || [] }));
+  const edges = data.edges.map(([f, t, k, c, l], i) => ({ i, f: nodes[f], t: nodes[t], k: kinds[k] || 'uses', c: c || 1, lines: l || [] }));
   const analysis = Array.isArray(data.analysis) ? data.analysis.filter(a => a && typeof a === 'object') : [];
   D = { title: data.title || 'Dependencies', generated: data.generated || '', errors: data.errors || 0, nodes, edges, byOKey, analysis };
   $('#title').textContent = D.title;
   showLanguages();
   document.title = D.title + ' – Dependencies';
   $('#empty').hidden = true;
-  st.sel = st.selArc = st.active = st.hover = null; activeAt = 0;
+  st.pick = st.active = st.hover = null; activeAt = 0;
   loadViews();
   build();
   // ?level=0..4 opens the tree at Groups / Packages / Files / Types / Members (default: Files)
@@ -165,7 +167,7 @@ function renderViewSel() {
 
 function switchView(id) {
   V.current = id || null; saveViews(); renderViewSel();
-  st.sel = st.selArc = null;
+  st.pick = null;
   build(); expandTo(st.level); refresh();
 }
 
@@ -367,23 +369,23 @@ function build() {
   };
   roots.forEach(r => walk(r, []));
   M = { roots, free, oneModule, groups, nodes: list, byKey: new Map(list.map(n => [n.key, n])) };
-  if (st.sel) st.sel = M.byKey.get(st.sel.key) || null;
   $('#levels button[data-v="0"]').disabled = !groups.length;
 }
 
-// Depth 0 shows only the groups (without groups the packages): no External, and of a group with code and
-// subgroups only the subgroups (`part`).
+// Depth 0 shows only the groups (without groups the packages) and no External. At Groups and Packages, a group
+// with code and subgroups shows only those (`part`), and so does a package with files and subpackages.
 function expandTo(L) {
   st.level = L;
-  st.expanded.clear(); st.part.clear();
+  st.expanded.clear(); st.part.clear(); opened = null;
   st.bare = L === 0 && M.groups.length > 0;
   if (L === 0) L = st.bare ? 0 : 1;
   for (const n of M.nodes) {
     if (!n.children.length) continue;
     const lv = LEVEL[n.k];
-    if (!L) { if (n.k === 'group' && n.children.some(c => c.k === 'group')) (n.children.every(c => c.k === 'group') ? st.expanded : st.part).add(n.key); continue; }
-    if (L === 1 ? (n.k === 'group' || n.k === 'ungrouped' || n.k === 'module' || n.k === 'ext-root' || (n.k === 'package' && n.children.some(c => c.k === 'package'))) : lv < L)
-      st.expanded.add(n.key);
+    if (n.k === (L ? 'package' : 'group') && L < 2) {
+      const own = n.children.filter(c => c.k === n.k).length;
+      if (own) (own === n.children.length ? st.expanded : st.part).add(n.key);
+    } else if (L && lv < Math.max(L, 1) && (L > 1 || n.k !== 'ext-package')) st.expanded.add(n.key);
   }
   press('#levels button', b => +b.dataset.v === L);
 }
@@ -394,7 +396,7 @@ function leaveDepth() { st.bare = false; press('#levels button', () => false); }
 // Opens what `n` is in.
 function openTo(n) {
   for (const [i, a] of n.anc.slice(0, -1).entries()) {
-    if (st.expanded.has(a.key) || (st.part.has(a.key) && n.anc[i + 1].k === 'group')) continue;
+    if (st.expanded.has(a.key) || (st.part.has(a.key) && n.anc[i + 1].k === a.k)) continue;
     if (st.bare) leaveDepth();
     st.part.delete(a.key); st.expanded.add(a.key);
   }
