@@ -59,8 +59,12 @@ test('FR-140: the panel lists the cycles, and selecting one shows only its arcs 
 });
 
 const node = (n, k, p, more) => ({ n, k, ...(p == null ? {} : { p }), ...more });
-const loadModel = (page, title, nodes, pairs) => page.setInputFiles('#file', { name: title + '.json', mimeType: 'application/json',
-  buffer: Buffer.from(JSON.stringify({ title, edgeKinds: ['uses'], nodes, edges: pairs.map(([f, t]) => [f, t, 0, 1, [1]]) })) });
+// The page reads the file after the event, so this waits until it shows.
+const loadModel = async (page, title, nodes, pairs) => {
+  await page.setInputFiles('#file', { name: title + '.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ title, edgeKinds: ['uses'], nodes, edges: pairs.map(([f, t]) => [f, t, 0, 1, [1]]) })) });
+  await expect(page.locator('#rows .row').first()).toBeVisible();
+};
 
 test('FR-140: a cycle closed away is opened, so its arcs show', async ({ page }) => {
   const nodes = [node('m1', 'module'), node('a', 'package', 0, { q: 'a' }), node('A.java', 'file', 1, { path: 'm1/a/A.java' }), node('b', 'package', 0, { q: 'b' }), node('B.java', 'file', 3, { path: 'm1/b/B.java' }), node('m2', 'module'), node('C.java', 'file', 5, { path: 'm2/C.java' })];
