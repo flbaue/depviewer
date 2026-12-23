@@ -48,7 +48,7 @@ For every skipped input and every language with errors, the gaps that [[FR-145-r
 - **Viewer.** The tooltip of the *incomplete* mark names the causes and what to try.
 - **Docs.** A page "Incomplete results" explains each code. `docs/agents.md` tells agents that no violations on an incomplete scan prove nothing, to try the fix and scan again, and otherwise to report the gap. A scan whose only cause is `java-kotlin-references` is excepted.
 
-depviewer only suggests a command and never runs it ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]). Exit codes do not change.
+depviewer only suggests a command and never runs it ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]). Causes do not change the exit code. [[FR-145-report-the-gaps-of-a-scan-in-check]] says which gaps do.
 
 ## Acceptance criteria
 

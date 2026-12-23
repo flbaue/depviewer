@@ -12,10 +12,10 @@ kind: "release"
 release-key: "m10-answers-at-a-glance"
 target-date:
 responsible: "[[STK-004-maintainer]]"
-targets: [{"to": "[[FR-113-summarise-dependencies-between-elements]]"}, {"to": "[[FR-114-show-cycles-in-short]]"}, {"to": "[[FR-115-summarise-the-violations-by-rule]]"}, {"to": "[[FR-145-report-the-gaps-of-a-scan-in-check]]"}]
+targets: [{"to": "[[FR-113-summarise-dependencies-between-elements]]"}, {"to": "[[FR-114-show-cycles-in-short]]"}, {"to": "[[FR-115-summarise-the-violations-by-rule]]"}]
 uses: []
 ---
 
 # m10: answers at a glance
 
-**Deliverable.** `query` and `check` answer in a form an agent or a person reads at a glance: dependencies between elements summarised, cycles in short and violations summarised by rule. `check` also says what its scan left out. When it is delivered, the maintainer tags it. The tag is planned as `v0.11.0`.
+**Deliverable.** `query` and `check` answer in a form an agent or a person reads at a glance: dependencies between elements summarised, cycles in short and violations summarised by rule. When it is delivered, the maintainer tags it. The tag is planned as `v0.11.0`.
