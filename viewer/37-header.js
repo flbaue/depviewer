@@ -104,4 +104,3 @@ $('#viewFile').addEventListener('change', ev => {
   };
   r.readAsText(f);
 });
-

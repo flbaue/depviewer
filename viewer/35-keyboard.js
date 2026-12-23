@@ -52,7 +52,7 @@ function treeKey(key) {
       toggle(n); return goTo(n);
     case 'ArrowLeft':
       if (open) toggle(n);
-      else if (st.part.has(n.key)) { st.part.delete(n.key); draw(); return goTo(n); }
+      else if (st.part.has(n.key)) { st.part.delete(n.key); leaveDepth(); draw(); if (st.pick) showPanel(); return goTo(n); }
       return goTo(open || !n.parent ? n : n.parent);
     case 'Enter': case ' ':
       goTo(n);
