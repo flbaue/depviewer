@@ -7,7 +7,8 @@ Reference for the viewer's features. For a guided first tour see the
 
 While a project has no view, the details panel starts with a short guide: how to read the arcs, how to
 look closer and how to draw the first group. **✕** closes it, and the browser remembers that for the
-viewers of all projects. The legend and the help below it stay.
+viewers of all projects. Its button **New group** does the
+same as **+ Group** in the header. The overview and the folded **Help** below it stay.
 
 ## Tree and arcs
 
@@ -15,10 +16,18 @@ viewers of all projects. The legend and the help below it stay.
   child are merged (`com.example.domain`).
 - Arcs connect the **visible** rows. A collapsed node rolls up the dependencies of everything
   inside it, so you can look at the same code at package, file, type or member level.
-- Downward dependencies arc on the left (green), upward ones on the right (blue). Upward
+- Downward dependencies arc on the left (grey), upward ones on the right (blue). Upward
   dependencies that close a cycle are red, and every row that is part of a cycle gets a red bar.
-  Thicker arcs stand for more references.
-- Arcs never cover the labels: long arcs become tall, narrow ellipses instead.
+  Thicker arcs stand for more references. The captions above the arcs say the same.
+- Arcs never cover the labels: long arcs become tall, narrow ellipses instead. A dotted line leads
+  from a name to its anchor.
+- Packages have a folder, files a page with the letters of their language and types a circle with a
+  letter. Members have no icon: the brackets after a name mark a method.
+- Long names are shortened, so that the tree never scrolls sideways: a signature becomes `name(…)`,
+  any other name loses its middle. Point at the row, or go to it with the keyboard, to see the full
+  name. The details show it too.
+- While you scroll, the group and the file of the topmost row stay visible at the top. Click one to
+  scroll to its row.
 
 ## Sorting and levels
 
@@ -71,10 +80,9 @@ The **Tab** key goes through the header, the tree and the details. The tree is o
 Known limits:
 
 - Arcs cannot be focused. Their references are in the details of the rows they connect.
-- The arcs' colours have too little contrast on the darker rows in light mode, and arcs that do not
-  belong to the selection fade until they are hard to see. Only the colour tells a red arc from a blue
+- Arcs that do not belong to the selection fade until they are hard to see. Only the colour tells a red arc from a blue
   one outside the high contrast mode.
-- Wider letter spacing set in the browser can make long names in the tree run into the arcs.
+- Wider letter spacing set in the browser can cut off the end of long names in the tree.
 
 ## Views and groups
 
@@ -88,6 +96,10 @@ changing it. Each view is an independent set of groups; keep as many as you like
   selected element. A package takes everything inside it; a more specific assignment wins. Types
   and members move with their file. Dragging an element (or a group) onto an ungrouped row moves
   it back out.
+- A coloured rail at the left edge shows the group of each row, with one more rail for each nested
+  group. Code without a group stands under the row **Not in a group**. With a single module, only
+  that part shows the module's row. To move a whole module back out of a group, use **✕** in the
+  group's details.
 - Collapse groups to see, and levelize, the dependencies between them: every blue or red arc
   between groups goes against the order you defined. **Only groups** hides what is not assigned.
 - The **⋯** menu creates, duplicates, renames, deletes, exports and imports views.
@@ -110,7 +122,7 @@ Scanned with `--views architecture.json` (or `check --out`), a view with `match`
   pattern)**. Its **✕** removes the manual assignment, and the pattern applies again. The viewer
   does not edit patterns or rules, and places a type matched on its own with its file.
 - An arc's details list the rule violations on it, with rule, severity and **exact** or **by name**
-  (Kotlin). An arc with an error is drawn in the violation colour even when it points downward. An
+  (Kotlin). An arc with an error is drawn blue even when it points downward, and a caption says so. An
   element that `no-ungrouped` reports lists the rule in its own details.
 - *Export views* writes `version`, `match`, `rules` and every other field of the file, such as
   `exclude` and `$schema`, back unchanged, with your manual assignments and without what the

@@ -24,13 +24,14 @@ function markActive() {
   const el = st.active && rowEl(st.active.row);
   if (el) { el.classList.add('act'); rowsEl.setAttribute('aria-activedescendant', el.id); }
   else rowsEl.removeAttribute('aria-activedescendant');
+  drawPins(); showFullName();
 }
 
 function setActive(n) { st.active = n; activeAt = n.row; markActive(); }
 
-// Makes a visible row the active one and scrolls just as far as it takes to see it.
+// Makes a visible row the active one and scrolls just as far as it takes to see it, below the rows at the top.
 function goTo(n) {
-  const top = n.row * H, low = top + H - view.clientHeight;
+  const top = (n.row - pinsAbove(n)) * H, low = (n.row + 1) * H - view.clientHeight;
   if (view.scrollTop > top) view.scrollTop = top;
   else if (view.scrollTop < low) view.scrollTop = low;
   renderWindow(false);
@@ -69,7 +70,9 @@ window.addEventListener('blur', () => { away = document.activeElement === rowsEl
 rowsEl.addEventListener('focus', () => {
   if (!pointing && !away && st.active) goTo(st.active);
   away = false;
+  drawPins(); showFullName();
 });
+rowsEl.addEventListener('blur', () => { drawPins(); showFullName(); });
 
 // What a screen reader hears of a row after its name: kind, references and state. Level, position and
 // whether it is open are ARIA attributes of their own.
@@ -139,6 +142,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
   // Esc first closes the open menu. Then it clears the selection, also in Find…, but not while a group
   // name or another field is edited. From the panel, whose content it takes away, it leads to the tree.
+  $('#full').hidden = true;
   const menu = $('#viewMenu');
   if (menu.open) { menu.open = false; menu.querySelector('summary').focus(); return; }
   if (ev.target.id !== 'find' && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;

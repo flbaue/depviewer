@@ -4,11 +4,12 @@ const EMBEDDED = /*DEPS_DATA*/null;
 const EMBEDDED_VIEWS = /*DEPS_VIEWS*/null;
 
 const H = 24, IND = 16;
-const LEVEL = { group: 0, module: 0, package: 1, file: 2, class: 3, interface: 3, enum: 3, record: 3, annotation: 3,
+const ARCS_L = 30, ARCS_R = 64;   // what the arcs keep left and right of the anchors in a window below 700 pixels
+const LEVEL = { group: 0, ungrouped: 0, module: 0, package: 1, file: 2, class: 3, interface: 3, enum: 3, record: 3, annotation: 3,
   object: 3, typealias: 3, namespace: 3, mixin: 3, extension: 3, ctor: 4, method: 4, field: 4, enumconst: 4, 'ext-root': 0, 'ext-package': 2, 'ext-type': 3 };
 const KRANK = { group: -1, module: 0, package: 1, 'ext-package': 1, file: 2, 'ext-type': 2, class: 3, interface: 3, enum: 3,
-  record: 3, annotation: 3, object: 3, typealias: 3, namespace: 3, mixin: 3, extension: 3, enumconst: 4, ctor: 5, method: 6, field: 7, 'ext-root': 9 };
-const KIND_LABEL = { group: 'Group', module: 'Module', package: 'Package', file: 'Source file', class: 'Class', interface: 'Interface',
+  record: 3, annotation: 3, object: 3, typealias: 3, namespace: 3, mixin: 3, extension: 3, enumconst: 4, ctor: 5, method: 6, field: 7, ungrouped: 8, 'ext-root': 9 };
+const KIND_LABEL = { group: 'Group', ungrouped: 'Code without a group', module: 'Module', package: 'Package', file: 'Source file', class: 'Class', interface: 'Interface',
   enum: 'Enum', record: 'Record', annotation: 'Annotation type', ctor: 'Constructor', method: 'Method', field: 'Field',
   enumconst: 'Enum constant', object: 'Object', typealias: 'Type alias', namespace: 'Namespace', mixin: 'Mixin', extension: 'Extension', 'ext-root': 'External', 'ext-package': 'External package', 'ext-type': 'External type' };
 const VIS = { '+': 'public', '#': 'protected', '-': 'private', '~': 'package-private' };
@@ -286,11 +287,14 @@ function rebuildAt(o) {
 
 function findDisplay(o) {
   if (o.gen === gen && !CONTAINER.has(o.k)) return o;
-  return M.nodes.find(n => n.origins && n.origins.includes(o)) || M.nodes.find(n => UNIT.has(n.k) && isOrigDesc(n, o)) || null;
+  // The only module has no row in a group: the group stands for it.
+  return M.nodes.find(n => n.origins && n.origins.includes(o)) || (o.k === 'module' && curView() && M.byKey.get('G:' + decide(curView(), o).gid)) ||
+    M.nodes.find(n => UNIT.has(n.k) && isOrigDesc(n, o)) || null;
 }
 
 // Build the display tree: groups first (each with the module/package path of its elements),
-// then everything not assigned, in its physical structure.
+// then everything not assigned, in its physical structure under a row "Not in a group", then External.
+// With one module a group leaves out its row (spec/wiki/functional-requirements/FR-133-show-a-plain-tree-with-captioned-arcs.md).
 function build() {
   gen++;
   const v = curView();
@@ -305,13 +309,14 @@ function build() {
     else topGroups.push(g);
   }
   for (const g of groups) for (const c of g.children) c.parent = g;
-  const top = [], clones = new Map();
+  const top = [], clones = new Map(), oneModule = D.nodes.filter(n => n.k === 'module').length === 1;
   for (const n of D.nodes) if (!CONTAINER.has(n.k)) { n.parent = n.op; n.children = n.oc.slice(); }
   const eff = n => {
     const d = v ? decide(v, n).gid : null;
     return d ? gById.get(d) || null : null;
   };
   const container = (o, G) => {
+    if (G && oneModule && o.k === 'module') return G;
     const key = (G ? G.key : '') + '/' + o.okey;
     let c = clones.get(key);
     if (c) return c;
@@ -323,7 +328,10 @@ function build() {
   };
   for (const u of D.nodes) if (UNIT.has(u.k)) { const p = container(u.op, eff(u)); u.parent = p; p.children.push(u); }
 
-  const roots = v && st.only ? topGroups : topGroups.concat(top);
+  const loose = top.filter(n => n.k !== 'ext-root');
+  const free = topGroups.length && loose.length ? mk({ key: 'U', n: 'Not in a group', k: 'ungrouped', q: 'Not in a group', clone: false, children: loose }) : null;
+  if (free) for (const n of loose) n.parent = free;
+  const roots = v && st.only ? topGroups : topGroups.concat(free ? [free, ...top.filter(n => n.k === 'ext-root')] : top);
   const compact = n => {
     while (n.k === 'package' && n.children.length === 1 && n.children[0].k === 'package') {
       const c = n.children[0];
@@ -331,7 +339,7 @@ function build() {
       n.origin = c.origin; n.origins.push(c.origin);
       n.children = c.children; n.children.forEach(g => g.parent = n);
     }
-    if (n.clone || n.k === 'group') n.children.forEach(compact);
+    if (n.clone || n.k === 'group' || n === free) n.children.forEach(compact);
   };
   roots.forEach(compact);
 
@@ -347,13 +355,13 @@ function build() {
     n.loc = n.loc0;
     n.children.forEach(c => walk(c, n.anc));
     n.elems = n.children.reduce((s, c) => s + c.elems + (LEVEL[c.k] >= 3 && !c.ext ? 1 : 0), 0);
-    if (CONTAINER.has(n.k) || n.k === 'group') {
+    if (CONTAINER.has(n.k) || n.k === 'group' || n === free) {
       n.test = n.children.length > 0 && n.children.every(c => c.test);
       n.loc = n.children.reduce((s, c) => s + c.loc, 0);
     }
   };
   roots.forEach(r => walk(r, []));
-  M = { roots, groups, nodes: list, byKey: new Map(list.map(n => [n.key, n])) };
+  M = { roots, free, groups, nodes: list, byKey: new Map(list.map(n => [n.key, n])) };
   if (st.sel) st.sel = M.byKey.get(st.sel.key) || null;
 }
 
@@ -363,7 +371,7 @@ function expandTo(L) {
   for (const n of M.nodes) {
     if (!n.children.length) continue;
     const lv = LEVEL[n.k];
-    if (L === 1 ? (n.k === 'group' || n.k === 'module' || n.k === 'ext-root' || (n.k === 'package' && n.children.some(c => c.k === 'package'))) : lv < L)
+    if (L === 1 ? (n.k === 'group' || n.k === 'ungrouped' || n.k === 'module' || n.k === 'ext-root' || (n.k === 'package' && n.children.some(c => c.k === 'package'))) : lv < L)
       st.expanded.add(n.key);
   }
   press('#levels button', b => +b.dataset.v === L);

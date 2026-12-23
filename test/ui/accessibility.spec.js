@@ -1,5 +1,5 @@
 // QR-008: WCAG 2.1 A and AA with axe-core, text spacing, control borders and forced colours.
-// Arcs on row colours, also while a row is hovered, come with FR-133 and FR-135.
+// test/checks/viewer_contrast.py checks the arcs on row colours. While a row is hovered they come with FR-135.
 const { test, expect } = require('@playwright/test');
 const axe = require('axe-core');
 const { page_, row, openPhysical, clickArc } = require('./helpers');
@@ -66,7 +66,7 @@ test.describe('forced colours', () => {
     expect(await css('#levels button[aria-pressed=true]', 'backgroundColor')).not.toBe(await css('#levels button[aria-pressed=false]', 'backgroundColor'));
     await row(page, 'Order.java').locator('.nm').click();
     expect(await css('#rows .row.sel', 'backgroundColor')).not.toBe(canvas);
-    expect(await css('#rows .row.ing', 'backgroundColor', '::after')).not.toBe(canvas);
+    expect(await css('#rows .row .rail', 'backgroundColor')).not.toBe(canvas);
     expect(await css('#arcs circle.anc', 'fill')).not.toBe(canvas);
     for (const kind of ['down', 'up', 'cyc']) expect(await css(`#arcs path.arc.${kind}`, 'stroke'), kind).not.toBe(canvas);
   });

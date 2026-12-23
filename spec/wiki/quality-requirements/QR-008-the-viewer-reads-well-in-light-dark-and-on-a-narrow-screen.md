@@ -33,6 +33,6 @@ Changes to layout or CSS are checked in light mode, dark mode and at phone width
   - With forced colours, the active values of depth and [[DT-028-focus|focus]] and the selected row differ from the others in more than bold text, and the rails, anchors and arcs are visible.
 
 **Applies to.** [[BB-013-viewer]].
-**Coverage.** `test/ui/accessibility.spec.js` checks axe-core, text spacing and forced colours, `test/ui/narrow.spec.js` the width and the text on screen, and `test/checks/viewer_contrast.py` text on every row colour and control borders. Not met yet: the contrast of arcs, also while a row is hovered, and a second sign for red arcs. They come with [[FR-133-show-a-plain-tree-with-captioned-arcs]], [[FR-135-isolate-the-arcs-of-a-selection]] and [[FR-141-label-the-arcs-and-rows-that-break-rules]].
+**Coverage.** `test/ui/accessibility.spec.js` checks axe-core, text spacing and forced colours, `test/ui/narrow.spec.js` the width and the text on screen, and `test/checks/viewer_contrast.py` text and arcs on every row colour and control borders ([[FR-133-show-a-plain-tree-with-captioned-arcs]]). Not met yet: the contrast of arcs while a row is hovered, and a second sign for red arcs. They come with [[FR-135-isolate-the-arcs-of-a-selection]] and [[FR-141-label-the-arcs-and-rows-that-break-rules]].
 
 **Tensions.** None known.

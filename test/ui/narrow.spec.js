@@ -6,7 +6,8 @@ const { page_, row, openPhysical } = require('./helpers');
 
 // Every visible text element: its colour, the first opaque background behind it and the contrast.
 const contrasts = page => page.evaluate(() => {
-  const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+  // A mixed colour, as of a group's row, reads color(srgb 0.9 0.8 0.7).
+  const rgb = s => (s.match(/[\d.]+/g) || []).map((v, i) => s.startsWith('color(') && i < 3 ? v * 255 : +v);
   const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
     .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
   const bg = el => {

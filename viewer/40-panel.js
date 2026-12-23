@@ -11,12 +11,13 @@ function groupOptions(v, selected, exclude) {
 const GUIDE_KEY = 'depviewer:guide';
 let guideClosed = false;
 try { guideClosed = localStorage.getItem(GUIDE_KEY) === 'closed'; } catch (e) { /* storage unavailable */ }
+let helpOpen = false;   // the help is folded until the user opens it
 const guideShown = () => !guideClosed && !V.views.length;
 const guideHtml = () => `<section class="guide" aria-label="First steps">
       <div class="head"><h2>First steps</h2><button data-guide="close" aria-label="Close the guide" title="Close the guide">✕</button></div>
-      <ol><li><b>Read the arcs.</b> An arc connects a row with one it depends on. Green arcs on the left point down, blue ones on the right point up. Red ones close a cycle.</li>
+      <ol><li><b>Read the arcs.</b> An arc connects a row with one it depends on. Grey arcs on the left point down, blue ones on the right point up. Red ones close a cycle.</li>
       <li><b>Look closer.</b> Click <b>+</b> to open a row. Click a row or an arc to see its dependencies here.</li>
-      <li><b>Draw your first group.</b> Click <b>+ Group</b>, type a name and press Enter. Then drag packages, files or modules onto it. The code itself does not change.</li></ol></section>`;
+      <li><b>Draw your first group.</b> Click <button data-guide="group">New group</button>, type a name and press Enter. Then drag packages, files or modules onto it. The code itself does not change.</li></ol></section>`;
 function closeGuide() {
   guideClosed = true;
   try { localStorage.setItem(GUIDE_KEY, 'closed'); } catch (e) { /* storage unavailable */ }
@@ -37,13 +38,9 @@ function renderPanel() {
   const n = st.sel;
   if (!n) {
     const v = curView(), guide = guideShown();
-    pbody.innerHTML = `${guide ? guideHtml() : ''}<h3 style="margin-top:0">Legend</h3><div class="legend">
-      <i style="border-color:var(--down)"></i><span>Downward dependency (left side)</span>
-      <i style="border-color:var(--up)"></i><span>Upward dependency (right side)</span>
-      <i style="border-color:var(--cyc)"></i><span>Upward dependency that closes a cycle</span>
-      ${v && v.violations && v.violations.length ? '<i style="border-color:var(--up)"></i><span>Dependency that breaks a rule (also on the left side)</span>' : ''}
-      <i style="border-color:var(--nest);border-top-style:dashed"></i><span>Dependency on own parent (“Parent deps”)</span></div>
-      <div class="help"><h3>Groups &amp; views</h3>
+    pbody.innerHTML = `${guide ? guideHtml() : ''}<h2>Overview</h2><p class="help">Select a row or an arc to see its dependencies.</p>
+      ${D.errors ? `<p class="help">The scan reported ${D.errors} compile errors; references that could not be resolved are listed under External › (unresolved).</p>` : ''}
+      <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
       ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
       <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
@@ -52,19 +49,18 @@ function renderPanel() {
       <h3>How to use</h3>
       <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
       <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; a red bar marks elements that are part of a cycle.</p>
-      <p>Hover a row or arc to highlight it, click to see the individual references with line numbers. Double-click a row (or click +/−) to expand it.</p>
-      ${D.errors ? `<p>The scan reported ${D.errors} compile errors; references that could not be resolved are listed under External › (unresolved).</p>` : ''}</div>`;
+      <p>Hover a row or arc to highlight it, click to see the individual references with line numbers. Double-click a row (or click +/−) to expand it.</p></div></details>`;
     return;
   }
   const out = active.filter(e => within(e.f, n) && !within(e.t, n) && (!e.nest || st.nest));
   const inc = active.filter(e => within(e.t, n) && !within(e.f, n) && (!e.nest || st.nest));
   const sum = l => l.reduce((s, e) => s + e.c, 0);
-  const cycWith = n.cyc ? (n.parent ? n.parent.sorted : M.sorted).filter(x => x !== n && x.scc === n.scc) : [];
+  const cycWith = n.cyc ? (n.parent && n.parent !== M.free ? n.parent.sorted : M.top).filter(x => x !== n && x.scc === n.scc) : [];
   const kv = [['Kind', (KIND_LABEL[n.k] || n.k) + (n.v && VIS[n.v] && !n.ext ? ` · ${VIS[n.v]}` : '') + (n.st ? ' · static' : '')]];
   if (n.file && LEVEL[n.k] >= 2 && !n.ext) kv.push(['Location', `${n.file.path || n.file.n}${n.line > 1 ? ':' + n.line : ''}`]);
   if (n.loc) kv.push(['Lines', n.loc]);
   if (n.elems) kv.push(['Elements', n.elems]);
-  if (st.sort === 'levelize') kv.push(['Level', n.level]);
+  if (st.sort === 'levelize' && n !== M.free) kv.push(['Level', n.level]);
   if (n.k === 'module' && !n.ext) for (const [lang, what] of provenanceOf(n.mod)) kv.push([esc(lang), what]);
   let extra = '';
   if (n.k === 'group') {
@@ -115,7 +111,7 @@ function reveal(n, select = true) {
   if (n.row < 0) return;   // still hidden, e.g. by Only groups
   setActive(n);
   const y = n.row * H;
-  if (y < view.scrollTop || y > view.scrollTop + view.clientHeight - H) { view.scrollTop = y - view.clientHeight / 2; renderWindow(false); }
+  if (y < view.scrollTop + pinsAbove(n) * H || y > view.scrollTop + view.clientHeight - H) { view.scrollTop = y - view.clientHeight / 2; renderWindow(false); }
 }
 
 function toggle(n) {
@@ -181,8 +177,8 @@ rowsEl.addEventListener('keydown', ev => {
   ev.stopPropagation();
 });
 rowsEl.addEventListener('focusout', ev => { if (ev.target.classList.contains('gname') && st.editing) commitEdit(ev.target, true); });
-rowsEl.addEventListener('mousemove', ev => { const n = nodeAt(ev.target); if (n !== st.hover) { st.hover = n; focus(); } });
-rowsEl.addEventListener('mouseleave', () => { st.hover = null; focus(); });
+rowsEl.addEventListener('mousemove', ev => { const n = nodeAt(ev.target); if (n !== st.hover) { st.hover = n; focus(); showFullName(); } });
+rowsEl.addEventListener('mouseleave', () => { st.hover = null; focus(); showFullName(); });
 
 // Drag & drop: elements onto a group assign them; a group onto another group nests it.
 // Dropping onto an ungrouped row ungroups the element / moves the group to the top level.
@@ -244,7 +240,8 @@ svg.addEventListener('click', ev => {
 });
 
 pbody.addEventListener('click', ev => {
-  if (ev.target.closest('[data-guide]')) { closeGuide(); return; }
+  const g = ev.target.closest('[data-guide]');
+  if (g) { if (g.dataset.guide === 'group') addGroup(); else closeGuide(); return; }
   const act = ev.target.closest('[data-act]');
   if (act) { groupAction(act.dataset.act, st.sel); return; }
   const x = ev.target.closest('[data-unassign]');
@@ -257,6 +254,7 @@ pbody.addEventListener('click', ev => {
   else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && findDisplay(o); }
   if (n) reveal(n);
 });
+pbody.addEventListener('toggle', ev => { if (ev.target.classList.contains('fold')) helpOpen = ev.target.open; }, true);
 pbody.addEventListener('change', ev => {
   if (ev.target.dataset.assign) assign(ev.target.dataset.assign, ev.target.value || null);
   else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
@@ -347,13 +345,13 @@ $('#viewFile').addEventListener('change', ev => {
 // The elements whose name contains the query, in the order of the tree.
 function matches() {
   const hits = [];
-  const walk = l => l.forEach(n => { if (n.n.toLowerCase().includes(st.query)) hits.push(n); walk(n.sorted); });
+  const walk = l => l.forEach(n => { if (isMatch(n)) hits.push(n); walk(n.sorted); });
   if (M && st.query) walk(M.sorted);
   return hits;
 }
 $('#find').addEventListener('input', ev => {
   st.query = ev.target.value.trim().toLowerCase(); st.findPos = -1;
-  rowsEl.querySelectorAll('.row').forEach(r => r.classList.toggle('match', !!st.query && rows[+r.dataset.r].n.toLowerCase().includes(st.query)));
+  rowsEl.querySelectorAll('.row').forEach(r => r.classList.toggle('match', isMatch(rows[+r.dataset.r])));
   const n = matches().length;
   if (st.query) announce(`${n || 'No'} match${n === 1 ? '' : 'es'}`); // Esc empties the field and has its own text
 });
@@ -385,7 +383,7 @@ window.addEventListener('drop', ev => {
 
 let raf = 0, lastW = 0;
 new ResizeObserver(() => { if (view.clientWidth === lastW) return renderWindow(false); lastW = view.clientWidth; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }).observe(view);
-view.addEventListener('scroll', () => renderWindow(false), { passive: true });
+view.addEventListener('scroll', () => { renderWindow(false); drawPins(); }, { passive: true });
 
 // ?bench: click through the expensive actions once and publish their times in ms, including
 // style and layout (read by scripts/check.sh, spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md).

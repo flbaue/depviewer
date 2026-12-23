@@ -8,7 +8,7 @@ every capture (the `sys42-capture` skill).
 - [[DT-001-model]] Model (depviewer, review)
 - [[DT-002-element]] Element (depviewer, review)
 - [[DT-003-dependency]] Dependency (depviewer, review)
-- [[DT-004-arc]] Arc (depviewer, accepted)
+- [[DT-004-arc]] Arc (depviewer, review)
 - [[DT-005-module]] Module (depviewer, accepted)
 - [[DT-006-external]] External (depviewer, review)
 - [[DT-007-levelization]] Levelization (depviewer, accepted)

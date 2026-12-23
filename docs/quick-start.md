@@ -70,14 +70,14 @@ open myproject.html
 - **Left:** your code as a tree: module › package › file › type › member. Each row has a dot in
   the arc column.
 - **Arcs** connect rows that depend on each other. The arrow points at the dependency.
-  - **Green, left side:** downward dependency. This is the normal direction.
+  - **Grey, left side:** downward dependency. This is the normal direction.
   - **Blue, right side:** upward dependency.
   - **Red, right side:** upward dependency that closes a **cycle**. Rows that are part of a cycle
     get a red bar on their left edge.
 - **Collapsed rows roll up** everything inside them: the arcs of a collapsed package are the
   dependencies of all its files.
 - **Levelize** (the default sort) puts every element above the elements it depends on. Lines
-  between rows separate levels. In a clean design almost all arcs are green.
+  between rows separate levels. In a clean design almost all arcs are grey.
 - The header shows totals and how many cycles there are, at which level.
 
 ## 5. Explore
