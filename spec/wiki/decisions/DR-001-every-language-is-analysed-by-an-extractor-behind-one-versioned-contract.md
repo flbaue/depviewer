@@ -49,7 +49,7 @@ Chosen option: **1**, because it gives one contract for everything and a languag
 
 1. Extractors are grouped by ecosystem: `jvm` (Java, Kotlin, written in Java, JDK only), `typescript`, `dart`, later `swift`, `python`, `go`, `dotnet`.
 2. The core starts each extractor once per scan with all its modules.
-3. Toolchains: override, project version, `PATH`, pinned download, else skip. The project version needs `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]). Only versions in the extractor's supported range are used ([[FR-010-choose-the-toolchain-in-a-fixed-order]]).
+3. Toolchains: override, project version, `PATH`, pinned download, else skip. Every scan uses the project version ([[FR-147-use-the-project-s-toolchain-on-every-scan]]). Only versions in the extractor's supported range are used ([[FR-010-choose-the-toolchain-in-a-fixed-order]]).
 4. Provenance per language and module, not per dependency ([[FR-011-record-the-provenance-of-every-language-and-module]]).
 5. A versioned contract with a conformance test ([[CC-002-extractor-contract]]).
 6. References between ecosystems are not linked, except by identical qualified name and language family as a fallback.

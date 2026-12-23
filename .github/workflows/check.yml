@@ -108,7 +108,7 @@ jobs:
       - run: scripts/check.sh
         env:
           DEPVIEWER_CHECK_STRICT: "1"
-          DEPVIEWER_CHECK_NETWORK: "1"   # the Go toolchain switch under --trust-project downloads Go
+          DEPVIEWER_CHECK_NETWORK: "1"   # the Go toolchain switch downloads Go
       # javac 23 and newer lint more than JDK 17, e.g. a doc comment that documents nothing
       # (dangling-doc-comments). The two sources check.sh compiles with -Werror, one at a time:
       # both declare depviewer.JvmExtractor. After check.sh, also when it failed, so one run shows both.
@@ -272,6 +272,10 @@ jobs:
         env:
           PYTHON: ${{ steps.build.outputs.python }}
           BIN: ${{ steps.build.outputs.bin }}
+          # A scan follows Go's settings (FR-147). These give the same model on every runner.
+          CGO_ENABLED: "0"
+          GOPROXY: "off"
+          GOTOOLCHAIN: local
         run: |
           env -u DEPVIEWER_HOME "$BIN" -o build/fixture-go.json test/fixture-go 2>&1 | tee build/fixture-go.log
           "$PYTHON" -I test/checks/go.py build/fixture-go.json

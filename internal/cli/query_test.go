@@ -76,7 +76,6 @@ func TestQueryArguments(t *testing.T) {
 		{[]string{"query", "dependents", "package:a", "--model", m, "--cp", "x"}, "--cp only applies when query scans project directories"},
 		{[]string{"query", "dependents", "package:a", "--model", m, "--title", "x"}, "--title only applies when query scans project directories"},
 		{[]string{"query", "dependents", "package:a", "--model", m, "--classes"}, "--classes only applies when query scans project directories"},
-		{[]string{"query", "dependents", "package:a", "--model", m, "--trust-project"}, "--trust-project only applies when query scans project directories"},
 		{[]string{"query", "dependents", "package:a", "--model", m, "dir"}, "query takes either project directories or --model, not both"},
 		{[]string{"query", "dependents", "package:a", "--model"}, "--model needs a file"},
 		{[]string{"query", "dependents", "package:a", "--nope"}, "unknown option --nope"},
@@ -105,13 +104,13 @@ func TestQueryBrokenModelAndHelp(t *testing.T) {
 func TestQueryScan(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "p", "src/main/java/A.java")
-	code, out, errOut := scanWith("query", "cycles", "--title", "T", "--cp", "lib", "--no-tests", "--classes", "--trust-project", p)
+	code, out, errOut := scanWith("query", "cycles", "--title", "T", "--cp", "lib", "--no-tests", "--classes", p)
 	wantRun(t, "scan", code, out, 1, "no cycles at package level\n")
 	if !strings.Contains(errOut, "Scanning 1 Java and 0 Kotlin files") {
 		t.Errorf("scan log: %q", errOut)
 	}
-	if req := read(t, filepath.Join(e.dir, "request-java.json")); !scanOptionsReached(req, errOut) {
-		t.Errorf("--cp, --classes or --trust-project did not reach the scan: %s %s", req, errOut)
+	if req := read(t, filepath.Join(e.dir, "request-java.json")); !scanOptionsReached(req) {
+		t.Errorf("--cp or --classes did not reach the scan: %s %s", req, errOut)
 	}
 	code, out, _ = scanWith("query", "cycles", "--title", "T", "--format", "json", p)
 	if code != 1 || !strings.Contains(out, `"title":"T"`) {

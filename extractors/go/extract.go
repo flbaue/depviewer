@@ -3,16 +3,16 @@
 //
 // Usage: extractor <request.json>
 //   request: { "contract": 1, "language": "go", "toolchain": {"tool": "go", "version": "1.27.4", "path": "..."},
-//              "options": {"tests": true, "trust": false},
+//              "options": {"tests": true},
 //              "modules": [{"name": "example.com/shop", "root": "/abs/shop"}],
 //              "files": [{"path": "main.go", "test": false, "module": "example.com/shop", "root": "/abs/shop"}] }
 // Prints a depviewer fragment (spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md) to stdout;
 // diagnostics go to stderr as "go: <module>: ...".
 //
-// References are resolved exactly with go/types through golang.org/x/tools/go/packages. Without
-// --trust-project the load runs no code of the project (CON-014): GOTOOLCHAIN=local, CGO_ENABLED=0,
-// GOPROXY=off, -mod=vendor or -mod=readonly on top of GOFLAGS (FR-109). The platform is linux/amd64
-// unless the user set GOOS or GOARCH, also with go env -w (FR-110).
+// References are resolved exactly with go/types through golang.org/x/tools/go/packages. The load runs as
+// the user's environment says, with its cgo, toolchain switches and downloads (FR-109), but never changes
+// the project: -mod=vendor or -mod=readonly on top of GOFLAGS, and a go.work as a copy (FR-147). The
+// platform is linux/amd64 unless the user set GOOS or GOARCH, also with go env -w (FR-110).
 
 package main
 
@@ -44,7 +44,7 @@ type reqModule struct{ Name, Root string }
 type request struct {
 	Root, Module string
 	Toolchain    struct{ Tool, Version, Path string }
-	Options      struct{ Tests, Trust bool }
+	Options      struct{ Tests bool }
 	Modules      []reqModule
 	Files        []reqFile
 }
@@ -100,7 +100,7 @@ func (e *fedge) MarshalJSON() ([]byte, error) {
 
 type module struct {
 	name, root, goWork string // goWork: the go.work above root that lists it, "" when none
-	ver                string // the Go that loads it, when not the chosen one (--trust-project)
+	ver                string // the Go that loads it, when not the chosen one
 	key                string // its name, or name@root for a second module with that name
 	failed             bool   // go/packages failed: no files, no provenance
 	files              []reqFile
@@ -132,7 +132,8 @@ type pass struct {
 type extractor struct {
 	req       *request
 	toolVer   string
-	trust     bool
+	tmp       string            // the folder with the copies of the go.work files, "" before the first
+	workCopy  map[string]string // go.work -> its copy, which the load uses (FR-147)
 	goflags   string            // the user's GOFLAGS, the go env file's included
 	fileEnv   map[string]string // GOOS and GOARCH from the go env file
 	works     map[string][]byte // the go.work files above the requested modules, by path
@@ -225,7 +226,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "go: cannot parse the request:", err)
 		os.Exit(2)
 	}
-	e := &extractor{req: &req, toolVer: strings.TrimPrefix(req.Toolchain.Version, "go"), trust: req.Options.Trust,
+	e := &extractor{req: &req, toolVer: strings.TrimPrefix(req.Toolchain.Version, "go"), workCopy: map[string]string{},
 		fset: token.NewFileSet(), declObj: map[string]string{}, objFile: map[string]string{},
 		ourPkgs: map[string]*module{}, ourFiles: map[string]bool{}, fileEnv: map[string]string{}, seenErr: map[string]bool{}, nodeIDs: map[string]bool{}, extIDs: map[string]bool{},
 		edges: map[[3]string]*fedge{}, byRoot: map[string]*module{},
@@ -236,6 +237,7 @@ func main() {
 	e.userGoEnv()
 	e.collectModules()
 	e.load()
+	e.dropWorkCopies()
 	e.build()
 	e.write()
 }
@@ -305,7 +307,7 @@ func (e *extractor) classify(m *module) {
 			unparsed[abs] = true
 			continue
 		}
-		if !ok { // left out by build constraints, cgo without --trust-project, or ./... skipped its folder
+		if !ok { // left out by build constraints, cgo without a C compiler, or ./... skipped its folder
 			if data, err := os.ReadFile(abs); err == nil && cgoImport.Match(data) {
 				m.cgo++
 			} else if !importPathOK(path.Dir(f.Path)) {
@@ -333,8 +335,8 @@ func (e *extractor) classify(m *module) {
 }
 
 // pos is the place of p in its file as it is on disk. A //line directive, as goyacc writes, names
-// another file and line; it counts only for a file that is not ours, such as a cgo file under
-// --trust-project, which go/packages loads from the build cache and maps back to its source.
+// another file and line; it counts only for a file that is not ours, such as a cgo file,
+// which go/packages loads from the build cache and maps back to its source.
 func (e *extractor) pos(p token.Pos) token.Position {
 	if raw := e.fset.PositionFor(p, false); e.ourFiles[raw.Filename] {
 		return raw
@@ -375,8 +377,9 @@ func (e *extractor) write() {
 }
 
 // provenance is one entry per Go version that loaded modules, with their errors, then one without
-// modules per version that failed to load some, with an error for each (FR-011, FR-109, FR-119). A
-// module skipped before its load is in none. Entries follow the order of the modules; errors is their sum.
+// modules per version that failed to load some, with an error for each (FR-011, FR-109, FR-119).
+// One whose Go could not be started counts under the chosen Go. Entries follow the order of the modules;
+// errors is their sum.
 func (e *extractor) provenance() (langs []any, errors int) {
 	langs = []any{}
 	entries := map[string]map[string]any{}

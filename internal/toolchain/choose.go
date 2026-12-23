@@ -150,20 +150,6 @@ func (t *Toolchain) candidates(m *discover.Module) ([]candidate, error) {
 	return t.dartCandidates(m), nil
 }
 
-// project adds the project's own toolchain at path to list, if the project is trusted. Otherwise it
-// says once that it is not used: it would run code from the project folder (FR-105). With an
-// override, which comes first, it says nothing.
-func (t *Toolchain) project(list []candidate, path string) []candidate {
-	if t.Trusted {
-		return append(list, candidate{"project", path})
-	}
-	if len(list) == 0 && !t.reported["untrusted:"+path] {
-		t.reported["untrusted:"+path] = true
-		_, _ = fmt.Fprintf(t.log, "%s: %s (project: %s) runs only with --trust-project, trying the next one\n", t.Label, t.toolName(), path)
-	}
-	return list
-}
-
 // jvmCandidates: DEPVIEWER_JAVA, the java on the PATH, then $JAVA_HOME/bin/java. A JDK reached both
 // ways is tried once. A Go binary has no JDK of its own to fall back to.
 func jvmCandidates() []candidate {
@@ -200,7 +186,7 @@ func (t *Toolchain) tsCandidates(m *discover.Module) ([]candidate, error) {
 		list = append(list, candidate{"override", abs})
 	}
 	if ts := projectTypeScript(m.Dir); ts != "" { // as Node resolves `typescript` from the module
-		list = t.project(list, ts)
+		list = append(list, candidate{"project", ts})
 	}
 	if tsc := onPath("tsc"); tsc != "" {
 		real, err := realPath(tsc)
@@ -247,7 +233,7 @@ func (t *Toolchain) dartCandidates(m *discover.Module) []candidate {
 		list = append(list, candidate{"override", o})
 	}
 	if p := projectDart(m.Dir); p != "" {
-		list = t.project(list, p)
+		list = append(list, candidate{"project", p})
 	}
 	if d := onPath("dart"); d != "" {
 		list = append(list, candidate{"path", d})

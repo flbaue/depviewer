@@ -165,19 +165,3 @@ func TestCounts(t *testing.T) {
 		t.Errorf("counts = %d, %d, %d", types, members, deps)
 	}
 }
-
-// TestTrustedProvenance: with --trust-project, every analysis entry says so; without, nothing is
-// added (FR-105).
-func TestTrustedProvenance(t *testing.T) {
-	m := New()
-	m.AddProvenance(Provenance{Language: "java", Modules: []string{"app"}, Tool: "javac", Version: "17", Source: "path", Exact: true, Extractor: "x", ExtractorVersion: "1"})
-	if got := m.JSON("", "", 0); strings.Contains(got, "trusted") {
-		t.Errorf("untrusted: %s", got)
-	}
-	m = New()
-	m.Trusted = true
-	m.AddProvenance(Provenance{Language: "java", Modules: []string{"app"}, Tool: "javac", Version: "17", Source: "path", Exact: true, Extractor: "x", ExtractorVersion: "1"})
-	if got := m.JSON("", "", 0); !strings.Contains(got, `"extractor":{"name":"x","version":"1"},"trusted":true}]`) {
-		t.Errorf("trusted: %s", got)
-	}
-}

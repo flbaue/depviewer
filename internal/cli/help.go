@@ -34,9 +34,6 @@ Options:
                        automatically)
   --classes            also read the compiled classes in target/ and build/classes/ for the
                        Java/Kotlin dependencies they hold (build first)
-  --trust-project      let code of the project run: its own TypeScript and Flutter SDK,
-                       javac's annotation processors, and Go's cgo, toolchain switches and
-                       module downloads (default: none runs)
   --no-tests           skip test source folders
   --exclude <glob>     leave out matching files and folders, repeatable: * within one folder
                        or file name, ** across folders; relative to each scanned folder,
@@ -86,7 +83,6 @@ Options:
                                which violations fail the check (default: error)
   --cp <classpath>             scan option: extra classpath for Java/Kotlin libraries
   --classes                    scan option: also read the compiled classes
-  --trust-project              scan option: let code of the project run
   --no-tests                   scan option: skip test source folders
   --exclude <glob>             scan option: leave out matching files and folders, repeatable
   --title <text>               scan option: the model's title
@@ -129,7 +125,6 @@ Options:
   --exclude <glob>                scan option: leave out matching files and folders, repeatable
   --cp <classpath>                scan option: extra classpath for Java/Kotlin libraries
   --classes                       scan option: also read the compiled classes
-  --trust-project                 scan option: let code of the project run
   --title <text>                  scan option: the model's title
   -h, --help                      print this help
 
@@ -192,7 +187,6 @@ Options:
   --force              overwrite an existing architecture.json; only its "exclude" list is kept
   --cp <classpath>     scan option: extra classpath for Java/Kotlin libraries
   --classes            scan option: also read the compiled classes
-  --trust-project      scan option: let code of the project run
   --no-tests           scan option: skip test source folders
   --exclude <glob>     scan option: leave out matching files and folders, repeatable; also
                        written to the "exclude" list

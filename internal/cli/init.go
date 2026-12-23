@@ -61,7 +61,7 @@ func parseInit(args []string) (*initOptions, error) {
 				continue
 			}
 			if strings.HasPrefix(a, "-") {
-				return nil, bad("unknown option " + a)
+				return nil, unknownOption(a)
 			}
 			dirs = append(dirs, a)
 		}

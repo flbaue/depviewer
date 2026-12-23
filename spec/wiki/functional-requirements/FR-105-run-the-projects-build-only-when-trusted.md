@@ -2,7 +2,7 @@
 id: FR-105
 type: functional-requirement
 title: "Run the project's build only when trusted"
-status: review
+status: deprecated
 created: 2026-12-06
 updated: 2026-12-23
 sources: ["[[SRC-056-chat-go-support]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
@@ -16,11 +16,13 @@ priority: Could
 lane: backbone
 order: 16
 goal: []
-delivery: outdated
+delivery: removed
 delivery-checked: "2026-12-09T14:47:37Z"
 ---
 
 # Run the project's build only when trusted
+
+**Deprecated** on 2026-12-23: [[FR-147-use-the-project-s-toolchain-on-every-scan]] does on every scan what the option allowed, and the option is gone.
 
 ## Rationale
 
@@ -30,7 +32,7 @@ Some precision needs code of the project to run: Gradle's module dependencies, t
 
 With `--trust-project`, the scan, `check` and `query` may use a toolchain from the project folder ([[FR-010-choose-the-toolchain-in-a-fixed-order]]) and run the project's build tools, which may use the network ([[CON-003-no-network-access-during-a-scan]]), and javac runs the annotation processors on the classpath. The scan says so on stderr, and the provenance of each language records whether the opt-in was used ([[FR-011-record-the-provenance-of-every-language-and-module]]): `"trusted": true` with it, and without it the field is left out, as every default is. Members and types an annotation processor generates stay out of the model, and a reference to a type a processor wrote as a new source file is left out, not shown as an external.
 
-With `--trust-project`, Go loads modules in the user's environment, which can allow module downloads, toolchain switching and cgo. Without it the extractor disables all three ([[FR-109-load-go-modules-without-running-the-projects-code]]).
+With `--trust-project`, Go loads modules in the user's environment, which can allow module downloads, toolchain switching and cgo. Without it the extractor disables all three ([[FR-109-load-go-modules-as-the-user-s-environment-says]]).
 
 ## Acceptance criteria
 

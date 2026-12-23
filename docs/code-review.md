@@ -99,6 +99,10 @@ jobs:
           baseline: baseline.json
 ```
 
+Use the trigger `pull_request`, never `pull_request_target`: a scan can run code of the project, such
+as an annotation processor ([what a scan runs](usage.md#what-a-scan-runs)), and `pull_request_target`
+gives a fork's code the repository's secrets.
+
 | Input | Meaning |
 |---|---|
 | `version` | The release to install, a tag such as `v1.2.3` or `latest` (default). Pin it to the tag of the action. |

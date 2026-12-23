@@ -2,7 +2,7 @@
 id: DT-025
 type: domain-term
 title: Trusted project
-status: review
+status: deprecated
 created: 2026-12-09
 updated: 2026-12-23
 sources: ["[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
@@ -15,6 +15,8 @@ stereotype:
 ---
 
 # Trusted project
+
+**Deprecated** on 2026-12-23: every scan uses the project's toolchain ([[FR-147-use-the-project-s-toolchain-on-every-scan]]), so no project is marked as trusted.
 
 **Definition.** A project scanned with `--trust-project`, whose code depviewer may run: its own toolchains, its build tools and the annotation processors on its classpath.
 

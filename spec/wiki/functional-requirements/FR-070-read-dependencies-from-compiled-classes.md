@@ -16,7 +16,7 @@ priority: Could
 lane: backbone
 order: 14
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-09T08:48:26Z"
 ---
 
@@ -28,7 +28,7 @@ Class files of a built project hold every call, field access, `new` and type use
 
 ## Requirement
 
-The option `--classes` of the scan, `check` and `query` reads compiled output (`target/classes`, `target/test-classes`, `build/classes/{kotlin,java}/{main,test}` of each module) and links the dependencies it finds to the source-based model's files, packages and line spans. Compiler-generated classes (Kotlin companions, lambdas, `WhenMappings`, file facades) are mapped back to their source declarations. A call the scan of the sources links to the wrong overload is linked to the overload the compiler chose, and a use between two declarations of the project that the sources miss is added, unless both are in one top-level declaration, where the compiler generates many. Nothing else is removed, and uses of libraries stay as the sources give them, so what bytecode loses (inlined constants, annotations) stays in the model. A class older than its source file and code inlined from another file are left out. Reading the classes runs no build ([[CON-014-a-scan-runs-no-code-of-the-scanned-project]]).
+The option `--classes` of the scan, `check` and `query` reads compiled output (`target/classes`, `target/test-classes`, `build/classes/{kotlin,java}/{main,test}` of each module) and links the dependencies it finds to the source-based model's files, packages and line spans. Compiler-generated classes (Kotlin companions, lambdas, `WhenMappings`, file facades) are mapped back to their source declarations. A call the scan of the sources links to the wrong overload is linked to the overload the compiler chose, and a use between two declarations of the project that the sources miss is added, unless both are in one top-level declaration, where the compiler generates many. Nothing else is removed, and uses of libraries stay as the sources give them, so what bytecode loses (inlined constants, annotations) stays in the model. A class older than its source file and code inlined from another file are left out. Reading the classes runs no build ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]).
 
 ## Acceptance criteria
 

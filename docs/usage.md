@@ -39,7 +39,6 @@ Without a folder, the scan reads the current folder. Each language needs its too
 | `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--classes` | Also read the compiled classes of a build for the Java/Kotlin dependencies they hold (see [below](#compiled-classes-java-kotlin)). |
-| `--trust-project` | Let code of the project run: its own toolchains, javac's annotation processors and Go's cgo (see [below](#trusting-the-project)). |
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in `DEPVIEWER_HOME/viewer/`, or the binary's own). |
 | `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help`, `init --help` and `mcp --help` show the page of that command. |
 
@@ -94,7 +93,7 @@ Each resource can come from elsewhere, and then the embedded one is not used:
 depviewer check [--rules <file>] [--view <id>] (<project-dir>... | --model deps.json)
                   [--format text|json|sarif] [--out <file>] [--baseline <file>] [--update-baseline]
                   [--before <file>] [--changed <file>] [--fail-on error|warning|never]
-                  [--cp <classpath>] [--classes] [--trust-project] [--no-tests] [--title <text>] [--exclude <glob>]...
+                  [--cp <classpath>] [--classes] [--no-tests] [--title <text>] [--exclude <glob>]...
 ```
 
 `check` reads an architecture file: the views file the viewer exports, with `match` patterns and
@@ -106,7 +105,7 @@ must pass `--rules`, and no language toolchain is needed. The file is plain JSON
 `version` is optional (missing means 1). Fields depviewer does not know are ignored. `depviewer init` [drafts one](drafting.md), and a [JSON Schema](schemas.md) checks it in your editor.
 
 Without `--view` it checks every view that has rules. A file without rules prints `no rules` and
-exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`, `--trust-project`,
+exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`,
 `--no-tests`, `--title` and `--exclude` (the architecture file's `"exclude"` list adds to it).
 
 | Option | Meaning |
@@ -121,7 +120,7 @@ exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`, `
 | `--before <file>` | A model from before the change (`-o <file>.json`): each reference of a `no-cycles` violation says whether it is new (see [below](#a-grown-cycle)). |
 | `--changed <file>` | Report only the violations whose source is in a file listed in `<file>`, one path per line; `-` reads stdin (see [code review](code-review.md#only-what-a-change-touches)). Not with `--update-baseline`. |
 | `--fail-on <level>` | Which violations fail the check: `error` (default), `warning` (errors and warnings) or `never`. |
-| `--cp`, `--classes`, `--trust-project`, `--no-tests`, `--title`, `--exclude` | The scan options, as above. |
+| `--cp`, `--classes`, `--no-tests`, `--title`, `--exclude` | The scan options, as above. |
 
 | Exit code | Meaning |
 |---|---|
@@ -315,7 +314,7 @@ depviewer query cycles [--level package|file|type] ...
 depviewer query allowed <a> <b> [--rules <file>] [--view <id>] ...
 ```
 
-`query` answers from a scan, with the scan options `--cp`, `--classes`, `--trust-project`,
+`query` answers from a scan, with the scan options `--cp`, `--classes`,
 `--no-tests`, `--title` and `--exclude`, or from a saved model, where `--no-tests` leaves out what only test code
 makes (test files, packages of them, externals only tests use) and the other scan options exit 2. Every command accepts
 `--rules` (`allowed`: the rules; others: only its `"exclude"` list); without it, `architecture.json` is read for
@@ -410,13 +409,12 @@ The model records it in `analysis`, one entry per language and set of modules
   "extractor": { "name": "depviewer-typescript-extractor", "version": "1.0.0" } }
 ```
 
-`source` is `override` (a `DEPVIEWER_<TOOL>` variable), `project` (the project's own, only with
-`--trust-project`), `path` or `pinned` (shipped with depviewer, like the Kotlin parser). Java uses the
+`source` is `override` (a `DEPVIEWER_<TOOL>` variable), `project` (the project's own),
+`path` or `pinned` (shipped with depviewer, like the Kotlin parser). Java uses the
 extractor's JDK: `DEPVIEWER_JAVA` (`override`), else `java` on the `PATH` or `$JAVA_HOME/bin/java` (both
 `path`). `exact` is `false` for a language resolved by name (Kotlin). `errors` counts what the toolchain
 reported, so the result can be incomplete; it is left out at 0. An entry with an empty `modules`
-list counts Go modules that did not load. `"trusted": true` marks a scan with `--trust-project`; without
-it the scan ran no code of the project.
+list counts Go modules that did not load.
 
 ## Libraries and the classpath (Java, Kotlin)
 
@@ -437,26 +435,24 @@ Without the jars the scan still works: references that cannot be resolved are li
 *External › (unresolved)* in the viewer, and the scan prints a note with the number of compile
 errors. Dependencies between your own classes are still found.
 
-## Trusting the project
+## What a scan runs
 
-By default a scan runs no code of the scanned project, so it is safe on code you have not read, such
-as a pull request from a fork: no build tool, no annotation processor and no toolchain from the
-project folder, such as `node_modules/typescript` or a Flutter SDK that `.fvm/` or
-`.dart_tool/package_config.json` names
-([spec](../spec/wiki/constraints/CON-014-a-scan-runs-no-code-of-the-scanned-project.md)).
-`--trust-project` lifts that for the scan, `check` and `query`:
+Scan only code you would build yourself. A scan uses the project's own toolchain, so code of the
+project can run and can use the network
+([spec](../spec/wiki/constraints/CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build.md)).
+Do not scan a foreign repository you just cloned and have not read, or a pull request from a fork in
+a `pull_request_target` workflow, which has the repository's secrets. A scan never starts a build
+tool such as Maven, Gradle or npm in the project, and does not change `go.mod`, `go.sum` or `go.work.sum`.
 
-- the project's own TypeScript and Flutter SDK are used, as [languages](languages.md) describes;
+- The project's own TypeScript and Flutter SDK are used, as [languages](languages.md) describes.
 - javac runs the annotation processors on the classpath, so a call of a getter Lombok generates
-  links to its class instead of being unresolved. Generated members stay out of the model, and so
-  do classes a processor writes as new files (such as MapStruct's or Dagger's): a reference to one
-  is left out;
+  links to its class. Generated members stay out of the model, and so do classes a processor writes
+  as new files (such as MapStruct's or Dagger's): a reference to one is left out. When a processor
+  crashes, javac runs again without processors. A note names the crash, and it counts as an error.
+  A processor that ends the Java process with `System.exit` ends the scan.
 - Go runs as your environment says: cgo files load with the C compiler (on a `linux/amd64` host, or
   with `GOOS` and `GOARCH` set), a module that needs a newer Go switches to it as `GOTOOLCHAIN`
-  allows, and missing modules download. `analysis` names the Go version that loaded each module.
-
-The code that runs may use the network. The scan says so on stderr, and every entry of `analysis` records `"trusted": true`. Use it only on
-code you trust.
+  allows, and missing modules download as `GOPROXY` says (`GOPROXY=off` downloads nothing).
 
 ## Compiled classes (Java, Kotlin)
 

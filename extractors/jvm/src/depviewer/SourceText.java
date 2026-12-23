@@ -3,7 +3,7 @@ package depviewer;
 import java.util.List;
 
 /**
- * Whether the source text of a declaration declares its name (spec FR-105). An annotation processor such
+ * Whether the source text of a declaration declares its name (spec FR-147). An annotation processor such
  * as Lombok places the members it generates at its annotation, whose text holds no such declaration.
  */
 final class SourceText {

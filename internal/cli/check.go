@@ -116,7 +116,7 @@ func (c *checkOptions) option(args []string, i int) (int, error) {
 		c.help = true
 	default:
 		if strings.HasPrefix(a, "-") {
-			return 0, bad("unknown option " + a)
+			return 0, unknownOption(a)
 		}
 		c.inputs = append(c.inputs, a)
 	}
@@ -394,6 +394,9 @@ func loadModel(given bool, file string, o options, inputs []string, template str
 		return nil, bad(file + ": not a depviewer model (" + why + ")")
 	}
 	root := v.(*jsonv.Object)
+	if dropTrusted(root) {
+		text = jsonv.Write(root)
+	}
 	nodes, _ := root.Get("nodes").([]any)
 	return &checkModel{text: text, root: root, nodes: nodes, graph: arch.NewGraph(root), dirs: o.dirs, plainFiles: o.plainFiles}, nil
 }

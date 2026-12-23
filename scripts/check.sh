@@ -34,7 +34,7 @@ ts|scans of the TypeScript fixtures and the choice of TypeScript
 dart|scan of the Dart fixture and the choice of the Dart SDK
 golang|scan of the Go fixture and the choice of the go toolchain
 classes|the dependencies of the compiled classes (--classes)
-trust|the opt-in --trust-project
+toolchain|the toolchain of the project, which every scan uses
 contract|the extractor contract
 jdk|the JDK and the resources the core finds
 build|scripts/build.sh, with and without a JDK
@@ -118,10 +118,12 @@ DV_GO="$(pwd -P)/$OUT/depviewer-go"
 # dvenv [VAR=value...] <command...>: runs a command in the environment of a scan in this clone, with
 # DEPVIEWER_HOME set to the clone and the classes of the first step, or DV_JVM, as the jvm extractor. JAVA_HOME
 # is the JDK of the java on the PATH, the last JDK candidate
-# (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md). dv <arguments...> runs the core.
+# (spec/wiki/functional-requirements/FR-072-scan-with-the-go-core.md). A scan loads Go modules as the
+# environment says (FR-109): here without downloads, toolchain switches and cgo, so that a model is the
+# same on every machine. A case that is about them sets the variables. dv <arguments...> runs the core.
 dvenv() {
   env DEPVIEWER_HOME="${DEPVIEWER_HOME:-$(pwd -P)}" DEPVIEWER_JVM_EXTRACTOR="${DV_JVM:-$(pwd -P)/$OUT/classes}" \
-    JAVA_HOME="$DV_JDK" "$@"
+    JAVA_HOME="$DV_JDK" GOPROXY="${GOPROXY:-off}" GOTOOLCHAIN="${GOTOOLCHAIN:-local}" CGO_ENABLED="${CGO_ENABLED:-0}" "$@"
 }
 dv() { dvenv "$DV_GO" "$@"; }
 # goport <test> [VAR=value...]: runs the Go port of a fixture check in internal/arch (FR-073). It fails
@@ -162,6 +164,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/java_types.sh
 . scripts/check/golang.sh
 . scripts/check/precision.sh
+. scripts/check/toolchain.sh
 . scripts/check/core.sh
 . scripts/check/build.sh
 . scripts/check/rules.sh

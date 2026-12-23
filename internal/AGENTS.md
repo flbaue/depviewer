@@ -16,8 +16,7 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 ## Invariants
 
 - The model below: parents always come before children, `analysis` holds no local paths, a scan
-  without `--trust-project` runs no code of the project (javac with `-proc:none`), and the JSON
-  stays compact.
+  never starts a build tool in the project, and the JSON stays compact.
 - The core's JSON writer (`internal/jsonv`) escapes `<`, `>` and `&` so the data cannot close the
   viewer's `<script>` element. A `json.RawMessage` it writes as it is, unescaped: keep that for the
   MCP server's request ids and never put one in the viewer.
@@ -35,8 +34,7 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   "title": "…", "generated": "yyyy-MM-dd HH:mm", "errors": 0,
   "analysis": [ { "language": "java|kotlin|typescript|dart|go", "modules": ["name"], "tool": "javac", "version": "21.0.5",
                   "source": "override|project|path|pinned", "exact": true, "errors": 3 /* left out at 0 */,
-                  "extractor": { "name": "…", "version": "…" },
-                  "trusted": true /* only with --trust-project */ } ],
+                  "extractor": { "name": "…", "version": "…" } } ],
   "edgeKinds": ["uses", "extends", "implements", "call", "new", "access"],
   "nodes": [ { "n": "name", "k": "kind", "p": parentIndex, "l": line, "loc": lines,
                "t": 1 /*test*/, "s": 1 /*static*/, "v": "+|#|-|~", "q": "qualified.name", "path": "src/…/X.java" } ],
@@ -57,7 +55,6 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   modules, in scan order. Rule violations take `exact` from it. The entries' `errors`
   add up to the model's ([FR-119](../spec/wiki/functional-requirements/FR-119-count-errors-per-language-and-mark-incomplete-languages.md));
   an entry with no modules holds those of modules that did not load. It holds no local paths: models
-  are shared. Without `--trust-project` a scan runs no code of the project
-  ([CON-014](../spec/wiki/constraints/CON-014-a-scan-runs-no-code-of-the-scanned-project.md)): no
-  toolchain from the project folder, javac with `-proc:none`.
+  are shared. A scan uses the project's toolchain but never runs its build
+  ([CON-015](../spec/wiki/constraints/CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build.md)).
 - Keep the JSON compact; real projects have hundreds of thousands of edges.

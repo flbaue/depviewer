@@ -26,7 +26,6 @@ func TestTypeScriptRun(t *testing.T) {
 	proj := filepath.Join(r.dir, "proj")
 	write(t, filepath.Join(proj, "node_modules", "typescript", "package.json"), "{}")
 	ms := []discover.Module{module("web", filepath.Join(proj, "web"), discover.File{Path: "src/a.ts"})}
-	r.tc.Trusted = true // the project's own TypeScript runs only with --trust-project (FR-105)
 	must(t, r.tc.Scan(ms, true))
 	ext := filepath.Join(r.dir, "home", "extractors", "typescript", "extract.mjs")
 	if got := read(t, filepath.Join(r.dir, "describe-args")); got != ext+" --describe "+filepath.Join(proj, "node_modules", "typescript")+" project\n" {
@@ -51,29 +50,15 @@ func TestTypeScriptCandidates(t *testing.T) {
 	must(t, os.Symlink(tsc, filepath.Join(r.dir, "path", "tsc")))
 	chdir(t, r.dir)
 	t.Setenv("DEPVIEWER_TYPESCRIPT", "over/../ride")
-	// Without --trust-project the project's own TypeScript is no candidate, and the log says why (FR-105).
+	// The project's own TypeScript comes after the override and before the PATH, with no option (FR-147).
 	got, err := r.tc.candidates(&discover.Module{Dir: filepath.Join(proj, "a", "b")})
 	must(t, err)
-	want := []candidate{{"override", filepath.Join(r.dir, "ride")},
+	want := []candidate{{"override", filepath.Join(r.dir, "ride")}, {"project", filepath.Join(proj, "node_modules", "typescript")},
 		{"path", filepath.Join(r.dir, "pkg")}, {"pinned", filepath.Join(r.dir, "home", "extractors", "typescript", "node_modules", "typescript")}}
 	sameCandidates(t, got, want)
 	if got := r.log.String(); got != "" {
-		t.Errorf("with an override, the project's TypeScript is not reached: log = %q", got)
+		t.Errorf("log = %q", got)
 	}
-	t.Setenv("DEPVIEWER_TYPESCRIPT", "")
-	note := "TypeScript/JavaScript: TypeScript (project: " + filepath.Join(proj, "node_modules", "typescript") + ") runs only with --trust-project, trying the next one\n"
-	_, _ = r.tc.candidates(&discover.Module{Dir: filepath.Join(proj, "c")})
-	_, _ = r.tc.candidates(&discover.Module{Dir: filepath.Join(proj, "d")})
-	if got := r.log.String(); got != note {
-		t.Errorf("log = %q, want the note once", got)
-	}
-	t.Setenv("DEPVIEWER_TYPESCRIPT", "over/../ride")
-	r.tc.Trusted = true
-	got, err = r.tc.candidates(&discover.Module{Dir: filepath.Join(proj, "a", "b")})
-	must(t, err)
-	want = append(want[:1], append([]candidate{{"project", filepath.Join(proj, "node_modules", "typescript")}}, want[1:]...)...)
-	sameCandidates(t, got, want)
-	r.tc.Trusted = false
 	// A tsc that is not in a package, and no project TypeScript.
 	must(t, os.Remove(filepath.Join(r.dir, "pkg", "package.json")))
 	t.Setenv("DEPVIEWER_TYPESCRIPT", "")

@@ -21,7 +21,7 @@ type queryOptions struct {
 	hasModel, hasRules, hasView   bool
 	help                          bool
 	scan                          options // the scan options, which apply when query scans
-	scanOption                    string  // the first of --cp, --title, --classes and --trust-project given, for the message
+	scanOption                    string  // the first of --cp, --title and --classes given, for the message
 }
 
 // selectorCount is the number of selectors each command takes.
@@ -73,7 +73,7 @@ func parseQuery(args []string) (*queryOptions, error) {
 		case a == "--no-tests":
 			o.scan.noTests = true
 		case strings.HasPrefix(a, "-"):
-			return nil, bad("unknown option " + a)
+			return nil, unknownOption(a)
 		default:
 			words = append(words, a)
 		}

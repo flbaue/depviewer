@@ -205,9 +205,9 @@ func TestInitCannotWrite(t *testing.T) {
 // TestInitScanOptions: the scan options reach the extractor.
 func TestInitScanOptions(t *testing.T) {
 	e, p, _ := initProject(t)
-	code, _, errOut := scanWith("init", "--cp", "lib.jar", "--classes", "--trust-project", p)
+	code, _, errOut := scanWith("init", "--cp", "lib.jar", "--classes", p)
 	req := read(t, filepath.Join(e.dir, "request-java.json"))
-	if code != 0 || !strings.Contains(req, "lib.jar") || !strings.Contains(req, `"classes"`) || !strings.Contains(errOut, "--trust-project: ") {
+	if code != 0 || !strings.Contains(req, "lib.jar") || !strings.Contains(req, `"classes"`) {
 		t.Errorf("%d %q %s", code, errOut, req)
 	}
 }
@@ -236,7 +236,7 @@ func TestInitHelp(t *testing.T) {
 	if page != helpOf(t, "init", "-h", "--nope") {
 		t.Error("-h prints another page")
 	}
-	mustName(t, page, "init --help", "Usage: depviewer init", "--force", "--cp", "--classes", "--trust-project", "--no-tests",
+	mustName(t, page, "init --help", "Usage: depviewer init", "--force", "--cp", "--classes", "--no-tests",
 		"--exclude", "Exit codes", "0  ", "1  ", "2  ")
 	mustName(t, helpOf(t, "--help"), "--help", "depviewer init", "init --help")
 }
