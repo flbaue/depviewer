@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Load Go modules without running the project's code"
 status: accepted
 created: 2026-12-09
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-056-chat-go-support]]"]
-related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
+related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]", "[[FR-147-use-the-project-s-toolchain-on-every-scan]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

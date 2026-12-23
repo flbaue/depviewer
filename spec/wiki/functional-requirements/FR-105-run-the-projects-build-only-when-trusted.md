@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Run the project's build only when trusted"
 status: review
 created: 2026-12-06
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-056-chat-go-support]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]", "[[SRC-054-chat-the-open-gaps-of-m5]]"]
-related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[CON-003-no-network-access-during-a-scan]]", "[[FR-101-read-declared-module-dependencies-from-build-files]]", "[[FR-106-read-what-an-existing-build-wrote]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[CTX-001-depviewer-context]]", "[[EIF-006-package-registries]]", "[[DT-025-trusted-project]]"]
+related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[CON-003-no-network-access-during-a-scan]]", "[[FR-101-read-declared-module-dependencies-from-build-files]]", "[[FR-106-read-what-an-existing-build-wrote]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[CTX-001-depviewer-context]]", "[[EIF-006-package-registries]]", "[[DT-025-trusted-project]]", "[[FR-147-use-the-project-s-toolchain-on-every-scan]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

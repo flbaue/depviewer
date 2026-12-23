@@ -26,3 +26,11 @@ Go follows the environment's settings, cgo included, with no rule of its own.
 - A processor that throws an exception makes the scan with `--trust-project` print `analysis stopped early`, exit 0, report 0 errors and mark Java `exact`.
 - With `GOFLAGS=-mod=mod`, a scan with `--trust-project` wrote a `go.sum` into the project folder.
 - No build tool was ever run: FR-105 and FR-101 allow it, but the code does not do it.
+
+## Guidance on incomplete results
+
+The maintainer then asked for guidance for users and agents on incomplete results, so they know what happened and how they might solve it.
+
+- FR-145 lists the gaps of a scan, but only in `check` and without a fix. Today the terminal suggests a command for Go and Dart, Java only gets a count of errors, and the JSON reports carry a number without a cause.
+- For every gap, depviewer says what happened, what it means for the result and what to try. It suggests commands and never runs them.
+- The guidance appears in the terminal, in the JSON of `check` and `query`, in the viewer and in a docs page. Agents are told that an incomplete scan without violations proves nothing.

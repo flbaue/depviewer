@@ -4,9 +4,9 @@ type: domain-term
 title: Trusted project
 status: review
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-23
 sources: ["[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
-related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[FR-105-run-the-projects-build-only-when-trusted]]"]
+related: ["[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[FR-105-run-the-projects-build-only-when-trusted]]", "[[FR-147-use-the-project-s-toolchain-on-every-scan]]"]
 tags: [domain-term]
 aliases: [--trust-project, trusted scan]
 bounded-context: depviewer
