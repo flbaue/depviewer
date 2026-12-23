@@ -64,7 +64,8 @@ changing it. Each view is an independent set of groups; keep as many as you like
 
 Views are stored in the browser (localStorage, per project title). *⋯ › Export views* saves them as
 JSON, which can be imported again or embedded when scanning with `depviewer --views views.json …`,
-so a team can share one agreed architecture next to the code. A view saved for the module `app`
+so a team can share one agreed architecture next to the code. An export also keeps the
+other fields of the file imported last, such as `exclude`, but not `current`. A view saved for the module `app`
 of a Flutter app's Android code moves to its new name `android (<app>)` when the viewer loads or
 imports it, unless the model still has a module `app` or several `android (…)` modules
 ([spec](../spec/wiki/functional-requirements/FR-107-carry-saved-views-over-to-the-renamed-android-module.md)).
@@ -81,8 +82,9 @@ Scanned with `--views architecture.json` (or `check --out`), a view with `match`
 - An arc's details list the rule violations on it, with rule, severity and **exact** or **by name**
   (Kotlin). An arc with an error is drawn in the violation colour even when it points downward. An
   element that `no-ungrouped` reports lists the rule in its own details.
-- *Export views* writes `version`, `match` and `rules` back unchanged, with your manual assignments
-  and without what the scanner resolved. Patterns, rules and violations always come from the
+- *Export views* writes `version`, `match`, `rules` and every other field of the file, such as
+  `exclude` and `$schema`, back unchanged, with your manual assignments and without what the
+  scanner resolved. Patterns, rules, violations and those other fields always come from the
   embedded file, and groups or views new in it are added. Groups and manual assignments already
   stored in this browser win over the file's: after a change to `assign` or a group's parent in the
   file, delete the view in the browser (or use a private window) to see the file's version.

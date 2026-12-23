@@ -13,6 +13,9 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
   During the beta a better design may do that without a migration in `loadViews()`, but the PR and the
   release notes must say so ([CON-006](../spec/wiki/constraints/CON-006-persisted-view-keys-keep-their-meaning.md)).
 - Exported view format: `{ "version"?: 1, "current"?: id, "views": [ { id, name, groups: [{id, name, color, parent?: groupId, match?: [selector]}], assign: { key: groupId | "" }, rules?: [rule] } ] }`;
+  other fields of the file, a view or a group are the architecture file's: they win over browser storage and an export
+  keeps them (FR-026). `current` is exported only from an embedded file, never the view selected now.
+  Without an embedded file they are the last imported file's, until its last view is deleted.
   `""` means "explicitly ungrouped" (overrides an assigned ancestor), so a group id must not be `""`
   (the core rejects it in an architecture file and in `--views`). `parent` nests a group; a
   missing parent or a parent loop (hand-edited files) must degrade to a top-level group, never hang

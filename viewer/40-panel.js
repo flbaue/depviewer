@@ -280,13 +280,12 @@ $('#viewMenu').addEventListener('click', ev => {
     }
     case 'delete':
       if (!v) return alert('Select a view first.');
-      if (confirm(`Delete view "${v.name}" with ${v.groups.length} group(s)?`)) { V.views = V.views.filter(x => x !== v); switchView(null); }
+      if (confirm(`Delete view "${v.name}" with ${v.groups.length} group(s)?`)) { V.views = V.views.filter(x => x !== v); if (!EMBEDDED_VIEWS && !V.views.length) V = { views: [], current: null }; switchView(null); }
       break;
     case 'export': {
       // Resolved pattern assignments and violations are the scanner's, not part of the file
       // (spec/wiki/functional-requirements/FR-043-keep-rules-and-patterns-on-export.md).
-      const views = V.views.map(scanFree);
-      const blob = new Blob([JSON.stringify(V.version != null ? { version: V.version, views } : { views }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(exportFile(), null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = D.title.replace(/[^\w.-]+/g, '_') + '-views.json';
@@ -306,12 +305,16 @@ $('#viewFile').addEventListener('change', ev => {
       const data = JSON.parse(r.result);
       const views = Array.isArray(data) ? data : data.views;
       if (!Array.isArray(views)) throw new Error('no "views" array');
+      if (data.version != null && data.version !== 1) throw new Error(`version ${data.version} is not supported`);
       for (const v of views) {
         v.groups = v.groups || []; v.assign = v.assign || {}; v.matched = v.matched || {};
         migrateAndroid(v);
         V.views = V.views.filter(x => x.id !== v.id).concat(v);
       }
-      if (views.length) switchView(views[0].id);
+      // Without an embedded file the last imported one's other fields count, so that an export keeps them and
+      // brings none back that the file no longer has (FR-026).
+      if (!EMBEDDED_VIEWS) V = Object.assign({}, Array.isArray(data) ? null : data, { views: V.views, current: V.current });
+      if (views.length) switchView(views[0].id); else saveViews();
     } catch (e) { alert('Could not import ' + f.name + ': ' + e.message); }
     ev.target.value = '';
   };
