@@ -17,7 +17,7 @@ const guideHtml = () => `<section class="guide" aria-label="First steps">
       <div class="head"><h2>First steps</h2><button data-guide="close" aria-label="Close the guide" title="Close the guide">✕</button></div>
       <ol><li><b>Read the arcs.</b> An arc connects a row with one it depends on. Grey arcs on the left point down, blue ones on the right point up. Red ones close a cycle.</li>
       <li><b>Look closer.</b> Click <b>+</b> to open a row. Click a row or an arc to see its dependencies here.</li>
-      <li><b>Draw your first group.</b> Click <button data-guide="group">New group</button>, type a name and press Enter. Then drag packages, files or modules onto it. The code itself does not change.</li></ol></section>`;
+      <li><b>Draw your first group.</b> Click <button data-guide="group">New group</button>, type a name and press Enter. Then drag packages, files, types or modules onto it. The code itself does not change.</li></ol></section>`;
 function closeGuide() {
   guideClosed = true;
   try { localStorage.setItem(GUIDE_KEY, 'closed'); } catch (e) { /* storage unavailable */ }
@@ -43,10 +43,10 @@ function renderPanel() {
     pbody.innerHTML = `${guide ? guideHtml() : ''}<h2>Overview</h2><p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
       ${D.errors ? `<p class="help">The scan reported ${D.errors} compile errors; references that could not be resolved are listed under External › (unresolved).</p>` : ''}
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
-      ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
+      ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files, types or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
       <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
-        : guide ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages or files onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
+        : guide ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages, files or types onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
       <p>Views are saved in this browser. Use ⋯ › Export views to keep or share them.</p>
       <h3>How to use</h3>
       <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
@@ -59,7 +59,8 @@ function renderPanel() {
   const sum = l => l.reduce((s, e) => s + e.c, 0);
   const cycWith = n.cyc ? (n.parent && n.parent !== M.free ? n.parent.sorted : M.top).filter(x => x !== n && x.scc === n.scc) : [];
   const kv = [['Kind', (KIND_LABEL[n.k] || n.k) + (n.v && VIS[n.v] && !n.ext ? ` · ${VIS[n.v]}` : '') + (n.st ? ' · static' : '')]];
-  if (n.file && LEVEL[n.k] >= 2 && !n.ext) kv.push(['Location', `${n.file.path || n.file.n}${n.line > 1 ? ':' + n.line : ''}`]);
+  const file = !n.ext && LEVEL[n.k] >= 2 && fileOf(n);
+  if (file) kv.push(['Location', `${file.path || file.n}${n.line > 1 ? ':' + n.line : ''}`]);
   if (n.loc) kv.push(['Lines', n.loc]);
   if (n.elems) kv.push(['Elements', n.elems]);
   if (st.sort === 'levelize' && n !== M.free) kv.push(['Level', n.level]);
@@ -71,7 +72,7 @@ function renderPanel() {
       .sort((a, b) => origLabel(a).localeCompare(origLabel(b)));
     extra = `<h3>Assigned (${items.length})</h3>` + (items.length
       ? `<ul style="padding-left:0">${items.map(o => `<li class="item" data-o="${esc(o.okey)}"><button class="ref">${icon(o)}${esc(origLabel(o))}</button><button class="x" data-unassign="${esc(o.okey)}" title="Remove from group" aria-label="Remove ${esc(origLabel(o))} from the group">✕</button></li>`).join('')}</ul>`
-      : `<p class="help">Nothing directly. Drag packages, files or modules onto the group row${n.children.some(c => c.k === 'group') ? ', or into one of its subgroups' : ''}.</p>`);
+      : `<p class="help">Nothing directly. Drag packages, files, types or modules onto the group row${n.children.some(c => c.k === 'group') ? ', or into one of its subgroups' : ''}.</p>`);
   }
   let gs = groupSelect(n);
   if (n.k === 'group') {

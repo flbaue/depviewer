@@ -4,7 +4,7 @@ type: functional-requirement
 title: Group types independently in the viewer
 status: draft
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-064-chat-group-types-in-the-viewer]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: ["[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]"]
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 27
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-23T17:03:51Z"
 ---
 
 # Group types independently in the viewer

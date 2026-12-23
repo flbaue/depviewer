@@ -217,11 +217,13 @@ func TestDecideCases(t *testing.T) {
 
 var viewerKinds = map[string]bool{"module": true, "package": true, "file": true, "ext-root": true, "ext-package": true, "ext-type": true}
 
-// decideSelectors is what the random views can name: the model's own modules, packages, files and externals.
+func viewerPlaces(k string) bool { return viewerKinds[k] || TypeKinds[k] }
+
+// decideSelectors is what the random views can name: the model's own modules, packages, files, types and externals.
 func decideSelectors(g *Graph) (selectors, keys []string) {
 	for i := 0; i < g.N; i++ {
 		k := g.Kind[i]
-		if !viewerKinds[k] {
+		if !viewerPlaces(k) {
 			continue
 		}
 		keys = append(keys, g.Key[i])
@@ -234,6 +236,8 @@ func decideSelectors(g *Graph) (selectors, keys []string) {
 		case "file":
 			p := g.Path(i)
 			selectors = append(selectors, "path:"+p, "path:**/"+lastSlash.ReplaceAllString(p, ""))
+		case "class", "interface", "enum":
+			selectors = append(selectors, "type:"+nm)
 		case "ext-package":
 			if !strings.HasPrefix(nm, "?") {
 				selectors = append(selectors, "ext:"+nm+".**")
@@ -306,14 +310,14 @@ func randomAssign(rnd *rand.Rand, groupCount int, keys []string) *jsonv.Object {
 func expectedGroups(g *Graph, group []string) *jsonv.Object {
 	expected := jsonv.NewObject()
 	for i := 0; i < g.N; i++ {
-		if !viewerKinds[g.Kind[i]] {
+		if !viewerPlaces(g.Kind[i]) {
 			continue
 		}
 		var gv any
 		if group[i] != "" {
 			gv = group[i]
 		}
-		expected.Set(g.Key[i], gv)
+		expected.Set(strconv.Itoa(i), gv) // by index: copies of a type share a key
 	}
 	return expected
 }
