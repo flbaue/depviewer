@@ -1,4 +1,4 @@
-// A phone (spec/wiki/functional-requirements/FR-138-read-a-dependency-tree-on-a-phone.md).
+// A phone (spec/wiki/functional-requirements/FR-138-read-the-viewer-on-a-phone.md).
 const { test, expect } = require('@playwright/test');
 const { page_, row, tree } = require('./helpers');
 
@@ -30,6 +30,9 @@ test('FR-138: at 390 pixels the view opens at Groups, rows and controls are 44 p
   await expect(page.locator('#pbody [data-act]')).toHaveCount(3);
   await expect(page.locator('#addGroup')).toBeInViewport();
   expect(await low(page, 'aside button, aside select, aside summary')).toEqual([]);
+  await page.locator('#pbody [data-act=rename]').tap();
+  await expect(page.locator('.gname')).toBeFocused();
+  expect(await low(page, '.gname')).toEqual([]);
 });
 
 test('FR-138: without groups it opens at Packages, a view chosen later opens at Groups, and ?level wins', async ({ page }) => {
