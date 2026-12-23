@@ -52,7 +52,12 @@ controls are large enough for a finger. Rename, delete and assign in the details
 A view with [rules](usage.md#checking-the-architecture) has the switch **Rules** and **Cycles** above the tree. It opens in
 **Rules**. Every other view shows its cycles and has no switch.
 
-- **Rules**: red arcs break a rule of severity `error`. Rows of a cycle say "in a cycle" in grey.
+- **Rules**: red arcs break a rule of severity `error`, and a label names the rule, or how many. An arc that
+  only breaks rules of severity `warning` keeps its colour and gets an outlined label such as "1 warning".
+  A group says how many places that start in it break rules ("3 broken"), or only have warnings
+  ("1 to check"). A place is all references from one file to another. If both ends are in one closed file,
+  the file's row has the label. Of a forbidden cycle only the arcs that point upward are marked. Rows of a
+  cycle say "in a cycle" in grey.
 - **Cycles**: red arcs point upward and close a cycle. They have the label "Cycle", and every row that is
   part of a cycle gets a red bar. The details list the cycles. Select one to see only its arcs, those up
   and those down. Broken rules have no mark here.

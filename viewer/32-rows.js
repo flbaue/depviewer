@@ -26,9 +26,10 @@ const rowX = n => Math.min(12 + n.depth * geo.ind, Math.max(12, geo.limit - 90))
 const nameX = n => rowX(n) + 19 + (hasIcon(n) ? 22 : 0);
 const nameRoom = n => Math.max(12, geo.limit - nameX(n) - extraWidth(n));
 // Short texts after the name. The layout keeps room for them, so no arc covers them.
-const notes = n => [...(n.cyc && inRules() ? [phone() ? 'cycle' : 'in a cycle'] : []), ...(n.found ? [`${n.found} match${n.found === 1 ? '' : 'es'}`] : [])];
-const extraWidth = n => geo.metric + notes(n).reduce((w, s) => w + textWidth(s, plainRow) + 10, 0);
+const notes = n => [...n.marks, ...(n.cyc && inRules() ? [{ text: phone() ? 'cycle' : 'in a cycle' }] : []), ...(n.found ? [{ text: `${n.found} match${n.found === 1 ? '' : 'es'}` }] : [])];
+const extraWidth = n => geo.metric + notes(n).reduce((w, m) => w + noteWidth(m) + 10, 0);
 const plainRow = { k: 'file' };
+const noteWidth = m => m.cls ? Math.min(170, textWidth(m.text, plainRow) + 14) : textWidth(m.text, plainRow);
 
 // A name that is too long: a signature becomes name(…), any other loses its middle.
 function shortName(n) {
@@ -68,7 +69,7 @@ function rowHTML(n) {
   const style = `${bar}--room:${Math.ceil(nameRoom(n))}px;top:${n.row * H}px;padding-left:${rowX(n)}px${n.group ? `;--gc:${esc(n.group.color)}` : ''}`;
   const name = shortName(n), cut = name !== n.n;
   const nm = `<span class="nm${n.test ? ' test' : ''}${n.st ? ' stat' : ''}"${cut ? ' aria-hidden="true"' : ''}>${esc(name)}</span>`;
-  const note = notes(n).map(s => `<span class="note" aria-hidden="true">${esc(s)}</span>`).join('');
+  const note = notes(n).map(m => `<span class="note${m.cls ? ' lab ' + m.cls : ''}" aria-hidden="true">${esc(m.text)}</span>`).join('');
   let body;
   if (n.k === 'group') {
     body = (st.editing === n.key ? `<input class="gname" value="${esc(n.n)}" spellcheck="false" aria-label="Name of the group">` : nm) + note +

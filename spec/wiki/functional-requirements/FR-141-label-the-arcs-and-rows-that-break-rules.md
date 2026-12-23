@@ -4,7 +4,7 @@ type: functional-requirement
 title: Label the arcs and rows that break rules
 status: draft
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: ["[[ISS-059-later-viewer-requirements-do-not-fit-the-redesigned-viewer]]"]
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 29
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-23T17:17:00Z"
 ---
 
 # Label the arcs and rows that break rules

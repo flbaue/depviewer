@@ -25,6 +25,11 @@ function closeGuide() {
   focusHeading();   // the button is gone: keep the focus of keyboard users in the panel
 }
 
+function rulesHtml(b) {
+  const l = b ? [...b.errors, ...b.warnings] : [];
+  return l.length ? `<h3>Rule violations</h3><ul style="padding-left:0">${l.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity)} · ${x.exact ? 'exact' : 'by name'}</li>`).join('')}</ul>` : '';
+}
+
 function renderPanel() {
   $('#addGroup').classList.toggle('cta', !!M && guideShown());
   if (!M) { pbody.innerHTML = ''; return; }
@@ -33,7 +38,7 @@ function renderPanel() {
     const a = st.selArc;
     pbody.innerHTML = nav + `<h2>${icon(a.from)}${esc(a.from.n)}</h2><div class="sub" style="margin:2px 0 2px 22px">depends on</div><h2>${icon(a.to)}${esc(a.to.n)}</h2>` +
       `<div class="kv"><span>References</span><span>${a.count}</span>${a.cyc ? `<span>Cycle</span><span class="${inRules() ? '' : 'red'}">yes — the two sides depend on each other</span>` : ''}</div>` +
-      (a.viol ? `<h3>Rule violations</h3><ul style="padding-left:0">${a.viol.map(x => `<li class="viol"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · ${x.exact === false ? 'by name' : 'exact'}</li>`).join('')}</ul>` : '') +
+      rulesHtml(a.broken) +
       `<h3>Dependencies</h3><ul style="padding-left:0">${a.edges.slice(0, 500).map(edgeLi).join('')}</ul>`;
     return;
   }

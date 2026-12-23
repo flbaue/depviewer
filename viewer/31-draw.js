@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------ rendering
 
 function computeRows() {
-  for (const n of M.nodes) n.row = -1;
+  for (const n of M.nodes) { n.row = -1; n.marks = []; }
   rows = [];
   const walk = list => { for (const [i, n] of list.entries()) { n.row = rows.length; n.pos = i + 1; n.of = list.length; rows.push(n);
     if (st.expanded.has(n.key)) walk(n.sorted); else if (st.part.has(n.key)) walk(n.sorted.filter(c => c.k === n.k)); } };
@@ -27,9 +27,8 @@ function computeArcs() {
     if (!rf || !rt || rf === rt) continue;
     const id = rf.row * rows.length + rt.row;
     let a = map.get(id);
-    if (!a) map.set(id, a = { key: rf.key + '>' + rt.key, from: rf, to: rt, count: 0, edges: [], cyc: false, scc: e.cyc ? e.a.scc : 0, nest: e.nest, viol: null });
+    if (!a) map.set(id, a = { key: rf.key + '>' + rt.key, from: rf, to: rt, count: 0, edges: [], cyc: false, scc: e.cyc ? e.a.scc : 0, nest: e.nest });
     a.count += e.c; a.edges.push(e); a.cyc = a.cyc || e.cyc;
-    if (e.viol) for (const x of e.viol) { if (!a.viol) a.viol = []; if (!a.viol.includes(x)) a.viol.push(x); }
   }
   return [...map.values()];
 }
@@ -40,6 +39,7 @@ function draw() {
   findMatches();
   allArcs = computeArcs();
   colourArcs();
+  markRows();
   findLabels();
   keepActive();
   st.hoverArc = null;

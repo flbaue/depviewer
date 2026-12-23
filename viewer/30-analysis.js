@@ -36,6 +36,9 @@ function analyze() {
   M.cycles = [];
   const cycName = n => n.k === 'group' ? 'group' : ['module', 'package', 'file', 'type', 'member'][LEVEL[n.k]];
   const byName = (a, b) => (KRANK[a.k] - KRANK[b.k]) || a.n.localeCompare(b.n);
+  // Groups (and subgroups) stay above other siblings, levelized among themselves; External at the bottom.
+  const groupsFirst = l => l.filter(c => c.k === 'group').concat(l.filter(c => c.k !== 'group' && c.k !== 'ext-root'), l.filter(c => c.k === 'ext-root'));
+  const start = new Map();   // the order the focus starts with, whatever the user chose since
   let sccN = 0;
   const proc = (parent, kids) => {
     kids = kids.filter(c => !c.hid);
@@ -67,12 +70,11 @@ function analyze() {
         M.cycles.push({ scc: id, key: comp.map(v => v.key).sort().join(' '), members: comp });
       }
     }
-    if (st.sort === 'levelize') kids.sort((a, b) => (b.level - a.level) || (a.sccKey < b.sccKey ? -1 : a.sccKey > b.sccKey ? 1 : 0) || byName(a, b));
-    else if (st.sort === 'loc') kids.sort((a, b) => (b.loc - a.loc) || byName(a, b));
-    else if (st.sort === 'elems') kids.sort((a, b) => (b.elems - a.elems) || byName(a, b));
-    else kids.sort(byName);
-    // Groups (and subgroups) stay above other siblings, levelized among themselves; External at the bottom.
-    kids = kids.filter(c => c.k === 'group').concat(kids.filter(c => c.k !== 'group' && c.k !== 'ext-root'), kids.filter(c => c.k === 'ext-root'));
+    kids.sort((a, b) => (b.level - a.level) || (a.sccKey < b.sccKey ? -1 : a.sccKey > b.sccKey ? 1 : 0) || byName(a, b));
+    kids = groupsFirst(kids);
+    start.set(parent, kids);
+    if (st.sort !== 'levelize') kids = groupsFirst([...kids].sort(st.sort === 'loc' ? (a, b) => (b.loc - a.loc) || byName(a, b)
+      : st.sort === 'elems' ? (a, b) => (b.elems - a.elems) || byName(a, b) : byName));
     for (const c of kids) c.sorted = proc(c, c.children);
     return kids;
   };
@@ -89,15 +91,15 @@ function analyze() {
   };
   if (st.sort === 'levelize') separate(M.sorted);
   for (const e of active) e.cyc = !e.nest && e.a.scc === e.b.scc;
-  // Rule violations the scanner found for this view, per edge (spec/wiki/functional-requirements/FR-042-mark-arcs-that-violate-a-rule.md).
-  const cv = curView(), vmap = new Map();
-  if (inRules() && Array.isArray(cv.violations))
-    for (const x of cv.violations) for (const [f, t] of x.edges || []) {
-      const k = f + '>' + t;
-      let l = vmap.get(k); if (!l) vmap.set(k, l = []);
-      if (!l.some(y => y.rule === x.rule)) l.push(x);
-    }
-  for (const e of active) e.viol = vmap.size && inRules() ? vmap.get(e.f.i + '>' + e.t.i) || null : null;
+  // Every element's place in the order at the start: first what shows, then the rest.
+  let at = 0;
+  for (const n of M.nodes) n.start = -1;
+  const place = l => { for (const n of l) { n.start = at++; place(start.get(n) || []); } };
+  const top = start.get(null);
+  place(free ? top.filter(n => n.k === 'group') : top);
+  if (free) { free.start = at++; place(top.filter(n => n.start < 0)); }
+  for (const n of M.nodes) if (n.start < 0) n.start = at++;
+  findPlaces(curView());
   countReferences();
 
   const vis = M.nodes.filter(n => !n.hid && !n.ext);

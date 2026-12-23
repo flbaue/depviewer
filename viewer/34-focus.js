@@ -29,7 +29,9 @@ function colourArcs() {
   const rules = inRules();
   for (const a of allArcs) {
     const up = a.to.row < a.from.row;
-    a.red = rules ? !!a.viol && a.viol.some(x => x.severity !== 'warning') : a.cyc && up && !a.nest;
+    a.broken = rules ? broken(a.edges) : null;
+    a.red = rules ? a.broken.errors.length > 0 : a.cyc && up && !a.nest;
+    a.warn = rules && !a.red && a.broken.warnings.length > 0;
     a.cls = a.red ? (rules ? 'viol' : 'cyc') : a.nest ? 'nest' : up ? 'up' : 'down';
   }
 }
@@ -39,18 +41,21 @@ function colourArcs() {
 // selected arcs show. A label keeps clear of the names and of other labels, and one that finds no room is left out.
 
 const labelsEl = $('#labels'), LABEL = { k: 'label' }, LABEL_H = 18;
-const labelText = () => 'Cycle';
 let labels = [];   // { arcs, text, cls, w }
 function findLabels() {
   const at = new Map();
   for (const a of allArcs) {
-    if (!a.red) continue;
-    const place = placeOf(firstEdge(a.edges));
-    const l = at.get(place); if (l) l.arcs.push(a); else at.set(place, { arcs: [a], cls: a.cls });
+    if (!a.red && !a.warn) continue;
+    const hits = a.broken ? a.edges.filter(e => e.hits && (a.warn || e.hits.some(isError))) : a.edges, e = firstEdge(hits), place = placeOf(e);
+    if (a.broken && inClosedFile({ f: e.f.unit, t: e.t.unit })) continue;   // its row says it
+    const l = at.get(place); if (l) l.arcs.push(a); else at.set(place, { arcs: [a] });
   }
   labels = [...at.values()];
   const most = phone() ? 110 : 170;
-  for (const l of labels) { l.text = labelText(l); l.w = Math.min(most, Math.ceil(textWidth(l.text, LABEL)) + 14); }
+  for (const l of labels) {
+    l.text = inRules() ? breaksText(broken(l.arcs.flatMap(a => a.edges))) : 'Cycle'; l.cls = l.arcs.some(a => a.red) ? 'viol' : 'warn';
+    l.w = Math.min(most, Math.ceil(textWidth(l.text, LABEL)) + 14);
+  }
 }
 const labelRoom = () => labels.reduce((w, l) => Math.max(w, l.w + 16), 0);
 
