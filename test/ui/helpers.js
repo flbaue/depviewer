@@ -45,4 +45,13 @@ const iconText = async (page, name) => {
   }
 };
 
-module.exports = { page_, row, openPhysical, arcList, clickArc, tree, iconText };
+// Scrolls down until the row is in the page. Only the rows around the visible part are.
+async function reach(page, name) {
+  for (let i = 0; i < 100 && !await row(page, name).count(); i++) {
+    await page.evaluate(() => { const v = document.querySelector('#view'); v.scrollTop += v.clientHeight; });
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  }
+  return row(page, name);
+}
+
+module.exports = { page_, row, reach, openPhysical, arcList, clickArc, tree, iconText };

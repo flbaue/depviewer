@@ -3,7 +3,9 @@
 const EMBEDDED = /*DEPS_DATA*/null;
 const EMBEDDED_VIEWS = /*DEPS_VIEWS*/null;
 
-const H = 24, IND = 16;
+const IND = 16;
+const phone = () => window.innerWidth < 700;   // the width in the CSS, too
+let H = 24;   // the height of a row, 44 on a phone. draw() sets it and `--h`
 const ARCS_L = 30, ARCS_R = 64;   // what the arcs keep left and right of the anchors in a window below 700 pixels
 const LEVEL = { group: 0, ungrouped: 0, module: 0, package: 1, file: 2, class: 3, interface: 3, enum: 3, record: 3, annotation: 3,
   object: 3, typealias: 3, namespace: 3, mixin: 3, extension: 3, ctor: 4, method: 4, field: 4, enumconst: 4, 'ext-root': 0, 'ext-package': 2, 'ext-type': 3 };
@@ -58,9 +60,9 @@ function load(data) {
   st.pick = st.active = st.hover = null; activeAt = 0;
   loadViews();
   build();
-  // ?level=0..4 opens the tree at Groups / Packages / Files / Types / Members (default: Files)
+  // ?level=0..4 opens the tree at Groups / Packages / Files / Types / Members (default: Files, on a phone Groups)
   const lv = new URLSearchParams(location.search).get('level');
-  expandTo(/^[0-4]$/.test(lv) ? +lv : 2);
+  expandTo(/^[0-4]$/.test(lv) ? +lv : phone() ? 0 : 2);
   refresh();
 }
 

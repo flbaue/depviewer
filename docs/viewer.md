@@ -25,6 +25,9 @@ same as the one in the header. The overview and the folded **Help** below it sta
 Below a width of 1200 pixels the details stand under the tree and **New group** is a **+**. The numbers
 of files, types, members, dependencies and cycles are in the overview.
 
+On a phone (below 700 pixels) a view with groups opens at **Groups**, anything else at **Packages**. Rows and
+controls are large enough for a finger. Rename, delete and assign in the details.
+
 ## Tree and arcs
 
 - The tree shows module › package › file › type › method/field. Package chains with a single

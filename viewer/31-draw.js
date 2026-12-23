@@ -40,7 +40,9 @@ function draw() {
   findMatches();
   keepActive();
   st.hoverArc = null;
-  const W = view.clientWidth, HT = rows.length * H, narrow = window.innerWidth < 700;
+  const top = view.scrollTop / H, was = H, narrow = phone();
+  H = narrow ? 44 : 24;
+  const W = view.clientWidth, HT = rows.length * H;
   let maxLabel = 0;
   // Names end at 45 % of the width, in a narrow window where the arcs need the rest. So the tree never scrolls sideways.
   const limit = narrow ? W - ARCS_L - ARCS_R : Math.floor(W * 0.45), deepest = rows.reduce((d, n) => Math.max(d, n.depth), 0);
@@ -62,7 +64,9 @@ function draw() {
   svg.setAttribute('width', W);
   svg.setAttribute('height', HT);
   $('#tree').style.setProperty('--ax', ax + 'px');
+  $('#tree').style.setProperty('--h', H + 'px');
   rowsEl.style.height = HT + 'px';
+  if (H !== was) view.scrollTop = top * H;   // the same row stays at the top
   drawCaptions();
   showCount();
   renderWindow(true);
