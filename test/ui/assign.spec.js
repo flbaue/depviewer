@@ -77,8 +77,18 @@ test('FR-137: moving through the closed list of groups creates none', async ({ p
   await expect(page.locator('#pbody .ask')).toHaveCount(0);
   await expect(choice(page).locator('option:checked')).toHaveText('Infrastructure');
   await press(page, 'ArrowDown', 'Tab'); // leaving it creates none, too
+  await expect(page.locator('#pbody .ask')).toHaveCount(0);
+  await expect(page.locator('#pbody summary').first()).toBeFocused();
+  await press(page, 'Shift+Tab');
+  await expect(choice(page)).toBeFocused();
   await expect(choice(page).locator('option:checked')).toHaveText('Infrastructure');
   await expect(page.locator('#rows .row.grp')).toHaveCount(5);
+  // The next click counts.
+  await choice(page).focus();
+  await press(page, 'ArrowDown');
+  await expect(page.locator('#pbody .ask')).toHaveCount(1);
+  await page.locator('#pbody [data-nav]').click();
+  await expect(page.locator('#pbody h2')).toHaveText('Overview');
 });
 
 test('FR-137: a member says how its type got its group', async ({ page }) => {

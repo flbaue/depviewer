@@ -72,7 +72,7 @@ function rowHTML(n) {
   let body;
   if (n.k === 'group') {
     body = (st.editing === n.key ? `<input class="gname" value="${esc(n.n)}" spellcheck="false" aria-label="Name of the group">` : nm) + note +
-      (n.children.length ? '' : `<span class="metric hint" aria-hidden="true">empty${phone() ? '' : ' — drag packages or files here'}</span>`) +
+      (n.children.length ? '' : `<span class="metric hint" aria-hidden="true">empty${phone() ? '' : ' — drag packages, files or types here'}</span>`) +
       `<span class="gact" aria-hidden="true"><button tabindex="-1" data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button tabindex="-1" data-act="rename" title="Rename group">Rename</button><button tabindex="-1" data-act="delete" title="Delete group">Delete</button></span>`;
   } else {
     const metric = st.sort === 'loc' ? n.loc : st.sort === 'elems' ? n.elems : '';

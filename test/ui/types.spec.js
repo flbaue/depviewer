@@ -4,7 +4,7 @@ const { test, expect } = require('@playwright/test');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const { row, tree } = require('./helpers');
+const { row, tree, clickArc } = require('./helpers');
 
 const root = path.resolve(__dirname, '../..');
 const binary = path.join(process.env.DEPVIEWER_BUILD || path.join(root, 'build'), 'depviewer-go');
@@ -142,4 +142,30 @@ test('FR-132: a pattern selects one copy of a type', async ({ page }, info) => {
   await row(page, 'Platform').last().locator('.nm').click();
   await expect(page.locator('#pbody .kv')).toContainText('Type alias');
   await expect(page.locator('#pbody .how')).toHaveCount(0);
+});
+
+test('FR-132: a selected arc of a moved type stays that arc at another depth', async ({ page }, info) => {
+  // Alpha uses Beta, Beta uses Repo and Repo uses Alpha, all in one file.
+  const model = { title: 'one', edgeKinds: ['uses'], nodes: [{ k: 'module', n: 'one' }, { k: 'file', n: 'O.kt', path: 'O.kt', p: 0 },
+    ...['Alpha', 'Beta', 'Repo'].map(n => ({ k: 'class', n, q: n, p: 1 }))], edges: [[2, 3, 0, 1, [1]], [3, 4, 0, 1, [2]], [4, 2, 0, 1, [3]]] };
+  await open(page, info, model, layers({ 'F:one:O.kt': 'app', 'T:one:Repo': 'infra' }));
+  const at = async depth => { await page.locator(`#levels button[data-v="${depth}"]`).click(); return (await page.locator('#pbody h2').allTextContents()).join(' > '); };
+  const shown = () => page.locator('#pbody h2').allTextContents();
+  for (const [from, to, groups, types] of [['Repo', 'O.kt', 'Infrastructure > Application', 'Repo > Alpha'], ['O.kt', 'Repo', 'Application > Infrastructure', 'Beta > Repo']]) {
+    await page.locator('#levels button[data-v="2"]').click();
+    await clickArc(page, from, to);
+    expect(await shown()).toEqual([from, to]);
+    expect(await at(0)).toBe(groups);
+    expect(await at(3)).toBe(types);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('FR-132: the lines of a moved type count once in the group around both', async ({ page }, info) => {
+  const model = { title: 'one', edgeKinds: [], edges: [], nodes: [{ k: 'module', n: 'one' }, { k: 'file', n: 'O.kt', path: 'O.kt', loc: 100, p: 0 }, { k: 'class', n: 'Repo', q: 'Repo', loc: 40, p: 1 }] };
+  await open(page, info, model, layers({ 'F:one:O.kt': 'app', 'T:one:Repo': 'infra' }, { infra: { parent: 'app' } }));
+  for (const [name, lines] of [['Application', '100'], ['Infrastructure', '40']]) {
+    await row(page, name).locator('.nm').click();
+    await expect(page.locator('#pbody .kv')).toContainText('Lines' + lines);
+  }
 });
