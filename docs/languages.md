@@ -173,8 +173,8 @@ supported `go` the language is skipped with a note. Each folder with a `go.mod` 
 by its module path. The modules a `go.work` lists are loaded together in workspace mode, so an
 import between them links to the real declaration; every other module is loaded alone with its own
 `vendor/`. A module that needs a newer Go switches to it as your `GOTOOLCHAIN` allows, and the
-provenance names the Go version that loaded it. When no switch is allowed, the module is skipped with
-a note naming the version it needs and counts as one error. When a `go.work` does not load, for instance because it
+provenance names the Go version that loaded it. When no switch is allowed, or that Go
+cannot be downloaded, the module is skipped with a note and counts as one error. When a `go.work` does not load, for instance because it
 lists such a module, its other modules are loaded alone, with a note. Go downloads missing
 modules as your `GOPROXY` says. The scan never changes `go.mod`, `go.sum` or `go.work.sum`: it passes
 `-mod=vendor` or `-mod=readonly`, whatever your `GOFLAGS` say, and loads a `go.work` from a temporary copy. The

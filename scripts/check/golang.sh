@@ -42,10 +42,12 @@ if [ -n "$HAVE_GO" ]; then
   python3 -I -c 'import json,sys; sys.exit([(a["language"], a["modules"], a.get("errors")) for a in json.load(open(sys.argv[1]))["analysis"]] != [("go", [], 1)])' "$OUT/fixture-go-none.json" \
     || { cat "$OUT/fixture-go-none.log"; fail "a Go module that needs a newer Go must be one error in an entry without modules"; }
   # FR-109: the go switches toolchains where the environment allows it; one that cannot be had skips the
-  # module with a note (GOPROXY=off: nothing is downloaded here).
+  # module with a note and counts as one error (GOPROXY=off: nothing is downloaded here).
   GOPROXY=off GOTOOLCHAIN=auto dv -o "$OUT/fixture-go-switch.json" test/fixture-go/toonew > "$OUT/fixture-go-switch.log" 2>&1
   grep -q "^go: example.com/toonew: the Go it needs could not be started, skipped: " "$OUT/fixture-go-switch.log" \
     || { cat "$OUT/fixture-go-switch.log"; fail "a toolchain switch that fails is not reported"; }
+  python3 -I -c 'import json,sys; sys.exit([(a["language"], a["modules"], a.get("errors")) for a in json.load(open(sys.argv[1]))["analysis"]] != [("go", [], 1)])' "$OUT/fixture-go-switch.json" \
+    || { cat "$OUT/fixture-go-switch.log"; fail "a Go module whose toolchain cannot be started must be one error in an entry without modules"; }
   # FR-110: build tags the user set with go env -w apply.
   printf 'GOFLAGS=-tags=depviewer\nGOOS=windows\n' > "$OUT/goenv"
   GOENV="$OUT/goenv" dv -o "$OUT/fixture-go-tags.json" test/fixture-go > "$OUT/fixture-go-tags.log" 2>&1

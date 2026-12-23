@@ -92,7 +92,8 @@ func (e *extractor) tooNew(m *module, data []byte) bool {
 var goVersionIn = regexp.MustCompile(`go\d+\.\d+(?:\.\d+|(?:rc|beta)\d+)?`)
 
 // version asks the go which Go loads the module, as it switches toolchains as the module's go and
-// toolchain lines and the user's GOTOOLCHAIN say, and records it when it is not the chosen one (FR-109). A module whose Go cannot be started is skipped with a note.
+// toolchain lines and the user's GOTOOLCHAIN say, and records it when it is not the chosen one (FR-109).
+// A module whose Go cannot be started is skipped with a note and counts as one error (FR-119).
 func (e *extractor) version(m *module) bool {
 	cmd := exec.Command("go", "env", "GOVERSION")
 	cmd.Dir, cmd.Env = m.root, e.env(m)
@@ -104,6 +105,7 @@ func (e *extractor) version(m *module) bool {
 			why = string(ee.Stderr)
 		}
 		note("%s: the Go it needs could not be started, skipped: %s", m.name, lastLine(why))
+		e.notLoaded(m)
 		return false
 	}
 	if v = strings.TrimPrefix(v, "go"); v != e.toolVer {
