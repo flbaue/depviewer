@@ -31,7 +31,7 @@ if [ -n "$CHROME" ]; then
   done
   # Service and Domain are subgroups of Core: one indentation level (16px) deeper than top-level groups.
   for g in Service:2a9d8f Domain:8e5cd9; do
-    grep -q "padding-left:22px;--gc:#${g#*:}\"" "$OUT/fixture.dom.html" || fail "group '${g%%:*}' is not nested under Core"
+    grep -q "padding-left:28px;--gc:#${g#*:}\"" "$OUT/fixture.dom.html" || fail "group '${g%%:*}' is not nested under Core"
   done
   # Kotlin in the viewer (spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md): "K" file icon, object kind; ?level=4 expands to members.
   "$CHROME" --headless=new --disable-gpu --no-sandbox --no-first-run --user-data-dir="$OUT/chrome-profile" \
@@ -88,6 +88,10 @@ step "UI scenarios (spec/wiki/quality-requirements/QR-010-every-delivered-viewer
 dv -o "$OUT/fixture-bare.html" test/fixture 2>/dev/null   # no views (FR-094)
 python3 -I test/gen_large.py "$VIEWER" "$OUT/large.html"   # the active row in a large tree (FR-139)
 dv -o "$OUT/fixture-arch.html" --views test/fixture-architecture.json test/fixture 2>/dev/null
+# FR-133: a copy with a file name of 77 characters and a method signature of 90.
+L="$OUT/long-names"; rm -rf "$L"; mkdir -p "$L"; cp -R test/fixture "$L/fixture"
+python3 -I test/gen_long_names.py "$L/fixture"
+dv -o "$OUT/fixture-long.html" --views test/fixture-views.json "$L/fixture" 2>/dev/null
 dv -o "$OUT/fixture-forbid.html" --views "$V/forbid.json" test/fixture 2>/dev/null
 dv -o "$OUT/fixture-exclude.html" --views "$V/exclude.json" test/fixture 2>/dev/null
 dv -o "$OUT/fixture-fields.html" --views "$V/fields.json" test/fixture 2>/dev/null

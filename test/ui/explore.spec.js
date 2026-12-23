@@ -84,7 +84,7 @@ test('FR-018: Find expands the tree to the first match and scrolls to it', async
   // Esc in the field clears the selection.
   await page.press('#find', 'Escape');
   await expect(page.locator('#rows .row.sel')).toHaveCount(0);
-  await expect(page.locator('#pbody h2')).toHaveCount(0);
+  await expect(page.locator('#pbody h2')).toHaveText('Overview');
   // So does Esc outside the field.
   await page.fill('#find', 'Repository');
   await page.press('#find', 'Enter');

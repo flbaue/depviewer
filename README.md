@@ -14,7 +14,7 @@ arc that goes against the order you defined stands out.
   <img alt="depviewer showing a small example project in a user-defined Layers view: groups Application, Domain and Service with dependency arcs between files; red arcs mark the upward dependencies of a Domain/Service cycle" src="docs/screenshot-light.png">
 </picture>
 
-*The bundled example in a "Layers" view: green arcs are downward dependencies; the red arcs show
+*The bundled example in a "Layers" view: grey arcs are downward dependencies; the red arcs show
 `Domain` depending back on `Service`, a cycle inside `Core`.*
 
 ## Why

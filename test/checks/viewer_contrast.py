@@ -1,7 +1,9 @@
-"""Contrast of text and control borders of the viewer in light and dark (spec/wiki/quality-requirements/QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen.md).
+"""Contrast of text, arcs and control borders of the viewer in light and dark (spec/wiki/quality-requirements/QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen.md).
 
 Reads the colour variables of the viewer and checks every pair of text colour and background the
-viewer uses against WCAG AA (4.5:1), and every pair of control border and background (3:1). Also checks that the two dark blocks (prefers-color-scheme and
+viewer uses against WCAG AA (4.5:1), and every pair of control border and background and of arc and
+row colour (3:1). The tint of a group's row depends on the colour a user picks, so it is checked with
+the viewer's own colours for groups and with black and white. Also checks that the two dark blocks (prefers-color-scheme and
 data-theme="dark") define the same colours.
 
 Usage: python3 -I test/checks/viewer_contrast.py build/viewer.html   (as scripts/check.sh joins viewer/)
@@ -10,7 +12,7 @@ import re
 import sys
 
 MIN = 4.5
-MIN_CONTROL = 3.0   # borders of controls (WCAG 1.4.11)
+MIN_CONTROL = 3.0   # borders of controls and arcs (WCAG 1.4.11)
 html = open(sys.argv[1], encoding="utf-8").read()
 
 
@@ -35,20 +37,27 @@ def ratio(a, b):
     return (max(x, y) + 0.05) / (min(x, y) + 0.05)
 
 
-rows = ["bg"] + [f"band{i}" for i in range(8)] + ["sel", "peer"]
+# The tint of a group's row: this share of the group's colour mixed into the background.
+share = int(re.search(r"\.row\.grp[^{]*\{ background: color-mix\(in srgb, var\(--gc\) (\d+)%, var\(--bg\)\)", html).group(1)) / 100
+colors = re.findall(r"#[0-9a-f]{6}", re.search(r"const COLORS = \[([^\]]*)\]", html).group(1)) + ["#000000", "#ffffff"]
+for theme in (light, dark, dark_media):
+    for i, c in enumerate(colors):
+        theme[f"tint{i}"] = "#" + "".join(f"{round(int(c[j:j + 2], 16) * share + int(theme['bg'][j:j + 2], 16) * (1 - share)):02x}" for j in (1, 3, 5))
+
+rows = ["bg", "sel", "peer"] + [f"tint{i}" for i in range(len(colors))]
 PAIRS = (
     # text in rows, the header, the toolbar and the details panel
     [(fg, bg) for fg in ("fg", "muted") for bg in rows + ["panel", "toolbar"]]
     + [("cyc", "toolbar")]                                   # "cycles: n" in the header
     # one-letter kind icons: a letter on a coloured badge
     + [("ic-fg", b) for b in ("mod", "pkg", "ext", "cls", "ifc", "enm", "rec", "obj",
-                              "tal", "ns", "mix", "xtn", "ann", "priv")]
+                              "tal", "ns", "mix", "xtn", "ann")]
     # file icons: a coloured letter on the page background
     + [(f, "bg") for f in ("file", "kt", "ts", "jsf", "dart", "go")]
     # selected segment button and the cycle badge in the details
     + [("on-fg", "accent"), ("on-fg", "cyc")]
 )
-CONTROL_PAIRS = [("btn-b", b) for b in ("btn", "bg", "panel", "toolbar")]
+CONTROL_PAIRS = [("btn-b", b) for b in ("btn", "bg", "panel", "toolbar")] + [(a, b) for a in ("down", "up", "cyc", "nest") for b in rows]
 
 failures = []
 if dark_media != dark:

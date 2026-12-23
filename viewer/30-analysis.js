@@ -17,9 +17,12 @@ function analyze() {
     if (n.k === 'ext-type' ? !used.has(n) : n.children.every(c => c.hid)) n.hid = true;
   }
   active = D.edges.filter(e => shown(e) && !e.f.hid && !e.t.hid);
+  // "Not in a group" is only a row, no part of the structure: what stands under it counts as a sibling of
+  // the groups. Otherwise two unrelated modules under it could close a cycle.
+  const path = n => n.anc[0] === M.free ? n.anc.slice(1) : n.anc;
   const sib = new Map();
   for (const e of active) {
-    const A = e.f.anc, B = e.t.anc;
+    const A = path(e.f), B = path(e.t);
     let i = 0;
     while (i < A.length && i < B.length && A[i] === B[i]) i++;
     if (i === A.length || i === B.length) { e.nest = true; e.a = e.b = null; continue; }
@@ -65,12 +68,22 @@ function analyze() {
     else if (st.sort === 'elems') kids.sort((a, b) => (b.elems - a.elems) || byName(a, b));
     else kids.sort(byName);
     // Groups (and subgroups) stay above other siblings, levelized among themselves; External at the bottom.
-    kids =kids.filter(c => c.k === 'group').concat(kids.filter(c => c.k !== 'group' && c.k !== 'ext-root'), kids.filter(c => c.k === 'ext-root'));
-    if (st.sort === 'levelize') for (let i = 1; i < kids.length; i++) kids[i].sep = kids[i].level !== kids[i - 1].level || (kids[i].k === 'group') !== (kids[i - 1].k === 'group');
+    kids = kids.filter(c => c.k === 'group').concat(kids.filter(c => c.k !== 'group' && c.k !== 'ext-root'), kids.filter(c => c.k === 'ext-root'));
     for (const c of kids) c.sorted = proc(c, c.children);
     return kids;
   };
-  M.sorted = proc(null, M.roots);
+  const free = M.free && M.roots.includes(M.free) && !M.free.hid ? M.free : null;
+  M.top = proc(null, M.roots.flatMap(r => r === M.free ? r.children : [r]));   // the siblings at the top level
+  M.sorted = M.top;
+  if (free) {
+    free.sorted = M.top.filter(n => n.parent === free);
+    M.sorted = [...M.top.filter(n => n.k === 'group'), ...(free.sorted.length ? [free] : []), ...M.top.filter(n => n.k === 'ext-root')];
+  }
+  const separate = kids => {
+    for (let i = 1; i < kids.length; i++) kids[i].sep = kids[i].level !== kids[i - 1].level || kids[i].k === 'ungrouped' || kids[i - 1].k === 'ungrouped' || (kids[i].k === 'group') !== (kids[i - 1].k === 'group');
+    for (const k of kids) separate(k.sorted);
+  };
+  if (st.sort === 'levelize') separate(M.sorted);
   for (const e of active) e.cyc = !e.nest && e.a.scc === e.b.scc;
   // Rule violations the scanner found for this view, per edge (spec/wiki/functional-requirements/FR-042-mark-arcs-that-violate-a-rule.md).
   const cv = curView(), vmap = new Map();
@@ -126,60 +139,21 @@ function computeArcs() {
   return [...map.values()];
 }
 
-let measureCtx = null;
-const widths = new Map();
-function textWidth(s) {
-  let w = widths.get(s);
-  if (w === undefined) {
-    if (!measureCtx) { measureCtx = document.createElement('canvas').getContext('2d'); measureCtx.font = getComputedStyle(document.body).font; }
-    widths.set(s, w = measureCtx.measureText(s).width);
-  }
-  return w;
-}
-
-// File icon by language: J (default, Java), K, TS, JS, D, GO
-const fileLang = name => /\.kt$/.test(name) ? ' kt' : /\.[cm]?tsx?$/.test(name) ? ' ts' : /\.[cm]?jsx?$/.test(name) ? ' js' : /\.dart$/.test(name) ? ' dart' : /\.go$/.test(name) ? ' go' : '';
-const icon = n => n.k === 'group'
-  ? `<span class="ic k-group" style="--gc:${esc(n.color)}" aria-hidden="true"></span>`
-  : `<span class="ic k-${n.k}${n.k === 'file' ? fileLang(n.n) : ''}${n.v === '-' && LEVEL[n.k] === 4 ? ' priv' : ''}" aria-hidden="true"></span>`;
-
-function rowHTML(n) {
-  const cls = ['row', 'd' + Math.min(n.depth, 7)];
-  if (n.sep) cls.push('sep');
-  if (n.cyc) cls.push('cyc');
-  if (st.sel === n) cls.push('sel');
-  if (n.group) cls.push('ing');
-  if (n.k === 'group') cls.push('grp');
-  if (st.query && n.n.toLowerCase().includes(st.query)) cls.push('match');
-  const open = st.expanded.has(n.key), has = n.sorted.length > 0;
-  const drag = curView() && (assignTarget(n) || n.k === 'group') && st.editing !== n.key ? ' draggable="true"' : '';
-  const style = `top:${n.row * H}px;padding-left:${6 + n.depth * IND}px${n.group ? `;--gc:${esc(n.group.color)}` : ''}`;
-  let body;
-  if (n.k === 'group') {
-    body = (st.editing === n.key ? `<input class="gname" value="${esc(n.n)}" spellcheck="false" aria-label="Name of the group">` : `<span class="nm">${esc(n.n)}</span>`) +
-      (n.children.length ? '' : `<span class="metric" aria-hidden="true">empty — drag packages or files here</span>`) +
-      `<span class="gact" aria-hidden="true"><button tabindex="-1" data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button tabindex="-1" data-act="rename" title="Rename group">Rename</button><button tabindex="-1" data-act="delete" title="Delete group">Delete</button></span>`;
-  } else {
-    const metric = st.sort === 'loc' ? n.loc : st.sort === 'elems' ? n.elems : '';
-    body = `<span class="nm${n.test ? ' test' : ''}${n.st ? ' stat' : ''}">${esc(n.n)}</span>` + (metric !== '' ? `<span class="metric" aria-hidden="true">${metric}</span>` : '');
-  }
-  const title = `${KIND_LABEL[n.k] || n.k}: ${n.q}${n.cyc ? ' — part of a cycle' : ''}${drag ? ' — drag onto a group to assign' : ''}`;
-  return `<div class="${cls.join(' ')}" data-r="${n.row}"${drag} style="${style}" title="${esc(title)}"${rowAria(n)}>` +
-    `<span class="tog${has ? '' : ' none'}" aria-hidden="true">${open ? '−' : '+'}</span>${icon(n)}${body}<span class="sr">, ${esc(rowText(n))}</span></div>`;
-}
-
 function draw() {
   if (!M) return;
   computeRows();
   keepActive();
-  const W = view.clientWidth, HT = rows.length * H;
+  const W = view.clientWidth, HT = rows.length * H, narrow = window.innerWidth < 700;
   let maxLabel = 0;
-  const metric = st.sort === 'loc' || st.sort === 'elems' ? 44 : 0;
-  for (const n of rows) maxLabel = Math.max(maxLabel, 6 + n.depth * IND + 19 + 22 + textWidth(n.n) + metric);
-  const ax = Math.round(Math.min(Math.max(maxLabel + 36, W * 0.5), Math.max(maxLabel + 36, W - 110)));
-  const width = Math.max(W, ax + 110);
+  // Names end at 45 % of the width, in a narrow window where the arcs need the rest. So the tree never scrolls sideways.
+  const limit = narrow ? W - ARCS_L - ARCS_R : Math.floor(W * 0.45), deepest = rows.reduce((d, n) => Math.max(d, n.depth), 0);
+  const ind = Math.max(6, Math.min(IND, Math.floor((limit - 100) / Math.max(1, deepest))));
+  geo = { limit, ind, metric: st.sort === 'loc' || st.sort === 'elems' ? 44 : 0 };
+  for (const n of rows) maxLabel = Math.max(maxLabel, nameX(n) + Math.min(textWidth(n.n, n), nameRoom(n)) + geo.metric);
+  maxLabel = Math.ceil(maxLabel);
+  const ax = Math.round(narrow ? Math.min(Math.max(maxLabel + ARCS_L, W * 0.55), W - ARCS_R) : Math.max(maxLabel + W * 0.1, W * 0.5));
   // Left (downward) arcs stay between the widest label and the anchor column (spec/wiki/quality-requirements/QR-002-arcs-never-cover-the-labels.md).
-  geo = { ax, maxL: Math.max(5, ax - maxLabel - 12), maxR: Math.max(24, width - ax - 14) };
+  Object.assign(geo, { ax, maxL: Math.max(5, ax - maxLabel - 12), maxR: Math.max(24, W - ax - 14) });
   arcs = computeArcs();
   rowArcs = new Map();
   const add = (n, i) => { let l = rowArcs.get(n); if (!l) rowArcs.set(n, l = []); l.push(i); };
@@ -190,17 +164,18 @@ function draw() {
     a.cls = a.nest ? 'nest' : a.cyc && up ? 'cyc' : up ? 'up' : err ? 'viol' : 'down';
     add(a.from, i); add(a.to, i);
   });
-  svg.setAttribute('width', width);
+  svg.setAttribute('width', W);
   svg.setAttribute('height', HT);
-  rowsEl.style.width = width + 'px';
+  $('#tree').style.setProperty('--ax', ax + 'px');
   rowsEl.style.height = HT + 'px';
   if (st.selArc) st.selArc = arcs.find(x => x.key === st.selArc.key) || null;
+  drawCaptions();
   renderWindow(true);
   // Read by scripts/check.sh (headless smoke test).
   document.body.dataset.rows = rows.length;
   document.body.dataset.arcs = arcs.length;
   document.body.dataset.view = (curView() || { name: '' }).name;
-  document.body.dataset.labels = Math.ceil(maxLabel);
+  document.body.dataset.labels = maxLabel;
 }
 
 // Only the rows around the visible part of the scroll area, and the arcs that pass through them,
@@ -241,7 +216,7 @@ function renderWindow(force) {
   for (const [k, d] of bundles) { const [cls, w] = k.split(' '); bundled += `<path class="arc ${cls}" d="${d}" stroke-width="${w}"/>`; }
   svg.innerHTML = MARKERS + bundled + paths + anchors + hits;
   focus();
-  markActive();
+  markActive();   // also draws the rows at the top
   const input = rowsEl.querySelector('.gname');
   if (input) { input.focus(); input.select(); }
 }
