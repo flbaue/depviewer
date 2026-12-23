@@ -9,7 +9,7 @@ sources: ["[[SRC-056-chat-go-support]]"]
 related: []
 tags: [building-block]
 parent: "[[CTX-001-depviewer-context]]"
-drivers: ["[[FR-053-analyse-go]]", "[[CON-010-extractors-pin-their-dependencies]]", "[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]"]
+drivers: ["[[FR-053-analyse-go]]", "[[CON-010-extractors-pin-their-dependencies]]", "[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]"]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
 uses: ["[[EIF-007-go-toolchain-with-go-packages]]"]
 location: extractors/go/

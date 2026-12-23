@@ -187,7 +187,7 @@ rel() {
   c=$1 d=$2; shift 2
   set -- PATH="$X/tools:/usr/bin:/bin" "$REL" "$@"
   if [ "$(uname)" = Darwin ]; then set -- HOME="$c" npm_config_cache="$NPMC" PUB_CACHE="$PUBC" "$@"; else set -- XDG_CACHE_HOME="$c" "$@"; fi
-  (cd "$d" && env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR -u DEPVIEWER_TYPESCRIPT -u DEPVIEWER_DART -u DEPVIEWER_GO -u DEPVIEWER_NODE "$@")
+  (cd "$d" && env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR -u DEPVIEWER_TYPESCRIPT -u DEPVIEWER_DART -u DEPVIEWER_GO -u DEPVIEWER_NODE GOPROXY=off GOTOOLCHAIN=local CGO_ENABLED=0 "$@")
 }
 root=$(pwd -P)
 for p in fixture ${REL_TS:+fixture-ts} ${HAVE_DART:+fixture-dart} ${HAVE_GO:+fixture-go}; do

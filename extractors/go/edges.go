@@ -3,16 +3,16 @@
 //
 // Usage: extractor <request.json>
 //   request: { "contract": 1, "language": "go", "toolchain": {"tool": "go", "version": "1.27.4", "path": "..."},
-//              "options": {"tests": true, "trust": false},
+//              "options": {"tests": true},
 //              "modules": [{"name": "example.com/shop", "root": "/abs/shop"}],
 //              "files": [{"path": "main.go", "test": false, "module": "example.com/shop", "root": "/abs/shop"}] }
 // Prints a depviewer fragment (spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md) to stdout;
 // diagnostics go to stderr as "go: <module>: ...".
 //
-// References are resolved exactly with go/types through golang.org/x/tools/go/packages. Without
-// --trust-project the load runs no code of the project (CON-014): GOTOOLCHAIN=local, CGO_ENABLED=0,
-// GOPROXY=off, -mod=vendor or -mod=readonly on top of GOFLAGS (FR-109). The platform is linux/amd64
-// unless the user set GOOS or GOARCH (FR-110).
+// References are resolved exactly with go/types through golang.org/x/tools/go/packages. The load runs as
+// the user's environment says, with its cgo, toolchain switches and downloads (FR-109), but never changes
+// the project: -mod=vendor or -mod=readonly on top of GOFLAGS, and a go.work as a copy (FR-147). The
+// platform is linux/amd64 unless the user set GOOS or GOARCH, also with go env -w (FR-110).
 
 package main
 

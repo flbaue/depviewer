@@ -123,9 +123,8 @@ The `typescript` package is chosen per module, in this order
 ([spec](../spec/wiki/functional-requirements/FR-010-choose-the-toolchain-in-a-fixed-order.md)):
 
 1. `DEPVIEWER_TYPESCRIPT`, the folder of a `typescript` package;
-2. the project's own, in `node_modules/typescript` of the module or a parent folder, only with
-   `--trust-project`, as loading it runs code from the project folder
-   ([usage](usage.md#trusting-the-project)); without it the scan says so and tries the next one;
+2. the project's own, in `node_modules/typescript` of the module or a parent folder. Loading
+   it runs code from the project folder ([usage](usage.md#what-a-scan-runs));
 3. the package of the `tsc` on the `PATH`;
 4. a pinned copy that `npm ci` installs into `extractors/typescript/` on first use (for the
    [release binary](usage.md#the-release-binary), into its cache folder).
@@ -145,7 +144,7 @@ machines can therefore choose different versions; set `DEPVIEWER_TYPESCRIPT` in 
 Analysed with the official Dart analyzer; all packages of a scan that use the same Dart SDK are
 analysed together, so references between them link to the real declarations. The Dart SDK is chosen in this order:
 `DEPVIEWER_DART`, the project's Flutter SDK (FVM's `.fvm/flutter_sdk`, or `flutterRoot` in
-`.dart_tool/package_config.json`) only with `--trust-project`, then `dart` on the `PATH` (Flutter's
+`.dart_tool/package_config.json`), then `dart` on the `PATH` (Flutter's
 bundled `dart` works). There
 is no pinned SDK. Dart 3.11 or later before 4 is used, as the pinned analyzer needs; another version is reported and the next one
 is tried. The extractor's dependencies are installed with
@@ -173,14 +172,15 @@ if set, else the `go` on the `PATH`; Go 1.26 or later is used, with no upper bou
 supported `go` the language is skipped with a note. Each folder with a `go.mod` is one module, named
 by its module path. The modules a `go.work` lists are loaded together in workspace mode, so an
 import between them links to the real declaration; every other module is loaded alone with its own
-`vendor/`. A module whose `go` line, or whose `go.work`'s `go` line, needs a newer Go than the chosen one
-is skipped with a note naming that version. When a `go.work` does not load, for instance because it
-lists such a module, its other modules are loaded alone, with a note. Without `--trust-project` the scan runs no code of the project and downloads nothing
-(`GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `GOPROXY=off`, `-mod=vendor` or `-mod=readonly`), and the
-platform is `linux/amd64` unless you set `GOOS`/`GOARCH` (also with `go env -w`), so the model is the same on every machine.
-Build tags in your `GOFLAGS`, also those set with `go env -w`, apply. With `--trust-project` cgo
-files load with the C compiler (on a `linux/amd64` host, or with `GOOS` and `GOARCH` set), and a module that needs a newer Go switches to it as your `GOTOOLCHAIN` allows; the
-provenance names the Go version that loaded it. Packages follow folders; a type is
+`vendor/`. A module that needs a newer Go switches to it as your `GOTOOLCHAIN` allows, and the
+provenance names the Go version that loaded it. When no switch is allowed, the module is skipped with
+a note naming the version it needs and counts as one error. When a `go.work` does not load, for instance because it
+lists such a module, its other modules are loaded alone, with a note. Go downloads missing
+modules as your `GOPROXY` says. The scan never changes `go.mod`, `go.sum` or `go.work.sum`: it passes
+`-mod=vendor` or `-mod=readonly`, whatever your `GOFLAGS` say, and loads a `go.work` from a temporary copy. The
+platform is `linux/amd64` unless you set `GOOS`/`GOARCH` (also with `go env -w`), so files for other platforms stay out on every machine.
+Build tags in your `GOFLAGS`, also those set with `go env -w`, apply. Cgo
+files load with the C compiler (on a `linux/amd64` host, or with `GOOS` and `GOARCH` set). Packages follow folders; a type is
 `<import path>.<Name>`, and a method declared in another file than its type is a top-level `T.M()`
 of its own file. Cycles at type level count it for its type. A dependency needs a use of a name: an import
 alone gives none, so a side-effect import such as `import _ "github.com/lib/pq"` is not in the model, and

@@ -17,11 +17,11 @@ plain words.
 The releases without a number group what came out in the tags `v0.1.0` to `v0.4.1` by topic, not by
 the order it was built in. The two m6 releases came out as `v0.5.0`. Together their 82 requirements are the
 [functional requirements](../spec/wiki/functional-requirements/) with `delivery: implemented` or
-`outdated`.
+`outdated`, and FR-105, whose option a later requirement removed.
 
 ### Scanning
 
-A scan finds the modules of a mixed repository, chooses each language's toolchain, skips a language whose toolchain is missing and writes the viewer or the model with the provenance of every language and module. It links the modules of a monorepo, resolves library types from the classpath or the compiled classes, keeps classes with the same name in different modules apart, names the native modules of a Flutter app usefully and runs the project's build only when trusted. Misuse of the command line exits with code 2. ([Roadmap entry](../spec/wiki/roadmap/RDM-006-shipped-scanning.md))
+A scan finds the modules of a mixed repository, chooses each language's toolchain, skips a language whose toolchain is missing and writes the viewer or the model with the provenance of every language and module. It links the modules of a monorepo, resolves library types from the classpath or the compiled classes, keeps classes with the same name in different modules apart, names the native modules of a Flutter app usefully and uses the project's own toolchain. Misuse of the command line exits with code 2. ([Roadmap entry](../spec/wiki/roadmap/RDM-006-shipped-scanning.md))
 
 - [FR-002 Find modules by their build markers](../spec/wiki/functional-requirements/FR-002-find-modules-by-their-build-markers.md)
 - [FR-007 Skip a language whose toolchain is missing](../spec/wiki/functional-requirements/FR-007-skip-a-language-whose-toolchain-is-missing.md)
@@ -54,7 +54,7 @@ Java through the JDK compiler, Kotlin by name, TypeScript and JavaScript through
 - [FR-065 Map Dart declarations to model elements](../spec/wiki/functional-requirements/FR-065-map-dart-declarations-to-model-elements.md)
 - [FR-066 Derive Dart dependencies from the analyzer](../spec/wiki/functional-requirements/FR-066-derive-dart-dependencies-from-the-analyzer.md)
 - [FR-067 Choose Dart source folders and skip files that cannot be analysed](../spec/wiki/functional-requirements/FR-067-choose-dart-source-folders-and-skip-files-that-cannot-be-analysed.md)
-- [FR-109 Load Go modules without running the project's code](../spec/wiki/functional-requirements/FR-109-load-go-modules-without-running-the-projects-code.md)
+- [FR-109 Load Go modules as the user's environment says](../spec/wiki/functional-requirements/FR-109-load-go-modules-as-the-user-s-environment-says.md)
 - [FR-110 Find Go modules, packages and files](../spec/wiki/functional-requirements/FR-110-find-go-modules-packages-and-files.md)
 - [FR-111 Map Go declarations to model elements](../spec/wiki/functional-requirements/FR-111-map-go-declarations-to-model-elements.md)
 - [FR-112 Derive Go dependencies from the type checker](../spec/wiki/functional-requirements/FR-112-derive-go-dependencies-from-the-type-checker.md)

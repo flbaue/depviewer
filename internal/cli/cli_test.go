@@ -3,7 +3,6 @@ package cli
 import (
 	"bytes"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,9 +11,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/flbaue/depviewer/internal/model"
-	"github.com/flbaue/depviewer/internal/toolchain"
 )
 
 func must(t *testing.T, err error) {
@@ -238,42 +234,42 @@ func TestClasses(t *testing.T) {
 	}
 }
 
-// TestTrustProject: --trust-project says so, lets javac run annotation processors and is recorded in
-// the provenance (FR-105); without it, none of that.
-func TestTrustProject(t *testing.T) {
+// TestTrustProjectIsGone: every command that scans refuses --trust-project and says that it is no
+// longer needed, before anything else about the arguments; nothing is scanned (FR-147).
+func TestTrustProjectIsGone(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "shop", "src/main/java/A.java")
 	out := filepath.Join(e.dir, "out.json")
-	code, _, errOut := scanWith("--trust-project", "-o", out, p)
-	if code != 0 || !strings.Contains(errOut, "...\n"+trustNote) {
-		t.Fatalf("%d %s", code, errOut)
+	for prefix, args := range map[string][]string{
+		"depviewer: ":       {"-o", out, "--trust-project", p},
+		"depviewer check: ": {"check", "--trust-project", "--model", "m.json"},
+		"depviewer query: ": {"query", "cycles", "--trust-project", p},
+		"depviewer init: ":  {"init", "--trust-project", p},
+	} {
+		code, stdout, errOut := scanWith(args...)
+		if code != 2 || stdout != "" || !strings.HasPrefix(errOut, prefix+"--trust-project is no longer needed: ") {
+			t.Errorf("%v: %d %q %q", args, code, stdout, errOut)
+		}
 	}
-	if !strings.Contains(errOut, "may run and use the network") { // CON-003
-		t.Errorf("the opt-in does not warn about the network: %s", errOut)
+	if _, err := os.Stat(out); err == nil {
+		t.Error("the refused scan wrote a model")
 	}
-	if req := read(t, filepath.Join(e.dir, "request-java.json")); !strings.Contains(req, `"trust":true`) {
-		t.Errorf("request = %s", req)
-	}
-	if got := read(t, out); !strings.Contains(got, `"trusted":true}`) {
-		t.Errorf("model = %s", got)
-	}
-	code, _, errOut = scanWith("-o", out, p)
-	if code != 0 || strings.Contains(errOut, "trust") || strings.Contains(read(t, filepath.Join(e.dir, "request-java.json")), "trust") ||
-		strings.Contains(read(t, out), "trusted") {
-		t.Errorf("without --trust-project: %d %s %s", code, errOut, read(t, out))
+	for _, args := range [][]string{{"--help"}, {"check", "--help"}, {"query", "--help"}, {"init", "--help"}} {
+		if page := helpOf(t, args...); strings.Contains(page, "--trust-project") {
+			t.Errorf("%v names the option that is gone", args)
+		}
 	}
 }
 
-// TestTrustReachesTheJvmAndGoExtractors: --trust-project is an option of the jvm and Go requests
-// (FR-105, FR-109), and every toolchain may then run one from the project folder.
-func TestTrustReachesTheJvmAndGoExtractors(t *testing.T) {
-	for _, trust := range []bool{true, false} {
-		for _, tc := range toolchains(&options{trust: trust}, &found{}, toolchain.Resources{}, model.New(), io.Discard) {
-			want := trust && (tc.Language == "jvm" || tc.Language == "go")
-			if got := tc.Options.Get("trust") == true; got != want || tc.Trusted != trust {
-				t.Errorf("trust %v: %s has the option %v, Trusted %v", trust, tc.Language, got, tc.Trusted)
-			}
-		}
+// TestNothingIsTrusted: neither the request, the log nor the model says whether the project is
+// trusted, as every scan uses its toolchain (FR-147).
+func TestNothingIsTrusted(t *testing.T) {
+	e := newEnv(t)
+	p := e.project(t, "shop", "src/main/java/A.java")
+	out := filepath.Join(e.dir, "out.json")
+	code, _, errOut := scanWith("-o", out, p)
+	if req := read(t, filepath.Join(e.dir, "request-java.json")); code != 0 || strings.Contains(errOut+req+read(t, out), "trust") {
+		t.Errorf("%d %s %s %s", code, errOut, req, read(t, out))
 	}
 }
 

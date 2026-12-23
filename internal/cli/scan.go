@@ -25,9 +25,6 @@ type found struct {
 	leftOut          []discover.Clash // files of plain roots left out for another one with their path
 }
 
-// trustNote is what a scan with --trust-project says first (FR-105, CON-003).
-const trustNote = "--trust-project: code of the project may run and use the network: its own toolchains, javac's annotation processors on the classpath, Go's cgo and the Go toolchains and modules the project names\n"
-
 func scan(o *options, log io.Writer) error {
 	res := resources()
 	if !isJSON(o.out) {
@@ -44,10 +41,6 @@ func scan(o *options, log io.Writer) error {
 		return err
 	}
 	m := model.New()
-	if o.trust {
-		_, _ = io.WriteString(log, trustNote)
-		m.Trusted = true
-	}
 	errs, tcs, err := extract(o, f, res, m, log)
 	if err != nil {
 		return err
@@ -350,9 +343,7 @@ func anys(l []string) []any {
 	return out
 }
 
-// toolchains are the extractors of a scan, in their order. --trust-project reaches the jvm and Go
-// extractors, which then let the project's annotation processors, cgo, toolchains and downloads run
-// (FR-105, FR-109).
+// toolchains are the extractors of a scan, in their order.
 func toolchains(o *options, f *found, res toolchain.Resources, m *model.Model, log io.Writer) []*toolchain.Toolchain {
 	jvm := toolchain.New("jvm", "Java/Kotlin", res, m, log)
 	jvm.Required = true
@@ -364,17 +355,8 @@ func toolchains(o *options, f *found, res toolchain.Resources, m *model.Model, l
 		jvm.Options.Set("classes", true)
 		jvm.Options.Set("leftOut", f.leftOutFiles())
 	}
-	golang := toolchain.New("go", "Go", res, m, log)
-	if o.trust {
-		jvm.Options.Set("trust", true)
-		golang.Options.Set("trust", true)
-	}
-	tcs := []*toolchain.Toolchain{jvm, toolchain.New("typescript", "TypeScript/JavaScript", res, m, log),
-		toolchain.New("dart", "Dart", res, m, log), golang}
-	for _, tc := range tcs {
-		tc.Trusted = o.trust
-	}
-	return tcs
+	return []*toolchain.Toolchain{jvm, toolchain.New("typescript", "TypeScript/JavaScript", res, m, log),
+		toolchain.New("dart", "Dart", res, m, log), toolchain.New("go", "Go", res, m, log)}
 }
 
 // extract runs the jvm, TypeScript, Dart and Go extractors and returns the errors they reported.

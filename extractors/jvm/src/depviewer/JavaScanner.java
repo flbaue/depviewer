@@ -33,8 +33,10 @@ final class JavaScanner {
     /** Declares the Kotlin files, once the names of the Java classes are known. */
     interface Declare { void run() throws IOException; }
     Declare kotlin = () -> { };
-    /** --trust-project: javac runs the annotation processors on the classpath (spec FR-105). */
-    boolean trust;
+    /** The options with which a javac run looks for annotation processors, empty when there is no classpath to look on. */
+    List<String> processing = List.of();
+    /** Whether processors could run in the javac run that is scanned: the trees may then hold what they generated. */
+    boolean processed;
 
     void scan(Map<Path, Root> rootOfFile, List<Root> roots, String cp, int[] errors, List<String> firstErrors) throws IOException {
         JavaCompiler jc = ToolProvider.getSystemJavaCompiler();
@@ -43,22 +45,19 @@ final class JavaScanner {
                 "-Xmaxerrs", "1000000", "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW"));
         String classpath = Classpath.build(cp, roots);
         if (!classpath.isEmpty()) { opts.add("-classpath"); opts.add(classpath); }
-        // Annotation processors run code of the project: only with --trust-project (spec FR-105, CON-014).
-        // Named as the processor path, as JDK 23 and later no longer look for them on the classpath.
-        // Without a classpath there is nothing to run, and javac would look in the current folder.
-        if (!trust || classpath.isEmpty()) {
-            opts.add(0, "-proc:none");
+        // As in the build, the annotation processors on the classpath run (spec FR-147). They are named as the
+        // processor path, as JDK 23 and later no longer look for them on the classpath. Without a
+        // classpath there is nothing to run, and javac would look in the current folder.
+        if (classpath.isEmpty()) {
             compile(jc, opts, rootOfFile, errors, firstErrors);
             return;
         }
-        opts.add("-processorpath");
-        opts.add(classpath);
         // What processors write goes to a temporary folder, not to the project or the current folder.
         Path out = Files.createTempDirectory("depviewer-javac");
         generated = out.toRealPath();
         try {
-            opts.addAll(List.of("-s", Files.createDirectory(out.resolve("src")).toString(),
-                    "-d", Files.createDirectory(out.resolve("classes")).toString()));
+            processing = List.of("-processorpath", classpath, "-s", Files.createDirectory(out.resolve("src")).toString(),
+                    "-d", Files.createDirectory(out.resolve("classes")).toString());
             compile(jc, opts, rootOfFile, errors, firstErrors);
         } finally {
             try (var walk = Files.walk(out)) {
@@ -69,33 +68,58 @@ final class JavaScanner {
 
     /** Compiles the files, in groups where modules or source sets declare the same class, and scans their trees. */
     void compile(JavaCompiler jc, List<String> opts, Map<Path, Root> rootOfFile, int[] errors, List<String> firstErrors) throws IOException {
-        JavaGroups.Diags diags = new JavaGroups.Diags();
-        JavacTask task = JavaGroups.task(jc, diags, opts, rootOfFile.keySet(), Map.of());
-        List<CompilationUnitTree> units = new ArrayList<>();
-        for (CompilationUnitTree u : task.parse()) units.add(u);
-        JavaGroups.names(units, rootOfFile);
+        JavaGroups.Pass pass = parse(jc, opts, rootOfFile.keySet(), Map.of());
+        JavaGroups.names(pass.units, rootOfFile);
         kotlin.run();   // before any Java declaration, whose nodes follow
         dups = Copies.inJava();
         if (dups.isEmpty()) {
-            JavaGroups.analyze(task);
-            diags.count(null, true, errors, firstErrors);
-            scanUnits(units, task, null, null, rootOfFile);
+            pass = analyze(jc, opts, pass, errors, firstErrors);
+            pass.diags.count(null, true, errors, firstErrors);
+            scanUnits(pass.units, pass.task, null, null, rootOfFile);
             return;
         }
         // One group at a time, each scanned right after its javac run and then let go, so that only
         // one run is in memory. The model then lists the groups' files in turn.
         boolean first = true;
-        for (JavaGroups.Group g : JavaGroups.groups(units, rootOfFile, dups, Trees.instance(task).getSourcePositions())) {
-            JavaGroups.Diags gd = new JavaGroups.Diags();
-            JavacTask gt = JavaGroups.task(jc, gd, opts, g.files, g.texts);
-            List<CompilationUnitTree> own = new ArrayList<>();
-            for (CompilationUnitTree u : gt.parse()) own.add(u);
-            JavaGroups.analyze(gt);
-            gd.count(g.scanned, first, errors, firstErrors,
+        for (JavaGroups.Group g : JavaGroups.groups(pass.units, rootOfFile, dups, Trees.instance(pass.task).getSourcePositions())) {
+            JavaGroups.Pass gp = analyze(jc, opts, parse(jc, opts, g.files, g.texts), errors, firstErrors);
+            gp.diags.count(g.scanned, first, errors, firstErrors,
                     d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).place, dups));
             first = false;
-            scanUnits(own, gt, g.place, g.scanned, rootOfFile);
+            scanUnits(gp.units, gp.task, g.place, g.scanned, rootOfFile);
             targets.clear();   // its keys hold the run's elements
+        }
+    }
+
+    /** Starts a javac run over the files, with the annotation processors if there are any to look for. */
+    JavaGroups.Pass parse(JavaCompiler jc, List<String> opts, Collection<Path> files, Map<Path, String> texts) throws IOException {
+        processed = !processing.isEmpty();
+        List<String> all = new ArrayList<>(opts);
+        if (processed) all.addAll(processing); else all.add(0, "-proc:none");
+        return new JavaGroups.Pass(jc, all, files, texts);
+    }
+
+    /**
+     * Attributes the run. An exception of an annotation processor, also of its constructor, ends the whole
+     * run: then this one is repeated without processors, and the crash counts as an error (spec FR-147).
+     */
+    JavaGroups.Pass analyze(JavaCompiler jc, List<String> opts, JavaGroups.Pass pass, int[] errors, List<String> firstErrors) throws IOException {
+        Throwable crash = pass.analyze();
+        if (crash == null) return pass;
+        if (!processed) {
+            System.err.println("java: warning: analysis stopped early: " + crash);
+            return pass;
+        }
+        String what = JavaGroups.crash(crash);
+        System.err.println("java: an annotation processor crashed, so its javac run is repeated without processors: " + what);
+        errors[0]++;
+        if (firstErrors.size() < 5) firstErrors.add("annotation processor: " + what);
+        List<String> with = processing;
+        processing = List.of();
+        try {
+            return analyze(jc, opts, parse(jc, opts, pass.files, pass.texts), errors, firstErrors);
+        } finally {
+            processing = with;   // for the next run, whose processors may work
         }
     }
 
@@ -129,7 +153,7 @@ final class JavaScanner {
         return dups.contains(q) ? Copies.prefix(JavaGroups.chosen(q, runPlace)) : "";
     }
 
-    /** The folder processors write into with --trust-project, null without (spec FR-105). */
+    /** The folder processors write into, null when none can run (spec FR-147). */
     Path generated;
 
     /** Whether a class has copies and the place sees none of them: a reference to it is ambiguous. */
@@ -212,11 +236,11 @@ final class JavaScanner {
 
         /**
          * Whether a declaration was generated: it has no position, or its source text does not declare its
-         * name (SourceText), as for the members an annotation processor such as Lombok adds (spec FR-105).
+         * name (SourceText), as for the members an annotation processor such as Lombok adds (spec FR-147).
          */
         boolean generated(Tree t, CharSequence name, char what) {
             if (generated(t)) return true;
-            if (!trust) return false;   // without --trust-project no processor ran: the sources are as written
+            if (!processed) return false;   // no processor ran: the sources are as written
             long s = pos.getStartPosition(cu, t), e = pos.getEndPosition(cu, t);
             if (text == null) {
                 try { text = cu.getSourceFile().getCharContent(true).toString(); } catch (IOException x) { text = ""; }
@@ -385,7 +409,7 @@ final class JavaScanner {
             ElementKind k = e.getKind();
             Element owner = k.isClass() || k.isInterface() ? e : e.getEnclosingElement();
             if (owner instanceof TypeElement && ambiguous((TypeElement) owner, root.place)) return;   // spec FR-099, FR-131
-            if (owner instanceof TypeElement && JavaGroups.written(trees, top((TypeElement) owner), generated)) return;   // spec FR-105
+            if (owner instanceof TypeElement && JavaGroups.written(trees, top((TypeElement) owner), generated)) return;   // spec FR-147
             if (k.isClass() || k.isInterface()) {
                 Raw r = new Raw(from, null, target((TypeElement) e), kind, line, root.place);
                 if (e.asType().getKind() == TypeKind.ERROR) {

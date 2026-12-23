@@ -45,4 +45,4 @@ One run per scan and chosen `go` ([[FR-012-link-the-modules-of-a-monorepo]]) loa
 ## Hierarchy
 
 - **Parent:** [[FR-051-analyse-more-languages]]
-- **Children:** [[FR-109-load-go-modules-without-running-the-projects-code]], [[FR-110-find-go-modules-packages-and-files]], [[FR-111-map-go-declarations-to-model-elements]], [[FR-112-derive-go-dependencies-from-the-type-checker]].
+- **Children:** [[FR-109-load-go-modules-as-the-user-s-environment-says]], [[FR-110-find-go-modules-packages-and-files]], [[FR-111-map-go-declarations-to-model-elements]], [[FR-112-derive-go-dependencies-from-the-type-checker]].

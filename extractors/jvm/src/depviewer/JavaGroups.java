@@ -80,12 +80,36 @@ final class JavaGroups {
         return (JavacTask) jc.getTask(null, fm, diags, opts, null, sources);
     }
 
-    static void analyze(JavacTask task) {
-        try {
-            task.analyze();
-        } catch (Throwable t) {
-            System.err.println("java: warning: analysis stopped early: " + t);
+    /** One javac run: its parsed files and what it reports. */
+    static final class Pass {
+        final Collection<Path> files;
+        final Map<Path, String> texts;
+        final Diags diags = new Diags();
+        final JavacTask task;
+        final List<CompilationUnitTree> units = new ArrayList<>();
+
+        Pass(JavaCompiler jc, List<String> opts, Collection<Path> files, Map<Path, String> texts) throws java.io.IOException {
+            this.files = files; this.texts = texts;
+            this.task = JavaGroups.task(jc, diags, opts, files, texts);
+            for (CompilationUnitTree u : task.parse()) units.add(u);
         }
+
+        /** Runs the processors and attributes the trees; returns what ended the run early, else null. */
+        Throwable analyze() {
+            try {
+                task.analyze();
+                return null;
+            } catch (Throwable t) {
+                return t;
+            }
+        }
+    }
+
+    /** What an annotation processor threw and where: javac wraps it in exceptions of its own. */
+    static String crash(Throwable t) {
+        while (t.getCause() != null && t.getCause() != t) t = t.getCause();
+        String what = String.valueOf(t).lines().findFirst().orElse("");
+        return t.getStackTrace().length == 0 ? what : what + " at " + t.getStackTrace()[0];
     }
 
     /** What the scan of a file needs from the javac run that compiled it. */
@@ -99,7 +123,7 @@ final class JavaGroups {
         }
     }
 
-    /** Whether a top-level type comes from a source file a processor wrote into `generated` (spec FR-105). */
+    /** Whether a top-level type comes from a source file a processor wrote into `generated` (spec FR-147). */
     static boolean written(Trees trees, javax.lang.model.element.TypeElement top, Path generated) {
         if (generated == null) return false;
         com.sun.source.util.TreePath p = trees.getPath(top);

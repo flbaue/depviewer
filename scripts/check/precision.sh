@@ -1,6 +1,6 @@
-# Steps of the scan's precision (m5): compiled classes (FR-070) and the opt-in --trust-project (FR-105).
+# The step of the scan's precision (m5): compiled classes (FR-070).
 # Their tools are pinned here with their SHA-256 and downloaded into build/tools once, for the tests
-# only: the Kotlin compiler builds the fixture, Lombok is the annotation processor of FR-105's case.
+# only: the Kotlin compiler builds the fixture, Lombok is the annotation processor of FR-147's case.
 # The maintainer approved both (spec/wiki/constraints/CON-009-no-new-tooling-or-dependencies-without-the-maintainer.md).
 KOTLIN_VERSION=2.4.0
 KOTLIN_SHA256=ba1b9e6eb6ddc3275079224f2e9ea4a2b02eef7d59ce2d38404f04b22613c20a
@@ -139,108 +139,4 @@ dv -o "$OUT/self-classes-off.json" "$J" > "$OUT/self-classes.log" 2>&1 && dv -o 
 grep -q "^java: compiled classes: [1-9][0-9]* read, 0 older than their source and left out; 0 dependencies linked to the overload the compiler chose, 0 added$" "$OUT/self-classes.log" \
   || { cat "$OUT/self-classes.log"; fail "the classes of depviewer's Java sources change the model"; }
 python3 -I test/checks/same_data.py json "$OUT/self-classes-off.json" "$OUT/self-classes-on.json"
-}
-
-step_trust() {
-step "the opt-in --trust-project (spec/wiki/functional-requirements/FR-105-run-the-projects-build-only-when-trusted.md)"
-# A TypeScript in the project folder whose main script writes a marker: without the opt-in it never
-# runs, with it it does (CON-014).
-if [ -n "$HAVE_TS" ]; then
-  T="$(pwd -P)/$OUT/trust-ts"; rm -rf "$T" "$T.marker" && cp -R test/fixture-ts "$T" && mkdir -p "$T/node_modules/typescript"
-  printf '{"name": "typescript", "version": "5.9.3", "main": "index.js"}\n' > "$T/node_modules/typescript/package.json"
-  printf 'require("fs").writeFileSync(%s, "ran\\n");\nmodule.exports = require(%s);\n' \
-    "\"$T.marker\"" "\"$(pwd -P)/extractors/typescript/node_modules/typescript\"" > "$T/node_modules/typescript/index.js"
-  dv -o "$T-static.json" "$T" > "$T-static.log" 2>&1 || { cat "$T-static.log"; fail "scan without --trust-project failed"; }
-  [ ! -e "$T.marker" ] || fail "the project's TypeScript ran without --trust-project"
-  grep -qF "TypeScript/JavaScript: TypeScript (project: $T/node_modules/typescript) runs only with --trust-project, trying the next one" "$T-static.log" \
-    || { cat "$T-static.log"; fail "the project's TypeScript is not named as left out"; }
-  python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1]))["analysis"]; sys.exit(not (len(a) == 1 and a[0]["source"] != "project" and "trusted" not in a[0]))' "$T-static.json" \
-    || fail "without --trust-project the analysis does not record another TypeScript in the static mode"
-  dv -o "$T-trusted.json" --trust-project "$T" > "$T-trusted.log" 2>&1 || { cat "$T-trusted.log"; fail "scan with --trust-project failed"; }
-  [ -e "$T.marker" ] || { cat "$T-trusted.log"; fail "the project's TypeScript did not run with --trust-project"; }
-  grep -q "^--trust-project: code of the project may run and use the network: " "$T-trusted.log" || { cat "$T-trusted.log"; fail "--trust-project is not said on stderr"; }
-  python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1]))["analysis"]; sys.exit(not (len(a) == 1 and a[0]["source"] == "project" and a[0].get("trusted") is True))' "$T-trusted.json" \
-    || fail "with --trust-project the analysis does not record the project's TypeScript as trusted"
-  python3 -I test/checks/typescript.py "$T-trusted.json" > /dev/null
-else
-  skip "TypeScript case skipped: node not installed (set DEPVIEWER_NODE)"
-fi
-# A processor that writes a source file: with the opt-in it runs, and what it writes goes to a temporary
-# folder, not to the folder the scan runs in.
-P="$(pwd -P)/$OUT/trust-proc"; rm -rf "$P" && mkdir -p "$P/src/gen" "$P/classes/META-INF/services" "$P/cwd"
-cat > "$P/src/gen/Gen.java" <<'JAVA'
-package gen;
-
-import java.io.Writer;
-import java.util.Set;
-import javax.annotation.processing.*;
-import javax.lang.model.SourceVersion;
-import javax.lang.model.element.TypeElement;
-
-@SupportedAnnotationTypes("*")
-public class Gen extends AbstractProcessor {
-    boolean done;
-
-    @Override
-    public SourceVersion getSupportedSourceVersion() { return SourceVersion.latestSupported(); }
-
-    @Override
-    public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment env) {
-        if (done) return false;
-        done = true;
-        try (Writer w = processingEnv.getFiler().createSourceFile("gen.Generated").openWriter()) {
-            w.write("package gen; public class Generated {}");
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-        return false;
-    }
-}
-JAVA
-javac --release 17 -d "$P/classes" "$P/src/gen/Gen.java" && echo gen.Gen > "$P/classes/META-INF/services/javax.annotation.processing.Processor"
-cp -R test/fixture "$P/project" && mkdir -p "$P/project/lib" && (cd "$P/classes" && jar cf "$P/project/lib/gen.jar" .)
-printf 'package com.example.app;\n\nclass UsesGen {\n    Object make() {\n        return new gen.Generated();\n    }\n}\n' > "$P/project/src/main/java/com/example/app/UsesGen.java"
-dvenv sh -c 'cd "$1" && shift && exec "$@"' sh "$P/cwd" "$DV_GO" --trust-project -o "$P/out.json" "$P/project" > "$P/scan.log" 2>&1 || { cat "$P/scan.log"; fail "scan with a processor failed"; }
-[ -z "$(find "$P/cwd" "$P/project" -name Generated.java)" ] || fail "--trust-project: a processor wrote its source into the scan's folders"
-# The class the processor wrote is neither a node nor an external, and the reference to it is left out.
-python3 -I -c 'import json,sys; n=json.load(open(sys.argv[1]))["nodes"]; bad=[x.get("q") for x in n if "Generated" in x.get("q", "")]; sys.exit(str(bad) if bad else 0)' "$P/out.json" \
-  || fail "--trust-project: a class a processor generated is in the model"
-[ -z "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'depviewer-javac*' 2>/dev/null)" ] || fail "--trust-project: javac's temporary folder is left"
-# A getter Lombok generates: with the opt-in javac runs Lombok from the classpath (lib/), and a call of
-# the getter links to its class; without it the call is unresolved. The getter is not in the model.
-need_lombok
-[ -n "$LOMBOK" ] || return 0
-L="$OUT/trust-lombok"; rm -rf "$L" && cp -R test/fixture "$L" && mkdir -p "$L/lib" && cp "$LOMBOK" "$L/lib/"
-mkdir -p "$L/src/main/java/com/example/customer"
-printf 'package com.example.customer;\n\n@lombok.Getter\n@lombok.Builder(toBuilder = true, builderMethodName = "builder")\npublic class Customer {\n    private final String name;\n}\n' > "$L/src/main/java/com/example/customer/Customer.java"
-printf 'package com.example.customer;\n\npublic class Greeting {\n    String text(Customer customer) {\n        return "hello " + customer.getName();\n    }\n\n    Customer make() {\n        return Customer.builder().name("bo").build();\n    }\n}\n' > "$L/src/main/java/com/example/customer/Greeting.java"
-# Real declarations the test for generated ones must keep: a compact record constructor and a class
-# with a comment before its name.
-printf 'package com.example.customer;\n\npublic record Money(long cents) {\n    public Money {\n        if (cents < 0) throw new IllegalArgumentException(Tax.rate());\n    }\n}\n\nclass /* note */ Tax {\n    static String rate() { return "0"; }\n}\n' > "$L/src/main/java/com/example/customer/Money.java"
-for mode in static trusted; do
-  opt=; [ $mode = static ] || opt=--trust-project
-  dv -o "$L-$mode.json" $opt "$L" > "$L-$mode.log" 2>&1 || { cat "$L-$mode.log"; fail "Lombok scan ($mode) failed"; }
-  python3 -I - "$L-$mode.json" "$mode" <<'PY' || { cat "$L-$mode.log"; fail "Lombok case ($mode): see above"; }
-import json, sys
-d = json.load(open(sys.argv[1])); n = d["nodes"]; k = d["edgeKinds"]
-q = {i: x.get("q", "") for i, x in enumerate(n)}
-text = [i for i in q if q[i] == "com.example.customer.Greeting.text(Customer)"]
-assert len(text) == 1, "no Greeting.text(Customer)"
-calls = {q[t] for f, t, kind, c, l in d["edges"] if f == text[0] and k[kind] == "call"}
-targets = {q[t] for f, t, kind, c, l in d["edges"] if f == text[0]}
-generated = [x["q"] for x in n if x.get("k") in ("method", "field", "class", "ctor") and any(g in x.get("q", "") for g in ("getName", "uilder"))]
-assert not generated, f"generated members are in the model: {generated}"
-assert not [x for x in n if x.get("k") == "ext-type" and x.get("q", "").startswith("com.example.customer")], "a project class is also an external"
-money = [i for i in q if q[i] == "com.example.customer.Money.Money(long)"]
-assert money and "com.example.customer.Tax.rate()" in {q[t] for f, t, kind, c, l in d["edges"] if f == money[0]}, "the compact constructor or the class Tax is missing"
-if sys.argv[2] == "trusted":
-    assert calls == {"com.example.customer.Customer"}, f"with --trust-project the call links to {calls}"
-    make = [i for i in q if q[i] == "com.example.customer.Greeting.make()"]
-    made = {q[t] for f, t, kind, c, l in d["edges"] if f == make[0]}
-    assert made <= {"com.example.customer.Customer"} and made, f"Customer.builder()... links to {made}"
-else:
-    assert not calls and "?com.example.customer.Customer.getName" in targets, f"without --trust-project the call is not unresolved: {targets}"
-PY
-done
-echo ok
 }

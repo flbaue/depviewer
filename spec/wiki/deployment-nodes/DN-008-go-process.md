@@ -12,7 +12,7 @@ stereotype: container
 parent: "[[DN-001-developer-machine]]"
 hosts: ["[[BB-017-go-extractor]]"]
 connects:
-  - {to: "[[EIF-006-package-registries]]", protocol: HTTPS, note: "modules and toolchains, only with --trust-project"}
+  - {to: "[[EIF-006-package-registries]]", protocol: HTTPS, note: "modules and toolchains, as Go's settings say"}
 technology: "Go (lower bound only), vendored golang.org/x/tools"
 drivers: []
 decisions: []

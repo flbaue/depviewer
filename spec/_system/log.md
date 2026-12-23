@@ -977,7 +977,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 - Closing round: `--summary` with `--format sarif`, on `query path` and on `query allowed` exits 2 ([[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]); the targets of an external package are its types. Appended to the source.
 - No Issues: the maintainer answered every question.## [2026-12-09] capture | Chat: the jvm extractor in extractors/ and building depviewer yourself## [2026-12-09] capture | Chat: Go support- Source [[SRC-056-chat-go-support]]: the maintainer asked for Go support and had the agent write the request as the source. Grilled one question at a time; the maintainer took every recommended answer, and the decisions are appended to the source.
 - Created, all `draft` under [[FR-053-analyse-go]] in `m7-more-languages`:
-  - [[FR-109-load-go-modules-without-running-the-projects-code]]: `GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `GOPROXY=off` and `-mod=readonly` without `--trust-project`.
+  - [[FR-109-load-go-modules-as-the-user-s-environment-says]]: `GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `GOPROXY=off` and `-mod=readonly` without `--trust-project`.
   - [[FR-110-find-go-modules-packages-and-files]]: modules by module path, folder packages, tests, build constraints for `linux/amd64`.
   - [[FR-111-map-go-declarations-to-model-elements]]: kinds, methods under their receiver type or as `T.M` in another file.
   - [[FR-112-derive-go-dependencies-from-the-type-checker]]: edge kinds, no `implements` edges, externals by import path.
@@ -988,7 +988,7 @@ greppable: `grep '^## \[' _system/log.md | tail -5`.
 ## [2026-12-09] review | Capture of Go support, fresh session
 - A fresh-session review found an ID collision, Go tooling facts the pages got wrong, and rules the source did not state. Fixed:
   - [[SRC-056-chat-go-support]] was SRC-055, which open PR #63 already uses.
-  - `GOFLAGS=-mod=readonly` would switch off `vendor/` and drop the user's build tags. The extractor now passes `-mod=vendor` or `-mod=readonly` as a flag ([[FR-109-load-go-modules-without-running-the-projects-code]]). It is compiled for the host with `GOWORK=off`, and the chosen Go's `bin` comes first on its `PATH`, as `go/packages` runs the `go` it finds there ([[FR-053-analyse-go]]).
+  - `GOFLAGS=-mod=readonly` would switch off `vendor/` and drop the user's build tags. The extractor now passes `-mod=vendor` or `-mod=readonly` as a flag ([[FR-109-load-go-modules-as-the-user-s-environment-says]]). It is compiled for the host with `GOWORK=off`, and the chosen Go's `bin` comes first on its `PATH`, as `go/packages` runs the `go` it finds there ([[FR-053-analyse-go]]).
   - Several modules cannot load in one `go list` without a `go.work`. The maintainer chose: modules of a `go.work` together, all others alone with their own `vendor/`.
   - Decided by the maintainer and appended to the source: a too-new `go` line skips the module, the platform stays `linux/amd64` with `--trust-project`, `describe.go` answers `--describe`, `var _` references count for the file, no edges for predeclared identifiers, package names and type parameters, embedded fields and `init` ([[FR-111-map-go-declarations-to-model-elements]], [[FR-112-derive-go-dependencies-from-the-type-checker]]), and Go and Node externals with the same name stay one.
   - [[FR-104-follow-calls-on-interfaces-to-their-implementations]] notes that it does not cover Go.

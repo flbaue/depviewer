@@ -28,7 +28,7 @@ An empty file is the hardest start. The levelization already shows an order the 
 
 ## Requirement
 
-`depviewer init [--force] [<project-dir>]` scans one project folder, by default the current one, and writes a draft `architecture.json` into it, whole or not at all. It takes the scan options `--cp`, `--classes`, `--trust-project`, `--no-tests` and `--exclude`.
+`depviewer init [--force] [<project-dir>]` scans one project folder, by default the current one, and writes a draft `architecture.json` into it, whole or not at all. It takes the scan options `--cp`, `--classes`, `--no-tests` and `--exclude`.
 
 The draft holds one view:
 

@@ -2,10 +2,10 @@
 id: FR-011
 type: functional-requirement
 title: Record the provenance of every language and module
-status: accepted
+status: review
 created: 2026-11-27
 updated: 2026-12-23
-sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-028-github-issue-12-toolchain-selection-user-s-first-pinned-fallback-and-analysis-prov]]"]
+sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-028-github-issue-12-toolchain-selection-user-s-first-pinned-fallback-and-analysis-prov]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]
 related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-007-should-the-provenance-record-the-extractors-own-version]]", "[[ISS-009-results-can-differ-between-machines]]", "[[CC-006-exactness-before-completeness]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]", "[[FR-147-use-the-project-s-toolchain-on-every-scan]]"]
 tags: [functional-requirement]
 stereotype: prose
@@ -16,8 +16,8 @@ priority: Must
 lane: backbone
 order: 10
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-05T10:08:56Z"
+delivery: implemented
+delivery-checked: 2026-12-23T21:06:20+00:00
 ---
 
 # Record the provenance of every language and module
@@ -28,11 +28,11 @@ Architecture checks and the viewer must be able to tell the user how far a resul
 
 ## Requirement
 
-The model carries an `analysis` list with one entry per language and set of modules: tool, version, source (`override`, `project`, `path`, `pinned`), `exact`, the extractor's name and version ([[ISS-007-should-the-provenance-record-the-extractors-own-version]]), `errors` when its toolchain reported any ([[FR-119-count-errors-per-language-and-mark-incomplete-languages]]), and `trusted: true` when the scan ran with `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]). The viewer's header lists each language and marks name-based ones as approximate and those with errors as incomplete, and a module row's details show tool, version, source and extractor. Violations report `exact` from it ([[FR-038-report-violations-as-versioned-json]]).
+The model carries an `analysis` list with one entry per language and set of modules: tool, version, source (`override`, `project`, `path`, `pinned`), `exact`, the extractor's name and version ([[ISS-007-should-the-provenance-record-the-extractors-own-version]]) and `errors` when its toolchain reported any ([[FR-119-count-errors-per-language-and-mark-incomplete-languages]]). The viewer's header lists each language and marks name-based ones as approximate and those with errors as incomplete, and a module row's details show tool, version, source and extractor. Violations report `exact` from it ([[FR-038-report-violations-as-versioned-json]]).
 
 ## Acceptance criteria
 
-- [ ] A scan of `test/fixture/` records `java` with `exact: true` and `kotlin` with `exact: false` until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]].
+- [x] A scan of `test/fixture/` records `java` with `exact: true` and `kotlin` with `exact: false` until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]].
 
 ## Hierarchy
 

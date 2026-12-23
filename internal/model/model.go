@@ -43,8 +43,6 @@ type Model struct {
 	Edges    []*Edge
 	edgeAt   map[edgeKey]*Edge
 	Analysis []any // provenance entries, *jsonv.Object
-	// Trusted: the scan ran with --trust-project, which every provenance entry records (FR-105).
-	Trusted bool
 }
 
 // New returns an empty model.
@@ -177,9 +175,6 @@ func (m *Model) AddProvenance(p Provenance) {
 		a.Set("errors", p.Errors)
 	}
 	a.Set("extractor", jsonv.NewObject().Set("name", p.Extractor).Set("version", p.ExtractorVersion))
-	if m.Trusted { // without the opt-in the field is left out, as every default is
-		a.Set("trusted", true)
-	}
 	m.Analysis = append(m.Analysis, a)
 }
 

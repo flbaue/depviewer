@@ -1,7 +1,7 @@
 # Drafting an architecture file
 
 ```sh
-depviewer init [--force] [--cp <classpath>] [--classes] [--trust-project] [--no-tests]
+depviewer init [--force] [--cp <classpath>] [--classes] [--no-tests]
                  [--exclude <glob>]... [<project-dir>]
 ```
 

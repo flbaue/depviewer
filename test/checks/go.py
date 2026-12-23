@@ -15,10 +15,10 @@ SHOP, UTIL, TOOL, NEST = "example.com/shop", "example.com/util", "example.com/to
 CART, MAIN, COST = SHOP + "/cart", SHOP + ".main", SHOP + ".cost"
 
 # --- provenance and structure --------------------------------------------------
-c.analysis("go", [SHOP, UTIL, TOOL, NEST], "go", True, "depviewer-go-extractor")
+c.analysis("go", [SHOP, UTIL, TOOL, NEST], "go", True, "depviewer-go-extractor", unloaded=1)
 # the three missing packages (each once, also .../v2, whose name go/types cannot know), the typo
-# strings.Contans in status.go and undefinedInTest in cart/typo_test.go
-check(c.data.get("errors") == 5, f"errors should be 5, got {c.data.get('errors')}")
+# strings.Contans in status.go and undefinedInTest in cart/typo_test.go, and toonew, which does not load
+check(c.data.get("errors") == 6, f"errors should be 6, got {c.data.get('errors')}")
 check(c.data.get("edgeKinds") == ["uses", "extends", "implements", "call", "new", "access"], "edgeKinds changed")
 for m in (SHOP, UTIL, TOOL, NEST):
     check(nodes[node(m, "module")].get("p") is None, f"module {m} must be a root")

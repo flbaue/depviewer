@@ -35,16 +35,17 @@ if [ -n "$HAVE_GO" ]; then
   DEPVIEWER_GO="$OUT/no-such-go" dv -o "$OUT/fixture-go-next.json" test/fixture-go > "$OUT/fixture-go-next.log" 2>&1
   grep -qE "^Go: Go \(override: $OUT/no-such-go\) could not be run.*trying the next one$" "$OUT/fixture-go-next.log" \
     || { cat "$OUT/fixture-go-next.log"; fail "a broken DEPVIEWER_GO is not reported"; }
-  # A fragment without nodes or externals is still a fragment: here every module is skipped.
+  # A fragment without nodes or externals is still a fragment: here no module loads. The one that needs a
+  # newer Go is an error in an entry without modules, as every module that does not load (FR-119).
   dv -o "$OUT/fixture-go-none.json" test/fixture-go/toonew > "$OUT/fixture-go-none.log" 2>&1
   grep -q "broken fragment" "$OUT/fixture-go-none.log" && { cat "$OUT/fixture-go-none.log"; fail "an empty Go fragment is broken"; }
-  python3 -I -c 'import json,sys; sys.exit(any(a["language"] == "go" for a in json.load(open(sys.argv[1]))["analysis"]))' "$OUT/fixture-go-none.json" \
-    || { cat "$OUT/fixture-go-none.log"; fail "provenance names a Go module that was skipped"; }
-  # FR-109: with --trust-project the go may switch toolchains; one that cannot be had skips the module
-  # with a note (GOPROXY=off: nothing is downloaded here).
-  GOPROXY=off dv --trust-project -o "$OUT/fixture-go-switch.json" test/fixture-go/toonew > "$OUT/fixture-go-switch.log" 2>&1
+  python3 -I -c 'import json,sys; sys.exit([(a["language"], a["modules"], a.get("errors")) for a in json.load(open(sys.argv[1]))["analysis"]] != [("go", [], 1)])' "$OUT/fixture-go-none.json" \
+    || { cat "$OUT/fixture-go-none.log"; fail "a Go module that needs a newer Go must be one error in an entry without modules"; }
+  # FR-109: the go switches toolchains where the environment allows it; one that cannot be had skips the
+  # module with a note (GOPROXY=off: nothing is downloaded here).
+  GOPROXY=off GOTOOLCHAIN=auto dv -o "$OUT/fixture-go-switch.json" test/fixture-go/toonew > "$OUT/fixture-go-switch.log" 2>&1
   grep -q "^go: example.com/toonew: the Go it needs could not be started, skipped: " "$OUT/fixture-go-switch.log" \
-    || { cat "$OUT/fixture-go-switch.log"; fail "--trust-project: a toolchain switch that fails is not reported"; }
+    || { cat "$OUT/fixture-go-switch.log"; fail "a toolchain switch that fails is not reported"; }
   # FR-110: build tags the user set with go env -w apply.
   printf 'GOFLAGS=-tags=depviewer\nGOOS=windows\n' > "$OUT/goenv"
   GOENV="$OUT/goenv" dv -o "$OUT/fixture-go-tags.json" test/fixture-go > "$OUT/fixture-go-tags.log" 2>&1
@@ -54,9 +55,9 @@ if [ -n "$HAVE_GO" ]; then
     || { cat "$OUT/fixture-go-tags.log"; fail "GOOS from the go env file does not apply"; }
   # FR-110: with --no-tests a type error in a test file does not count.
   dv --no-tests -o "$OUT/fixture-go-notests.json" test/fixture-go > "$OUT/fixture-go-notests.log" 2>&1
-  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 4)' "$OUT/fixture-go-notests.json" \
+  python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["errors"] != 5)' "$OUT/fixture-go-notests.json" \
     || { cat "$OUT/fixture-go-notests.log"; fail "--no-tests: errors of test files must not count"; }
-  # FR-109: the toolchain line of the nested module names go1.99.0 and is not followed.
+  # FR-109: with GOTOOLCHAIN=local the toolchain line of the nested module, go1.99.0, is not followed.
   grep -q "go1\.99" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "the toolchain line was followed"; }
   # FR-053: a go older than the supported range is reported and Go is skipped; Java still scans. The
   # fake go says it is 1.25.0 and, like a real one with GOTOOLCHAIN=local, refuses a go.mod that needs
@@ -82,40 +83,41 @@ OLD
   GOENV="$OUT/goenv-goos" dv -o "$OUT/fixture-go-goos.json" test/fixture-go > "$OUT/fixture-go-goos.log" 2>&1
   python3 -I -c 'import json,sys; sys.exit(not any(n.get("path") == "cart/windows.go" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-goos.json" \
     || { cat "$OUT/fixture-go-goos.log"; fail "GOOS from a go env file without GOFLAGS does not apply"; }
-  # FR-109: with --trust-project on linux/amd64 with a C compiler, the cgo file is in the model.
+  # FR-147: with what the environment says about cgo, which is nothing here, a linux/amd64 host with a
+  # C compiler has the cgo file in the model.
   if [ "$("$GO_BIN" env GOHOSTOS GOHOSTARCH | tr '\n' ' ')" = "linux amd64 " ] && command -v cc > /dev/null 2>&1; then
-    dv --trust-project -o "$OUT/fixture-go-trust.json" test/fixture-go > "$OUT/fixture-go-trust.log" 2>&1
-    python3 -I -c 'import json,sys; sys.exit(not any(n.get("path") == "cart/cgo.go" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-trust.json" \
-      || { cat "$OUT/fixture-go-trust.log"; fail "--trust-project: cart/cgo.go is not in the model"; }
+    dvenv env -u CGO_ENABLED "$DV_GO" -o "$OUT/fixture-go-cgo.json" test/fixture-go > "$OUT/fixture-go-cgo.log" 2>&1
+    python3 -I -c 'import json,sys; sys.exit(not any(n.get("path") == "cart/cgo.go" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-cgo.json" \
+      || { cat "$OUT/fixture-go-cgo.log"; fail "cart/cgo.go is not in the model"; }
   else
-    skip "skipped: cgo with --trust-project needs a linux/amd64 host with a C compiler"
+    skip "skipped: cgo needs a linux/amd64 host with a C compiler"
   fi
+  go_unchanged
   # FR-053: with DEPVIEWER_GO set, it is chosen over the go on the PATH, and provenance records its
   # version and exact: true. The override says it is go1.26.7; other commands go to the real go.
-  fakego() { # fakego <folder> <version>: a go that says it is <version>
-    rm -rf "$1"; mkdir -p "$1"
-    printf '#!/bin/sh\n[ "$1" = version ] && { echo "go version go%s linux/amd64"; exit 0; }\nexec "%s" "$@"\n' "$2" "$REALGO" > "$1/go"
-    chmod +x "$1/go"
+  fakego() { # fakego <folder> <version>: a go that says it is <version>, also as the go of its own GOROOT, which the extractor asks
+    rm -rf "$1"; mkdir -p "$1/bin"; root=$(cd "$1" && pwd -P)
+    printf '#!/bin/sh\n[ "$1" = version ] && { echo "go version go%s linux/amd64"; exit 0; }\n[ "$1 $2" = "env GOVERSION" ] && { echo "go%s"; exit 0; }\n[ "$1 $2 $3" = "env GOROOT " ] && { echo "%s"; exit 0; }\nexec "%s" "$@"\n' "$2" "$2" "$root" "$REALGO" > "$1/bin/go"
+    chmod +x "$1/bin/go"
   }
-  fakego "$OUT/fakego" 1.26.7; FAKEGO=$(cd "$OUT/fakego" && pwd -P)/go
+  fakego "$OUT/fakego" 1.26.7; FAKEGO=$(cd "$OUT/fakego" && pwd -P)/bin/go
   DEPVIEWER_GO="$FAKEGO" dv -o "$OUT/fixture-go-override.json" test/fixture-go > "$OUT/fixture-go-override.log" 2>&1
-  python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["source"]=="override" and a[0]["exact"] is True and a[0]["version"]=="1.26.7"))' "$OUT/fixture-go-override.json" \
+  python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==2 and a[1]["modules"]==[] and a[0]["source"]=="override" and a[0]["exact"] is True and a[0]["version"]=="1.26.7"))' "$OUT/fixture-go-override.json" \
     || { cat "$OUT/fixture-go-override.log"; fail "DEPVIEWER_GO is not recorded as override 1.26.7 with exact true"; }
   # A release candidate of the oldest supported Go comes before it, and the next candidate is used.
-  fakego "$OUT/rcgo" 1.26rc2; RCGO=$(cd "$OUT/rcgo" && pwd -P)/go
+  fakego "$OUT/rcgo" 1.26rc2; RCGO=$(cd "$OUT/rcgo" && pwd -P)/bin/go
   DEPVIEWER_GO="$RCGO" dv -o "$OUT/fixture-go-rc.json" test/fixture-go > "$OUT/fixture-go-rc.log" 2>&1
   grep -q "^Go: Go 1.26rc2 (override: $RCGO) is not supported (needs >=1.26.0)" "$OUT/fixture-go-rc.log" \
     || { cat "$OUT/fixture-go-rc.log"; fail "go1.26rc2 is not reported as not supported"; }
   grep -q "^Go: go [0-9.]* (path: " "$OUT/fixture-go-rc.log" || { cat "$OUT/fixture-go-rc.log"; fail "after go1.26rc2 the go on the PATH is not used"; }
   # A release candidate newer than the oldest supported Go is used, and the modules are not too new for it.
-  fakego "$OUT/rcnew" 1.27rc1; RCNEW=$(cd "$OUT/rcnew" && pwd -P)/go
+  fakego "$OUT/rcnew" 1.27rc1; RCNEW=$(cd "$OUT/rcnew" && pwd -P)/bin/go
   DEPVIEWER_GO="$RCNEW" dv -o "$OUT/fixture-go-rcnew.json" test/fixture-go > "$OUT/fixture-go-rcnew.log" 2>&1
-  python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==1 and a[0]["version"]=="1.27rc1" and "example.com/shop" in a[0]["modules"]))' "$OUT/fixture-go-rcnew.json" \
+  python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==2 and a[1]["modules"]==[] and a[0]["version"]=="1.27rc1" and "example.com/shop" in a[0]["modules"]))' "$OUT/fixture-go-rcnew.json" \
     || { cat "$OUT/fixture-go-rcnew.log"; fail "with go1.27rc1 the fixture modules must be scanned"; }
-  # FR-109: a scan downloads nothing, also for the toolchain line of the nested module: the module
-  # cache stays empty.
+  # FR-147: with GOPROXY=off a scan downloads nothing: the module cache stays empty.
   EMPTY="$OUT/gomodcache-empty"; [ ! -d "$EMPTY" ] || { chmod -R u+w "$EMPTY"; rm -rf "$EMPTY"; }; mkdir -p "$EMPTY"
-  GOMODCACHE="$(cd "$EMPTY" && pwd -P)" dv -o "$OUT/fixture-go-nodl.json" test/fixture-go > "$OUT/fixture-go-nodl.log" 2>&1
+  GOPROXY=off GOMODCACHE="$(cd "$EMPTY" && pwd -P)" dv -o "$OUT/fixture-go-nodl.json" test/fixture-go > "$OUT/fixture-go-nodl.log" 2>&1
   [ -z "$(ls -A "$EMPTY")" ] || { ls -R "$EMPTY" | head; fail "the scan wrote to the module cache"; }
   # Modules that only odd repositories have: one module path in two folders, an import of a scanned
   # module no go.work or replace joins (an external with a hint, as when scanned alone), a go.work
@@ -215,8 +217,9 @@ OLD
   python3 -I test/checks/errors.py "$OUT/go-odd.json" go=+
   dv -o "$OUT/go-badmod.json" "$G/badmod" > "$OUT/go-badmod.log" 2>&1
   python3 -I test/checks/errors.py "$OUT/go-badmod.json" go=1
-  for f in go-odd go-badmod; do
-    python3 -I -c 'import json,sys; sys.exit([a.get("errors") for a in json.load(open(sys.argv[1]))["analysis"] if not a["modules"]] != [1])' "$OUT/$f.json" \
+  for f in go-odd:2 go-badmod:1; do # badmod, and in go-odd also the module that needs go 1.99.0
+    n=${f#*:} f=${f%:*}
+    python3 -I -c 'import json,sys; sys.exit([a.get("errors") for a in json.load(open(sys.argv[1]))["analysis"] if not a["modules"]] != [int(sys.argv[2])])' "$OUT/$f.json" "$n" \
       || { cat "$OUT/$f.log"; fail "$f: no Go entry without modules holds the error of badmod"; }
   done
   python3 -I - "$OUT/go-odd.json" <<'PY' || { cat "$OUT/go-odd.log"; fail "the odd Go modules give a wrong model"; }
@@ -311,7 +314,7 @@ PY
   printf 'package dir\n\nfunc D() {}\n' > "$L/my dir/d.go"
   printf 'module example.com/rc\n\ngo 1.99rc1\n' > "$L/rc/go.mod"; printf 'package rc\n' > "$L/rc/rc.go"
   dv -o "$OUT/go-line.json" "$L" > "$OUT/go-line.log" 2>&1
-  python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(not (d["errors"] == 1 and not any(n.get("path") == "a/gen2.go" for n in d["nodes"])))' "$OUT/go-line.json" \
+  python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(not ([x.get("errors") for x in d["analysis"] if x["modules"]] == [1] and not any(n.get("path") == "a/gen2.go" for n in d["nodes"])))' "$OUT/go-line.json" \
     || { cat "$OUT/go-line.log"; fail "//line files: one type error counts, the file that does not parse is skipped"; }
   grep -q "^go: example.com/line: 1 file(s) skipped - does not parse$" "$OUT/go-line.log" || { cat "$OUT/go-line.log"; fail "//line files: no note for the file that does not parse"; }
   grep -q "^go: example.com/line: 1 file(s) skipped - folder name is no valid import path$" "$OUT/go-line.log" || { cat "$OUT/go-line.log"; fail "a folder that is no import path is not named as the reason"; }
@@ -320,21 +323,21 @@ PY
   GO111MODULE=off dv -o "$OUT/fixture-go-gopath.json" test/fixture-go > "$OUT/fixture-go-gopath.log" 2>&1
   python3 -I test/checks/same_data.py json "$OUT/fixture-go.json" "$OUT/fixture-go-gopath.json" \
     || { cat "$OUT/fixture-go-gopath.log"; fail "GO111MODULE=off changes the Go model"; }
-  # FR-109: a devel Go under --trust-project loads the modules (it reports devel go1.28-abc123). The
+  # FR-109: a devel Go loads the modules (it reports devel go1.28-abc123). The
   # fake is its own GOROOT, so the extractor, which runs the go in GOROOT/bin, asks it too.
   rm -rf "$OUT/develgo"; mkdir -p "$OUT/develgo/bin"; DEVROOT=$(cd "$OUT/develgo" && pwd -P)
   printf '#!/bin/sh\n[ "$1" = version ] && { echo "go version devel go1.28-abc123 Mon Jan 1 linux/amd64"; exit 0; }\n[ "$1 $2" = "env GOVERSION" ] && { echo "devel go1.28-abc123 Mon Jan 1"; exit 0; }\n[ "$1 $2 $3" = "env GOROOT " ] && { echo "%s"; exit 0; }\nexec "%s" "$@"\n' "$DEVROOT" "$REALGO" > "$DEVROOT/bin/go"
   chmod +x "$DEVROOT/bin/go"; DEVELGO="$DEVROOT/bin/go"
-  DEPVIEWER_GO="$DEVELGO" dv --trust-project -o "$OUT/fixture-go-devel.json" test/fixture-go/util > "$OUT/fixture-go-devel.log" 2>&1
+  DEPVIEWER_GO="$DEVELGO" dv -o "$OUT/fixture-go-devel.json" test/fixture-go/util > "$OUT/fixture-go-devel.log" 2>&1
   python3 -I -c 'import json,sys; sys.exit(not any(n.get("q") == "example.com/util.Sum" for n in json.load(open(sys.argv[1]))["nodes"]))' "$OUT/fixture-go-devel.json" \
-    || { cat "$OUT/fixture-go-devel.log"; fail "--trust-project: a devel Go must load the modules"; }
+    || { cat "$OUT/fixture-go-devel.log"; fail "a devel Go must load the modules"; }
   # FR-119: the entry of a module that does not load names the Go that tried, here one a toolchain
   # line switched to: the fake says so and leaves the rest to the real go.
   sed -e '2d' -e 's/devel go1.28-abc123 Mon Jan 1/go1.28.1/' "$DEVELGO" > "$DEVROOT/bin/go.new" && chmod +x "$DEVROOT/bin/go.new" && mv "$DEVROOT/bin/go.new" "$DEVELGO"
-  DEPVIEWER_GO="$DEVELGO" dv --trust-project -o "$OUT/go-badmod-switch.json" "$OUT/go-odd/badmod" > "$OUT/go-badmod-switch.log" 2>&1
+  DEPVIEWER_GO="$DEVELGO" dv -o "$OUT/go-badmod-switch.json" "$OUT/go-odd/badmod" > "$OUT/go-badmod-switch.log" 2>&1
   python3 -I -c 'import json,sys; sys.exit([(a["version"], a["modules"], a.get("errors")) for a in json.load(open(sys.argv[1]))["analysis"]] != [("1.28.1", [], 1)])' "$OUT/go-badmod-switch.json" \
     || { cat "$OUT/go-badmod-switch.log"; fail "the errors of a module that did not load must name the Go that tried"; }
-  # FR-109: under --trust-project the go switches toolchains as GOTOOLCHAIN says, and provenance names
+  # FR-109: the go switches toolchains as GOTOOLCHAIN says, and provenance names
   # the Go that loaded each module, also for toonew, which go1.26.1 tries and cannot load (FR-119).
   # This downloads go1.26.1 into an empty module cache, so it runs
   # only with DEPVIEWER_CHECK_NETWORK=1 (CI sets it).
@@ -343,14 +346,62 @@ PY
     [ ! -d "$OUT/gomodcache-network" ] || { chmod -R u+w "$OUT/gomodcache-network"; rm -rf "$OUT/gomodcache-network"; } # where it used to be
     NC=$(mktemp -d "${TMPDIR:-/tmp}/depviewer-gomodcache.XXXXXX")
     GOMODCACHE="$NC" GOTOOLCHAIN=go1.26.1 GOPROXY=https://proxy.golang.org GOFLAGS=-modcacherw \
-      dv --trust-project -o "$OUT/fixture-go-network.json" test/fixture-go > "$OUT/fixture-go-network.log" 2>&1
+      dv -o "$OUT/fixture-go-network.json" test/fixture-go > "$OUT/fixture-go-network.log" 2>&1
     python3 -I -c 'import json,sys; a=[x for x in json.load(open(sys.argv[1]))["analysis"] if x["language"]=="go"]; sys.exit(not (len(a)==2 and all(x["version"]=="1.26.1" for x in a) and "example.com/shop" in a[0]["modules"] and a[1]["modules"]==[] and a[1]["errors"]==1))' "$OUT/fixture-go-network.json" \
-      || { chmod -R u+w "$NC"; rm -rf "$NC"; cat "$OUT/fixture-go-network.log"; fail "--trust-project: provenance does not name go1.26.1, the Go that loaded the modules"; }
+      || { chmod -R u+w "$NC"; rm -rf "$NC"; cat "$OUT/fixture-go-network.log"; fail "provenance does not name go1.26.1, the Go that loaded the modules"; }
     chmod -R u+w "$NC"; rm -rf "$NC"
   else
-    skip "skipped: the toolchain switch under --trust-project downloads Go (set DEPVIEWER_CHECK_NETWORK=1)"
+    skip "skipped: the toolchain switch downloads Go (set DEPVIEWER_CHECK_NETWORK=1)"
   fi
 else
   skip "skipped: go not installed (set DEPVIEWER_GO)"
 fi
+}
+
+# go_unchanged: a scan never writes go.mod, go.sum or go.work.sum, whatever GOFLAGS says, although Go may
+# download (FR-147). The modules need example.com/dep, whose checksum no go.sum has, from a proxy in a folder.
+go_unchanged() {
+  U="$(pwd -P)/$OUT/go-unchanged"; [ ! -d "$U" ] || { chmod -R u+w "$U"; rm -rf "$U"; }
+  python3 -I - "$U/proxy/example.com/dep/@v" <<'PY'
+import os, sys, zipfile
+d = sys.argv[1]
+os.makedirs(d)
+for v in ("v1.0.0", "v1.1.0"):
+    mod = "module example.com/dep\n\ngo 1.26.0\n"
+    open(f"{d}/{v}.mod", "w").write(mod)
+    open(f"{d}/{v}.info", "w").write('{"Version": "%s"}' % v)
+    with zipfile.ZipFile(f"{d}/{v}.zip", "w") as z:
+        z.writestr(f"example.com/dep@{v}/go.mod", mod)
+        z.writestr(f"example.com/dep@{v}/dep.go", "package dep\n\nfunc D() {}\n")
+open(f"{d}/list", "w").write("v1.0.0\nv1.1.0\n")
+PY
+  # The modules of the workspace need two versions of it, and the folders have a space in their names, as
+  # a workspace may also name with quotes. The replaced module lies beside the workspace.
+  for m in single "a work/m1" "a work/m 2"; do
+    n=$(printf %s "${m##*/}" | tr -d ' '); v=v1.0.0; [ "$n" = m1 ] || v=v1.1.0
+    mkdir -p "$U/p/$m"
+    printf 'module example.com/%s\n\ngo 1.26.0\n\nrequire example.com/dep %s\n' "$n" "$v" > "$U/p/$m/go.mod"
+    printf 'package %s\n\nimport "example.com/dep"\n\nfunc F() { dep.D() }\n' "$n" > "$U/p/$m/f.go"
+  done
+  printf 'package m1\n\nimport "example.com/beside"\n\nfunc G() { beside.B() }\n' > "$U/p/a work/m1/g.go"
+  printf 'require example.com/beside v1.0.0\n' >> "$U/p/a work/m1/go.mod"
+  mkdir -p "$U/beside"; printf 'module example.com/beside\n\ngo 1.26.0\n' > "$U/beside/go.mod"; printf 'package beside\n\nfunc B() {}\n' > "$U/beside/b.go"
+  printf 'go 1.26.0\n\nuse (\n\tm1 // bare\n\t"./m 2"\n)\n\nreplace example.com/beside => ../../beside\n' > "$U/p/a work/go.work"
+  cp -R "$U/p" "$U/before"
+  for flags in -mod=mod "" -mod=readonly; do
+    GOFLAGS="$flags -modcacherw" GOMODCACHE="$U/cache" GOPROXY="file://$U/proxy" GOSUMDB=off \
+      dv -o "$U/out.json" "$U/p" > "$U/out.log" 2>&1 || { cat "$U/out.log"; fail "scan with GOFLAGS=$flags failed"; }
+    diff -r "$U/before" "$U/p" || { cat "$U/out.log"; fail "a scan with GOFLAGS=$flags changes the project"; }
+    grep -q "does not load\|failed" "$U/out.log" && { cat "$U/out.log"; fail "GOFLAGS=$flags: a module does not load"; }
+    # The workspace is loaded as the project has it: both modules reach dep, and m1 the replaced module.
+    python3 -I - "$U/out.json" <<'PY' || { cat "$U/out.log"; fail "GOFLAGS=$flags: the workspace gives a wrong model"; }
+import json, sys
+d = json.load(open(sys.argv[1]))
+q = [n.get("q") for n in d["nodes"]]
+e = {(q[f], q[t]) for f, t, *_ in d["edges"]}
+want = {("example.com/m1.F", "example.com/dep.D"), ("example.com/m2.F", "example.com/dep.D"), ("example.com/m1.G", "example.com/beside.B")}
+sys.exit(str(want - e) if want - e else 0)
+PY
+  done
+  [ -z "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'depviewer-go-work*' 2>/dev/null)" ] || fail "the copy of the go.work is left"
 }

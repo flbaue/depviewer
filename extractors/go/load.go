@@ -14,9 +14,9 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// collectModules finds each module's go.work and skips a module whose go line, or
-// whose go.work's go line, needs a newer Go than the chosen one, with a note naming that version
-// (FR-109). Only a go.work that lists the module counts: go build ignores the others with GOWORK=off.
+// collectModules finds each module's go.work and the Go that loads it, and skips a module whose Go
+// cannot be started or is older than its go line needs (FR-109). Only a go.work that lists the module
+// counts: go build ignores the others with GOWORK=off.
 func (e *extractor) collectModules() {
 	seen := map[string]bool{}
 	for _, rm := range e.req.Modules {
@@ -31,9 +31,8 @@ func (e *extractor) collectModules() {
 			continue
 		}
 		m.requires = goModRequires(data)
-		var workData []byte
-		m.goWork, workData = e.workOf(rm.Root)
-		if e.trust && !e.trustedVersion(m) || !e.trust && (e.tooNew(m, "", data) || (m.goWork != "" && e.tooNew(m, "go.work ", workData))) {
+		m.goWork, _ = e.workOf(rm.Root)
+		if !e.version(m) || e.tooNew(m, data) {
 			continue
 		}
 		for i := range e.req.Files {
@@ -72,24 +71,29 @@ func goModRequires(data []byte) []string {
 	return out
 }
 
-// tooNew tells whether a module is skipped because its go.mod or go.work (what) needs a newer Go than
-// the chosen one, with a note naming that version (FR-109).
-func (e *extractor) tooNew(m *module, what string, data []byte) bool {
+// tooNew tells whether a module does not load because its go.mod needs a newer Go than the one that
+// loads it, as GOTOOLCHAIN=local or an older version there wants it. A note names the version, and the
+// module counts as one error, as every module that does not load (FR-109, FR-119).
+func (e *extractor) tooNew(m *module, data []byte) bool {
+	have := m.ver
+	if have == "" {
+		have = e.toolVer
+	}
 	g := goModGo.FindStringSubmatch(string(data))
-	if g == nil || cmpVersion(g[1], e.toolVer) <= 0 {
+	if g == nil || cmpVersion(g[1], have) <= 0 {
 		return false
 	}
-	note("%s: %sneeds go >= %s, skipped", m.name, what, g[1])
+	note("%s: needs go >= %s, skipped", m.name, g[1])
+	e.notLoaded(m)
 	return true
 }
 
 // goVersionIn finds a Go version such as go1.27.4, go1.28 or go1.28rc1 in go's output.
 var goVersionIn = regexp.MustCompile(`go\d+\.\d+(?:\.\d+|(?:rc|beta)\d+)?`)
 
-// trustedVersion asks the go which Go loads the module under --trust-project, where it switches
-// toolchains as the module's go and toolchain lines and the user's GOTOOLCHAIN say, and records it
-// when it is not the chosen one (FR-109). A module whose Go cannot be started is skipped with a note.
-func (e *extractor) trustedVersion(m *module) bool {
+// version asks the go which Go loads the module, as it switches toolchains as the module's go and
+// toolchain lines and the user's GOTOOLCHAIN say, and records it when it is not the chosen one (FR-109). A module whose Go cannot be started is skipped with a note.
+func (e *extractor) version(m *module) bool {
 	cmd := exec.Command("go", "env", "GOVERSION")
 	cmd.Dir, cmd.Env = m.root, e.env(m)
 	out, err := cmd.Output()                 // stdout only: a switch says "go: downloading go1.26.1" on stderr
@@ -165,7 +169,7 @@ func findGoWork(root string) (string, []byte) {
 }
 
 // load runs go/packages once for the modules a go.work joins, in workspace mode, and once for
-// every other module alone, with its own vendor/ (FR-053), under the limits of FR-109. A package
+// every other module alone, with its own vendor/ (FR-053), as the user's environment says (FR-109). A package
 // belongs to the requested module whose root holds it, and only within the load of its group.
 func (e *extractor) load() {
 	var groups []string
@@ -206,10 +210,14 @@ func (e *extractor) load() {
 // loadGroup loads the modules of one group, those of one go.work or one module alone, and assigns
 // their packages.
 func (e *extractor) loadGroup(ms []*module) error {
+	env, err := e.loadEnv(ms[0])
+	if err != nil {
+		return err
+	}
 	cfg := &packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
 		packages.NeedImports | packages.NeedDeps | packages.NeedTypes | packages.NeedSyntax |
 		packages.NeedTypesInfo | packages.NeedModule, Fset: e.fset, Tests: true, Dir: ms[0].root,
-		Env: e.env(ms[0])}
+		Env: env}
 	var patterns []string
 	for _, m := range ms {
 		patterns = append(patterns, m.name+"/...")
@@ -219,7 +227,7 @@ func (e *extractor) loadGroup(ms []*module) error {
 	}
 	pkgs, err := packages.Load(cfg, patterns...)
 	if err != nil {
-		return err
+		return e.inWork(ms[0].goWork, err)
 	}
 	e.assign(pkgs, ms[0].group())
 	return nil
@@ -236,10 +244,15 @@ func (e *extractor) loadAlone(m *module) {
 func (e *extractor) failAll(ms []*module, err error) {
 	for _, m := range ms {
 		note("%s: go/packages failed, skipped: %s", m.name, lastLine(err.Error()))
-		m.failed = true
-		m.errors = 1
-		e.unloaded = append(e.unloaded, m)
+		e.notLoaded(m)
 	}
+}
+
+// notLoaded counts a module that does not load as one error in an entry without modules (FR-119).
+func (e *extractor) notLoaded(m *module) {
+	m.failed = true
+	m.errors = 1
+	e.unloaded = append(e.unloaded, m)
 }
 
 // isTestMain tells whether a package is the generated main of a test binary, pkg.test, whose files
@@ -271,9 +284,9 @@ func (e *extractor) assign(pkgs []*packages.Package, group string) {
 	}
 }
 
-// env is the environment of one load: the platform is linux/amd64 unless the user set GOOS/GOARCH
-// (FR-110); without --trust-project no code of the project runs and nothing is downloaded (FR-109).
-// In workspace mode -mod=vendor needs the workspace's own vendor/, so a member's vendor/ does not count.
+// env is the user's environment for one module, with the platform linux/amd64 unless they set
+// GOOS/GOARCH (FR-110). The -mod flag comes last in GOFLAGS, so that a -mod=mod of the user's never lets
+// go write go.mod or go.sum (FR-147).
 func (e *extractor) env(m *module) []string {
 	env := os.Environ()
 	set := func(k, v string) { env = append(env, k+"="+v) }
@@ -284,24 +297,27 @@ func (e *extractor) env(m *module) []string {
 	if os.Getenv("GOARCH") == "" && e.fileEnv["GOARCH"] == "" {
 		set("GOARCH", "amd64")
 	}
-	vendorDir := m.root
 	if m.goWork != "" {
 		set("GOWORK", m.goWork)
-		vendorDir = filepath.Dir(m.goWork)
 	} else {
 		set("GOWORK", "off")
 	}
-	if !e.trust {
-		set("GOTOOLCHAIN", "local")
-		set("CGO_ENABLED", "0")
-		set("GOPROXY", "off")
-		mod := "-mod=readonly"
-		if isRegular(filepath.Join(vendorDir, "vendor", "modules.txt")) {
-			mod = "-mod=vendor"
-		}
-		set("GOFLAGS", strings.TrimSpace(e.goflags+" "+mod))
+	mod := "-mod=readonly"
+	if m.vendored() {
+		mod = "-mod=vendor"
 	}
+	set("GOFLAGS", strings.TrimSpace(e.goflags+" "+mod))
 	return env
+}
+
+// vendored tells whether the module loads from a vendor/. In workspace mode -mod=vendor needs the
+// workspace's own, so a member's does not count.
+func (m *module) vendored() bool {
+	dir := m.root
+	if m.goWork != "" {
+		dir = filepath.Dir(m.goWork)
+	}
+	return isRegular(filepath.Join(dir, "vendor", "modules.txt"))
 }
 
 // userGoEnv reads what the user set with go env -w (FR-110): GOFLAGS as the chosen go sees it, from

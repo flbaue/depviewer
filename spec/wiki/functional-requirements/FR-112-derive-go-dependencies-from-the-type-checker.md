@@ -34,7 +34,7 @@ Edge kinds: embedding a type in a struct or an interface is `extends`, from the 
 
 Go satisfies interfaces implicitly, so there are no `implements` edges, and [[FR-104-follow-calls-on-interfaces-to-their-implementations]] does not cover Go yet. A `var _ = …` gives no node. Its references give `uses` edges from its file, so `var _ I = (*T)(nil)` shows that the file needs `I` and `T`. The type that several variables or struct fields share counts for each of them. In `var a, b = f()` the one call counts for the file. As imports give no edge, a side-effect import such as `import _ "github.com/lib/pq"` is not in the model.
 
-Other packages, from the standard library or other modules, give an external package named by its import path (`net/http`, `github.com/google/uuid`) with the top-level name. An unresolved `pkg.Name` ([[FR-109-load-go-modules-without-running-the-projects-code]]) still gives that external and counts as one error, the one `go/types` reports.
+Other packages, from the standard library or other modules, give an external package named by its import path (`net/http`, `github.com/google/uuid`) with the top-level name. An unresolved `pkg.Name` ([[FR-109-load-go-modules-as-the-user-s-environment-says]]) still gives that external and counts as one error, the one `go/types` reports.
 
 > [!note] External keys carry no language. In a repository with Go and Node code, Go's `os` and Node's `os` are one external package ([[CON-006-persisted-view-keys-keep-their-meaning]]).
 

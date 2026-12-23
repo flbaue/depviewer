@@ -5,5 +5,5 @@ package cart
 */
 import "C"
 
-// Cgo is left out without --trust-project (FR-109).
+// Cgo is left out with CGO_ENABLED=0 (FR-109).
 func Cgo() { C.puts(nil) }

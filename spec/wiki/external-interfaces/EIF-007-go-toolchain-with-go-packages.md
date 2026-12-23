@@ -20,6 +20,6 @@ flows:
 
 **Purpose.** Resolves Go references exactly with `go/packages` and `go/types`.
 
-**Flows.** The core starts the Go extractor once for all Go modules of a scan that use the same `go` ([[FR-053-analyse-go]]) and reads one JSON fragment from stdout. `go` is chosen as [[FR-010-choose-the-toolchain-in-a-fixed-order]] says: `DEPVIEWER_GO` or the `PATH`. The core puts that Go's `bin` folder first on the extractor's `PATH`. The extractor runs `go list` through `go/packages`, under the limits of [[FR-109-load-go-modules-without-running-the-projects-code]].
+**Flows.** The core starts the Go extractor once for all Go modules of a scan that use the same `go` ([[FR-053-analyse-go]]) and reads one JSON fragment from stdout. `go` is chosen as [[FR-010-choose-the-toolchain-in-a-fixed-order]] says: `DEPVIEWER_GO` or the `PATH`. The core puts that Go's `bin` folder first on the extractor's `PATH`. The extractor runs `go list` through `go/packages`, under the limits of [[FR-109-load-go-modules-as-the-user-s-environment-says]].
 
 **Belongs to.** [[CTX-001-depviewer-context]]

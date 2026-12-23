@@ -70,8 +70,8 @@ Each area's `AGENTS.md` lists its own. The ones a change anywhere can break:
 - **Names from scanned code are untrusted**: everything inserted with `innerHTML` goes through
   `esc()`, the core's JSON writer escapes `<`, `>` and `&`, and the GitHub Action keeps them from
   starting workflow commands.
-- Without `--trust-project` a scan runs no code of the project
-  ([CON-014](spec/wiki/constraints/CON-014-a-scan-runs-no-code-of-the-scanned-project.md)).
+- A scan uses the project's toolchain but never starts its build tool and never changes the project
+  ([CON-015](spec/wiki/constraints/CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build.md)).
 
 ## Conventions
 

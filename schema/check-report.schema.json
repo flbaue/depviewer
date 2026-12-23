@@ -180,8 +180,7 @@
           "type": "object",
           "required": ["name", "version"],
           "properties": { "name": {"type": ["string", "null"]}, "version": {"type": ["string", "null"]} }
-        },
-        "trusted": { "description": "true for a scan with --trust-project, else left out.", "type": "boolean" }
+        }
       }
     }
   }

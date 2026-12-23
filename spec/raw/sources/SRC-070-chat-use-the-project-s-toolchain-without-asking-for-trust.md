@@ -10,7 +10,7 @@ source-type: transcript
 origin: "raw/ingested/2026-12-23-use-the-projects-toolchain.md"
 captured: "2026-12-23"
 sha256: 113caeaef205f2cf80b56af702a512fbf8f536adc9498e48ae286c9ab575d9f9
-ingested-pages: ["[[FR-147-use-the-project-s-toolchain-on-every-scan]]", "[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]", "[[FR-148-say-how-to-complete-a-scan]]", "[[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-145-report-the-gaps-of-a-scan-in-check]]", "[[RDM-020-m13-edit-mode]]", "[[FR-160-write-the-model-in-one-versioned-format]]"]
+ingested-pages: ["[[FR-147-use-the-project-s-toolchain-on-every-scan]]", "[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]", "[[FR-148-say-how-to-complete-a-scan]]", "[[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-145-report-the-gaps-of-a-scan-in-check]]", "[[RDM-020-m13-edit-mode]]", "[[FR-160-write-the-model-in-one-versioned-format]]", "[[CON-003-no-network-access-during-a-scan]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-109-load-go-modules-as-the-user-s-environment-says]]"]
 ---
 
 # Chat: Use the project's toolchain without asking for trust

@@ -24,9 +24,13 @@ class Checker:
     def qname(n):
         return n.get("q", n.get("path", n["n"]))
 
-    def analysis(self, language, modules, tool, exact, extractor):
-        """The provenance entry of a language (spec FR-011), checked field by field."""
+    def analysis(self, language, modules, tool, exact, extractor, unloaded=0):
+        """The provenance entry of a language (spec FR-011), checked field by field. unloaded: the errors of its
+        entry without modules, one for each module that did not load (spec FR-119); 0 when it has no such entry."""
         entries = [a for a in self.data.get("analysis") or [] if a.get("language") == language]
+        none = [a.get("errors") for a in entries if not a.get("modules")]
+        self.check(none == ([unloaded] if unloaded else []), f"analysis {language}: errors of modules that did not load: {none}")
+        entries = [a for a in entries if a.get("modules")]
         self.check(len(entries) == 1, f"analysis: expected one {language} entry, found {len(entries)}")
         a = entries[0] if entries else {}
         self.check(sorted(a.get("modules", [])) == sorted(modules), f"analysis {language}: modules {a.get('modules')}")

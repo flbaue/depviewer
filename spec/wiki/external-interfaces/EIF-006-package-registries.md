@@ -13,15 +13,15 @@ tier:
 short-title: Package registries
 flows:
   - {data: extractor dependencies, direction: inbound, format: "npm ci, dart pub get", trigger: first use of an extractor, label: packages}
-  - {data: Go modules, direction: inbound, format: module zip, trigger: trusted scan needs a missing module, label: modules}
-  - {data: Go toolchain, direction: inbound, format: module zip, trigger: trusted scan needs a different Go version, label: toolchain}
+  - {data: Go modules, direction: inbound, format: module zip, trigger: Go needs a missing module, label: modules}
+  - {data: Go toolchain, direction: inbound, format: module zip, trigger: a module needs a different Go version, label: toolchain}
 ---
 
 # Package registries
 
-**Purpose.** Deliver the pinned dependencies of the TypeScript and Dart extractors. Supply missing modules and toolchains to Go during trusted scans.
+**Purpose.** Deliver the pinned dependencies of the TypeScript and Dart extractors. Supply missing modules and toolchains to Go during a scan.
 
 **Flows.** On first use the core runs `npm ci` in `extractors/typescript/` or `dart pub get` in
-`extractors/dart/`, announced on stderr. This can be done ahead of time for offline use. The Go extractor ships with its dependencies. With `--trust-project` ([[FR-105-run-the-projects-build-only-when-trusted]]), Go can use the configured proxy to download modules and toolchains as the project requires ([[CON-003-no-network-access-during-a-scan]]).
+`extractors/dart/`, announced on stderr. This can be done ahead of time for offline use. The Go extractor ships with its dependencies. As its own settings say ([[FR-109-load-go-modules-as-the-user-s-environment-says]]), Go can use the configured proxy to download modules and toolchains as the project requires ([[CON-003-no-network-access-during-a-scan]]).
 
 **Belongs to.** [[CTX-001-depviewer-context]]

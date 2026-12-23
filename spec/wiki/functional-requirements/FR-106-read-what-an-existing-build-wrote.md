@@ -24,7 +24,7 @@ delivery-checked: "2026-12-09T08:32:37Z"
 
 ## Rationale
 
-A build that already ran gives part of the precision of [[FR-105-run-the-projects-build-only-when-trusted]] without running any code of the project. [[FR-008-resolve-library-types-from-the-classpath]] already reads `target/dependency/*.jar`, `lib/` and `libs/`.
+A build that already ran gives more precision, and depviewer never runs a build itself ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]). [[FR-008-resolve-library-types-from-the-classpath]] already reads `target/dependency/*.jar`, `lib/` and `libs/`.
 
 ## Requirement
 

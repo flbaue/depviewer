@@ -26,9 +26,9 @@ import static depviewer.Model.*;
  *
  * The request's options carry `sourceRoots` ({dir, project, module, test, builds?}, every root the core
  * found; `builds` are folders besides the project's whose jars and compiled classes count),
- * `classpath`, `classes` (read the compiled classes, spec FR-070), `leftOut` ({name,
- * package, dir, module, builds}, files not in the scan because another has their path, spec FR-118) and `trust` (run annotation
- * processors, spec FR-105); each file names its root by index in `sourceRoot` and its place among all files in
+ * `classpath`, `classes` (read the compiled classes, spec FR-070) and `leftOut` ({name,
+ * package, dir, module, builds}, files not in the scan because another has their path, spec FR-118);
+ * each file names its root by index in `sourceRoot` and its place among all files in
  * `order`. The fragment lists the
  * model this process built in its order, packages included, so the core rebuilds it exactly
  * (spec QR-006): nodes, externals and aggregated edges.
@@ -49,6 +49,9 @@ final class JvmExtractor {
             System.err.println("java: usage: JvmExtractor <request.json> | --describe <source>");
             System.exit(2);
         }
+        // The fragment alone goes to stdout: an annotation processor may print there (spec FR-147).
+        java.io.PrintStream out = System.out;
+        System.setOut(System.err);
         String fragment;
         try {
             fragment = run((Map<?, ?>) Json.parse(Files.readString(Path.of(args[0]))));
@@ -57,8 +60,9 @@ final class JvmExtractor {
             System.exit(1);
             return;
         }
-        System.out.write(fragment.getBytes(StandardCharsets.UTF_8));
-        System.out.flush();
+        out.write(fragment.getBytes(StandardCharsets.UTF_8));
+        out.flush();
+        System.exit(0);   // also when a processor left a thread running
     }
 
     static Map<String, Object> describe(String source) {
@@ -117,7 +121,6 @@ final class JvmExtractor {
         int[] errors = {0};
         List<String> firstErrors = new ArrayList<>();
         JavaScanner java = new JavaScanner();
-        java.trust = Boolean.TRUE.equals(options.get("trust"));
         java.kotlin = () -> kotlin.declareAll(rootOfKt);   // once the names of the Java classes are known (spec FR-131)
         if (rootOfFile.isEmpty()) java.kotlin.run();
         else java.scan(rootOfFile, roots, cp, errors, firstErrors);
