@@ -195,7 +195,7 @@ test('FR-135: beside a list that stays, the buttons of its group still work, and
     await pick(page, 'Domain');
     await page.locator('#pbody .deps details > summary', { hasText: 'Service' }).first().click();
     await page.locator('#pbody li[data-e] button:visible').first().click();
-    await expect(heading(page)).toHaveText('Domain');
+    await expect(heading(page)).toHaveText(/^Domain/); // and the mark "cycle"
   };
   await follow();
   await page.locator('#pbody [data-act=rename]').click();
