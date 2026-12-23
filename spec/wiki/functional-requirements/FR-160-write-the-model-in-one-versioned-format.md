@@ -36,7 +36,7 @@ The model ([[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]) gets
 - **Languages:** each file carries the language its extractor scanned it as.
 - **Ecosystems:** each external package and type carries `jvm`, `npm`, `go` or `dart`. Two ecosystems with one package name stay one element until [[FR-146-tell-external-packages-of-different-ecosystems-apart]] is built, and it then names both.
 
-A model without `format` is from an earlier version. depviewer still reads it, works out keys and languages as today and treats skipped inputs as unknown. A model with a higher `format` than depviewer knows exits 2 with a message that names both numbers.
+A model without `format` is from an earlier version. depviewer still reads it, works out keys and languages as today and treats skipped inputs as unknown. A model with a higher `format` than depviewer knows exits 2 with a message that names both numbers, in every command that reads one. The viewer refuses it with the same message and keeps the model it shows ([[FR-020-open-a-model-in-the-viewer]]).
 
 The PR that builds this updates [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]].
 
@@ -45,8 +45,9 @@ The PR that builds this updates [[CC-001-the-model-as-the-contract-between-scann
 - [ ] A model of `test/fixture` has `format` 1, an empty list of skipped inputs, and the language of every file.
 - [ ] Every key in that model equals the key the core and the viewer build today, for modules, packages, files, types and externals.
 - [ ] `check --model` gives the same violations for a model of the fixture written before this change and one written after it.
-- [ ] `check --model` on a model with `format` 2 exits 2 and names 2 and 1.
-- [ ] The viewer has no code left that builds a key from names for a model with `format` 1.
+- [ ] `check --model` on a model with `format` 2 exits 2 and names 2 and 1, and *Open…* in the viewer shows the message and keeps the tree.
+- [ ] In a `format` 1 model with one key changed by hand, the viewer and `check` use the changed key.
+- [ ] A model of a project with a Go and a Dart module, written without a Dart SDK, lists the Dart module as skipped with the reason.
 - [ ] In a project where Go and Node both use a package `os`, that external names both ecosystems.
 
 ## Hierarchy

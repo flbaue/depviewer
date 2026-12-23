@@ -28,14 +28,14 @@ A target structure breaks its own rules on the first day. Without a baseline, CI
 
 ## Requirement
 
-With `--baseline <file>`, the app shows accepted violations apart from new ones ([[FR-143-show-accepted-violations-apart-from-new-ones]]). *Accept current violations* first shows how many violations it would newly accept and how many entries it would drop, and names what the scan skipped, then writes the file as `check --update-baseline` does ([[FR-039-accept-existing-violations-in-a-baseline]]).
+With `--baseline <file>`, the app shows accepted violations apart from new ones ([[FR-143-show-accepted-violations-apart-from-new-ones]]). *Accept current violations* first shows how many violations it would newly accept and how many entries it would drop, and names what the scan skipped, then writes the file as `check --update-baseline` does ([[FR-039-accept-existing-violations-in-a-baseline]]). When the scan skipped code, the user confirms that too, and it writes as with `--allow-incomplete` ([[FR-145-report-the-gaps-of-a-scan-in-check]]).
 
 It is a separate action, available only while the draft has no unsaved change, so the [[DT-017-baseline]] always fits the saved rules. Without `--baseline`, the app names the option instead.
 
 ## Acceptance criteria
 
-- [ ] After a save and *Accept current violations*, `depviewer check --baseline <file>` exits 0.
-- [ ] The written file is byte-identical to the one `check --update-baseline` writes.
+- [ ] After a save and *Accept current violations*, `depviewer check --baseline <file>` exits 0 in a project whose scan skipped nothing.
+- [ ] The written file is byte-identical to the one `check --update-baseline` writes, with `--allow-incomplete` where the scan skipped code.
 - [ ] With an unsaved change, the action is not available and says why.
 - [ ] Cancelling after the numbers are shown writes nothing.
 

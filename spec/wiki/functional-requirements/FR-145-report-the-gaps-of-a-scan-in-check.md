@@ -42,12 +42,14 @@ Code that was not seen fails the check ([[ISS-065-should-check-fail-by-default-w
 - **Errors** fail the check with exit code 2 only with `--require-complete`, because some are expected, such as Java references to Kotlin.
 - **Both options** together exit 2 as misuse. Known limits never change the exit code.
 - **The report** is written in full first. This holds with `--fail-on never` too, which is about violations only.
-- **MCP:** the tool `check` returns the report with its gaps, not an error, so an agent sees what is missing.
+- **MCP:** the tool `check` returns the report with its gaps, not an error, so an agent sees what is missing. `check` and `update_baseline` take `allowIncomplete`.
+- **The GitHub Action** uploads the report, lists what was skipped and then fails the step. It takes an input for `--allow-incomplete`.
 - **The baseline:** `--update-baseline` on such a scan exits 2 and leaves the file unchanged, because it would drop the entries of the code it did not see. With `--allow-incomplete` it writes.
+- **Without rules** to check, `check` scans nothing and exits 0, as today.
 
-> [!assumption] What MCP and `--update-baseline` do is the agent's proposal.
+> [!assumption] What MCP, the GitHub Action, `--update-baseline` and both options together do is the agent's proposal.
 
-`scan`, `query` and `init` keep their exit codes. The release notes say that a CI job without the toolchain of a language now fails, and name `--allow-incomplete`. Folders left out with `--exclude` or the `exclude` list of the architecture file ([[FR-116-exclude-folders-from-a-scan]]) are no gap.
+`scan`, `query` and `init` keep their exit codes. The release notes say that a CI job without the toolchain of a language now fails, and name `--allow-incomplete`. The PR that builds this updates [[FR-036-provide-the-check-command-and-its-exit-codes]], [[FR-039-accept-existing-violations-in-a-baseline]], [[FR-047-serve-scan-query-and-check-over-mcp]] and [[FR-079-run-the-check-in-a-github-action]]. Folders left out with `--exclude` or the `exclude` list of the architecture file ([[FR-116-exclude-folders-from-a-scan]]) are no gap.
 
 The viewer does not change.
 
@@ -56,7 +58,9 @@ The viewer does not change.
 - [ ] A check of a project with a Go and a Dart module, without a Dart SDK, names the skipped Dart module and the reason in the text, JSON and SARIF reports, and exits 2. With a broken `error` rule it exits 2 too, and the report still lists the violation.
 - [ ] The same check with `--allow-incomplete` exits 0 when no rule is broken and 1 with a broken `error` rule, and lists the same gaps.
 - [ ] The MCP tool `check` on that project returns the report with the skipped module.
-- [ ] `check --update-baseline` on that project exits 2 and leaves the baseline byte-identical.
+- [ ] `check --update-baseline` on that project exits 2 and leaves the baseline byte-identical. With `--allow-incomplete` it writes the file, and so does the MCP tool with `allowIncomplete`.
+- [ ] `check --allow-incomplete --require-complete` exits 2 with a message that names both options.
+- [ ] The GitHub Action on that project uploads the SARIF report, names the skipped module and fails.
 - [ ] A check of `test/fixture-dart/` without `.dart_tool/` reports Dart with its number of errors and exits 0 when no rule is broken. With `--require-complete` it exits 2.
 - [ ] A check of a Go project that has `import _ "embed"` names side-effect imports as a known limit, and exits 0 with `--require-complete`.
 - [ ] `check --model` on a model of the first project gives the same `gaps` as the check of its folder.
