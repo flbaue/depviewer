@@ -61,6 +61,16 @@ test('FR-142: several places are grouped by rule, and the buttons step through e
   expect(await entries.allTextContents()).toEqual(list);
 });
 
+test('FR-142: a list opened right before the details change is open again', async ({ page }, info) => {
+  await openChecked(page, info, { rules: strict });
+  await page.evaluate(() => {
+    [...document.querySelectorAll('#pbody details[data-rule]')].find(d => d.dataset.rule === 'domain-pure').querySelector('summary').click();
+    document.querySelector('#pbody li[data-place] button').click();
+  });
+  await nav(page, 'Overview').click();
+  await expect(rule(page, 'domain-pure')).toHaveAttribute('open', '');
+});
+
 test('FR-142: the list comes back as the user left it', async ({ page }, info) => {
   await page.setViewportSize({ width: 1000, height: 380 });
   await openChecked(page, info, { rules: strict });
