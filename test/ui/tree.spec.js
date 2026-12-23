@@ -40,6 +40,14 @@ test('FR-133: assigning the only module moves all its code into the group', asyn
   await expect(page.locator('#pbody .item', { hasText: 'fixture' })).toHaveCount(1);
   await page.locator('#pbody .item .ref', { hasText: 'fixture' }).click(); // its row is the group's
   await expect(page.locator('#pbody h2')).toHaveText('Infrastructure');
+  // Also when a file taken out of the group brings the module's row back under "Not in a group".
+  await page.click('#levels button[data-v="2"]');
+  await row(page, 'Channel.kt').locator('.nm').click();
+  await page.locator('#pbody select[data-assign]').selectOption('');
+  await expect(row(page, 'fixture')).toHaveCount(1);
+  await row(page, 'Infrastructure').locator('.nm').click();
+  await page.locator('#pbody .item .ref', { hasText: 'fixture' }).click();
+  await expect(page.locator('#pbody h2')).toHaveText('Infrastructure');
   await page.locator('#pbody .item', { hasText: 'fixture' }).locator('.x').click();
   expect(await names(page)).toContain('Not in a group');
 });

@@ -288,8 +288,8 @@ function rebuildAt(o) {
 function findDisplay(o) {
   if (o.gen === gen && !CONTAINER.has(o.k)) return o;
   // The only module has no row in a group: the group stands for it.
-  return M.nodes.find(n => n.origins && n.origins.includes(o)) || (o.k === 'module' && curView() && M.byKey.get('G:' + decide(curView(), o).gid)) ||
-    M.nodes.find(n => UNIT.has(n.k) && isOrigDesc(n, o)) || null;
+  const group = o.k === 'module' && M.oneModule && curView() && M.byKey.get('G:' + decide(curView(), o).gid);
+  return group || M.nodes.find(n => n.origins && n.origins.includes(o)) || M.nodes.find(n => UNIT.has(n.k) && isOrigDesc(n, o)) || null;
 }
 
 // Build the display tree: groups first (each with the module/package path of its elements),
@@ -362,7 +362,7 @@ function build() {
     }
   };
   roots.forEach(r => walk(r, []));
-  M = { roots, free, groups, nodes: list, byKey: new Map(list.map(n => [n.key, n])) };
+  M = { roots, free, oneModule, groups, nodes: list, byKey: new Map(list.map(n => [n.key, n])) };
   if (st.sel) st.sel = M.byKey.get(st.sel.key) || null;
 }
 
