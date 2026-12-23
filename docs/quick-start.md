@@ -31,11 +31,12 @@ The example in step 2 is `test/fixture` in the
 ## 2. Try it on the example
 
 ```sh
-depviewer -o example-fixture.html --views test/fixture-views.json test/fixture
+depviewer -o example-fixture.html --views test/fixture-architecture.json test/fixture
 open example-fixture.html          # Linux: xdg-open example-fixture.html
 ```
 
-This is a small Java + Kotlin project with a deliberate cycle and a ready-made "Layers" view, so
+This is a small Java + Kotlin project with a deliberate cycle and an
+[architecture file](usage.md#checking-the-architecture): a "Layers" view with groups and three rules. So
 you can see every feature before scanning your own code. The scan prints a note about 13 Java
 compile errors: that is expected here (the example has no JUnit jars, and Java code refers to
 Kotlin code, which is matched by name).
@@ -64,22 +65,24 @@ open myproject.html
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
-  <img alt="The example project in the viewer: a tree of groups, packages and files on the left, dependency arcs next to it" src="screenshot-light.png">
+  <img alt="The example project in the viewer: a tree of groups, packages and files on the left, dependency arcs next to it, a red one labelled Breaks 3 rules, and on the right the details with the broken rules" src="screenshot-light.png">
 </picture>
 
-- **Left:** your code as a tree: module › package › file › type › member. Each row has a dot in
-  the arc column.
+- **Left:** your code as a tree: group › module › package › file › type › member. The groups come from the view.
 - **Arcs** connect rows that depend on each other. The arrow points at the dependency.
   - **Grey, left side:** downward dependency. This is the normal direction.
   - **Blue, right side:** upward dependency.
-  - **Red, right side:** upward dependency that closes a **cycle**. In a view with rules, red means a
-    broken rule and there are no red bars until you switch to **Cycles**. Rows that are part of a cycle
-    get a red bar on their left edge.
+  - **Red:** a broken rule in the focus **Rules**, or an upward dependency that closes a cycle in the focus
+    **Cycles**. The captions above the arcs say which. In **Cycles**, rows that are part of a cycle also get a
+    red bar on their left edge.
+- **Rules and Cycles:** a view with rules, like the example, opens in **Rules** and has a switch above the
+  tree. Any other view, and a project without views, shows its cycles.
+- **Right:** the details. They start with the broken rules, or with the cycles. Here one place, the line
+  `Order.java:25`, breaks three rules.
 - **Collapsed rows roll up** everything inside them: the arcs of a collapsed package are the
   dependencies of all its files.
 - **Levelize** (the default sort without a rule for layers) puts every element above the elements it depends on. Lines
   between rows separate levels. In a clean design almost all arcs are grey.
-- The overview shows totals and how many cycles there are, at which level.
 
 ## 5. Explore
 
@@ -88,14 +91,18 @@ open myproject.html
 | Change the detail level | Groups (once you have some) · Packages · Files · Types · Members |
 | Open or close one row | Click **+ / −**, or double-click the row |
 | See what a row uses and what uses it | **Hover** the row to see its arcs stand out, or **click** it to hide all others |
+| Go through the broken rules | Click a place in the details, then **Previous** and **Next** if there are several |
+| See the cycles | Switch to **Cycles** if the view has rules. Click a cycle in the details to see only its arcs |
 | See the individual references | **Click** a row or an arc. The details panel lists every reference with kind and file:line. Click one to see it in the tree |
 | Find an element | Type in **Find…**, then **Enter** for the next match (**Shift+Enter** for the previous) |
 | Sort differently | **Show:** As in the rules · Levelize · A–Z · Lines · Elements (lines of code / number of types and members) |
 | Hide noise | In **Show**, untick **Tests** and **External** (JDK and library types); tick **Parent deps** to also see members using their own class |
-| Clear the selection | **Esc** |
+| Show all arcs again | **Overview** in the details, or **Esc** |
 
-A good first tour: start at **Packages**, look for red arcs and red bars, click a red arc to see
-exactly which references cause the cycle, then switch to **Files** or **Types** to narrow it down.
+A good first tour of the example: click `Order.java → PriceCalculator.java` in the details to see the two
+references that break the rules. Press **Esc**, switch to **Cycles** and click the cycle between *Domain* and
+*Service*: one of its four arcs is that same dependency. In your own project, start at **Packages**, click a
+red arc, then switch to **Files** or **Types** to narrow it down.
 
 ## 6. Draw your architecture with views and groups
 
@@ -115,8 +122,9 @@ regroup it, for example into layers, without changing the code:
 To undo an assignment, drag the element back onto an ungrouped row. Use the **⋯** menu to create,
 copy, rename or delete views; keep several, e.g. one for layers and one for features.
 
-To check the architecture in CI, let `depviewer init path/to/myproject` draft an architecture file with
-groups and rules from the code, and edit it ([drafting](drafting.md)).
+To get rules as in the example, let `depviewer init path/to/myproject` draft an architecture file with
+groups and rules from the code, and edit it ([drafting](drafting.md)). Scan with
+`--views path/to/myproject/architecture.json` to see what breaks them, and run [`depviewer check`](usage.md#checking-the-architecture) in CI.
 
 ## 7. Save and share
 

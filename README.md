@@ -14,8 +14,8 @@ arc that goes against the order you defined stands out.
   <img alt="depviewer showing a small example project in a user-defined Layers view: groups Application, Domain and Service with dependency arcs between files; a red arc labelled Breaks 3 rules leads from Domain back up to Service" src="docs/screenshot-light.png">
 </picture>
 
-*The bundled example in a "Layers" view: grey arcs are downward dependencies; the red arc shows
-`Domain` depending back on `Service`, which breaks three rules.*
+*The bundled example in a "Layers" view: grey arcs point down, blue ones up. The red arc shows `Domain`
+depending back on `Service`, which breaks three rules. The details on the right name them, with the line.*
 
 ## Why
 

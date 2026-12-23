@@ -189,8 +189,8 @@ Scanned with `--views architecture.json` (or `check --out`), a view with `match`
   The group's details then say so and offer **Take the file's patterns**. Without a selection, the details
   list every group that is not as in the file, and **Take the file's version** replaces the whole view.
 - An arc's details list the rule violations on it, with rule, severity and **exact** or **by name**
-  (Kotlin). An arc with an error is drawn blue even when it points downward, and a caption says so. An
-  element that `no-ungrouped` reports lists the rule in its own details.
+  (Kotlin). In **Rules** an arc with an error is red on either side, so also on the left when it
+  points downward. An element that `no-ungrouped` reports lists the rule in its own details.
 - *Export views* writes `version`, `rules`, `match` and every other field of the file, such as
   `exclude` and `$schema`, back unchanged, with your edited patterns and manual assignments and without what the
   scanner resolved. Rules, violations and those other fields always come from the embedded file, and
