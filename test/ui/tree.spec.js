@@ -259,6 +259,51 @@ test('FR-133: the full name shows on hover, on keyboard focus, in the details an
   await expect(page.locator('#pbody h2')).toContainText('(Order, PriceCalculator, String)');
 });
 
+test('FR-133: the keyboard focus shows the full name while the mouse rests on the tree, and Esc hides it', async ({ page }) => {
+  await page.goto(page_('fixture-long.html'));
+  const full = page.locator('#full'), act = page.locator('#rows .row.act .nm');
+  await row(page, 'Main.java').locator('.nm').click();
+  for (let i = 0; i < 40 && !/….*\.java$/.test(await act.textContent()); i++) await page.keyboard.press('ArrowDown');
+  await expect(full).toHaveText(long);
+  await page.keyboard.press('Escape');
+  await expect(full).toBeHidden();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await expect(full).toHaveText(long);
+  await row(page, 'Order.java').locator('.nm').hover(); // the mouse moved last
+  await expect(full).toBeHidden();
+  await act.hover();
+  await expect(full).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(full).toBeHidden();
+});
+
+test('FR-133: a file dropped on the group that stays visible at the top is assigned to it', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 420 });
+  await page.goto(page_('fixture.html') + '?level=4');
+  await scrollTo(page, 'total()', 2);
+  await expect.poll(() => pins(page)).toEqual(['Domain', 'Order.java']);
+  const file = page.locator('#rows .row', { has: page.locator('.nm', { hasText: /^OrderService\.java$/ }) });
+  await page.evaluate(() => {
+    const at = n => [...document.querySelectorAll('#rows .row')].find(r => r.querySelector('.nm').textContent === n), dt = new DataTransfer();
+    const fire = (e, type) => e.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+    const src = at('OrderService.java'), pin = document.querySelector('#pins .pin.group');
+    fire(src, 'dragstart'); fire(at('Service'), 'dragover'); fire(pin, 'dragover');
+    window.marked = [...document.querySelectorAll('.drop')].map(e => e.className);
+    fire(pin, 'drop');
+  });
+  expect(await page.evaluate(() => window.marked)).toEqual(['pin group drop']);
+  await file.locator('.nm').click();
+  await expect(page.locator('#pbody select[data-assign] option:checked')).toHaveText(/Domain/);
+});
+
+test('FR-133: in a narrow window the captions stand in one row and still name sides and colours', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(page_('fixture.html'));
+  for (const text of ['Grey left: down', 'Blue right: up', 'Red: cycle']) await expect(page.locator('#caps')).toContainText(text);
+  expect((await page.locator('#caps').boundingBox()).height).toBeLessThan(30);
+});
+
 test('FR-133: the help is folded, stays as the user left it, and the guide has a button New group', async ({ page }) => {
   await page.goto(page_('fixture-bare.html'));
   const help = page.locator('#pbody details.fold');
@@ -274,4 +319,10 @@ test('FR-133: the help is folded, stays as the user left it, and the guide has a
   await page.keyboard.press('Enter');
   await expect(row(page, 'Group 1')).toHaveCount(1);
   await expect(page.locator('#pbody .guide')).toHaveCount(0);
+  // The code to drag onto the group stays in sight, as the guide says. A row the user closed stays closed.
+  await expect(row(page, 'Main.java')).toHaveCount(1);
+  await row(page, 'Not in a group').locator('.tog').click();
+  await page.click('#addGroup');
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'Main.java')).toHaveCount(0);
 });

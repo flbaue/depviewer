@@ -199,7 +199,7 @@ select { font: inherit; background: var(--btn); color: var(--fg); border: 1px so
 .row.grp, .row.free, .pin.group { font-weight: 600; }
 .row.grp { flex-wrap: nowrap; gap: 0; }
 .row.grp:not(.sel, .peer), .pin.group { background: color-mix(in srgb, var(--gc) 12%, var(--bg)); }
-.row.drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.row.drop, .pin.drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .row[draggable="true"] { cursor: grab; }
 .k-group { background: var(--gc); border-radius: 4px; }
 .gact { margin-left: 8px; display: none; gap: 2px; }
@@ -222,7 +222,9 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   input[type=search] { width: 130px; }
 }
 @media (max-width: 699px) {
-  #caps { flex-wrap: wrap; gap: 2px 14px; padding: 4px 8px; }
+  #caps, #caps > div { flex-wrap: wrap; gap: 2px 8px; }
+  #caps { padding: 4px 8px; }
+  #caps i { width: 12px; margin-right: 4px; }
   #caps > div, #caps > div:first-child, #caps > div:last-child { width: auto; flex: none; max-width: 100%; padding: 0; }
 }
 /* High contrast: the system replaces colours and drops shadows, so rails and lines are drawn anew. */

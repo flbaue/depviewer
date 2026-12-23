@@ -62,13 +62,14 @@ const TREE_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'H
 rowsEl.addEventListener('keydown', ev => {
   if (ev.target !== rowsEl || !st.active || !TREE_KEYS.has(ev.key) || ev.ctrlKey || ev.altKey || ev.metaKey) return;
   ev.preventDefault();
+  byKey = true;
   treeKey(ev.key);
 });
 rowsEl.addEventListener('mousedown', () => { pointing = true; setTimeout(() => { pointing = false; }); });
 // Back in the window the tree gets its focus again: that must not scroll away from what the user reads.
 window.addEventListener('blur', () => { away = document.activeElement === rowsEl; });
 rowsEl.addEventListener('focus', () => {
-  if (!pointing && !away && st.active) goTo(st.active);
+  if (!pointing && !away && st.active) { byKey = true; goTo(st.active); }
   away = false;
   drawPins(); showFullName();
 });
@@ -142,7 +143,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
   // Esc first closes the open menu. Then it clears the selection, also in Find…, but not while a group
   // name or another field is edited. From the panel, whose content it takes away, it leads to the tree.
-  $('#full').hidden = true;
+  hideFullName();
   const menu = $('#viewMenu');
   if (menu.open) { menu.open = false; menu.querySelector('summary').focus(); return; }
   if (ev.target.id !== 'find' && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;

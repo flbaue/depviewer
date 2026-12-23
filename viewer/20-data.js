@@ -331,6 +331,7 @@ function build() {
   const loose = top.filter(n => n.k !== 'ext-root');
   const free = topGroups.length && loose.length ? mk({ key: 'U', n: 'Not in a group', k: 'ungrouped', q: 'Not in a group', clone: false, children: loose }) : null;
   if (free) for (const n of loose) n.parent = free;
+  if (free && M && !M.free) st.expanded.add(free.key);   // new, as with the first group: the code stays in sight
   const roots = v && st.only ? topGroups : topGroups.concat(free ? [free, ...top.filter(n => n.k === 'ext-root')] : top);
   const compact = n => {
     while (n.k === 'package' && n.children.length === 1 && n.children[0].k === 'package') {

@@ -83,8 +83,8 @@ function rowHTML(n) {
 function drawCaptions() {
   const narrow = window.innerWidth < 700, cap = (cls, text, short) => `<span class="${cls}"><i></i>${narrow ? short : text}</span>`;
   $('#caps').hidden = !rows.length;
-  $('#caps').innerHTML = `<div>${st.nest ? cap('nest', 'Dashed: own parent', 'Own parent') : ''}${arcs.some(a => a.cls === 'viol') ? cap('viol', 'Blue, left: breaks a rule', 'Left: broken rule') : ''}${cap('down', 'Grey, left: downward', 'Left: down')}</div>` +
-    `<div>${cap('up', 'Blue, right: upward', 'Right: up')}${cap('cyc', 'Red, right: closes a cycle', 'Right: cycle')}</div>`;
+  $('#caps').innerHTML = `<div>${st.nest ? cap('nest', 'Dashed: own parent', 'Dashed: own parent') : ''}${arcs.some(a => a.cls === 'viol') ? cap('viol', 'Blue, left: breaks a rule', 'Blue left: broken rule') : ''}${cap('down', 'Grey, left: downward', 'Grey left: down')}</div>` +
+    `<div>${cap('up', 'Blue, right: upward', 'Blue right: up')}${cap('cyc', 'Red, right: closes a cycle', 'Red: cycle')}</div>`;
 }
 
 // While scrolling, the innermost group and the file of the topmost row stay visible at the top. A group
@@ -130,12 +130,20 @@ pinsEl.addEventListener('click', ev => {
   setActive(n);
 });
 
-// The full name of the hovered row, else of the row with the keyboard focus, over the arcs beside it.
+// The full name of the hovered row or of the row with the keyboard focus, whichever moved last, over the
+// arcs beside it. Esc hides it until it belongs to another row.
+let byKey = false, dismissed = null;
+function fullNameRow() {
+  const focused = rowsEl.matches(':focus-visible') ? st.active : null;
+  return byKey && focused || st.hover || focused;
+}
 function showFullName() {
-  const el = $('#full'), n = st.hover || (rowsEl.matches(':focus-visible') ? st.active : null);
-  el.hidden = !n || n.row < 0 || st.editing === n.key || shortName(n) === n.n;
+  const el = $('#full'), n = fullNameRow();
+  if (n !== dismissed) dismissed = null;
+  el.hidden = !n || n === dismissed || n.row < 0 || st.editing === n.key || shortName(n) === n.n;
   if (el.hidden) return;
   const x = nameX(n) - 7, up = n.row > rows.length - 5 && n.row > 5;   // upwards at the end: it must not lengthen the tree
   el.textContent = n.n;
   el.style.cssText = `left:${x}px;max-width:${view.clientWidth - x - 4}px;top:${n.row * H}px${up ? `;transform:translateY(calc(${H}px - 100%))` : ''}`;
 }
+function hideFullName() { dismissed = fullNameRow(); showFullName(); }

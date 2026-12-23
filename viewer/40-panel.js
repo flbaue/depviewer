@@ -97,7 +97,7 @@ function ownViolations(n) {
 
 // ------------------------------------------------------------------ interaction
 
-const nodeAt = el => { const r = el.closest && el.closest('.row'); return r ? rows[+r.dataset.r] : null; };
+const nodeAt = el => { const r = el.closest && el.closest('.row, .pin'); return r ? rows[+r.dataset.r] : null; };
 
 function reveal(n, select = true) {
   if (n.hid) {
@@ -177,7 +177,12 @@ rowsEl.addEventListener('keydown', ev => {
   ev.stopPropagation();
 });
 rowsEl.addEventListener('focusout', ev => { if (ev.target.classList.contains('gname') && st.editing) commitEdit(ev.target, true); });
-rowsEl.addEventListener('mousemove', ev => { const n = nodeAt(ev.target); if (n !== st.hover) { st.hover = n; focus(); showFullName(); } });
+let mouseAt = '';   // scrolling under a resting mouse also sends mousemove
+rowsEl.addEventListener('mousemove', ev => {
+  const n = nodeAt(ev.target), at = ev.screenX + ',' + ev.screenY;
+  if (at !== mouseAt) { mouseAt = at; if (byKey) { byKey = false; showFullName(); } }
+  if (n !== st.hover) { st.hover = n; focus(); showFullName(); }
+});
 rowsEl.addEventListener('mouseleave', () => { st.hover = null; focus(); showFullName(); });
 
 // Drag & drop: elements onto a group assign them; a group onto another group nests it.
@@ -198,16 +203,17 @@ rowsEl.addEventListener('dragstart', ev => {
   ev.dataTransfer.effectAllowed = 'move';
   document.body.classList.add('dragging');
 });
-rowsEl.addEventListener('dragover', ev => {
+// The rows that stay visible at the top take a drop as the rows they copy.
+for (const el of [rowsEl, pinsEl]) el.addEventListener('dragover', ev => {
   if (!dragKey && !dragGroup) return;
   const n = nodeAt(ev.target);
   const target = n && n.group;
   if (dragGroup && target && inGroup(curView(), target.gid, dragGroup)) { setDrop(null); return; } // into itself: not allowed
   ev.preventDefault();
-  setDrop(target ? rowEl(target.row) : null);
+  setDrop(!target ? null : el === pinsEl ? pinsEl.querySelector('.pin.group') : rowEl(target.row));
   ev.dataTransfer.dropEffect = 'move';
 });
-rowsEl.addEventListener('drop', ev => {
+for (const el of [rowsEl, pinsEl]) el.addEventListener('drop', ev => {
   if (!dragKey && !dragGroup) return;
   ev.preventDefault(); ev.stopPropagation();
   const n = nodeAt(ev.target), key = dragKey, gid = dragGroup;
