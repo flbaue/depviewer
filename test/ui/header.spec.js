@@ -43,6 +43,30 @@ test('FR-134: at the depth Groups a group with code and subgroups shows only its
   await page.locator('#rows').focus();
   await page.keyboard.press('ArrowLeft');
   await expect(row(page, 'Service')).toHaveCount(0);
+  // Closing it leaves the depth, as with every other row, and the details follow.
+  await expect(depth(page, 'Groups')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('FR-134: at the depth Groups the details follow a closed group, name External once and keep the depth', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await row(page, 'com.example.notify').locator('.nm').click();
+  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core' });
+  await row(page, 'Application').locator('.nm').click();
+  await depth(page, 'Groups').click();
+  const uses = page.locator('#pbody details:not(.fold) > summary .nm');
+  await expect(uses.filter({ hasText: 'External' })).toHaveCount(1);
+  await expect(uses.filter({ hasText: 'PrintStream' })).toHaveCount(0);
+  await expect(uses.filter({ hasText: 'Domain' })).toHaveCount(1);
+  await page.locator('#rows').focus();
+  while (await page.locator('#rows .row.act .nm').textContent() !== 'Core') await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowLeft');
+  await expect(uses.filter({ hasText: 'Domain' })).toHaveCount(0);
+  // Taking something out of a group shows no code.
+  await depth(page, 'Groups').click();
+  await row(page, 'Domain').locator('.nm').click();
+  await page.locator('#pbody [data-unassign]').first().click();
+  await expect(depth(page, 'Groups')).toHaveAttribute('aria-pressed', 'true');
+  await expect(row(page, 'com.example')).toHaveCount(0);
 });
 
 test('FR-134: without groups the depth Groups is off, and a view without groups opens at Packages', async ({ page }) => {

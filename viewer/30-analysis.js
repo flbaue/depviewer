@@ -254,7 +254,7 @@ function groupList(edges, side) {
   const groups = new Map();
   for (const e of edges) {
     const other = side === 'out' ? e.t : e.f;
-    const r = rep(other) || other;
+    const r = rep(other) || (other.ext ? other.anc[0] : other);   // at the depth Groups, External has no row
     let g = groups.get(r); if (!g) groups.set(r, g = { n: r, c: 0, edges: [], cyc: false });
     g.c += e.c; g.edges.push(e); g.cyc = g.cyc || e.cyc;
   }

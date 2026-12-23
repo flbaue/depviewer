@@ -30,7 +30,6 @@ let gen = 0, rows = [], arcs = [], active = [], rowArcs = new Map();
 let win = { lo: 0, hi: 0 }, geo = null;   // rows in the DOM (spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md), arc geometry
 const st = { sort: 'levelize', tests: false, ext: true, nest: false, only: false, level: 2, expanded: new Set(),
   part: new Set(), bare: false,   // the depth Groups: groups that show only their subgroups, and whether it is on
- 
   sel: null, selArc: null, active: null, hover: null, hoverArc: null, query: '', findPos: -1, editing: null };
 
 // ------------------------------------------------------------------ data
@@ -286,7 +285,7 @@ function rebuild() { build(); if (st.bare) expandTo(0); }
 function rebuildAt(o) {
   rebuild();
   const d = findDisplay(o);
-  if (d) openTo(d);
+  if (d && !st.bare) openTo(d);
   refresh();
 }
 
