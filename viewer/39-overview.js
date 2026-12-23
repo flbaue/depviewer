@@ -93,10 +93,12 @@ function brokenHtml(v) {
   return `${head}${card}<div class="deps">${lists.map(([id, warn, items], i) => ruleDetails(id, warn, items, i === 0)).join('')}</div>`;
 }
 
-pbody.addEventListener('toggle', ev => {
-  if (!ev.target.dataset.rule || !ev.target.isConnected) return;
-  ruleLists.open = new Set([...pbody.querySelectorAll('details[data-rule][open]')].map(d => d.dataset.rule));
-}, true);
+// The toggle event comes a moment after the change, when the panel can already show something else. So the click counts,
+// which Enter and Space send, too.
+pbody.addEventListener('click', ev => {
+  const s = ev.target.closest('details[data-rule] > summary'); if (!s) return;
+  ruleLists.open = new Set([...pbody.querySelectorAll('details[data-rule]')].filter(d => d.open !== (d === s.parentElement)).map(d => d.dataset.rule));
+});
 function showAll(button) {
   const cycles = button.dataset.all === 'cycles', id = button.dataset.all.slice(5);
   if (cycles) allCycles = true; else ruleLists.all.add(id);
