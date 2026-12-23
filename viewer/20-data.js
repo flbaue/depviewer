@@ -407,7 +407,11 @@ function build() {
   };
   roots.forEach(r => walk(r, []));
   // Around both a type in another group and what it is written in, its lines count once.
-  for (const n of list) if (n.apart && n.op.gen === gen) for (const a of n.anc) if (a !== n && n.op.anc.includes(a)) a.loc -= n.loc;
+  for (const n of list) if (n.apart) {
+    const around = new Set();
+    for (let o = n.op; o; o = o.op) if (o.gen === gen && (isType(o) || o.k === 'file')) for (const a of o.anc) if (CONTAINER.has(a.k) || a.k === 'group' || a === free) around.add(a);
+    for (const a of n.anc) if (around.has(a)) a.loc -= n.loc;
+  }
   M = { roots, free, oneModule, groups, nodes: list, byKey: new Map(list.map(n => [n.key, n])) };
   $('#levels button[data-v="0"]').disabled = !groups.length;
 }
