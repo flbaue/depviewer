@@ -119,7 +119,7 @@ function analyze() {
   M.cycles.sort((a, b) => a.members[0].depth - b.members[0].depth || a.members[0].ord - b.members[0].ord);
   const cyc = ['group', 'module', 'package', 'file', 'type', 'member'].filter(k => cycles[k]).map(k => `${cycles[k]} ${k}`).join(', ');
   M.stats = `${count(n => n.k === 'file')} files · ${count(n => LEVEL[n.k] === 3)} types · ${count(n => LEVEL[n.k] === 4)} members · ${deps} deps · ` +
-    (cyc ? `<span style="color:var(--cyc)">cycles: ${cyc}</span>` : 'no cycles') + (D.generated ? ` · ${esc(D.generated)}` : '');
+    (cyc ? `<span class="${inRules() ? '' : 'red'}">cycles: ${cyc}</span>` : 'no cycles') + (D.generated ? ` · ${esc(D.generated)}` : '');
 }
 
 // ------------------------------------------------------------------ panel
@@ -142,12 +142,15 @@ function groupList(edges, side, byGroup) {
     const groups = new Map();
     for (const e of list) {
       const r = rowOf(side === 'out' ? e.t : e.f);
-      let g = groups.get(r); if (!g) groups.set(r, g = { n: r, c: 0, edges: [], cyc: false });
+      let g = groups.get(r); if (!g) groups.set(r, g = { n: r, c: 0, edges: [], cyc: false, hit: 0 });
       g.c += e.c; g.edges.push(e); g.cyc = g.cyc || e.cyc;
+      if (e.hits) g.hit = Math.max(g.hit, e.hits.some(isError) ? 2 : 1);
     }
-    return [...groups.values()].sort((a, b) => b.c - a.c);
+    // What breaks a rule comes first, and so do its references.
+    for (const g of groups.values()) if (g.hit) g.edges.sort((a, b) => !!b.hits - !!a.hits);
+    return [...groups.values()].sort((a, b) => b.hit - a.hit || b.c - a.c);
   };
-  const item = (g, open, inner) => `<details${open ? ' open' : ''}><summary>${icon(g.n)}<span class="nm${g.cyc && !inRules() ? ' red' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}<span class="cnt">${g.c}</span></summary>${inner}</details>`;
+  const item = (g, open, inner) => `<details${open ? ' open' : ''}><summary>${icon(g.n)}<span class="nm${g.cyc && !inRules() ? ' red' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}${g.hit ? `<span class="brk${g.hit > 1 ? ' red' : ''}">${esc(listText(broken(g.edges)))}</span>` : ''}<span class="cnt">${g.c}</span></summary>${inner}</details>`;
   const byRow = (list, rowOf) => { const l = bucket(list, rowOf); return l.map(g => item(g, l.length === 1, `<ul>${g.edges.slice(0, 300).map(edgeLi).join('')}</ul>`)).join(''); };
   const visible = o => rep(o) || (o.ext ? o.anc[0] : o), inside = o => ['group', 'ungrouped', 'ext-root'].includes(visible(o).k) ? o.unitRow || o : visible(o);   // at the depth Groups, External has no row
   return `<div class="deps">${!edges.length ? '<p class="help">None.</p>' : !byGroup ? byRow(edges, visible)

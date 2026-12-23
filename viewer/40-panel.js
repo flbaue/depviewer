@@ -33,7 +33,8 @@ function rulesHtml(b) {
 function renderPanel() {
   $('#addGroup').classList.toggle('cta', !!M && guideShown());
   if (!M) { pbody.innerHTML = ''; return; }
-  const nav = `<div class="nav"><button data-nav="overview" title="Show all arcs again (Esc)">Overview</button><span id="hiddenArcs">${hiddenText()}</span></div>`;
+  const v = curView(), rules = inRules();
+  const nav = `<div class="nav"><button data-nav="overview" title="Show all arcs again (Esc)">Overview</button><span id="hiddenArcs">${hiddenText()}</span>${stepHtml()}</div>`;
   if (st.selArc) {
     const a = st.selArc;
     pbody.innerHTML = nav + `<h2>${icon(a.from)}${esc(a.from.n)}</h2><div class="sub" style="margin:2px 0 2px 22px">depends on</div><h2>${icon(a.to)}${esc(a.to.n)}</h2>` +
@@ -45,8 +46,8 @@ function renderPanel() {
   if (st.selCyc) { pbody.innerHTML = nav + cycleHtml(st.selCyc); return; }
   const n = panelRow = st.sel;
   if (!n) {
-    const v = curView(), guide = guideShown();
-    pbody.innerHTML = `${guide ? guideHtml() : ''}<h2>Overview</h2>${inRules() ? '' : cyclesHtml()}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
+    const guide = guideShown();
+    pbody.innerHTML = `${guide ? guideHtml() : ''}${rules ? brokenHtml(v) : '<h2>Overview</h2>' + cyclesHtml()}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
       ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files, types or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
@@ -98,7 +99,7 @@ function renderPanel() {
 
 function ownViolations(n) {
   const v = curView();
-  if (!v || !Array.isArray(v.violations)) return [];
+  if (!inRules() || !Array.isArray(v.violations)) return [];
   const okeys = (n.origins || [n]).map(o => o.okey).filter(Boolean);
   return v.violations.filter(x => Array.isArray(x.keys) && x.keys.some(k => okeys.includes(k)));
 }
@@ -108,11 +109,7 @@ function ownViolations(n) {
 const nodeAt = el => { const r = el.closest && el.closest('.row, .pin'); return r ? rows[+r.dataset.r] : null; };
 
 function reveal(n, viaPanel = false) {
-  if (n.hid) {
-    if (n.test) { st.tests = true; $('#optTests').checked = true; }
-    if (n.ext) { st.ext = true; $('#optExt').checked = true; }
-    analyze();
-  }
+  if (n.hid) { showHidden(n); analyze(); }
   openTo(n);
   st.pick = rowPick(n, viaPanel);
   draw(); showPanel();
@@ -255,13 +252,16 @@ pbody.addEventListener('click', ev => {
   const u = ev.target.closest('[data-unmanual]');
   if (u) { unassignManual(u.dataset.unmanual); return; }
   if (ev.target.closest('[data-nav]')) { setPick(null); return; }
-  if (ev.target.dataset.all === 'cycles') { allCycles = true; renderPanel(); focusHeading(); return; }
+  if (ev.target.dataset.all) { showAll(ev.target); return; }
+  if (ev.target.dataset.step) { stepPlace(+ev.target.dataset.step); return; }
   const li = ev.target.closest('li'); if (!li) return;
+  if (li.dataset.place) { selectPlace(li.dataset.place, (li.closest('[data-rule]') || { dataset: {} }).dataset.rule); return; }
   if (li.dataset.cyc) { selectCycle(li.dataset.cyc); return; }
   if (li.dataset.e) { followRef(+li.dataset.e); return; }
   let n = null;
   if (li.dataset.k) n = M.byKey.get(li.dataset.k);
-  else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && findDisplay(o); }
+  else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && shownRow(o, (li.closest('[data-rule]') || { dataset: {} }).dataset.rule); }
+  if (n && li.dataset.o && !st.pick) leaveOverview('[data-o]', x => x.dataset.o === li.dataset.o);
   if (n) reveal(n, true);
 });
 pbody.addEventListener('toggle', ev => { if (ev.target.classList.contains('fold')) helpOpen = ev.target.open; }, true);

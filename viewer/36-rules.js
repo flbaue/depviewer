@@ -55,6 +55,8 @@ function broken(edges) {
 const breaksText = ({ errors, warnings }) => errors.length > 1 ? `Breaks ${errors.length} rules` : errors.length ? errors[0].rule
   : `${warnings.length} warning${warnings.length === 1 ? '' : 's'}`;
 
+const listText = b => (b.errors.length === 1 ? 'Breaks ' : '') + breaksText(b);   // in a list of the panel
+
 // What the rows say: how many places that start in a group break rules, and what a closed file breaks inside.
 function markRows() {
   const count = new Map();
