@@ -31,9 +31,9 @@ let M = null;   // display tree for the current view
 let V = { views: [], current: null };
 let gen = 0, rows = [], allArcs = [], arcs = [], active = [], rowArcs = new Map();
 let win = { lo: 0, hi: 0 }, geo = null;   // rows in the DOM (spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md), arc geometry
-const st = { sort: 'levelize', tests: false, ext: true, nest: false, only: false, level: 2, expanded: new Set(),
+const st = { focus: 'rules', sort: 'levelize', tests: false, ext: true, nest: false, only: false, level: 2, expanded: new Set(),
   part: new Set(), bare: false,   // rows that show only their subgroups or subpackages, and whether the depth Groups is on
-  pick: null, sel: null, selArc: null,   // what the user selected, and the visible row or arc that stands for it (33-selection.js)
+  pick: null, sel: null, selArc: null, selCyc: null,   // what the user selected, and the visible row or arc that stands for it (33-selection.js)
   active: null, hover: null, hoverArc: null, query: '', editing: null };
 
 // ------------------------------------------------------------------ data
@@ -63,6 +63,7 @@ function load(data) {
   $('#empty').hidden = true;
   st.pick = st.active = st.hover = null; activeAt = 0;
   loadViews();
+  startFocus();
   build();
   // ?level=0..4 opens the tree at Groups / Packages / Files / Types / Members (default: Files, on a phone Groups)
   const lv = new URLSearchParams(location.search).get('level');
@@ -78,12 +79,16 @@ const langLabel = l => LANG_LABEL[l] || String(l);
 
 // The header lists each language of the scan; a name-based one is marked as approximate, and one
 // whose toolchain reported errors as incomplete with their number (spec FR-119).
-function showLanguages() {
-  const el = $('#langs'), langs = new Map();
+function languages() {
+  const langs = new Map();
   for (const a of D.analysis) {
     const l = langs.get(a.language) || { exact: true, errors: 0 };
     langs.set(a.language, { exact: l.exact && a.exact !== false, errors: l.errors + (Number(a.errors) || 0) });
   }
+  return langs;
+}
+function showLanguages() {
+  const el = $('#langs'), langs = languages();
   const count = n => `${n} error${n === 1 ? '' : 's'}`;
   el.hidden = !langs.size;
   el.innerHTML = [...langs].map(([l, { exact, errors }]) => {
@@ -174,6 +179,7 @@ function renderViewSel() {
 function switchView(id) {
   V.current = id || null; saveViews(); renderViewSel();
   st.pick = null;
+  startFocus();
   build(); expandTo(st.level); refresh();
 }
 

@@ -26,7 +26,7 @@ const rowX = n => Math.min(12 + n.depth * geo.ind, Math.max(12, geo.limit - 90))
 const nameX = n => rowX(n) + 19 + (hasIcon(n) ? 22 : 0);
 const nameRoom = n => Math.max(12, geo.limit - nameX(n) - extraWidth(n));
 // Short texts after the name. The layout keeps room for them, so no arc covers them.
-const notes = n => n.found ? [`${n.found} match${n.found === 1 ? '' : 'es'}`] : [];
+const notes = n => [...(n.cyc && inRules() ? [phone() ? 'cycle' : 'in a cycle'] : []), ...(n.found ? [`${n.found} match${n.found === 1 ? '' : 'es'}`] : [])];
 const extraWidth = n => geo.metric + notes(n).reduce((w, s) => w + textWidth(s, plainRow) + 10, 0);
 const plainRow = { k: 'file' };
 
@@ -55,7 +55,7 @@ const isMatch = n => !!st.query && n !== M.free && n.n.toLowerCase().includes(st
 function rowHTML(n) {
   const cls = ['row', 'd' + Math.min(n.depth, 7)];
   if (n.sep) cls.push('sep');
-  if (n.cyc) cls.push('cyc');
+  if (n.cyc && !inRules()) cls.push('cyc');
   if (st.sel === n) cls.push('sel');
   if (n.group) cls.push('ing');
   if (n.k === 'group') cls.push('grp');
@@ -64,7 +64,7 @@ function rowHTML(n) {
   if (n === hit) cls.push('now');
   const open = st.expanded.has(n.key), has = n.sorted.length > 0;
   const drag = curView() && (assignTarget(n) || n.k === 'group') && st.editing !== n.key ? ' draggable="true"' : '';
-  const bar = n.cyc ? `--bar:${n.anc.filter(a => a.k === 'group').length * 6}px;` : '';
+  const bar = n.cyc && !inRules() ? `--bar:${n.anc.filter(a => a.k === 'group').length * 6}px;` : '';
   const style = `${bar}--room:${Math.ceil(nameRoom(n))}px;top:${n.row * H}px;padding-left:${rowX(n)}px${n.group ? `;--gc:${esc(n.group.color)}` : ''}`;
   const name = shortName(n), cut = name !== n.n;
   const nm = `<span class="nm${n.test ? ' test' : ''}${n.st ? ' stat' : ''}"${cut ? ' aria-hidden="true"' : ''}>${esc(name)}</span>`;
@@ -88,8 +88,9 @@ function rowHTML(n) {
 function drawCaptions() {
   const narrow = phone(), cap = (cls, text, short) => `<span class="${cls}"><i></i>${narrow ? short : text}</span>`;
   $('#caps').hidden = !rows.length;
-  $('#caps').innerHTML = `<div>${st.nest ? cap('nest', 'Dashed: own parent', 'Dashed: own parent') : ''}${allArcs.some(a => a.cls === 'viol') ? cap('viol', 'Blue, left: breaks a rule', 'Blue left: broken rule') : ''}${cap('down', 'Grey, left: downward', 'Grey left: down')}</div>` +
-    `<div>${cap('up', 'Blue, right: upward', 'Blue right: up')}${cap('cyc', 'Red, right: closes a cycle', 'Red right: cycle')}</div>`;
+  showFocus();
+  $('#capsL').innerHTML = `${st.nest ? cap('nest', 'Dashed: own parent', 'Dashed: own parent') : ''}${cap('down', 'Grey, left: downward', 'Grey left: down')}`;
+  $('#capsR').innerHTML = cap('up', 'Blue, right: upward', 'Blue right: up') + (inRules() ? cap('cyc', 'Red: broken rule', 'Broken rule') : cap('cyc', 'Red, right: closes a cycle', 'Cycle'));
 }
 
 // While scrolling, the innermost group and the file of the topmost row stay visible at the top. A group
