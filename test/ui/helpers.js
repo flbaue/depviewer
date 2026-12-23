@@ -37,6 +37,12 @@ const tree = page => page.evaluate(() => [...document.querySelectorAll('#rows .r
   .map(r => r.querySelector('.nm').textContent + '@' + r.className.match(/\bd(\d)\b/)[1]));
 
 // The letters of a row's icon, drawn by CSS.
-const iconText = (page, name) => row(page, name).locator('.ic').evaluate(e => getComputedStyle(e, '::before').content.replace(/"/g, ''));
+// A drawing in between can replace the row. A replaced element has no style, so look again.
+const iconText = async (page, name) => {
+  for (;;) {
+    const text = await row(page, name).locator('.ic').evaluate(e => e.isConnected ? getComputedStyle(e, '::before').content.replace(/"/g, '') : null);
+    if (text !== null) return text;
+  }
+};
 
 module.exports = { page_, row, openPhysical, arcList, clickArc, tree, iconText };
