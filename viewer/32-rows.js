@@ -84,7 +84,7 @@ function drawCaptions() {
   const narrow = window.innerWidth < 700, cap = (cls, text, short) => `<span class="${cls}"><i></i>${narrow ? short : text}</span>`;
   $('#caps').hidden = !rows.length;
   $('#caps').innerHTML = `<div>${st.nest ? cap('nest', 'Dashed: own parent', 'Dashed: own parent') : ''}${arcs.some(a => a.cls === 'viol') ? cap('viol', 'Blue, left: breaks a rule', 'Blue left: broken rule') : ''}${cap('down', 'Grey, left: downward', 'Grey left: down')}</div>` +
-    `<div>${cap('up', 'Blue, right: upward', 'Blue right: up')}${cap('cyc', 'Red, right: closes a cycle', 'Red: cycle')}</div>`;
+    `<div>${cap('up', 'Blue, right: upward', 'Blue right: up')}${cap('cyc', 'Red, right: closes a cycle', 'Red right: cycle')}</div>`;
 }
 
 // While scrolling, the innermost group and the file of the topmost row stay visible at the top. A group

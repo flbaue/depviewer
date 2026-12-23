@@ -300,7 +300,7 @@ test('FR-133: a file dropped on the group that stays visible at the top is assig
 test('FR-133: in a narrow window the captions stand in one row and still name sides and colours', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(page_('fixture.html'));
-  for (const text of ['Grey left: down', 'Blue right: up', 'Red: cycle']) await expect(page.locator('#caps')).toContainText(text);
+  for (const text of ['Grey left: down', 'Blue right: up', 'Red right: cycle']) await expect(page.locator('#caps')).toContainText(text);
   expect((await page.locator('#caps').boundingBox()).height).toBeLessThan(30);
 });
 
