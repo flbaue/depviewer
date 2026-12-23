@@ -53,6 +53,11 @@ test('FR-136: Tab enters the tree at the match', async ({ page }) => {
   await find(page).press('Tab');
   await expect(page.locator('#rows')).toBeFocused();
   await expect(page.locator('#rows .row.act .nm')).toHaveText('total()');
+  // The row that a match is closed in stands for it.
+  await page.locator('#levels button[data-v="1"]').click();
+  await find(page).press('Tab');
+  await expect(page.locator('#rows')).toBeFocused();
+  await expect(page.locator('#rows .row.act .nm')).toHaveText('com.example.domain');
 });
 
 test('FR-136: at the depth Groups the search opens a match, and clearing it brings the depth back', async ({ page }) => {

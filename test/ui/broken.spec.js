@@ -1,6 +1,6 @@
-// The panel starts with the broken rules (spec/wiki/functional-requirements/FR-142-start-the-panel-with-the-broken-rules.md).
+// The panel starts with the broken rules (spec/wiki/functional-requirements/FR-142-work-through-the-broken-rules-in-the-panel.md).
 const { test, expect } = require('@playwright/test');
-const { openChecked, noCycleRule, strict, row, arcList } = require('./helpers');
+const { openChecked, noCycleRule, strict, row, arcList, clickArc } = require('./helpers');
 
 const title = page => page.locator('#pbody h2').first();
 const rule = (page, id) => page.locator('#pbody details[data-rule]').filter({ has: page.locator('summary', { hasText: id }) });
@@ -135,11 +135,12 @@ test('FR-142: a rule with more than 20 entries shows 20 and a button for all', a
   await expect(rule(page, 'layering').locator('li').nth(20).getByRole('button')).toBeFocused();
 });
 
-test('FR-142: a place that a toggle hides opens it', async ({ page }, info) => {
+for (const first of ['external', 'only']) test(`FR-142: a place that a toggle hides opens it, ${first} first`, async ({ page }, info) => {
   await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules = [{ id: 'no-util', kind: 'forbid', from: 'infra', to: 'ext:java.util.**' }]; } });
   await page.click('#showMenu > summary');
-  await page.uncheck('#optExt');
-  await page.check('#optOnly');
+  // Whatever the user switched first.
+  if (first === 'only') { await page.check('#optOnly'); await page.uncheck('#optExt'); }
+  else { await page.uncheck('#optExt'); await page.check('#optOnly'); }
   await page.keyboard.press('Escape');
   await page.locator('#pbody li[data-place] button, #pbody .card button').first().click();
   await expect(page.locator('#optExt')).toBeChecked();
@@ -172,4 +173,39 @@ test('FR-142: rules without a result are not called kept', async ({ page }, info
   await page.goto('http://localhost/unchecked.html');
   await expect(title(page)).toHaveText('The rules were not checked');
   await expect(page.locator('#pbody')).not.toContainText('No rule is broken');
+});
+
+test('FR-142: a cycle without an upward arc is listed, too', async ({ page }, info) => {
+  const file = (n, dir, p) => ({ k: 'file', n, path: dir + n, p });
+  await openChecked(page, info, { rules: v => { v.groups = []; v.assign = {}; v.rules = [{ id: 'cyc', kind: 'no-cycles', level: 'package' }]; }, model: m => {
+    for (const k of Object.keys(m)) delete m[k];
+    Object.assign(m, { title: 'sub', edgeKinds: ['uses'], nodes: [{ k: 'module', n: 'sub' }, { k: 'package', n: 'a', q: 'a', p: 0 }, { k: 'package', n: 'b', q: 'a.b', p: 1 },
+      file('X.java', 'a/', 1), file('Z.java', 'a/', 1), file('Y.java', 'a/b/', 2)], edges: [[3, 5, 0, 1, [1]], [5, 4, 0, 1, [2]]] });
+  } });
+  await expect(title(page)).toHaveText('Two places break rules');
+});
+
+test('FR-142: another model loaded into the page was not checked', async ({ page }, info) => {
+  await openChecked(page, info, { rules: strict });
+  const model = JSON.parse(require('fs').readFileSync(info.outputPath('checked.json'), 'utf8'));
+  await page.setInputFiles('#file', { name: 'other.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...model, title: 'other' })) });
+  await expect(page.locator('#title')).toHaveText('other');
+  await expect(title(page)).toHaveText('The rules were not checked');
+  expect((await arcList(page)).filter(a => a.cls === 'viol')).toEqual([]);
+});
+
+test('FR-142: a rule may be named like the list of the cycles', async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { strict(v); v.rules.find(r => r.id === 'layering').id = 'cycles'; }, model: m => {
+    const main = m.nodes.findIndex(n => n.n === 'Main.java'), order = m.nodes.findIndex(n => n.n === 'Order.java');
+    for (let i = 0; i < 25; i++) { m.nodes.push({ ...m.nodes[main], n: `Main${i}.java`, path: m.nodes[main].path.replace('Main', 'Main' + i) }); m.edges.push([m.nodes.length - 1, order, 0, 1, [3]]); }
+  } });
+  await rule(page, 'cycles').getByRole('button', { name: 'Show all 31' }).click();
+  await expect(rule(page, 'cycles').locator('li')).toHaveCount(31);
+});
+
+test('FR-142: an arc that breaks nothing has no place among the broken ones', async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { strict(v); v.rules[0].edgeKinds = ['call']; }, query: '?level=4' });
+  await clickArc(page, 'main(String[])', 'Order');
+  await expect(page.locator('#pbody li.viol')).toHaveCount(0);
+  await expect(pages(page)).toHaveCount(0);
 });

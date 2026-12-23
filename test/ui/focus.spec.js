@@ -58,18 +58,33 @@ test('FR-140: the panel lists the cycles, and selecting one shows only its arcs 
   await expect(entry.locator('button')).toBeFocused();
 });
 
+const node = (n, k, p, more) => ({ n, k, ...(p == null ? {} : { p }), ...more });
+const loadModel = (page, title, nodes, pairs) => page.setInputFiles('#file', { name: title + '.json', mimeType: 'application/json',
+  buffer: Buffer.from(JSON.stringify({ title, edgeKinds: ['uses'], nodes, edges: pairs.map(([f, t]) => [f, t, 0, 1, [1]]) })) });
+
 test('FR-140: a cycle closed away is opened, so its arcs show', async ({ page }) => {
-  await page.goto(page_('fixture-go.html') + '?level=1');
-  const entries = page.locator('#pbody li[data-cyc]');
-  const n = await entries.count();
-  expect(n).toBe(2);
-  for (let i = 0; i < n; i++) {
-    await entries.nth(i).locator('button').click();
-    expect((await arcList(page)).length).toBeGreaterThan(1);
-    await page.keyboard.press('Escape');
-  }
+  const nodes = [node('m1', 'module'), node('a', 'package', 0, { q: 'a' }), node('A.java', 'file', 1, { path: 'm1/a/A.java' }), node('b', 'package', 0, { q: 'b' }), node('B.java', 'file', 3, { path: 'm1/b/B.java' }), node('m2', 'module'), node('C.java', 'file', 5, { path: 'm2/C.java' })];
+  await page.goto(page_('viewer.html') + '?level=0');
+  await loadModel(page, 'closed', nodes, [[2, 4], [4, 2]]);
+  await row(page, 'm1').locator('.tog').click();
+  expect(await arcList(page)).toEqual([]);
+  await expect(page.locator('#pbody li[data-cyc]')).toContainText('1 arc up, 1 down');
+  await page.locator('#pbody li[data-cyc] button').click();
+  expect((await arcList(page)).map(a => a.cls).sort()).toEqual(['cyc', 'down']);
 });
 
+test('FR-140: an arc that holds more than the references of the cycle still belongs to it', async ({ page }) => {
+  // One.java and Two.java are in no group, in two modules. Only Two.java is in a cycle with the group.
+  const nodes = [node('m1', 'module'), node('One.java', 'file', 0, { path: 'm1/One.java' }), node('m2', 'module'), node('Two.java', 'file', 2, { path: 'm2/Two.java' }), node('G.java', 'file', 2, { path: 'm2/G.java' })];
+  await page.goto(page_('viewer.html') + '?level=0');
+  await page.evaluate(() => localStorage.setItem('depviewer:views:mix', JSON.stringify({ current: 'v', views: [{ id: 'v', name: 'V', groups: [{ id: 'g', name: 'G', color: '#d62828' }], assign: { 'F:m2:m2/G.java': 'g' } }] })));
+  await loadModel(page, 'mix', nodes, [[1, 4], [3, 4], [4, 3]]);
+  const arcs = await arcList(page);
+  expect(arcs).toHaveLength(2);
+  await expect(page.locator('#pbody li[data-cyc]')).toContainText('1 arc up, 1 down');
+  await page.locator('#pbody li[data-cyc] button').click();
+  expect(await arcList(page)).toHaveLength(2);
+});
 test('FR-140: without rules there is no switch, and cycles are red', async ({ page }) => {
   await openPhysical(page, 'fixture.html');
   await expect(page.locator('#focus')).toBeHidden();
