@@ -168,4 +168,9 @@ test('FR-132: the lines of a moved type count once in the group around both', as
     await row(page, name).locator('.nm').click();
     await expect(page.locator('#pbody .kv')).toContainText('Lines' + lines);
   }
+  // A nested type back in the group of the file, whose lines hold it already.
+  model.nodes.push({ k: 'class', n: 'Inner', q: 'Repo.Inner', loc: 10, p: 2 });
+  await open(page, info, model, layers({ 'F:one:O.kt': 'app', 'T:one:Repo': 'infra', 'T:one:Repo.Inner': 'app' }), 'nested');
+  await row(page, 'Application').locator('.nm').click();
+  await expect(page.locator('#pbody .kv')).toContainText('Lines100');
 });
