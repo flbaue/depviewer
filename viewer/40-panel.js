@@ -262,10 +262,15 @@ pbody.addEventListener('click', ev => {
   if (li.dataset.e) { followRef(+li.dataset.e); return; }
   let n = null;
   if (li.dataset.k) n = M.byKey.get(li.dataset.k);
+<<<<<<< HEAD
   else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && shownRow(o); }
   if (n && !st.pick) {
     if (li.dataset.o) leaveOverview('[data-o]', x => x.dataset.o === li.dataset.o); else leaveOverview('[data-k]', x => x.dataset.k === li.dataset.k);
   }
+=======
+  else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && shownRow(o, !!li.closest('[data-rule]')); }
+  if (n && li.dataset.o && !st.pick) leaveOverview('[data-o]', x => x.dataset.o === li.dataset.o);
+>>>>>>> implement/FR-144-order-as-in-the-rules
   if (n) reveal(n, true);
 });
 pbody.addEventListener('toggle', ev => { if (ev.target.classList.contains('fold')) helpOpen = ev.target.open; }, true);

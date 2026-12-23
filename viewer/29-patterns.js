@@ -67,9 +67,12 @@ const withoutMarks = v => Object.assign({}, v, { groups: v.groups.map(g => { con
 
 // The first pattern of imported views that is no selector. A scan rejects such a file, too.
 function importError(views) {
-  for (const v of views) for (const g of listOf(v.groups)) for (const [i, m] of listOf(g.match).entries()) {
-    const error = selectorError(String(m));
-    if (error) return `group "${g.name || g.id}": pattern ${i + 1} ${error}`;
+  for (const v of views) for (const g of listOf(v.groups)) {
+    if (g.match !== undefined && !Array.isArray(g.match)) return `group "${g.name || g.id}": "match" is no list`;
+    for (const [i, m] of listOf(g.match).entries()) {
+      const error = typeof m === 'string' ? selectorError(m) : 'is no text';
+      if (error) return `group "${g.name || g.id}": pattern ${i + 1} ${error}`;
+    }
   }
   return '';
 }

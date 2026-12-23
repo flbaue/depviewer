@@ -248,11 +248,15 @@ test('FR-087: patterns typed back stay when the file no longer has the group', a
 test('FR-087: a file with a line that is no selector is not imported', async ({ page }, info) => {
   await open(page, info, source());
   const file = source(), at = info.outputPath('import.json');
-  groupIn(file, 'svc').match = ['package:a', 'packages:zz'];
-  fs.writeFileSync(at, JSON.stringify(file));
-  const says = new Promise(done => page.once('dialog', d => { done(d.message()); d.accept(); }));
-  await page.locator('#viewFile').setInputFiles(at);
-  expect(await says).toContain('group "Service": pattern 2 must start with module');
+  for (const [match, why] of [[['package:a', 'packages:zz'], 'pattern 2 must start with module'], ['package:a', '"match" is no list'], [null, '"match" is no list'], [[['package:a']], 'pattern 1 is no text']]) {
+    groupIn(file, 'svc').match = match;
+    fs.writeFileSync(at, JSON.stringify(file));
+    const says = page.waitForEvent('dialog', { timeout: 5000 });
+    await page.locator('#viewFile').setInputFiles(at);
+    const dialog = await says;
+    expect(dialog.message()).toContain('group "Service": ' + why);
+    await dialog.accept();
+  }
   expect(await exported(page)).toEqual(source());
 });
 
