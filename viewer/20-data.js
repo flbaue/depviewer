@@ -386,13 +386,14 @@ function build() {
   };
   roots.forEach(compact);
 
+  const inTest = o => !!o && LEVEL[o.k] >= 2 && (o.test0 || inTest(o.op));
   const list = [];
   const walk = (n, anc) => {
     n.gen = gen; list.push(n);
     n.anc = anc.concat(n); n.depth = anc.length;
     n.ext = n.k.startsWith('ext');
     n.apart = isType(n) && n.parent !== n.op;   // not in its file, because of its group
-    n.test = n.test0 || (n.apart && n.op.test0) || !!(n.parent && LEVEL[n.parent.k] >= 2 && n.parent.test);
+    n.test = n.test0 || (n.apart && inTest(n.op)) || !!(n.parent && LEVEL[n.parent.k] >= 2 && n.parent.test);
     n.file = n.k === 'file' ? n : n.parent ? n.parent.file : null;
     n.unitRow = n.k === 'file' || n.k === 'ext-package' || n.apart ? n : n.parent ? n.parent.unitRow : null;   // what stands in a package
     n.type = LEVEL[n.k] === 3 && !n.ext ? n : n.parent ? n.parent.type : null;
