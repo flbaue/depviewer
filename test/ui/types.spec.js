@@ -174,3 +174,15 @@ test('FR-132: the lines of a moved type count once in the group around both', as
   await row(page, 'Application').locator('.nm').click();
   await expect(page.locator('#pbody .kv')).toContainText('Lines100');
 });
+
+test('FR-132: a nested type of a test file stays test code in another group', async ({ page }, info) => {
+  const model = { title: 'one', edgeKinds: [], edges: [], nodes: [{ k: 'module', n: 'one' }, { k: 'file', n: 'O.ts', path: 'O.ts', t: 1, p: 0 },
+    { k: 'namespace', n: 'Outer', q: 'Outer', p: 1 }, { k: 'class', n: 'Inner', q: 'Outer.Inner', p: 2 },
+    { k: 'file', n: 'P.ts', path: 'P.ts', p: 0 }, { k: 'class', n: 'Plain', q: 'Plain', p: 4 }] };
+  await open(page, info, model, layers({ 'F:one:P.ts': 'app', 'T:one:Outer.Inner': 'infra' }));
+  await expect(row(page, 'Plain')).toBeVisible();
+  await expect(row(page, 'Inner')).toHaveCount(0);
+  await page.click('#showMenu > summary');
+  await page.check('#optTests');
+  await expect(row(page, 'Inner')).toBeVisible();
+});
