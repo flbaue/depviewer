@@ -81,7 +81,7 @@ function byRule(v, places, apart, what, more = '') {
     rules.get(x.rule).items.push(placeLi(p, x.rule, what));
   }
   return [...[...rules.values()].sort((a, b) => a.warn - b.warn || order.indexOf(a.name) - order.indexOf(b.name)),
-    ...[...apart].map(([name, r]) => ({ id: more + name, name, warn: r.severity === 'warning', items: [...r.items].map(o => `<li data-o="${esc(o.okey)}"><button class="ref">${icon(o)}${esc(origLabel(o))}</button></li>`) }))];
+    ...[...apart].map(([name, r]) => ({ id: more + name, name, warn: r.severity === 'warning', items: [...r.items].map(o => `<li data-o="${esc(o.okey)}" data-by="${esc(name)}"><button class="ref">${icon(o)}${esc(origLabel(o))}</button></li>`) }))];
 }
 const itemsOf = apart => [...new Set([...apart.values()].flatMap(x => [...x.items]))];
 

@@ -260,7 +260,7 @@ pbody.addEventListener('click', ev => {
   if (li.dataset.e) { followRef(+li.dataset.e); return; }
   let n = null;
   if (li.dataset.k) n = M.byKey.get(li.dataset.k);
-  else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && shownRow(o, (li.closest('[data-rule]') || { dataset: {} }).dataset.rule); }
+  else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && shownRow(o, li.dataset.by); }
   if (n && li.dataset.o && !st.pick) leaveOverview('[data-o]', x => x.dataset.o === li.dataset.o);
   if (n) reveal(n, true);
 });
