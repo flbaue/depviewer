@@ -133,7 +133,7 @@ function groupList(edges, side, byGroup) {
   };
   const item = (g, open, inner) => `<details${open ? ' open' : ''}><summary>${icon(g.n)}<span class="nm" style="${g.cyc ? 'color:var(--cyc)' : ''}">${esc(g.n.n)}</span>${g.cyc ? '<span class="cnt">cycle</span>' : ''}<span class="cnt">${g.c}</span></summary>${inner}</details>`;
   const byRow = (list, rowOf) => { const l = bucket(list, rowOf); return l.map(g => item(g, l.length === 1, `<ul>${g.edges.slice(0, 300).map(edgeLi).join('')}</ul>`)).join(''); };
-  const visible = o => rep(o) || (o.ext ? o.anc[0] : o), inside = o => LEVEL[visible(o).k] < 2 ? o.file || (o.ext && o.parent) || o : visible(o);   // at the depth Groups, External has no row
+  const visible = o => rep(o) || (o.ext ? o.anc[0] : o), inside = o => ['group', 'ungrouped', 'ext-root'].includes(visible(o).k) ? o.file || (o.ext && o.parent) || o : visible(o);   // at the depth Groups, External has no row
   return `<div class="deps">${!edges.length ? '<p class="help">None.</p>' : !byGroup ? byRow(edges, visible)
     : bucket(edges, o => o.group || o.anc[0]).map((g, i, l) => item(g, l.length === 1, byRow(g.edges, inside))).join('')}</div>`;
 }

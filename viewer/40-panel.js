@@ -37,7 +37,7 @@ function renderPanel() {
       `<h3>Dependencies</h3><ul style="padding-left:0">${a.edges.slice(0, 500).map(edgeLi).join('')}</ul>`;
     return;
   }
-  const n = st.sel;
+  const n = panelRow = st.sel;
   if (!n) {
     const v = curView(), guide = guideShown();
     pbody.innerHTML = `${guide ? guideHtml() : ''}<h2>Overview</h2><p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
@@ -243,7 +243,7 @@ pbody.addEventListener('click', ev => {
   const g = ev.target.closest('[data-guide]');
   if (g) { if (g.dataset.guide === 'group') addGroup(); else closeGuide(); return; }
   const act = ev.target.closest('[data-act]');
-  if (act) { groupAction(act.dataset.act, st.sel); return; }
+  if (act) { groupAction(act.dataset.act, panelRow); return; }
   const x = ev.target.closest('[data-unassign]');
   if (x) { assign(x.dataset.unassign, null); return; }
   const u = ev.target.closest('[data-unmanual]');

@@ -105,19 +105,20 @@ test('FR-135: a reference opens both ends and selects the arc between them, and 
   await expect(ref).toHaveAttribute('aria-current', 'true');
   await expect(page.locator('#live')).toHaveText(/total\(\) depends on gross\(double\)/);
   // The next entry of the same list moves the mark.
-  const other = page.locator('#pbody li button.ref:not([aria-current]):visible');
-  if (await other.count()) { await other.first().click(); await expect(page.locator('#pbody [aria-current=true]')).toHaveCount(1); }
+  await page.locator('#pbody li button.ref:not([aria-current]):visible').first().click();
+  await expect(page.locator('#pbody [aria-current=true]')).toHaveCount(1);
+  await expect(ref).not.toHaveAttribute('aria-current', 'true');
   await page.keyboard.press('Escape');
   await expect(heading(page)).toHaveText('Overview');
 });
 
 test('FR-135: selecting an arc scrolls to both ends, or to its start with a button to the other end', async ({ page }) => {
-  await page.setViewportSize({ width: 1400, height: 700 });
+  await page.setViewportSize({ width: 1400, height: 1000 });
   await page.goto(page_('fixture.html') + '?level=4');
   await clickArc(page, 'total()', 'gross(double)');
   const button = page.locator('#otherEnd');
-  const both = async () => await inView(page, 'total()') && await inView(page, 'gross(double)');
-  if (await both()) await expect(button).toBeHidden();
+  expect([await inView(page, 'total()'), await inView(page, 'gross(double)')]).toEqual([true, true]);
+  await expect(button).toBeHidden();
   await page.setViewportSize({ width: 1400, height: 330 });
   await page.keyboard.press('Escape');
   await clickArc(page, 'total()', 'gross(double)');
@@ -185,4 +186,48 @@ test('FR-135: at Packages a package with subpackages shows those and not its fil
   await openPhysical(page, 'fixture.html', '?level=1');
   await expect(row(page, 'event')).toHaveCount(1);
   await expect(row(page, 'Order.java')).toHaveCount(0);
+});
+
+test('FR-135: beside a list that stays, the buttons of its group still work, and a toggle renews the details', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  const follow = async () => {
+    await page.keyboard.press('Escape');
+    await pick(page, 'Domain');
+    await page.locator('#pbody .deps details > summary', { hasText: 'Service' }).first().click();
+    await page.locator('#pbody li[data-e] button:visible').first().click();
+    await expect(heading(page)).toHaveText('Domain');
+  };
+  await follow();
+  await page.locator('#pbody [data-act=rename]').click();
+  await page.keyboard.type('Model');
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'Model')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await depth(page, 'Files');
+  await pick(page, 'Main.java');
+  await page.locator('#pbody .deps details > summary', { hasText: 'OrderService.java' }).click();
+  await page.locator('#pbody li[data-e] button:visible').first().click();
+  await expect(page.locator('#pbody')).toContainText('java.lang');
+  await page.click('#showMenu > summary');
+  await page.uncheck('#optExt');
+  await expect(page.locator('#pbody')).not.toContainText('java.lang');
+});
+
+test('FR-135: selecting with the keyboard while the mouse rests on another arc fades nothing', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  const far = (await arcList(page)).find(a => a.from === 'Main.java' && a.to === 'java.lang');
+  await page.evaluate(i => document.querySelector(`#arcs path.hit[data-a="${i}"]`).dispatchEvent(new MouseEvent('mouseover', { bubbles: true })), far.i);
+  await expect(page.locator('#arcs')).toHaveClass(/focus/);
+  await page.locator('#rows').focus();
+  while (await page.locator('#rows .row.act .nm').textContent() !== 'OrderRepository.java') await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(hidden(page)).toBeVisible();
+  await expect(page.locator('#arcs')).not.toHaveClass(/focus/);
+});
+
+test('FR-135: the details of a group name the visible rows of the other groups', async ({ page }) => {
+  await page.goto(page_('fixture.html') + '?level=1');
+  await pick(page, 'Domain');
+  const service = page.locator('#pbody .deps').first().locator('> details', { hasText: 'Service' });
+  await expect(service.locator('details > summary .nm')).toHaveText(['com.example.service']);
 });

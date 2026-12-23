@@ -17,7 +17,7 @@ lane: backbone
 order: 23
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-23T16:41:12Z"
+delivery-checked: "2026-12-23T16:50:32Z"
 ---
 
 # Isolate the arcs of a selection
