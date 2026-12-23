@@ -47,7 +47,7 @@ function renderPanel() {
   const n = panelRow = st.sel;
   if (!n) {
     const guide = guideShown();
-    pbody.innerHTML = `${guide ? guideHtml() : ''}${rules ? brokenHtml(v) : '<h2>Overview</h2>' + cyclesHtml()}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
+    pbody.innerHTML = `${guide ? guideHtml() : ''}${rules ? brokenHtml(v) : '<h2>Overview</h2>' + cyclesHtml()}${differsHtml(v)}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
       ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files, types or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
@@ -85,6 +85,7 @@ function renderPanel() {
     const v = curView(), g = v.groups.find(x => x.id === n.gid);
     extra = `<div class="acts"><button data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button data-act="rename">Rename</button><button data-act="delete">Delete</button></div>` + extra;
     gs = `<span>Parent</span><span><select aria-label="Parent" data-parent="${esc(n.gid)}">${groupOptions(v, g.parent || null, n.gid)}</select></span>`;
+    extra += patternsHtml(g);
   }
   // no-ungrouped violations name the element itself (spec/wiki/functional-requirements/FR-040-show-rule-violations-in-the-viewer.md).
   const own = ownViolations(n);
@@ -252,6 +253,7 @@ pbody.addEventListener('click', ev => {
   const u = ev.target.closest('[data-unmanual]');
   if (u) { unassignManual(u.dataset.unmanual); return; }
   if (ev.target.closest('[data-nav]')) { setPick(null); return; }
+  if (ev.target.dataset.file) { takeFile(ev.target.dataset.file); return; }
   if (ev.target.dataset.all) { showAll(ev.target); return; }
   if (ev.target.dataset.step) { stepPlace(+ev.target.dataset.step); return; }
   const li = ev.target.closest('li'); if (!li) return;
@@ -261,7 +263,9 @@ pbody.addEventListener('click', ev => {
   let n = null;
   if (li.dataset.k) n = M.byKey.get(li.dataset.k);
   else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && shownRow(o, li.dataset.by); }
-  if (n && li.dataset.o && !st.pick) leaveOverview('[data-o]', x => x.dataset.o === li.dataset.o);
+  if (n && !st.pick) {
+    if (li.dataset.o) leaveOverview('[data-o]', x => x.dataset.o === li.dataset.o); else leaveOverview('[data-k]', x => x.dataset.k === li.dataset.k);
+  }
   if (n) reveal(n, true);
 });
 pbody.addEventListener('toggle', ev => { if (ev.target.classList.contains('fold')) helpOpen = ev.target.open; }, true);
@@ -270,6 +274,13 @@ pbody.addEventListener('change', ev => {
   else if (ev.target.dataset.assign) assign(ev.target.dataset.assign, ev.target.value || null);
   else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
 });
+
+pbody.addEventListener('input', ev => {
+  if (!ev.target.dataset.patterns) return;
+  const g = curView().groups.find(x => x.id === ev.target.dataset.patterns);
+  editPatterns(g, ev.target.value); renderNote(g);
+});
+pbody.addEventListener('change', ev => { if (ev.target.dataset.patterns) announce($('#patNote').textContent || 'As in the file'); });
 
 // In a closed list a key such as ArrowDown chooses at once. "New group…" then waits for Enter, so that nobody
 // creates a group in passing.

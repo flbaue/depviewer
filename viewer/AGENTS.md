@@ -3,7 +3,7 @@
 This file is for AI agents and extends the [AGENTS.md](../AGENTS.md) at the root, whose workflow,
 rules and invariants still apply. Paths in code spans are relative to the repository root unless a list names the files of one folder; links are relative to this file.
 
-Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `30-analysis.js`, `31-draw.js`, `32-rows.js`, `33-selection.js`, `34-focus.js`, `36-rules.js`, `39-overview.js` (the broken rules in the panel), `35-keyboard.js`, `37-header.js`, `38-search.js` and `40-panel.js` (one IIFE across them, whose last lines load the data, so every `const` comes before them) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
+Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `29-patterns.js` (editing patterns, and what differs from the architecture file), `30-analysis.js`, `31-draw.js`, `32-rows.js`, `33-selection.js`, `34-focus.js`, `36-rules.js`, `39-overview.js` (the broken rules in the panel), `35-keyboard.js`, `37-header.js`, `38-search.js` and `40-panel.js` (one IIFE across them, whose last lines load the data, so every `const` comes before them) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
 
 ## Invariants
 
@@ -16,6 +16,8 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
   other fields of the file, a view or a group are the architecture file's: they win over browser storage and an export
   keeps them (FR-026). `current` is exported only from an embedded file, never the view selected now.
   Without an embedded file they are the last imported file's, until its last view is deleted.
+  `match` is the exception: a group edited here has `depviewer:editedFrom` in browser storage, never in an export,
+  and keeps its own until the file has the same (FR-087).
   `""` means "explicitly ungrouped" (overrides an assigned ancestor), so a group id must not be `""`
   (the core rejects it in an architecture file and in `--views`). `parent` nests a group; a
   missing parent or a parent loop (hand-edited files) must degrade to a top-level group, never hang

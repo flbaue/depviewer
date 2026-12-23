@@ -96,9 +96,9 @@ $('#viewFile').addEventListener('change', ev => {
       const views = Array.isArray(data) ? data : data.views;
       if (!Array.isArray(views)) throw new Error('no "views" array');
       if (data.version != null && data.version !== 1) throw new Error(`version ${data.version} is not supported`);
+      const wrong = importError(views); if (wrong) throw new Error(wrong);
       for (const v of views) {
-        v.groups = v.groups || []; v.assign = v.assign || {}; v.matched = v.matched || {};
-        migrateAndroid(v);
+        markImported(complete(v));
         V.views = V.views.filter(x => x.id !== v.id).concat(v);
       }
       // Without an embedded file the last imported one's other fields count, so that an export keeps them and

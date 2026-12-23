@@ -118,17 +118,13 @@ function takeFromFile(stored, file, edits) {
 function loadViews() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(storeKey())); } catch (e) { s = null; }
-  const emb = EMBEDDED_VIEWS && Array.isArray(EMBEDDED_VIEWS.views) ? JSON.parse(JSON.stringify(EMBEDDED_VIEWS)) : null;
-  // What the scanner found belongs to its own model, not to another one loaded into the page: it names nodes by index.
-  if (emb && !D.own) for (const e of emb.views) {
-    delete e.violations;
-    for (const m of [e.matched, e.excluded]) for (const k of Object.keys(m || {})) if (k[0] === '#') delete m[k];
-  }
+  const emb = embeddedFile();
   if (!(s && Array.isArray(s.views)) && emb) s = emb;
   V = s && Array.isArray(s.views) ? s : { views: [], current: null };
   // Patterns, rules, what the scanner resolved from them and all fields the viewer does not edit come
   // from the architecture file, not from browser storage (spec/wiki/functional-requirements/FR-041-show-pattern-assignments-as-by-pattern.md).
-  // Views and groups new in the file are added; stored groups and manual assignments stay.
+  // Views and groups new in the file are added; stored groups, manual assignments and edited patterns stay.
+  const ended = [];   // edited patterns the file has now
   if (emb && s !== emb) {
     V = Object.assign({}, emb, { views: V.views, current: V.current });
     for (const e of emb.views) {
@@ -136,14 +132,12 @@ function loadViews() {
       if (!v) { V.views.push(e); continue; }
       takeFromFile(v, e, VIEW_EDITS);
       v.groups = v.groups || [];
-      for (const g of v.groups) {
-        const eg = (e.groups || []).find(x => x.id === g.id);
-        if (eg) takeFromFile(g, eg, GROUP_EDITS); else delete g.match;
-      }
+      for (const g of v.groups) if (mergeGroup(g, (e.groups || []).find(x => x.id === g.id))) ended.push({ view: v.id, group: g.id });
       for (const eg of e.groups || []) if (!v.groups.some(g => g.id === eg.id)) v.groups.push(eg);
     }
   }
-  for (const v of V.views) { v.groups = v.groups || []; v.assign = v.assign || {}; v.matched = v.matched || {}; migrateAndroid(v); }
+  if (ended.length) forgetEdits(ended);
+  V.views.forEach(complete);
   if (!V.views.some(v => v.id === V.current)) V.current = null;
   renderViewSel();
 }
@@ -169,7 +163,7 @@ function saveViews() { try { localStorage.setItem(storeKey(), JSON.stringify(Obj
 // The architecture file Export views writes: fields the viewer does not know stay (FR-026), and `current` is
 // the embedded file's, not the view selected now.
 function exportFile() {
-  const out = Object.assign({}, V, { views: V.views.map(scanFree) }), first = EMBEDDED_VIEWS && EMBEDDED_VIEWS.current;
+  const out = Object.assign({}, V, { views: V.views.map(scanFree).map(withoutMarks) }), first = EMBEDDED_VIEWS && EMBEDDED_VIEWS.current;
   if (V.views.some(v => v.id === first)) out.current = first; else delete out.current;
   return out;
 }

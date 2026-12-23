@@ -75,6 +75,9 @@ header button, header .btn, header label { white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 label.chk { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; white-space: nowrap; }
 input[type=search] { font: inherit; background: var(--btn); color: var(--fg); border: 1px solid var(--btn-b); border-radius: 6px; padding: 3px 8px; width: 100%; }
+textarea { display: block; width: 100%; font: 12px/1.5 ui-monospace, monospace; background: var(--btn); color: var(--fg); border: 1px solid var(--btn-b); border-radius: 6px; padding: 4px 8px; resize: vertical; white-space: pre; }
+textarea[aria-invalid] { border-color: var(--cyc); }
+#patNote { min-height: 18px; margin: 4px 0; overflow-wrap: anywhere; }
 .find { position: relative; width: 180px; }
 #findCount { position: absolute; right: 26px; top: 0; bottom: 0; display: flex; align-items: center; color: var(--muted); font-size: 11.5px; pointer-events: none; }
 .find:has(#findCount:not(:empty)) input { padding-right: 62px; }
@@ -281,7 +284,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   aside button, aside select, #pbody summary, #pbody li .ref, .gname { min-height: 44px; }
   header .btn, header .chk { display: flex; align-items: center; }
   #viewMenu .btn, #addGroup, #pbody li .x { min-width: 44px; justify-content: center; }
-  input, select, .gname { font-size: 16px !important; }   /* a smaller font makes iOS zoom in */
+  input, select, textarea, .gname { font-size: 16px !important; }   /* a smaller font makes iOS zoom in */
   header .grp { flex: 1 1 0; min-width: 0; display: flex; gap: 4px; }
   #viewSel { flex: 1 1 0; min-width: 0; max-width: none; }
   .seg { flex: 1 0 100%; flex-wrap: wrap; order: 1; }
