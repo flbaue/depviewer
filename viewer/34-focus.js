@@ -89,7 +89,7 @@ function drawLabels(on) {
 
 // The arcs of a cycle at the depth shown. While its rows are closed away: the pairs of its elements.
 function cycleArcs(c) {
-  const list = allArcs.filter(a => a.scc === c.scc && !a.nest);
+  const list = allArcs.filter(a => a.sccs.has(c.scc) && !a.nest);
   return { list, up: list.length ? list.filter(a => a.to.row < a.from.row).length : c.up, down: list.length ? list.filter(a => a.to.row > a.from.row).length : c.down };
 }
 const cycleName = c => c.members.map(n => n.n).join(', ');
