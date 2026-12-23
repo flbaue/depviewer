@@ -60,7 +60,8 @@ test('FR-134: at the depth Groups the details follow a closed group, name Extern
   await page.locator('#rows').focus();
   while (await page.locator('#rows .row.act .nm').textContent() !== 'Core') await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowLeft');
-  await expect(uses.filter({ hasText: 'Domain' })).toHaveCount(0);
+  await expect(row(page, 'Domain')).toHaveCount(0);
+  await expect(uses.filter({ hasText: 'Domain' })).toHaveCount(1); // the details of a group name the groups, open or closed (FR-135)
   // Taking something out of a group shows no code.
   await depth(page, 'Groups').click();
   await row(page, 'Domain').locator('.nm').click();
