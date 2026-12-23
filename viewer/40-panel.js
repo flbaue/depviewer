@@ -259,10 +259,28 @@ pbody.addEventListener('click', ev => {
 });
 pbody.addEventListener('toggle', ev => { if (ev.target.classList.contains('fold')) helpOpen = ev.target.open; }, true);
 pbody.addEventListener('change', ev => {
-  if (ev.target.dataset.assign && ev.target.value === NEW_GROUP) addGroup(null, ev.target.dataset.assign);
+  if (isNew(ev.target)) { if (passing(ev)) askNew(ev.target); else addGroup(null, ev.target.dataset.assign); }
   else if (ev.target.dataset.assign) assign(ev.target.dataset.assign, ev.target.value || null);
   else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
 });
+
+// In a closed list a key such as ArrowDown chooses at once. "New group…" then waits for Enter, so that nobody
+// creates a group in passing.
+const isNew = s => !!s.dataset.assign && 'new' in s.selectedOptions[0].dataset;
+let choiceKey = null;
+const passing = () => choiceKey !== null && choiceKey !== 'Enter' && choiceKey !== ' ';
+function askNew(select) {
+  select.insertAdjacentHTML('afterend', ' <span class="sub ask">Press Enter to create it</span>');
+  announce('New group. Press Enter to create it');
+}
+pbody.addEventListener('keydown', ev => {
+  if (!ev.target.dataset.assign) return;
+  choiceKey = ev.key;
+  setTimeout(() => { choiceKey = null; });
+  const asked = ev.target.parentElement.querySelector('.ask');
+  if (asked && ev.key === 'Enter') { ev.preventDefault(); addGroup(null, ev.target.dataset.assign); }
+});
+pbody.addEventListener('focusout', ev => { if (ev.target.isConnected && ev.target.parentElement.querySelector('.ask')) renderPanel(); });
 
 function readFile(f) {
   const r = new FileReader();

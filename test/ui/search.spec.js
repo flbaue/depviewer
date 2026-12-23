@@ -81,3 +81,53 @@ test('FR-136: the number of matches inside a closed row stands clear of the arcs
     expect(await page.evaluate(() => document.querySelector('#view').scrollWidth - document.querySelector('#view').clientWidth)).toBe(0);
   }
 });
+
+test('FR-136: the depth Groups comes back only if nothing else changed', async ({ page }) => {
+  const depth = page.locator('#levels button[data-v="0"]');
+  await page.goto(page_('fixture.html') + '?level=0');
+  await find(page).fill('total');
+  await find(page).press('Enter');
+  await row(page, 'Application').locator('.tog').click();
+  await find(page).fill('');
+  await expect(depth).toHaveAttribute('aria-pressed', 'false');
+  await expect(row(page, 'com.example.app')).toHaveCount(1);
+  await expect(row(page, 'External')).toHaveCount(1);
+
+  await page.goto(page_('fixture-bare.html'));
+  await page.click('#addGroup');
+  await page.keyboard.press('Enter');
+  await depth.click();
+  await find(page).fill('order');
+  await find(page).press('Enter');
+  await page.locator('#rows .row.grp .nm').click();
+  await page.click('#pbody [data-act=delete]');
+  await find(page).fill('');
+  await expect(depth).toHaveAttribute('aria-pressed', 'false');
+  await expect(row(page, 'External')).toHaveCount(1);
+});
+
+test('FR-136: the match stays the current one in a new tree, and Tab leads to it from anywhere', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await find(page).fill('example');
+  while (await now(page).count() === 0 || await now(page).textContent() !== 'com.example.domain') await find(page).press('Enter');
+  const text = await says(page).textContent();
+  await page.click('#showMenu > summary');
+  await page.check('#optOnly');
+  await page.uncheck('#optOnly');
+  await expect(now(page)).toHaveText('com.example.domain');
+  await expect(says(page)).toHaveText(text);
+  await page.keyboard.press('Escape');
+  await row(page, 'Main.java').locator('.nm').click();
+  await find(page).focus();
+  await find(page).press('Tab');
+  await expect(page.locator('#rows .row.act .nm')).toHaveText('com.example.domain');
+});
+
+test('FR-136: with forced colours the current match differs from the others', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto(page_('fixture.html'));
+  await find(page).fill('order');
+  await find(page).press('Enter');
+  const bg = sel => page.locator(sel).first().evaluate(e => getComputedStyle(e).backgroundColor);
+  expect(await bg('#rows .row.now .nm')).not.toBe(await bg('#rows .row.match:not(.now) .nm'));
+});
