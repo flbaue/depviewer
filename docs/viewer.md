@@ -8,7 +8,21 @@ Reference for the viewer's features. For a guided first tour see the
 While a project has no view, the details panel starts with a short guide: how to read the arcs, how to
 look closer and how to draw the first group. **✕** closes it, and the browser remembers that for the
 viewers of all projects. Its button **New group** does the
-same as **+ Group** in the header. The overview and the folded **Help** below it stay.
+same as the one in the header. The overview and the folded **Help** below it stay.
+
+## Header
+
+- **View** and its menu **⋯**, which also opens a `deps.json` with **Open…**.
+- The depth, **Groups · Packages · Files · Types · Members**, expands the whole tree to that level.
+  **Groups** shows only the groups and the arcs between them, without **External**. Opening a single
+  row leaves the depth. Without groups it is off.
+- **Show** holds the [order](#sorting-and-levels) and the toggles **Tests**, **External** (JDK and
+  library types; external types nothing visible uses are hidden), **Parent deps** (members using
+  their own class) and **Only groups**.
+- **Find…** and **New group**.
+
+Below a width of 1200 pixels the details stand under the tree and **New group** is a **+**. The numbers
+of files, types, members, dependencies and cycles are in the overview.
 
 ## Tree and arcs
 
@@ -35,8 +49,7 @@ same as **+ Group** in the header. The overview and the folded **Help** below it
   Separator lines mark the levels. Siblings in a cycle share a level.
 - **A–Z**, **Lines** (lines of code) and **Elements** (number of types and members) are the
   other orders.
-- **Show: Packages · Files · Types · Members** expands the whole tree to that level; `+`/`−` or a
-  double-click opens or closes a single row.
+- `+`/`−` or a double-click opens or closes a single row.
 
 ## Details and navigation
 
@@ -52,8 +65,6 @@ same as **+ Group** in the header. The overview and the folded **Help** below it
   the project, the `PATH` or pinned), the extractor and its version.
 - **Find…** highlights matching rows; **Enter** / **Shift+Enter** jump to the next/previous match
   and expand the tree as needed. **Esc** clears the selection.
-- Toggles: **Tests**, **External** (JDK and library types; external types nothing visible uses are
-  hidden) and **Parent deps** (members using their own class).
 
 ## Keyboard and screen reader
 
@@ -89,7 +100,7 @@ Known limits:
 A view regroups the code into your own structure — layers, bounded contexts, features — without
 changing it. Each view is an independent set of groups; keep as many as you like.
 
-- **+ Group** creates an empty group, and a view if none is selected. **+ Sub** on a group row
+- **New group** creates an empty group, and a view if none is selected. **+ Sub** on a group row
   creates a nested group; you can also drag one group onto another, or pick a parent in the
   group's details.
 - Drag modules, packages or files onto a group row, or pick the group in the details panel of a

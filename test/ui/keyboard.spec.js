@@ -191,12 +191,13 @@ test('FR-139: Esc closes the open menu before it clears the selection', async ({
 test('FR-139: the header says which order and depth are on, and Open… is a button', async ({ page }) => {
   await openPhysical(page, 'fixture.html', '?level=2');
   const pressed = name => page.getByRole('button', { name, exact: true }).getAttribute('aria-pressed');
-  expect([await pressed('Files'), await pressed('Types'), await pressed('Levelize')]).toEqual(['true', 'false', 'true']);
+  expect([await pressed('Files'), await pressed('Types'), await page.locator('#sort button[data-v=levelize]').getAttribute('aria-pressed')]).toEqual(['true', 'false', 'true']);
   await page.getByRole('button', { name: 'Types', exact: true }).press('Enter');
   expect([await pressed('Files'), await pressed('Types')]).toEqual(['false', 'true']);
   await expect(page.getByRole('combobox', { name: 'View', exact: true })).toHaveCount(1);
   await expect(page.getByRole('searchbox', { name: 'Find', exact: true })).toHaveCount(1);
   const chooser = page.waitForEvent('filechooser');
+  await page.locator('#viewMenu > summary').press('Enter');
   await page.getByRole('button', { name: 'Open…' }).press('Enter');
   await chooser;
 });

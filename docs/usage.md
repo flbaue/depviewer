@@ -496,5 +496,5 @@ build. For Java, which javac already resolves exactly, the classes change nothin
 
 | Parameter | Meaning |
 |---|---|
-| `?level=1` … `4` | Open the tree at Packages, Files, Types or Members (default: Files). |
+| `?level=0` … `4` | Open the tree at Groups, Packages, Files, Types or Members (default: Files). Without groups, `0` opens Packages. |
 | `?data=<url>` | Load a `.json` file into the viewer (needs HTTP; browsers block it on `file://`). |

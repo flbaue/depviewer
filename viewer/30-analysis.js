@@ -100,7 +100,7 @@ function analyze() {
   const count = f => vis.filter(f).length;
   const deps = active.filter(e => !e.f.ext).reduce((s, e) => s + e.c, 0);
   const cyc = ['group', 'module', 'package', 'file', 'type', 'member'].filter(k => cycles[k]).map(k => `${cycles[k]} ${k}`).join(', ');
-  $('#stats').innerHTML = `${count(n => n.k === 'file')} files · ${count(n => LEVEL[n.k] === 3)} types · ${count(n => LEVEL[n.k] === 4)} members · ${deps} deps · ` +
+  M.stats = `${count(n => n.k === 'file')} files · ${count(n => LEVEL[n.k] === 3)} types · ${count(n => LEVEL[n.k] === 4)} members · ${deps} deps · ` +
     (cyc ? `<span style="color:var(--cyc)">cycles: ${cyc}</span>` : 'no cycles') + (D.generated ? ` · ${esc(D.generated)}` : '');
 }
 
@@ -109,15 +109,16 @@ function analyze() {
 function computeRows() {
   for (const n of M.nodes) n.row = -1;
   rows = [];
-  const walk = list => { for (const [i, n] of list.entries()) { n.row = rows.length; n.pos = i + 1; n.of = list.length; rows.push(n); if (st.expanded.has(n.key) && n.sorted.length) walk(n.sorted); } };
-  walk(M.sorted);
+  const walk = list => { for (const [i, n] of list.entries()) { n.row = rows.length; n.pos = i + 1; n.of = list.length; rows.push(n);
+    if (st.expanded.has(n.key)) walk(n.sorted); else if (st.part.has(n.key)) walk(n.sorted.filter(c => c.k === 'group')); } };
+  walk(st.bare ? M.sorted.filter(n => n.k !== 'ext-root') : M.sorted);
   // Nearest visible ancestor-or-self of every node: the first collapsed node on its path, else
   // the node itself (null when that one is hidden). M.nodes lists parents before children.
   for (const n of M.nodes) {
     const p = n.anc.length > 1 ? n.anc[n.anc.length - 2] : null;
     const stop = p ? p.stop : null;
-    n.stop = stop || (st.expanded.has(n.key) ? null : n);
-    const r = stop || n;
+    n.stop = stop && !(n.k === 'group' && stop === p && st.part.has(p.key)) ? stop : st.expanded.has(n.key) ? null : n;
+    const r = n.stop || n;
     n.rp = r.row >= 0 ? r : null;
   }
 }

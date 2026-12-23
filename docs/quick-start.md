@@ -78,19 +78,19 @@ open myproject.html
   dependencies of all its files.
 - **Levelize** (the default sort) puts every element above the elements it depends on. Lines
   between rows separate levels. In a clean design almost all arcs are grey.
-- The header shows totals and how many cycles there are, at which level.
+- The overview shows totals and how many cycles there are, at which level.
 
 ## 5. Explore
 
 | To… | Do this |
 |---|---|
-| Change the detail level | **Show:** Packages · Files · Types · Members |
+| Change the detail level | Groups (once you have some) · Packages · Files · Types · Members |
 | Open or close one row | Click **+ / −**, or double-click the row |
 | See what a row uses and what uses it | **Hover** the row; its arcs and related rows light up |
-| See the individual references | **Click** a row or an arc. The panel on the right lists every reference with kind and file:line. Click one to jump there |
+| See the individual references | **Click** a row or an arc. The details panel lists every reference with kind and file:line. Click one to jump there |
 | Find an element | Type in **Find…**, then **Enter** for the next match (**Shift+Enter** for the previous) |
-| Sort differently | **Sort:** Levelize · A–Z · Lines · Elements (lines of code / number of types and members) |
-| Hide noise | Untick **Tests** and **External** (JDK and library types); tick **Parent deps** to also see members using their own class |
+| Sort differently | **Show:** Levelize · A–Z · Lines · Elements (lines of code / number of types and members) |
+| Hide noise | In **Show**, untick **Tests** and **External** (JDK and library types); tick **Parent deps** to also see members using their own class |
 | Clear the selection | **Esc** |
 
 A good first tour: start at **Packages**, look for red arcs and red bars, click a red arc to see
@@ -101,14 +101,14 @@ exactly which references cause the cycle, then switch to **Files** or **Types** 
 The physical package structure is often not how you think about the code. A **view** lets you
 regroup it, for example into layers, without changing the code:
 
-1. Click **+ Group**. This creates a view and an empty group, with its name ready to edit: type a
+1. Click **New group**. This creates a view and an empty group, with its name ready to edit: type a
    name (e.g. *Domain*) and press **Enter**. Later, hover the group row and click **Rename**.
 2. **Drag** packages, files or modules onto the group row, or select an element and pick a group
    in the panel. A package takes everything inside it along; a more specific assignment wins.
 3. Add more groups (*Application*, *Infrastructure*, …). **+ Sub** on a group row nests groups,
    e.g. *Core* containing *Domain* and *Service*.
-4. **Collapse the groups.** Levelize now orders your layers, and every red or blue arc between
-   them is a dependency that goes against your intended architecture. Tick **Only groups** to hide
+4. **Choose the depth Groups.** Levelize now orders your layers, and every red or blue arc between
+   them is a dependency that goes against your intended architecture. Tick **Show › Only groups** to hide
    everything you have not assigned yet.
 
 To undo an assignment, drag the element back onto an ungrouped row. Use the **⋯** menu to create,
@@ -131,12 +131,12 @@ groups and rules from the code, and edit it ([drafting](drafting.md)).
   publish it as a CI artifact. It contains your class and member names, so share it like source
   code. The viewer code in it is licensed under the AGPL-3.0-or-later; keep the notice at its top. The
   license does not cover your data in it.
-- `-o deps.json` writes only the data. Open it in any viewer depviewer wrote, with **Open…** or by
+- `-o deps.json` writes only the data. Open it in any viewer depviewer wrote, with **⋯ › Open…** or by
   dragging the file onto the page.
 
 ## Tips
 
-- Add `?level=1` … `?level=4` to the HTML's URL to open it at Packages, Files, Types or Members.
+- Add `?level=0` … `?level=4` to the HTML's URL to open it at Groups, Packages, Files, Types or Members.
 - Kotlin references are resolved by name, so a few can be missing; Java, TypeScript, Dart and Go are
   resolved by their compilers. Details are in the [requirements wiki](../spec/).
 - Something looks wrong? Please open an issue with a small snippet that reproduces it.

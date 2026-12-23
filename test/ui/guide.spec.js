@@ -11,10 +11,10 @@ test('FR-094: the guide shows without a view and explains arcs and the first gro
   await expect(guide(page)).toBeVisible();
   await expect(guide(page)).toContainText('Read the arcs');
   await expect(guide(page)).toContainText('Draw your first group');
-  // The captions name the colours. The help stays, folded, but + Group is explained once.
+  // The captions name the colours. The help stays, folded, but New group is explained once.
   await expect(page.locator('#caps')).toBeVisible();
   await expect(page.locator('#pbody .fold')).toContainText('How to use');
-  await expect(page.locator('#pbody .fold')).not.toContainText('Click + Group');
+  await expect(page.locator('#pbody .fold')).not.toContainText('Click New group');
 });
 
 test('FR-094: a viewer with embedded views shows no guide, in a view or in the physical structure', async ({ page }) => {
@@ -22,7 +22,7 @@ test('FR-094: a viewer with embedded views shows no guide, in a view or in the p
   await expect(page.locator('#pbody .fold')).toBeVisible();
   await expect(guide(page)).toHaveCount(0);
   await page.selectOption('#viewSel', '');
-  await expect(page.locator('#pbody .fold')).toContainText('Click + Group');
+  await expect(page.locator('#pbody .fold')).toContainText('Click New group');
   await expect(guide(page)).toHaveCount(0);
 });
 
@@ -30,7 +30,7 @@ test('FR-094: a closed guide stays closed, also in the viewer of another project
   await page.goto(page_('fixture-bare.html'));
   await close(page).click();
   await expect(guide(page)).toHaveCount(0);
-  await expect(page.locator('#pbody .fold')).toContainText('Click + Group');
+  await expect(page.locator('#pbody .fold')).toContainText('Click New group');
   for (const name of ['fixture-bare.html', 'fixture-ts.html']) {
     await page.goto(page_(name));
     await expect(page.locator('#pbody .fold')).toBeVisible();

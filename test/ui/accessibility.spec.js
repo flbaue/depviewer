@@ -25,6 +25,8 @@ for (const [name, use] of Object.entries({
       await violations(page, 'overview of a view');
       await page.locator('#rows .row.grp .nm').first().click();
       await violations(page, 'details of a group');
+      await page.click('#showMenu > summary');
+      await violations(page, 'open menu Show');
       await page.click('#sort button[data-v="loc"]');
       await page.click('#addGroup');
       await violations(page, 'new group being named, sorted by lines');
