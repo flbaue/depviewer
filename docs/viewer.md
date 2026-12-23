@@ -56,7 +56,7 @@ The **Tab** key goes through the header, the tree and the details. The tree is o
 | **→** | Open the row, then go to its first child |
 | **←** | Close the row, or go to its parent |
 | **Enter** or **Space** | Show the details of the row |
-| **Esc** | Close the open menu, else clear the selection. From the details it leads back to the tree |
+| **Esc** | Close the open menu, else clear the selection. From the details it leads back to the tree, but not from a choice such as **Group** |
 
 - To reach a single reference, press **Enter** on a row and **Tab** to the details. **Enter** opens a
   row of *Depends on* or *Used by*, and **Tab** goes through its references. **Enter** on one jumps to

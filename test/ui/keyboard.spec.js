@@ -79,11 +79,15 @@ test('FR-139: Enter shows the details of a row, Esc clears them and returns from
   await expect(row(page, 'Order.java')).toHaveAttribute('aria-selected', 'true');
   await press(page, 'Enter'); // a second Enter does not take them away
   await expect(page.locator('#rows [aria-selected=true]')).toHaveCount(1);
-  await until(page, 'Tab', () => inside(page, '#pbody'), 'the details');
-  await press(page, 'Escape');
-  await expect(page.locator('#rows [aria-selected=true]')).toHaveCount(0);
-  await expect(page.locator('#rows')).toBeFocused();
-  expect(await activeName(page)).toBe('Order.java');
+  // From the panel itself, the first stop, and from a control in it.
+  for (const stop of ['aside', '#pbody']) {
+    await press(page, 'Enter');
+    await until(page, 'Tab', () => inside(page, stop), stop);
+    await press(page, 'Escape');
+    await expect(page.locator('#rows [aria-selected=true]')).toHaveCount(0);
+    await expect(page.locator('#rows')).toBeFocused();
+    expect(await activeName(page)).toBe('Order.java');
+  }
 });
 
 test('FR-139: rows say their kind, level, references, and whether they are in a cycle or a violation', async ({ page }) => {
@@ -219,6 +223,20 @@ test('FR-139: in a large tree the active row survives scrolling, End and redraws
   expect(await activeRow()).toEqual({ r: total - 3, seen: true });
   await press(page, 'Home');
   expect(await activeRow()).toEqual({ r: 0, seen: true });
+});
+
+test('FR-139: coming back to the window keeps the scroll position of the tree', async ({ page }) => {
+  await page.goto(page_('large.html') + '?level=4');
+  await page.locator('#rows .row .nm').nth(3).click();
+  // Playwright keeps the page focused, so the events of leaving and coming back are made here.
+  const top = await page.evaluate(() => {
+    const v = document.querySelector('#view'), rows = document.querySelector('#rows');
+    v.scrollTop = 5000;
+    window.dispatchEvent(new Event('blur'));
+    rows.dispatchEvent(new FocusEvent('focus'));
+    return v.scrollTop;
+  });
+  expect(top).toBe(5000);
 });
 
 test('FR-139: closing a parent with the mouse moves the active row to it, and a click lands on its row', async ({ page }) => {

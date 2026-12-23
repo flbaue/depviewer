@@ -297,7 +297,7 @@ function groupSelect(n) {
   if (d.from === 'match') how = ' <span class="sub how">by pattern</span>';
   else if (d.from === 'manual' && pat !== undefined && pat !== d.gid) {
     how = ' <span class="sub how">manual (overrides pattern)</span>';
-    if (d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again">✕</button>`;
+    if (d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again" aria-label="Remove the manual assignment">✕</button>`;
   }
   return `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid)}</select>${what}${how}</span>`;
 }

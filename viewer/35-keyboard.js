@@ -7,6 +7,7 @@
 let renders = 0;          // part of the rows' ids: a redrawn active row is announced with its new state
 let activeAt = 0;         // where the active row was, for when it is gone
 let pointing = false;     // the tree gets the focus from a click, which must not scroll it
+let away = false;         // the window lost the focus while the tree had it
 
 // After computeRows(): the active row, else the closed row it is in, else the one now at its place.
 function keepActive() {
@@ -63,7 +64,12 @@ rowsEl.addEventListener('keydown', ev => {
   treeKey(ev.key);
 });
 rowsEl.addEventListener('mousedown', () => { pointing = true; setTimeout(() => { pointing = false; }); });
-rowsEl.addEventListener('focus', () => { if (!pointing && st.active) goTo(st.active); });
+// Back in the window the tree gets its focus again: that must not scroll away from what the user reads.
+window.addEventListener('blur', () => { away = document.activeElement === rowsEl; });
+rowsEl.addEventListener('focus', () => {
+  if (!pointing && !away && st.active) goTo(st.active);
+  away = false;
+});
 
 // What a screen reader hears of a row after its name: kind, references and state. Level, position and
 // whether it is open are ARIA attributes of their own.
@@ -136,7 +142,7 @@ document.addEventListener('keydown', ev => {
   const menu = $('#viewMenu');
   if (menu.open) { menu.open = false; menu.querySelector('summary').focus(); return; }
   if (ev.target.id !== 'find' && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
-  if (pbody.contains(document.activeElement) && rows.length) focusTree();
+  if (pbody.parentElement.contains(document.activeElement) && rows.length) focusTree();
   st.sel = st.selArc = null;
   draw(); showPanel();
 });
@@ -146,4 +152,3 @@ const press = (buttons, on) => document.querySelectorAll(buttons).forEach(b => {
   b.classList.toggle('on', is);
   b.setAttribute('aria-pressed', is);
 });
-
