@@ -136,3 +136,25 @@ test('FR-136: with forced colours the current match differs from the others', as
   const bg = sel => page.locator(sel).first().evaluate(e => getComputedStyle(e).backgroundColor);
   expect(await bg('#rows .row.now .nm')).not.toBe(await bg('#rows .row.match:not(.now) .nm'));
 });
+
+test('FR-136: of a package split between groups the same part stays the current match in a new tree', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await page.locator('#addGroup').click();
+  await page.keyboard.press('Enter');
+  await row(page, 'PriceCalculator.java').locator('.nm').click();
+  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Group 6' });
+  await page.keyboard.press('Escape');
+  await find(page).fill('example.service');
+  await expect(says(page)).toHaveText('2 found');
+  for (const at of ['1 of 2', '2 of 2']) {
+    await find(page).press('Enter');
+    await expect(says(page)).toHaveText(at);
+    await page.click('#showMenu > summary');
+    await page.check('#optOnly');
+    await expect(says(page)).toHaveText(at);
+    await page.uncheck('#optOnly');
+    await expect(says(page)).toHaveText(at);
+    await page.keyboard.press('Escape');
+    await find(page).focus();
+  }
+});

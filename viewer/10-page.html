@@ -238,7 +238,7 @@ select { font: inherit; background: var(--btn); color: var(--fg); border: 1px so
 .menu { position: relative; }
 .menu > summary { list-style: none; }
 .menu > summary::-webkit-details-marker { display: none; }
-.menu-list { position: absolute; z-index: 10; top: calc(100% + 4px); right: 0; background: var(--bg); border: 1px solid var(--btn-b); border-radius: 8px; padding: 4px; min-width: 160px; box-shadow: 0 6px 20px rgba(0,0,0,.18); display: flex; flex-direction: column; }
+.menu-list { overflow-y: auto; position: absolute; z-index: 10; top: calc(100% + 4px); right: 0; background: var(--bg); border: 1px solid var(--btn-b); border-radius: 8px; padding: 4px; min-width: 160px; box-shadow: 0 6px 20px rgba(0,0,0,.18); display: flex; flex-direction: column; }
 .menu-list button { border: 0; text-align: left; padding: 5px 8px; background: transparent; }
 .menu-list button:hover { background: var(--peer); }
 .menu-list .lbl { color: var(--muted); font-size: 12px; padding: 4px 8px 0; }

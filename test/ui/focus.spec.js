@@ -117,3 +117,10 @@ test('FR-140: at 390 pixels a caption names what is red, and the switch is 44 pi
   await expect(page.locator('#caps')).toContainText('Cycle');
   await expect(page.locator('#caps')).not.toContainText('Broken rule');
 });
+
+test('FR-140: an arc that breaks a rule is never labelled "Cycle"', async ({ page }) => {
+  await page.goto(page_('fixture-forbid.html'));
+  await expect(seg(page, 'Rules')).toHaveAttribute('aria-pressed', 'true');
+  expect((await red(page)).length).toBeGreaterThan(0);
+  await expect(page.locator('#labels .lab', { hasText: 'Cycle' })).toHaveCount(0);
+});

@@ -122,18 +122,26 @@ function selectPlace(key, rule) {
   const p = M.places.find(x => x.key === key) || M.accepted.find(x => x.key === key); if (!p) return;
   leaveOverview('[data-place]', li => li.dataset.place === key, rule);
   const e = p.edges[0];
-  if (e.nest && !st.nest) { st.nest = true; $('#optNest').checked = true; }
-  if (st.only && [e.f, e.t].some(n => n.gen !== gen || !n.group)) { st.only = false; $('#optOnly').checked = false; build(); analyze(); }
+  if (st.only && [e.f, e.t].some(n => n.gen !== gen || !n.group)) showAllCode();
   showHidden(e.f); showHidden(e.t);
   analyze();
+  if (e.nest && !st.nest) { st.nest = true; $('#optNest').checked = true; analyze(); }   // only now it is known of both ends
   const row = n => p.f === p.t ? n : n.unitRow || n;
   openTo(row(e.f)); openTo(row(e.t));
   st.pick = { arc: row(e.f).key + '>' + row(e.t).key, place: key, refs: new Set(p.edges), viaPanel: true };
   draw(); showEnds(); showPanel();
 }
+function showAllCode() { st.only = false; $('#optOnly').checked = false; build(); analyze(); }
+// The row of an original element, also if "Only groups" leaves it out now or it is hidden.
+function shownRow(o) {
+  if (!findDisplay(o) && st.only) showAllCode();
+  const n = findDisplay(o);
+  if (n && n.hid) { showHidden(n); analyze(); }
+  return n;
+}
 function showHidden(n) {
   if (!n.hid) return;
-  if (n.test) { st.tests = true; $('#optTests').checked = true; }
+  if (!n.ext) { st.tests = true; $('#optTests').checked = true; }
   if (n.ext) { st.ext = true; $('#optExt').checked = true; }
 }
 
