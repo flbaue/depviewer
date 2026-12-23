@@ -59,6 +59,8 @@ function findLabels() {
 }
 const labelRoom = () => labels.reduce((w, l) => Math.max(w, l.w + 16), 0);
 
+// `taken` holds the labels that have a spot, by strips as high as a label, so each is compared with its neighbours only.
+const strip = y => Math.floor(y / (LABEL_H + 2));
 function labelSpot(l, a, taken) {
   const { ax, maxL, maxR } = geo, W = view.clientWidth, names = +document.body.dataset.labels + 6;
   const y1 = a.from.row * H + H / 2, y2 = a.to.row * H + H / 2, up = y2 < y1;
@@ -66,24 +68,34 @@ function labelSpot(l, a, taken) {
   const right = x => Math.max(ax + 10, Math.min(x, W - l.w - 4)), left = ax - 10 - l.w;
   const x = up ? right(ax + 8 + rx - l.w / 2) : left < names ? right(ax + 10) : Math.max(names, Math.min(left, ax - 8 - rx - l.w / 2));
   const mid = (y1 + y2) / 2 - LABEL_H / 2, end = Math.max(rows.length * H, view.clientHeight) - LABEL_H;
+  const free = y => [-1, 0, 1].every(d => !(taken.get(strip(y) + d) || []).some(t => Math.abs(y - t.y) < LABEL_H + 1 && x < t.x + t.l.w + 2 && t.x < x + l.w + 2));
   for (let i = 0; i < 24; i++) {
     const y = mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (LABEL_H + 2);
-    if (y >= 0 && y <= end && !taken.some(t => y < t.y + LABEL_H + 1 && t.y < y + LABEL_H + 1 && x < t.x + t.w + 2 && t.x < x + l.w + 2)) return { x, y, w: l.w };
+    if (y < 0 || y > end || !free(y)) continue;
+    const spot = { l, x, y }, k = strip(y);
+    if (taken.has(k)) taken.get(k).push(spot); else taken.set(k, [spot]);
+    return spot;
   }
   return null;
 }
-function drawLabels(on) {
-  const shown = new Set(arcs), list = labels.map(l => ({ l, a: l.arcs.find(a => on.has(a)) || l.arcs.find(a => shown.has(a)) })).filter(x => x.a);
-  const all = list.length <= 3 || st.sel || st.selArc || st.selCyc, taken = [];
-  let html = '';
-  for (const { l, a } of list) {
-    if (!all && !l.arcs.some(x => on.has(x))) continue;
-    const p = labelSpot(l, a, taken); if (!p) continue;
-    taken.push(p);
-    html += `<span class="lab ${l.cls}" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px;max-width:${l.w}px">${esc(l.text)}</span>`;
-  }
-  labelsEl.innerHTML = html;
+function spotsOf(list) {
+  const taken = new Map();
+  return list.map(({ l, a }) => labelSpot(l, a, taken)).filter(Boolean);
 }
+// The labels of the arcs that show. They have their spots until the arcs or the layout change, not on every hover.
+let laid = { arcs: null, geo: null, list: [], spots: null };
+function drawLabels(on) {
+  if (laid.arcs !== arcs || laid.geo !== geo) {
+    const shown = new Set(arcs), list = labels.map(l => ({ l, a: l.arcs.find(a => shown.has(a)) })).filter(x => x.a);
+    laid = { arcs, geo, list, spots: list.length <= 3 || st.pick ? spotsOf(list) : null };
+  }
+  const spots = laid.spots || (on.size ? spotsOf(laid.list.map(({ l }) => ({ l, a: l.arcs.find(a => on.has(a)) })).filter(x => x.a)) : []);
+  // As with rows and arcs, many are in the DOM only around the visible part.
+  const html = spots.filter(s => spots.length <= 50 || s.y >= (win.lo - 1) * H && s.y <= (win.hi + 1) * H).map(({ l, x, y }) =>
+    `<span class="lab ${l.cls}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;max-width:${l.w}px">${esc(l.text)}</span>`).join('');
+  if (html !== labelsHtml) labelsEl.innerHTML = labelsHtml = html;
+}
+let labelsHtml = '';
 
 // ------------------------------------------------------------------ cycles
 

@@ -3,25 +3,27 @@
 //
 // `e.viol` holds the violations a reference is part of, `e.hits` those it breaks. They differ for `no-cycles`,
 // which names every dependency of a cycle: only those that point upward count, in the order the focus starts with.
+// If none does, as with a package and its subpackage, all of them count: no violation goes unseen.
 // The viewer counts places (DT-027): all references from one file to another are one.
 
 const isError = x => x.severity !== 'warning';
 const startAt = n => n.gen === gen ? n.start : 1e9 + n.i;   // also of what the tree leaves out
-const breaks = (e, x) => x.kind !== 'no-cycles' || startAt(e.t) < startAt(e.f);
+const upStart = (f, t) => startAt(t) < startAt(f);
 
 function findPlaces(v) {
   const at = new Map();
   M.places = [];
   for (const e of D.edges) e.viol = e.hits = null;
   if (!inRules()) return;
-  const found = new Map();   // the violations per pair of elements
+  const found = new Map(), whole = new Set();   // the violations per pair of elements, and those that count as a whole
   for (const x of Array.isArray(v.violations) ? v.violations : []) for (const [f, t] of x.edges || []) {
     const k = f + '>' + t, l = found.get(k);
     if (!l) found.set(k, [x]); else if (!l.some(y => y.rule === x.rule)) l.push(x);
   }
+  for (const x of new Set([...found.values()].flat())) if (x.kind !== 'no-cycles' || !x.edges.some(([a, b]) => upStart(D.nodes[a], D.nodes[b]))) whole.add(x);
   if (found.size) for (const e of D.edges) {
     e.viol = found.get(e.f.i + '>' + e.t.i) || null;
-    const hits = e.viol && e.viol.filter(x => breaks(e, x));
+    const hits = e.viol && e.viol.filter(x => whole.has(x) || upStart(e.f, e.t));
     if (hits && hits.length) e.hits = hits;
   }
   for (const e of D.edges) if (e.hits) {

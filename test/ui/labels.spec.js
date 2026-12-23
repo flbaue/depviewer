@@ -117,6 +117,8 @@ test('FR-141: hovering stays fast with a thousand labels', async ({ page }, info
       Object.assign(m, { title: 'many', edgeKinds: ['uses'], nodes, edges });
     } });
   await row(page, 'G1').locator('.nm').click();
+  await page.evaluate(() => { const v = document.querySelector('#view'); v.scrollTop = v.scrollHeight / 2; });
+  await expect(labels(page).first()).toBeAttached();
   const n = await labels(page).count();
   expect(n).toBeGreaterThan(0);
   expect(n).toBeLessThan(400);   // only around the visible part
