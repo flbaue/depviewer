@@ -449,6 +449,7 @@ tool such as Maven, Gradle or npm in the project, and does not change `go.mod`, 
   links to its class. Generated members stay out of the model, and so do classes a processor writes
   as new files (such as MapStruct's or Dagger's): a reference to one is left out. When a processor
   crashes, javac runs again without processors. A note names the crash, and it counts as an error.
+  A processor that ends the Java process with `System.exit` ends the scan.
 - Go runs as your environment says: cgo files load with the C compiler (on a `linux/amd64` host, or
   with `GOOS` and `GOARCH` set), a module that needs a newer Go switches to it as `GOTOOLCHAIN`
   allows, and missing modules download as `GOPROXY` says (`GOPROXY=off` downloads nothing).

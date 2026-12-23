@@ -6,6 +6,7 @@ step "the project's toolchain (spec/wiki/functional-requirements/FR-147-use-the-
 W="$(pwd -P)/$OUT/toolchain-step"; rm -rf "$W"; mkdir -p "$W"
 toolchain_typescript
 toolchain_processors
+toolchain_unloadable
 toolchain_lombok
 toolchain_no_build
 echo ok
@@ -103,6 +104,33 @@ for mode in process error init constructor; do
   GEN_MODE=$mode dv -o "$M.json" "$M" > "$M.log" 2>&1 || { cat "$M.log"; fail "a crash ($mode) in several javac runs fails the scan"; }
   python3 -I test/checks/crashed.py "$M-none.json" "$M.json" some || { cat "$M.log"; fail "a crash ($mode) in several javac runs changes the model"; }
 done
+}
+
+# javac loads the processor classes before it reads the sources: a class that does not load costs no more
+# than a crash later. A jar without the superclass of its processor, and one for a newer Java.
+toolchain_unloadable() {
+U="$W/unloadable"; mkdir -p "$U/src/gen" "$U/classes/META-INF/services"
+printf 'package gen;\n\npublic abstract class Base extends javax.annotation.processing.AbstractProcessor { }\n' > "$U/src/gen/Base.java"
+printf 'package gen;\n\npublic class Late extends Base {\n    public boolean process(java.util.Set<? extends javax.lang.model.element.TypeElement> a, javax.annotation.processing.RoundEnvironment e) { return false; }\n}\n' > "$U/src/gen/Late.java"
+javac --release 17 -proc:none -d "$U/classes" "$U"/src/gen/*.java && echo gen.Late > "$U/classes/META-INF/services/javax.annotation.processing.Processor"
+for case in superclass newer; do
+  N="$W/$case"; mkdir -p "$N/lib" && cp -R "$U/classes" "$N.classes" && cp -R test/fixture/. "$N"
+  if [ $case = superclass ]; then rm "$N.classes/gen/Base.class"
+  else python3 -I -c 'import sys; f = open(sys.argv[1], "r+b"); f.seek(6); f.write(bytes([1, 0]))' "$N.classes/gen/Late.class"; fi
+  (cd "$N.classes" && jar cf "$N/lib/late.jar" .)
+  dv -o "$N.json" "$N" > "$N.log" 2>&1 || { cat "$N.log"; fail "a processor that does not load ($case) fails the scan"; }
+  grep -q "^java: an annotation processor crashed, so its javac run is repeated without processors: .*gen[./]" "$N.log" \
+    || { cat "$N.log"; fail "a processor that does not load ($case) is not named"; }
+  python3 -I test/checks/crashed.py "$OUT/fixture.json" "$N.json" one || { cat "$N.log"; fail "a processor that does not load ($case) changes the model"; }
+  cp -R test/fixture-maven "$N-maven" && mkdir -p "$N-maven/app/lib" && cp "$N/lib/late.jar" "$N-maven/app/lib/"
+  dv -o "$N-maven.json" "$N-maven" > "$N-maven.log" 2>&1 || { cat "$N-maven.log"; fail "a processor that does not load ($case) fails several javac runs"; }
+  python3 -I test/checks/crashed.py "$W/crash-maven-none.json" "$N-maven.json" some || { cat "$N-maven.log"; fail "a processor that does not load ($case) changes the model of several javac runs"; }
+done
+# javac also breaks off on a jar it cannot read, with and without processors: no processor is to blame.
+N="$W/badjar"; mkdir -p "$N/lib" && cp -R test/fixture/. "$N" && echo "not a jar" > "$N/lib/bad.jar"
+dv -o "$N.json" "$N" > "$N.log" 2>&1 || { cat "$N.log"; fail "a jar javac cannot read fails the scan"; }
+grep -q "^java: warning: analysis stopped early" "$N.log" || { cat "$N.log"; fail "the unreadable jar does not stop javac, so this case tests nothing"; }
+if grep -q "annotation processor" "$N.log"; then cat "$N.log"; fail "a processor is blamed for a jar javac cannot read"; fi
 }
 
 # A getter Lombok generates: javac runs Lombok from the classpath (lib/), and a call of the getter

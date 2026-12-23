@@ -241,10 +241,11 @@ func TestTrustProjectIsGone(t *testing.T) {
 	p := e.project(t, "shop", "src/main/java/A.java")
 	out := filepath.Join(e.dir, "out.json")
 	for prefix, args := range map[string][]string{
-		"depviewer: ":       {"-o", out, "--trust-project", p},
-		"depviewer check: ": {"check", "--trust-project", "--model", "m.json"},
-		"depviewer query: ": {"query", "cycles", "--trust-project", p},
-		"depviewer init: ":  {"init", "--trust-project", p},
+		"depviewer: ":          {"-o", out, "--trust-project", p},
+		"depviewer check: ":    {"check", "--trust-project", "--model", "m.json"},
+		"depviewer query: ":    {"query", "cycles", "--trust-project", p},
+		"depviewer init: ":     {"init", "--trust-project", p},
+		"depviewer describe: ": {"describe", "--trust-project"},
 	} {
 		code, stdout, errOut := scanWith(args...)
 		if code != 2 || stdout != "" || !strings.HasPrefix(errOut, prefix+"--trust-project is no longer needed: ") {

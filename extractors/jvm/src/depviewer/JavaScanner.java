@@ -91,36 +91,52 @@ final class JavaScanner {
         }
     }
 
-    /** Starts a javac run over the files, with the annotation processors if there are any to look for. */
+    /**
+     * Starts a javac run over the files, with the annotation processors if there are any to look for. javac
+     * loads their classes here: when one does not load, the run starts without processors and holds why.
+     */
     JavaGroups.Pass parse(JavaCompiler jc, List<String> opts, Collection<Path> files, Map<Path, String> texts) throws IOException {
         processed = !processing.isEmpty();
+        if (!processed) return plain(jc, opts, files, texts);
         List<String> all = new ArrayList<>(opts);
-        if (processed) all.addAll(processing); else all.add(0, "-proc:none");
+        all.addAll(processing);
+        try {
+            return new JavaGroups.Pass(jc, all, files, texts);
+        } catch (RuntimeException | Error e) {
+            JavaGroups.Pass pass = plain(jc, opts, files, texts);
+            pass.unloaded = e;
+            return pass;
+        }
+    }
+
+    /** Starts a javac run without annotation processors. */
+    JavaGroups.Pass plain(JavaCompiler jc, List<String> opts, Collection<Path> files, Map<Path, String> texts) throws IOException {
+        processed = false;
+        List<String> all = new ArrayList<>(opts);
+        all.add(0, "-proc:none");
         return new JavaGroups.Pass(jc, all, files, texts);
     }
 
     /**
-     * Attributes the run. An exception of an annotation processor, also of its constructor, ends the whole
-     * run: then this one is repeated without processors, and the crash counts as an error (spec FR-147).
+     * Attributes the run. An exception of an annotation processor ends the whole run: then this one is
+     * repeated without processors, and the crash counts as an error (spec FR-147). When javac also breaks
+     * off without processors, no processor is to blame.
      */
     JavaGroups.Pass analyze(JavaCompiler jc, List<String> opts, JavaGroups.Pass pass, int[] errors, List<String> firstErrors) throws IOException {
-        Throwable crash = pass.analyze();
-        if (crash == null) return pass;
-        if (!processed) {
-            System.err.println("java: warning: analysis stopped early: " + crash);
-            return pass;
+        Throwable crash = pass.unloaded, stopped = pass.analyze();
+        if (stopped != null && processed) {
+            crash = stopped;
+            pass = plain(jc, opts, pass.files, pass.texts);
+            stopped = pass.analyze();
+            if (stopped != null) crash = null;
         }
+        if (stopped != null) System.err.println("java: warning: analysis stopped early: " + stopped);
+        if (crash == null) return pass;
         String what = JavaGroups.crash(crash);
         System.err.println("java: an annotation processor crashed, so its javac run is repeated without processors: " + what);
         errors[0]++;
         if (firstErrors.size() < 5) firstErrors.add("annotation processor: " + what);
-        List<String> with = processing;
-        processing = List.of();
-        try {
-            return analyze(jc, opts, parse(jc, opts, pass.files, pass.texts), errors, firstErrors);
-        } finally {
-            processing = with;   // for the next run, whose processors may work
-        }
+        return pass;
     }
 
     /** Scans the trees of one javac run, in the order the files were found; only those in `scanned`, unless null. */

@@ -53,7 +53,7 @@ func parseDescribe(args []string) (*describeOptions, error) {
 			o.set(a, args[i+1])
 			i++
 		case strings.HasPrefix(a, "-"):
-			return nil, bad("unknown option " + a)
+			return nil, unknownOption(a)
 		default:
 			dirs = append(dirs, a)
 		}

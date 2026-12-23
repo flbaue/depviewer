@@ -230,7 +230,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-154-accept-violations-in-edit-mode]] Accept violations in edit mode (requirement, Should, m13-edit-mode, draft)
 - [[FR-155-rescan-in-edit-mode]] Rescan in edit mode (requirement, Should, m13-edit-mode, draft)
 - [[FR-156-make-the-viewer-read-only]] Make the viewer read-only (requirement, Should, m13-edit-mode, draft)
-- [[FR-157-show-the-architecture-on-every-scan]] Show the architecture on every scan (requirement, Should, m13-edit-mode, review)
+- [[FR-157-show-the-architecture-on-every-scan]] Show the architecture on every scan (requirement, Should, m13-edit-mode, draft)
 - [[FR-158-review-changes-to-the-architecture-one-by-one]] Review changes to the architecture one by one (requirement, Should, m13-edit-mode, draft)
 - [[FR-159-let-agents-edit-the-architecture-as-developers-do]] Let agents edit the architecture as developers do (requirement, Should, m13-edit-mode, draft)
 - [[FR-160-write-the-model-in-one-versioned-format]] Write the model in one versioned format (requirement, Should, m13-edit-mode, draft)

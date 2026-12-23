@@ -87,6 +87,7 @@ final class JavaGroups {
         final Diags diags = new Diags();
         final JavacTask task;
         final List<CompilationUnitTree> units = new ArrayList<>();
+        Throwable unloaded;   // why a run with annotation processors could not start, null if it did or had none
 
         Pass(JavaCompiler jc, List<String> opts, Collection<Path> files, Map<Path, String> texts) throws java.io.IOException {
             this.files = files; this.texts = texts;
