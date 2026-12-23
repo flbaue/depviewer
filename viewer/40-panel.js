@@ -278,7 +278,7 @@ window.addEventListener('drop', ev => {
 });
 
 let raf = 0, lastW = 0;
-new ResizeObserver(() => { if (view.clientWidth === lastW) return renderWindow(false); lastW = view.clientWidth; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }).observe(view);
+new ResizeObserver(() => { if (view.clientWidth === lastW) { renderWindow(false); return drawPins(); } lastW = view.clientWidth; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }).observe(view);
 view.addEventListener('scroll', () => { renderWindow(false); drawPins(); }, { passive: true });
 
 // ?bench: click through the expensive actions once and publish their times in ms, including
