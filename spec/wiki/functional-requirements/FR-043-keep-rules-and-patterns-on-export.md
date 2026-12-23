@@ -2,11 +2,11 @@
 id: FR-043
 type: functional-requirement
 title: Keep rules and patterns on export
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-23
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-050-chat-strategic-product-review]]"]
-related: ["[[FR-087-edit-patterns-and-rules-in-the-viewer]]"]
+related: ["[[FR-087-edit-patterns-in-the-viewer]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -24,11 +24,11 @@ delivery-checked: 2026-12-06T18:19:47+01:00
 
 ## Rationale
 
-The viewer may edit only manual assignments, until [[FR-087-edit-patterns-and-rules-in-the-viewer]] lets it edit patterns and rules, but must not lose what it cannot edit.
+The viewer edits groups, manual assignments and patterns ([[FR-087-edit-patterns-in-the-viewer]]), but must not lose what it cannot edit.
 
 ## Requirement
 
-*Export views* writes `match`, `rules` and `version` back unchanged and leaves out what the scanner resolved ([[FR-041-show-pattern-assignments-as-by-pattern]]).
+*Export views* writes `rules` and `version` back unchanged, and `match` unless the user edited it, and leaves out what the scanner resolved ([[FR-041-show-pattern-assignments-as-by-pattern]]).
 
 ## Acceptance criteria
 

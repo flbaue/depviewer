@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Start and maintain the architecture file easily"
 status: draft
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-23
 sources: ["[[SRC-050-chat-strategic-product-review]]"]
 related: []
 tags: [functional-requirement]
@@ -24,11 +24,11 @@ delivery-checked:
 
 ## Rationale
 
-Teams write `architecture.json` by hand, without help in the editor, and the viewer can only drag views, not change patterns or rules.
+Teams write `architecture.json` by hand, without help in the editor, and the viewer can only drag views, not change patterns.
 
 ## Requirement
 
-depviewer proposes a first architecture file, editors can validate it, and the viewer can edit its patterns and rules.
+depviewer proposes a first architecture file, editors can validate it, and the viewer can edit its patterns.
 
 ## Hierarchy
 
