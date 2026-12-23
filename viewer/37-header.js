@@ -15,6 +15,10 @@ for (const m of menus) {
   m.addEventListener('focusout', ev => { if (ev.relatedTarget && !m.contains(ev.relatedTarget)) m.open = false; });
 }
 document.addEventListener('click', ev => { for (const m of menus) if (m.open && !m.contains(ev.target)) m.open = false; });
+// A menu ends in the window, and scrolls if it is longer.
+function fitMenu(m) { const l = m.querySelector('.menu-list'); l.style.maxHeight = Math.max(96, window.innerHeight - l.getBoundingClientRect().top - 8) + 'px'; }
+for (const m of menus) m.addEventListener('toggle', () => { if (m.open) fitMenu(m); });
+window.addEventListener('resize', () => menus.filter(m => m.open).forEach(fitMenu));
 // Closes the open menu and leads back to its button. False without an open menu.
 function closeMenu() {
   const m = menus.find(x => x.open);
