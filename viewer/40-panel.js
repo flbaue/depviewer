@@ -279,7 +279,13 @@ pbody.addEventListener('keydown', ev => {
   const asked = ev.target.parentElement.querySelector('.ask');
   if (asked && ev.key === 'Enter') { ev.preventDefault(); addGroup(null, ev.target.dataset.assign); }
 });
-pbody.addEventListener('focusout', ev => { if (ev.target.isConnected && ev.target.parentElement.querySelector('.ask')) renderPanel(); });
+// Leaving it chooses the group again that it had. The panel is not rendered: the focus is on its way to a control in it.
+pbody.addEventListener('focusout', ev => {
+  const s = ev.target, asked = s.isConnected && s.dataset.assign && s.parentElement.querySelector('.ask');
+  if (!asked) return;
+  asked.remove();
+  s.selectedIndex = Math.max(0, [...s.options].findIndex(o => o.defaultSelected));
+});
 
 function readFile(f) {
   const r = new FileReader();
