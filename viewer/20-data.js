@@ -406,6 +406,8 @@ function build() {
     }
   };
   roots.forEach(r => walk(r, []));
+  // Around both a type in another group and what it is written in, its lines count once.
+  for (const n of list) if (n.apart && n.op.gen === gen) for (const a of n.anc) if (a !== n && n.op.anc.includes(a)) a.loc -= n.loc;
   M = { roots, free, oneModule, groups, nodes: list, byKey: new Map(list.map(n => [n.key, n])) };
   $('#levels button[data-v="0"]').disabled = !groups.length;
 }

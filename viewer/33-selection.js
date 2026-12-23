@@ -10,7 +10,7 @@ const rowPick = (n, viaPanel = false) => ({ row: n.key, o: n.origin || (n.okey ?
 const placeOf = e => (e.f.unit || e.f).i + '>' + (e.t.unit || e.t).i;
 const unitOrd = n => (n.unitRow || n).ord;
 const inTreeOrder = (a, b) => unitOrd(a.f) - unitOrd(b.f) || unitOrd(a.t) - unitOrd(b.t);
-const arcPick = (a, viaPanel = false) => ({ arc: a.key, place: placeOf(a.edges.reduce((m, e) => inTreeOrder(e, m) < 0 ? e : m)), viaPanel });
+const arcPick = (a, viaPanel = false) => ({ arc: a.key, place: placeOf(a.edges.reduce((m, e) => inTreeOrder(e, m) < 0 ? e : m)), refs: new Set(a.edges), viaPanel });
 
 // Does an arc enter or leave a row? Arcs between two rows inside an open row do not belong to it.
 const belongs = (a, n) => within(a.from, n) !== within(a.to, n);
@@ -26,8 +26,10 @@ function isolate() {
   const p = st.pick;
   st.sel = st.selArc = null;
   if (p && p.arc) {
+    // Two arcs of one file have the same place if a type of it is in another group: the one with its references counts.
+    const same = a => a.edges.some(e => p.refs.has(e) && placeOf(e) === p.place);
     st.selArc = allArcs.find(a => a.key === p.arc) || allArcs.filter(a => a.edges.some(e => placeOf(e) === p.place))
-      .sort((a, b) => b.from.depth + b.to.depth - a.from.depth - a.to.depth || a.from.row - b.from.row || a.to.row - b.to.row)[0] || null;   // the most specific one
+      .sort((a, b) => same(b) - same(a) || b.from.depth + b.to.depth - a.from.depth - a.to.depth || a.from.row - b.from.row || a.to.row - b.to.row)[0] || null;   // the most specific one
   } else if (p) {
     const n = M.byKey.get(p.row) || (p.o && findDisplay(p.o));
     if (n) { p.row = n.key; st.sel = n.rp; } else st.pick = null;   // a deleted group
@@ -90,7 +92,7 @@ let frozen = false, panelRow = null;   // the row whose details the panel shows,
 function followRef(i) {
   const e = D.edges[i];
   openTo(e.f); openTo(e.t);
-  st.pick = { arc: e.f.key + '>' + e.t.key, place: placeOf(e), ref: i, gen, viaPanel: !!st.pick && st.pick.viaPanel };
+  st.pick = { arc: e.f.key + '>' + e.t.key, place: placeOf(e), refs: new Set([e]), ref: i, gen, viaPanel: !!st.pick && st.pick.viaPanel };
   frozen = true;
   draw(); showEnds(); showPanel();
 }
