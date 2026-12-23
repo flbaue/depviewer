@@ -1,0 +1,23 @@
+---
+id: RDM-020
+type: roadmap-entry
+title: "m13: edit mode"
+status: draft
+created: 2026-12-23
+updated: 2026-12-23
+sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
+related: []
+tags: [roadmap-entry]
+kind: "release"
+release-key: "m13-edit-mode"
+target-date:
+responsible: "[[STK-004-maintainer]]"
+targets: [{"to": "[[FR-157-show-the-architecture-on-every-scan]]"}, {"to": "[[FR-150-open-a-project-in-edit-mode]]"}, {"to": "[[FR-151-group-code-on-a-draft]]"}, {"to": "[[FR-153-save-the-draft-to-the-architecture-file]]"}, {"to": "[[FR-152-edit-rules-with-forms]]"}, {"to": "[[FR-154-accept-violations-in-edit-mode]]"}, {"to": "[[FR-155-rescan-in-edit-mode]]"}, {"to": "[[FR-156-make-the-viewer-read-only]]"}]
+uses: []
+---
+
+# m13: edit mode
+
+**Deliverable.** An architect shapes the architecture in the browser: `depviewer edit` opens a project, groups code, edits patterns and all six kinds of rules, shows the effect of each step and saves to the architecture file. A plain scan shows the architecture it finds, and the viewer file becomes read-only. It ships after [[RDM-019-m12-viewer-redesign]] and before [[RDM-003-m7-more-languages]], although its number is higher: the keys of the planned releases stay ([[SRC-071-chat-edit-mode-and-a-read-only-viewer]]). When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`.
+
+**Order.** Each requirement is a PR of its own, in the order of `targets:`. [[FR-156-make-the-viewer-read-only]] comes last, because it removes editing from the viewer.

@@ -36,6 +36,8 @@ every capture (the `sys42-capture` skill).
 - [[DT-029-package]] Package (depviewer, draft)
 - [[DT-030-overlap]] Overlap (depviewer, draft)
 - [[DT-031-source-root]] Source root (depviewer, draft)
+- [[DT-032-edit-mode]] Edit mode (depviewer, draft)
+- [[DT-033-draft]] Draft (depviewer, draft)
 
 ## Goals
 
@@ -220,6 +222,15 @@ every capture (the `sys42-capture` skill).
 - [[FR-146-tell-external-packages-of-different-ecosystems-apart]] Tell external packages of different ecosystems apart (requirement, Could, draft)
 - [[FR-147-use-the-project-s-toolchain-on-every-scan]] Use the project's toolchain on every scan (requirement, Should, draft)
 - [[FR-148-say-how-to-complete-a-scan]] Say how to complete a scan (requirement, Should, draft)
+- [[FR-149-shape-the-architecture-in-edit-mode]] Shape the architecture in edit mode (feature, Should, m13-edit-mode, draft)
+- [[FR-150-open-a-project-in-edit-mode]] Open a project in edit mode (requirement, Should, m13-edit-mode, draft)
+- [[FR-151-group-code-on-a-draft]] Group code on a draft (requirement, Should, m13-edit-mode, draft)
+- [[FR-152-edit-rules-with-forms]] Edit rules with forms (requirement, Should, m13-edit-mode, draft)
+- [[FR-153-save-the-draft-to-the-architecture-file]] Save the draft to the architecture file (requirement, Should, m13-edit-mode, draft)
+- [[FR-154-accept-violations-in-edit-mode]] Accept violations in edit mode (requirement, Should, m13-edit-mode, draft)
+- [[FR-155-rescan-in-edit-mode]] Rescan in edit mode (requirement, Should, m13-edit-mode, draft)
+- [[FR-156-make-the-viewer-read-only]] Make the viewer read-only (requirement, Should, m13-edit-mode, draft)
+- [[FR-157-show-the-architecture-on-every-scan]] Show the architecture on every scan (requirement, Should, m13-edit-mode, draft)
 
 ## Quality requirements
 
@@ -237,6 +248,7 @@ every capture (the `sys42-capture` skill).
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, accepted)
 - [[QR-013-hand-written-files-have-at-most-500-lines]] Hand-written files have at most 500 lines (should, accepted)
 - [[QR-014-the-viewer-ci-and-agents-agree-on-groups-and-rule-violations]] The viewer, CI and agents agree on groups and rule violations (must, accepted)
+- [[QR-015-edit-mode-answers-only-its-own-browser-tab]] Edit mode answers only its own browser tab (must, draft)
 
 ## Constraints
 
@@ -276,6 +288,7 @@ every capture (the `sys42-capture` skill).
 - [[RDM-002-m6-easy-start]] m6: easy start (release, draft)
 - [[RDM-014-m6-mixed-repositories]] m6: mixed repositories (release, draft)
 - [[RDM-019-m12-viewer-redesign]] m12: viewer redesign (release, draft)
+- [[RDM-020-m13-edit-mode]] m13: edit mode (release, draft)
 - [[RDM-003-m7-more-languages]] m7: more languages (release, draft)
 - [[RDM-004-m8-explore-and-share]] m8: explore and share (release, draft)
 - [[RDM-005-m9-build-and-speed]] m9: module dependencies (release, draft)
@@ -302,6 +315,7 @@ every capture (the `sys42-capture` skill).
 - [[BB-015-mcp-server]] MCP server (current, review)
 - [[BB-016-go-scanner-core]] Go scanner core (current, review)
 - [[BB-017-go-extractor]] Go extractor (planned, draft)
+- [[BB-018-edit-server]] Edit server (planned, draft)
 
 ## Runtime scenarios
 
@@ -309,6 +323,7 @@ every capture (the `sys42-capture` skill).
 - [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (current, accepted)
 - [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (current, accepted)
 - [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, accepted)
+- [[RS-005-shape-an-architecture-in-edit-mode]] Shape an architecture in edit mode (planned, draft)
 
 ## Deployment nodes
 
@@ -337,6 +352,7 @@ every capture (the `sys42-capture` skill).
 
 - [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
 - [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
+- [[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]] Viewing and editing are two modes of one viewer (draft)
 
 ## Issues
 
@@ -485,3 +501,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-068-chat-external-packages-by-ecosystem]] Chat: External packages by ecosystem (ingested)
 - [[SRC-069-chat-edit-patterns-in-the-viewer]] Chat: Edit patterns in the viewer (ingested)
 - [[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]] Chat: Use the project's toolchain without asking for trust (ingested)
+- [[SRC-071-chat-edit-mode-and-a-read-only-viewer]] Chat: Edit mode and a read-only viewer (ingested)

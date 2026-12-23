@@ -1,0 +1,50 @@
+---
+id: FR-150
+type: functional-requirement
+title: Open a project in edit mode
+status: draft
+created: 2026-12-23
+updated: 2026-12-23
+sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
+related: []
+tags: [functional-requirement]
+stereotype: prose
+level: requirement
+parent: ["[[FR-149-shape-the-architecture-in-edit-mode]]"]
+building-blocks: ["[[BB-018-edit-server]]", "[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
+priority: Should
+lane: backbone
+order:
+goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
+delivery:
+delivery-checked:
+---
+
+# Open a project in edit mode
+
+## Rationale
+
+One command must lead from a project to an app that can edit its architecture.
+
+## Requirement
+
+`depviewer edit [options] [<project-dir>...]` scans the folders, starts a web server on `127.0.0.1` with a free port, prints its address and opens it in the browser. It runs until Ctrl+C. It takes the scan options of `check`, `--rules <file>` (default: `architecture.json` in the first folder) and `--baseline <file>`.
+
+- **The app** is the viewer with its functions, plus editing. A scan that fails ends the command with the exit code of `check`.
+- **Without an architecture file** the app offers two starts: the draft `depviewer init` would write ([[FR-085-propose-a-draft-architecture-file]]), or an empty view. Neither writes a file.
+- **With an invalid file** the command exits 2, as `check` does, and changes nothing.
+- **One user, one machine.** No option opens the server to the network. On a remote machine a user forwards the port. [[QR-015-edit-mode-answers-only-its-own-browser-tab]] says who may talk to it.
+
+> [!assumption] `--port <n>` for a fixed port and `--no-browser` are the agent's proposal, for port forwarding.
+
+## Acceptance criteria
+
+- [ ] `depviewer edit test/fixture` prints an address on `127.0.0.1`, and the page there shows the same tree as the viewer of a scan.
+- [ ] In a copy of the fixture without an architecture file, both starts work, and no file is written before a save.
+- [ ] With an architecture file that is malformed JSON, the command exits 2 and leaves the file byte-identical.
+- [ ] After Ctrl+C the port is closed and no process is left.
+
+## Hierarchy
+
+- **Parent:** [[FR-149-shape-the-architecture-in-edit-mode]]
+- **Children:** none.

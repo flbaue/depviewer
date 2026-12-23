@@ -1,0 +1,45 @@
+---
+id: FR-154
+type: functional-requirement
+title: Accept violations in edit mode
+status: draft
+created: 2026-12-23
+updated: 2026-12-23
+sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
+related: []
+tags: [functional-requirement]
+stereotype: prose
+level: requirement
+parent: ["[[FR-149-shape-the-architecture-in-edit-mode]]"]
+building-blocks: ["[[BB-018-edit-server]]", "[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
+priority: Should
+lane: backbone
+order:
+goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
+delivery:
+delivery-checked:
+---
+
+# Accept violations in edit mode
+
+## Rationale
+
+A target structure breaks its own rules on the first day. Without a baseline, CI turns red with the first save.
+
+## Requirement
+
+With `--baseline <file>`, the app shows accepted violations apart from new ones ([[FR-143-show-accepted-violations-apart-from-new-ones]]). *Accept current violations* first shows how many violations it would newly accept and how many entries it would drop, then writes the file as `check --update-baseline` does ([[FR-039-accept-existing-violations-in-a-baseline]]).
+
+It is a separate action, available only while the draft has no unsaved change, so the [[DT-017-baseline]] always fits the saved rules. Without `--baseline`, the app names the option instead.
+
+## Acceptance criteria
+
+- [ ] After a save and *Accept current violations*, `depviewer check --baseline <file>` exits 0.
+- [ ] The written file is byte-identical to the one `check --update-baseline` writes.
+- [ ] With an unsaved change, the action is not available and says why.
+- [ ] Cancelling after the numbers are shown writes nothing.
+
+## Hierarchy
+
+- **Parent:** [[FR-149-shape-the-architecture-in-edit-mode]]
+- **Children:** none.

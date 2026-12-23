@@ -1,0 +1,45 @@
+---
+id: FR-153
+type: functional-requirement
+title: Save the draft to the architecture file
+status: draft
+created: 2026-12-23
+updated: 2026-12-23
+sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
+related: []
+tags: [functional-requirement]
+stereotype: prose
+level: requirement
+parent: ["[[FR-149-shape-the-architecture-in-edit-mode]]"]
+building-blocks: ["[[BB-018-edit-server]]", "[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
+priority: Should
+lane: backbone
+order:
+goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
+delivery:
+delivery-checked:
+---
+
+# Save the draft to the architecture file
+
+## Rationale
+
+CI and agents read the architecture file, so it must change only on purpose and never lose what someone else wrote.
+
+## Requirement
+
+Only *Save* writes the draft, to the file given with `--rules` or `architecture.json` in the first folder. It writes the whole file or nothing. The file stays a valid architecture file ([[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]]): fields the app does not know, such as those of a later version, and `exclude` are kept, and what the core resolved is left out.
+
+When the file changed since it was opened or saved, by an agent or an editor, *Save* does not write. It names the views, groups and rules that differ and lets the user choose: take the file's version and drop the draft, or overwrite the file with the draft. There is no automatic merge.
+
+## Acceptance criteria
+
+- [ ] After a save, `depviewer check` reports the violations the app showed.
+- [ ] Opening and saving `test/fixture-architecture.json` without a change gives the same JSON values, unknown fields included.
+- [ ] When the file changes outside after opening, *Save* leaves it byte-identical until the user chooses, for both choices.
+- [ ] When the file cannot be written, the app says so and keeps the draft.
+
+## Hierarchy
+
+- **Parent:** [[FR-149-shape-the-architecture-in-edit-mode]]
+- **Children:** none.
