@@ -13,5 +13,5 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 - `test/ui/consistency.spec.js` checks the CLI, MCP and generated HTML against the saved model in `test/ui/orders.json`. It uses the `depviewer-go` binary in the build directory. `types.spec.js` does the same for types in groups of their own.
 - `test/gen_large.py`: Generates a large synthetic model (~10,000 rows, ~38,000 arcs at member level) embedded in the viewer, for the performance check ([QR-001](../spec/wiki/quality-requirements/QR-001-the-viewer-stays-responsive-on-large-projects.md)).
 - `test/gen_long_names.py`: Adds a class with a file name of 77 characters and a signature of 90 to a copy of the fixture, for `test/ui/tree.spec.js` ([FR-133](../spec/wiki/functional-requirements/FR-133-show-a-plain-tree-with-captioned-arcs.md)).
-- `test/fixture-views.json`: A "Layers" view used by the headless browser smoke test and the screenshots.
+- `test/fixture-views.json`: A "Layers" view used by the headless browser smoke test.
 - `test/fixture-architecture.json`: The same view as an architecture file, with `match` patterns and the rules `layering`, `domain-pure` and `no-pkg-cycles`. `check` on the fixture with it exits 1.
