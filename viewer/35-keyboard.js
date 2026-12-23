@@ -52,6 +52,7 @@ function treeKey(key) {
       toggle(n); return goTo(n);
     case 'ArrowLeft':
       if (open) toggle(n);
+      else if (st.part.has(n.key)) { st.part.delete(n.key); leaveDepth(); draw(); if (st.sel) showPanel(); return goTo(n); }
       return goTo(open || !n.parent ? n : n.parent);
     case 'Enter': case ' ':
       goTo(n);
@@ -84,7 +85,7 @@ function rowText(n) {
 }
 const rowLabel = n => `${n.n}, ${rowText(n)}`;
 function rowAria(n) {
-  const open = n.sorted.length ? ` aria-expanded="${st.expanded.has(n.key)}"` : '';
+  const open = n.sorted.length ? ` aria-expanded="${st.expanded.has(n.key) || st.part.has(n.key)}"` : '';
   return ` id="row-${renders}-${n.row}" role="treeitem" aria-level="${n.depth + 1}" aria-posinset="${n.pos}" aria-setsize="${n.of}"${open}` +
     ` aria-selected="${st.sel === n}" aria-description="${n.q === n.n ? '' : esc(n.q)}"`;
 }
@@ -144,8 +145,7 @@ document.addEventListener('keydown', ev => {
   // Esc first closes the open menu. Then it clears the selection, also in Find…, but not while a group
   // name or another field is edited. From the panel, whose content it takes away, it leads to the tree.
   hideFullName();
-  const menu = $('#viewMenu');
-  if (menu.open) { menu.open = false; menu.querySelector('summary').focus(); return; }
+  if (closeMenu()) return;
   if (ev.target.id !== 'find' && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
   if (pbody.parentElement.contains(document.activeElement) && rows.length) focusTree();
   st.sel = st.selArc = null;

@@ -22,6 +22,7 @@ test('FR-133: no group contains the row of the only module, and code without a g
   expect(all[start + 2]).toBe('com.example.notify@2');
   expect(all.filter(n => n.endsWith('@0')).map(n => n.split('@')[0]).slice(-2)).toEqual(['Not in a group', 'External']);
 
+  await page.click('#showMenu > summary');
   await page.check('#optOnly');
   expect(await names(page)).not.toContain('Not in a group');
   await page.uncheck('#optOnly');
@@ -141,6 +142,7 @@ test('FR-133: downward arcs are grey on the left, upward ones blue on the right,
   expect(boxes.down).toBeLessThanOrEqual(boxes.ax);
   expect(boxes.up).toBeGreaterThanOrEqual(boxes.ax);
   expect(boxes.caps).toBeLessThanOrEqual(boxes.view + 1);
+  await page.click('#showMenu > summary');
   await page.check('#optNest');
   await expect(caps).toContainText('Dashed: own parent');
   await page.goto(page_('fixture-forbid.html'));
@@ -251,7 +253,7 @@ test('FR-133: the full name shows on hover, on keyboard focus, in the details an
   await page.mouse.move(1, 1);
   await page.locator('#find').focus();
   await page.keyboard.press('Tab');
-  await expect(page.locator('#rows')).not.toBeFocused(); // Open… comes first
+  await expect(page.locator('#rows')).not.toBeFocused(); // the header comes first
   await page.keyboard.press('Tab');
   await expect(page.locator('#rows')).toBeFocused();
   for (let i = 0; i < 80 && !await file.evaluate(e => e.classList.contains('act')); i++) await page.keyboard.press('ArrowDown');

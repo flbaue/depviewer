@@ -97,6 +97,7 @@ test('FR-018: Find expands the tree to the first match and scrolls to it', async
 test('FR-019: turning Tests off removes the rows of src/test/ and their arcs', async ({ page }) => {
   await openPhysical(page, 'fixture.html', '?level=2');
   const without = await page.evaluate(() => document.body.dataset.arcs);
+  await page.click('#showMenu > summary');
   await page.check('#optTests');
   await expect(row(page, 'OrderTest.java')).toHaveCount(1);
   const withTests = (await arcList(page)).filter(a => a.from === 'OrderTest.java' || a.to === 'OrderTest.java').length;

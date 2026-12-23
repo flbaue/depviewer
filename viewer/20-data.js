@@ -29,6 +29,7 @@ let V = { views: [], current: null };
 let gen = 0, rows = [], arcs = [], active = [], rowArcs = new Map();
 let win = { lo: 0, hi: 0 }, geo = null;   // rows in the DOM (spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md), arc geometry
 const st = { sort: 'levelize', tests: false, ext: true, nest: false, only: false, level: 2, expanded: new Set(),
+  part: new Set(), bare: false,   // the depth Groups: groups that show only their subgroups, and whether it is on
   sel: null, selArc: null, active: null, hover: null, hoverArc: null, query: '', findPos: -1, editing: null };
 
 // ------------------------------------------------------------------ data
@@ -55,9 +56,9 @@ function load(data) {
   st.sel = st.selArc = st.active = st.hover = null; activeAt = 0;
   loadViews();
   build();
-  // ?level=1..4 opens the tree at Packages / Files / Types / Members (default: Files)
-  const lv = +new URLSearchParams(location.search).get('level');
-  expandTo(lv >= 1 && lv <= 4 ? lv : 2);
+  // ?level=0..4 opens the tree at Groups / Packages / Files / Types / Members (default: Files)
+  const lv = new URLSearchParams(location.search).get('level');
+  expandTo(/^[0-4]$/.test(lv) ? +lv : 2);
   refresh();
 }
 
@@ -165,7 +166,7 @@ function renderViewSel() {
 function switchView(id) {
   V.current = id || null; saveViews(); renderViewSel();
   st.sel = st.selArc = null;
-  build(); expandTo(st.level || 2); refresh();
+  build(); expandTo(st.level); refresh();
 }
 
 function newView(name) {
@@ -179,9 +180,9 @@ function addGroup(parentId) {
   let v = curView();
   if (!v) v = newView('View ' + (V.views.length + 1));
   const g = { id: uid(), name: (parentId ? 'Subgroup ' : 'Group ') + (v.groups.length + 1), color: COLORS[v.groups.length % COLORS.length] };
-  if (parentId) { g.parent = parentId; st.expanded.add('G:' + parentId); }
+  if (parentId) { g.parent = parentId; if (!st.bare) st.expanded.add('G:' + parentId); }
   v.groups.push(g); saveViews();
-  build(); refresh();
+  rebuild(); refresh();
   editName(M.byKey.get('G:' + g.id));
 }
 
@@ -209,8 +210,8 @@ function moveGroup(gid, parentId) {
   const v = curView(), g = v && v.groups.find(x => x.id === gid);
   if (!g || (parentId && inGroup(v, parentId, gid))) return; // not into itself or its own subgroups
   if ((g.parent || null) === (parentId || null)) return;
-  if (parentId) { g.parent = parentId; st.expanded.add('G:' + parentId); } else delete g.parent;
-  saveViews(); build(); refresh();
+  if (parentId) { g.parent = parentId; if (!st.bare) st.expanded.add('G:' + parentId); } else delete g.parent;
+  saveViews(); rebuild(); refresh();
 }
 
 function deleteGroup(gid) {
@@ -225,7 +226,7 @@ function deleteGroup(gid) {
   for (const s of subs) { if (g.parent) s.parent = g.parent; else delete s.parent; }
   v.groups = v.groups.filter(x => x.id !== gid);
   for (const k of Object.keys(v.assign)) if (v.assign[k] === gid) delete v.assign[k];
-  saveViews(); build(); refresh();
+  saveViews(); rebuild(); refresh();
 }
 
 const isOrigDesc = (d, o) => { for (let a = d; a; a = a.op) if (a === o) return true; return false; };
@@ -278,10 +279,13 @@ function unassignManual(okey) {
   rebuildAt(o);
 }
 
+// Builds the tree anew. The depth Groups stays on: it shows no code that a changed group brings.
+function rebuild() { build(); if (st.bare) expandTo(0); }
+
 function rebuildAt(o) {
-  build();
+  rebuild();
   const d = findDisplay(o);
-  if (d) for (const a of d.anc.slice(0, -1)) st.expanded.add(a.key);
+  if (d && !st.bare) openTo(d);
   refresh();
 }
 
@@ -364,17 +368,35 @@ function build() {
   roots.forEach(r => walk(r, []));
   M = { roots, free, oneModule, groups, nodes: list, byKey: new Map(list.map(n => [n.key, n])) };
   if (st.sel) st.sel = M.byKey.get(st.sel.key) || null;
+  $('#levels button[data-v="0"]').disabled = !groups.length;
 }
 
+// Depth 0 shows only the groups (without groups the packages): no External, and of a group with code and
+// subgroups only the subgroups (`part`).
 function expandTo(L) {
   st.level = L;
-  st.expanded.clear();
+  st.expanded.clear(); st.part.clear();
+  st.bare = L === 0 && M.groups.length > 0;
+  if (L === 0) L = st.bare ? 0 : 1;
   for (const n of M.nodes) {
     if (!n.children.length) continue;
     const lv = LEVEL[n.k];
+    if (!L) { if (n.k === 'group' && n.children.some(c => c.k === 'group')) (n.children.every(c => c.k === 'group') ? st.expanded : st.part).add(n.key); continue; }
     if (L === 1 ? (n.k === 'group' || n.k === 'ungrouped' || n.k === 'module' || n.k === 'ext-root' || (n.k === 'package' && n.children.some(c => c.k === 'package'))) : lv < L)
       st.expanded.add(n.key);
   }
   press('#levels button', b => +b.dataset.v === L);
 }
 
+// Leaves the depth Groups once a row is opened or closed by itself: from then on External shows too.
+function leaveDepth() { st.bare = false; press('#levels button', () => false); }
+
+// Opens what `n` is in.
+function openTo(n) {
+  for (const [i, a] of n.anc.slice(0, -1).entries()) {
+    if (st.expanded.has(a.key) || (st.part.has(a.key) && n.anc[i + 1].k === 'group')) continue;
+    if (st.bare) leaveDepth();
+    st.part.delete(a.key); st.expanded.add(a.key);
+  }
+  if (n.ext && st.bare) leaveDepth();
+}

@@ -26,6 +26,7 @@ function closeGuide() {
 }
 
 function renderPanel() {
+  $('#addGroup').classList.toggle('cta', !!M && guideShown());
   if (!M) { pbody.innerHTML = ''; return; }
   if (st.selArc) {
     const a = st.selArc;
@@ -38,13 +39,13 @@ function renderPanel() {
   const n = st.sel;
   if (!n) {
     const v = curView(), guide = guideShown();
-    pbody.innerHTML = `${guide ? guideHtml() : ''}<h2>Overview</h2><p class="help">Select a row or an arc to see its dependencies.</p>
+    pbody.innerHTML = `${guide ? guideHtml() : ''}<h2>Overview</h2><p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
       ${D.errors ? `<p class="help">The scan reported ${D.errors} compile errors; references that could not be resolved are listed under External › (unresolved).</p>` : ''}
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
       ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
       <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
-        : guide ? '' : `<p>Click <b>+ Group</b> to create a view with an empty group, then drag packages or files onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
+        : guide ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages or files onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
       <p>Views are saved in this browser. Use ⋯ › Export views to keep or share them.</p>
       <h3>How to use</h3>
       <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
@@ -105,7 +106,7 @@ function reveal(n, select = true) {
     if (n.ext) { st.ext = true; $('#optExt').checked = true; }
     analyze();
   }
-  for (const a of n.anc.slice(0, -1)) st.expanded.add(a.key);
+  openTo(n);
   if (select) { st.sel = n; st.selArc = null; }
   draw(); showPanel();
   if (n.row < 0) return;   // still hidden, e.g. by Only groups
@@ -117,7 +118,8 @@ function reveal(n, select = true) {
 function toggle(n) {
   if (!n.sorted.length) return;
   st.expanded.has(n.key) ? st.expanded.delete(n.key) : st.expanded.add(n.key);
-  press('#levels button', () => false);
+  st.part.delete(n.key);
+  leaveDepth();
   draw();
   if (st.sel) showPanel();
 }
@@ -139,7 +141,7 @@ function markSelected() {
 
 // Edits the name of a group in its row. Enter and Esc lead back to the tree.
 function editName(n) {
-  for (const a of n.anc.slice(0, -1)) st.expanded.add(a.key);
+  openTo(n);
   draw();
   goTo(n);
   st.editing = n.key;
@@ -266,88 +268,6 @@ pbody.addEventListener('change', ev => {
   else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
 });
 
-$('#sort').addEventListener('click', ev => {
-  const b = ev.target.closest('button'); if (!b || !M) return;
-  st.sort = b.dataset.v;
-  press('#sort button', x => x === b);
-  refresh();
-});
-$('#levels').addEventListener('click', ev => {
-  const b = ev.target.closest('button'); if (!b || !M) return;
-  expandTo(+b.dataset.v); draw(); showPanel();
-});
-const opt = (id, key, rebuild) => $(id).addEventListener('change', ev => {
-  st[key] = ev.target.checked;
-  if (!M) return;
-  if (rebuild) build();
-  analyze();
-  if (st.sel && (st.sel.hid || st.sel.gen !== gen)) st.sel = null;
-  st.selArc = null; draw(); showPanel();
-});
-opt('#optTests', 'tests'); opt('#optExt', 'ext'); opt('#optNest', 'nest'); opt('#optOnly', 'only', true);
-
-$('#viewSel').addEventListener('change', ev => D && switchView(ev.target.value));
-$('#addGroup').addEventListener('click', () => addGroup());
-$('#viewMenu').addEventListener('click', ev => {
-  const b = ev.target.closest('button[data-m]'); if (!b || !D) return;
-  $('#viewMenu').open = false;
-  const v = curView();
-  switch (b.dataset.m) {
-    case 'new': { const name = prompt('Name of the new view:', 'View ' + (V.views.length + 1)); if (name) newView(name.trim() || 'View'); break; }
-    case 'dup': {
-      if (!v) return alert('Select a view first.');
-      const c = JSON.parse(JSON.stringify(v)); c.id = uid(); c.name = v.name + ' (copy)';
-      V.views.push(c); switchView(c.id); break;
-    }
-    case 'rename': {
-      if (!v) return alert('Select a view first.');
-      const name = prompt('Rename view:', v.name);
-      if (name && name.trim()) { v.name = name.trim(); saveViews(); renderViewSel(); }
-      break;
-    }
-    case 'delete':
-      if (!v) return alert('Select a view first.');
-      if (confirm(`Delete view "${v.name}" with ${v.groups.length} group(s)?`)) { V.views = V.views.filter(x => x !== v); if (!EMBEDDED_VIEWS && !V.views.length) V = { views: [], current: null }; switchView(null); }
-      break;
-    case 'export': {
-      // Resolved pattern assignments and violations are the scanner's, not part of the file
-      // (spec/wiki/functional-requirements/FR-043-keep-rules-and-patterns-on-export.md).
-      const blob = new Blob([JSON.stringify(exportFile(), null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = D.title.replace(/[^\w.-]+/g, '_') + '-views.json';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      break;
-    }
-    case 'import': $('#viewFile').click(); break;
-  }
-});
-document.addEventListener('click', ev => { const m = $('#viewMenu'); if (m.open && !m.contains(ev.target)) m.open = false; });
-$('#viewFile').addEventListener('change', ev => {
-  const f = ev.target.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = () => {
-    try {
-      const data = JSON.parse(r.result);
-      const views = Array.isArray(data) ? data : data.views;
-      if (!Array.isArray(views)) throw new Error('no "views" array');
-      if (data.version != null && data.version !== 1) throw new Error(`version ${data.version} is not supported`);
-      for (const v of views) {
-        v.groups = v.groups || []; v.assign = v.assign || {}; v.matched = v.matched || {};
-        migrateAndroid(v);
-        V.views = V.views.filter(x => x.id !== v.id).concat(v);
-      }
-      // Without an embedded file the last imported one's other fields count, so that an export keeps them and
-      // brings none back that the file no longer has (FR-026).
-      if (!EMBEDDED_VIEWS) V = Object.assign({}, Array.isArray(data) ? null : data, { views: V.views, current: V.current });
-      if (views.length) switchView(views[0].id); else saveViews();
-    } catch (e) { alert('Could not import ' + f.name + ': ' + e.message); }
-    ev.target.value = '';
-  };
-  r.readAsText(f);
-});
-
 // The elements whose name contains the query, in the order of the tree.
 function matches() {
   const hits = [];
@@ -377,7 +297,6 @@ function readFile(f) {
   r.readAsText(f);
 }
 const isFileDrag = ev => ev.dataTransfer && [...ev.dataTransfer.types].includes('Files');
-$('#openFile').addEventListener('click', () => $('#file').click());
 $('#file').addEventListener('change', ev => ev.target.files[0] && readFile(ev.target.files[0]));
 window.addEventListener('dragover', ev => { if (isFileDrag(ev)) { ev.preventDefault(); document.body.classList.add('drag'); } });
 window.addEventListener('dragleave', () => document.body.classList.remove('drag'));

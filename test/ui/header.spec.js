@@ -1,0 +1,175 @@
+// View, depth and order in one header (spec/wiki/functional-requirements/FR-134-choose-view-depth-and-order-in-one-header.md).
+const { test, expect } = require('@playwright/test');
+const { page_, row, arcList, tree, openPhysical } = require('./helpers');
+
+const depth = (page, name) => page.locator('#levels').getByRole('button', { name, exact: true });
+const showMenu = page => page.locator('#showMenu > summary');
+const inside = (box, w, h) => box.x >= 0 && box.y >= 0 && box.x + box.width <= w && box.y + box.height <= h;
+
+test('FR-134: the depth Groups shows the groups and the arcs between them, and no package', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await depth(page, 'Groups').click();
+  await expect(depth(page, 'Groups')).toHaveAttribute('aria-pressed', 'true');
+  expect(await tree(page)).toEqual(['Application@0', 'Infrastructure@0', 'Core@0', 'Domain@1', 'Service@1', 'Not in a group@0']);
+  const groups = ['Application', 'Infrastructure', 'Service', 'Domain'], arcs = await arcList(page);
+  for (const [from, to] of [['Application', 'Service'], ['Application', 'Domain'], ['Service', 'Domain'], ['Domain', 'Service'], ['Infrastructure', 'Domain']])
+    expect(arcs.some(a => a.from === from && a.to === to), `${from} → ${to}`).toBe(true);
+  expect(arcs.some(a => groups.includes(a.from) && a.to === 'External')).toBe(false);
+  // Opening a row leaves the depth: its code and External show.
+  await row(page, 'Domain').locator('.tog').click();
+  await expect(depth(page, 'Groups')).toHaveAttribute('aria-pressed', 'false');
+  await expect(row(page, 'com.example.domain')).toHaveCount(1);
+  await expect(row(page, 'External')).toHaveCount(1);
+});
+
+test('FR-134: at the depth Groups a group with code and subgroups shows only its subgroups until it is opened', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await row(page, 'com.example.notify').locator('.nm').click();
+  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core' });
+  await depth(page, 'Groups').click();
+  expect((await tree(page)).filter(r => /@1$/.test(r))).toEqual(['Domain@1', 'Service@1']);
+  const core = row(page, 'Core');
+  await expect(core.locator('.tog')).toHaveText('+');
+  expect((await arcList(page)).some(a => a.from === 'Core' || a.to === 'Core')).toBe(true); // its own code
+  await core.locator('.tog').click();
+  await expect(row(page, 'com.example.notify')).toHaveCount(1);
+  await expect(row(page, 'Service')).toHaveCount(1);
+  // With the keyboard: right opens the code, left closes the group.
+  await depth(page, 'Groups').click();
+  await core.locator('.nm').click();
+  await page.keyboard.press('ArrowRight');
+  await expect(row(page, 'com.example.notify')).toHaveCount(1);
+  await depth(page, 'Groups').click();
+  await page.locator('#rows').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(row(page, 'Service')).toHaveCount(0);
+  // Closing it leaves the depth, as with every other row, and the details follow.
+  await expect(depth(page, 'Groups')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('FR-134: at the depth Groups the details follow a closed group, name External once and keep the depth', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await row(page, 'com.example.notify').locator('.nm').click();
+  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core' });
+  await row(page, 'Application').locator('.nm').click();
+  await depth(page, 'Groups').click();
+  const uses = page.locator('#pbody details:not(.fold) > summary .nm');
+  await expect(uses.filter({ hasText: 'External' })).toHaveCount(1);
+  await expect(uses.filter({ hasText: 'PrintStream' })).toHaveCount(0);
+  await expect(uses.filter({ hasText: 'Domain' })).toHaveCount(1);
+  await page.locator('#rows').focus();
+  while (await page.locator('#rows .row.act .nm').textContent() !== 'Core') await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowLeft');
+  await expect(uses.filter({ hasText: 'Domain' })).toHaveCount(0);
+  // Taking something out of a group shows no code.
+  await depth(page, 'Groups').click();
+  await row(page, 'Domain').locator('.nm').click();
+  await page.locator('#pbody [data-unassign]').first().click();
+  await expect(depth(page, 'Groups')).toHaveAttribute('aria-pressed', 'true');
+  await expect(row(page, 'com.example')).toHaveCount(0);
+});
+
+test('FR-134: without groups the depth Groups is off, and a view without groups opens at Packages', async ({ page }) => {
+  await page.goto(page_('fixture.html') + '?level=0');
+  await expect(depth(page, 'Groups')).toHaveAttribute('aria-pressed', 'true');
+  await expect(row(page, 'com.example.domain')).toHaveCount(0);
+  await page.selectOption('#viewSel', '');
+  await expect(depth(page, 'Groups')).toBeDisabled();
+  await expect(depth(page, 'Packages')).toHaveAttribute('aria-pressed', 'true');
+  await expect(row(page, 'External')).toHaveCount(1);
+  await page.selectOption('#viewSel', { label: 'Layers' });
+  await expect(depth(page, 'Groups')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('FR-134: deleting the last group at the depth Groups shows the packages', async ({ page }) => {
+  await page.goto(page_('fixture-bare.html'));
+  await page.getByRole('banner').getByRole('button', { name: 'New group' }).click();
+  await page.keyboard.press('Enter');
+  await depth(page, 'Groups').click();
+  expect(await tree(page)).toEqual(['Group 1@0', 'Not in a group@0']);
+  await row(page, 'Group 1').locator('.nm').click();
+  await page.locator('#pbody [data-act=delete]').click();
+  await expect(depth(page, 'Packages')).toHaveAttribute('aria-pressed', 'true');
+  await expect(row(page, 'domain')).toHaveCount(1);
+});
+
+test('FR-134: on a desktop the header is one row', async ({ page }) => {
+  for (const width of [1200, 1400, 1900]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(page_('fixture.html'));
+    const mid = await page.evaluate(() => ['#viewSel', '#viewMenu > summary', '#levels', '#showMenu > summary', '#find', '#addGroup']
+      .map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top + r.height / 2]; }));
+    for (const [i, [x, y]] of mid.entries()) {
+      expect(Math.abs(y - mid[0][1]), `${width}: control ${i} in the row`).toBeLessThan(3);
+      if (i) expect(x, `${width}: order of control ${i}`).toBeGreaterThan(mid[i - 1][0]);
+    }
+    await expect(page.locator('#addGroup')).toHaveText('New group', { useInnerText: true });
+    const tree = await page.locator('#tree').boundingBox(), aside = await page.locator('aside').boundingBox();
+    expect(aside.x).toBeGreaterThanOrEqual(tree.x + tree.width);
+  }
+});
+
+for (const width of [700, 860, 1024, 1199, 390, 320]) {
+  test(`FR-134: at ${width} pixels nothing is cut off and the details stand under the tree`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(page_('fixture.html'));
+    expect(await page.evaluate(() => [document.documentElement, document.querySelector('header'), document.querySelector('#view')].map(e => e.scrollWidth - e.clientWidth))).toEqual([0, 0, 0]);
+    const tree = await page.locator('#tree').boundingBox(), aside = await page.locator('aside').boundingBox();
+    expect(aside.y).toBeGreaterThanOrEqual(tree.y + tree.height);
+    for (const l of await page.locator('#caps span, header button:visible, header summary, header select').all())
+      expect(inside(await l.boundingBox(), width, 800), await l.textContent()).toBe(true);
+    // The button keeps its name.
+    const add = page.getByRole('banner').getByRole('button', { name: 'New group' });
+    expect((await add.innerText()).trim()).toBe('+');
+    for (const menu of ['#showMenu', '#viewMenu']) {
+      await page.locator(menu + ' > summary').click();
+      await expect.poll(async () => inside(await page.locator(menu + ' .menu-list').boundingBox(), width, 800), menu).toBe(true);
+    }
+    await expect(page.locator('#showMenu')).not.toHaveAttribute('open', ''); // one menu at a time
+  });
+}
+
+test('FR-134: Esc closes the menu Show and leads back to its button', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await row(page, 'Main.java').locator('.nm').click();
+  await showMenu(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#optTests')).toBeVisible();
+  await page.locator('#optTests').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#showMenu')).not.toHaveAttribute('open', '');
+  await expect(showMenu(page)).toBeFocused();
+  await expect(page.locator('#pbody h2')).toHaveText('Main.java'); // the selection stays
+  await showMenu(page).click();
+  await page.locator('#caps').click();
+  await expect(page.locator('#optTests')).toBeHidden();
+});
+
+test('FR-134: the menu Show holds the orders and toggles, and the lines between levels stay', async ({ page }) => {
+  await openPhysical(page, 'fixture.html', '?level=1');
+  expect(await page.locator('#rows .row.sep').count()).toBeGreaterThan(0);
+  await showMenu(page).click();
+  const menu = page.locator('#showMenu .menu-list');
+  await expect(menu.locator('#sort button')).toHaveText(['Levelize', 'A–Z', 'Lines', 'Elements']);
+  for (const name of ['Tests', 'External', 'Parent deps', 'Only groups']) await expect(menu.getByRole('checkbox', { name })).toHaveCount(1);
+  await menu.getByRole('button', { name: 'A–Z' }).click();
+  await expect(menu.getByRole('button', { name: 'A–Z' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#rows .row.sep')).toHaveCount(0);
+  const names = (await tree(page)).filter(r => r.endsWith('@2'));
+  expect(names).toEqual([...names].sort());
+});
+
+test('FR-134: New group is quiet and stands out only while the guide shows', async ({ page }) => {
+  await page.goto(page_('fixture-bare.html'));
+  const colour = () => page.locator('#addGroup').evaluate(e => getComputedStyle(e).backgroundColor);
+  const accent = await page.locator('#levels button[aria-pressed=true]').evaluate(e => getComputedStyle(e).backgroundColor);
+  expect(await colour()).toBe(accent);
+  await page.getByRole('button', { name: 'Close the guide' }).click();
+  expect(await colour()).not.toBe(accent);
+});
+
+test('FR-134: the overview has the numbers of the scan', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await expect(page.locator('#pbody')).toContainText('10 files · 15 types · 45 members · 124 deps');
+  await expect(page.locator('#pbody')).toContainText('cycles: 1 group');
+});
