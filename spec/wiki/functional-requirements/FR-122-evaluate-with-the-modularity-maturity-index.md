@@ -4,8 +4,8 @@ type: functional-requirement
 title: Evaluate with the Modularity Maturity Index
 status: draft
 created: 2026-12-14
-updated: 2026-12-21
-sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]", "[[SRC-061-lilienthal-langlebige-softwarearchitekturen-front-matter-and]]", "[[SRC-062-blog-the-modularity-maturity-index-kmaxat]]", "[[SRC-063-research-doc-modularity-maturity-index-how-it-works-in-pract]]"]
+updated: 2026-12-23
+sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]", "[[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]", "[[SRC-061-lilienthal-langlebige-softwarearchitekturen-front-matter-and]]", "[[SRC-062-blog-the-modularity-maturity-index-kmaxat]]", "[[SRC-063-research-doc-modularity-maturity-index-how-it-works-in-pract]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: ["[[ISS-027-check-the-mmi-table-of-fr-122-against-lilienthal-s-book]]"]
 tags: [functional-requirement]
 stereotype: prose
@@ -30,7 +30,7 @@ Carola Lilienthal's Modularity Maturity Index (MMI) rates from 0 to 10 how well 
 
 `depviewer evaluate mmi [--reviewer <file>]` ([[FR-123-evaluate-the-architecture-with-an-evaluation-model]]) gives one block for the whole project: each criterion with its value and its score from 0 to 10, each sub-category and category with its score, and the MMI with its range: `green` from 8, `yellow` from 4 to below 8 and `red` below 4, of the unrounded value ([[SRC-060-mmi-analyzer-a-claude-code-skill-that-scores-the-modularity]]). When a sub-category has no score, its category and the MMI have none either, and the report names the sub-categories without a score.
 
-**Roles.** A view of the architecture file may say `"role": "domain"` (its groups are the domain's parts, called domain groups here, not to be confused with build modules), `"role": "layers"` (technical layers) or `"role": "patterns"` (pattern groups such as repositories or services). A group of the `domain` view may list in `"interface"` the selectors of the elements other groups may use, and an `interface` holds for the group's subgroups too. Both are part of the architecture file: every command that reads it accepts them, `describe` names the roles, and the viewer keeps them when it exports views. A copied view in the viewer has no role. Two views with the same role, or a `role` other than these three, make the architecture file invalid, so every command that reads it exits 2. In the viewer roles and interfaces come from the architecture file, as rules do: the viewer shows them but does not edit them ([[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]]).
+**Roles.** A view of the architecture file may say `"role": "domain"` (its groups are the domain's parts, called domain groups here, not to be confused with build modules), `"role": "layers"` (technical layers) or `"role": "patterns"` (pattern groups such as repositories or services). A group of the `domain` view may list in `"interface"` the selectors of the elements other groups may use, and an `interface` holds for the group's subgroups too. Both are part of the architecture file: every command that reads it accepts them, `describe` names the roles, and a save in edit mode keeps them. A view copied there has no role. Two views with the same role, or a `role` other than these three, make the architecture file invalid, so every command that reads it exits 2. Roles and interfaces are set in the architecture file: the viewer and edit mode show them but do not edit them ([[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]]).
 
 **Terms.**
 - *A group's lines* are the lines (`loc`) of the project's files whose top-level elements are all in that innermost group. A file whose top-level elements are in different groups counts for none.
@@ -88,7 +88,7 @@ The fixture's architecture file with `"role": "layers"` added to the view `layer
 - [ ] Without the `layers` role, or with the role on a copy of the view without its rules, 2.1.1 has no value, sub-category 2.1 has no score, and the report gives no MMI and no hierarchy score and names 2.1.
 - [ ] A model without `cc` leaves 1.3.4 without a value, and sub-category 1.3 is still 10.
 - [ ] A second view with `"role": "layers"`, or a view with `"role": "tiers"`, makes `check`, `describe` and `evaluate mmi` exit 2.
-- [ ] A view with `role` and a group with `interface`, exported from the viewer and read back, keep both, and a view copied in the viewer has no role.
+- [ ] A file whose view has a `role` and whose group has an `interface` keeps both when edit mode saves it, and a view copied there has no role.
 
 ## Hierarchy
 

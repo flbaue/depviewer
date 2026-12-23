@@ -4,8 +4,8 @@ type: functional-requirement
 title: "Try moving an element and see the effect"
 status: draft
 created: 2026-12-06
-updated: 2026-12-06
-sources: ["[[SRC-050-chat-strategic-product-review]]"]
+updated: 2026-12-23
+sources: ["[[SRC-050-chat-strategic-product-review]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -28,16 +28,16 @@ Before a refactoring, a team wants to know whether moving a class breaks a cycle
 
 ## Requirement
 
-The viewer moves a file or type to another package without changing code, and shows the arcs, levels and cycles as they would be.
+In [[DT-032-edit-mode]], a user moves a file or type to another package without changing code, and the app shows the arcs, levels and cycles as they would be.
+
+The core resolves the patterns for the new place, so the moved element gets the group that place gives it. An agent can ask for the same without the app, and the PR adds that way to the table in [[FR-159-let-agents-edit-the-architecture-as-developers-do]].
 
 ## Acceptance criteria
 
 - [ ] Moving `PriceCalculator` into `com.example.domain` in the fixture removes the cycle of domain and service from the picture.
+- [ ] An agent gets the same cycles for that move without a browser.
 
 ## Hierarchy
 
 - **Parent:** [[FR-088-explore-and-share-the-picture-beyond-the-tree]]
 - **Children:** none.
-
-> [!note] Open points
-> The viewer does not resolve patterns ([[CON-005-selectors-are-resolved-only-in-the-scanner-core]]), so a moved element keeps the group its old place gave it.

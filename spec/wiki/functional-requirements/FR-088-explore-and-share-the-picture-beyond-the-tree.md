@@ -4,8 +4,8 @@ type: functional-requirement
 title: "Explore and share the picture beyond the tree"
 status: draft
 created: 2026-12-06
-updated: 2026-12-06
-sources: ["[[SRC-050-chat-strategic-product-review]]"]
+updated: 2026-12-23
+sources: ["[[SRC-050-chat-strategic-product-review]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -28,7 +28,7 @@ The tree with arcs shows details well, but not the whole at once, and what a use
 
 ## Requirement
 
-The viewer gives an overview, shares its state as a link and as an image, links into the IDE, lets users try a move and guides first-time users.
+The viewer gives an overview, shares its state as a link and as an image, links into the IDE and guides first-time users. Edit mode lets users try a move.
 
 ## Hierarchy
 
