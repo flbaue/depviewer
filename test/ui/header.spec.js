@@ -151,7 +151,7 @@ test('FR-134: the menu Show holds the orders and toggles, and the lines between 
   expect(await page.locator('#rows .row.sep').count()).toBeGreaterThan(0);
   await showMenu(page).click();
   const menu = page.locator('#showMenu .menu-list');
-  await expect(menu.locator('#sort button')).toHaveText(['Levelize', 'A–Z', 'Lines', 'Elements']);
+  await expect(menu.locator('#sort button:visible')).toHaveText(['Levelize', 'A–Z', 'Lines', 'Elements']);
   for (const name of ['Tests', 'External', 'Parent deps', 'Only groups']) await expect(menu.getByRole('checkbox', { name })).toHaveCount(1);
   await menu.getByRole('button', { name: 'A–Z' }).click();
   await expect(menu.getByRole('button', { name: 'A–Z' })).toHaveAttribute('aria-pressed', 'true');

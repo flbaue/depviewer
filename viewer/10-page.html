@@ -351,6 +351,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
     <div class="menu-list">
       <div class="lbl" id="sortLabel">Order</div>
       <div id="sort" role="group" aria-labelledby="sortLabel">
+        <button data-v="rules" aria-pressed="false" title="Order the groups as the rule for layers lists them" hidden>As in the rules</button>
         <button data-v="levelize" class="on" aria-pressed="true" title="Order siblings so that everything depends only on things below it">Levelize</button>
         <button data-v="alpha" aria-pressed="false">A–Z</button>
         <button data-v="loc" aria-pressed="false" title="Lines of code">Lines</button>

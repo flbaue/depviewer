@@ -75,13 +75,17 @@ In **Rules**, the details start with the broken rules:
   checked with the old groups, until you scan again or undo the change.
 - The lists of a selected row show first what breaks a rule.
 
-The switch changes only what you see, not the rules or the result of `check`. It sets the order back to
-**Levelize**. In both, the details end with how complete the scan is per language.
+The switch changes only what you see, not the rules or the result of `check`. It sets the
+[order](#sorting-and-levels) back to the first one. In both, the details end with how complete the scan is per language.
 
 ## Sorting and levels
 
-- **Levelize** (default) orders siblings so that each one only depends on rows below it.
+- **Levelize** orders siblings so that each one only depends on rows below it.
   Separator lines mark the levels. Siblings in a cycle share a level.
+- **As in the rules** puts the groups in the order of the view's first rule of the kind `layers`, and
+  levelizes the rows inside each group. A view with such a rule starts with it. A dependency from a lower
+  to a higher layer then points upward. Groups the rule does not list stand below the others. The focus
+  **Cycles** does not offer it.
 - **A–Z**, **Lines** (lines of code) and **Elements** (number of types and members) are the
   other orders.
 - `+`/`−` or a double-click opens or closes a single row.
