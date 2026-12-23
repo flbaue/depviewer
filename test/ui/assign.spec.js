@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { page_, row, tree, openPhysical } = require('./helpers');
 
 const choice = page => page.locator('#pbody select[data-assign]');
-const pick = (page, name) => row(page, name).locator('.nm').click();
+const pick = (page, name) => row(page, name).first().locator('.nm').click();
 const press = async (page, ...keys) => { for (const k of keys) await page.keyboard.press(k); };
 const until = async (page, key, done, what) => { for (let i = 0; i < 80; i++) { if (await done()) return; await page.keyboard.press(key); } throw new Error('not reached: ' + what); };
 const under = async (page, name) => { // the group a row is in
@@ -20,6 +20,8 @@ test('FR-137: with the keyboard alone a package goes to a new group and then to 
   const toChoice = () => until(page, 'Tab', () => page.evaluate(() => document.activeElement.matches('#pbody select[data-assign]')), 'the choice');
   await toChoice();
   await press(page, 'n'); // the next choice with this letter, also in a closed list
+  await expect(page.locator('#pbody .ask')).toHaveText('Press Enter to create it');
+  await press(page, 'Enter');
   await expect(page.locator('.gname')).toBeFocused();
   await page.keyboard.type('Messaging');
   await press(page, 'Enter');
@@ -62,4 +64,25 @@ test('FR-137: without a view, "New group…" creates a view with the group and t
   await expect(page.locator('#viewSel option:checked')).toHaveText('View 1');
   expect((await tree(page)).slice(0, 2)).toEqual(['Domain@0', 'com.example.domain@1']);
   await expect(page.locator('#pbody h2').first()).toHaveText('com.example.domain');
+});
+
+test('FR-137: moving through the closed list of groups creates none', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await pick(page, 'Order.java');
+  await choice(page).focus();
+  for (let i = 0; i < 6; i++) await press(page, 'ArrowDown');
+  await expect(page.locator('#pbody .ask')).toHaveCount(1);
+  await expect(page.locator('#rows .row.grp')).toHaveCount(5);
+  await press(page, 'ArrowUp');
+  await expect(page.locator('#pbody .ask')).toHaveCount(0);
+  await expect(choice(page).locator('option:checked')).toHaveText('Infrastructure');
+  await press(page, 'ArrowDown', 'Tab'); // leaving it creates none, too
+  await expect(choice(page).locator('option:checked')).toHaveText('Infrastructure');
+  await expect(page.locator('#rows .row.grp')).toHaveCount(5);
+});
+
+test('FR-137: a member says how its type got its group', async ({ page }) => {
+  await page.goto(page_('fixture-arch.html') + '?level=4');
+  await pick(page, 'save(Order)');
+  await expect(page.locator('#pbody .kv')).toContainText('by pattern');
 });
