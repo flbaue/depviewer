@@ -87,7 +87,7 @@ let laid = { arcs: null, geo: null, list: [], spots: null };
 function drawLabels(on) {
   if (laid.arcs !== arcs || laid.geo !== geo) {
     const shown = new Set(arcs), list = labels.map(l => ({ l, a: l.arcs.find(a => shown.has(a)) })).filter(x => x.a);
-    laid = { arcs, geo, list, spots: list.length <= 3 || st.pick ? spotsOf(list) : null };
+    laid = { arcs, geo, list, spots: list.length <= 3 || st.sel || st.selArc || st.selCyc ? spotsOf(list) : null };
   }
   const spots = laid.spots || (on.size ? spotsOf(laid.list.map(({ l }) => ({ l, a: l.arcs.find(a => on.has(a)) })).filter(x => x.a)) : []);
   // As with rows and arcs, many are in the DOM only around the visible part.

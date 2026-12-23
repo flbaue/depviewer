@@ -129,3 +129,14 @@ test('FR-141: hovering stays fast with a thousand labels', async ({ page }, info
   });
   expect(ms).toBeLessThan(100);
 });
+
+test('FR-141: no label stays when the selected arc is closed away', async ({ page }, info) => {
+  await openChecked(page, info, { rules: strict });
+  await clickArc(page, 'Order.java', 'Status.java');
+  await row(page, 'com.example.domain').locator('.tog').click();
+  await page.mouse.move(1270, 700);
+  expect((await red(page)).length).toBeGreaterThan(3);
+  await expect(labels(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(labels(page)).toHaveCount(0);
+});
