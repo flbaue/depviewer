@@ -9,7 +9,7 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
 
 - **Persisted view keys.** User views (localStorage, exported JSON, `--views`) assign elements by
   key: `R:<module>`, `P:<module>:<package>`, `F:<module>:<path>`, `X`, `XP:<package>`,
-  `XT:<qualified type>`, `T:<module>:<qualified name>` (viewer support pending). Changing how these are built breaks saved views.
+  `XT:<qualified type>`, `T:<module>:<qualified name>`. Changing how these are built breaks saved views.
   During the beta a better design may do that without a migration in `loadViews()`, but the PR and the
   release notes must say so ([CON-006](../spec/wiki/constraints/CON-006-persisted-view-keys-keep-their-meaning.md)).
 - Exported view format: `{ "version"?: 1, "current"?: id, "views": [ { id, name, groups: [{id, name, color, parent?: groupId, match?: [selector]}], assign: { key: groupId | "" }, rules?: [rule] } ] }`;
@@ -50,6 +50,9 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
   `isolate()` at every drawing: set `st.pick` with `setPick()`, never those two
   ([FR-135](../spec/wiki/functional-requirements/FR-135-isolate-the-arcs-of-a-selection.md)). `allArcs` are the arcs of the visible
   rows, `arcs` those that show with the selection. `data-a` counts in `arcs`.
+- A type in another group than its file is not below its file row (`n.apart`). `n.file` is the file row above, `fileOf(n)` the file
+  in the project. Copies of a type share a key ([FR-132](../spec/wiki/functional-requirements/FR-132-group-types-independently-in-the-viewer.md)).
+  In `matched` and `excluded` each copy is `#` and its index instead, which is never stored.
 - A row is `H` pixels high: 24, or 44 below 700 pixels (`phone()`). `draw()` sets it and `--h`. Never write 24.
 - Short texts after a name come from `notes(n)`: `extraWidth(n)` keeps room for them, so that no arc covers them.
 - A row shows `shortName(n)`. The full name must stay reachable: `#full` on hover and focus, the details and the `.sr` text.

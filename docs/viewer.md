@@ -117,10 +117,11 @@ changing it. Each view is an independent set of groups; keep as many as you like
 - **New group** creates an empty group, and a view if none is selected. **+ Sub** on a group row
   creates a nested group; you can also drag one group onto another, or pick a parent in the
   group's details.
-- Drag modules, packages or files onto a group row, or pick the group in the details panel of a
+- Drag modules, packages, files or types onto a group row, or pick the group in the details panel of a
   selected element. The choice also has **Not in a group** and **New group…**, which creates a group with
-  the element in it. A package takes everything inside it; a more specific assignment wins. Types
-  and members move with their file. Dragging an element (or a group) onto an ungrouped row moves
+  the element in it. A package takes everything inside it; a more specific assignment wins. A type
+  in another group than its file stands below its package there, and copies of a type in several source
+  sets move together. Members move with their type. Dragging an element (or a group) onto an ungrouped row moves
   it back out.
 - A coloured rail at the left edge shows the group of each row, with one more rail for each nested
   group. Code without a group stands under the row **Not in a group**. With a single module, only

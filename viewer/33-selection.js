@@ -8,7 +8,7 @@
 const rowPick = (n, viaPanel = false) => ({ row: n.key, o: n.origin || (n.okey ? n : null), viaPanel });
 // A place is the pair of files of a reference, or of a file and an external package (DT-027).
 const placeOf = e => (e.f.unit || e.f).i + '>' + (e.t.unit || e.t).i;
-const unitOrd = n => (n.file || n).ord;
+const unitOrd = n => (n.unitRow || n).ord;
 const inTreeOrder = (a, b) => unitOrd(a.f) - unitOrd(b.f) || unitOrd(a.t) - unitOrd(b.t);
 const arcPick = (a, viaPanel = false) => ({ arc: a.key, place: placeOf(a.edges.reduce((m, e) => inTreeOrder(e, m) < 0 ? e : m)), viaPanel });
 

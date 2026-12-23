@@ -59,7 +59,8 @@ function renderPanel() {
   const sum = l => l.reduce((s, e) => s + e.c, 0);
   const cycWith = n.cyc ? (n.parent && n.parent !== M.free ? n.parent.sorted : M.top).filter(x => x !== n && x.scc === n.scc) : [];
   const kv = [['Kind', (KIND_LABEL[n.k] || n.k) + (n.v && VIS[n.v] && !n.ext ? ` · ${VIS[n.v]}` : '') + (n.st ? ' · static' : '')]];
-  if (n.file && LEVEL[n.k] >= 2 && !n.ext) kv.push(['Location', `${n.file.path || n.file.n}${n.line > 1 ? ':' + n.line : ''}`]);
+  const file = !n.ext && LEVEL[n.k] >= 2 && fileOf(n);
+  if (file) kv.push(['Location', `${file.path || file.n}${n.line > 1 ? ':' + n.line : ''}`]);
   if (n.loc) kv.push(['Lines', n.loc]);
   if (n.elems) kv.push(['Elements', n.elems]);
   if (st.sort === 'levelize' && n !== M.free) kv.push(['Level', n.level]);
@@ -71,7 +72,7 @@ function renderPanel() {
       .sort((a, b) => origLabel(a).localeCompare(origLabel(b)));
     extra = `<h3>Assigned (${items.length})</h3>` + (items.length
       ? `<ul style="padding-left:0">${items.map(o => `<li class="item" data-o="${esc(o.okey)}"><button class="ref">${icon(o)}${esc(origLabel(o))}</button><button class="x" data-unassign="${esc(o.okey)}" title="Remove from group" aria-label="Remove ${esc(origLabel(o))} from the group">✕</button></li>`).join('')}</ul>`
-      : `<p class="help">Nothing directly. Drag packages, files or modules onto the group row${n.children.some(c => c.k === 'group') ? ', or into one of its subgroups' : ''}.</p>`);
+      : `<p class="help">Nothing directly. Drag packages, files, types or modules onto the group row${n.children.some(c => c.k === 'group') ? ', or into one of its subgroups' : ''}.</p>`);
   }
   let gs = groupSelect(n);
   if (n.k === 'group') {
