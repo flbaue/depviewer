@@ -10,13 +10,28 @@ const inRules = () => st.focus === 'rules' && rulesOf(curView()).length > 0;
 // The focus a view opens with, or the one the user chose, in the order it starts with.
 function startFocus(focus = 'rules') {
   st.focus = focus;
-  st.sort = 'levelize';
+  st.sort = rulesOrder(curView()) ? 'rules' : 'levelize';
   press('#sort button', b => b.dataset.v === st.sort);
   if (st.pick && st.pick.cycle) st.pick = null;
   entry = null;
   resetLists();
 }
+// The order "As in the rules": the rank of a sibling by the first rule for layers (FR-144), or null without one.
+// A parent has the rank of its highest listed subgroup. What the rule does not list stays below, levelized.
+function rulesOrder(v) {
+  const rule = inRules() && rulesOf(v).find(r => r.kind === 'layers' && Array.isArray(r.order));
+  if (!rule) return null;
+  const ranks = new Map(), last = rule.order.length + 1;
+  rule.order.forEach((id, i) => {
+    const seen = new Set();
+    for (let g = v.groups.find(x => x.id === id); g && !seen.has(g.id); g = v.groups.find(x => x.id === g.parent)) { seen.add(g.id); if (!ranks.has(g.id)) ranks.set(g.id, i); }
+  });
+  return n => n.k !== 'group' ? last + (n.k === 'ext-root' ? 1 : 0) : ranks.has(n.gid) ? ranks.get(n.gid) : last - 1;
+}
+const byLevel = (n = null) => st.sort === 'levelize' || st.sort === 'rules' && !(n && n.k === 'group');   // are siblings levelized?
+
 function showFocus() {
+  $('#sort [data-v="rules"]').hidden = !rulesOrder(curView());
   $('#focus').hidden = !rulesOf(curView()).length;
   press('#focus button', b => b.dataset.v === (inRules() ? 'rules' : 'cycles'));
 }

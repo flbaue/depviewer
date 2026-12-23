@@ -1,6 +1,6 @@
 // Labels on arcs and rows (spec/wiki/functional-requirements/FR-141-label-the-arcs-and-rows-that-break-rules.md).
 const { test, expect } = require('@playwright/test');
-const { openChecked, noCycleRule, strict, page_, row, arcList, clickArc } = require('./helpers');
+const { openChecked, noCycleRule, strict, row, arcList, clickArc } = require('./helpers');
 
 const labels = page => page.locator('#labels .lab');
 const red = async page => (await arcList(page)).filter(a => a.cls === 'viol').map(a => a.from + ' > ' + a.to).sort();
@@ -14,7 +14,7 @@ test('FR-141: an arc that breaks two rules is red with one label, and with warni
   await expect(labels(page)).toHaveText(['Breaks 2 rules']);
   await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.forEach(r => { r.severity = 'warning'; }); }, name: 'warn' });
   expect(await red(page)).toEqual([]);
-  expect((await arcList(page)).find(a => a.from + ' > ' + a.to === BROKEN).cls).toBe('down');
+  expect((await arcList(page)).find(a => a.from + ' > ' + a.to === BROKEN).cls).toBe('up');   // in the order of the rules (FR-144)
   await expect(labels(page)).toHaveText(['2 warnings']);
   await expect(mark(page, 'Domain')).toHaveText('1 to check');
   await expect(row(page, 'Domain').locator('.sr')).toContainText('1 to check');
@@ -50,10 +50,11 @@ test('FR-141: the rows of the groups count the places that start in them, and mo
   await expect(mark(page, 'Core')).toHaveText('1 broken');
 });
 
-test('FR-141: of a cycle that a rule forbids only the arcs upward at the start are red, whatever the order', async ({ page }) => {
-  await page.goto(page_('fixture-arch.html'));
+test('FR-141: of a cycle that a rule forbids only the arcs upward at the start are red, whatever the order', async ({ page }, info) => {
+  // Without a rule for layers the view starts with Levelize (FR-144).
+  await openChecked(page, info, { rules: v => { v.rules = v.rules.filter(r => r.id === 'no-pkg-cycles'); } });
   const before = await red(page);
-  expect(before).toEqual([BROKEN, 'OrderService.java > Order.java', 'OrderService.java > OrderRepository.java', 'OrderService.java > Status.java']);
+  expect(before).toEqual(['OrderService.java > Order.java', 'OrderService.java > OrderRepository.java', 'OrderService.java > Status.java']);
   await page.click('#showMenu > summary');
   for (const order of ['alpha', 'loc', 'elems']) { await page.click(`#sort button[data-v=${order}]`); expect(await red(page)).toEqual(before); }
 });

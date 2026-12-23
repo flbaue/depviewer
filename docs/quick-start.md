@@ -77,7 +77,7 @@ open myproject.html
     get a red bar on their left edge.
 - **Collapsed rows roll up** everything inside them: the arcs of a collapsed package are the
   dependencies of all its files.
-- **Levelize** (the default sort) puts every element above the elements it depends on. Lines
+- **Levelize** (the default sort without a rule for layers) puts every element above the elements it depends on. Lines
   between rows separate levels. In a clean design almost all arcs are grey.
 - The overview shows totals and how many cycles there are, at which level.
 
@@ -90,7 +90,7 @@ open myproject.html
 | See what a row uses and what uses it | **Hover** the row to see its arcs stand out, or **click** it to hide all others |
 | See the individual references | **Click** a row or an arc. The details panel lists every reference with kind and file:line. Click one to see it in the tree |
 | Find an element | Type in **Find…**, then **Enter** for the next match (**Shift+Enter** for the previous) |
-| Sort differently | **Show:** Levelize · A–Z · Lines · Elements (lines of code / number of types and members) |
+| Sort differently | **Show:** As in the rules · Levelize · A–Z · Lines · Elements (lines of code / number of types and members) |
 | Hide noise | In **Show**, untick **Tests** and **External** (JDK and library types); tick **Parent deps** to also see members using their own class |
 | Clear the selection | **Esc** |
 

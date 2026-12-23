@@ -38,6 +38,7 @@ function analyze() {
   const byName = (a, b) => (KRANK[a.k] - KRANK[b.k]) || a.n.localeCompare(b.n);
   // Groups (and subgroups) stay above other siblings, levelized among themselves; External at the bottom.
   const groupsFirst = l => l.filter(c => c.k === 'group').concat(l.filter(c => c.k !== 'group' && c.k !== 'ext-root'), l.filter(c => c.k === 'ext-root'));
+  const rank = rulesOrder(curView());
   const start = new Map();   // the order the focus starts with, whatever the user chose since
   let sccN = 0;
   const proc = (parent, kids) => {
@@ -72,8 +73,10 @@ function analyze() {
     }
     kids.sort((a, b) => (b.level - a.level) || (a.sccKey < b.sccKey ? -1 : a.sccKey > b.sccKey ? 1 : 0) || byName(a, b));
     kids = groupsFirst(kids);
-    start.set(parent, kids);
-    if (st.sort !== 'levelize') kids = groupsFirst([...kids].sort(st.sort === 'loc' ? (a, b) => (b.loc - a.loc) || byName(a, b)
+    const asRules = rank ? [...kids].sort((a, b) => rank(a) - rank(b)) : kids;
+    start.set(parent, asRules);
+    if (st.sort === 'rules') kids = asRules;
+    else if (st.sort !== 'levelize') kids = groupsFirst([...kids].sort(st.sort === 'loc' ? (a, b) => (b.loc - a.loc) || byName(a, b)
       : st.sort === 'elems' ? (a, b) => (b.elems - a.elems) || byName(a, b) : byName));
     for (const c of kids) c.sorted = proc(c, c.children);
     return kids;
@@ -86,10 +89,10 @@ function analyze() {
     M.sorted = [...M.top.filter(n => n.k === 'group'), ...(free.sorted.length ? [free] : []), ...M.top.filter(n => n.k === 'ext-root')];
   }
   const separate = kids => {
-    for (let i = 1; i < kids.length; i++) kids[i].sep = kids[i].level !== kids[i - 1].level || kids[i].k === 'ungrouped' || kids[i - 1].k === 'ungrouped' || (kids[i].k === 'group') !== (kids[i - 1].k === 'group');
+    for (let i = 1; i < kids.length; i++) kids[i].sep = kids[i].level !== kids[i - 1].level || kids[i].k === 'ungrouped' || kids[i - 1].k === 'ungrouped' || kids[i].k === 'group' && st.sort === 'rules' || (kids[i].k === 'group') !== (kids[i - 1].k === 'group');
     for (const k of kids) separate(k.sorted);
   };
-  if (st.sort === 'levelize') separate(M.sorted);
+  if (byLevel()) separate(M.sorted);
   for (const e of active) e.cyc = !e.nest && e.a.scc === e.b.scc;
   // Every element's place in the order at the start: first what shows, then the rest.
   let at = 0;

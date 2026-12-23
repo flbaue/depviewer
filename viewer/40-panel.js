@@ -69,7 +69,7 @@ function renderPanel() {
   if (file) kv.push(['Location', `${file.path || file.n}${n.line > 1 ? ':' + n.line : ''}`]);
   if (n.loc) kv.push(['Lines', n.loc]);
   if (n.elems) kv.push(['Elements', n.elems]);
-  if (st.sort === 'levelize' && n !== M.free) kv.push(['Level', n.level]);
+  if (byLevel(n) && n !== M.free) kv.push(['Level', n.level]);
   if (n.k === 'module' && !n.ext) for (const [lang, what] of provenanceOf(n.mod)) kv.push([esc(lang), what]);
   let extra = '';
   if (n.k === 'group') {
