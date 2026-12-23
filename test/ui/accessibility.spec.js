@@ -35,6 +35,11 @@ for (const [name, use] of Object.entries({
       await page.evaluate(() => document.querySelectorAll('#pbody details').forEach(d => { d.open = true; }));
       await violations(page, 'details of a file');
       await clickArc(page, 'Order.java', 'PriceCalculator.java');
+      await page.setViewportSize({ width: page.viewportSize().width, height: 480 });
+      await page.locator('#pbody li[data-e] button').first().click();
+      await violations(page, 'marked reference and the button to the other end');
+      await row(page, 'com.example').locator('.nm').click();
+      await violations(page, 'details of a package');
       await page.click('#viewMenu summary');
       await violations(page, 'details of an arc, open menu');
       await page.goto(page_('viewer.html'));
