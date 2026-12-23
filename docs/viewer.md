@@ -181,17 +181,21 @@ Scanned with `--views architecture.json` (or `check --out`), a view with `match`
 
 - An element placed by a pattern says **by pattern** next to its group in the details. Dragging it
   elsewhere, also onto an ungrouped row, is a manual assignment and says **manual (overrides
-  pattern)**. Its **✕** removes the manual assignment, and the pattern applies again. The viewer
-  does not edit patterns or rules, and places a type matched on its own with its file.
+  pattern)**. Its **✕** removes the manual assignment, and the pattern applies again.
+- The details of a group have a field with its **Patterns**, one [selector](usage.md#selectors) per line.
+  A line that is no selector is named and not stored. The tree does not change at once: use *Export
+  views* and scan with the exported file. Rules are edited in the file only.
+- Patterns you edited stay in this browser, also when the file changed since, until the file has the same.
+  The group's details then say so and offer **Take the file's patterns**. Without a selection, the details
+  list every group that is not as in the file, and **Take the file's version** replaces the whole view.
 - An arc's details list the rule violations on it, with rule, severity and **exact** or **by name**
   (Kotlin). An arc with an error is drawn blue even when it points downward, and a caption says so. An
   element that `no-ungrouped` reports lists the rule in its own details.
-- *Export views* writes `version`, `match`, `rules` and every other field of the file, such as
-  `exclude` and `$schema`, back unchanged, with your manual assignments and without what the
-  scanner resolved. Patterns, rules, violations and those other fields always come from the
-  embedded file, and groups or views new in it are added. Groups and manual assignments already
-  stored in this browser win over the file's: after a change to `assign` or a group's parent in the
-  file, delete the view in the browser (or use a private window) to see the file's version.
+- *Export views* writes `version`, `rules`, `match` and every other field of the file, such as
+  `exclude` and `$schema`, back unchanged, with your edited patterns and manual assignments and without what the
+  scanner resolved. Rules, violations and those other fields always come from the embedded file, and
+  groups or views new in it are added. Groups, manual assignments and edited patterns already stored in
+  this browser win over the file's.
 
 ## Large projects
 

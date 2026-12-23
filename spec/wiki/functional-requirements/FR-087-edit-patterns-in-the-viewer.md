@@ -16,8 +16,8 @@ priority: Could
 lane: backbone
 order: 3
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-23T18:12:27Z"
 ---
 
 # Edit patterns in the viewer

@@ -122,7 +122,7 @@ function announcePanel() {
 let shown = '', shownPick = null, shownOrigin = null;
 function showPanel() {
   const had = pbody.contains(document.activeElement) ? document.activeElement : null;
-  const id = e => e.tagName + JSON.stringify(e.dataset) + (e.tagName === 'SELECT' ? '' : e.textContent), was = had && id(had);
+  const id = e => e.tagName + JSON.stringify(e.dataset) + (/^(SELECT|TEXTAREA)$/.test(e.tagName) ? '' : e.textContent), was = had && id(had);
   const subject = panelSubject(), origin = st.sel && st.sel.origin;
   // In another group the row of the same package can have another key.
   const same = subject === shown || !!origin && origin === shownOrigin && st.pick === shownPick;
@@ -132,7 +132,7 @@ function showPanel() {
   renderPanel();
   const back = backInOverview(!!had);
   if (!had) { if (!same) announcePanel(); return; }
-  const to = same && [...pbody.querySelectorAll('button, select, summary')].find(e => id(e) === was);
+  const to = same && [...pbody.querySelectorAll('button, select, summary, textarea')].find(e => id(e) === was);
   if (!to) { if (!back) focusHeading(); return; }
   const closed = to.closest('details:not([open])');
   if (closed) closed.open = true;
