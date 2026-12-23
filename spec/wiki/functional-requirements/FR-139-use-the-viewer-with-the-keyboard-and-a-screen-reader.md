@@ -4,7 +4,7 @@ type: functional-requirement
 title: Use the viewer with the keyboard and a screen reader
 status: draft
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 20
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-23T07:19:34Z"
 ---
 
 # Use the viewer with the keyboard and a screen reader

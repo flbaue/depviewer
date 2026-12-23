@@ -3,7 +3,7 @@
 This file is for AI agents and extends the [AGENTS.md](../AGENTS.md) at the root, whose workflow,
 rules and invariants still apply. Paths in code spans are relative to the repository root unless a list names the files of one folder; links are relative to this file.
 
-Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `30-analysis.js` and `40-panel.js` (one IIFE across the three) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
+Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `30-analysis.js`, `35-keyboard.js` and `40-panel.js` (one IIFE across the four, whose last lines load the data, so every `const` comes before them) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
 
 ## Invariants
 
@@ -39,6 +39,11 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
 - Rows and arcs are virtualised ([CC-007](../spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md)): only rows `win.lo..win.hi`
   are in `#rows`. Never map DOM children to `rows` by index; use `data-r` / `rowEl(r)`, and expect
   `rowEl` to return `null` for rows outside the window.
+- The tree keeps the keyboard focus itself (`#rows`, one tab stop) and names the active row in
+  `aria-activedescendant` ([FR-139](../spec/wiki/functional-requirements/FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader.md)). Never focus a row. Move with `goTo(n)` or `setActive(n)`. Buttons in a
+  row have `tabindex="-1"` and are hidden from screen readers, so the details must offer the same action.
+- Render the panel with `showPanel()`, not `renderPanel()`: it keeps the focus in the panel and
+  announces the change. What a user can click in the panel is a `button`.
 
 ## Conventions
 

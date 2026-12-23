@@ -4,7 +4,7 @@ type: quality-requirement
 title: "The viewer reads well in light, dark and on a narrow screen"
 status: review
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: ["[[ISS-012-what-makes-the-viewer-readable-on-a-narrow-screen]]", "[[ISS-017-which-delivered-viewer-requirements-still-lack-a-ui-scenario]]"]
 tags: [quality-requirement]
@@ -33,4 +33,6 @@ Changes to layout or CSS are checked in light mode, dark mode and at phone width
   - With forced colours, the active values of depth and [[DT-028-focus|focus]] and the selected row differ from the others in more than bold text, and the rails, anchors and arcs are visible.
 
 **Applies to.** [[BB-013-viewer]].
+**Coverage.** `test/ui/accessibility.spec.js` checks axe-core, text spacing and forced colours, `test/ui/narrow.spec.js` the width and the text on screen, and `test/checks/viewer_contrast.py` text on every row colour and control borders. Not met yet: the contrast of arcs, also while a row is hovered, and a second sign for red arcs. They come with [[FR-133-show-a-plain-tree-with-captioned-arcs]], [[FR-135-isolate-the-arcs-of-a-selection]] and [[FR-141-label-the-arcs-and-rows-that-break-rules]].
+
 **Tensions.** None known.
