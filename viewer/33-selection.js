@@ -33,6 +33,7 @@ function isolate() {
     if (n) { p.row = n.key; st.sel = n.rp; } else st.pick = null;   // a deleted group
   }
   arcs = st.selArc ? [st.selArc] : st.sel ? allArcs.filter(a => belongs(a, st.sel)) : allArcs;
+  if (!arcs.includes(st.hoverArc)) st.hoverArc = null;
   rowArcs = new Map();
   const add = (n, i) => { let l = rowArcs.get(n); if (!l) rowArcs.set(n, l = []); l.push(i); };
   arcs.forEach((a, i) => { add(a.from, i); add(a.to, i); });
@@ -85,7 +86,7 @@ endEl.addEventListener('click', () => { if (endRow) goTo(endRow); });
 
 // An entry under "References" opens both ends and selects the arc between them. The panel keeps the list the
 // entry is in until something else is selected or the groups change.
-let frozen = false;
+let frozen = false, panelRow = null;   // the row whose details the panel shows, also while an arc from its list is selected
 function followRef(i) {
   const e = D.edges[i];
   openTo(e.f); openTo(e.t);

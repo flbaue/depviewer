@@ -148,4 +148,3 @@ function focus() {
 }
 
 function refresh() { analyze(); draw(); showPanel(); }
-
