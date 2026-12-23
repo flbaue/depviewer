@@ -15,7 +15,8 @@ plain words.
 ## Shipped
 
 The releases without a number group what came out in the tags `v0.1.0` to `v0.4.1` by topic, not by
-the order it was built in. The two m6 releases came out as `v0.5.0`. Together their 82 requirements are the
+the order it was built in. The two m6 releases came out as `v0.5.0` and m12 as `v0.6.0`.
+Together their 96 requirements are the
 [functional requirements](../spec/wiki/functional-requirements/) with `delivery: implemented` or
 `outdated`, and FR-105, whose option a later requirement removed.
 
@@ -151,11 +152,9 @@ The first scan of a mixed repository comes out right without workarounds: folder
 - [FR-119 Count errors per language and mark incomplete languages](../spec/wiki/functional-requirements/FR-119-count-errors-per-language-and-mark-incomplete-languages.md)
 - [FR-131 Keep classes with the same name in different source sets](../spec/wiki/functional-requirements/FR-131-keep-classes-with-the-same-name-in-different-source-sets.md)
 
-## Planned
-
 ### m12: viewer redesign
 
-The viewer gets a new design: it opens with the broken rules, isolates what a user selects, works on narrow windows and phones, meets WCAG 2.1 AA, and edits the patterns of an architecture file. It ships after m6 and before m7, although its number is higher. When it is delivered, the maintainer tags it. The tag is planned as `v0.6.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-019-m12-viewer-redesign.md))
+The viewer gets a new design: it opens with the broken rules, isolates what a user selects, works on narrow windows and phones, meets WCAG 2.1 AA, and edits the patterns of an architecture file. It shipped after m6 and before m7, although its number is higher. Released as `v0.6.0` on 2026-12-23. ([Roadmap entry](../spec/wiki/roadmap/RDM-019-m12-viewer-redesign.md))
 
 - [FR-139 Use the viewer with the keyboard and a screen reader](../spec/wiki/functional-requirements/FR-139-use-the-viewer-with-the-keyboard-and-a-screen-reader.md)
 - [FR-133 Show a plain tree with captioned arcs](../spec/wiki/functional-requirements/FR-133-show-a-plain-tree-with-captioned-arcs.md)
@@ -171,6 +170,8 @@ The viewer gets a new design: it opens with the broken rules, isolates what a us
 - [FR-143 Show accepted violations apart from new ones](../spec/wiki/functional-requirements/FR-143-show-accepted-violations-apart-from-new-ones.md)
 - [FR-144 Order the groups as in the rules](../spec/wiki/functional-requirements/FR-144-order-the-groups-as-in-the-rules.md)
 - [FR-087 Edit patterns in the viewer](../spec/wiki/functional-requirements/FR-087-edit-patterns-in-the-viewer.md)
+
+## Planned
 
 ### m13: edit mode
 
