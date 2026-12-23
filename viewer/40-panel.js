@@ -260,7 +260,7 @@ pbody.addEventListener('click', ev => {
   if (li.dataset.e) { followRef(+li.dataset.e); return; }
   let n = null;
   if (li.dataset.k) n = M.byKey.get(li.dataset.k);
-  else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && findDisplay(o); }
+  else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && shownRow(o); }
   if (n && li.dataset.o && !st.pick) leaveOverview('[data-o]', x => x.dataset.o === li.dataset.o);
   if (n) reveal(n, true);
 });
@@ -311,7 +311,7 @@ window.addEventListener('drop', ev => {
 });
 
 let raf = 0, lastW = 0;
-new ResizeObserver(() => { if (view.clientWidth === lastW) return renderWindow(false); lastW = view.clientWidth; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }).observe(view);
+new ResizeObserver(() => { if (view.clientWidth === lastW) { renderWindow(false); return drawPins(); } lastW = view.clientWidth; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }).observe(view);
 view.addEventListener('scroll', () => { renderWindow(false); drawPins(); }, { passive: true });
 
 // ?bench: click through the expensive actions once and publish their times in ms, including
