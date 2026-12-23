@@ -37,3 +37,5 @@ It changes the architecture. It needs the project, its toolchain and depviewer.
 ## Agents and developers
 
 While the pages were written, the maintainer added: everything the developer can do in edit mode, an agent should also be able to do. When an agent makes edits, a developer should be able to review and edit them, and also the other way around.
+
+What an agent can do today: edit groups, patterns and rules in `architecture.json`, check the effect and update the baseline, the last two also over MCP. Neither side can easily see what the other changed and what it means.

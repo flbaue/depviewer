@@ -30,7 +30,7 @@ While an agent or the user moves code, the picture must follow without losing th
 
 *Rescan* scans the folders again with the same options and keeps the draft, the undo steps, the open rows and the selection where their elements still exist. depviewer does not watch the files, because a scan can take long. The app shows that a scan runs and stays usable.
 
-When the scan fails, the app shows the message and keeps the last model. Afterwards it says how many violations appeared and went away. When the architecture file changed too, the app says so and offers the choice of [[FR-153-save-the-draft-to-the-architecture-file]]. An assignment whose element is gone stays in the draft and is listed.
+When the scan fails, the app shows the message and keeps the last model. Afterwards it says how many violations appeared and went away. When the architecture file changed too, the app says so and offers the choices of [[FR-153-save-the-draft-to-the-architecture-file]]. An assignment whose element is gone stays in the draft and is listed.
 
 ## Acceptance criteria
 

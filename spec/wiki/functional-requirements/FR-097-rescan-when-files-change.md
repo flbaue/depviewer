@@ -4,8 +4,8 @@ type: functional-requirement
 title: "Rescan when files change"
 status: draft
 created: 2026-12-06
-updated: 2026-12-06
-sources: ["[[SRC-050-chat-strategic-product-review]]"]
+updated: 2026-12-23
+sources: ["[[SRC-050-chat-strategic-product-review]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -28,7 +28,7 @@ Scanning by hand after each change is easy to forget.
 
 ## Requirement
 
-`--watch` rescans when a source file changes and rewrites the output file. depviewer runs no server: the output stays one file.
+`--watch` rescans when a source file changes and rewrites the output file. `--watch` runs no server: the output stays one file. The server of [[FR-150-open-a-project-in-edit-mode]] does not watch files.
 
 ## Acceptance criteria
 

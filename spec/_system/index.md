@@ -231,6 +231,8 @@ every capture (the `sys42-capture` skill).
 - [[FR-155-rescan-in-edit-mode]] Rescan in edit mode (requirement, Should, m13-edit-mode, draft)
 - [[FR-156-make-the-viewer-read-only]] Make the viewer read-only (requirement, Should, m13-edit-mode, draft)
 - [[FR-157-show-the-architecture-on-every-scan]] Show the architecture on every scan (requirement, Should, m13-edit-mode, draft)
+- [[FR-158-review-changes-to-the-architecture-one-by-one]] Review changes to the architecture one by one (requirement, Should, m13-edit-mode, draft)
+- [[FR-159-let-agents-edit-the-architecture-as-developers-do]] Let agents edit the architecture as developers do (requirement, Should, m13-edit-mode, draft)
 
 ## Quality requirements
 
@@ -424,7 +426,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]] The model has no format version and no explicit keys (gap, major, open)
 - [[ISS-067-the-core-reads-back-the-model-it-wrote-as-untyped-json]] The core reads back the model it wrote as untyped JSON (gap, minor, open)
 - [[ISS-068-adding-a-language-changes-many-places-in-the-core]] Adding a language changes many places in the core (risk, minor, open)
-- [[ISS-069-evaluation-in-the-viewer-would-compute-the-scores-a-second-t]] Evaluation in the viewer would compute the scores a second time (risk, minor, open)
+- [[ISS-069-evaluation-in-the-viewer-would-compute-the-scores-a-second-t]] Evaluation in the viewer would compute the scores a second time (risk, minor, resolved)
 - [[ISS-070-what-can-a-scan-reuse-when-files-have-not-changed]] What can a scan reuse when files have not changed? (question, minor, open)
 - [[ISS-071-projects-with-the-same-title-share-saved-views]] Projects with the same title share saved views (gap, minor, open)
 - [[ISS-072-the-mcp-server-answers-nothing-while-a-tool-runs]] The MCP server answers nothing while a tool runs (gap, minor, open)

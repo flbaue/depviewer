@@ -174,7 +174,7 @@ The viewer gets a new design: it opens with the broken rules, isolates what a us
 
 ### m13: edit mode
 
-An architect shapes the architecture in the browser: `depviewer edit` opens a project, groups code, edits patterns and all six kinds of rules, shows the effect of each step and saves to the architecture file. A plain scan shows the architecture it finds, and the viewer file becomes read-only. It ships after m12 and before m7, although its number is higher: the keys of the planned releases stay. When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-020-m13-edit-mode.md))
+An architect shapes the architecture in the browser: `depviewer edit` opens a project, groups code, edits patterns and all six kinds of rules, shows the effect of each step and saves to the architecture file. Agents can do the same, and each side can review the other's changes. A plain scan shows the architecture it finds, and the viewer file becomes read-only. It ships after m12 and before m7, although its number is higher: the keys of the planned releases stay. When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-020-m13-edit-mode.md))
 
 - [FR-157 Show the architecture on every scan](../spec/wiki/functional-requirements/FR-157-show-the-architecture-on-every-scan.md)
 - [FR-150 Open a project in edit mode](../spec/wiki/functional-requirements/FR-150-open-a-project-in-edit-mode.md)
@@ -183,6 +183,8 @@ An architect shapes the architecture in the browser: `depviewer edit` opens a pr
 - [FR-152 Edit rules with forms](../spec/wiki/functional-requirements/FR-152-edit-rules-with-forms.md)
 - [FR-154 Accept violations in edit mode](../spec/wiki/functional-requirements/FR-154-accept-violations-in-edit-mode.md)
 - [FR-155 Rescan in edit mode](../spec/wiki/functional-requirements/FR-155-rescan-in-edit-mode.md)
+- [FR-158 Review changes to the architecture one by one](../spec/wiki/functional-requirements/FR-158-review-changes-to-the-architecture-one-by-one.md)
+- [FR-159 Let agents edit the architecture as developers do](../spec/wiki/functional-requirements/FR-159-let-agents-edit-the-architecture-as-developers-do.md)
 - [FR-156 Make the viewer read-only](../spec/wiki/functional-requirements/FR-156-make-the-viewer-read-only.md)
 
 ### m7: more languages
@@ -232,7 +234,7 @@ Repeated scans get faster and leave less behind: they reuse the results of uncha
 
 ### m11: structure over time
 
-depviewer evaluates and compares the structure. `depviewer evaluate mmi` scores the code after Carola Lilienthal's Modularity Maturity Index from 0 to 10: how much code is assigned to domain groups and layers, how balanced their sizes are, the proportions, the layering violations, the cycles and the pattern consistency, each criterion with its value and score, and with `--before` how they changed against an earlier model. The viewer shows the evaluation and updates it while the user edits a view, lists removed dependencies, and the MCP server gets an `evaluate` tool. More evaluation models can follow under the same command. `depviewer diff` shows the dependencies a change added and removed, rolled up to a level, and the violations it added and resolved, and the viewer colours the added and removed arcs. `no-cycles` takes a limit on the size of a cycle, and `no-growth` warns on each new pair of groups. When it is delivered, the maintainer tags it. The tag is planned as `v0.12.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-m11-structure-over-time.md))
+depviewer evaluates and compares the structure. `depviewer evaluate mmi` scores the code after Carola Lilienthal's Modularity Maturity Index from 0 to 10: how much code is assigned to domain groups and layers, how balanced their sizes are, the proportions, the layering violations, the cycles and the pattern consistency, each criterion with its value and score, and with `--before` how they changed against an earlier model. The viewer shows the evaluation, which edit mode updates while the user edits a view, and lists removed dependencies, and the MCP server gets an `evaluate` tool. More evaluation models can follow under the same command. `depviewer diff` shows the dependencies a change added and removed, rolled up to a level, and the violations it added and resolved, and the viewer colours the added and removed arcs. `no-cycles` takes a limit on the size of a cycle, and `no-growth` warns on each new pair of groups. When it is delivered, the maintainer tags it. The tag is planned as `v0.12.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-017-m11-structure-over-time.md))
 
 - [FR-059 Diff two scans or branches](../spec/wiki/functional-requirements/FR-059-diff-two-scans-or-branches.md)
 - [FR-120 Allow small cycles and flag new dependencies between groups](../spec/wiki/functional-requirements/FR-120-allow-small-cycles-and-flag-new-dependencies-between-groups.md)

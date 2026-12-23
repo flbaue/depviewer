@@ -33,7 +33,7 @@ delivery-checked:
 1. **Start** an architecture file for an existing project.
 2. **Design** a target structure: group code, define rules and see what they break.
 3. **Maintain** it: place new code, adjust patterns and rules, accept violations.
-4. **Work with an agent:** it moves the code, the user rescans and sees the violations go down.
+4. **Work with an agent:** it moves the code, the user rescans and sees the violations go down. Each can review and correct what the other changed in the architecture ([[FR-158-review-changes-to-the-architecture-one-by-one]]), and an agent can do whatever edit mode offers ([[FR-159-let-agents-edit-the-architecture-as-developers-do]]).
 
 Edit mode never changes source code: a group says where code should belong. Commits stay with the user.
 

@@ -2,9 +2,9 @@
 id: ISS-069
 type: issue
 title: Evaluation in the viewer would compute the scores a second time
-status: open
+status: resolved
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sources: []
 related: ["[[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]]", "[[QR-014-the-viewer-ci-and-agents-agree-on-groups-and-rule-violations]]"]
 tags: [issue]
@@ -32,4 +32,4 @@ resolved: null
 2. Keep [[FR-121-show-evaluation-results-in-the-viewer-and-over-mcp]] and compare both implementations on random views, as for `decide()`.
 3. Compile the core to WebAssembly and embed it. One implementation with live values, but every viewer file grows by the size of that module.
 
-**Resolution.** Open.
+**Resolution.** The maintainer decided on 2026-12-23 ([[SRC-071-chat-edit-mode-and-a-read-only-viewer]]): the core computes all scores. The viewer shows those of the scan, and in edit mode ([[FR-149-shape-the-architecture-in-edit-mode]]) the core computes them again after each change. No second implementation is needed, and the user still sees the effect of an edit at once.

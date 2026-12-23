@@ -45,7 +45,7 @@ Chosen option: **2**, because the core then checks each change, the architecture
 
 ### Consequences
 
-- Good: no second rule check in JavaScript, no conflict between browser and file, and agents and people work on the same file.
+- Good: no second rule check in JavaScript, no conflict between browser and file, and agents and people work on the same file and review each other's changes ([[FR-158-review-changes-to-the-architecture-one-by-one]]).
 - Bad: the binary gets a server to secure ([[QR-015-edit-mode-answers-only-its-own-browser-tab]]), both modes need UI scenarios, and nobody can sketch groups in a file they were sent. Views saved in browsers are lost, which the beta allows ([[CON-006-persisted-view-keys-keep-their-meaning]]).
 
 ### Confirmation

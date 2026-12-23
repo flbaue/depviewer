@@ -30,13 +30,14 @@ CI and agents read the architecture file, so it must change only on purpose and 
 
 Only *Save* writes the draft, to the file given with `--rules` or `architecture.json` in the first folder. It writes the whole file or nothing. The file stays a valid architecture file ([[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]]): fields the app does not know, such as those of a later version, and `exclude` are kept, and what the core resolved is left out.
 
-When the file changed since it was opened or saved, by an agent or an editor, *Save* does not write. It names the views, groups and rules that differ and lets the user choose: take the file's version and drop the draft, or overwrite the file with the draft. There is no automatic merge.
+When the file changed since it was opened or saved, by an agent or an editor, *Save* does not write. It lists the views, groups and rules that changed in the file, as [[FR-158-review-changes-to-the-architecture-one-by-one]] shows changes, and the user takes or rejects each one. The user's own changes stay in the draft. Where both changed the same entry, the app shows both versions and the user picks one. Nothing is merged without the user's choice.
 
 ## Acceptance criteria
 
 - [ ] After a save, `depviewer check` reports the violations the app showed.
 - [ ] Opening and saving `test/fixture-architecture.json` without a change gives the same JSON values, unknown fields included.
-- [ ] When the file changes outside after opening, *Save* leaves it byte-identical until the user chooses, for both choices.
+- [ ] When the file changes outside after opening, *Save* leaves it byte-identical until the user has decided on every change.
+- [ ] When an agent adds a rule while the draft holds a new group, taking the rule and saving gives a file with both.
 - [ ] When the file cannot be written, the app says so and keeps the draft.
 
 ## Hierarchy
