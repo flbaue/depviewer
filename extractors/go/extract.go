@@ -377,8 +377,9 @@ func (e *extractor) write() {
 }
 
 // provenance is one entry per Go version that loaded modules, with their errors, then one without
-// modules per version that failed to load some, with an error for each (FR-011, FR-109, FR-119). A
-// module whose Go could not be started is in none. Entries follow the order of the modules; errors is their sum.
+// modules per version that failed to load some, with an error for each (FR-011, FR-109, FR-119).
+// One whose Go could not be started counts under the chosen Go. Entries follow the order of the modules;
+// errors is their sum.
 func (e *extractor) provenance() (langs []any, errors int) {
 	langs = []any{}
 	entries := map[string]map[string]any{}
