@@ -39,6 +39,7 @@ Kotlin with the Kotlin compiler is analysed by an extractor inside the `jvm` ext
 - [ ] A Kotlin class with the same qualified name as a Java or Kotlin class in another module stays a node of its own, as [[FR-099-keep-classes-with-the-same-name-in-different-modules]] keeps Java classes apart.
 - [ ] In a project that was never built, each Java form in the table of [[ISS-087-java-loses-common-references-to-kotlin-declarations]] links to the Kotlin declaration it uses.
 - [ ] A Kotlin call of a member that a Java class inherits from a Kotlin class links to that member.
+- [ ] A Java reference that links to a Kotlin member or constructor by name today still links to it, not only to its class.
 - [ ] Valid Java code that calls, extends, implements and throws the project's Kotlin types gives no Java errors when all libraries are on the classpath.
 
 ## Hierarchy
@@ -53,4 +54,4 @@ Kotlin with the Kotlin compiler is analysed by an extractor inside the `jvm` ext
 > 2. How large is the compiler's download, and how much slower is a scan?
 > 3. Does analysis by name ([[FR-004-analyse-kotlin-by-name]]) stay as a fallback?
 >
-> The examples of the open Issues about analysis by name become test cases here. What this requirement does not solve is fixed afterwards.
+> The examples of the open Issues about analysis by name become test cases here. Each of those Issues is still decided on its own.
