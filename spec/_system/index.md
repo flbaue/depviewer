@@ -446,7 +446,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-084-private-kotlin-functions-of-the-same-name-link-to-the-wrong]] Private Kotlin functions of the same name link to the wrong file (gap, major, open)
 - [[ISS-085-a-kotlin-super-call-links-to-the-class-s-own-override]] A Kotlin super call links to the class's own override (gap, major, open)
 - [[ISS-086-kotlin-constructor-parameters-are-unknown-in-initialisers]] Kotlin constructor parameters are unknown in initialisers (gap, major, open)
-- [[ISS-087-java-loses-common-references-to-kotlin-declarations]] Java loses common references to Kotlin declarations (gap, major, open)
+- [[ISS-087-java-loses-common-references-to-kotlin-declarations]] Java loses common references to Kotlin declarations (gap, major, resolved)
 - [[ISS-088-long-java-call-chains-stop-the-scan-or-lose-dependencies]] Long Java call chains stop the scan or lose dependencies (gap, major, open)
 - [[ISS-089-some-kotlin-declaration-forms-lose-their-body-or-name]] Some Kotlin declaration forms lose their body or name (gap, major, open)
 - [[ISS-090-kotlin-operator-and-infix-calls-have-no-edge]] Kotlin operator and infix calls have no edge (gap, minor, open)
