@@ -2,7 +2,7 @@
 id: CON-015
 type: constraint
 title: A scan uses the project's toolchain but never runs its build
-status: review
+status: accepted
 created: 2026-12-23
 updated: 2026-12-24
 sources: ["[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
