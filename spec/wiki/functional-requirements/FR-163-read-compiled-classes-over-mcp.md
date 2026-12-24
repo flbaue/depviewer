@@ -36,7 +36,7 @@ Until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] is delivered, Java code
 
 - [ ] Each MCP tool with `classpath` accepts `classes`.
 - [ ] On a built project with Java next to Kotlin, the MCP `check` with `classes` and `classpath` returns the same report as `check --classes --cp <folders> --format json`.
-- [ ] On such a project, an MCP query with both options finds a call from Java to a Kotlin method that it does not find with `classpath` alone.
+- [ ] If this is built before [[FR-052-analyse-kotlin-with-the-kotlin-compiler]]: on such a project, an MCP query with both options finds a call from Java to a Kotlin method with a parameter that it does not find with `classpath` alone.
 
 ## Hierarchy
 
