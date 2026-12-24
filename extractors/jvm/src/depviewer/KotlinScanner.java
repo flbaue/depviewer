@@ -14,13 +14,21 @@ final class KotlinScanner extends KotlinTypes {
     static final String EXTRACTOR = "depviewer-kotlin", VERSION = "1.0.0";
 
     /** Reads the files, finds the names several source sets declare (spec FR-131) and declares each file. */
-    void declareAll(Map<Path, Root> rootOfFile) throws IOException {
+    void declareAll(Map<Path, Root> rootOfFile) {
         List<KtFile> files = new ArrayList<>();
-        for (Map.Entry<Path, Root> e : rootOfFile.entrySet()) files.add(read(e.getKey(), e.getValue()));
+        rootOfFile.forEach((file, root) -> {
+            try {
+                files.add(read(file, root));
+            } catch (IOException e) {
+                bad(root, file, "cannot be read (" + e.getClass().getSimpleName() + ")");
+            } catch (RuntimeException | StackOverflowError e) {
+                bad(root, file, notInFull(e));
+            }
+        });
         KotlinCopies names = new KotlinCopies();
-        files.forEach(names::read);
+        for (KtFile f : files) attempt(f, () -> names.read(f));   // the model gets what is read before an error
         Copies.settle();
-        files.forEach(this::declare);
+        for (KtFile f : files) attempt(f, () -> declare(f));
     }
 
     /** Extensions on an alias of a library class, and the alias they are declared on. */
@@ -62,41 +70,54 @@ final class KotlinScanner extends KotlinTypes {
             }
         }
         // Supertypes of Kotlin types (+ extends/implements edges).
-        for (Object[] r : superRefs) {
-            int type = (int) r[0];
-            KtFile f = (KtFile) r[1];
-            @SuppressWarnings("unchecked") List<Integer> ts = (List<Integer>) r[5];
-            Span sp = new Span(f, type, (int) r[2], (int) r[3], ts, -1);
-            int st = qualifiedType(sp, (int) r[2], (int) r[3]);
-            if (st == -1) continue;
-            supers.computeIfAbsent(type, x -> new ArrayList<>()).add(known(st));
-            if (st < 0) continue;
-            Node self = nodes.get(type), target = nodes.get(st);
-            boolean ext = (boolean) r[4] || self.kind.equals("interface") || target.kind.equals("class") || target.kind.equals("enum");
-            addEdge(type, st, ext ? K_EXTENDS : K_IMPLEMENTS, f.t.get((int) r[2]).line);
-        }
+        for (Object[] r : superRefs) attempt((KtFile) r[1], () -> supertype(r));
         readAliases();
-        // Declared (or simply inferred) types of properties, return types, alias targets.
-        for (Object[] r : typeRefs) {
-            KtFile f = (KtFile) r[1];
-            @SuppressWarnings("unchecked") List<Integer> ts = (List<Integer>) r[4];
-            Span sp = new Span(f, (int) r[0], (int) r[2], (int) r[3], ts, -1);
-            int t = (boolean) r[5] ? firstProjectType(sp) : declaredType(sp, (int) r[2], (int) r[3]);
-            if (t != -1) valueType.put((int) r[0], known(t));
+        for (Object[] r : typeRefs) attempt((KtFile) r[1], () -> typeOfValue(r));
+        for (Object[] r : receivers) attempt((KtFile) r[1], () -> extension(r));
+        for (Object[] p : javaToKotlin) attempt(fileOf((int) p[1]), () -> javaMemberRef((Raw) p[0], (int) p[1], (boolean) p[2]));
+        for (Span sp : spans) attempt(sp.f, () -> refs(sp));
+    }
+
+    /** The Kotlin file of a declaration, or of a facade, which is the file itself. */
+    private KtFile fileOf(int node) {
+        while (!nodes.get(node).kind.equals("file")) node = nodes.get(node).parent;
+        return fileOf.get(node);
+    }
+
+    /** The supertype an entry of superRefs names, with its extends or implements edge. */
+    private void supertype(Object[] r) {
+        int type = (int) r[0];
+        KtFile f = (KtFile) r[1];
+        @SuppressWarnings("unchecked") List<Integer> ts = (List<Integer>) r[5];
+        Span sp = new Span(f, type, (int) r[2], (int) r[3], ts, -1);
+        int st = qualifiedType(sp, (int) r[2], (int) r[3]);
+        if (st == -1) return;
+        supers.computeIfAbsent(type, x -> new ArrayList<>()).add(known(st));
+        if (st < 0) return;
+        Node self = nodes.get(type), target = nodes.get(st);
+        boolean ext = (boolean) r[4] || self.kind.equals("interface") || target.kind.equals("class") || target.kind.equals("enum");
+        addEdge(type, st, ext ? K_EXTENDS : K_IMPLEMENTS, f.t.get((int) r[2]).line);
+    }
+
+    /** The declared (or simply inferred) type of a property, return type or alias target in an entry of typeRefs. */
+    private void typeOfValue(Object[] r) {
+        KtFile f = (KtFile) r[1];
+        @SuppressWarnings("unchecked") List<Integer> ts = (List<Integer>) r[4];
+        Span sp = new Span(f, (int) r[0], (int) r[2], (int) r[3], ts, -1);
+        int t = (boolean) r[5] ? firstProjectType(sp) : declaredType(sp, (int) r[2], (int) r[3]);
+        if (t != -1) valueType.put((int) r[0], known(t));
+    }
+
+    /** Extension functions and properties are found as members of their receiver type. */
+    private void extension(Object[] r) {
+        int receiver = written(r);
+        for (int t : extended(receiver)) {
+            // What extends an `expect` type, or one with a copy per variant, extends every copy (spec FR-131).
+            List<Integer> types = new ArrayList<>(List.of(known(t)));
+            if (t < 0 || expected.contains(t)) types.addAll(others(nodes.get(known(t))));
+            for (int type : types) index(members.computeIfAbsent(type, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
+            if (library.contains(t)) { onLibrary.put((int) r[0], receiver); if (ofProjectType(r)) ofProject.add((int) r[0]); }
         }
-        // Extension functions/properties are found as members of their receiver type.
-        for (Object[] r : receivers) {
-            int receiver = written(r);
-            for (int t : extended(receiver)) {
-                // What extends an `expect` type, or one with a copy per variant, extends every copy (spec FR-131).
-                List<Integer> types = new ArrayList<>(List.of(known(t)));
-                if (t < 0 || expected.contains(t)) types.addAll(others(nodes.get(known(t))));
-                for (int type : types) index(members.computeIfAbsent(type, x -> new HashMap<>()), nodes.get((int) r[0]).simple, (int) r[0]);
-                if (library.contains(t)) { onLibrary.put((int) r[0], receiver); if (ofProjectType(r)) ofProject.add((int) r[0]); }
-            }
-        }
-        for (Object[] p : javaToKotlin) javaMemberRef((Raw) p[0], (int) p[1], (boolean) p[2]);
-        for (Span sp : spans) refs(sp);
     }
 
     /** The top-level functions and properties of a package with a name, or null if there are none. */

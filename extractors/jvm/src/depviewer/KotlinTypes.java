@@ -72,13 +72,13 @@ abstract class KotlinTypes extends KotlinDeclarations {
             Node n = nodes.get((int) r[0]);
             if (n.kind.equals("typealias") && n.copy.isEmpty()) { aliases.put(n.idx, r); names.add(n.name); }
         }
-        for (Object[] r : receivers) {
+        for (Object[] r : receivers) attempt((KtFile) r[1], () -> {
             KtFile f = (KtFile) r[1];
             for (int i = (int) r[2]; i < (int) r[3]; i++) {
                 String fq = f.imports.getOrDefault(f.t.get(i).s, f.t.get(i).s);
                 if (names.contains(fq.substring(fq.lastIndexOf('.') + 1))) { extended(written(r)); break; }
             }
-        }
+        });
     }
 
     /** The type written in the tokens of an entry of typeRefs or receivers. */
@@ -228,10 +228,10 @@ abstract class KotlinTypes extends KotlinDeclarations {
             int dot = fq.lastIndexOf('.');
             String pkg = dot < 0 ? "" : fq.substring(0, dot), simple = fq.substring(dot + 1);
             if (topLevel.getOrDefault(pkg, Map.of()).containsKey(simple)) return -1;   // imported function
-            if (!Character.isUpperCase(simple.charAt(0))) return -1;
+            if (simple.isEmpty() || !Character.isUpperCase(simple.charAt(0))) return -1;
             // nested class of an imported type, e.g. import a.b.Outer.Inner
             int d2 = pkg.lastIndexOf('.');
-            if (d2 > 0 && Character.isUpperCase(pkg.charAt(d2 + 1))) {
+            if (d2 > 0 && d2 + 1 < pkg.length() && Character.isUpperCase(pkg.charAt(d2 + 1))) {
                 Node outer = type(pkg, f.root.place);
                 if (outer == null) {
                     int o = external(pkg.substring(0, d2), pkg, pkg.substring(d2 + 1), null), inner = nestedExternal(o, simple);

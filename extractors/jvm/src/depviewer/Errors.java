@@ -240,14 +240,16 @@ final class Errors {
         }
         others.forEach((src, root) -> { if (!libraries.contains(src)) cause(root.module, OTHER, null); });
         List<Object> out = new ArrayList<>();
-        causes.forEach((key, names) -> {
-            Map<String, Object> c = new LinkedHashMap<>();
-            c.put("code", key.get(1));
-            c.put("language", "java");
-            if (key.get(0) != null) c.put("module", key.get(0));
-            if (!names.isEmpty()) c.put("names", new ArrayList<Object>(names));
-            out.add(c);
-        });
+        causes.forEach((key, names) -> out.add(cause("java", key.get(0), key.get(1), names)));
         return out;
+    }
+
+    static Map<String, Object> cause(String language, String module, String code, Set<String> names) {
+        Map<String, Object> c = new LinkedHashMap<>();
+        c.put("code", code);
+        c.put("language", language);
+        if (module != null) c.put("module", module);
+        if (!names.isEmpty()) c.put("names", new ArrayList<Object>(names));
+        return c;
     }
 }

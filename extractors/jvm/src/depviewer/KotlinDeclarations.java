@@ -1,6 +1,7 @@
 package depviewer;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import static depviewer.Model.*;
@@ -8,12 +9,16 @@ import static depviewer.Model.*;
 /** Kotlin declarations: reads the declarations of each file and remembers the spans KotlinScanner resolves. */
 abstract class KotlinDeclarations extends KotlinTokens {
 
+    /** Far below what the stack holds, so that such a file gives the same model on every run. */
+    private static final int MAX_NESTING = 200;
+
     final List<Span> spans = new ArrayList<>();
     final List<Object[]> typeRefs = new ArrayList<>();     // {memberIdx, KtFile, start, end, types, isInit}
     final List<Object[]> superRefs = new ArrayList<>();    // {typeIdx, KtFile, headStart, headEnd, hasArgs, types}
     final List<Object[]> receivers = new ArrayList<>();    // {funIdx, KtFile, start, end, types}
     final Map<Integer, Integer> companion = new HashMap<>();
     final Map<Integer, String> filePkg = new HashMap<>();
+    final Map<Integer, KtFile> fileOf = new HashMap<>();
     // lookup tables, built in resolveAll()
     final Map<Integer, Map<String, List<Integer>>> members = new HashMap<>();
     final Map<String, Map<String, List<Integer>>> topLevel = new HashMap<>();
@@ -21,24 +26,48 @@ abstract class KotlinDeclarations extends KotlinTokens {
     final Map<Integer, Integer> valueType = new HashMap<>();
     final Set<Integer> expected = new HashSet<>();         // the `expect` types
     Node last;   // declaration created by the most recent declare* call
+    /** The files that were not read or not in full, with the reason: one error each (spec FR-119). */
+    final Map<Path, String> bad = new LinkedHashMap<>();
+    /** The modules of these files: each gets the cause (spec FR-148). */
+    final Set<String> badModules = new LinkedHashSet<>();
 
     // ------------------------------------------------ declarations
 
     KtFile read(Path file, Root root) throws IOException {
-        String src = Files.readString(file);
+        byte[] bytes = Files.readAllBytes(file);
+        String src = new String(bytes, StandardCharsets.UTF_8);   // another encoding gives replacement characters
+        if (!Arrays.equals(src.getBytes(StandardCharsets.UTF_8), bytes)) bad(root, file, "not valid UTF-8");
         List<Tok> toks = new ArrayList<>();
         ktLex(src, 0, src.length(), 1, toks);
         KtFile f = new KtFile(root, toks);
         f.name = file.getFileName().toString();
-        f.path = root.projectDir.relativize(file).toString().replace('\\', '/');
+        f.path = relative(root, file);
         f.loc = (int) src.chars().filter(c -> c == '\n').count() + 1;
         f.start = header(f);
         if (f.facade == null) {
             String base = f.name.substring(0, f.name.length() - 3);
-            f.facade = Character.toUpperCase(base.charAt(0)) + base.substring(1) + "Kt";
+            f.facade = base.isEmpty() ? "Kt" : Character.toUpperCase(base.charAt(0)) + base.substring(1) + "Kt";
         }
         return f;
     }
+
+    void bad(Root root, Path file, String why) {
+        bad.putIfAbsent(file, relative(root, file) + ": " + why);
+        badModules.add(root.module);
+    }
+
+    static String relative(Root root, Path file) { return root.projectDir.relativize(file).toString().replace('\\', '/'); }
+
+    /** Runs a step on a file. One that the parser gives up on is an error of that file and stops no scan. */
+    void attempt(KtFile f, Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException | StackOverflowError e) {
+            bad(f.root, f.root.projectDir.resolve(f.path), notInFull(e));
+        }
+    }
+
+    static String notInFull(Throwable e) { return "not read in full (" + e.getClass().getSimpleName() + ")"; }
 
     void declare(KtFile f) {
         Node fn = node("F:" + f.root.module + ":" + f.path, f.name, "file", packageNode(f.root.module, f.pkg));
@@ -50,6 +79,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         fn.loc = f.loc;
         f.node = fn;
         filePkg.put(fn.idx, f.pkg);
+        fileOf.put(fn.idx, f);
         String facade = qual(f.pkg, f.facade);   // Java sees top-level functions as FileKt.fn()
         byId.putIfAbsent("T:" + facade, fn);
         byId.putIfAbsent("T:" + Copies.prefix(f.root.place) + facade, fn);
@@ -177,6 +207,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         if (f.ident(k)) name = f.t.get(k++).s;
         else if (kw.equals("object") && mods.contains("companion")) name = "Companion";
         else return k;
+        if (types.size() >= MAX_NESTING) throw new IllegalStateException("classes nested too deep");
         String q = owner.kind.equals("file") ? qual(f.pkg, name) : owner.q + "." + name;
         String kind = kw.equals("interface") ? "interface" : kw.equals("object") ? "object"
                 : mods.contains("enum") ? "enum" : mods.contains("annotation") ? "annotation" : "class";
@@ -186,6 +217,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         n.simple = name;
         mods(n, mods, f);
         n.isStatic = kind.equals("object");
+        place(n, f, i, k);   // for a body that is not read in full
         if (mods.contains("expect")) expected.add(n.idx);
         if (mods.contains("companion") && !owner.kind.equals("file")) companion.put(owner.idx, n.idx);
         List<Integer> inner = plus(types, n.idx);
@@ -330,7 +362,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         if (f.is(k, "(")) return declEnd(f, k, e);   // destructuring declaration
         int recvStart = k, recvEnd = -1;
         while (f.ident(k) && f.is(k + 1, ".") && f.ident(k + 2)) { recvEnd = k + 1; k += 2; }
-        if (!f.t.get(Math.min(k, f.t.size() - 1)).ident) return k;
+        if (k >= f.t.size() || !f.t.get(k).ident) return k;
         String name = f.t.get(k).s;
         k++;
         int ts = -1, te = -1;
@@ -359,7 +391,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         int close = f.close(k, e);
         List<int[]> ps = params(f, k, close);
         int end = close + 1;
-        if (f.is(end, ":") && f.t.get(end + 1).ident && f.is(end + 2, "(")) end = f.close(end + 2, e) + 1;
+        if (f.is(end, ":") && end + 1 < f.t.size() && f.t.get(end + 1).ident && f.is(end + 2, "(")) end = f.close(end + 2, e) + 1;
         if (f.is(end, "{")) end = f.close(end, e) + 1;
         Node c = declare(f, "M:" + owner.q + "#<init>(" + signature(f, ps, false) + ")",
                 owner.name + "(" + signature(f, ps, true) + ")", "ctor", owner);

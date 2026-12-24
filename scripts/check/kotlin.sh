@@ -14,6 +14,7 @@ kotlin_import_alias
 kotlin_nested_library
 kotlin_alias_arguments
 kotlin_inner_annotation
+kotlin_bad_file
 }
 
 # A property with a type and nothing after it ends there: the next declaration has its own node (ISS-047).
@@ -379,4 +380,80 @@ val Doc.size: Int get() = 1
 class U(val i: Item) { fun both(x: Items, q: List<Q>) { q.forEach { it.save() } } }
 class V(val r: R) { fun text(d: Doc, i: Item, l: List<String>) { l.size } }'
 sets_facts '!main:a.U.both > main:a.Item.save' '!main:a.V.text > main:a.R.size' '!main:a.V.text > main:a.GuessKt.Doc.size'
+}
+
+# One file that cannot be read or parsed stops no scan (ISS-077): the others stay in the model, and its error counts for Kotlin.
+kotlin_bad_file() {
+bad_tree() {
+  sets_tree "bad-$1"
+  sets_src main/kotlin/a/Good.kt 'package a
+class Good { fun g(b: Other) { b.o() } }
+class Other { fun o() { } }'
+  sets_src main/java/a/J.java 'package a; class J { K k; } class K { }'
+  D="$P/src/main/kotlin/a"
+}
+# bad_facts <errors> <text of the log, "" for none> <fact...>: also with --classes, which reads the files' dates.
+bad_facts() {
+  n=$1 text=$2; shift 2
+  for opt in "" --classes; do
+    sets_facts $opt "errors=$n" 'main:a.Good.g > main:a.Other.o' 'main:a.J.k > main:a.K' "$@"
+    [ -z "$text" ] || grep -qF "$text" "$L.log" || { cat "$L.log"; fail "the scan does not name the bad file: $text"; }
+    ! grep -q 'Exception in thread' "$L.log" || { cat "$L.log"; fail "a bad Kotlin file ends the extractor"; }
+    python3 -I -c '
+import json, sys
+found = {a["language"]: a.get("errors", 0) for a in json.load(open(sys.argv[1]))["analysis"]}
+sys.exit(found != {"java": 0, "kotlin": int(sys.argv[2])} and str(found))' "$L.json" "$n" || fail "the errors of $P do not count for Kotlin"
+  done
+}
+bad_tree latin1; printf 'package a\n// caf\351\nclass Bad { fun b(o: Other) { o.o() } }\n' > "$D/Bad.kt"
+bad_facts 1 'java:   src/main/kotlin/a/Bad.kt: not valid UTF-8' main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+if ln -s nobody@host.1 "$P/link" 2>/dev/null && [ -L "$P/link" ]; then
+  rm "$P/link"; bad_tree symlink; ln -s nobody@host.1 "$D/.#Bad.kt"
+  bad_facts 1 'java:   src/main/kotlin/a/.#Bad.kt: cannot be read'
+fi
+# Code that is not finished, and names without a letter, are no errors: the parser takes what it knows.
+bad_tree constructor; printf 'package a\nclass Bad { fun b(o: Other) { o.o() }\n  constructor() :' > "$D/Bad.kt"
+bad_facts 0 "" main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+bad_tree backtick; printf 'package a\nclass Bad { fun b(o: Other) { ``; ``.x(); o.o() } }\n' > "$D/Bad.kt"
+bad_facts 0 "" main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+bad_tree name; printf 'package a\nclass Bad\nfun top() { }\n' > "$D/.kt"
+bad_facts 0 "" main:a.Bad
+bad_tree property; printf 'package a\nclass Bad { fun b(o: Other) { o.o() } }\nval' > "$D/Bad.kt"
+bad_facts 0 "" main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+# An import with a dot too many, used by a type and by an extension on an alias of it.
+bad_tree import; printf 'package a\nimport java.util. .UUID\ntypealias L = UUID\nfun L.ext() = 1\nclass Bad { fun b(o: Other) { o.o() } }\n' > "$D/Bad.kt"
+bad_facts 0 "" main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+# What no case above foresees: a file the parser gives up on, while it reads the text and while it reads the declarations.
+bad_tree lexer; python3 -I -c 'print("package a\nval s = " + "\"${" * 20000 + "1" + "}\"" * 20000)' > "$D/Bad.kt"
+bad_facts 1 'java:   src/main/kotlin/a/Bad.kt: not read in full'
+# One that it gives up on while it resolves names, for Kotlin and for Java code that uses it.
+bad_tree chain; python3 -I -c '
+print("package a\nclass Bad { fun b(o: Other) { o.o() } }\nobject Deep : C0()")
+for i in range(20000): print(f"open class C{i} : C{i + 1}()")' > "$D/Bad.kt"
+sets_src main/java/a/U.java 'package a; class U { void u() { Deep.INSTANCE.x(); } }'
+for opt in "" --classes; do
+  sets_facts $opt main:a.Bad 'main:a.Good.g > main:a.Other.o' 'main:a.J.k > main:a.K' main:a.U.u
+  grep -qF 'java:   src/main/kotlin/a/Bad.kt: not read in full' "$L.log" || { cat "$L.log"; fail "the scan does not name the file with the chain"; }
+done
+# What the parser read before it gave up stays, with the lines the contract asks for.
+bad_tree partial; python3 -I -c 'print("package a\nclass Bad { fun b(o: Other) { o.o() } }\n" + "class A { " * 20000 + "}" * 20000)' > "$D/Bad.kt"
+bad_facts 1 'java:   src/main/kotlin/a/Bad.kt: not read in full' main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+python3 -I -c '
+import json, sys
+sys.exit(any(n["k"] not in ("module", "package", "file") and not n["k"].startswith("ext") and not n.get("l") for n in json.load(open(sys.argv[1]))["nodes"]))' "$L.json" \
+  || fail "a declaration of a file that was not read in full has no line"
+[ "$(grep -o '"n":"A"' "$L.json" | wc -l)" -eq 200 ] || fail "a file with deeply nested classes does not give 200 of them"
+# Each module with a bad file gets its cause, and Java's errors in one of them keep their own (FR-148).
+sets_tree bad-modules
+for m in app lib good; do
+  P="$OUT/sets/bad-modules/$m"; sets_src main/kotlin/$m/Good.kt "package $m
+class Good"; [ $m = good ] || printf 'package %s\n// caf\351\n' $m > "$P/src/main/kotlin/$m/Bad.kt"
+done
+P="$OUT/sets/bad-modules/lib"; sets_src main/java/lib/J.java 'package lib; class J { Lost l; }'
+sets_facts errors=3
+python3 -I -c '
+import json, sys
+found = sorted((a["language"], c["code"], c["module"]) for a in json.load(open(sys.argv[1]))["analysis"] for c in a.get("causes", []))
+sys.exit(found != [("java", "other-errors", "lib"), ("kotlin", "other-errors", "app"), ("kotlin", "other-errors", "lib")] and str(found))' "$L.json" \
+  || fail "bad Kotlin files do not give a cause per module"
 }

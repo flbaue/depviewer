@@ -53,7 +53,7 @@ marked *incomplete*. depviewer never runs a suggested command itself.
 | `toolchain-missing` | No supported toolchain of the language was found. The module is not scanned. | Install one, or name it with the variable `DEPVIEWER_JAVA`, `DEPVIEWER_GO`, `DEPVIEWER_DART`, `DEPVIEWER_NODE` or `DEPVIEWER_TYPESCRIPT`. |
 | `extractor-not-prepared` | depviewer could not install or start its own extractor, for example without network on the first scan. The module is not scanned. | Allow the one-time download, or delete depviewer's cache folder so that the next scan writes it again. |
 | `extractor-failed` | depviewer's extractor broke off or printed a broken result. The module is not scanned. | Report it to depviewer with the messages of the scan. |
-| `other-errors` | The language's tool reported errors of another kind, such as a mistake in the code. | Build the project and fix the first error it shows. |
+| `other-errors` | The language's tool reported errors of another kind, such as a mistake in the code, or a Kotlin file could not be read in full. The messages of the scan name the file. | Build the project and fix the first error it shows. |
 
 When a library or package is missing, the file's other errors count towards that cause. An error counts as
 `java-kotlin-references` only when what it names is Kotlin code. Some valid Java code next to Kotlin still shows as

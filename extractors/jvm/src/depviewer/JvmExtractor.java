@@ -144,6 +144,11 @@ final class JvmExtractor {
             System.err.printf("java: %d compile errors; unresolved references are listed under External > (unresolved).%n", errors.count);
             errors.first.forEach(e -> System.err.println("java:   " + e));
         }
+        int ktErrors = kotlin.bad.size();
+        if (ktErrors > 0) {
+            System.err.printf("java: %d Kotlin files with errors; their dependencies can be missing.%n", ktErrors);
+            kotlin.bad.values().stream().limit(5).forEach(e -> System.err.println("java:   " + e));
+        }
 
         List<Object> languages = new ArrayList<>();
         Set<String> javaModules = new LinkedHashSet<>(), ktModules = new LinkedHashSet<>();
@@ -152,8 +157,10 @@ final class JvmExtractor {
             if (rootOfKt.containsValue(r)) ktModules.add(r.module);
         }
         if (!javaModules.isEmpty()) languages.add(language("java", javaModules, "javac", System.getProperty("java.version"), true, null, errors.count));
-        if (!ktModules.isEmpty()) languages.add(language("kotlin", ktModules, KotlinScanner.EXTRACTOR, KotlinScanner.VERSION, false, "pinned", 0));   // the built-in parser reports no errors
-        return fragment(errors, languages);
+        if (!ktModules.isEmpty()) languages.add(language("kotlin", ktModules, KotlinScanner.EXTRACTOR, KotlinScanner.VERSION, false, "pinned", ktErrors));
+        List<Object> causes = errors.count > 0 ? errors.causes() : new ArrayList<>();
+        kotlin.badModules.forEach(m -> causes.add(Errors.cause("kotlin", m, Errors.OTHER, Set.of())));
+        return fragment(errors.count + ktErrors, causes, languages);
     }
 
     static Map<String, Object> language(String language, Set<String> modules, String tool, String version, boolean exact, String source, int errors) {
@@ -169,12 +176,12 @@ final class JvmExtractor {
     }
 
     /** The model of this process as a fragment, in an order the core's merge rebuilds exactly. */
-    static String fragment(Errors errors, List<Object> languages) {
+    static String fragment(int errors, List<Object> causes, List<Object> languages) {
         Map<String, Object> f = new LinkedHashMap<>();
         f.put("contract", CONTRACT);
         f.put("language", "java");
-        f.put("errors", errors.count);
-        if (errors.count > 0) f.put("causes", errors.causes());
+        f.put("errors", errors);
+        if (!causes.isEmpty()) f.put("causes", causes);
         f.put("packageSep", ".");
         f.put("languages", languages);
         List<Object> ns = new ArrayList<>(), xs = new ArrayList<>(), es = new ArrayList<>();
