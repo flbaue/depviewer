@@ -9,6 +9,9 @@ import static depviewer.Model.*;
 /** Kotlin declarations: reads the declarations of each file and remembers the spans KotlinScanner resolves. */
 abstract class KotlinDeclarations extends KotlinTokens {
 
+    /** Far below what the stack holds, so that such a file gives the same model on every run. */
+    private static final int MAX_NESTING = 200;
+
     final List<Span> spans = new ArrayList<>();
     final List<Object[]> typeRefs = new ArrayList<>();     // {memberIdx, KtFile, start, end, types, isInit}
     final List<Object[]> superRefs = new ArrayList<>();    // {typeIdx, KtFile, headStart, headEnd, hasArgs, types}
@@ -201,6 +204,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         if (f.ident(k)) name = f.t.get(k++).s;
         else if (kw.equals("object") && mods.contains("companion")) name = "Companion";
         else return k;
+        if (types.size() >= MAX_NESTING) throw new IllegalStateException("classes nested too deep");
         String q = owner.kind.equals("file") ? qual(f.pkg, name) : owner.q + "." + name;
         String kind = kw.equals("interface") ? "interface" : kw.equals("object") ? "object"
                 : mods.contains("enum") ? "enum" : mods.contains("annotation") ? "annotation" : "class";
@@ -210,7 +214,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         n.simple = name;
         mods(n, mods, f);
         n.isStatic = kind.equals("object");
-        place(n, f, i, k);   // for a body the parser gives up in
+        place(n, f, i, k);   // for a body that is not read in full
         if (mods.contains("expect")) expected.add(n.idx);
         if (mods.contains("companion") && !owner.kind.equals("file")) companion.put(owner.idx, n.idx);
         List<Integer> inner = plus(types, n.idx);

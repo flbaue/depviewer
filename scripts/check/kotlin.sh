@@ -442,4 +442,5 @@ python3 -I -c '
 import json, sys
 sys.exit(any(n["k"] not in ("module", "package", "file") and not n["k"].startswith("ext") and not n.get("l") for n in json.load(open(sys.argv[1]))["nodes"]))' "$L.json" \
   || fail "a declaration of a file that was not read in full has no line"
+[ "$(grep -o '"n":"A"' "$L.json" | wc -l)" -eq 200 ] || fail "a file with deeply nested classes does not give 200 of them"
 }
