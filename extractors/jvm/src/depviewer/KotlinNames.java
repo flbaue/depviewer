@@ -25,7 +25,8 @@ final class KotlinNames {
     private static final Pattern TYPE = Pattern.compile("\\b(class|interface|object|typealias)\\s+([\\w$]+|`[^`]+`)");
     private static final Pattern SUPER = Pattern.compile("\\b(?:class|interface|object)\\s+([\\w$]+)\\s*(?:<[^={:]*>\\s*)?:\\s*([\\w$]+)");
     private static final Pattern MEMBER = Pattern.compile("\\b(?:fun|va[lr])\\b\\s*(?:<[^={]*?>\\s*)?(?:[\\w.<>?,*\\s$]+\\.)?([\\w$]+|`[^`]+`)\\s*(?=[(:=\\n;]|by\\b|get\\b|$)");
-    private static final Pattern QUALIFIED = Pattern.compile("[\\w$]+(?:\\s*\\.\\s*[\\w`$]+)+");
+    // ++: without going back, which takes a call of the matcher for each part of a long chain.
+    private static final Pattern QUALIFIED = Pattern.compile("[\\w$]+(?:\\s*\\.\\s*[\\w`$]+)++");
     private static final Pattern QUOTED = Pattern.compile("`([^`\\n]+)`");
     private static final Pattern WORD = Pattern.compile("[\\p{javaJavaIdentifierStart}][\\p{javaJavaIdentifierPart}]*");
 

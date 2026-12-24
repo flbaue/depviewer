@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
@@ -53,6 +54,11 @@ func TestDeclaredKotlin(t *testing.T) {
 		"unknown variable":     {map[string]string{"app/build.gradle.kts": `plugins { kotlin("jvm") version embeddedVersion }`}, nil},
 		"nothing":              {map[string]string{"app/a.kt": ""}, nil},
 		"catalog group":        {map[string]string{"gradle/libs.versions.toml": "[versions]\nkotlin = \"2.2.0\"\n[libraries]\np = { group = \"org.jetbrains.kotlin\", name = \"kotlin-gradle-plugin\", version.ref = \"kotlin\" }\ns = { group = \"org.jetbrains.kotlin\", name = \"kotlin-stdlib\", version = \"2.1.0\" }\n"}, []string{"2.2.0"}},
+		"catalog accessor":     {map[string]string{"gradle/libs.versions.toml": "[versions]\nkotlin = \"2.2.0\"\n", "build.gradle.kts": `plugins { kotlin("jvm") version libs.versions.kotlin.get() }`}, []string{"2.2.0"}},
+		"catalog accessor -":   {map[string]string{"gradle/libs.versions.toml": "[versions]\njvm = \"21.0\"\nkotlin-jvm = \"2.2.0\"\n", "build.gradle.kts": `plugins { kotlin("jvm") version libs.versions.kotlin.jvm.get() }`}, []string{"2.2.0"}},
+		"catalog table":        {map[string]string{"gradle/libs.versions.toml": "[versions]\nkotlin = \"2.2.0\"\n[plugins.jvm]\nid = \"org.jetbrains.kotlin.jvm\"\nversion.ref = \"kotlin\"\n[plugins.other]\nid = \"x\"\nversion = \"3.0\"\n"}, []string{"2.2.0"}},
+		"catalog keys":         {map[string]string{"gradle/libs.versions.toml": "[versions]\nkotlin = \"2.2.0\"\n[plugins]\njvm.id = \"org.jetbrains.kotlin.jvm\"\njvm.version.ref = \"kotlin\"\nother.id = \"x\"\nother.version = \"3.0\"\n"}, []string{"2.2.0"}},
+		"names of themselves":  {map[string]string{"build.gradle.kts": `plugins { kotlin("jvm") version version }` + strings.Repeat("\nversion = version", 60)}, nil},
 		"project of that name": {map[string]string{"settings.gradle.kts": "include(\":x:kotlin\", \":x:java\")\ninclude(\"kotlin\", \"java\")", "gradle/libs.versions.toml": "[versions]\nkotlin = \"2.2.0\"\n[plugins]\njvm = { id = \"org.jetbrains.kotlin.jvm\", version.ref = \"kotlin\" }\n"}, []string{"2.2.0"}},
 		"catalog in settings":  {map[string]string{"settings.gradle.kts": "version(\"kotlin\", \"2.2.0\")\nplugin(\"jvm\", \"org.jetbrains.kotlin.jvm\").versionRef(\"kotlin\")", "app/build.gradle": `plugins { id 'org.jetbrains.kotlin.jvm' version kotlin }`}, []string{"2.2.0"}},
 		"extra set":            {map[string]string{"build.gradle.kts": `extra.set("kv", "2.2.0")`, "app/build.gradle.kts": `plugins { kotlin("jvm") version kv }`}, []string{"2.2.0"}},

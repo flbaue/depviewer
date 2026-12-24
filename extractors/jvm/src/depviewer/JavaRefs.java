@@ -12,6 +12,8 @@ final class JavaRefs {
         final String memberKey;
         final Target type;
         final Root.Place place;
+        /** The Java method that a member the Kotlin compiler adds to a class stands for. */
+        Raw original;
 
         Raw(int from, String memberKey, Target type, int kind, int line, Root.Place place) {
             this.from = from; this.memberKey = memberKey; this.type = type; this.kind = kind; this.line = line; this.place = place;
@@ -46,7 +48,8 @@ final class JavaRefs {
 
     /** Adds the dependencies. */
     void resolve() {
-        for (Raw r : raws) {
+        for (Raw raw : raws) {
+            Raw r = raw.original != null && !byId.containsKey(raw.memberKey) ? raw.original : raw;
             int copy = r.memberKey == null ? -1 : r.memberKey.indexOf('!');
             boolean facade = copy > 0 && Copies.facade(r.memberKey.substring(copy + 1).split("#")[0]);
             Node m = facade ? Copies.facadeMember(r.memberKey.substring(copy + 1), r.place) : r.memberKey == null ? null : byId.get(r.memberKey);

@@ -197,7 +197,7 @@ DV_KOTLIN="$(pwd -P)/$OUT/tools/kotlinc-$v/kotlinc"
 dv -o "$OUT/kotlin-$v.json" test/fixture > "$OUT/kotlin-$v.log" 2>&1 || { cat "$OUT/kotlin-$v.log"; fail "scan with Kotlin $v failed"; }
 grep -q "^java: Kotlin $v (override: " "$OUT/kotlin-$v.log" || { cat "$OUT/kotlin-$v.log"; fail "the scan does not use Kotlin $v"; }
 python3 -I test/checks/jvm.py "$OUT/kotlin-$v.json" || fail "test/fixture with Kotlin $v"
-exact_kotlin; exact_java; java_inherits; java_forms; java_setters
+exact_kotlin; exact_java; java_inherits; java_forms; java_made; java_setters
 }
 
 # exact_modules: classes with one name in two modules, Kotlin and Kotlin (K) or Kotlin and Java (J).
@@ -281,6 +281,7 @@ exact_between
 exact_choice
 K=
 java_places
+java_chain
 java_excluded
 java_copies
 java_memory

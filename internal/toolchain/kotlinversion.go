@@ -29,7 +29,7 @@ func declaredKotlin(dirs []string) []string {
 			}
 		}
 		for _, w := range wanted {
-			if v := resolved(w, props, 5); v != "" && !slices.Contains(out, v) {
+			if v := resolved(w, props, map[string]bool{}); v != "" && !slices.Contains(out, v) {
 				out = append(out, v)
 			}
 		}
@@ -60,6 +60,8 @@ var (
 	catalogPlugin  = regexp.MustCompile(`(?m)^[^#\n]*["'](?:org\.jetbrains\.kotlin\.[\w.-]+|org\.jetbrains\.kotlin:kotlin-gradle-plugin)(?::([^"']+))?["'].*$`)
 	catalogParts   = regexp.MustCompile(`(?m)^[^#\n]*\bgroup\s*=\s*["']org\.jetbrains\.kotlin["'].*$`)
 	catalogName    = regexp.MustCompile(`\bname\s*=\s*["']kotlin-gradle-plugin["']`)
+	catalogTable   = regexp.MustCompile(`(?m)^[ \t]*((?:[\w-]+\.)*)id\s*=\s*["']org\.jetbrains\.kotlin\.[\w.-]+["'][^\n]*((?:\n[^\[\n]*)*)`)
+	catalogKey     = regexp.MustCompile(`(?m)^[ \t]*((?:[\w-]+\.)*?)version(?:\.ref)?\s*=\s*` + text)
 	catalogRef     = regexp.MustCompile(`version\.ref\s*=\s*` + text)
 	catalogVersion = regexp.MustCompile(`version\s*=\s*` + text)
 	variable       = regexp.MustCompile(`^\$?\{?([A-Za-z_][\w.-]*)\}?$`)
@@ -108,6 +110,13 @@ func inGradle(s string) (wanted []string) {
 }
 
 func inCatalog(s string) (wanted []string) {
+	for _, m := range catalogTable.FindAllStringSubmatch(s, -1) { // the keys of an entry on lines of their own
+		for _, v := range catalogKey.FindAllStringSubmatch(m[2], -1) {
+			if v[1] == m[1] {
+				wanted = append(wanted, v[2])
+			}
+		}
+	}
 	add := func(line string) {
 		if r := catalogRef.FindStringSubmatch(line); r != nil {
 			wanted = append(wanted, r[1])
@@ -143,29 +152,36 @@ func inPom(p pom) (props string, wanted []string) {
 }
 
 // resolved is a version, or that of the variable it names: `name = "2.2.0"`, `name=2.2.0` or `set("name", "2.2.0")`
-// in one of the texts. A variable can name another one, up to depth of them.
-func resolved(wanted string, props []string, depth int) string {
+// in one of the texts. A variable can name another one; tried are those that were looked up.
+func resolved(wanted string, props []string, tried map[string]bool) string {
 	if number.MatchString(wanted) {
 		return wanted
 	}
 	m := variable.FindStringSubmatch(wanted)
-	if m == nil || depth == 0 {
+	if m == nil || tried[wanted] {
 		return ""
 	}
-	name := regexp.QuoteMeta(m[1][strings.LastIndex(m[1], ".")+1:]) // also ext.kotlin_version
-	if strings.Contains(m[1], ".") {
-		name = "(?:" + regexp.QuoteMeta(m[1]) + "|" + name + ")"
-	}
-	set := regexp.MustCompile(`(?:(?:^|[^\w.-]|ext\.)` + name + `["'\]]*\s*(?:by\s+extra\s*\(|=)|\b(?:set|version)\s*\(\s*["']` + name + `["']\s*,)` +
-		`\s*(?:\{[^}\n]*?=\s*)?["']?([^"'\s;{}]+)`)
+	tried[wanted] = true
 	for _, p := range props {
-		for _, v := range set.FindAllStringSubmatch(p, -1) { // the same name can stand for something else
-			if got := resolved(v[1], props, depth-1); got != "" {
+		for _, v := range setting(strings.TrimSuffix(m[1], ".get")).FindAllStringSubmatch(p, -1) { // the same name can stand for something else
+			if got := resolved(v[1], props, tried); got != "" {
 				return got
 			}
 		}
 	}
 	return ""
+}
+
+// setting finds where a variable gets its value. `libs.versions.kotlin.jvm` is `kotlin-jvm` in the catalog.
+func setting(variable string) *regexp.Regexp {
+	name := regexp.QuoteMeta(variable[strings.LastIndex(variable, ".")+1:]) // also ext.kotlin_version
+	if _, entry, ok := strings.Cut(variable, ".versions."); ok {
+		name = strings.ReplaceAll(regexp.QuoteMeta(entry), `\.`, "[._-]")
+	} else if strings.Contains(variable, ".") {
+		name = "(?:" + regexp.QuoteMeta(variable) + "|" + name + ")"
+	}
+	return regexp.MustCompile(`(?:(?:^|[^\w.-]|ext\.)` + name + `["'\]]*\s*(?:by\s+extra\s*\(|=)|\b(?:set|version)\s*\(\s*["']` + name + `["']\s*,)` +
+		`\s*(?:\{[^}\n]*?=\s*)?["']?([^"'\s;{}]+)`)
 }
 
 // compareVersions compares the numbers of two versions; a release is newer than its previews.

@@ -117,6 +117,56 @@ sets_facts 'main:j.J.r > main:k.Rec.a' 'main:j.J.r > main:k.Rec.b' 'main:j.J.v >
 java_errors 0 0
 }
 
+# java_made: members the compiler makes up or changes: of enums, for type arguments, delegates and value classes.
+java_made() {
+sets_tree "java-made$K"
+mkdir -p "$P/lib"; cp "${DV_KOTLIN:?}/lib/kotlin-stdlib.jar" "$P/lib/"
+sets_src main/kotlin/k/U.kt '@file:OptIn(ExperimentalStdlibApi::class)
+package k
+import java.io.IOException
+enum class E { A, B; fun low() = name }
+interface Api { @Throws(IOException::class) fun th() }
+class DApi(a: Api) : Api by a
+class MuList(l: MutableList<Int>) : MutableList<Int> by l
+abstract class AbList : MutableList<Int>
+interface G<T> { val p: T
+    fun f(): T }
+open class GI : G<Int> { override val p = 1
+    override fun f() = 1 }
+class DG(g: G<Int>) : G<Int> by g
+@JvmInline value class V(val s: String) { companion object { @JvmStatic fun st(i: Int) = i
+    @JvmStatic val sp = 1 } }
+@JvmExposeBoxed class E1(var w: V)
+class E2(v: V) { @set:JvmExposeBoxed var w: V = v }
+@JvmRecord data class RecP(val a: Int, val u: UInt) { val z get() = a }
+open class Model
+@JvmSuppressWildcards interface Dao { suspend fun all(): List<Model>
+    suspend fun one(): Int }
+class R(r: j.JI) : j.JI by r
+class Dl(l: List<String>) : List<String> by l'
+sets_src main/java/j/JI.java 'package j; public interface JI { void m(); int getP(); void setP(int p); }'
+sets_src main/java/j/J.java 'package j;
+import java.util.*;
+import k.*;
+class J {
+  void e() { for (E e : E.values()) e.low(); E.valueOf("A").low(); switch (E.A) { case A: break; default: } }
+  void th(DApi a) { a.th(); }
+  int remove(MuList a) { a.remove(Integer.valueOf(3)); return a.remove(0) + 1; }
+  static class A extends GI { @Override public Integer getP() { return 2; } @Override public Integer f() { return 2; } }
+  String g(GI g, DG d) { return g.getP().toString() + g.f().toString() + d.getP().toString() + d.f().toString(); }
+  int st() { return V.st(1) + V.getSp(); }
+  void w(E1 e, E2 f, V v) { e.setW(v); f.setW(v); }
+  int rec(Object o, RecP r) { return r.a() + r.u() + r.z(); }
+  static class D implements Dao { @Override public Object all(kotlin.coroutines.Continuation<List<Model>> c) { return null; }
+    @Override public Object one(kotlin.coroutines.Continuation<Integer> c) { return null; } }
+  void r(R r) { r.m(); r.setP(r.getP()); }
+  int dl(Dl l) { return l.size(); }
+}'
+sets_facts 'main:j.J.e > main:k.E' 'main:j.J.e > main:k.E.low' 'main:j.J.th > main:k.Api.th' 'main:j.J.g > main:k.GI.p' 'main:j.J.st > main:k.V.Companion.st' \
+  'main:j.J.w > main:k.E1.w' 'main:j.J.rec > main:k.RecP.u' 'main:j.J.r > main:j.JI.m' 'main:j.J.r > main:j.JI.getP' 'main:j.J.r > main:j.JI.setP' 'main:j.J.dl > :java.util.List'
+java_errors 0 0
+}
+
 # java_setters: a change of a Java property calls its getter and its setter.
 java_setters() {
 sets_tree "java-setters$K"
@@ -156,6 +206,15 @@ text = json.dumps(m)
 errors = {a["language"]: a.get("errors", 0) for a in m["analysis"]}
 sys.exit(0 if errors == {"java": 0, "kotlin": 0} and not m["skipped"] and "(unresolved)" not in text else str(errors))
 PY
+}
+
+# java_chain: generated code can hold very long names.
+java_chain() {
+sets_tree java-chain
+sets_src main/java/j/J.java 'package j; class J { k.Big b; }'
+sets_src main/kotlin/k/K.kt "package k
+class Big { val a: Big get() = this; fun f() = a$(printf '.a%.0s' $(seq 3000)) }"
+sets_facts 'main:j.J.b > main:k.Big' 'main:k.Big.f > main:k.Big.a'
 }
 
 # java_excluded: a Java class that --exclude leaves out is unknown to both languages.

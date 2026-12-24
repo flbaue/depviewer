@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.*;
 import java.util.*;
+import javax.lang.model.element.TypeElement;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -18,6 +19,12 @@ final class KotlinClasses {
     private Path dir;
 
     void add(Root.Place place, String name, byte[] bytes) { classes.computeIfAbsent(place, k -> new LinkedHashMap<>()).putIfAbsent(name, bytes); }
+
+    /** Whether Kotlin code declares the class, which is not nested. */
+    boolean has(TypeElement top) {
+        String name = top.getQualifiedName().toString().replace('.', '/');
+        return classes.values().stream().anyMatch(c -> c.containsKey(name));
+    }
 
     boolean isEmpty() { return classes.isEmpty(); }
 

@@ -5,6 +5,8 @@ import com.sun.source.util.*;
 
 import javax.lang.model.element.*;
 import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 import javax.tools.*;
@@ -407,7 +409,10 @@ final class JavaScanner {
                 if (k == ElementKind.CONSTRUCTOR && ((TypeElement) e.getEnclosingElement()).getQualifiedName()
                         .contentEquals("java.lang.Object")) return; // implicit super()
                 int rk =k == ElementKind.CONSTRUCTOR ? K_NEW : K_CALL;
-                refs.raws.add(new Raw(from, memberId(e), target((TypeElement) e.getEnclosingElement()), rk, line, root.place));
+                Raw raw = new Raw(from, memberId(e), target((TypeElement) e.getEnclosingElement()), rk, line, root.place);
+                ExecutableElement original = rk == K_CALL && classes.has(top((TypeElement) owner)) ? original((ExecutableElement) e, (TypeElement) owner) : null;
+                if (original != null) raw.original = new Raw(from, memberId(original), target((TypeElement) original.getEnclosingElement()), rk, line, root.place);
+                refs.raws.add(raw);
             } else if (k == ElementKind.FIELD || k == ElementKind.ENUM_CONSTANT) {
                 String name = e.getSimpleName().toString();
                 if (name.equals("this") || name.equals("super") || name.equals("class")) return;
@@ -417,6 +422,19 @@ final class JavaScanner {
                 refs.raws.add(new Raw(from, memberId(e), target(type), K_ACCESS, line, root.place));
             }
         }
+    }
+
+    /** The method of the nearest Java supertype that a method of a Kotlin class overrides, or null. */
+    private ExecutableElement original(ExecutableElement e, TypeElement owner) {
+        Deque<TypeMirror> open = new ArrayDeque<>(types.directSupertypes(owner.asType()));
+        Set<TypeElement> seen = new HashSet<>();
+        while (!open.isEmpty()) {
+            TypeMirror t = open.poll();
+            if (!(types.asElement(t) instanceof TypeElement s) || !seen.add(s)) continue;
+            if (!classes.has(top(s))) for (ExecutableElement m : ElementFilter.methodsIn(s.getEnclosedElements())) if (elements.overrides(e, m, owner)) return m;
+            open.addAll(types.directSupertypes(t));
+        }
+        return null;
     }
 
     final Map<TypeElement, Target> targets = new HashMap<>();

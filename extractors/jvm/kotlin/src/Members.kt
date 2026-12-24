@@ -3,6 +3,7 @@
 package depviewer.kotlin
 
 import org.jetbrains.kotlin.KtFakeSourceElementKind
+import org.jetbrains.kotlin.KtRealSourceElementKind
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.descriptors.Visibilities
@@ -35,12 +36,15 @@ class Members(private val source: Source, private val types: Signatures, private
     fun add(d: FirDeclaration, static: Boolean) {
         when (d) {
             is FirConstructor -> constructor(d)
-            is NamedFunction -> function(d, static || isObject && !owner!!.isCompanion && d.annotations.has(JVM_STATIC, session))
-            is FirProperty -> if (!d.name.isSpecial) property(d, static)
+            is NamedFunction -> if (written(d)) function(d, static || isObject && !owner!!.isCompanion && d.annotations.has(JVM_STATIC, session))
+            is FirProperty -> if (!d.name.isSpecial && written(d)) property(d, static)
             is FirEnumEntry -> field(d.name.asString(), "L$name;", null, ACC_PUBLIC or ACC_STATIC or ACC_FINAL or ACC_ENUM, null, d)
             else -> {}
         }
     }
+
+    /** Whether it is not one of the members that the compiler gives an enum, which Stubs writes. */
+    private fun written(d: FirDeclaration) = owner?.classKind != ClassKind.ENUM_CLASS || d.source?.kind.let { it is KtRealSourceElementKind || it == KtFakeSourceElementKind.PropertyFromParameter }
 
     /** What a member of the companion object also puts into the class around it. */
     fun fromCompanion(d: FirDeclaration) {
@@ -105,13 +109,13 @@ class Members(private val source: Source, private val types: Signatures, private
         val named = jvmName(d.annotations)
         val receiver = d.receiverParameter?.typeRef?.coneType
         val result = d.returnTypeRef.coneType
-        val inValue = owner?.status?.isValue == true && !d.isOverride
+        val inValue = owner?.status?.isValue == true && !d.isOverride && !static
         val mangled = d.valueParameters.any { types.mangles(it.returnTypeRef.coneType) } || receiver != null && types.mangles(receiver) || owner != null && types.manglesResult(result)
         val suspend = d.status.isSuspend
         val boxed = (mangled || inValue) && exposes(d.annotations) && !suspend
         if (!boxed && (inValue || mangled && named == null)) return
         val plain = plain(d.annotations)
-        val mapped = if (boxed && types.manglesResult(result) || d.status.isOverride && result.isPrimitive && overridesGeneric(owner, d.name.asString(), d.valueParameters.size)) types.boxed(result)
+        val mapped = if (boxed && types.manglesResult(result) || result.isPrimitive && overridesGeneric(owner, d)) types.boxed(result)
             else types.result(result, d.returnTypeRef.annotations.flag(WILDCARDS, "suppress", session) ?: plain)
         val (descriptor, signature) = when {
             suspend -> "Ljava/lang/Object;" to "Ljava/lang/Object;"
@@ -119,19 +123,29 @@ class Members(private val source: Source, private val types: Signatures, private
             else -> mapped.descriptor to mapped.signature
         }
         val flags = access or (if (static) ACC_STATIC else if (d.modality == Modality.ABSTRACT) ACC_ABSTRACT else if (d.modality == Modality.FINAL && !isInterface) ACC_FINAL else 0)
-        val continuation = if (suspend) "Lkotlin/coroutines/Continuation<-" + types.boxed(result).signature + ">;" else null
+        val continuation = when {
+            !suspend -> null
+            plain == true && !result.isPrimitive && !result.isUnit -> "Lkotlin/coroutines/Continuation<" + types.result(result, true).signature + ">;"
+            plain == true -> "Lkotlin/coroutines/Continuation<" + types.boxed(result).signature + ">;"
+            else -> "Lkotlin/coroutines/Continuation<-" + types.boxed(result).signature + ">;"
+        }
         val n = (if (boxed) d.annotations.stringArgument(EXPOSE_BOXED, session, "jvmName") else null) ?: named ?: internal(d.name.asString(), d)
         overloads(d.valueParameters, d.annotations) { ps ->
             method(n, flags, "", ps, receiver, descriptor, signature, types.typeParameters(d.typeParameters), d, d.annotations, continuation, plain, boxed)
         }
     }
 
-    /** Whether a function of a supertype with the name gives a type parameter: the JVM type of the result is then boxed. */
-    private fun overridesGeneric(c: FirClass?, name: String, params: Int, depth: Int = 0): Boolean = depth < 20 && c != null &&
+    /** Whether a function or property of a supertype with the name gives a type parameter: the JVM type of the result is then boxed. */
+    private fun overridesGeneric(c: FirClass?, d: FirCallableDeclaration): Boolean = c != null && (d.status.isOverride || d.origin == FirDeclarationOrigin.Delegated) && gives(c, d, 0)
+
+    private fun gives(c: FirClass, d: FirCallableDeclaration, depth: Int): Boolean = depth < 20 &&
         c.superTypeRefs.mapNotNull { it.coneTypeOrNull?.let(types::regular)?.fir }.any { s ->
-            s.declarations.any { it is NamedFunction && it.name.asString() == name && it.valueParameters.size == params && it.returnTypeRef.coneTypeOrNull is ConeTypeParameterType }
-                || overridesGeneric(s, name, params, depth + 1)
+            s.declarations.any { it is FirCallableDeclaration && same(it, d) && it.returnTypeRef.coneTypeOrNull is ConeTypeParameterType } || gives(s, d, depth + 1)
         }
+
+    private fun same(a: FirCallableDeclaration, b: FirCallableDeclaration) =
+        if (b is NamedFunction) a is NamedFunction && a.name == b.name && a.valueParameters.size == b.valueParameters.size
+        else a is FirProperty && a.name == (b as? FirProperty)?.name
 
     private fun method(name: String, access: Int, outer: String, ps: List<FirValueParameter>, receiver: ConeKotlinType?, result: String, resultSignature: String,
                        typeParameters: String, d: FirDeclaration, annotations: List<FirAnnotation>, continuation: String? = null,
@@ -139,13 +153,14 @@ class Members(private val source: Source, private val types: Signatures, private
         val contexts = (d as? FirCallableDeclaration)?.contextParameters.orEmpty().map { parameter(it.returnTypeRef.coneType, plain, boxed) }
         val mapped = contexts + listOfNotNull(receiver).map { parameter(it, plain, boxed) } +
             ps.map { p -> parameter(p.returnTypeRef.coneType, p.returnTypeRef.annotations.flag(WILDCARDS, "suppress", session) ?: plain, boxed)
-                .let { if ((d as? NamedFunction)?.status?.isOverride == true) asInJava(d.name.asString(), it, p.returnTypeRef.coneType) else it } }
+                .let { if (d is NamedFunction && (d.status.isOverride || owner?.declarations?.contains(d) == false)) asInJava(d.name.asString(), it, p.returnTypeRef.coneType) else it } }
         val last = if (continuation == null) "" else "Lkotlin/coroutines/Continuation;"
         val descriptor = "(" + outer + mapped.joinToString("") { it.descriptor } + last + ")" + result
         if (!done.add(name + descriptor.substringBefore(')'))) return
         val signature = typeParameters + "(" + mapped.joinToString("") { it.signature } + (continuation ?: "") + ")" + resultSignature
         val varargs = if (ps.lastOrNull()?.isVararg == true) ACC_VARARGS else 0
-        w.visitMethod(access or varargs, name, descriptor, if (signature == descriptor) null else signature, thrown(annotations).toTypedArray())
+        w.visitMethod(access or varargs, name, descriptor, if (signature == descriptor) null else signature,
+            (if ((d as? FirCallableDeclaration)?.origin == FirDeclarationOrigin.Delegated) emptyList() else thrown(annotations)).toTypedArray())
         val params = Type.getArgumentTypes(descriptor).drop(if (outer.isEmpty()) 0 else 1).joinToString(",") { it.className }
         report("$name($params)", d)
     }
@@ -158,6 +173,7 @@ class Members(private val source: Source, private val types: Signatures, private
         if ("kotlin.collections.Collection" !in supers && "kotlin.collections.Map" !in supers) return p
         val e by lazy { type.typeArguments.map { a -> a.type?.let { "+" + types.boxed(it).signature } ?: "*" }.joinToString("") }
         return when (p.descriptor + name) {
+            "Iremove" -> if ("kotlin.collections.MutableCollection" in supers) types.boxed(type) else p   // remove(int) takes a position
             "Ljava/util/Collection;containsAll", "Ljava/util/Collection;removeAll", "Ljava/util/Collection;retainAll" -> Signatures.Mapped(p.descriptor, "Ljava/util/Collection<*>;")
             "Ljava/util/Collection;addAll", "Ljava/util/Map;putAll" -> Signatures.Mapped(p.descriptor, p.descriptor.dropLast(1) + "<$e>;")
             "Ljava/lang/Object;contains", "Ljava/lang/Object;indexOf", "Ljava/lang/Object;lastIndexOf", "Ljava/lang/Object;containsKey",
@@ -242,13 +258,14 @@ class Members(private val source: Source, private val types: Signatures, private
         val receiver = d.receiverParameter?.typeRef?.coneType
         val exposed = exposes(d.annotations + d.getter?.annotations.orEmpty())
         // Of a value class, Java code sees its value.
-        if (owner?.status?.isValue == true && !d.isOverride && !exposed && d.source?.kind != KtFakeSourceElementKind.PropertyFromParameter) return
+        if (owner?.status?.isValue == true && !static && !d.isOverride && !exposed && d.source?.kind != KtFakeSourceElementKind.PropertyFromParameter) return
         val name = d.name.asString()
         val flags = if (static) ACC_STATIC else if (d.modality == Modality.ABSTRACT) ACC_ABSTRACT else if (d.modality == Modality.FINAL && !isInterface) ACC_FINAL else 0
         val formal = types.typeParameters(d.typeParameters)
         val plain = plain(d.annotations)
         val boxed = types.manglesResult(type) && owner != null
-        val mapped = if (boxed) types.boxed(type) else types.result(type, plain)
+        val mapped = if (boxed || type.isPrimitive && overridesGeneric(owner, d)) types.boxed(type) else types.result(type, plain)
+        val part = isRecord && d.source?.kind == KtFakeSourceElementKind.PropertyFromParameter
         if (owner?.classKind == ClassKind.ANNOTATION_CLASS) {
             val default = owner!!.declarations.filterIsInstance<FirConstructor>().flatMap { it.valueParameters }.any { it.name == d.name && it.defaultValue != null }
             val value = types.annotationValue(type)
@@ -261,7 +278,7 @@ class Members(private val source: Source, private val types: Signatures, private
         val capital = name.replaceFirstChar { if (it in 'a'..'z') it.uppercaseChar() else it }
         val getter = d.getter
         val named = getter?.let { jvmName(it.annotations) }
-        if (wanted(getter) && (named != null || !boxed || exposed)) access(getter?.visibility ?: d.visibility)?.let { a ->
+        if (wanted(getter) && (named != null || !boxed || exposed || part)) access(getter?.visibility ?: d.visibility)?.let { a ->
             val shown = if (boxed && !exposed) types.result(type, plain) else mapped
             val n = named ?: internal(if (is_ || isRecord) name else "get$capital", d, getter?.visibility ?: d.visibility)
             method(n, a or flags, "", emptyList(), receiver, shown.descriptor, shown.signature, formal, d, getter?.annotations.orEmpty(), plain = plain)
@@ -269,9 +286,10 @@ class Members(private val source: Source, private val types: Signatures, private
         val setter = d.setter
         if (!d.isVar || !wanted(setter)) return
         val setName = setter?.let { jvmName(it.annotations) }
-        if (setName == null && types.mangles(type)) return
+        val unboxed = types.mangles(type) && exposes(d.annotations + setter?.annotations.orEmpty())
+        if (setName == null && types.mangles(type) && !unboxed) return
         val a = access(setter?.visibility ?: d.visibility) ?: return
-        val value = types.parameter(type, plain)
+        val value = parameter(type, plain, unboxed)
         val from = receiver?.let { types.parameter(it, plain) }
         val descriptor = "(" + (from?.descriptor ?: "") + value.descriptor + ")V"
         val n = setName ?: internal(if (is_) "set" + name.substring(2) else "set$capital", d, setter?.visibility ?: d.visibility)
