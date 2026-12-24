@@ -5,7 +5,7 @@ title: Kotlin is analysed by the project's Kotlin compiler
 status: accepted
 created: 2026-12-24
 updated: 2026-12-24
-sources: []
+sources: ["[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
 related: []
 tags: [decision-record]
 aliases: []

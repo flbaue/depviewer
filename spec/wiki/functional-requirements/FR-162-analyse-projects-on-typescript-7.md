@@ -5,7 +5,7 @@ title: Analyse projects on TypeScript 7
 status: draft
 created: 2026-12-24
 updated: 2026-12-24
-sources: []
+sources: ["[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose

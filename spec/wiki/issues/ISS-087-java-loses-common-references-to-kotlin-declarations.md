@@ -5,7 +5,7 @@ title: Java loses common references to Kotlin declarations
 status: resolved
 created: 2026-12-24
 updated: 2026-12-24
-sources: []
+sources: ["[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
 related: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-062-link-java-references-to-kotlin-declarations]]"]
 tags: [issue]
 severity: major

@@ -5,7 +5,7 @@ title: "Link Java references to Kotlin declarations"
 status: accepted
 created: 2026-11-27
 updated: 2026-12-24
-sources: ["[[SRC-012-spec-kotlin-support]]"]
+sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
 related: ["[[ISS-087-java-loses-common-references-to-kotlin-declarations]]"]
 tags: [functional-requirement]
 stereotype: prose

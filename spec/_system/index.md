@@ -612,3 +612,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-069-chat-edit-patterns-in-the-viewer]] Chat: Edit patterns in the viewer (ingested)
 - [[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]] Chat: Use the project's toolchain without asking for trust (ingested)
 - [[SRC-071-chat-edit-mode-and-a-read-only-viewer]] Chat: Edit mode and a read-only viewer (ingested)
+- [[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]] Chat: Use only the project's toolchain, also for Kotlin (ingested)

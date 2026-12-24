@@ -5,7 +5,7 @@ title: Every supported toolchain version is tested
 status: draft
 created: 2026-12-24
 updated: 2026-12-24
-sources: []
+sources: ["[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
 related: ["[[ISS-116-typescript-5-0-is-declared-supported-but-crashes-the-extract]]"]
 tags: [quality-requirement]
 dimensions: [reliable, maintainable]

@@ -5,7 +5,7 @@ title: A scan uses the project's toolchain but never runs its build
 status: review
 created: 2026-12-23
 updated: 2026-12-24
-sources: ["[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]
+sources: ["[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
 related: ["[[FR-147-use-the-project-s-toolchain-on-every-scan]]", "[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[CON-003-no-network-access-during-a-scan]]", "[[FR-148-say-how-to-complete-a-scan]]"]
 tags: [constraint]
 category: technical

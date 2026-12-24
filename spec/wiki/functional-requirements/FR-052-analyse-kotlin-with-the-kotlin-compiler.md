@@ -5,7 +5,7 @@ title: Analyse Kotlin with the Kotlin compiler
 status: draft
 created: 2026-11-27
 updated: 2026-12-24
-sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv]]", "[[SRC-054-chat-the-open-gaps-of-m5]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]
+sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv]]", "[[SRC-054-chat-the-open-gaps-of-m5]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
 related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-087-java-loses-common-references-to-kotlin-declarations]]"]
 tags: [functional-requirement]
 stereotype: prose
@@ -72,3 +72,4 @@ The compiler replaces the built-in Kotlin parser and the resolution by name ([[F
 > - [[FR-007-skip-a-language-whose-toolchain-is-missing]], [[FR-010-choose-the-toolchain-in-a-fixed-order]] and [[CC-002-extractor-contract]]: Kotlin stops the scan without its toolchain.
 > - [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]: a Kotlin project needs only a JDK.
 > - [[FR-148-say-how-to-complete-a-scan]]: the advice for `toolchain-missing`, and the cause `java-kotlin-references`.
+> - [[FR-108-build-depviewer-from-a-clone-like-a-release]], [[DN-001-developer-machine]], [[BB-011-jvm-extractor]] and [[CON-010-extractors-pin-their-dependencies]], with the root `AGENTS.md` and `docs/quick-start.md`: a build needs only Go and a JDK. If the extractor is built against the Kotlin compiler, it needs that too ([[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]]).
