@@ -57,4 +57,4 @@ The compiler replaces the built-in Kotlin parser and the resolution by name ([[F
 > 2. How large is the compiler's download, and how much slower is a scan?
 > 3. What does a scan do when the compiler cannot run, for example without network on the first scan? Until now Kotlin needed no download.
 >
-> The examples of the open Issues about analysis by name become test cases here. Until then the built-in parser is not extended. Each of those Issues is still closed on its own.
+> The examples of the open Issues about analysis by name become test cases here. Until then the built-in parser gets no new language rules. Each of those Issues is still decided on its own, also those about crashes.
