@@ -443,4 +443,17 @@ import json, sys
 sys.exit(any(n["k"] not in ("module", "package", "file") and not n["k"].startswith("ext") and not n.get("l") for n in json.load(open(sys.argv[1]))["nodes"]))' "$L.json" \
   || fail "a declaration of a file that was not read in full has no line"
 [ "$(grep -o '"n":"A"' "$L.json" | wc -l)" -eq 200 ] || fail "a file with deeply nested classes does not give 200 of them"
+# Each module with a bad file gets its cause, and Java's errors in one of them keep their own (FR-148).
+sets_tree bad-modules
+for m in app lib good; do
+  P="$OUT/sets/bad-modules/$m"; sets_src main/kotlin/$m/Good.kt "package $m
+class Good"; [ $m = good ] || printf 'package %s\n// caf\351\n' $m > "$P/src/main/kotlin/$m/Bad.kt"
+done
+P="$OUT/sets/bad-modules/lib"; sets_src main/java/lib/J.java 'package lib; class J { Lost l; }'
+sets_facts errors=3
+python3 -I -c '
+import json, sys
+found = sorted((a["language"], c["code"], c["module"]) for a in json.load(open(sys.argv[1]))["analysis"] for c in a.get("causes", []))
+sys.exit(found != [("java", "other-errors", "lib"), ("kotlin", "other-errors", "app"), ("kotlin", "other-errors", "lib")] and str(found))' "$L.json" \
+  || fail "bad Kotlin files do not give a cause per module"
 }

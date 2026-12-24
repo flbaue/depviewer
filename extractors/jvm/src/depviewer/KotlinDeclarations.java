@@ -28,6 +28,8 @@ abstract class KotlinDeclarations extends KotlinTokens {
     Node last;   // declaration created by the most recent declare* call
     /** The files that were not read or not in full, with the reason: one error each (spec FR-119). */
     final Map<Path, String> bad = new LinkedHashMap<>();
+    /** The modules of these files: each gets the cause (spec FR-148). */
+    final Set<String> badModules = new LinkedHashSet<>();
 
     // ------------------------------------------------ declarations
 
@@ -51,6 +53,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
 
     void bad(Root root, Path file, String why) {
         bad.putIfAbsent(file, relative(root, file) + ": " + why);
+        badModules.add(root.module);
     }
 
     static String relative(Root root, Path file) { return root.projectDir.relativize(file).toString().replace('\\', '/'); }
