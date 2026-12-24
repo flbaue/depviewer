@@ -1,0 +1,33 @@
+# One option for compiled classes
+
+Source: chat between the maintainer and Claude Code on 2026-12-24, during and after the review of PR #135 (FR-148). Drafted by the agent at the maintainer's request. Quotes are the maintainer's own words. The numbered answers are options the maintainer chose from the agent's questions.
+
+## Background
+
+FR-148 advises to build a project with Java next to Kotlin and to scan it with `--classes --cp` and the folders of the compiled classes. The agent tested what each option does alone, on a project with two modules and Kotlin 2.4.0:
+
+| Options | Result |
+|---|---|
+| none | 10 errors, reported with `java-kotlin-references` |
+| only `--classes` | the same 10 errors |
+| only `--cp` with both folders | no error and no gap, but links to a Kotlin method with a parameter and to a constructor are missing |
+| `--classes --cp` with both folders | no error, and these links are recorded |
+
+The review of PR #135 also found that the MCP tools have `classpath`, but no option for `--classes`.
+
+## The maintainer's words
+
+- On the missing option of the MCP tools: "So what do we do about the mcp issue?" and, to the proposal of a requirement of its own: "yes, capture it after I merge #135"
+- On the two options: "Maybe we should also prevent that people only give one of them? Or at least warn about it?"
+
+The agent advised against preventing it, because each option is useful alone: `--cp` for library jars, `--classes` for projects without Java next to Kotlin.
+
+## Answers to the agent's questions
+
+1. What should be captured? → All three: `--classes` alone is enough, a warning when the project's own classes are on `--cp` without `--classes`, and a `classes` option for the MCP tools.
+2. Which release? → v0.7.0.
+3. What does `javac` get for a source file that changed after the build? → Classes older than their source are left out. The scan then reports `java-kotlin-references` and advises to build again.
+4. How does depviewer say that `--classes` is missing? → With a note in the terminal and a known limit in the reports. It never fails a check.
+5. Where in m13? → Next, before FR-150.
+6. When does the note appear? → Only when the project's own classes on the classpath come from Kotlin files.
+7. Do the same rules hold for class folders that come through `--cp` or `target/classpath.txt`? → Yes.
