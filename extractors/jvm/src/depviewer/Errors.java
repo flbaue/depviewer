@@ -26,7 +26,6 @@ final class Errors {
     private static final Pattern SYMBOL = Pattern.compile("symbol:\\s+(\\w+) ([\\w$]+)");
     /** The type in which javac looked for a name: a class, or the type of a variable. */
     private static final Pattern LOCATION = Pattern.compile("location:\\s+\\w+ (?:\\w+ of type )?([\\w$.]+)");
-    private static final Pattern NO_LAMBDA = Pattern.compile("incompatible types: ([\\w$.]+) is not a functional interface");
     private static final Pattern NO_CLASS_FILE = Pattern.compile("class file for ([\\w$.]+) not found");
 
     int count;
@@ -61,7 +60,7 @@ final class Errors {
         int at = (int) Math.max(0, Math.min(d.getLineNumber() - 1, text.size()));
         String line = at < text.size() ? text.get(at) : "";
         Matcher imp = IMPORT.matcher(line), missing = NO_PACKAGE.matcher(message), symbol = SYMBOL.matcher(message), needed = NO_CLASS_FILE.matcher(message);
-        Matcher location = LOCATION.matcher(message), lambda = NO_LAMBDA.matcher(message);
+        Matcher location = LOCATION.matcher(message);
         if (needed.find()) {   // a library needs another one
             reference(needed.group(1), false, src, root);
         } else if (imp.matches()) {
@@ -80,7 +79,7 @@ final class Errors {
             else member(sites.member(src, d.getPosition(), name, location.find() ? location.group(1) : null), text, src, root);
         } else if (d.getCode().endsWith("does.not.override.superclass")) {
             member(sites.override(src, d.getPosition()), text, src, root);
-        } else if (!lambda.find() || !type(lambda.group(1), text, src, root)) {
+        } else {   // also a call with an argument that needs a Kotlin supertype: it is lost, and no known limit names it
             others.put(src, root);
         }
     }

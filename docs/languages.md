@@ -39,7 +39,7 @@ becomes one node.
 `javac` does not see the project's Kotlin code. depviewer matches Java references to it by name, but calls that
 need its types are not recorded: calls on what Kotlin code returns, such as `run()` in `kotlinThing.make().run()`,
 calls on what it passes to a lambda, and calls of members that a Java class inherits from it. The reports name
-them as a [known limit](incomplete-results.md).
+them as a [known limit](incomplete-results.md). After a build, `--classes --cp` with the compiled classes records them.
 
 In Java, a `permits` clause counts as a use of each type it names, so a sealed type and its subtypes in
 other files form a cycle at type and file level. A type argument of a base type, such as `Payload` in

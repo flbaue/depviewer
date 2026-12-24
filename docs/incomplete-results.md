@@ -44,22 +44,24 @@ marked *incomplete*. depviewer never runs a suggested command itself.
 | Code | What happened | What to try |
 |---|---|---|
 | `java-library-missing` | A Java file uses a library that is not on the classpath. | Let the build write `target/classpath.txt`, or pass the jars with `--cp` ([classpath](usage.md#libraries-and-the-classpath-java-kotlin)). |
-| `java-kotlin-references` | Java code refers to the project's Kotlin code, which `javac` does not see. | Nothing, this is expected. depviewer matches these references by name. Some calls that need the types of the Kotlin code are not recorded: calls on what it returns, such as `run()` in `kotlinThing.make().run()`, calls on what it passes to a lambda, and calls of members that a Java class inherits from it. The report then names them as a known limit. |
+| `java-kotlin-references` | Java code refers to the project's Kotlin code, which `javac` does not see. | Build the project, then scan it with `--classes --cp` and the folder of the compiled classes, such as `depviewer --classes --cp target/classes .`. Then `javac` sees the Kotlin code as the build compiled it, so build again after a change. Without a build, depviewer matches these references by name, and some calls are not recorded: calls on what it returns, such as `run()` in `kotlinThing.make().run()`, calls on what it passes to a lambda, and calls of members that a Java class inherits from it. The report then names them as a known limit. |
 | `processor-crashed` | An annotation processor of the project threw an exception. The code is scanned without the generated code, so dependencies on generated members can be missing. | Check that the project builds with the same JDK. |
 | `go-module-missing` | A Go module is not downloaded. | Run `go mod download` in the module. Run `go get` for a package that no module in `go.mod` provides. |
 | `go-too-old` | The Go module needs a newer Go than the one that loads it, or that Go could not be started. The module is not scanned. | Install the version that `go.mod` names, or let `GOTOOLCHAIN` switch to it. |
 | `dart-packages-missing` | A Dart package has no `.dart_tool/package_config.json`. | Run `dart pub get` or `flutter pub get` in the package. |
-| `npm-packages-missing` | TypeScript or JavaScript code imports a package that no `node_modules` folder has. It is `@types/node` for the names and modules of Node.js. | Run `npm install`, or the install command of the project's package manager. Add a package that `package.json` does not list. |
+| `npm-packages-missing` | TypeScript code imports a package that no `node_modules` folder has. It is `@types/node` for the names and modules of Node.js. It is also the types of a test runner or jQuery for names such as `describe` and `$`, also in plain JavaScript. A package that plain JavaScript imports is no error when it is missing, so the scan does not report it and its dependencies are missing without a note. | Run `npm install`, or the install command of the project's package manager. Add a package that `package.json` does not list. |
 | `toolchain-missing` | No supported toolchain of the language was found. The module is not scanned. | Install one, or name it with the variable `DEPVIEWER_JAVA`, `DEPVIEWER_GO`, `DEPVIEWER_DART`, `DEPVIEWER_NODE` or `DEPVIEWER_TYPESCRIPT`. |
 | `extractor-not-prepared` | depviewer could not install or start its own extractor, for example without network on the first scan. The module is not scanned. | Allow the one-time download, or delete depviewer's cache folder so that the next scan writes it again. |
 | `extractor-failed` | depviewer's extractor broke off or printed a broken result. The module is not scanned. | Report it to depviewer with the messages of the scan. |
 | `other-errors` | The language's tool reported errors of another kind, such as a mistake in the code. | Build the project and fix the first error it shows. |
 
 When a library or package is missing, the file's other errors count towards that cause. An error counts as
-`java-kotlin-references` only when what it names is Kotlin code, because that cause asks for nothing. A few follow-up errors
-still show as `other-errors`, for example those in a file without a failed import, or of a library's member that a
-Java class inherits through a Kotlin one. A model that an
-earlier version wrote names no causes.
+`java-kotlin-references` only when what it names is Kotlin code. Some valid Java code next to Kotlin still shows as
+`other-errors`, for example code that throws a Kotlin exception, overrides `toString` in a subclass of a Kotlin class, or
+passes such an object or a lambda to a Java method. Such a call is not recorded either. The scan of a built project with
+`--classes --cp` has none of these errors.
+
+A model that an earlier version wrote names no causes.
 
 ## Exit code 2 with a report
 

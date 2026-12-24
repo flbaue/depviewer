@@ -46,7 +46,7 @@ test('FR-119: a language with errors is marked as incomplete with their number',
   expect(errors.one).toBe(errors.all);
   await expect(langs.locator('.incomplete')).toHaveText(`Java (incomplete: ${errors.one} errors)`);
   await expect(langs).toHaveAttribute('title', new RegExp(`Java reported ${errors.one} errors`));
-  await expect(langs).toHaveAttribute('title', /org\.junit\.jupiter\.api.*--cp.*javac does not see the project's Kotlin code\. This is expected/);
+  await expect(langs).toHaveAttribute('title', /org\.junit\.jupiter\.api.*--cp.*javac does not see the project's Kotlin code\..*--classes --cp/);
 });
 
 test('FR-119, FR-148: Dart is incomplete before dart pub get and unmarked after it', async ({ page }) => {

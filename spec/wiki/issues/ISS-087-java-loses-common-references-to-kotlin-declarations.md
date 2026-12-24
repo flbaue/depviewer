@@ -6,7 +6,7 @@ status: open
 created: 2026-12-24
 updated: 2026-12-24
 sources: []
-related: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]"]
+related: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[FR-148-say-how-to-complete-a-scan]]"]
 tags: [issue]
 severity: major
 kind: gap
@@ -33,6 +33,8 @@ resolved: null
 | `l.forEach(s -> s.process())` | `?<any>.process` |
 | second call in `s.next().process()` | nothing |
 | `var d = p.dep(); d.run();` with a Kotlin `dep()` | nothing |
+
+After a build, `--classes --cp` with the compiled classes records these calls. [[FR-148-say-how-to-complete-a-scan]] suggests it, and names the lost calls as a known limit of a scan without a build.
 
 In reverse, Kotlin loses a member that a Java class inherits from a Kotlin class. Calls on typed variables, `INSTANCE`, companions and `UKt.f()` work. The code is in `extractors/jvm/src/depviewer/JavaScanner.java:307-310`, `extractors/jvm/src/depviewer/JavaScanner.java:431-441` and `extractors/jvm/src/depviewer/JavaRefs.java:51-66`.
 

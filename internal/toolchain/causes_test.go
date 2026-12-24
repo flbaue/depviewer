@@ -64,7 +64,7 @@ func TestCauseTexts(t *testing.T) {
 	must(t, r.tc.Scan([]discover.Module{module("a", "/a", discover.File{Path: "A.java"})}, true))
 	got := jsonv.Write(r.m.Analysis)
 	for _, want := range []string{`"code":"java-library-missing","module":"a","message":"A library is not on the classpath: org.x, org.y.`, `--cp`,
-		`"code":"java-kotlin-references","module":"a","message":"`, `"fix":null}]`} {
+		`"code":"java-kotlin-references","module":"a","message":"`, `"fix":"Build the project`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %s in %s", want, got)
 		}

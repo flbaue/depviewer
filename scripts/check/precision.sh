@@ -71,6 +71,10 @@ def deps(p):
 gone = deps(sys.argv[1]) - deps(sys.argv[2])
 sys.exit(gone != {("com.example.notify.Channel.Companion.announce(Channel)", "com.example.notify.Channel.describe()", "call")} and str(gone))
 ' "$OUT/fixture-classes.json" "$OUT/fixture-classes-on.json" || fail "--classes removes dependencies of the sources"
+# With the classes on --cp too, javac sees the Kotlin code (FR-148): its cause is gone.
+dv -o "$OUT/fixture-classes-cp.json" --classes --cp "$C/target/classes" "$C" > "$OUT/fixture-classes-cp.log" 2>&1 || { cat "$OUT/fixture-classes-cp.log"; fail "scan with --classes --cp failed"; }
+grep -q 'java-kotlin-references' "$OUT/fixture-classes-on.log" || fail "the built fixture has no java-kotlin-references without --cp"
+! grep 'java-kotlin-references' "$OUT/fixture-classes-cp.log" || fail "--classes --cp does not fix java-kotlin-references"
 # The model without --classes is the model of the sources, also when the classes are there.
 need_model
 python3 -I -c 'import json,sys; a,b=(json.load(open(f)) for f in sys.argv[1:]); sys.exit(a["nodes"]!=b["nodes"] or a["edges"]!=b["edges"])' \

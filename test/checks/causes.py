@@ -2,7 +2,7 @@
 (spec/wiki/functional-requirements/FR-148-say-how-to-complete-a-scan.md).
 
   causes.py <report.json> <language>/<code>...            the gaps name exactly these causes, each with a
-                                                          message, and a fix unless the code needs none
+                                                          message and a fix
   causes.py <report.json> <language>/<code>/<text>...     the message and the fix also contain the text
 """
 import json
@@ -13,7 +13,7 @@ with open(sys.argv[1], encoding="utf-8") as f:
 found = {}
 for entry in (gaps["skipped"] or []) + gaps["errors"]:
     for c in entry["causes"]:
-        if not c["message"] or (c["fix"] is None) != (c["code"] == "java-kotlin-references"):
+        if not c["message"] or not c["fix"]:
             sys.exit(f"FAIL causes: {sys.argv[1]}: a cause without message or fix: {c}")
         found.setdefault(f"{entry['language']}/{c['code']}", []).append(f"{c['message']} {c['fix']}")
 want = {}

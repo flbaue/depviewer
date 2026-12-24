@@ -407,6 +407,8 @@ const causes = {
   /** A name that checked code does not resolve, or unchecked JavaScript. */
   name(sf, name) {
     if (["require", "module", "exports", "process", "global", "Buffer", "__dirname", "__filename"].includes(name)) this.of(sf).packages.add("node:");
+    else if (["describe", "suite", "it", "test"].includes(name)) this.of(sf).packages.add("test:");
+    else if (name === "$") this.of(sf).packages.add("@types/jquery");
     else this.of(sf).other = true;
   },
   diagnostic(sf, d) {
@@ -433,11 +435,11 @@ const causes = {
 };
 
 const TEST_TYPES = ["@types/jest", "@types/mocha", "@types/jasmine", "vitest", "@jest/globals"];
-/** The packages with the names of a test runner that the module's package.json lists. */
-function testTypes(m) {
+/** The packages that the module's package.json lists. */
+function listedPackages(m) {
   try {
     const manifest = JSON.parse(fs.readFileSync(path.join(m.root, "package.json"), "utf8"));
-    return TEST_TYPES.filter((name) => manifest.dependencies?.[name] ?? manifest.devDependencies?.[name]);
+    return Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies, ...manifest.optionalDependencies });
   } catch {
     return [];
   }
@@ -446,7 +448,7 @@ function testTypes(m) {
 /** The package an import needs that no node_modules folder above has, null when it is something else. */
 function missingPackage(spec, dir, m, options) {
   if (spec === "test:") {
-    const listed = testTypes(m);
+    const listed = listedPackages(m).filter((name) => TEST_TYPES.includes(name));
     if (!listed.length && TEST_TYPES.some((name) => !missingPackage(name, dir, m, options))) return null; // installed for the workspace
     return listed.length ? listed.map((name) => missingPackage(name, dir, m, options)).find(Boolean) ?? null : TEST_TYPES.slice(0, 2).join(" or ");
   }
@@ -454,7 +456,8 @@ function missingPackage(spec, dir, m, options) {
   const name = builtin ? "@types/node" : /^(?:@[a-z0-9~-][\w.~-]*\/)?[a-z0-9][\w.~-]*(?=\/|$)/i.exec(spec)?.[0];
   if (!name) return null; // a path, a #subpath, or an alias such as @/a or virtual:a
   const alias = (key) => (key.includes("*") ? spec.startsWith(key.slice(0, key.indexOf("*"))) : key === spec);
-  if (!builtin && (Object.keys(options.paths ?? {}).some((k) => k !== "*" && alias(k)) || [options.baseUrl, m.root].some((d) => d && fs.existsSync(path.join(d, name))))) return null;
+  if (!builtin && (Object.keys(options.paths ?? {}).some((k) => k !== "*" && alias(k)) 
+    || !listedPackages(m).includes(name) && [options.baseUrl, m.root].some((d) => d && fs.existsSync(path.join(d, name))))) return null;
   for (let d = dir; ; d = path.dirname(d)) {
     if (fs.existsSync(path.join(d, "node_modules", name))) return null;
     if (path.dirname(d) === d) return name;

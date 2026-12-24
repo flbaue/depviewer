@@ -29,7 +29,7 @@ done
 
 causes_java() {
 # The fixture has no JUnit jar, and its Java code refers to Kotlin.
-causes_of fixture test/fixture java/java-library-missing/--cp java/java-library-missing/org.junit.jupiter.api java/java-kotlin-references
+causes_of fixture test/fixture java/java-library-missing/--cp java/java-library-missing/org.junit.jupiter.api "java/java-kotlin-references/--classes --cp"
 J="$W/java/src/main/java/p"; mkdir -p "$J/q" "$W/java/src/main/kotlin/p/k"
 printf 'package p.k\n\nclass K\nobject O { @JvmField val N = 1 }\nfun top() = 1\n' > "$W/java/src/main/kotlin/p/k/K.kt"
 printf 'package p\n\nclass Near\n' > "$W/java/src/main/kotlin/p/Near.kt"
@@ -56,17 +56,30 @@ printf 'package p;\n\nimport p.k.*;\n\nclass D extends Sub {\n    @Override publ
 causes_of inherits "$W/java" java/java-kotlin-references
 dv query dependencies type:p.D --model "$W/inherits.json" > "$W/inherits.txt"
 ! grep 'Base.make\|F.run' "$W/inherits.txt" || fail "calls of inherited Kotlin members or on lambda parameters are recorded: no known limit any more, see internal/arch/gaps.go"
+printf 'package p.k\n\nopen class KEx(m: String) : RuntimeException(m)\nopen class Q { class Nested }\ninterface KJ : p.JI\nfun interface Act { fun go() }\n' > "$W/java/src/main/kotlin/p/k/Supers.kt"
+printf 'package p;\n\npublic interface JI { }\n' > "$J/JI.java"
+# javac loses a call with an argument that needs a Kotlin supertype. No known limit names it, so the scan is not complete.
+printf 'package p;\n\nimport p.k.*;\n\nclass T { void take(JI j) { } }\nclass E implements KJ { void f(T t) { t.take(new E()); } }\n' > "$J/E.java"
+causes_of argument "$W/java" java/java-kotlin-references java/other-errors
+dv query dependencies type:p.E --model "$W/argument.json" > "$W/argument.txt"
+! grep 'p.T.take(JI)' "$W/argument.txt" || fail "a call with an argument of a Kotlin supertype is recorded: it needs no other-errors any more"
+printf 'package p;\n\nimport p.k.*;\n\nclass T { void lam(Act a) { } }\nclass E { void f(T t) { t.lam(() -> { }); } }\n' > "$J/E.java"
+causes_of lambda "$W/java" java/java-kotlin-references java/other-errors
 # Errors that Kotlin does not explain stay errors, also in a file that imports Kotlin code.
 for body in 'class E extends GeneratedBase { Base b; void g() { gone().run(); } }' 'class E { Base b; int x = "s"; }' 'class E { Base b; void f( { } }' \
   'class E { Base b; void g(f.F o) { o.make(); } }' 'class E { Base b; void g() { getSize(); } }' 'class E { Base b; void g() { size.trim(); } }' \
   'class E { Base b; void g() { this.make().run(); } }' 'class E { Base b; int g() { return this.size; } }' 'class E { Base b; Object g() { return new Object() { void h() { make(); } }; } }' \
   'class J { } class E extends J { Base b; void g() { super.make(); } }' 'class J { } class E extends J { Base b; @Override public f.F make() { return null; } }' \
-  'class E extends Base { class In { void g() { In.this.make(); } } }' 'class E { class In extends Base { void g() { E.this.make(); } } }'; do
+  'class E extends Base { class In { void g() { In.this.make(); } } }' 'class E { class In extends Base { void g() { E.this.make(); } } }' \
+  'class E extends p.k.KEx { Base b; E() { super("x"); } String s = new E(); }' 'class E extends p.k.KEx { Base b; E() { super("x"); } Runnable r() { return new E(); } }' \
+  'class E implements p.k.KJ { Base b; JI[] a = new E(); }' \
+  'class E extends Base { make m; }' 'class E extends p.k.Q { Base b; Gone m; }'; do
   printf 'package p;\n\nimport p.k.Base;\n\n%s\n' "$body" > "$J/E.java"
   causes_of mixed "$W/java" java/java-kotlin-references java/other-errors
 done
 # A wildcard import brings only what the Kotlin type or file has.
-for body in 'class E extends GeneratedBase { void g() { top(); } }' 'class E { void g() { top(); missing.run(); } }' 'class J { } class E extends J { @Override public int top() { return 1; } int g() { return top(); } }'; do
+for body in 'class E extends GeneratedBase { void g() { top(); } }' 'class E { void g() { top(); missing.run(); } }' 'class J { } class E extends J { @Override public int top() { return 1; } int g() { return top(); } }' \
+  'class E { K c; int g() { return top(); } }' 'class E { int g() { notify.send(); return top(); } }'; do
   printf 'package p;\n\nimport static p.k.KKt.*;\n\n%s\n' "$body" > "$J/E.java"
   causes_of wildcard "$W/java" java/java-kotlin-references java/other-errors
 done
@@ -125,6 +138,17 @@ causes_of ts-installed "$T" typescript/other-errors
 rm -r "$W/node_modules"
 printf 'export const q = $("a");\n' > "$T/src/a.ts"
 causes_of ts-jquery "$T" typescript/npm-packages-missing/@types/jquery
+# The same names in plain JavaScript, which TypeScript does not check.
+rm "$T/src/a.ts"; printf 'describe("x", () => { it("y", () => {}); });\n' > "$T/src/a.test.js"
+causes_of js-test "$T" "typescript/npm-packages-missing/@types/jest or @types/mocha"
+printf '$("a");\n' > "$T/src/a.test.js"
+causes_of js-jquery "$T" typescript/npm-packages-missing/@types/jquery
+rm "$T/src/a.test.js"
+# A folder of the module is no package that package.json lists.
+mkdir "$T/graphql"; printf 'export const s = 1;\n' > "$T/graphql/schema.ts"; printf 'import { parse } from "graphql";\nexport const p = parse;\n' > "$T/src/a.ts"
+causes_of ts-folder "$T" typescript/other-errors
+printf '{"name": "t", "dependencies": {"graphql": "16"}}\n' > "$T/package.json"
+causes_of ts-listed "$T" typescript/npm-packages-missing/graphql
 }
 
 causes_dart() {
