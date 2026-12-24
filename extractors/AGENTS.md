@@ -30,7 +30,9 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
    pinned dependencies, speaking the contract: `--describe`, the request file, the fragment with
    `contract: 1`. Count the toolchain's errors in `errors`; an extractor that writes `languages` also
    gives each entry its own ([FR-119](../spec/wiki/functional-requirements/FR-119-count-errors-per-language-and-mark-incomplete-languages.md)). List a module you leave out in `skipped` with a reason
-   without local paths, and name a file's language in `lang` when its extension does not say it. Discovery, toolchain candidates and the extractor command go into the core
+   without local paths, and say why there are errors in `causes`: a code of `internal/toolchain/causes.go` per module,
+   a new one with a row in `docs/incomplete-results.md` and a case in the step `causes`
+   ([FR-148](../spec/wiki/functional-requirements/FR-148-say-how-to-complete-a-scan.md)). Errors that follow from a failed import count towards the import's cause. Also name a file's language in `lang` when its extension does not say it. Discovery, toolchain candidates and the extractor command go into the core
    (`internal/discover`, `internal/toolchain`). File lists and test flags are computed in the core
    and passed to the extractor.
    `check.sh` runs `test/checks/contract.py` on every run; add the language's fixture to that step.

@@ -9,21 +9,22 @@ import (
 
 // TestPlainRootNotes: the scan names each plain root next to a source folder (FR-117) and both files
 // of one path in modules of one name (FR-118).
+// The fake extractor reports an error, whose cause is one more note.
 func TestPlainRootNotes(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "p", "app/src/main/java/a/A.java", "tools/gen/src/Gen.java")
 	out := filepath.Join(e.dir, "out.json")
 	note := "note: " + filepath.Join(p, "tools", "gen", "src") + " is outside every src/<set>/{java,kotlin} folder: 1 file scanned as module gen\n"
-	if code, _, log := scanWith("-o", out, p); code != 0 || strings.Count(log, note) != 1 || strings.Count(log, "note: ") != 1 {
+	if code, _, log := scanWith("-o", out, p); code != 0 || strings.Count(log, note) != 1 || strings.Count(log, "note: ") != 2 {
 		t.Errorf("%d %s\nwant %s", code, log, note)
 	}
-	if code, _, log := scanWith("-o", out, "--exclude", "tools", p); code != 0 || strings.Contains(log, "note: ") {
+	if code, _, log := scanWith("-o", out, "--exclude", "tools", p); code != 0 || strings.Count(log, "note: ") != 1 {
 		t.Errorf("tools excluded: %d %s", code, log)
 	}
 	q := e.project(t, "q", "services/a/src/Main.java", "libs/a/src/Main.java")
 	note = "note: " + filepath.Join(q, "services", "a", "src", "Main.java") + " is left out: module a already has " +
 		filepath.Join(q, "libs", "a", "src", "Main.java") + " with the same path\n"
-	if code, _, log := scanWith("-o", out, q); code != 0 || strings.Count(log, note) != 1 || strings.Count(log, "note: ") != 1 {
+	if code, _, log := scanWith("-o", out, q); code != 0 || strings.Count(log, note) != 1 || strings.Count(log, "note: ") != 2 {
 		t.Errorf("%d %s\nwant %s", code, log, note)
 	}
 }

@@ -31,6 +31,7 @@ func (e *extractor) countErrors(m *module, unparsed map[string]bool) {
 			}
 			e.seenErr[key] = true
 			m.errors++
+			m.causeOf(err.Msg, file(err.Pos))
 		}
 	}
 }

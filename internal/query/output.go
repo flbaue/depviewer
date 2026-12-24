@@ -119,7 +119,7 @@ func (q *Query) lines(e int) []int {
 	return ls
 }
 
-// JSON is the answer as a versioned document with the model's title, date and analysis; model is
+// JSON is the answer as a versioned document with the model's title, date and analysis and the gaps of its scan (spec FR-148); model is
 // nil when there is none.
 func (q *Query) JSON(model *jsonv.Object, a *Answer) *jsonv.Object {
 	r := jsonv.NewObject().Set("format", Format)
@@ -130,6 +130,11 @@ func (q *Query) JSON(model *jsonv.Object, a *Answer) *jsonv.Object {
 		}
 		r.Set(k, x)
 	}
+	var gaps *arch.Gaps
+	if model != nil {
+		gaps = arch.GapsOf(model, q.G)
+	}
+	r.Set("gaps", gaps.JSON())
 	sels := []any{}
 	for _, s := range a.Selectors {
 		sels = append(sels, s)

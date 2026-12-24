@@ -10,7 +10,7 @@ import (
 
 // Invalid says why a fragment cannot be merged, or "": its lists must hold objects, an edge's lines numbers.
 func Invalid(frag *jsonv.Object) string {
-	for _, name := range []string{"packages", "nodes", "externals", "edges", "skipped"} {
+	for _, name := range []string{"packages", "nodes", "externals", "edges", "skipped", "causes"} {
 		if !frag.Has(name) {
 			continue
 		}
@@ -78,7 +78,6 @@ func (t *Toolchain) merge(module string, frag *jsonv.Object) {
 	for _, x := range list(frag, "externals") {
 		g.external(x)
 	}
-	t.mergeSkipped(frag)
 	missing := 0
 	for _, e := range list(frag, "edges") {
 		if !g.edge(e) {
@@ -91,13 +90,23 @@ func (t *Toolchain) merge(module string, frag *jsonv.Object) {
 	}
 }
 
-// mergeSkipped adds the modules the extractor left out itself, an optional list (CC-002).
-func (t *Toolchain) mergeSkipped(frag *jsonv.Object) {
+// mergeSkipped adds the modules the extractor left out itself, an optional list (CC-002),
+// with the causes the extractor names for them.
+func (t *Toolchain) mergeSkipped(frag *jsonv.Object, found []reported) {
 	for _, s := range list(frag, "skipped") {
 		m, ok1 := jsonv.Str(s.Get("module")).(string)
 		why, ok2 := jsonv.Str(s.Get("reason")).(string)
 		if ok1 && ok2 {
-			t.skipped(m, why)
+			var causes []any
+			for _, c := range found {
+				if c.module == m {
+					causes = append(causes, newCause(c.code, m, c.names, ""))
+				}
+			}
+			if causes == nil {
+				causes = []any{newCause("other-errors", m, nil, "")}
+			}
+			t.skipped(m, why, causes...)
 		}
 	}
 }

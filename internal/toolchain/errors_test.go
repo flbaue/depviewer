@@ -53,7 +53,7 @@ func TestErrorsOfSeveralSources(t *testing.T) {
 		frag, err := jsonv.Parse(c.fragment)
 		must(t, err)
 		a, b := module("a", filepath.FromSlash("/a")), module("b", filepath.FromSlash("/b"))
-		r.tc.provenance(frag.(*jsonv.Object), &run{modules: []*discover.Module{&a, &b}, choices: []*choice{{source: "path"}, {source: "override"}}})
+		r.tc.provenance(frag.(*jsonv.Object), &run{modules: []*discover.Module{&a, &b}, choices: []*choice{{source: "path"}, {source: "override"}}}, nil)
 		if got := entries(r.m.Analysis); got != c.want {
 			t.Errorf("%s: %s, want %s", name, got, c.want)
 		}

@@ -17,10 +17,10 @@ if [ -n "$HAVE_GO" ]; then
   grep -q "^go: example.com/toonew: needs go >= 1.99.0, skipped$" "$OUT/fixture-go.log" \
     || { cat "$OUT/fixture-go.log"; fail "the too-new module is not skipped with a note naming the version"; }
   # FR-109: the missing module gives one hint, the vendored module none, cgo and build constraints one note each.
-  grep -q "^go: example.com/shop: 3 hint(s): run 'go mod download' for example.com/missing/thing, example.com/missing/other/v2, example.com/missing/api/v1$" "$OUT/fixture-go.log" \
+  grep -q "^note: example.com/shop (go): go-module-missing: A module is not downloaded: example.com/missing/api/v1, example.com/missing/other/v2, example.com/missing/thing\. " "$OUT/fixture-go.log" \
     || { cat "$OUT/fixture-go.log"; fail "no hint for the missing module"; }
-  grep -q "hint.*strings" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "a typo in a package that resolved gave a hint"; }
-  grep -q "example.com/toolkit.*hint" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "the vendored module gave a hint"; }
+  grep -q "not downloaded.*strings" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "a typo in a package that resolved gave a hint"; }
+  grep -q "example.com/toolkit.*not downloaded" "$OUT/fixture-go.log" && { cat "$OUT/fixture-go.log"; fail "the vendored module gave a hint"; }
   grep -q "^go: example.com/shop: 1 file(s) skipped - excluded by build constraints$" "$OUT/fixture-go.log" \
     || { cat "$OUT/fixture-go.log"; fail "no exclusion note for windows.go"; }
   grep -q "^go: example.com/shop: 1 file(s) skipped - cgo" "$OUT/fixture-go.log" \
@@ -201,17 +201,17 @@ OLD
   printf 'package miss\n\nimport (\n\t"example.com/miss/empty"\n\t"example.com/missing/client"\n)\n\nfunc Missing() {\n\tclient := client.New()\n\tclient.Do()\n\tempty.E()\n}\n' > "$G/miss/miss.go"
   dv -o "$OUT/go-odd.json" "$G" > "$OUT/go-odd.log" 2>&1
   grep -q "does not parse" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "two modules with one path report each other's files"; }
-  grep -q "^go: example.com/x: 1 hint(s): run 'go mod download' for example.com/y$" "$OUT/go-odd.log" \
+  grep -q "^note: example.com/x (go): go-module-missing: A module is not downloaded: example.com/y\. " "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "an unresolved import of a scanned module gives no hint"; }
   grep -q "example.com/ign: .*excluded" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "files of an ignored folder must not be in the request"; }
   grep -q "extractor failed" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "the Go extractor failed on the odd modules"; }
-  grep -q "^go: example.com/miss: 1 hint(s): run 'go mod download' for example.com/missing/client$" "$OUT/go-odd.log" \
+  grep -q "^note: example.com/miss (go): go-module-missing: A module is not downloaded: example.com/missing/client\. " "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "the hint must name the missing module and not the module's own package"; }
   grep -q "^go: example.com/badmod: go/packages failed, skipped: " "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a failed load is not reported"; }
-  grep -q "^go: example.com/req: 1 hint(s): run 'go mod download' for example.com/req/api$" "$OUT/go-odd.log" \
+  grep -q "^note: example.com/req (go): go-module-missing: A module is not downloaded: example.com/req/api\. " "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a nested module the go.mod requires gets no download hint"; }
-  grep -q "hint.*for fmt" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "a standard-library package gave a download hint"; }
+  grep -q "not downloaded.*fmt" "$OUT/go-odd.log" && { cat "$OUT/go-odd.log"; fail "a standard-library package gave a download hint"; }
   grep -q "^go: example.com/ok: its go.work does not load, so it loads alone: .*gone" "$OUT/go-odd.log" \
     || { cat "$OUT/go-odd.log"; fail "a go.work whose load fails is not reported"; }
   # FR-119: the errors of a module that did not load are in an entry of its language without modules,
@@ -299,7 +299,7 @@ PY
     || { cat "$OUT/go-errs.log"; fail "each Go error must count once: errors should be 7"; }
   python3 -I -c 'import json,sys; sys.exit(sorted(n["q"] for n in json.load(open(sys.argv[1]))["nodes"] if n.get("q", "").startswith("example.com/missing/dot.")) != ["example.com/missing/dot.Foo"])' "$OUT/go-errs.json" \
     || { cat "$OUT/go-errs.log"; fail "a name from a missing dot import must be the only external of it"; }
-  grep -q "^go: example.com/errs: .*hint(s): run 'go mod download' for .*example.com/missing/dot" "$OUT/go-errs.log" \
+  grep -q "^note: example.com/errs (go): go-module-missing: A module is not downloaded: .*example.com/missing/dot" "$OUT/go-errs.log" \
     || { cat "$OUT/go-errs.log"; fail "a missing dot import gives no hint"; }
   for r in "$OUT"/go-errs-frag/*.request.json; do
     python3 -I test/checks/contract.py "$r" "${r%.request.json}.fragment.json" > "$OUT/go-errs-contract.log" 2>&1 \

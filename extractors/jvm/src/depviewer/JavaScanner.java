@@ -38,7 +38,7 @@ final class JavaScanner {
     /** Whether processors could run in the javac run that is scanned: the trees may then hold what they generated. */
     boolean processed;
 
-    void scan(Map<Path, Root> rootOfFile, List<Root> roots, String cp, int[] errors, List<String> firstErrors) throws IOException {
+    void scan(Map<Path, Root> rootOfFile, List<Root> roots, String cp, Errors errors) throws IOException {
         JavaCompiler jc = ToolProvider.getSystemJavaCompiler();
         if (jc == null) throw new Failed("no Java compiler available - run with a JDK, not a JRE");
         List<String> opts = new ArrayList<>(List.of("-encoding", "UTF-8", "-nowarn", "-Xlint:none",
@@ -49,7 +49,7 @@ final class JavaScanner {
         // processor path, as JDK 23 and later no longer look for them on the classpath. Without a
         // classpath there is nothing to run, and javac would look in the current folder.
         if (classpath.isEmpty()) {
-            compile(jc, opts, rootOfFile, errors, firstErrors);
+            compile(jc, opts, rootOfFile, errors);
             return;
         }
         // What processors write goes to a temporary folder, not to the project or the current folder.
@@ -58,7 +58,7 @@ final class JavaScanner {
         try {
             processing = List.of("-processorpath", classpath, "-s", Files.createDirectory(out.resolve("src")).toString(),
                     "-d", Files.createDirectory(out.resolve("classes")).toString());
-            compile(jc, opts, rootOfFile, errors, firstErrors);
+            compile(jc, opts, rootOfFile, errors);
         } finally {
             try (var walk = Files.walk(out)) {
                 walk.sorted(Comparator.reverseOrder()).forEach(f -> f.toFile().delete());
@@ -67,14 +67,14 @@ final class JavaScanner {
     }
 
     /** Compiles the files, in groups where modules or source sets declare the same class, and scans their trees. */
-    void compile(JavaCompiler jc, List<String> opts, Map<Path, Root> rootOfFile, int[] errors, List<String> firstErrors) throws IOException {
+    void compile(JavaCompiler jc, List<String> opts, Map<Path, Root> rootOfFile, Errors errors) throws IOException {
         JavaGroups.Pass pass = parse(jc, opts, rootOfFile.keySet(), Map.of());
         JavaGroups.names(pass.units, rootOfFile);
         kotlin.run();   // before any Java declaration, whose nodes follow
         dups = Copies.inJava();
         if (dups.isEmpty()) {
-            pass = analyze(jc, opts, pass, errors, firstErrors);
-            pass.diags.count(null, true, errors, firstErrors);
+            pass = analyze(jc, opts, pass, errors);
+            pass.count(null, true, errors, rootOfFile, d -> false);
             scanUnits(pass.units, pass.task, null, null, rootOfFile);
             return;
         }
@@ -82,8 +82,8 @@ final class JavaScanner {
         // one run is in memory. The model then lists the groups' files in turn.
         boolean first = true;
         for (JavaGroups.Group g : JavaGroups.groups(pass.units, rootOfFile, dups, Trees.instance(pass.task).getSourcePositions())) {
-            JavaGroups.Pass gp = analyze(jc, opts, parse(jc, opts, g.files, g.texts), errors, firstErrors);
-            gp.diags.count(g.scanned, first, errors, firstErrors,
+            JavaGroups.Pass gp = analyze(jc, opts, parse(jc, opts, g.files, g.texts), errors);
+            gp.count(g.scanned, first, errors, rootOfFile,
                     d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).place, dups));
             first = false;
             scanUnits(gp.units, gp.task, g.place, g.scanned, rootOfFile);
@@ -122,7 +122,7 @@ final class JavaScanner {
      * repeated without processors, and the crash counts as an error (spec FR-147). When javac also breaks
      * off without processors, no processor is to blame.
      */
-    JavaGroups.Pass analyze(JavaCompiler jc, List<String> opts, JavaGroups.Pass pass, int[] errors, List<String> firstErrors) throws IOException {
+    JavaGroups.Pass analyze(JavaCompiler jc, List<String> opts, JavaGroups.Pass pass, Errors errors) throws IOException {
         Throwable crash = pass.unloaded, stopped = pass.analyze();
         if (stopped != null && processed) {
             crash = stopped;
@@ -134,8 +134,7 @@ final class JavaScanner {
         if (crash == null) return pass;
         String what = JavaGroups.crash(crash);
         System.err.println("java: an annotation processor crashed, so its javac run is repeated without processors: " + what);
-        errors[0]++;
-        if (firstErrors.size() < 5) firstErrors.add("annotation processor: " + what);
+        errors.crash(what);
         return pass;
     }
 

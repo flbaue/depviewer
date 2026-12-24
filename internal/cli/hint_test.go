@@ -1,65 +1,37 @@
 package cli
 
 import (
-	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
 
-// With a package_config.json for every Dart package the extractor prints no hint, so the closing
-// note gives it, once.
-func TestDartHintOnce(t *testing.T) {
+// TestCauseNotes: a scan prints one note per cause and module, once, with what to try
+// (spec/wiki/functional-requirements/FR-148-say-how-to-complete-a-scan.md).
+func TestCauseNotes(t *testing.T) {
 	e := newEnv(t)
-	t.Setenv("DEPVIEWER_DART", e.toolchain(t, "dart", describe("dart", "3.11.0"), `{"contract": 1, "errors": 4}`))
+	t.Setenv("DEPVIEWER_DART", e.toolchain(t, "dart", describe("dart", "3.11.0"), `{"contract": 1, "errors": 4,
+	  "skipped": [{"module": "lib", "reason": "r"}],
+	  "causes": [{"code": "dart-packages-missing", "module": "app"}, {"code": "dart-packages-missing", "module": "lib"}]}`))
 	writeFile(t, filepath.Join(e.home, "extractors", "dart", ".dart_tool", "package_config.json"), "{}", 0o644)
-	p := e.project(t, "ws", "app/lib/a.dart")
+	p := e.project(t, "ws", "app/lib/a.dart", "lib/lib/b.dart", "web/a.ts")
 	writeFile(t, filepath.Join(p, "app", "pubspec.yaml"), "name: app\n", 0o644)
-	writeFile(t, filepath.Join(p, ".dart_tool", "package_config.json"), "{}", 0o644) // a pub workspace's
-	// Packages the extractor gets no files of, which it gives no hint for: one with test files only,
-	// scanned with --no-tests, and one without files. Neither has a package_config.json.
-	q := e.project(t, "testonly", "test/a_test.dart")
-	writeFile(t, filepath.Join(q, "pubspec.yaml"), "name: testonly\n", 0o644)
-	r := e.project(t, "nofiles", "README.md")
-	writeFile(t, filepath.Join(r, "pubspec.yaml"), "name: nofiles\n", 0o644)
-	code, _, errOut := scanWith("--no-tests", "-o", filepath.Join(e.dir, "o.json"), p, q, r)
+	writeFile(t, filepath.Join(p, "lib", "pubspec.yaml"), "name: lib\n", 0o644)
+	writeFile(t, filepath.Join(p, "web", "package.json"), `{"name": "web"}`, 0o644)
+	t.Setenv("DEPVIEWER_NODE", filepath.Join(e.dir, "no-node"))
+	code, _, errOut := scanWith("-o", filepath.Join(e.dir, "o.json"), p)
 	if code != 0 {
 		t.Fatal(errOut)
 	}
-	hint := "note: 4 Dart errors reported by the Dart toolchain (unresolved imports? run 'dart pub get' / 'flutter pub get' in the project)\n"
-	if strings.Count(errOut, hint) != 1 {
-		t.Errorf("log should hold the hint once:\n%s", errOut)
-	}
-}
-
-// hasPackageConfig counts what Dart's File.existsSync counts: anything at the path but a folder.
-func TestHasPackageConfig(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("needs /dev/null")
-	}
-	dir := t.TempDir()
-	pkg := filepath.Join(dir, "pkg")
-	if err := os.MkdirAll(filepath.Join(pkg, ".dart_tool"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if hasPackageConfig(pkg) {
-		t.Error("no package_config.json counts")
-	}
-	config := filepath.Join(pkg, ".dart_tool", "package_config.json")
-	if err := os.Mkdir(config, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if hasPackageConfig(pkg) {
-		t.Error("a folder named package_config.json counts")
-	}
-	if err := os.Remove(config); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(os.DevNull, config); err != nil { // a device, not a regular file
-		t.Fatal(err)
-	}
-	if !hasPackageConfig(pkg) {
-		t.Error("a device named package_config.json does not count")
+	const missing = "The package has no package configuration. Dependencies can be missing or unresolved. Run dart pub get or flutter pub get in the package.\n"
+	for _, want := range []string{
+		"note: 4 Dart errors reported by the Dart toolchain\n",
+		"note: app (dart): dart-packages-missing: " + missing,
+		"note: lib (dart): dart-packages-missing: " + missing,
+		"note: web (typescript): toolchain-missing: No supported toolchain was found. The module is not scanned. Install Node 18+ or set DEPVIEWER_NODE.\n",
+	} {
+		if strings.Count(errOut, want) != 1 {
+			t.Errorf("not once: %q\n%s", want, errOut)
+		}
 	}
 }

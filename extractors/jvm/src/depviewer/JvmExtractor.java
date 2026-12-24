@@ -35,7 +35,7 @@ import static depviewer.Model.*;
  */
 final class JvmExtractor {
 
-    static final String NAME = "depviewer-jvm-extractor", VERSION = "1.1.0";
+    static final String NAME = "depviewer-jvm-extractor", VERSION = "1.2.0";
     static final int MIN_JAVA = 17;
     /** The version of the extractor contract this extractor speaks (spec CC-002). */
     static final int CONTRACT = 1;
@@ -118,12 +118,11 @@ final class JvmExtractor {
         // Kotlin declarations first, so that Java references to Kotlin types (unresolvable for
         // javac) can be matched by name when the Java references are resolved.
         KotlinScanner kotlin = new KotlinScanner();
-        int[] errors = {0};
-        List<String> firstErrors = new ArrayList<>();
+        Errors errors = new Errors();
         JavaScanner java = new JavaScanner();
         java.kotlin = () -> kotlin.declareAll(rootOfKt);   // once the names of the Java classes are known (spec FR-131)
         if (rootOfFile.isEmpty()) java.kotlin.run();
-        else java.scan(rootOfFile, roots, cp, errors, firstErrors);
+        else java.scan(rootOfFile, roots, cp, errors);
         java.refs.resolve();
         kotlin.resolveAll();
         // With --classes: what the compiled classes use, linked to the model (spec FR-070).
@@ -141,11 +140,9 @@ final class JvmExtractor {
             }
         }
         if (Boolean.TRUE.equals(options.get("classes"))) System.err.println("java: " + new ClassMode().apply(roots, sources, leftOut));
-        if (errors[0] > 0) {
-            System.err.printf("java: %d compile errors; unresolved references are listed under External > (unresolved).%n", errors[0]);
-            System.err.println("java: missing libraries? Run 'mvn dependency:copy-dependencies' or pass --cp.");
-            if (!rootOfKt.isEmpty()) System.err.println("java: (Java references to Kotlin code are expected here; they are matched by name.)");
-            firstErrors.forEach(e -> System.err.println("java:   " + e));
+        if (errors.count > 0) {
+            System.err.printf("java: %d compile errors; unresolved references are listed under External > (unresolved).%n", errors.count);
+            errors.first.forEach(e -> System.err.println("java:   " + e));
         }
 
         List<Object> languages = new ArrayList<>();
@@ -154,9 +151,9 @@ final class JvmExtractor {
             if (rootOfFile.containsValue(r)) javaModules.add(r.module);
             if (rootOfKt.containsValue(r)) ktModules.add(r.module);
         }
-        if (!javaModules.isEmpty()) languages.add(language("java", javaModules, "javac", System.getProperty("java.version"), true, null, errors[0]));
+        if (!javaModules.isEmpty()) languages.add(language("java", javaModules, "javac", System.getProperty("java.version"), true, null, errors.count));
         if (!ktModules.isEmpty()) languages.add(language("kotlin", ktModules, KotlinScanner.EXTRACTOR, KotlinScanner.VERSION, false, "pinned", 0));   // the built-in parser reports no errors
-        return fragment(errors[0], languages);
+        return fragment(errors, languages);
     }
 
     static Map<String, Object> language(String language, Set<String> modules, String tool, String version, boolean exact, String source, int errors) {
@@ -172,11 +169,12 @@ final class JvmExtractor {
     }
 
     /** The model of this process as a fragment, in an order the core's merge rebuilds exactly. */
-    static String fragment(int errors, List<Object> languages) {
+    static String fragment(Errors errors, List<Object> languages) {
         Map<String, Object> f = new LinkedHashMap<>();
         f.put("contract", CONTRACT);
         f.put("language", "java");
-        f.put("errors", errors);
+        f.put("errors", errors.count);
+        if (errors.count > 0) f.put("causes", errors.causes());
         f.put("packageSep", ".");
         f.put("languages", languages);
         List<Object> ns = new ArrayList<>(), xs = new ArrayList<>(), es = new ArrayList<>();

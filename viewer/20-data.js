@@ -101,8 +101,8 @@ const langLabel = l => LANG_LABEL[l] || String(l);
 function languages() {
   const langs = new Map();
   for (const a of D.analysis) {
-    const l = langs.get(a.language) || { exact: true, errors: 0 };
-    langs.set(a.language, { exact: l.exact && a.exact !== false, errors: l.errors + (Number(a.errors) || 0) });
+    const l = langs.get(a.language) || { exact: true, errors: 0, causes: [] };
+    langs.set(a.language, { exact: l.exact && a.exact !== false, errors: l.errors + (Number(a.errors) || 0), causes: [...l.causes, ...(Array.isArray(a.causes) ? a.causes : [])] });
   }
   return langs;
 }
@@ -116,8 +116,11 @@ function showLanguages() {
     return marks.length ? `<span class="${cls.join(' ')}">${esc(langLabel(l))} (${esc(marks.join(', '))})</span>` : esc(langLabel(l));
   }).join(' · ');
   const approx = [...langs].filter(([, l]) => !l.exact).map(([l]) => langLabel(l));
-  const failed = [...langs].filter(([, l]) => l.errors).map(([l, { errors }]) => `${langLabel(l)} reported ${count(errors)}, so references can be missing or unresolved.`);
-  if (langs.has('kotlin') && langs.has('java') && langs.get('java').errors) failed.push('Java errors for references to Kotlin are expected: javac does not see Kotlin, and depviewer matches those references by name.');
+  // The causes and what to try, as the core writes them (spec FR-148).
+  const why = causes => new Set(causes.map(c => ` ${c.module ? `${c.module}: ` : ''}${c.message}${c.fix ? ` ${c.fix}` : ''}`));
+  const failed = [...langs].filter(([, l]) => l.errors).map(([l, { errors, causes }]) => `${langLabel(l)} reported ${count(errors)}, so references can be missing or unresolved.${[...why(causes)].join('')}`);
+  // A model of an earlier version names no causes.
+  if (langs.has('kotlin') && langs.has('java') && langs.get('java').errors && !langs.get('java').causes.length) failed.push('Java errors for references to Kotlin are expected: javac does not see Kotlin, and depviewer matches those references by name.');
   el.title = ['Analysed languages' + (approx.length ? `. ${approx.join(', ')} ${approx.length > 1 ? 'are' : 'is'} resolved by name: a few references can be missing.` : failed.length ? '.' : ', all resolved exactly.'), ...failed].join(' ');
 }
 

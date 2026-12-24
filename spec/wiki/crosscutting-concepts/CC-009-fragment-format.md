@@ -42,4 +42,4 @@ A [[DT-019-extractor]] is started per run with a request file ([[CC-002-extracto
 - `package` is a `/` path (`""` for the root). The core builds one package node per segment, marked so the viewer joins chains with `/`.
 - Unknown fields are ignored. A missing parent or edge endpoint drops that node or edge with a warning.
 
-[[CC-002-extractor-contract]] version 1 extends this format with `contract`, `packageSep`, `packages`, `languages`, `skipped`, the `lang` of a file, qualified externals and aggregated edges.
+[[CC-002-extractor-contract]] version 1 extends this format with `contract`, `packageSep`, `packages`, `languages`, `skipped`, `causes`, the `lang` of a file, qualified externals and aggregated edges.

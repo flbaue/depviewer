@@ -21,7 +21,6 @@ import (
 type run struct {
 	modules []*discover.Module
 	choices []*choice
-	sent    []string // the folders of the modules whose files the request holds
 }
 
 func (r *run) add(m *discover.Module, c *choice) {
@@ -79,17 +78,14 @@ func (t *Toolchain) run(r *run, tests bool) error {
 	if err != nil {
 		return err
 	}
-	for _, m := range r.modules {
-		if len(requestFiles(m, tests)) > 0 {
-			r.sent = append(r.sent, m.Dir)
-		}
-	}
 	frag, err := t.fragment(r, input.Name())
 	if frag == nil || err != nil {
 		return err
 	}
+	found := t.reportedBy(frag, r)
 	t.merge(r.modules[0].Name, frag)
-	t.provenance(frag, r)
+	t.mergeSkipped(frag, found)
+	t.provenance(frag, r, found)
 	return nil
 }
 
@@ -107,30 +103,28 @@ func (t *Toolchain) fragment(r *run, request string) (*jsonv.Object, error) {
 	out := string(raw)
 	code, err := exitCode(err)
 	if err != nil {
-		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (%v)", r.names(), err), "the extractor could not be started")
+		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (%v)", r.names(), err), "the extractor could not be started", "extractor-not-prepared")
 	}
-	// The extractor ran, so it may have printed notes about these modules, even if it failed later.
-	t.Sent = append(t.Sent, r.sent...)
 	if err := t.keep(request, out); err != nil { // as in the former Java core, a run that cannot be kept is skipped
-		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (%v)", r.names(), err), "its fragment could not be kept")
+		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (%v)", r.names(), err), "its fragment could not be kept", "extractor-failed")
 	}
 	if code != 0 {
-		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (exit code %d)", r.names(), code), fmt.Sprintf("the extractor failed (exit code %d)", code))
+		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (exit code %d)", r.names(), code), fmt.Sprintf("the extractor failed (exit code %d)", code), "extractor-failed")
 	}
 	parsed, err := jsonv.Parse(out)
 	if err != nil {
-		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (%v)", r.names(), err), noFragment)
+		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (%v)", r.names(), err), noFragment, "extractor-failed")
 	}
 	frag, ok := parsed.(*jsonv.Object)
 	if !ok {
-		return nil, t.skip(r, noFragment+" for "+r.names(), noFragment)
+		return nil, t.skip(r, noFragment+" for "+r.names(), noFragment, "extractor-failed")
 	}
 	if c := frag.Get("contract"); !isContract(c) {
-		return nil, t.skip(r, fmt.Sprintf("the extractor printed contract %s, this depviewer reads contract %d; %s", contractText(c), Contract, r.names()), otherContract)
+		return nil, t.skip(r, fmt.Sprintf("the extractor printed contract %s, this depviewer reads contract %d; %s", contractText(c), Contract, r.names()), otherContract, "extractor-not-prepared")
 	}
 	// Checked first, so nothing of a broken fragment enters the model.
 	if bad := Invalid(frag); bad != "" {
-		return nil, t.skip(r, "the extractor printed a broken fragment for "+r.names()+" ("+bad+")", "the extractor printed a broken fragment")
+		return nil, t.skip(r, "the extractor printed a broken fragment for "+r.names()+" ("+bad+")", "the extractor printed a broken fragment", "extractor-failed")
 	}
 	return frag, nil
 }
