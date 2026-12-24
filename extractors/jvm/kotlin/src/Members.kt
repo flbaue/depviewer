@@ -178,7 +178,8 @@ class Members(private val source: Source, private val types: Signatures, private
     fun added(name: String, params: List<Signatures.Mapped>, result: Signatures.Mapped, d: FirCallableDeclaration? = null, typeParameters: String = "") {
         val descriptor = "(" + params.joinToString("") { it.descriptor } + ")"
         if (!done.add(name + descriptor.dropLast(1))) return
-        w.visitMethod(ACC_PUBLIC, name, descriptor + result.descriptor, typeParameters + "(" + params.joinToString("") { it.signature } + ")" + result.signature, null)
+        w.visitMethod(ACC_PUBLIC, name, descriptor + result.descriptor, typeParameters + "(" + params.joinToString("") { it.signature } + ")" + result.signature,
+            if (d is NamedFunction) thrown(d, d.annotations) else null)
         if (d != null) report(name + "(" + Type.getArgumentTypes(descriptor + "V").joinToString(",") { it.className } + ")", d)
     }
 
@@ -194,7 +195,7 @@ class Members(private val source: Source, private val types: Signatures, private
         if ((d as? FirCallableDeclaration)?.origin == FirDeclarationOrigin.Delegated) return emptyArray()
         val out = ArrayList<String>()
         for (a in annotations) {
-            if (a.toAnnotationClassId(session)?.shortClassName?.asString() != "Throws") continue
+            if (a.toAnnotationClassId(session)?.asFqNameString() !in THROWS) continue
             a.argumentMapping.mapping.values.forEach { it.accept(object : FirVisitorVoid() {
                 override fun visitElement(element: FirElement) { element.acceptChildren(this) }
                 override fun visitGetClassCall(getClassCall: FirGetClassCall) {
@@ -316,6 +317,7 @@ class Members(private val source: Source, private val types: Signatures, private
     }
 
     private companion object {
+        val THROWS = setOf("kotlin.jvm.Throws", "kotlin.Throws")
         const val JVM_STATIC = "kotlin.jvm.JvmStatic"
         const val JVM_FIELD = "kotlin.jvm.JvmField"
         const val WILDCARDS = "kotlin.jvm.JvmSuppressWildcards"
