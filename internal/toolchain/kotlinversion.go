@@ -109,22 +109,6 @@ func inGradle(s string) (wanted []string) {
 }
 
 func inCatalog(s string) (wanted []string) {
-	table, ids, versions := "", map[string]bool{}, [][2]string{} // of entries with their keys on lines of their own
-	for _, m := range catalogKey.FindAllStringSubmatch(s, -1) {
-		switch entry := table + "." + strings.TrimSuffix(m[2], "."); {
-		case m[1] != "":
-			table = m[1]
-		case m[3] == "id":
-			ids[entry] = strings.HasPrefix(m[4], "org.jetbrains.kotlin.")
-		default:
-			versions = append(versions, [2]string{entry, m[4]})
-		}
-	}
-	for _, v := range versions {
-		if ids[v[0]] {
-			wanted = append(wanted, v[1])
-		}
-	}
 	add := func(line string) {
 		if r := catalogRef.FindStringSubmatch(line); r != nil {
 			wanted = append(wanted, r[1])
@@ -142,6 +126,27 @@ func inCatalog(s string) (wanted []string) {
 	for _, line := range catalogParts.FindAllString(s, -1) {
 		if catalogName.MatchString(line) {
 			add(line)
+		}
+	}
+	return append(wanted, inCatalogTables(s)...)
+}
+
+// inCatalogTables reads the entries of a catalog that have their keys on lines of their own.
+func inCatalogTables(s string) (wanted []string) {
+	table, ids, versions := "", map[string]bool{}, [][2]string{}
+	for _, m := range catalogKey.FindAllStringSubmatch(s, -1) {
+		switch entry := table + "." + strings.TrimSuffix(m[2], "."); {
+		case m[1] != "":
+			table = m[1]
+		case m[3] == "id":
+			ids[entry] = strings.HasPrefix(m[4], "org.jetbrains.kotlin.")
+		default:
+			versions = append(versions, [2]string{entry, m[4]})
+		}
+	}
+	for _, v := range versions {
+		if ids[v[0]] {
+			wanted = append(wanted, v[1])
 		}
 	}
 	return wanted
