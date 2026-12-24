@@ -137,7 +137,7 @@ class K { m() { return this.unknown; } }
 export { K as Named };
 JS
   cat > "$U/src/tags.jsx" <<'JS'
-export const drawn = <svg xlink:href="#a"><a:b /><Ghost.Item.Part>t</Ghost.Item.Part></svg>;
+export const drawn = <svg xlink:href="#a"><a:b /><Foo:bar /><Ghost.Item.Part>t</Ghost.Item.Part></svg>;
 JS
   printf '// @ts-check\nexport function brokenToo() { return missingInChecked(); }\n' > "$U/src/checked.js"
   dv -o "$U.json" "$U" 2> "$U.log" || { cat "$U.log"; fail "scan of undeclared names failed"; }
