@@ -16,7 +16,7 @@ import java.util.function.Function;
  * Runs the project's Kotlin compiler in this process, with the plugin that reports what it knows (spec FR-052).
  * The plugin is built once for each group of Kotlin versions it links with; its jars lie in this extractor's own.
  */
-final class KotlinCompiler implements AutoCloseable {
+final class KotlinCompiler {
 
     /** The supported versions, as messages name them. */
     static final String RANGE = "2.2 to 2.5";
@@ -83,8 +83,7 @@ final class KotlinCompiler implements AutoCloseable {
         loader = new URLClassLoader(urls.toArray(new URL[0]), ClassLoader.getPlatformClassLoader());
     }
 
-    @Override
-    public void close() throws IOException {
+    void close() throws IOException {
         loader.close();
         try (var walk = Files.walk(dir)) {
             walk.sorted(Comparator.reverseOrder()).forEach(f -> { if (!f.toFile().delete()) f.toFile().deleteOnExit(); });

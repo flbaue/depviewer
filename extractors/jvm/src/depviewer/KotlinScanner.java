@@ -43,8 +43,13 @@ final class KotlinScanner {
                 System.err.println(where + " is not supported (needs " + KotlinCompiler.RANGE + "), trying the next one");
                 continue;
             }
-            try (KotlinCompiler k = new KotlinCompiler(c)) {
-                compile(k, java, classpath);
+            try {
+                KotlinCompiler k = new KotlinCompiler(c);
+                try {
+                    compile(k, java, classpath);
+                } finally {
+                    k.close();
+                }
             } catch (KotlinCompiler.Unusable e) {
                 System.err.println(where + " cannot be used: " + e.getMessage() + ", trying the next one");
                 continue;
