@@ -16,7 +16,6 @@ import org.jetbrains.kotlin.fir.expressions.FirAnnotation
 import org.jetbrains.kotlin.fir.expressions.FirGetClassCall
 import org.jetbrains.kotlin.fir.expressions.FirLiteralExpression
 import org.jetbrains.kotlin.fir.types.*
-import org.jetbrains.kotlin.fir.unwrapFakeOverridesOrDelegated
 import org.jetbrains.kotlin.fir.visitors.FirVisitorVoid
 import org.jetbrains.org.objectweb.asm.ClassWriter
 import org.jetbrains.org.objectweb.asm.Opcodes.*
@@ -185,7 +184,7 @@ class Members(private val source: Source, private val types: Signatures, private
 
     /** Names the declaration that a member stands for: of one that the class inherits or delegates, the original. */
     private fun report(member: String, d: FirDeclaration) {
-        val original = (d as? FirCallableDeclaration)?.symbol?.let { s -> s.unwrapFakeOverridesOrDelegated().takeIf { it != s } }
+        val original = (d as? FirCallableDeclaration)?.symbol?.let { s -> original(s, session).takeIf { it != s } }
         val key = if (original == null) Source.key(source.fir, d) else Source.key(Source.file(original), original.fir)
         Run.rows.accept(arrayOf("jvm", source.path, name.replace('/', '.'), member, key ?: return))
     }

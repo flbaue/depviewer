@@ -17,7 +17,6 @@ import org.jetbrains.kotlin.fir.symbols.impl.*
 import org.jetbrains.kotlin.fir.types.ConeErrorType
 import org.jetbrains.kotlin.fir.types.classId
 import org.jetbrains.kotlin.fir.types.coneType
-import org.jetbrains.kotlin.fir.unwrapFakeOverridesOrDelegated
 import org.jetbrains.kotlin.load.kotlin.JvmPackagePartSource
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
@@ -84,7 +83,7 @@ class Targets(private val session: FirSession) {
             is FirPropertySymbol, is FirEnumEntrySymbol, is FirFieldSymbol -> "access"
             else -> return null   // a parameter or a backing field
         }
-        val original = symbol.unwrapFakeOverridesOrDelegated()
+        val original = original(symbol, session)
         if (original.fir.origin is FirDeclarationOrigin.SamConstructor) {
             return symbol((original.fir as FirFunction).returnTypeRef.coneType.classId)?.let { type(it, "new") }
         }

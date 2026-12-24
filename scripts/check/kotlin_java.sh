@@ -181,6 +181,31 @@ sets_facts 'main:j.J.e > main:k.E' 'main:j.J.e > main:k.E.low' 'main:j.J.th > ma
 java_errors 0 0
 }
 
+# java_diamond: of a member that comes from several supertypes, the one that overrides the others is meant.
+java_diamond() {
+sets_tree "java-diamond$K"
+sets_src main/kotlin/k/U.kt 'package k
+interface A { fun f(): Int
+    val p: Int }
+interface B1 : A
+interface B2 : A { override fun f(): Int = 1
+    override val p get() = 1 }
+interface C : B1, B2
+class D : C
+class E(c: C) : C by c
+interface G<T> { fun g(t: T) }
+interface G1<T> : G<T>
+interface G2<T> : G<T> { override fun g(t: T) {} }
+class H : G1<Int>, G2<Int>
+class Q { fun q(d: D) = d.f() + d.p }
+class R { fun r(h: H) { h.g(1) } }'
+sets_src main/java/j/J.java 'package j; class J { int j(k.D d) { return d.f(); }
+  int e(k.E e) { return e.f(); } }'
+sets_facts 'main:k.Q.q > main:k.B2.f' 'main:k.Q.q > main:k.B2.p' '!main:k.Q.q > main:k.A' 'main:k.R.r > main:k.G2.g' '!main:k.R.r > main:k.G' \
+  'main:j.J.j > main:k.B2.f' 'main:j.J.e > main:k.B2.f'
+java_errors 0 0
+}
+
 # java_setters: a change of a Java property calls its getter and its setter.
 java_setters() {
 sets_tree "java-setters$K"
