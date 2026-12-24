@@ -105,7 +105,8 @@ The switch changes only what you see, not the rules or the result of `check`. It
 - A selected group lists the groups it depends on and the groups that use it, with their rows inside.
 - The header lists the scanned languages; one resolved by name (Kotlin) is marked *approximate*.
   One whose toolchain reported errors is marked *incomplete* with their number: references can be
-  missing or unresolved, for example before `dart pub get` or without the jars. Java next to Kotlin
+  missing or unresolved, for example before `dart pub get` or without the jars. Its tooltip names the
+  [causes and what to try](incomplete-results.md#how-to-complete-a-scan). Java next to Kotlin
   is often incomplete, because `javac` does not see Kotlin; depviewer matches those references by name.
   A module's details show, per language, the tool and version, where it came from (override,
   the project, the `PATH` or pinned), the extractor and its version.

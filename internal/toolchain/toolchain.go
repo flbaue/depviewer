@@ -49,9 +49,6 @@ type Toolchain struct {
 	// Options are the language's own request options, e.g. the jvm extractor's sourceRoots.
 	Options *jsonv.Object
 	Errors  int
-	// Sent are the folders of the modules whose files reached an extractor process that ran,
-	// whether or not it returned a fragment.
-	Sent []string
 
 	res         Resources
 	dir         string // the extractors' home: DEPVIEWER_HOME or the unpacked embedded files
@@ -140,10 +137,11 @@ func (t *Toolchain) Scan(modules []discover.Module, tests bool) error {
 	if t.Language == "typescript" {
 		t.node = Env("DEPVIEWER_NODE", "node")
 		if !works(t.node, "--version") {
-			const why = "Node.js not found (install Node 18+ or set DEPVIEWER_NODE)"
+			const hint = "install Node 18+ or set DEPVIEWER_NODE"
+			const why = "Node.js not found (" + hint + ")"
 			t.printf("%s: skipped - %s.\n", t.Label, why)
 			for i := range modules {
-				t.leftOut(&modules[i], why)
+				t.leftOut(&modules[i], why, "toolchain-missing", sentence(hint))
 			}
 			return nil
 		}
@@ -174,7 +172,8 @@ func (t *Toolchain) runs(modules []discover.Module) ([]*run, error) {
 			return nil, err
 		}
 		if c == nil {
-			t.leftOut(&modules[i], t.noChoice())
+			code, fix := t.noChoiceCause()
+			t.leftOut(&modules[i], t.noChoice(), code, fix)
 			continue
 		}
 		r := byKey[c.key()]
@@ -242,13 +241,16 @@ func (t *Toolchain) home(parts ...string) string {
 	return filepath.Join(append([]string{t.dir}, parts...)...)
 }
 
-// leftOut lists a module that is not scanned, with a reason that names no local path (spec FR-160).
-func (t *Toolchain) leftOut(m *discover.Module, why string) { t.skipped(m.Name, why) }
+// leftOut lists a module that is not scanned, with a reason that names no local path (spec FR-160) and
+// the cause; fix replaces what the cause suggests, unless it is "".
+func (t *Toolchain) leftOut(m *discover.Module, why, code, fix string) {
+	t.skipped(m.Name, why, newCause(code, m.Name, nil, fix))
+}
 
 // skipped lists a module by its name, unless it has nothing to scan: no code is missing then (spec FR-145).
-func (t *Toolchain) skipped(module, why string) {
+func (t *Toolchain) skipped(module, why string, causes ...any) {
 	if !t.hollow[module] {
-		t.model.AddSkipped(module, t.Language, why)
+		t.model.AddSkipped(module, t.Language, why, causes...)
 	}
 }
 
@@ -268,10 +270,15 @@ func (t *Toolchain) noChoice() string {
 	switch {
 	case t.incompat:
 		return otherContract
-	case t.unprepared:
+	case t.notPrepared():
 		return "the extractor could not be prepared"
 	}
 	return "no supported " + t.toolName() + " found (" + t.hint() + ")"
+}
+
+// notPrepared: a supported toolchain was there, but not the extractor or its pinned TypeScript.
+func (t *Toolchain) notPrepared() bool {
+	return t.unprepared || t.pinnedReady != nil && !*t.pinnedReady
 }
 
 const otherContract = "the extractor speaks another contract"
@@ -279,13 +286,13 @@ const otherContract = "the extractor speaks another contract"
 // skip reports a run that cannot be analysed and lists its modules with the reason why; for a required
 // language it stops the scan (spec FR-007): Java and Kotlin are the core's own, a scan or check
 // without them would look clean. what can name local paths, why must not.
-func (t *Toolchain) skip(r *run, what, why string) error {
+func (t *Toolchain) skip(r *run, what, why, code string) error {
 	if t.Required {
 		return &Failed{t.Label + ": " + what + "; no model written"}
 	}
 	t.printf("%s: %s, skipped\n", t.Label, what)
 	for _, m := range r.modules {
-		t.leftOut(m, why)
+		t.leftOut(m, why, code, "")
 	}
 	return nil
 }

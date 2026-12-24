@@ -10,7 +10,7 @@ import 'dart:convert';
 import 'dart:io';
 
 /// The extractor's own version. Raise it when the fragment it prints changes.
-const extractorVersion = '1.0.0';
+const extractorVersion = '1.1.0';
 
 /// Dart SDKs the pinned analyzer runs on, as pubspec.lock records them (`sdks: dart`).
 const sdkMin = [3, 11, 0], sdkBelow = [4, 0, 0], sdkRange = '>=3.11.0 <4.0.0';

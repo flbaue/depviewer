@@ -36,6 +36,11 @@ Kotlin references are resolved by name and leave such a class out. Not kept apar
 and a Kotlin class with the same qualified name in two modules, and two such Kotlin classes; each pair
 becomes one node.
 
+`javac` does not see the project's Kotlin code. depviewer matches Java references to it by name, but some calls and
+accesses in expressions that use Kotlin code or its types are not recorded, such as `run()` in
+`kotlinThing.make().run()`. The reports name them as a [known limit](incomplete-results.md). After a build,
+`--classes --cp` with the compiled classes records them.
+
 In Java, a `permits` clause counts as a use of each type it names, so a sealed type and its subtypes in
 other files form a cycle at type and file level. A type argument of a base type, such as `Payload` in
 `extends Box<Payload>`, is a use, not a base type.

@@ -20,7 +20,7 @@ import (
 func (e *extractor) collectModules() {
 	seen := map[string]bool{}
 	for _, rm := range e.req.Modules {
-		m := &module{name: rm.Name, root: rm.Root, key: rm.Name}
+		m := &module{name: rm.Name, root: rm.Root, key: rm.Name, missingIn: map[string]bool{}, otherIn: map[string]bool{}}
 		if seen[rm.Name] { // two go.mod files with one module path: keep their ids apart
 			m.key = rm.Name + "@" + rm.Root
 		}
@@ -85,7 +85,7 @@ func (e *extractor) tooNew(m *module, data []byte) bool {
 		return false
 	}
 	note("%s: needs go >= %s, skipped", m.name, g[1])
-	e.notLoaded(m, "needs go >= "+g[1])
+	e.notLoaded(m, "needs go >= "+g[1], "go-too-old")
 	return true
 }
 
@@ -106,7 +106,7 @@ func (e *extractor) version(m *module) bool {
 			why = string(ee.Stderr)
 		}
 		note("%s: the Go it needs could not be started, skipped: %s", m.name, lastLine(why))
-		e.notLoaded(m, "the Go it needs could not be started")
+		e.notLoaded(m, "the Go it needs could not be started", "go-too-old")
 		return false
 	}
 	if v = strings.TrimPrefix(v, "go"); v != e.toolVer {
@@ -247,7 +247,7 @@ func (e *extractor) loadAlone(m *module) {
 func (e *extractor) failAll(ms []*module, err error) {
 	for _, m := range ms {
 		note("%s: go/packages failed, skipped: %s", m.name, lastLine(err.Error()))
-		e.notLoaded(m, "go/packages failed")
+		e.notLoaded(m, "go/packages failed", "other-errors")
 	}
 }
 
@@ -257,9 +257,9 @@ func (e *extractor) skip(module, why string) {
 }
 
 // notLoaded counts a module that does not load as one error in an entry without modules (FR-119).
-func (e *extractor) notLoaded(m *module, why string) {
+func (e *extractor) notLoaded(m *module, why, cause string) {
 	e.skip(m.name, why)
-	m.failed = true
+	m.failed, m.unloaded = true, cause
 	m.errors = 1
 	e.unloaded = append(e.unloaded, m)
 }

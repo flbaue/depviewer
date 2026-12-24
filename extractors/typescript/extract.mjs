@@ -14,7 +14,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
+import { builtinModules, createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -359,7 +359,10 @@ function reference(sf, id, owner) {
     ? checker.getShorthandAssignmentValueSymbol(id.parent)
     : checker.getSymbolAtLocation(id);
   if (!symbol) {
-    if (isUnresolved(sf, id)) out.errors++; // the diagnostics leave it out (FR-064)
+    if (isUnresolved(sf, id)) {
+      out.errors++;
+      causes.name(sf, id.text);
+    } // the diagnostics leave it out (FR-064)
     return;
   }
   if (symbol.flags & ts.SymbolFlags.Alias) {
@@ -391,6 +394,76 @@ function reference(sf, id, owner) {
   addEdge(owner, target, edgeKind(id, symbol, target), lineOf(sf, id.getStart(sf)));
 }
 
+// ------------------------------------------------------------------ causes
+
+/** Why a module has errors (spec/wiki/functional-requirements/FR-148-say-how-to-complete-a-scan.md); the core has the texts. */
+const causes = {
+  found: [],
+  errors: new Map(), // file -> { packages: what its failed imports and names need, other: whether it has other errors }
+  of(sf) {
+    if (!this.errors.has(sf.fileName)) this.errors.set(sf.fileName, { packages: new Set(), other: false });
+    return this.errors.get(sf.fileName);
+  },
+  /** A name that checked code does not resolve, or unchecked JavaScript. */
+  name(sf, name) {
+    if (["require", "module", "exports", "process", "global", "Buffer", "__dirname", "__filename"].includes(name)) this.of(sf).packages.add("node:");
+    else if (["describe", "suite", "it", "test"].includes(name)) this.of(sf).packages.add("test:");
+    else if (name === "$") this.of(sf).packages.add("@types/jquery");
+    else this.of(sf).other = true;
+  },
+  diagnostic(sf, d) {
+    const text = ts.flattenDiagnosticMessageText(d.messageText, "\n");
+    if ([2307, 2792, 2875].includes(d.code)) this.of(sf).packages.add(/'([^']*)'/.exec(text)?.[1] ?? ""); // cannot find module
+    else if ([2580, 2591].includes(d.code)) this.of(sf).packages.add("node:"); // a name of @types/node
+    else if ([2582, 2593].includes(d.code)) this.of(sf).packages.add("test:"); // such as describe
+    else if ([2581, 2592].includes(d.code)) this.of(sf).packages.add("@types/jquery"); // $
+    else this.of(sf).other = true;
+  },
+  /** The module's causes: packages that are not installed, whose files' other errors follow from them, and other errors. */
+  add(m, options) {
+    const missing = new Set();
+    let other = false;
+    for (const [file, e] of this.errors) {
+      const names = [...e.packages].map((spec) => missingPackage(spec, path.dirname(file), m, options));
+      for (const n of names) if (n) missing.add(n);
+      if (names.includes(null) || e.other && !names.length) other = true;
+    }
+    this.errors.clear();
+    if (missing.size) this.found.push({ code: "npm-packages-missing", module: m.name, names: [...missing].sort() });
+    if (other) this.found.push({ code: "other-errors", module: m.name });
+  },
+};
+
+const TEST_TYPES = ["@types/jest", "@types/mocha", "@types/jasmine", "vitest", "@jest/globals"];
+/** The packages that the module's package.json lists. */
+function listedPackages(m) {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(m.root, "package.json"), "utf8"));
+    return Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies, ...manifest.optionalDependencies });
+  } catch {
+    return [];
+  }
+}
+
+/** The package an import needs that no node_modules folder above has, null when it is something else. */
+function missingPackage(spec, dir, m, options) {
+  if (spec === "test:") {
+    const listed = listedPackages(m).filter((name) => TEST_TYPES.includes(name));
+    if (!listed.length && TEST_TYPES.some((name) => !missingPackage(name, dir, m, options))) return null; // installed for the workspace
+    return listed.length ? listed.map((name) => missingPackage(name, dir, m, options)).find(Boolean) ?? null : TEST_TYPES.slice(0, 2).join(" or ");
+  }
+  const builtin = spec.startsWith("node:") || builtinModules.includes(spec);
+  const name = builtin ? "@types/node" : /^(?:@[a-z0-9~-][\w.~-]*\/)?[a-z0-9][\w.~-]*(?=\/|$)/i.exec(spec)?.[0];
+  if (!name) return null; // a path, a #subpath, or an alias such as @/a or virtual:a
+  const alias = (key) => (key.includes("*") ? spec.startsWith(key.slice(0, key.indexOf("*"))) : key === spec);
+  if (!builtin && (Object.keys(options.paths ?? {}).some((k) => k !== "*" && alias(k))
+    || !listedPackages(m).includes(name) && [options.baseUrl, m.root].some((d) => d && fs.existsSync(path.join(d, name))))) return null;
+  for (let d = dir; ; d = path.dirname(d)) {
+    if (fs.existsSync(path.join(d, "node_modules", name))) return null;
+    if (path.dirname(d) === d) return name;
+  }
+}
+
 // ------------------------------------------------------------------ run
 
 // Each module's own files, read with its program: first all declarations, then the references,
@@ -411,11 +484,15 @@ for (const m of modules.values()) {
   const sources = load(m);
   for (const sf of sources) {
     visitRefs(sf, sf, declId.get(sf));
-    out.errors += program.getSyntacticDiagnostics(sf).length + program.getSemanticDiagnostics(sf).length;
+    const errors = [...program.getSyntacticDiagnostics(sf), ...program.getSemanticDiagnostics(sf)];
+    out.errors += errors.length;
+    for (const d of errors) causes.diagnostic(sf, d);
   }
   read += sources.length;
+  causes.add(m, program.getCompilerOptions());
 }
 program = checker = null;
 const missing = input.files.length - read;
 if (missing > 0) console.error(`typescript: ${missing} file(s) could not be loaded`);
+out.causes = causes.found;
 process.stdout.write(JSON.stringify(out));

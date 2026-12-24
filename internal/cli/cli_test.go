@@ -172,7 +172,8 @@ func TestJSONScan(t *testing.T) {
 	}
 	want := "Scanning 2 Java and 1 Kotlin files in 1 module(s)...\n" +
 		"Java/Kotlin: java 17 (override: /t) for shop-core\n" +
-		"2 types, 1 members, 2 dependencies (1 distinct) -> " + out + "\n"
+		"2 types, 1 members, 2 dependencies (1 distinct) -> " + out + "\n" +
+		"note: shop-core (jvm): other-errors: The language's tool reported errors of another kind. Dependencies can be missing or unresolved. Build the project and fix the first error it shows.\n"
 	want = strings.Replace(want, "2 types", "1 types", 1)
 	if errOut != want {
 		t.Errorf("log =\n%s\nwant\n%s", errOut, want)
@@ -347,7 +348,6 @@ func TestToolchainNotes(t *testing.T) {
 		"Scanning 2 TypeScript/JavaScript files in 1 module(s), 1 Dart files in 2 module(s)...\n",
 		"TypeScript/JavaScript: typescript 5.9.3 (override: /t) for web\n",
 		"note: 2 TypeScript/JavaScript errors reported by the TypeScript/JavaScript toolchain\n",
-		// app has no package_config.json, so the extractor already printed the hint for it.
 		"note: 4 Dart errors reported by the Dart toolchain\n",
 	} {
 		if !strings.Contains(errOut, want) {

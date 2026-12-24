@@ -39,7 +39,7 @@ Elements are named by selectors ([[FR-027-select-code-by-patterns]]). A selected
 
 An element or dependency that comes only from test code is marked `test`. With `--model`, `--no-tests` drops the model's test elements.
 
-The output is text. `--format json` prints a versioned document like the report of `check` ([[FR-038-report-violations-as-versioned-json]]): `format: 1`, `title`, `generated`, `analysis` and the answer. An element has `key`, `q`, `path`, `kind`, `test` and its `dependencies`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`, `count`, `exact` and `test`. A path is its hops in order, each with `from` and `to` (elements) and `dependencies`. A cycle has `members` and the `dependencies` that close it.
+The output is text. `--format json` prints a versioned document like the report of `check` ([[FR-038-report-violations-as-versioned-json]]): `format: 1`, `title`, `generated`, `analysis`, the `gaps` of the scan ([[FR-148-say-how-to-complete-a-scan]]) and the answer. An element has `key`, `q`, `path`, `kind`, `test` and its `dependencies`. A dependency has `from` and `to` (`q`, `path`), `kind`, `lines`, `count`, `exact` and `test`. A path is its hops in order, each with `from` and `to` (elements) and `dependencies`. A cycle has `members` and the `dependencies` that close it.
 
 Exit codes: 0 when there is an answer, 1 when it is empty (no dependent, no dependency, no path, no cycle), 2 on an error, as for `check`.
 
