@@ -2,7 +2,7 @@
 id: FR-163
 type: functional-requirement
 title: Read compiled classes over MCP
-status: draft
+status: review
 created: 2026-12-24
 updated: 2026-12-24
 sources: ["[[SRC-073-chat-one-option-for-compiled-classes]]"]
@@ -17,7 +17,7 @@ lane: backbone
 order:
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-24T17:50:12+00:00"
+delivery-checked: "2026-12-24T17:54:03+00:00"
 ---
 
 # Read compiled classes over MCP
