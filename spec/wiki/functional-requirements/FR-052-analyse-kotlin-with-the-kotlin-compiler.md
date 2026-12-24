@@ -28,7 +28,7 @@ Requested in [[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-co
 
 ## Requirement
 
-Kotlin with the Kotlin compiler is analysed by an extractor inside the `jvm` extractor, for the project's Kotlin version, so Kotlin becomes exact, following the checklist "Adding a language" in `extractors/AGENTS.md`. The project's version is read from the Kotlin plugin in the `plugins` block or from `gradle/libs.versions.toml`, never by running Gradle. The compiler that runs is the project's own, and depviewer downloads none ([[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]]).
+Kotlin with the Kotlin compiler is analysed by an extractor inside the `jvm` extractor, for the project's Kotlin version, so Kotlin becomes exact, following the checklist "Adding a language" in `extractors/AGENTS.md`. The project's version is read from the Kotlin plugin in the `plugins` block from `gradle/libs.versions.toml` or, for Maven, from the Kotlin plugin in `pom.xml`, never by running Gradle or Maven. The compiler that runs is the project's own, and depviewer downloads none ([[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]]).
 
 The compiler is chosen in the order of [[FR-010-choose-the-toolchain-in-a-fixed-order]], without a pinned download: the override, the project's version in the local caches of Gradle and Maven, where a build puts it, then `kotlinc` on the `PATH`. If the project declares no version that depviewer can read, `kotlinc` on the `PATH` is next ([[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]). Like any toolchain, it is used only in the range of versions the extractor supports.
 
@@ -63,5 +63,12 @@ The compiler replaces the built-in Kotlin parser and the resolution by name ([[F
 > 2. How wide a range of Kotlin versions can one extractor support? The compiler's internal interfaces change between versions.
 > 3. Can that compiler give `javac` usable types without a build of the current code and with libraries missing? If not, the alternative is to give `javac` the compiled classes of an existing build, which needs a requirement of its own.
 > 4. How much slower is a scan?
+> 5. How do Java references to Kotlin appear when the Kotlin code is skipped?
 >
-> The examples of the open Issues about analysis by name become test cases here. Until then the built-in parser gets no new language rules. Each of those Issues is still decided on its own, also those about crashes. [[FR-007-skip-a-language-whose-toolchain-is-missing]] and [[FR-010-choose-the-toolchain-in-a-fixed-order]] still say that Kotlin stops the scan without its toolchain. The delivery of this requirement updates them.
+> The examples of the open Issues about analysis by name become test cases here. Until then the built-in parser gets no new language rules. Each of those Issues is still decided on its own, also those about crashes.
+>
+> The delivery of this requirement updates the pages that describe today's behaviour:
+>
+> - [[FR-007-skip-a-language-whose-toolchain-is-missing]], [[FR-010-choose-the-toolchain-in-a-fixed-order]] and [[CC-002-extractor-contract]]: Kotlin stops the scan without its toolchain.
+> - [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]: a Kotlin project needs only a JDK.
+> - [[FR-148-say-how-to-complete-a-scan]]: the advice for `toolchain-missing`, and the cause `java-kotlin-references`.

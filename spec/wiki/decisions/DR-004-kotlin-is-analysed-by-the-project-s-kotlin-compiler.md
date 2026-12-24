@@ -48,7 +48,7 @@ Chosen option: **1**, because it gives the types the compiler of the build sees 
 ### Consequences
 
 - Good: Kotlin becomes exact, Java can resolve references to Kotlin, depviewer drops its Kotlin parser and downloads nothing for Kotlin.
-- Bad: without a supported compiler on the machine, such as in a fresh checkout that was never built, Kotlin is not scanned. The compiler's internal interfaces change between versions, so the extractor has to support and test a range of them. Results can differ between machines ([[ISS-009-results-can-differ-between-machines]]).
+- Bad: without a supported compiler on the machine, such as in a fresh checkout that was never built, Kotlin is not scanned. A Kotlin project then needs more than the JDK that [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] names. The compiler's internal interfaces change between versions, so the extractor has to support and test a range of them. Results can differ between machines ([[ISS-009-results-can-differ-between-machines]]).
 
 ### Confirmation
 
@@ -56,7 +56,7 @@ The acceptance criteria of [[FR-052-analyse-kotlin-with-the-kotlin-compiler]]. I
 
 ## Pros and Cons of the Options
 
-- **2:** one tested version and the same result everywhere, but a large download (the archive of Kotlin 2.4.0 has 84 MB), and another compiler than the build uses.
+- **2:** one tested version and the same result everywhere, but a large download (the archive of Kotlin 2.4.0 has 87 MB), and another compiler than the build uses.
 - **3:** needs no compiler, but leads to a Kotlin parser of depviewer's own, and inferred types stay out of reach.
 - **4:** scans Kotlin on every machine, but keeps the parser to maintain and gives results of two qualities.
 - **5:** no compiler to support, but needs a current build and loses source detail ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]). It stays as the option `--classes` ([[FR-070-read-dependencies-from-compiled-classes]]).
