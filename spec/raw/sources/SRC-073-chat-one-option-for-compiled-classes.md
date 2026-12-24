@@ -9,13 +9,13 @@ tags: [source]
 source-type: transcript
 origin: "raw/ingested/2026-12-24-one-option-for-compiled-classes.md"
 captured: "2026-12-24"
-sha256: 884e920c44e85abefb22b87865e06329abe33b98bee40a59bcbaaed3e2f3c666
-ingested-pages: ["[[FR-163-make-classes-enough-for-java-next-to-kotlin]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[RDM-020-m13-edit-mode]]"]
+sha256: 255c016cdcaa2a4621d0345ab14b1ad9145efde912e30777f4cc268d4c705e0f
+ingested-pages: ["[[FR-163-read-compiled-classes-over-mcp]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[RDM-020-m13-edit-mode]]"]
 ---
 
 # Chat: One option for compiled classes
 
-The maintainer's decision that `--classes` alone is enough for a built project, with a note when it is missing and the same option for the MCP tools.
+The maintainer's decision to give the MCP tools the option `--classes`. A larger plan for this option was dropped on the same day.
 
 ## Closing round
 1. Where in m13? → Next, before [[FR-150-open-a-project-in-edit-mode]] (recommended option).
@@ -30,3 +30,6 @@ The maintainer's decision that `--classes` alone is enough for a built project, 
 - Which release? → v0.7.0 (recommended option).
 - What does `javac` get for a source file that changed after the build? → Classes older than their source are left out, and the scan advises to build again (recommended option).
 - How does depviewer say that `--classes` is missing? → A note in the terminal and a known limit in the reports. It never fails a check (recommended option).
+
+## Decision after the closing round
+- Does [[FR-163-read-compiled-classes-over-mcp]] still cover more than the MCP tools? → No, it shrinks to the `classes` option. [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] solves the rest without a build. This replaces answers 2 to 6 of the closing round and the decisions of the opening round, except the release.

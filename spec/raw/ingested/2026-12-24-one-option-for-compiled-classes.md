@@ -36,3 +36,11 @@ The agent advised against preventing it, because each option is useful alone: `-
 10. Does answer 8 also hold for generated code, whose source lies in a folder that is not scanned? → No. A class is left out only when no source file for it exists in the project, also not in generated folders or excluded code.
 
 The agent asked 8 to 10 after an independent review of its draft.
+
+## Later decision
+
+A comment on PR #138 from the maintainer's account, written with Claude Code, replaces most of the answers above: "Decision of 2026-12-24: FR-163 shrinks to the `classes` option for the MCP tools." The reason is the trial for FR-052 (analyse Kotlin with the Kotlin compiler), in which `javac` got the types of the Kotlin code without a build. FR-052 comes next in m13, after FR-148, and would soon replace most of FR-163.
+
+- What stays: the `classes` option of the MCP tools, with the same meaning as `--classes` on the command line.
+- What goes: `--classes` alone gives `javac` the compiled Kotlin classes, the rules for old classes, and the note and known limit about the project's own Kotlin classes on `--cp`.
+- Until FR-052 is delivered, Java next to Kotlin still needs `--classes` together with `--cp`.
