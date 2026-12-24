@@ -17,7 +17,7 @@ lane: backbone
 order: 1
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-24T20:45:33+00:00"
+delivery-checked: "2026-12-24T23:20:37+00:00"
 ---
 
 # Analyse Kotlin with the Kotlin compiler
@@ -42,20 +42,20 @@ A library that Kotlin code uses and that is not on the classpath gives the cause
 
 ## Acceptance criteria
 
-- [ ] `test/checks/jvm.py` passes with Kotlin recorded as `exact: true`.
-- [ ] A call to an overloaded Kotlin function links to the overload the compiler selects.
-- [ ] A Kotlin class with the same qualified name as a Java or Kotlin class in another module stays a node of its own, as [[FR-099-keep-classes-with-the-same-name-in-different-modules]] keeps Java classes apart.
-- [ ] Without compiled classes of the project, each Java form in the table of [[ISS-087-java-loses-common-references-to-kotlin-declarations]] links to the Kotlin declaration it uses.
-- [ ] A Kotlin call of a member that a Java class inherits from a Kotlin class links to that member.
-- [ ] A Java reference that links to a Kotlin member or constructor by name today still links to it, not only to its class.
-- [ ] After a build with Gradle and after one with Maven, a scan without network finds the project's Kotlin compiler and records its version and `source: project`.
-- [ ] Without a supported Kotlin compiler, a scan downloads nothing, skips the Kotlin code with `toolchain-missing` and still scans Java.
-- [ ] `test/checks/jvm.py` passes with the oldest and the newest Kotlin version that each build of the extractor supports. That is more than [[QR-017-every-supported-toolchain-version-is-tested]] asks for, because each build can fail on its own.
-- [ ] A project on Kotlin 2.1, on a machine without a supported `kotlinc` on the `PATH`, has its Kotlin code skipped with `toolchain-missing`, which names the supported range. Java code that uses the skipped code gives no `other-errors`.
-- [ ] A Kotlin file with an unresolved name still has its declarations and its other references in the model, and Java code that uses the file's other declarations gives no errors.
-- [ ] A scan of the sources of OkHttp 4.12.0 (123 Kotlin files) with Kotlin 2.4.0 on the `PATH` takes at most 30 seconds on a machine with four cores that does nothing else.
-- [ ] The built-in Kotlin parser and the resolution by name are gone from the code.
-- [ ] Valid Java code that calls, extends, implements and throws the project's Kotlin types gives no Java errors when all libraries are on the classpath.
+- [x] `test/checks/jvm.py` passes with Kotlin recorded as `exact: true`.
+- [x] A call to an overloaded Kotlin function links to the overload the compiler selects.
+- [x] A Kotlin class with the same qualified name as a Java or Kotlin class in another module stays a node of its own, as [[FR-099-keep-classes-with-the-same-name-in-different-modules]] keeps Java classes apart.
+- [x] Without compiled classes of the project, each Java form in the table of [[ISS-087-java-loses-common-references-to-kotlin-declarations]] links to the Kotlin declaration it uses.
+- [x] A Kotlin call of a member that a Java class inherits from a Kotlin class links to that member.
+- [x] A Java reference that links to a Kotlin member or constructor by name today still links to it, not only to its class.
+- [x] After a build with Gradle and after one with Maven, a scan without network finds the project's Kotlin compiler and records its version and `source: project`.
+- [x] Without a supported Kotlin compiler, a scan downloads nothing, skips the Kotlin code with `toolchain-missing` and still scans Java.
+- [x] `test/checks/jvm.py` passes with the oldest and the newest Kotlin version that each build of the extractor supports. That is more than [[QR-017-every-supported-toolchain-version-is-tested]] asks for, because each build can fail on its own.
+- [x] A project on Kotlin 2.1, on a machine without a supported `kotlinc` on the `PATH`, has its Kotlin code skipped with `toolchain-missing`, which names the supported range. Java code that uses the skipped code gives no `other-errors`.
+- [x] A Kotlin file with an unresolved name still has its declarations and its other references in the model, and Java code that uses the file's other declarations gives no errors.
+- [x] A scan of the sources of OkHttp 4.12.0 (123 Kotlin files) with Kotlin 2.4.0 on the `PATH` takes at most 30 seconds on a machine with four cores that does nothing else.
+- [x] The built-in Kotlin parser and the resolution by name are gone from the code.
+- [x] Valid Java code that calls, extends, implements and throws the project's Kotlin types gives no Java errors when all libraries are on the classpath.
 
 ## Hierarchy
 
