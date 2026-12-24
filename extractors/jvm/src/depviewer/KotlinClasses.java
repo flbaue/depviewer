@@ -41,7 +41,10 @@ final class KotlinClasses {
 
     private Path jar(Root.Place place) throws IOException {
         if (jars.containsKey(place)) return jars.get(place);
-        if (dir == null) dir = Files.createTempDirectory("depviewer-kotlin-classes");
+        if (dir == null) {
+            dir = Files.createTempDirectory("depviewer-kotlin-classes");
+            dir.toFile().deleteOnExit();   // before its files, as the last one named goes first
+        }
         Path jar = dir.resolve(jars.size() + ".jar");
         try (OutputStream out = Files.newOutputStream(jar); ZipOutputStream zip = new ZipOutputStream(out)) {
             zip.setLevel(0);

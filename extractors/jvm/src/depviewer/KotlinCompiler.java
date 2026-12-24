@@ -62,6 +62,7 @@ final class KotlinCompiler {
     /** Analyses the fragments. A file the compiler gives up on is left out and reported, and the others are analysed again. */
     List<Problem> run(List<KotlinFragments.Fragment> fragments, List<Path> javaRoots, String classpath, Function<Path, String> module, Output out) throws IOException, Unusable {
         Path dir = Files.createTempDirectory("depviewer-kotlin");
+        dir.toFile().deleteOnExit();   // before its files, as the last one named goes first
         try {
             Path plugin = dir.resolve("plugin.jar");
             String name = "/kotlin/plugin-" + build(found.version) + ".jar";
