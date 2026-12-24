@@ -175,13 +175,14 @@ The viewer gets a new design: it opens with the broken rules, isolates what a us
 
 ### m13: edit mode
 
-An architect shapes the architecture in the browser: `depviewer edit` opens a project, groups code, edits patterns and all six kinds of rules, shows the effect of each step and saves to the architecture file. Agents can do the same, and each side can review the other's changes. Every scan uses the project's toolchain, without `--trust-project`. The model has a versioned format. `check` fails when code was skipped, and depviewer says how to complete it. A plain scan shows the architecture it finds, and the viewer file becomes read-only. It ships after m12 and before m7, although its number is higher: the keys of the planned releases stay. When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-020-m13-edit-mode.md))
+An architect shapes the architecture in the browser: `depviewer edit` opens a project, groups code, edits patterns and all six kinds of rules, shows the effect of each step and saves to the architecture file. Agents can do the same, and each side can review the other's changes. Every scan uses the project's toolchain, without `--trust-project`. The model has a versioned format. `check` fails when code was skipped, and depviewer says how to complete it. Kotlin is analysed with the project's Kotlin compiler. A plain scan shows the architecture it finds, and the viewer file becomes read-only. It ships after m12 and before m7, although its number is higher: the keys of the planned releases stay. When it is delivered, the maintainer tags it. The tag is planned as `v0.7.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-020-m13-edit-mode.md))
 
 - [FR-147 Use the project's toolchain on every scan](../spec/wiki/functional-requirements/FR-147-use-the-project-s-toolchain-on-every-scan.md)
 - [FR-160 Write the model in one versioned format](../spec/wiki/functional-requirements/FR-160-write-the-model-in-one-versioned-format.md)
 - [FR-145 Report the gaps of a scan in check](../spec/wiki/functional-requirements/FR-145-report-the-gaps-of-a-scan-in-check.md)
 - [FR-148 Say how to complete a scan](../spec/wiki/functional-requirements/FR-148-say-how-to-complete-a-scan.md)
 - [FR-163 Read compiled classes over MCP](../spec/wiki/functional-requirements/FR-163-read-compiled-classes-over-mcp.md)
+- [FR-052 Analyse Kotlin with the Kotlin compiler](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md)
 - [FR-150 Open a project in edit mode](../spec/wiki/functional-requirements/FR-150-open-a-project-in-edit-mode.md)
 - [FR-157 Show the architecture on every scan](../spec/wiki/functional-requirements/FR-157-show-the-architecture-on-every-scan.md)
 - [FR-151 Group code on a draft](../spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md)
@@ -195,10 +196,9 @@ An architect shapes the architecture in the browser: `depviewer edit` opens a pr
 
 ### m7: more languages
 
-The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. Projects on TypeScript 7 are analysed with their own version. After that, depviewer no longer downloads a TypeScript of its own. External packages are told apart by ecosystem first. When it is delivered, the maintainer tags it. The tag is planned as `v0.8.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-003-m7-more-languages.md))
+depviewer also analyses C#, Python and Swift. Projects on TypeScript 7 are analysed with their own version. After that, depviewer no longer downloads a TypeScript of its own. External packages are told apart by ecosystem first. When it is delivered, the maintainer tags it. The tag is planned as `v0.8.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-003-m7-more-languages.md))
 
 - [FR-146 Tell external packages of different ecosystems apart](../spec/wiki/functional-requirements/FR-146-tell-external-packages-of-different-ecosystems-apart.md)
-- [FR-052 Analyse Kotlin with the Kotlin compiler](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md)
 - [FR-162 Analyse projects on TypeScript 7](../spec/wiki/functional-requirements/FR-162-analyse-projects-on-typescript-7.md)
 - [FR-161 Use only the project's TypeScript](../spec/wiki/functional-requirements/FR-161-use-only-the-project-s-typescript.md)
 - [FR-054 Analyse C#](../spec/wiki/functional-requirements/FR-054-analyse-c.md)
