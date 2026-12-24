@@ -52,7 +52,7 @@ grep -q 'p.k.Base.make' "$W/returns.txt" || { cat "$W/returns.txt"; fail "a call
 ! grep -q 'f.F' "$W/returns.txt" || fail "calls on what Kotlin code returns are recorded: no known limit any more, see internal/arch/gaps.go"
 # What Java code inherits from Kotlin, overrides of it and lambdas for its interfaces.
 printf 'package p.k\n\nopen class Sub : Base()\nfun interface Job { fun run(x: f.F) }\nobject Jobs { @JvmStatic fun start(j: Job) {} }\n' > "$W/java/src/main/kotlin/p/k/Sub.kt"
-printf 'package p;\n\nimport p.k.*;\n\nclass D extends Sub {\n    @Override public f.F make() { return super.make(); }\n    void use(Job j) { }\n    void g() { int n = getSize(); this.make(); use(x -> x.run()); Jobs.start(x -> x.run()); }\n    class In { void h() { make(); } }\n    Object an = new Base() { void h() { make(); this.make(); } };\n    void local() { class L extends Base { void h() { make(); } } }\n}\nclass G { void g(D d) { d.make(); } }\n' > "$J/D.java"
+printf 'package p;\n\nimport p.k.*;\n\nclass D extends Sub {\n    @Override public f.F make() { return super.make(); }\n    void use(Job j) { }\n    void g() { int n = getSize(); this.make(); use(x -> x.run()); Jobs.start(x -> x.run()); }\n    class In { void h() { make(); D.this.make(); } }\n    Object an = new Base() { void h() { make(); this.make(); } };\n    void local() { class L extends Base { void h() { make(); } } }\n}\nclass G { void g(D d) { d.make(); } }\n' > "$J/D.java"
 causes_of inherits "$W/java" java/java-kotlin-references
 dv query dependencies type:p.D --model "$W/inherits.json" > "$W/inherits.txt"
 ! grep 'Base.make\|F.run' "$W/inherits.txt" || fail "calls of inherited Kotlin members or on lambda parameters are recorded: no known limit any more, see internal/arch/gaps.go"
@@ -60,7 +60,8 @@ dv query dependencies type:p.D --model "$W/inherits.json" > "$W/inherits.txt"
 for body in 'class E extends GeneratedBase { Base b; void g() { gone().run(); } }' 'class E { Base b; int x = "s"; }' 'class E { Base b; void f( { } }' \
   'class E { Base b; void g(f.F o) { o.make(); } }' 'class E { Base b; void g() { getSize(); } }' 'class E { Base b; void g() { size.trim(); } }' \
   'class E { Base b; void g() { this.make().run(); } }' 'class E { Base b; int g() { return this.size; } }' 'class E { Base b; Object g() { return new Object() { void h() { make(); } }; } }' \
-  'class J { } class E extends J { Base b; void g() { super.make(); } }' 'class J { } class E extends J { Base b; @Override public f.F make() { return null; } }'; do
+  'class J { } class E extends J { Base b; void g() { super.make(); } }' 'class J { } class E extends J { Base b; @Override public f.F make() { return null; } }' \
+  'class E extends Base { class In { void g() { In.this.make(); } } }' 'class E { class In extends Base { void g() { E.this.make(); } } }'; do
   printf 'package p;\n\nimport p.k.Base;\n\n%s\n' "$body" > "$J/E.java"
   causes_of mixed "$W/java" java/java-kotlin-references java/other-errors
 done

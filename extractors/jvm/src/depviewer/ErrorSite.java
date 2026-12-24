@@ -39,7 +39,7 @@ final class ErrorSite {
             if (p.getLeaf() instanceof MemberSelectTree s && s.getIdentifier().contentEquals(name)) {
                 String before = s.getExpression().toString();
                 if (before.equals("this") || before.equals("super")) return new Site(name, supertypes(p, false), false);
-                if (before.endsWith(".this") || before.endsWith(".super")) return new Site(name, supertypes(p, true), false);
+                if (before.endsWith(".this") || before.endsWith(".super")) return new Site(name, supertypes(named(p, before), false), false);
                 return new Site(name, in == null ? List.of() : List.of(in), false);
             }
             if (p.getLeaf() instanceof MemberReferenceTree) return new Site(name, in == null ? List.of() : List.of(in), false);
@@ -55,6 +55,16 @@ final class ErrorSite {
             if (p.getLeaf() instanceof MethodTree m) return new Site(m.getName().toString(), supertypes(p, false), false);
         }
         return new Site("", List.of(), false);
+    }
+
+    /** The class around a path that X.this or X.super names; without one, X is an interface of the innermost class. */
+    private static TreePath named(TreePath path, String qualified) {
+        String name = qualified.substring(0, qualified.lastIndexOf('.'));
+        name = name.substring(name.lastIndexOf('.') + 1);
+        for (TreePath p = path; p != null; p = p.getParentPath()) {
+            if (p.getLeaf() instanceof ClassTree c && c.getSimpleName().contentEquals(name)) return p;
+        }
+        return path;
     }
 
     /** What the class around a path extends and implements, or all classes around it. */
