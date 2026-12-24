@@ -48,10 +48,10 @@ The compiler replaces the built-in Kotlin parser and the resolution by name ([[F
 - [ ] A Java reference that links to a Kotlin member or constructor by name today still links to it, not only to its class.
 - [ ] After a build with Gradle and after one with Maven, a scan without network finds the project's Kotlin compiler and records its version and `source: project`.
 - [ ] Without a supported Kotlin compiler, a scan downloads nothing, skips the Kotlin code with `toolchain-missing` and still scans Java.
-- [ ] `test/checks/jvm.py` passes with the oldest and the newest supported Kotlin version ([[QR-017-every-supported-toolchain-version-is-tested]]).
+- [ ] `test/checks/jvm.py` passes with the oldest and the newest Kotlin version that each build of the extractor supports. That is more than [[QR-017-every-supported-toolchain-version-is-tested]] asks for, because each build can fail on its own.
 - [ ] A project on Kotlin 2.1 has its Kotlin code skipped with `toolchain-missing`, which names the supported range. Java code that uses the skipped code gives no `other-errors`.
 - [ ] A Kotlin file with an unresolved name still has its declarations and its other references in the model, and Java code that uses the file's other declarations gives no errors.
-- [ ] A scan of the sources of OkHttp 4.12.0 (123 Kotlin files) takes at most 25 seconds on a machine with four cores.
+- [ ] A scan of the sources of OkHttp 4.12.0 (123 Kotlin files) with Kotlin 2.4.0 on the `PATH` takes at most 30 seconds on a machine with four cores that does nothing else.
 - [ ] The built-in Kotlin parser and the resolution by name are gone from the code.
 - [ ] Valid Java code that calls, extends, implements and throws the project's Kotlin types gives no Java errors when all libraries are on the classpath.
 
@@ -67,7 +67,7 @@ Run on 2026-12-24 with throwaway code outside the repository, on Linux with JDK 
 | Question | Result |
 |---|---|
 | Can depviewer find the project's compiler? | Yes. One build with Gradle 8.14 and one with Maven 3.9, both with Kotlin 2.2.21, left the compiler and what it needs in the local cache. |
-| How wide a range can one extractor support? | A narrow one. Kotlin 2.0.21, 2.1.21, 2.2.21, 2.3.20 and 2.4.0 each needed a build of the plugin of their own, with small changes to its source. Only the build for 2.2.21 also worked fully with another tested version, 2.3.0. The range 2.2 to 2.4 needs three builds. |
+| How wide a range can one extractor support? | A narrow one. Kotlin 2.0.21, 2.1.21, 2.2.21, 2.3.20 and 2.4.0 each needed a build of the plugin of their own, with small changes to its source. Only the build for 2.2.21 also worked fully with another tested version, 2.3.0. The range 2.2 to 2.4 needs at least three builds. |
 | Does `javac` get usable types without a build? | Yes, in a small example with Kotlin 2.0.21 and 2.4.0. Three unresolved names in the Kotlin code did not matter. The Java code, which has the forms of [[ISS-087-java-loses-common-references-to-kotlin-declarations]], went from 11 errors to 0. |
 | How much slower is a scan? | The compiler took 18 seconds for OkHttp 4.12.0, today's whole scan 1.5 seconds. A project with one file took 2.5 to 3 seconds. The maintainer accepted this on 2026-12-24. |
 | How do Java references to Kotlin appear when Kotlin is skipped? | As unresolved names, with the cause `other-errors`. |
@@ -75,7 +75,9 @@ Run on 2026-12-24 with throwaway code outside the repository, on Linux with JDK 
 Running the compiler without a plugin, into a temporary folder, worked the same way with all six versions from 2.0.21 to 2.4.0. It writes no class when the code has a single error, so it cannot replace the plugin.
 
 > [!note] Open points
-> Not tried: Android and Multiplatform projects, compiler plugins such as the one for serialization, several modules, macOS and Windows, and whether the links match those of today. The plan starts with these.
+> A project on Kotlin 2.1 or older is scanned by name today. After the delivery its Kotlin code is skipped, and `check` then exits with code 2 ([[FR-145-report-the-gaps-of-a-scan-in-check]]). The release notes say so.
+>
+> Not tried: other releases within 2.2 to 2.4, Android and Multiplatform projects, compiler plugins such as the one for serialization, several modules, macOS and Windows, and whether the links match those of today. The plan starts with these.
 >
 > Each new Kotlin release can need another build of the extractor. How it is built for several versions is part of the plan ([[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]]).
 >
@@ -85,5 +87,5 @@ Running the compiler without a plugin, into a temporary folder, worked the same 
 >
 > - [[FR-007-skip-a-language-whose-toolchain-is-missing]], [[FR-010-choose-the-toolchain-in-a-fixed-order]] and [[CC-002-extractor-contract]]: Kotlin stops the scan without its toolchain.
 > - [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]: a Kotlin project needs only a JDK.
-> - [[FR-148-say-how-to-complete-a-scan]]: the advice for `toolchain-missing`, and the cause `java-kotlin-references`.
+> - [[FR-148-say-how-to-complete-a-scan]]: the meaning, message and advice of `toolchain-missing`, which then also covers versions outside the range and errors of Java that come from skipped Kotlin code, and the cause `java-kotlin-references`.
 > - [[FR-108-build-depviewer-from-a-clone-like-a-release]], [[DN-001-developer-machine]], [[BB-011-jvm-extractor]] and [[CON-010-extractors-pin-their-dependencies]], with the root `AGENTS.md` and `docs/quick-start.md`: a build needs only Go and a JDK. If the extractor is built against the Kotlin compiler, it needs that too ([[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]]).
