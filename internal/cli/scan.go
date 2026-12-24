@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -289,6 +290,17 @@ func (f *found) sourceRoots() []any {
 	return l
 }
 
+// kotlinProjects are the folders of the projects with a Kotlin file.
+func (f *found) kotlinProjects() []string {
+	var dirs []string
+	for _, path := range f.kotlin {
+		if d := f.roots[f.rootOf[path]].ProjectDir; !slices.Contains(dirs, d) {
+			dirs = append(dirs, d)
+		}
+	}
+	return dirs
+}
+
 // leftOutFiles are the files left out for another one with their path, for the jvm extractor: a compiled
 // class may come from one of them.
 func (f *found) leftOutFiles() []any {
@@ -313,6 +325,9 @@ func toolchains(o *options, f *found, res toolchain.Resources, m *model.Model, l
 	jvm := toolchain.New("jvm", "Java/Kotlin", res, m, log)
 	jvm.Required = true
 	jvm.Options.Set("sourceRoots", f.sourceRoots())
+	if dirs := f.kotlinProjects(); len(dirs) > 0 {
+		jvm.Options.Set("kotlin", toolchain.KotlinCompilers(dirs))
+	}
 	if o.hasCP {
 		jvm.Options.Set("classpath", o.cp)
 	}

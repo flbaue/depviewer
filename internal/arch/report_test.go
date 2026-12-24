@@ -28,7 +28,7 @@ func TestReports(t *testing.T) {
 		t.Errorf("text report:\n%s", got)
 	}
 	m := parseModelObject(t, miniModel)
-	gaps := &Gaps{Limits: []Limit{{"kotlin", knownLimits["kotlin"][0]}}}
+	gaps := &Gaps{Limits: []Limit{{"kotlin", kotlinByName}}}
 	if got := jsonv.Write(JSONReport(m, vs, g, groups, []string{}, 0, gaps)) + "\n"; got != javaReport(t, "report.json") {
 		t.Errorf("JSON report:\n%s", got)
 	}

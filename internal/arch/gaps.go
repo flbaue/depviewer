@@ -43,11 +43,13 @@ var knownLimits = map[string][]string{
 	"go":         {"side-effect imports"},
 	"typescript": {"side-effect imports", "re-exports"},
 	"dart":       {"exports"},
-	"kotlin":     {"operator and infix calls that no compiled class shows"},
 }
 
-// kotlinReturns is a limit of Java code only where it refers to Kotlin code: javac does not know the types
-// of such code, so a call that needs one is lost (FR-148).
+// kotlinByName is a limit of a model from before FR-052, which found Kotlin's references by name.
+const kotlinByName = "operator and infix calls that no compiled class shows"
+
+// kotlinReturns is one of its Java code that refers to Kotlin code: javac did not know the types of such
+// code, so a call that needs one is lost.
 const kotlinReturns = "some calls and accesses in expressions that use Kotlin code or its types"
 
 // GapsOf reads the gaps from the model alone, so that check --model reports those of the scan.
@@ -97,7 +99,11 @@ func (g *Gaps) addEntry(a *jsonv.Object, files map[ScannedEmpty]bool) {
 			g.Empty = append(g.Empty, m)
 		}
 	}
-	for _, k := range knownLimits[language] {
+	limits := knownLimits[language]
+	if language == "kotlin" && a.Get("exact") == false {
+		limits = []string{kotlinByName}
+	}
+	for _, k := range limits {
 		if l := (Limit{language, k}); len(modules) > 0 && !slices.Contains(g.Limits, l) {
 			g.Limits = append(g.Limits, l)
 		}
