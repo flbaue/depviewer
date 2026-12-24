@@ -2,9 +2,9 @@
 id: ISS-073
 type: issue
 title: Three pages describe an earlier state of the viewer and the roadmap
-status: open
+status: resolved
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 sources: []
 related: ["[[SOL-003-zero-setup-and-small-enough-to-inspect]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-24
 ---
 
 # Three pages describe an earlier state of the viewer and the roadmap
@@ -31,4 +31,4 @@ resolved: null
 1. Correct all three without numbers that change: "is split into parts", "the requirements of the releases below", and a sentence that names the UI scenarios and what is still tried by hand. (Recommended: no later delivery makes them wrong again.) [[SOL-003-zero-setup-and-small-enough-to-inspect]] is `accepted`, so the edit sets it back to `review`.
 2. Update only the numbers. The next viewer part or delivery makes them wrong again.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-24. [[SOL-003-zero-setup-and-small-enough-to-inspect]] and `docs/roadmap.md` name no number any more, and `docs/how-it-was-built.md` names the UI scenarios.
