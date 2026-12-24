@@ -135,7 +135,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-059-diff-two-scans-or-branches]] Diff two scans or branches (requirement, Could, m11-structure-over-time, draft)
 - [[FR-060-map-kotlin-declarations-to-model-elements]] Map Kotlin declarations to model elements (requirement, Must, shipped-languages, review)
 - [[FR-061-resolve-kotlin-names-in-a-fixed-order]] Resolve Kotlin names in a fixed order (requirement, Must, shipped-languages, review)
-- [[FR-062-link-java-references-to-kotlin-declarations]] Link Java references to Kotlin declarations (requirement, Must, shipped-languages, review)
+- [[FR-062-link-java-references-to-kotlin-declarations]] Link Java references to Kotlin declarations (requirement, Must, shipped-languages, accepted)
 - [[FR-063-map-typescript-and-javascript-declarations-to-model-elements]] Map TypeScript and JavaScript declarations to model elements (requirement, Must, shipped-languages, accepted)
 - [[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]] Derive TypeScript and JavaScript dependencies from the type checker (requirement, Must, shipped-languages, review)
 - [[FR-065-map-dart-declarations-to-model-elements]] Map Dart declarations to model elements (requirement, Must, shipped-languages, accepted)
@@ -235,6 +235,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-159-let-agents-edit-the-architecture-as-developers-do]] Let agents edit the architecture as developers do (requirement, Should, m13-edit-mode, draft)
 - [[FR-160-write-the-model-in-one-versioned-format]] Write the model in one versioned format (requirement, Should, m13-edit-mode, review)
 - [[FR-161-use-only-the-project-s-typescript]] Use only the project's TypeScript (requirement, Should, m7-more-languages, draft)
+- [[FR-162-analyse-projects-on-typescript-7]] Analyse projects on TypeScript 7 (requirement, Should, m7-more-languages, draft)
 
 ## Quality requirements
 
@@ -356,7 +357,7 @@ every capture (the `sys42-capture` skill).
 
 ## Decisions
 
-- [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (review)
+- [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
 - [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
 - [[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]] Viewing and editing are two modes of one viewer (draft)
 - [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] Kotlin is analysed by the project's Kotlin compiler (accepted)

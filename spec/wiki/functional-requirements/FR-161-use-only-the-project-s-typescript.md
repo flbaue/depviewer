@@ -28,13 +28,13 @@ A scan uses the project's toolchain ([[CON-015-a-scan-uses-the-project-s-toolcha
 
 ## Requirement
 
-For TypeScript and JavaScript a scan tries the override `DEPVIEWER_TYPESCRIPT`, the project's own `typescript` and the `tsc` on the `PATH`, in this order. depviewer downloads no TypeScript.
+For TypeScript and JavaScript a scan tries the override `DEPVIEWER_TYPESCRIPT`, the project's own `typescript` and the `tsc` on the `PATH`, in this order. depviewer downloads no TypeScript. This is built only after [[FR-162-analyse-projects-on-typescript-7]], because projects on TypeScript 7, the current release, would be skipped otherwise (decided by the maintainer on 2026-12-24).
 
 Without a supported version the language is skipped with the cause `toolchain-missing` ([[FR-148-say-how-to-complete-a-scan]]). The message names each unsupported version it found and the supported range. It suggests to install the project's packages, or a supported `typescript` with its version, such as `typescript@6`, where the project has none, or to set `DEPVIEWER_TYPESCRIPT`.
 
 The user docs and the release notes name the projects that scan with the download today and then need a supported TypeScript:
 
-- projects on a version outside the range, such as TypeScript 4 or 7
+- projects on a version outside the range, such as TypeScript 4
 - projects scanned before their packages are installed, as in a CI job without that step
 - JavaScript projects without TypeScript
 
@@ -51,6 +51,3 @@ The delivery of this requirement updates the pages that describe the fallback: [
 
 - **Parent:** [[FR-001-scan-a-code-base-into-one-model]]
 - **Children:** none.
-
-> [!note] Open points
-> Must depviewer support TypeScript 7 before the download goes? On 2026-12-24 npm's `latest` is 7.1.2 and the supported range ends before 7.0.0. Projects on TypeScript 7 are analysed with the pinned 5.9.3 today and would be skipped. TypeScript 7 has a new JavaScript API (`typescript/sync`, `typescript/async`) that differs from the one the extractor uses. A trial has to show whether it is enough. Recommended: support TypeScript 7 first.

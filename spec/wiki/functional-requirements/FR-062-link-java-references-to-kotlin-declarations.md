@@ -2,7 +2,7 @@
 id: FR-062
 type: functional-requirement
 title: "Link Java references to Kotlin declarations"
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-24
 sources: ["[[SRC-012-spec-kotlin-support]]"]
