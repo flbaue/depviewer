@@ -14,32 +14,34 @@ import (
 
 // KotlinCompilers are the Kotlin compilers for the projects in dirs as the jvm extractor's option `kotlin`, the first
 // choice first: DEPVIEWER_KOTLIN, those of the versions the projects declare, from the caches of Gradle and
-// Maven, and the kotlinc on the PATH. The extractor takes the first one it supports. Nothing is downloaded
+// Maven, and the kotlinc on the PATH. The extractor takes the first one it supports. One without jars was not
+// found, which the extractor says. Nothing is downloaded
 // (spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md).
 func KotlinCompilers(dirs []string) []any {
 	out := []any{}
 	add := func(source, version, path string, jars []string) {
-		if version != "" && len(jars) > 0 {
-			out = append(out, jsonv.NewObject().Set("version", version).Set("source", source).Set("path", path).Set("jars", anyList(jars)))
-		}
+		out = append(out, jsonv.NewObject().Set("version", version).Set("source", source).Set("path", path).Set("jars", anyList(jars)))
 	}
 	if o := os.Getenv("DEPVIEWER_KOTLIN"); o != "" {
 		version, home, jars := kotlinHome(absolute(o))
-		add("override", version, home, jars)
+		add("override", version, cmp.Or(home, o), jars)
 	}
 	repos := localRepositories()
 	for _, v := range declaredKotlin(dirs) {
 		jars := repos.kotlinCompiler(v)
+		path := ""
 		if len(jars) > 0 {
-			add("project", v, jars[0], jars)
+			path = jars[0]
 		}
+		add("project", v, path, jars)
 	}
 	if k := onPath("kotlinc"); k != "" {
 		if real, err := realPath(k); err == nil {
 			k = real
 		}
-		version, home, jars := kotlinHome(k)
-		add("path", version, home, jars)
+		if version, home, jars := kotlinHome(k); len(jars) > 0 {
+			add("path", version, home, jars)
+		}
 	}
 	return out
 }

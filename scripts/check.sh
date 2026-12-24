@@ -173,6 +173,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/kotlin.sh
 . scripts/check/kotlin_names.sh
 . scripts/check/kotlin_exact.sh
+. scripts/check/kotlin_java.sh
 . scripts/check/java_types.sh
 . scripts/check/golang.sh
 . scripts/check/precision.sh

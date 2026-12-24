@@ -14,25 +14,36 @@ import (
 // first. They are read from the text of the build files. No build tool runs (ISS-006).
 func declaredKotlin(dirs []string) []string {
 	var out []string
-	seen := map[string]bool{}
+	read := map[string]kotlinBuild{} // projects share the folders above them
 	for _, dir := range dirs {
-		var props, wanted []string // the files' texts with variables, and versions or names of variables
-		for ; !seen[dir]; dir = filepath.Dir(dir) {
-			seen[dir] = true
-			p, w, root := kotlinIn(dir)
-			props, wanted = append(props, p...), append(wanted, w...)
-			if root || filepath.Dir(dir) == dir {
+		var props, wanted []string
+		for ; ; dir = filepath.Dir(dir) {
+			b, ok := read[dir]
+			if !ok {
+				b = kotlinIn(dir)
+				read[dir] = b
+			}
+			props, wanted = append(props, b.props...), append(wanted, b.wanted...)
+			if b.root || filepath.Dir(dir) == dir {
 				break
 			}
 		}
 		for _, w := range wanted {
-			if v := resolved(w, props); v != "" && !slices.Contains(out, v) {
+			if v := resolved(w, props, 5); v != "" && !slices.Contains(out, v) {
 				out = append(out, v)
 			}
 		}
 	}
 	slices.SortStableFunc(out, func(a, b string) int { return compareVersions(b, a) })
 	return out
+}
+
+// kotlinBuild is what the build files of a folder say: their texts, which can set variables, what they declare
+// as the version of the Kotlin plugin, a version or the name of a variable, and whether the folder is the root
+// of a build or of a repository.
+type kotlinBuild struct {
+	props, wanted []string
+	root          bool
 }
 
 var gradleFiles = []string{"build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle",
@@ -47,15 +58,18 @@ var (
 	pluginLibrary = regexp.MustCompile(`["']org\.jetbrains\.kotlin:kotlin-gradle-plugin:([^"'\s]+)["']`)
 	// Lines of a version catalog.
 	catalogPlugin  = regexp.MustCompile(`(?m)^[^#\n]*["'](?:org\.jetbrains\.kotlin\.[\w.-]+|org\.jetbrains\.kotlin:kotlin-gradle-plugin)(?::([^"']+))?["'].*$`)
+	catalogParts   = regexp.MustCompile(`(?m)^[^#\n]*\bgroup\s*=\s*["']org\.jetbrains\.kotlin["'].*$`)
+	catalogName    = regexp.MustCompile(`\bname\s*=\s*["']kotlin-gradle-plugin["']`)
 	catalogRef     = regexp.MustCompile(`version\.ref\s*=\s*` + text)
 	catalogVersion = regexp.MustCompile(`version\s*=\s*` + text)
 	variable       = regexp.MustCompile(`^\$?\{?([A-Za-z_][\w.-]*)\}?$`)
 	number         = regexp.MustCompile(`^\d+\.\d+`)
 )
 
-// kotlinIn reads the build files of a folder: their texts, what they declare as the version of the Kotlin
-// plugin, and whether the folder is the root of a build or of a repository.
-func kotlinIn(dir string) (props, wanted []string, root bool) {
+// kotlinIn reads the build files of a folder.
+func kotlinIn(dir string) kotlinBuild {
+	var props, wanted []string
+	root := false
 	for _, name := range gradleFiles {
 		if s := comments.ReplaceAllString(textOf(dir, name), " "); s != "" {
 			props, wanted = append(props, s), append(wanted, inGradle(s)...)
@@ -74,7 +88,7 @@ func kotlinIn(dir string) (props, wanted []string, root bool) {
 	for _, name := range []string{"settings.gradle.kts", "settings.gradle", ".git"} {
 		root = root || exists(filepath.Join(dir, name))
 	}
-	return props, wanted, root
+	return kotlinBuild{props, wanted, root}
 }
 
 // textOf is the text of a file in a folder, "" if there is none.
@@ -94,13 +108,23 @@ func inGradle(s string) (wanted []string) {
 }
 
 func inCatalog(s string) (wanted []string) {
+	add := func(line string) {
+		if r := catalogRef.FindStringSubmatch(line); r != nil {
+			wanted = append(wanted, r[1])
+		} else if v := catalogVersion.FindStringSubmatch(line); v != nil {
+			wanted = append(wanted, v[1])
+		}
+	}
 	for _, m := range catalogPlugin.FindAllStringSubmatch(s, -1) {
 		if m[1] != "" {
 			wanted = append(wanted, m[1])
-		} else if r := catalogRef.FindStringSubmatch(m[0]); r != nil {
-			wanted = append(wanted, r[1])
-		} else if v := catalogVersion.FindStringSubmatch(m[0]); v != nil {
-			wanted = append(wanted, v[1])
+		} else {
+			add(m[0])
+		}
+	}
+	for _, line := range catalogParts.FindAllString(s, -1) {
+		if catalogName.MatchString(line) {
+			add(line)
 		}
 	}
 	return wanted
@@ -118,32 +142,28 @@ func inPom(p pom) (props string, wanted []string) {
 	return props, wanted
 }
 
-// resolved is a version, or that of the variable it names: `name = "2.2.0"` or `name=2.2.0` in one of the texts.
-func resolved(wanted string, props []string) string {
-	for range 5 { // a variable can name another one
-		if number.MatchString(wanted) {
-			return wanted
-		}
-		m := variable.FindStringSubmatch(wanted)
-		if m == nil {
-			return ""
-		}
-		name := regexp.QuoteMeta(m[1][strings.LastIndex(m[1], ".")+1:]) // also ext.kotlin_version
-		if strings.Contains(m[1], ".") {
-			name = "(?:" + regexp.QuoteMeta(m[1]) + "|" + name + ")"
-		}
-		set := regexp.MustCompile(`(?:^|[^\w.-]|ext\.)` + name + `["'\]]*\s*(?:by\s+extra\s*\(|=|,)\s*(?:\{[^}\n]*?=\s*)?["']?([^"'\s;{}]+)`)
-		next := ""
-		for _, p := range props {
-			if v := set.FindStringSubmatch(p); v != nil {
-				next = v[1]
-				break
+// resolved is a version, or that of the variable it names: `name = "2.2.0"`, `name=2.2.0` or `set("name", "2.2.0")`
+// in one of the texts. A variable can name another one, up to depth of them.
+func resolved(wanted string, props []string, depth int) string {
+	if number.MatchString(wanted) {
+		return wanted
+	}
+	m := variable.FindStringSubmatch(wanted)
+	if m == nil || depth == 0 {
+		return ""
+	}
+	name := regexp.QuoteMeta(m[1][strings.LastIndex(m[1], ".")+1:]) // also ext.kotlin_version
+	if strings.Contains(m[1], ".") {
+		name = "(?:" + regexp.QuoteMeta(m[1]) + "|" + name + ")"
+	}
+	set := regexp.MustCompile(`(?:(?:^|[^\w.-]|ext\.)` + name + `["'\]]*\s*(?:by\s+extra\s*\(|=)|\b(?:set|version)\s*\(\s*["']` + name + `["']\s*,)` +
+		`\s*(?:\{[^}\n]*?=\s*)?["']?([^"'\s;{}]+)`)
+	for _, p := range props {
+		for _, v := range set.FindAllStringSubmatch(p, -1) { // the same name can stand for something else
+			if got := resolved(v[1], props, depth-1); got != "" {
+				return got
 			}
 		}
-		if next == "" || next == wanted {
-			return ""
-		}
-		wanted = next
 	}
 	return ""
 }

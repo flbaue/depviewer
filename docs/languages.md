@@ -96,7 +96,7 @@ first compiler it supports, 2.2 to 2.5:
    once you have built the project. With several versions the newest supported one reads all modules.
 3. The `kotlinc` on the `PATH`.
 
-depviewer downloads no compiler. A scan prints which one it uses, and names each one it cannot use. If there is
+depviewer downloads no compiler. A scan prints which one it uses, and names each one it cannot use or find. If there is
 none, the Kotlin code is skipped, the reports name the module under `toolchain-missing`, and
 [`check` exits with 2](incomplete-results.md). Java code is still scanned. A project with Kotlin 2.1 or older
 needs a newer `kotlinc` on the `PATH`, which reads its code with the rules of the newer version.
@@ -113,8 +113,14 @@ deprecations raised to an error, and an `expect` without its `actual`.
 - Compiler plugins do not run, so what they generate, such as `serializer()` of kotlinx.serialization, is
   unresolved.
 - `.kts` files are not scanned.
-- A file that cannot be read, is not valid UTF-8, nests code deeper than 200 levels or declares a class with
-  more than 200 supertypes in a chain is left out, named and counted as an error.
+- A file that cannot be read, nests code deeper than 200 levels or declares a class with more than 200
+  supertypes in a chain is left out, named and counted as an error. A file that is not valid UTF-8 is scanned,
+  named and counted too.
+- A Java class that `--exclude` leaves out is unresolved in Kotlin code too.
+- A module that names a Java class with copies in several modules is compiled once more for each module or
+  source set with a copy, which takes longer.
+- A chain of more than a hundred `else if` branches that call generic functions can take the compiler many
+  seconds.
 
 Details: [spec](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md).
 

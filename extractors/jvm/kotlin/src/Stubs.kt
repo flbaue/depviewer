@@ -8,6 +8,7 @@ import org.jetbrains.kotlin.descriptors.Visibilities
 import org.jetbrains.kotlin.fir.correspondingProperty
 import org.jetbrains.kotlin.fir.declarations.*
 import org.jetbrains.kotlin.fir.declarations.utils.*
+import org.jetbrains.kotlin.fir.resolve.ScopeSession
 import org.jetbrains.kotlin.fir.types.*
 import org.jetbrains.org.objectweb.asm.ClassReader
 import org.jetbrains.org.objectweb.asm.ClassVisitor
@@ -15,6 +16,8 @@ import org.jetbrains.org.objectweb.asm.ClassWriter
 import org.jetbrains.org.objectweb.asm.FieldVisitor
 import org.jetbrains.org.objectweb.asm.MethodVisitor
 import org.jetbrains.org.objectweb.asm.Opcodes.*
+
+const val JVM_RECORD = "kotlin.jvm.JvmRecord"
 
 /** The classes with the functions and properties outside classes. Several files can share one (`@JvmMultifileClass`). */
 class Facades {
@@ -51,21 +54,21 @@ class Facades {
     }
 }
 
-fun newClass(name: String, access: Int, signature: String?, superName: String, interfaces: List<String>): ClassWriter =
-    ClassWriter(0).also { it.visit(V1_8, access, name, signature, superName, interfaces.toTypedArray()) }
+fun newClass(name: String, access: Int, signature: String?, superName: String, interfaces: List<String>, version: Int = V1_8): ClassWriter =
+    ClassWriter(0).also { it.visit(version, access, name, signature, superName, interfaces.toTypedArray()) }
 
 /**
  * Writes the classes of a file as javac needs them (spec FR-052): their types and signatures, without code and
  * without what Java code cannot use. Each member is also reported with the declaration it stands for.
  */
-class Stubs(private val source: Source, private val facades: Facades) {
+class Stubs(private val source: Source, private val facades: Facades, private val scopes: ScopeSession) {
 
     private val types = Signatures(source.session)
     private val session = source.session
 
     fun file() {
         val top = source.fir.declarations
-        for (d in top) if (d is FirRegularClass) type(d, internal(d.name.asString()), emptyList())
+        for (d in top) if (d is FirRegularClass) type(d, internal(d.name.asString()), emptyList(), emptyList())
         if (top.any { it is NamedFunction || it is FirProperty && !it.name.isSpecial }) {
             val name = internal(source.facade)
             val members = Members(source, types, facades.writer(source, name), name, false)
@@ -77,7 +80,7 @@ class Stubs(private val source: Source, private val facades: Facades) {
 
     private class Inner(val name: String, val outer: String, val simple: String, val access: Int)
 
-    private fun type(c: FirRegularClass, name: String, outers: List<Inner>) {
+    private fun type(c: FirRegularClass, name: String, outers: List<Inner>, around: List<FirRegularClass>) {
         val supers = c.superTypeRefs.mapNotNull { it.coneTypeOrNull }.filter { it !is ConeErrorType && !it.isAny }
         val isInterface = c.classKind == ClassKind.INTERFACE || c.classKind == ClassKind.ANNOTATION_CLASS
         val (interfaces, classes) = supers.partition { types.kind(it) == ClassKind.INTERFACE }
@@ -85,24 +88,29 @@ class Stubs(private val source: Source, private val facades: Facades) {
         val mapped = interfaces.map(types::superType).toMutableList()
         if (c.classKind == ClassKind.ANNOTATION_CLASS) mapped += Signatures.Mapped("Ljava/lang/annotation/Annotation;", "Ljava/lang/annotation/Annotation;")
         val self = "L$name;"
+        val isRecord = c.annotations.has(JVM_RECORD, session)
         val base = when {
             c.classKind == ClassKind.ENUM_CLASS -> Signatures.Mapped("Ljava/lang/Enum;", "Ljava/lang/Enum<$self>;")
+            isRecord -> Signatures.Mapped("Ljava/lang/Record;", "Ljava/lang/Record;")
             else -> superClass ?: Signatures.Mapped("Ljava/lang/Object;", "Ljava/lang/Object;")
         }
         val access = access(c)
         val signature = types.typeParameters(c.typeParameters) + base.signature + mapped.joinToString("") { it.signature }
-        val w = newClass(name, access and ACC_STATIC.inv() and ACC_PROTECTED.inv() or (if (isInterface) 0 else ACC_SUPER), signature, base.internalName, mapped.map { it.internalName })
+        val w = newClass(name, access and ACC_STATIC.inv() and ACC_PROTECTED.inv() or (if (isInterface) 0 else ACC_SUPER) or (if (isRecord) ACC_RECORD else 0), signature, base.internalName, mapped.map { it.internalName }, if (isRecord) V16 else V1_8)
         for (o in outers) w.visitInnerClass(o.name, o.outer, o.simple, o.access)
         val nested = c.declarations.filterIsInstance<FirRegularClass>()
         for (n in nested) {
             val inner = Inner(name + "$" + n.name.asString(), name, n.name.asString(), access(n) or (if (n.status.isInner) 0 else ACC_STATIC))
             w.visitInnerClass(inner.name, inner.outer, inner.simple, inner.access)
-            type(n, inner.name, outers + inner)
+            type(n, inner.name, outers + inner, listOf(c) + around)
         }
         if (c.classKind == ClassKind.OBJECT && !c.isCompanion) field(w, "INSTANCE", self)
-        nested.firstOrNull { it.isCompanion }?.let { field(w, it.name.asString(), "L$name$${it.name.asString()};") }
+        nested.firstOrNull { it.isCompanion && it.visibility != Visibilities.Private }?.let { field(w, it.name.asString(), "L$name$${it.name.asString()};") }
         val members = Members(source, types, w, name, isInterface)
         members.owner = c
+        members.outers = around
+        val inherited = Inherited(c, session, scopes, types, members)
+        if (isRecord) members.record(c)
         for (d in c.declarations) members.add(d, false)
         for (d in nested.filter { it.isCompanion }.flatMap { it.declarations }) members.fromCompanion(d)
         if (c.classKind == ClassKind.ENUM_CLASS) {
@@ -111,6 +119,8 @@ class Stubs(private val source: Source, private val facades: Facades) {
             w.visitMethod(ACC_PUBLIC or ACC_STATIC, "getEntries", "()Lkotlin/enums/EnumEntries;", "()Lkotlin/enums/EnumEntries<$self>;", null)
         }
         if (c.isData) members.data(c)
+        inherited.add()
+        if (c.classKind == ClassKind.ANNOTATION_CLASS) AnnotationClass(c, session, types).write(w, name) { Run.classes.accept(source.path + "\n" + it.first, it.second) }
         w.visitEnd()
         Run.classes.accept(source.path + "\n" + name, w.toByteArray())
     }
@@ -123,7 +133,7 @@ class Stubs(private val source: Source, private val facades: Facades) {
         val kind = when (c.classKind) {
             ClassKind.INTERFACE -> ACC_INTERFACE or ACC_ABSTRACT
             ClassKind.ANNOTATION_CLASS -> ACC_INTERFACE or ACC_ABSTRACT or ACC_ANNOTATION
-            ClassKind.ENUM_CLASS -> ACC_ENUM or (if (c.modality == Modality.ABSTRACT) ACC_ABSTRACT else 0)
+            ClassKind.ENUM_CLASS -> ACC_ENUM or (if (c.declarations.any { it is FirCallableDeclaration && it.modality == Modality.ABSTRACT }) ACC_ABSTRACT else 0)
             else -> when (c.modality) {
                 Modality.ABSTRACT, Modality.SEALED -> ACC_ABSTRACT
                 Modality.FINAL -> ACC_FINAL

@@ -123,6 +123,7 @@ final class JvmExtractor {
         String classpath = Classpath.build(cp, roots);
         java.kotlin = () -> {   // once the names of the Java classes are known (spec FR-131)
             kotlin.declareAll(rootOfKt, compilers, rootOfFile, classpath);
+            errors.outOfMemory = kotlin.outOfMemory;
             if (kotlin.compiler == null) errors.kotlin = new SkippedKotlin(kotlin.files());
         };
         java.classes = kotlin.classes;
@@ -170,9 +171,9 @@ final class JvmExtractor {
             Map<String, Object> s = new LinkedHashMap<>();
             s.put("module", m);
             s.put("language", "kotlin");
-            s.put("reason", "no supported Kotlin compiler found (" + KotlinCompiler.NEEDED + ")");
+            s.put("reason", kotlin.outOfMemory ? Errors.OUT_OF_MEMORY : "no supported Kotlin compiler found (" + KotlinCompiler.NEEDED + ")");
             skipped.add(s);
-            causes.add(Errors.cause("kotlin", m, Errors.TOOLCHAIN, Set.of(KotlinCompiler.NEEDED)));
+            causes.add(kotlin.outOfMemory ? Errors.cause("kotlin", m, Errors.FAILED, Set.of(Errors.OUT_OF_MEMORY)) : Errors.cause("kotlin", m, Errors.TOOLCHAIN, Set.of(KotlinCompiler.NEEDED)));
         }
         causes.addAll(kotlin.errors.causes());
         return fragment(errors.count + ktErrors, causes, languages, skipped);

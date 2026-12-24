@@ -1,8 +1,8 @@
 package depviewer;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.file.*;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
 import java.util.function.Predicate;
 import static depviewer.Model.*;
@@ -25,6 +25,8 @@ final class KotlinScanner {
     final KotlinErrors errors = new KotlinErrors(files);
     /** The compiler that analysed the files, or null if none could. */
     KotlinCompiler.Found compiler;
+    /** Whether the compiler ran out of memory, so that no other one was tried. */
+    boolean outOfMemory;
 
     /** Analyses the files with the first compiler that is supported and starts, and adds their declarations to the model; without one, nothing is added. */
     void declareAll(Map<Path, Root> rootOfFile, List<KotlinCompiler.Found> found, Map<Path, Root> java, String classpath) throws IOException {
@@ -32,15 +34,24 @@ final class KotlinScanner {
         if (files.isEmpty()) return;
         for (KotlinCompiler.Found c : found) {
             String where = "java: Kotlin " + c.version() + " (" + c.source() + ": " + c.path() + ")";
+            if (c.jars().isEmpty()) {
+                System.err.println(c.source().equals("override") ? "java: DEPVIEWER_KOTLIN names no Kotlin compiler: " + c.path()
+                        : "java: Kotlin " + c.version() + " (project) is not in the caches of Gradle and Maven, or not completely");
+                continue;
+            }
             if (KotlinCompiler.build(c.version()) == null) {
                 System.err.println(where + " is not supported (needs " + KotlinCompiler.RANGE + "), trying the next one");
                 continue;
             }
-            try {
-                compile(new KotlinCompiler(c), java, classpath);
+            try (KotlinCompiler k = new KotlinCompiler(c)) {
+                compile(k, java, classpath);
             } catch (KotlinCompiler.Unusable e) {
                 System.err.println(where + " cannot be used: " + e.getMessage() + ", trying the next one");
                 continue;
+            } catch (KotlinCompiler.OutOfMemory e) {
+                System.err.println(where + " ran out of memory");
+                outOfMemory = true;
+                break;
             }
             System.err.println(where + " for " + String.join(", ", modules()));
             compiler = c;
@@ -50,6 +61,7 @@ final class KotlinScanner {
         errors.files();
         for (KotlinNames f : files.values()) names(f);
         for (KotlinNames f : files.values()) declare(f);
+        for (KotlinNames f : files.values()) javaNames(f);   // a delegated member can be declared in a later file
     }
 
     /** The modules with Kotlin files, in the order of the files. */
@@ -59,7 +71,7 @@ final class KotlinScanner {
         return out;
     }
 
-    private void compile(KotlinCompiler compiler, Map<Path, Root> java, String classpath) throws IOException, KotlinCompiler.Unusable {
+    private void compile(KotlinCompiler compiler, Map<Path, Root> java, String classpath) throws IOException, KotlinCompiler.Unusable, KotlinCompiler.OutOfMemory {
         Set<Root.Place> alone = new LinkedHashSet<>();
         for (KotlinNames f : files.values()) if (f.problem == null && f.used().stream().anyMatch(n -> javaCopy(n, f.root.place))) alone.add(f.root.place);
         for (int left = MAX_CRASHES; ; left--) {
@@ -73,7 +85,8 @@ final class KotlinScanner {
             if (good.stream().anyMatch(f -> !alone.contains(f.root.place))) runs.add(null);
             for (Root.Place place : runs) {
                 Predicate<Path> counts = f -> files.containsKey(f) && (place == null ? !alone.contains(files.get(f).root.place) : files.get(f).root.place.equals(place));
-                for (KotlinCompiler.Problem p : compiler.run(fragments, javaRoots(java, place), classpath, f -> module(files.get(f)), output(counts))) {
+                List<KotlinFragments.Fragment> needed = KotlinFragments.needed(fragments, f -> counts.test(f.file));
+                for (KotlinCompiler.Problem p : compiler.run(needed, javaRoots(java, place), classpath, f -> module(files.get(f)), output(counts))) {
                     if (p.name().equals(KotlinCompiler.CRASH) || (p.file() == null ? place == runs.get(0) : counts.test(p.file()))) problems.add(p);
                 }
             }
@@ -126,13 +139,37 @@ final class KotlinScanner {
         return set.isEmpty() || set.equals("main") ? f.root.module : f.root.module + "_" + set;
     }
 
-    /** Where the compiler finds the Java code: the folders of the source sets, and single files outside of them. Those of the place come first, then those of its module. */
-    private static List<Path> javaRoots(Map<Path, Root> java, Root.Place place) {
+    /**
+     * Where the compiler finds the Java code: the folders of the source sets, and single files outside of them. Of a folder with files
+     * that are not in the scan, such as excluded ones, only the others count. Those of the place come first, then those of its module.
+     */
+    private List<Path> javaRoots(Map<Path, Root> java, Root.Place place) throws IOException {
         List<Map.Entry<Path, Root>> sorted = new ArrayList<>(java.entrySet());
         if (place != null) sorted.sort(Comparator.comparingInt(e -> e.getValue().place.equals(place) ? 0 : e.getValue().place.module().equals(place.module()) ? 1 : 2));
         Set<Path> out = new LinkedHashSet<>();
-        for (var e : sorted) out.add(e.getValue().place.set().isEmpty() ? e.getKey() : e.getValue().dir);
+        for (var e : sorted) out.add(e.getValue().place.set().isEmpty() || !whole(e.getValue().dir, java.keySet()) ? e.getKey() : e.getValue().dir);
         return List.copyOf(out);
+    }
+
+    private final Map<Path, Boolean> whole = new HashMap<>();
+
+    private boolean whole(Path dir, Set<Path> scanned) throws IOException {
+        Boolean known = whole.get(dir);
+        if (known != null) return known;
+        boolean[] all = {true};
+        Files.walkFileTree(dir, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult visitFile(Path f, BasicFileAttributes a) {
+                String name = f.getFileName().toString();
+                if (name.endsWith(".java") && !name.contains("-") && !scanned.contains(f.normalize())) all[0] = false;   // not package-info.java
+                return all[0] ? FileVisitResult.CONTINUE : FileVisitResult.TERMINATE;
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(Path f, IOException e) { return FileVisitResult.CONTINUE; }
+        });
+        whole.put(dir, all[0]);
+        return all[0];
     }
 
     // ---------------------------------------------------------------- declarations
@@ -179,7 +216,11 @@ final class KotlinScanner {
             copyOf.put(r[1], copy);
             byKey.put(r[1], isMember(r[3]) ? member(r, parent, copy, q) : type(r, parent, copy, q));
         }
-        for (String[] r : own) {   // what javac calls these declarations
+    }
+
+    /** What javac calls the declarations of a file, and those its classes delegate. */
+    private void javaNames(KotlinNames f) {
+        for (String[] r : rows.getOrDefault(f.file, List.of())) {
             if (!r[0].equals("jvm") || !byKey.containsKey(r[4])) continue;
             String owner = r[2].replace('$', '.'), top = Copies.top(owner);
             int open = r[3].indexOf('(');

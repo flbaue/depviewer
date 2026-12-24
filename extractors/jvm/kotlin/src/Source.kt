@@ -115,9 +115,15 @@ fun classId(fqName: String): ClassId = ClassId.topLevel(FqName(fqName))
 fun List<org.jetbrains.kotlin.fir.expressions.FirAnnotation>.has(name: String, session: org.jetbrains.kotlin.fir.FirSession): Boolean =
     any { it.toAnnotationClassId(session)?.asFqNameString() == name }
 
-fun List<org.jetbrains.kotlin.fir.expressions.FirAnnotation>.stringArgument(name: String, session: org.jetbrains.kotlin.fir.FirSession): String? =
-    firstOrNull { it.toAnnotationClassId(session)?.asFqNameString() == name }
-        ?.let { (it.argumentMapping.mapping[org.jetbrains.kotlin.name.Name.identifier("name")] as? org.jetbrains.kotlin.fir.expressions.FirLiteralExpression)?.value as? String }
+fun List<org.jetbrains.kotlin.fir.expressions.FirAnnotation>.stringArgument(name: String, session: org.jetbrains.kotlin.fir.FirSession, argument: String = "name"): String? =
+    firstOrNull { it.toAnnotationClassId(session)?.asFqNameString() == name }?.literal(argument) as? String
+
+/** What an annotation with one Boolean says, which is true if it is not given; null without the annotation. */
+fun List<org.jetbrains.kotlin.fir.expressions.FirAnnotation>.flag(name: String, argument: String, session: org.jetbrains.kotlin.fir.FirSession): Boolean? =
+    firstOrNull { it.toAnnotationClassId(session)?.asFqNameString() == name }?.let { it.literal(argument) != false }
+
+private fun org.jetbrains.kotlin.fir.expressions.FirAnnotation.literal(argument: String): Any? =
+    (argumentMapping.mapping[org.jetbrains.kotlin.name.Name.identifier(argument)] as? org.jetbrains.kotlin.fir.expressions.FirLiteralExpression)?.value
 
 /** The literal a constant property has, also where it is computed from others. */
 fun constantOf(d: FirProperty, session: org.jetbrains.kotlin.fir.FirSession): FirElement? =

@@ -45,9 +45,9 @@ object Run {
     @Volatile var unfit: LinkageError? = null
     private lateinit var errors: Consumer<Array<String>>
 
-    /** Runs the compiler. Errors go to [errors] as {file or "", line, message}. Returns why the compiler cannot be used, or "". */
+    /** Runs the compiler. The lists are the plugin, the Java sources, and the names, uses and files of the fragments. Errors go to [errors] as {file or "", line, message}. Returns why the compiler cannot be used, or "". */
     @JvmStatic
-    fun run(args: Array<String>, rows: Consumer<Array<String>>, classes: BiConsumer<String, ByteArray>,
+    fun run(args: Array<String>, lists: List<List<String>>, rows: Consumer<Array<String>>, classes: BiConsumer<String, ByteArray>,
             errors: Consumer<Array<String>>, module: Function<String, String>): String {
         this.rows = rows
         this.classes = classes
@@ -59,6 +59,14 @@ object Run {
         FileCheck.facades = facades
         val arguments = K2JVMCompilerArguments()
         parseCommandLineArguments(args.asList(), arguments)
+        val (plugin, java, names, refines, sources) = lists.map { it.toTypedArray() }
+        arguments.pluginClasspaths = plugin
+        arguments.javaSourceRoots = java
+        if (names.isNotEmpty()) {
+            arguments.fragments = names
+            arguments.fragmentRefines = refines
+            arguments.fragmentSources = sources
+        }
         val collector = object : MessageCollector {
             override fun clear() {}
             override fun hasErrors() = analysed
@@ -109,6 +117,6 @@ object FileCheck : FirFileChecker(MppCheckerKind.Common) {
         val source = Source(declaration)
         Run.part(source.path) { Declarations(source).file() }
         Run.part(source.path) { References(source).file() }
-        Run.part(source.path) { Stubs(source, facades).file() }
+        Run.part(source.path) { Stubs(source, facades, context.scopeSession).file() }
     }
 }

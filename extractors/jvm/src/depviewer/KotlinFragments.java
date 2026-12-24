@@ -1,6 +1,7 @@
 package depviewer;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 /**
  * Splits the Kotlin files into fragments (spec FR-052). The compiler sees all files of a fragment and of those it
@@ -20,6 +21,22 @@ final class KotlinFragments {
     /** The fragments, each after those it refines; only one if nothing has to be kept apart. */
     static List<Fragment> of(List<KotlinNames> names, Map<String, List<Root.Place>> java) {
         return new KotlinFragments(names, java).split();
+    }
+
+    /** The fragments with a wanted file and those they refine, which is all the compiler needs for the wanted ones. */
+    static List<Fragment> needed(List<Fragment> all, Predicate<KotlinNames> wanted) {
+        BitSet in = new BitSet();
+        for (int i = all.size() - 1; i >= 0; i--) {   // each comes after those it refines
+            if (all.get(i).files.stream().anyMatch(wanted)) in.set(i);
+            if (in.get(i)) all.get(i).uses.forEach(in::set);
+        }
+        List<Fragment> out = new ArrayList<>();
+        for (int i = in.nextSetBit(0); i >= 0; i = in.nextSetBit(i + 1)) {
+            Set<Integer> uses = new TreeSet<>();
+            for (int u : all.get(i).uses) uses.add(in.get(0, u).cardinality());
+            out.add(new Fragment(all.get(i).files, uses));
+        }
+        return out;
     }
 
     private KotlinFragments(List<KotlinNames> names, Map<String, List<Root.Place>> java) {

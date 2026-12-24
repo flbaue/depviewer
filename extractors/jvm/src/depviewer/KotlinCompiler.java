@@ -16,7 +16,7 @@ import java.util.function.Function;
  * Runs the project's Kotlin compiler in this process, with the plugin that reports what it knows (spec FR-052).
  * The plugin is built once for each group of Kotlin versions it links with; its jars lie in this extractor's own.
  */
-final class KotlinCompiler {
+final class KotlinCompiler implements AutoCloseable {
 
     /** The supported versions, as messages name them. */
     static final String RANGE = "2.2 to 2.5";
@@ -34,6 +34,11 @@ final class KotlinCompiler {
     interface Output {
         void row(String[] row);
         void javaClass(Path file, String name, byte[] bytes);
+    }
+
+    /** The compiler ran out of memory; another one would too. */
+    static final class OutOfMemory extends Exception {
+        private static final long serialVersionUID = 1;
     }
 
     /** The compiler cannot be used; the message says why. */
@@ -57,34 +62,38 @@ final class KotlinCompiler {
 
     private final Found found;
 
-    KotlinCompiler(Found found) { this.found = found; }
+    private final Path dir, plugin;
+    private final URLClassLoader loader;
 
-    /** Analyses the fragments. A file the compiler gives up on is left out and reported, and the others are analysed again. */
-    List<Problem> run(List<KotlinFragments.Fragment> fragments, List<Path> javaRoots, String classpath, Function<Path, String> module, Output out) throws IOException, Unusable {
-        Path dir = Files.createTempDirectory("depviewer-kotlin");
+    KotlinCompiler(Found found) throws IOException, Unusable {
+        this.found = found;
+        dir = Files.createTempDirectory("depviewer-kotlin");
         dir.toFile().deleteOnExit();   // before its files, as the last one named goes first
-        try {
-            Path plugin = dir.resolve("plugin.jar");
-            String name = "/kotlin/plugin-" + build(found.version) + ".jar";
-            try (InputStream in = KotlinCompiler.class.getResourceAsStream(name)) {
-                if (in == null) throw new Unusable("this build has no plugin for Kotlin " + found.version, null);
-                Files.copy(in, plugin);
+        plugin = dir.resolve("plugin.jar");
+        try (InputStream in = KotlinCompiler.class.getResourceAsStream("/kotlin/plugin-" + build(found.version) + ".jar")) {
+            if (in == null) {
+                Files.delete(dir);
+                throw new Unusable("this build has no plugin for Kotlin " + found.version, null);
             }
-            List<URL> urls = new ArrayList<>(List.of(plugin.toUri().toURL()));
-            for (Path jar : found.jars) urls.add(jar.toUri().toURL());
-            // Nothing of this process: the compiler brings its own libraries.
-            try (URLClassLoader loader = new URLClassLoader(urls.toArray(new URL[0]), ClassLoader.getPlatformClassLoader())) {
-                return run(loader, arguments(fragments, javaRoots, classpath, plugin, dir), module, out);
-            }
-        } finally {
-            try (var walk = Files.walk(dir)) {
-                walk.sorted(Comparator.reverseOrder()).forEach(f -> { if (!f.toFile().delete()) f.toFile().deleteOnExit(); });
-            }
+            Files.copy(in, plugin);
+        }
+        List<URL> urls = new ArrayList<>(List.of(plugin.toUri().toURL()));
+        for (Path jar : found.jars) urls.add(jar.toUri().toURL());
+        // Nothing of this process: the compiler brings its own libraries.
+        loader = new URLClassLoader(urls.toArray(new URL[0]), ClassLoader.getPlatformClassLoader());
+    }
+
+    @Override
+    public void close() throws IOException {
+        loader.close();
+        try (var walk = Files.walk(dir)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(f -> { if (!f.toFile().delete()) f.toFile().deleteOnExit(); });
         }
     }
 
-    private List<String> arguments(List<KotlinFragments.Fragment> fragments, List<Path> javaRoots, String classpath, Path plugin, Path dir) {
-        List<String> args = new ArrayList<>(List.of("-Xplugin=" + plugin, "-no-stdlib", "-no-reflect", "-nowarn", "-Xrender-internal-diagnostic-names",
+    /** Analyses the fragments. */
+    List<Problem> run(List<KotlinFragments.Fragment> fragments, List<Path> javaRoots, String classpath, Function<Path, String> module, Output out) throws Unusable, OutOfMemory {
+        List<String> args = new ArrayList<>(List.of("-no-stdlib", "-no-reflect", "-nowarn", "-Xrender-internal-diagnostic-names",
                 "-Xcontext-parameters", "-Xexpect-actual-classes", "-Xskip-metadata-version-check", "-Xskip-prerelease-check",
                 "-d", dir.resolve("out").toString()));   // nothing is written there
         // The project's Kotlin library first, else the compiler's.
@@ -92,24 +101,22 @@ final class KotlinCompiler {
         for (Path jar : found.jars) if (jar.getFileName().toString().matches("kotlin-stdlib(-\\d.*)?\\.jar")) cp.add(jar.toString());
         args.add("-cp");
         args.add(String.join(File.pathSeparator, cp));
-        if (!javaRoots.isEmpty()) args.add("-Xjava-source-roots=" + String.join(",", javaRoots.stream().map(Path::toString).toList()));
+        List<String> names = new ArrayList<>(), refines = new ArrayList<>(), sources = new ArrayList<>();
         if (fragments.size() > 1) {
             args.add("-Xmulti-platform");
-            List<String> names = new ArrayList<>(), refines = new ArrayList<>(), sources = new ArrayList<>();
             for (int i = 0; i < fragments.size(); i++) {
                 names.add("f" + i);
                 for (int j : fragments.get(i).uses()) refines.add("f" + i + ":f" + j);
                 for (KotlinNames f : fragments.get(i).files()) sources.add("f" + i + ":" + f.file);
             }
-            args.add("-Xfragments=" + String.join(",", names));
-            if (!refines.isEmpty()) args.add("-Xfragment-refines=" + String.join(",", refines));
-            for (String s : sources) args.add("-Xfragment-sources=" + s);
         }
         for (KotlinFragments.Fragment f : fragments) for (KotlinNames n : f.files()) args.add(n.file.toString());
-        return args;
+        // The command line would split these at each comma, which a path can have.
+        List<List<String>> lists = List.of(List.of(plugin.toString()), javaRoots.stream().map(Path::toString).toList(), names, refines, sources);
+        return run(args, lists, module, out);
     }
 
-    private List<Problem> run(ClassLoader loader, List<String> args, Function<Path, String> module, Output out) throws Unusable {
+    private List<Problem> run(List<String> args, List<List<String>> lists, Function<Path, String> module, Output out) throws Unusable, OutOfMemory {
         List<Problem> problems = new ArrayList<>();
         Consumer<String[]> rows = out::row;
         BiConsumer<String, byte[]> classes = (name, bytes) -> {
@@ -123,8 +130,8 @@ final class KotlinCompiler {
         // Deeply nested code needs a deep stack.
         Thread t = new Thread(null, () -> {
             try {
-                unfit[0] = loader.loadClass("depviewer.kotlin.Run").getMethod("run", String[].class, Consumer.class, BiConsumer.class, Consumer.class, Function.class)
-                        .invoke(null, args.toArray(new String[0]), rows, classes, errors, moduleOf);
+                unfit[0] = loader.loadClass("depviewer.kotlin.Run").getMethod("run", String[].class, List.class, Consumer.class, BiConsumer.class, Consumer.class, Function.class)
+                        .invoke(null, args.toArray(new String[0]), lists, rows, classes, errors, moduleOf);
             } catch (InvocationTargetException e) {
                 failed[0] = e.getCause();
             } catch (ReflectiveOperationException | LinkageError e) {
@@ -138,6 +145,8 @@ final class KotlinCompiler {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+        String memory = OutOfMemoryError.class.getName();
+        if (failed[0] instanceof OutOfMemoryError || problems.stream().anyMatch(p -> p.file == null && p.message.contains(memory))) throw new OutOfMemory();
         if (failed[0] != null || !unfit[0].equals("")) throw new Unusable(String.valueOf(failed[0] != null ? failed[0] : unfit[0]), failed[0]);
         return problems;
     }

@@ -41,7 +41,7 @@ For every skipped input and every language with errors, the gaps that [[FR-145-r
 | `npm-packages-missing` | An imported package is not installed | `npm install`, or the project's own package manager |
 | `toolchain-missing` | A language was skipped because no supported toolchain was found, or Java code has errors because the Kotlin code it uses was skipped ([[FR-052-analyse-kotlin-with-the-kotlin-compiler]]) | Install one or set `DEPVIEWER_<TOOL>`. For Kotlin, build the project once, so that its compiler is in the cache of Gradle or Maven. The message names the supported range |
 | `extractor-not-prepared` | A language was skipped because depviewer could not install or start its extractor | Allow the one-time download or restore depviewer's cache folder |
-| `extractor-failed` | A module was skipped because depviewer's own extractor broke off or printed a broken result | Report it to depviewer with the messages of the scan |
+| `extractor-failed` | A module was skipped because depviewer's own extractor broke off or printed a broken result, or the Kotlin compiler ran out of memory | Report it to depviewer with the messages of the scan |
 | `other-errors` | Any other error | Build the project and fix the first error shown |
 
 - **Terminal.** Every scan prints one note per cause and module, with the suggestion.

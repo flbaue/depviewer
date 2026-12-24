@@ -15,7 +15,7 @@ final class KotlinErrors {
 
     /** Errors that come from the settings of the build, which depviewer does not read. They lose no reference. */
     private static final Pattern SETTINGS = Pattern.compile("OPT_IN_.*|EXPERIMENTAL_.*|UNSUPPORTED_FEATURE|NO_ACTUAL_FOR_EXPECT|ACTUAL_WITHOUT_EXPECT|"
-            + "AMBIGUOUS_ACTUALS|AMBIGUOUS_EXPECTS|EXPECT_ACTUAL_.*|NO_EXPLICIT_.*|DEPRECATION_ERROR|INLINE_FROM_HIGHER_PLATFORM|.*_JVM_TARGET.*");
+            + "AMBIGUOUS_ACTUALS|AMBIGUOUS_EXPECTS|EXPECT_ACTUAL_.*|NO_EXPLICIT_.*|DEPRECATION_ERROR|INLINE_FROM_HIGHER_PLATFORM|.*_JVM_TARGET.*|.*_BYTECODE_TARGET");
     private static final Pattern IMPORT = Pattern.compile("^[\\s;]*import\\s+([\\w.`$]+?)(\\.\\*)?(\\s+as\\s.*|[\\s;].*)?$");
     private static final Pattern UNRESOLVED = Pattern.compile("Unresolved reference '([^']+)'");
     private static final Pattern NO_CLASS = Pattern.compile("(?:Cannot access|missing).*?'(?:class |interface )?([\\w.]+)");

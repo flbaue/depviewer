@@ -81,7 +81,9 @@ class References(private val source: Source) : FirVisitorVoid() {
 
     override fun visitVariableAssignment(variableAssignment: FirVariableAssignment) {
         val left = variableAssignment.lValue
-        if (left is FirResolvable) {
+        if (left is FirDesugaredAssignmentValueReferenceExpression) {   // of ++ and +=, which read it in another place
+            (left.expressionRef.value as? FirResolvable)?.let { callee(it, true) }
+        } else if (left is FirResolvable) {
             callee(left, true)
             left.acceptChildren(this)
         } else left.accept(this)

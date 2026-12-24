@@ -11,6 +11,7 @@ The jvm extractor ([BB-011](../../spec/wiki/building-blocks/BB-011-jvm-extractor
 
 - The plugin is Kotlin code in `extractors/jvm/kotlin/`. `scripts/kotlin-plugin.sh` compiles `src/` once with the oldest compiler of each version group (2.2.0, 2.3.20, 2.4.0). What differs between them is in `v2.2/`, `v2.3/` and `v2.4/`, in a `Compat.kt` each. It uses the compiler's internal interfaces, which change without notice: for a new Kotlin release add it to `exact_versions` in `scripts/check/kotlin_exact.sh`, and a group if the newest plugin does not link.
 - It writes rows of text (`file`, `decl`, `ref`, `jvm`) and class files of the declarations. `KotlinScanner` turns the rows into the model, `KotlinClasses` gives the class files to javac.
+- The stubs must be what `kotlinc` writes, or valid Java code gives errors. `Inherited.kt` adds the members of a delegate and of Kotlin's collections, `AnnotationClass.kt` what Java needs of an annotation class. Check a new form in `scripts/check/kotlin_java.sh` with Java code that the real compilers accept.
 - `KotlinNames` reads only the package, the imports and the names a file declares and uses, without the compiler. It serves the copies, the errors and skipped code. It resolves nothing: a rule of the language belongs into the plugin.
 - `KotlinFragments` makes one part of the compiler run per module and source set. A module with a Java class that several places declare is compiled once more per place.
 - The compiler's time grows with the square of a chain of supertypes, so a file with a chain over 200 is left out.

@@ -52,6 +52,12 @@ func TestDeclaredKotlin(t *testing.T) {
 		"Maven parent":         {map[string]string{"app/pom.xml": pom("<kotlin.version>2.3.0</kotlin.version>", "")}, []string{"2.3.0"}},
 		"unknown variable":     {map[string]string{"app/build.gradle.kts": `plugins { kotlin("jvm") version embeddedVersion }`}, nil},
 		"nothing":              {map[string]string{"app/a.kt": ""}, nil},
+		"catalog group":        {map[string]string{"gradle/libs.versions.toml": "[versions]\nkotlin = \"2.2.0\"\n[libraries]\np = { group = \"org.jetbrains.kotlin\", name = \"kotlin-gradle-plugin\", version.ref = \"kotlin\" }\ns = { group = \"org.jetbrains.kotlin\", name = \"kotlin-stdlib\", version = \"2.1.0\" }\n"}, []string{"2.2.0"}},
+		"project of that name": {map[string]string{"settings.gradle.kts": "include(\":x:kotlin\", \":x:java\")\ninclude(\"kotlin\", \"java\")", "gradle/libs.versions.toml": "[versions]\nkotlin = \"2.2.0\"\n[plugins]\njvm = { id = \"org.jetbrains.kotlin.jvm\", version.ref = \"kotlin\" }\n"}, []string{"2.2.0"}},
+		"catalog in settings":  {map[string]string{"settings.gradle.kts": "version(\"kotlin\", \"2.2.0\")\nplugin(\"jvm\", \"org.jetbrains.kotlin.jvm\").versionRef(\"kotlin\")", "app/build.gradle": `plugins { id 'org.jetbrains.kotlin.jvm' version kotlin }`}, []string{"2.2.0"}},
+		"extra set":            {map[string]string{"build.gradle.kts": `extra.set("kv", "2.2.0")`, "app/build.gradle.kts": `plugins { kotlin("jvm") version kv }`}, []string{"2.2.0"}},
+		"second project":       {map[string]string{"build.gradle.kts": `val kv = "2.2.0"`, "app/a.kt": "", "lib/build.gradle.kts": `plugins { kotlin("jvm") version kv }`}, []string{"2.2.0"}},
+		"second Maven module":  {map[string]string{"pom.xml": `<project><properties><kotlin.version>2.3.10</kotlin.version></properties></project>`, "app/a.kt": "", "lib/pom.xml": pom("", "<version>${kotlin.version}</version>")}, []string{"2.3.10"}},
 		"above the repository": {map[string]string{"build.gradle.kts": `plugins { kotlin("jvm") version "2.4.0" }`, "app/.git/HEAD": "", "lib/.git/HEAD": ""}, nil},
 		"newest first":         {map[string]string{"app/build.gradle.kts": `plugins { kotlin("jvm") version "2.2.9" }`, "lib/build.gradle.kts": `plugins { kotlin("jvm") version "2.2.21" }`}, []string{"2.2.21", "2.2.9"}},
 	} {
@@ -121,14 +127,14 @@ func TestKotlinCompilers(t *testing.T) {
 	}{
 		"Gradle's cache":     {home: caches("gradle"), version: "2.2.21", want: []string{"project 2.2.21 kotlin-compiler-embeddable-2.2.21.jar kotlin-stdlib-2.2.21.jar kotlinx-coroutines-core-jvm-1.10.2.jar"}},
 		"Maven's repository": {home: caches("maven"), version: "2.2.21", want: []string{"project 2.2.21 kotlin-compiler-2.2.21.jar kotlin-stdlib-2.2.21.jar kotlinx-coroutines-core-jvm-1.8.0.jar"}},
-		"another version":    {home: caches("maven"), version: "2.2.20"},
-		"incomplete":         {home: incomplete, version: "2.2.21"},
+		"another version":    {home: caches("maven"), version: "2.2.20", want: []string{"project 2.2.20"}},
+		"incomplete":         {home: incomplete, version: "2.2.21", want: []string{"project 2.2.21"}},
 		"in order": {home: caches("maven"), version: "2.2.21", path: filepath.Join(dist, "kotlinc", "bin"), override: brew,
 			want: []string{"override 2.5.0-Beta1 kotlin-compiler.jar", "project 2.2.21 kotlin-compiler-2.2.21.jar kotlin-stdlib-2.2.21.jar kotlinx-coroutines-core-jvm-1.8.0.jar", "path 2.4.0 kotlin-compiler.jar kotlin-stdlib.jar"}},
-		"Homebrew":         {version: "2.2.21", path: filepath.Join(brew, "bin"), want: []string{"path 2.5.0-Beta1 kotlin-compiler.jar"}},
-		"override folder":  {version: "2.2.21", override: filepath.Join(dist, "kotlinc"), want: []string{"override 2.4.0 kotlin-compiler.jar kotlin-stdlib.jar"}},
-		"override program": {version: "2.2.21", override: filepath.Join(dist, "kotlinc", "bin", "kotlinc"), want: []string{"override 2.4.0 kotlin-compiler.jar kotlin-stdlib.jar"}},
-		"wrong override":   {version: "2.2.21", override: filepath.Join(dist, "none")},
+		"Homebrew":         {version: "2.2.21", path: filepath.Join(brew, "bin"), want: []string{"project 2.2.21", "path 2.5.0-Beta1 kotlin-compiler.jar"}},
+		"override folder":  {version: "2.2.21", override: filepath.Join(dist, "kotlinc"), want: []string{"override 2.4.0 kotlin-compiler.jar kotlin-stdlib.jar", "project 2.2.21"}},
+		"override program": {version: "2.2.21", override: filepath.Join(dist, "kotlinc", "bin", "kotlinc"), want: []string{"override 2.4.0 kotlin-compiler.jar kotlin-stdlib.jar", "project 2.2.21"}},
+		"wrong override":   {version: "2.2.21", override: filepath.Join(dist, "none"), want: []string{"override ", "project 2.2.21"}},
 	} {
 		home := tree(t, c.home)
 		t.Setenv("HOME", home)

@@ -25,12 +25,16 @@ final class KotlinNames {
     private static final Pattern TYPE = Pattern.compile("\\b(class|interface|object|typealias)\\s+([\\w$]+|`[^`]+`)");
     private static final Pattern SUPER = Pattern.compile("\\b(?:class|interface|object)\\s+([\\w$]+)\\s*(?:<[^={:]*>\\s*)?:\\s*([\\w$]+)");
     private static final Pattern MEMBER = Pattern.compile("\\b(?:fun|va[lr])\\b\\s*(?:<[^={]*?>\\s*)?(?:[\\w.<>?,*\\s$]+\\.)?([\\w$]+|`[^`]+`)\\s*(?=[(:=\\n;]|by\\b|get\\b|$)");
+    private static final Pattern QUALIFIED = Pattern.compile("[\\w$]+(?:\\s*\\.\\s*[\\w`$]+)+");
+    private static final Pattern QUOTED = Pattern.compile("`([^`\\n]+)`");
     private static final Pattern WORD = Pattern.compile("[\\p{javaJavaIdentifierStart}][\\p{javaJavaIdentifierPart}]*");
 
     final Path file;
     final Root root;
     String pkg = "";
     final Set<String> types = new LinkedHashSet<>(), members = new LinkedHashSet<>(), words = new HashSet<>();
+    /** Names with dots in the code, which can be those of a class with its package. */
+    private final Set<String> qualified = new HashSet<>();
     final Set<String> imports = new LinkedHashSet<>(), stars = new LinkedHashSet<>();
     int lines;
     /** Why the compiler does not get the file, or null. */
@@ -60,6 +64,8 @@ final class KotlinNames {
         for (m = TYPE.matcher(top); m.find(); ) types.add(m.group(2).replace("`", ""));
         for (m = MEMBER.matcher(top); m.find(); ) members.add(m.group(1).replace("`", ""));
         for (m = WORD.matcher(all); m.find(); ) words.add(m.group());
+        for (m = QUALIFIED.matcher(all); m.find(); ) qualified.add(m.group().replaceAll("[`\\s]", ""));
+        for (m = QUOTED.matcher(all); m.find(); ) words.add(m.group(1));
     }
 
     /** The longest chain of types where each one names the next first among its supertypes. */
@@ -95,6 +101,13 @@ final class KotlinNames {
                 if (s.startsWith("${", i)) { templates.push(++depth); i += 2; } else { quotes.pop(); i += s.startsWith(quote, i) ? quote.length() : 0; }
                 all.append(' ');
                 deepest = Math.max(deepest, depth);
+                continue;
+            }
+            int name = c == '`' ? s.indexOf('`', i + 1) + 1 : 0;   // such a name can have any character
+            if (name > 0 && s.substring(i, name).indexOf('\n') < 0) {
+                if (depth == 0) top.append(s, i, name);
+                all.append(s, i, name);
+                i = name;
                 continue;
             }
             if (c == '\'') { i = Math.min(s.length(), s.indexOf('\'', i + (s.startsWith("\\", i + 1) ? 3 : 1)) + 1); if (i == 0) i = s.length(); continue; }
@@ -134,10 +147,11 @@ final class KotlinNames {
         return out;
     }
 
-    /** The names of declarations outside classes that the file may use, as declared() has them: those of its imports and its packages. */
+    /** The names of declarations outside classes that the file may use, as declared() has them: those of its imports, its packages and full names. */
     Set<String> used() {
-        Set<String> out = new HashSet<>();
-        for (String i : imports) {
+        Set<String> out = new HashSet<>(), named = new HashSet<>(imports);
+        named.addAll(qualified);
+        for (String i : named) {
             int dot = i.lastIndexOf('.');
             out.add(i);
             out.add(i.substring(0, Math.max(0, dot)) + "#" + i.substring(dot + 1));

@@ -39,9 +39,23 @@ class Signatures(private val session: FirSession) {
             if (type is ConeErrorType || type.classId?.isLocal == true) session.builtinTypes.nullableAnyType.coneType else null
     }
 
-    fun parameter(type: ConeKotlinType) = map(type, mapper.typeContext.getOptimalModeForValueParameter(type))
+    /** With plain, type arguments have no wildcards; with false they have them wherever Kotlin's types allow it. */
+    fun parameter(type: ConeKotlinType, plain: Boolean? = null) = map(type, fixed(plain) ?: mapper.typeContext.getOptimalModeForValueParameter(type))
 
-    fun result(type: ConeKotlinType) = map(type, mapper.typeContext.getOptimalModeForReturnType(type, false))
+    fun result(type: ConeKotlinType, plain: Boolean? = null) = map(type, fixed(plain) ?: mapper.typeContext.getOptimalModeForReturnType(type, false))
+
+    private fun fixed(plain: Boolean?) = if (plain == null) null else WILDCARDS[plain]
+
+    private companion object {
+        /** The modes without and with wildcards. The function that makes them has other parameters in each version, of which the first one counts. */
+        val WILDCARDS: Map<Boolean, TypeMappingMode?> = listOf(true, false).associateWith { plain ->
+            val make = TypeMappingMode.Companion::class.java.methods.firstOrNull { it.name == "createWithConstantDeclarationSiteWildcardsMode" }
+            make?.invoke(TypeMappingMode.Companion, *make.parameterTypes.mapIndexed { i, t -> if (t == Boolean::class.javaPrimitiveType) i == 0 && plain else null }.toTypedArray()) as TypeMappingMode?
+        }
+    }
+
+    /** The type of a value of an annotation, where a KClass is a Class. */
+    fun annotationValue(type: ConeKotlinType) = map(type, TypeMappingMode.VALUE_FOR_ANNOTATION)
 
     fun boxed(type: ConeKotlinType) = map(type, TypeMappingMode.GENERIC_ARGUMENT)
 
@@ -55,7 +69,10 @@ class Signatures(private val session: FirSession) {
         type.lowerBoundIfFlexible().fullyExpandedType(session).classId?.takeIf { !it.isLocal }?.let { session.symbolProvider.getClassLikeSymbolByClassId(it) } as? FirRegularClassSymbol
 
     /** Whether a function with the type as a parameter has a name that Java code cannot write. */
-    fun mangles(type: ConeKotlinType): Boolean = regular(type)?.fir?.status?.let { it.isValue || it.isInline } == true
+    fun mangles(type: ConeKotlinType): Boolean = manglesResult(type) && type.lowerBoundIfFlexible().fullyExpandedType(session).classId?.asFqNameString() != "kotlin.Result"
+
+    /** The same for a member of a class with the type as its result. */
+    fun manglesResult(type: ConeKotlinType): Boolean = regular(type)?.fir?.status?.let { it.isValue || it.isInline } == true
 
     fun typeParameters(ps: List<FirTypeParameterRef>): String {
         val own = ps.filterIsInstance<FirTypeParameter>()

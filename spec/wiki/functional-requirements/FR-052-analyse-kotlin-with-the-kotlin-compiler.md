@@ -38,7 +38,7 @@ The compiler replaces the built-in Kotlin parser and the resolution by name ([[F
 
 `javac` gets the types of the project's Kotlin declarations from this analysis, also when the project's current code is not compiled. Java references to Kotlin then resolve as those to Java do, instead of by name ([[FR-062-link-java-references-to-kotlin-declarations]], [[ISS-087-java-loses-common-references-to-kotlin-declarations]]).
 
-A library that Kotlin code uses and that is not on the classpath gives the cause `kotlin-library-missing`. An error of the compiler is counted, except one that depends only on settings of the build, such as a missing opt-in. A file that cannot be read, is not valid UTF-8, or is nested or inherits more than 200 levels deep is left out, named and counted as one error of Kotlin ([[FR-119-count-errors-per-language-and-mark-incomplete-languages]]). `.kts` files are not scanned. The source sets of a Multiplatform project are scanned like any other ([[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]).
+A library that Kotlin code uses and that is not on the classpath gives the cause `kotlin-library-missing`. An error of the compiler is counted, except one that depends only on settings of the build, such as a missing opt-in. A file that cannot be read, or is nested or inherits more than 200 levels deep, is left out, named and counted as one error of Kotlin. One that is not valid UTF-8 is scanned, named and counted too ([[FR-119-count-errors-per-language-and-mark-incomplete-languages]]). `.kts` files are not scanned. The source sets of a Multiplatform project are scanned like any other ([[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]).
 
 ## Acceptance criteria
 

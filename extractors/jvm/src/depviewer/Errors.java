@@ -15,8 +15,10 @@ import java.util.regex.Pattern;
  */
 final class Errors {
 
-    static final String LIBRARY = "java-library-missing", TOOLCHAIN = "toolchain-missing",
+    static final String LIBRARY = "java-library-missing", TOOLCHAIN = "toolchain-missing", FAILED = "extractor-failed",
             PROCESSOR = "processor-crashed", OTHER = "other-errors";
+    /** What a cause names then. */
+    static final String OUT_OF_MEMORY = "the Kotlin compiler ran out of memory, set DEPVIEWER_JAVA_OPTS=-Xmx4g or more";
 
     private static final Pattern IMPORT = Pattern.compile("^\\s*import\\s+(static\\s+)?([\\w$]+(?:\\.[\\w$]+)*)(\\.\\*)?\\s*;.*");
     private static final Pattern NO_PACKAGE = Pattern.compile("package ([\\w$.]+) does not exist");
@@ -28,6 +30,8 @@ final class Errors {
     final List<String> first = new ArrayList<>();
     /** The Kotlin code that no compiler analysed; without any, no error comes from it. */
     SkippedKotlin kotlin = new SkippedKotlin(List.of());
+    /** Whether that is so because the Kotlin compiler ran out of memory. */
+    boolean outOfMemory;
 
     /** The files with an error that has no known cause, with their roots, and those that miss a library or skipped Kotlin code. */
     private final Map<Path, Root> others = new LinkedHashMap<>();
@@ -61,7 +65,7 @@ final class Errors {
         } else if (missing.find()) {
             String name = missing.group(1);
             if (name.indexOf('.') > 0 && !Character.isUpperCase(name.charAt(0))) explained = reference(name, true, src, root);   // a qualified name in the code
-            else explained = kotlin.isType(name.split("\\.")[0]) && skipped(src, root);
+            else explained = (kotlin.isType(name.split("\\.")[0]) || kotlin.declares(name, true)) && skipped(src, root);
         } else if (symbol.find()) {
             String kind = symbol.group(1), name = symbol.group(2);
             if (name.equals("super")) return;   // its class has an error of its own
@@ -84,7 +88,7 @@ final class Errors {
     private boolean skipped(Path src, Root root) {
         if (kotlin.isEmpty()) return false;
         known.add(src);
-        cause(root.module, TOOLCHAIN, KotlinCompiler.NEEDED);
+        cause(root.module, outOfMemory ? FAILED : TOOLCHAIN, outOfMemory ? OUT_OF_MEMORY : KotlinCompiler.NEEDED);
         return true;
     }
 
