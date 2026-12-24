@@ -267,7 +267,7 @@ every capture (the `sys42-capture` skill).
 - [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (review)
 - [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
-- [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (accepted)
+- [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (review)
 - [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
 - [[CON-014-a-scan-runs-no-code-of-the-scanned-project]] A scan runs no code of the scanned project (deprecated)
 - [[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]] A scan uses the project's toolchain but never runs its build (review)
@@ -276,7 +276,7 @@ every capture (the `sys42-capture` skill).
 
 - [[SOL-001-one-model-three-interfaces]] One model, three interfaces (current, accepted)
 - [[SOL-002-each-language-is-analysed-by-its-own-toolchain]] Each language is analysed by its own toolchain (current, accepted)
-- [[SOL-003-zero-setup-and-small-enough-to-inspect]] Zero setup and small enough to inspect (current, accepted)
+- [[SOL-003-zero-setup-and-small-enough-to-inspect]] Zero setup and small enough to inspect (current, review)
 - [[SOL-004-architecture-as-code-with-a-ratchet]] Architecture as code with a ratchet (current, accepted)
 
 ## Roadmap
@@ -432,8 +432,8 @@ every capture (the `sys42-capture` skill).
 - [[ISS-070-what-can-a-scan-reuse-when-files-have-not-changed]] What can a scan reuse when files have not changed? (question, minor, open)
 - [[ISS-071-projects-with-the-same-title-share-saved-views]] Projects with the same title share saved views (gap, minor, open)
 - [[ISS-072-the-mcp-server-answers-nothing-while-a-tool-runs]] The MCP server answers nothing while a tool runs (gap, minor, open)
-- [[ISS-073-three-pages-describe-an-earlier-state-of-the-viewer-and-the]] Three pages describe an earlier state of the viewer and the roadmap (gap, minor, open)
-- [[ISS-074-the-readme-is-longer-than-its-constraint-allows]] The README is longer than its constraint allows (contradiction, minor, open)
+- [[ISS-073-three-pages-describe-an-earlier-state-of-the-viewer-and-the]] Three pages describe an earlier state of the viewer and the roadmap (gap, minor, resolved)
+- [[ISS-074-the-readme-is-longer-than-its-constraint-allows]] The README is longer than its constraint allows (contradiction, minor, resolved)
 - [[ISS-075-the-go-core-does-not-name-the-latest-go-release]] The Go core does not name the latest Go release (contradiction, minor, open)
 - [[ISS-076-the-precedence-of-groups-has-no-ui-scenario-of-its-own]] The precedence of groups has no UI scenario of its own (gap, minor, open)
 - [[ISS-077-one-unreadable-kotlin-file-stops-the-whole-scan]] One unreadable Kotlin file stops the whole scan (gap, major, open)

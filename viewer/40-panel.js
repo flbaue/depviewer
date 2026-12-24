@@ -257,14 +257,14 @@ pbody.addEventListener('click', ev => {
   if (ev.target.dataset.all) { showAll(ev.target); return; }
   if (ev.target.dataset.step) { stepPlace(+ev.target.dataset.step); return; }
   const li = ev.target.closest('li'); if (!li) return;
-  if (li.dataset.place) { selectPlace(li.dataset.place, (li.closest('[data-rule]') || { dataset: {} }).dataset.rule); return; }
+  if (li.dataset.place) { selectPlace(li.dataset.place, ruleIn(li)); return; }
   if (li.dataset.cyc) { selectCycle(li.dataset.cyc); return; }
   if (li.dataset.e) { followRef(+li.dataset.e); return; }
   let n = null;
   if (li.dataset.k) n = M.byKey.get(li.dataset.k);
   else if (li.dataset.o) { const o = D.byOKey.get(li.dataset.o); n = o && shownRow(o, li.dataset.by); }
   if (n && !st.pick) {
-    if (li.dataset.o) leaveOverview('[data-o]', x => x.dataset.o === li.dataset.o); else leaveOverview('[data-k]', x => x.dataset.k === li.dataset.k);
+    if (li.dataset.o) leaveOverview('[data-o]', x => x.dataset.o === li.dataset.o, ruleIn(li)); else leaveOverview('[data-k]', x => x.dataset.k === li.dataset.k);
   }
   if (n) reveal(n, true);
 });

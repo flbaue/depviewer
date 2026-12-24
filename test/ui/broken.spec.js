@@ -133,6 +133,19 @@ test('FR-142: code in no group counts apart from the places, and selecting it se
   await expect(entry.getByRole('button')).toBeFocused();
 });
 
+test('FR-142: code in no group that two rules report leads back to the list it was selected in', async ({ page }, info) => {
+  const ids = ['all-grouped', 'grouped-too'];
+  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push(...ids.map(id => ({ id, kind: 'no-ungrouped' }))); } });
+  for (const id of ids) if (!await rule(page, id).locator('li').isVisible()) await rule(page, id).locator('summary').click();
+  for (const id of ids) {
+    await rule(page, id).locator('li button').click();
+    await expect(page.locator('.row.sel')).toContainText('com.example.notify');
+    await page.keyboard.press('Escape');
+    for (const x of ids) await expect(rule(page, x).locator('li')).toBeVisible();
+    await expect(rule(page, id).locator('li button')).toBeFocused();
+  }
+});
+
 test('FR-142: a rule with more than 20 entries shows 20 and a button for all', async ({ page }, info) => {
   await openChecked(page, info, { rules: strict, model: m => {
     const main = m.nodes.findIndex(n => n.n === 'Main.java'), order = m.nodes.findIndex(n => n.n === 'Order.java');

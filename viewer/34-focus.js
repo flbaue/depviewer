@@ -150,12 +150,14 @@ function selectCycle(key) {
 // The entry of the overview that led to the details, and how far the overview was scrolled. Coming back finds both.
 let entry = null;
 const aside = pbody.parentElement;
+// The rule whose list an entry is in, if any: two lists can hold the same entry.
+const ruleIn = li => { const l = li.closest('[data-rule]'); return l ? l.dataset.rule : undefined; };
 function leaveOverview(sel, is, rule) { entry = { sel, is, rule, top: st.pick ? entry ? entry.top : 0 : aside.scrollTop }; }
 function backInOverview(focused) {
   if (!entry || st.pick) return false;
   aside.scrollTop = entry.top;
   const l = [...pbody.querySelectorAll('li' + entry.sel)].filter(li => entry.is(li) && li.checkVisibility()), { rule } = entry;
-  const li = l.find(x => rule && x.closest('[data-rule]').dataset.rule === rule) || l[0], b = li && li.querySelector('button');
+  const li = l.find(x => rule && ruleIn(x) === rule) || l[0], b = li && li.querySelector('button');
   entry = null;
   if (b && focused) b.focus();
   return !!b;
