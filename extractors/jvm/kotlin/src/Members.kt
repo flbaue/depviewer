@@ -115,7 +115,7 @@ class Members(private val source: Source, private val types: Signatures, private
         val boxed = (mangled || inValue) && exposes(d.annotations) && !suspend
         if (!boxed && (inValue || mangled && named == null)) return
         val plain = plain(d.annotations)
-        val mapped = if (boxed && types.manglesResult(result) || result.isPrimitive && overridesGeneric(owner, d)) types.boxed(result)
+        val mapped = if (boxed && types.manglesResult(result) || result.isPrimitive && overridesGeneric(d)) types.boxed(result)
             else types.result(result, d.returnTypeRef.annotations.flag(WILDCARDS, "suppress", session) ?: plain)
         val (descriptor, signature) = when {
             suspend -> "Ljava/lang/Object;" to "Ljava/lang/Object;"
@@ -125,7 +125,7 @@ class Members(private val source: Source, private val types: Signatures, private
         val flags = access or (if (static) ACC_STATIC else if (d.modality == Modality.ABSTRACT) ACC_ABSTRACT else if (d.modality == Modality.FINAL && !isInterface) ACC_FINAL else 0)
         val continuation = when {
             !suspend -> null
-            plain == true && !result.isPrimitive && !result.isUnit -> "Lkotlin/coroutines/Continuation<" + types.result(result, true).signature + ">;"
+            plain == true && !result.isPrimitive && !result.isUnit -> "Lkotlin/coroutines/Continuation<" + types.argument(result).signature + ">;"
             plain == true -> "Lkotlin/coroutines/Continuation<" + types.boxed(result).signature + ">;"
             else -> "Lkotlin/coroutines/Continuation<-" + types.boxed(result).signature + ">;"
         }
@@ -135,17 +135,8 @@ class Members(private val source: Source, private val types: Signatures, private
         }
     }
 
-    /** Whether a function or property of a supertype with the name gives a type parameter: the JVM type of the result is then boxed. */
-    private fun overridesGeneric(c: FirClass?, d: FirCallableDeclaration): Boolean = c != null && (d.status.isOverride || d.origin == FirDeclarationOrigin.Delegated) && gives(c, d, 0)
-
-    private fun gives(c: FirClass, d: FirCallableDeclaration, depth: Int): Boolean = depth < 20 &&
-        c.superTypeRefs.mapNotNull { it.coneTypeOrNull?.let(types::regular)?.fir }.any { s ->
-            s.declarations.any { it is FirCallableDeclaration && same(it, d) && it.returnTypeRef.coneTypeOrNull is ConeTypeParameterType } || gives(s, d, depth + 1)
-        }
-
-    private fun same(a: FirCallableDeclaration, b: FirCallableDeclaration) =
-        if (b is NamedFunction) a is NamedFunction && a.name == b.name && a.valueParameters.size == b.valueParameters.size
-        else a is FirProperty && a.name == (b as? FirProperty)?.name
+    /** Whether a member overrides one that gives a type parameter: the JVM type of the result is then boxed. */
+    var overridesGeneric: (FirCallableDeclaration) -> Boolean = { false }
 
     private fun method(name: String, access: Int, outer: String, ps: List<FirValueParameter>, receiver: ConeKotlinType?, result: String, resultSignature: String,
                        typeParameters: String, d: FirDeclaration, annotations: List<FirAnnotation>, continuation: String? = null,
@@ -264,7 +255,7 @@ class Members(private val source: Source, private val types: Signatures, private
         val formal = types.typeParameters(d.typeParameters)
         val plain = plain(d.annotations)
         val boxed = types.manglesResult(type) && owner != null
-        val mapped = if (boxed || type.isPrimitive && overridesGeneric(owner, d)) types.boxed(type) else types.result(type, plain)
+        val mapped = if (boxed || type.isPrimitive && overridesGeneric(d)) types.boxed(type) else types.result(type, plain)
         val part = isRecord && d.source?.kind == KtFakeSourceElementKind.PropertyFromParameter
         if (owner?.classKind == ClassKind.ANNOTATION_CLASS) {
             val default = owner!!.declarations.filterIsInstance<FirConstructor>().flatMap { it.valueParameters }.any { it.name == d.name && it.defaultValue != null }

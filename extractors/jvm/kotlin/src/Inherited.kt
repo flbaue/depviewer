@@ -15,9 +15,11 @@ import org.jetbrains.kotlin.fir.scopes.processOverriddenFunctions
 import org.jetbrains.kotlin.fir.scopes.processOverriddenProperties
 import org.jetbrains.kotlin.fir.scopes.unsubstitutedScope
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol
+import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol
 import org.jetbrains.kotlin.fir.types.*
+import org.jetbrains.kotlin.fir.unwrapFakeOverrides
 import org.jetbrains.kotlin.name.Name
 
 /**
@@ -30,7 +32,26 @@ class Inherited(private val c: FirRegularClass, private val session: FirSession,
     private val isInterface = c.classKind == ClassKind.INTERFACE
     private val supers = supertypes(c)
 
-    init { members.supers = supers.keys }
+    init {
+        members.supers = supers.keys
+        members.overridesGeneric = ::overridesGeneric
+    }
+
+    private fun overridesGeneric(d: FirCallableDeclaration): Boolean {
+        if (d !in c.declarations && d.origin != FirDeclarationOrigin.Delegated) return false
+        var found = false
+        fun look(s: FirCallableSymbol<*>): ProcessorAction {
+            val type = s.unwrapFakeOverrides().fir.returnTypeRef.coneTypeOrNull?.lowerBoundIfFlexible()
+            found = ((type as? ConeDefinitelyNotNullType)?.original ?: type) is ConeTypeParameterType
+            return if (found) ProcessorAction.STOP else ProcessorAction.NEXT
+        }
+        when (val s = d.symbol) {   // the scope knows what a member overrides once it was asked for the name
+            is FirNamedFunctionSymbol -> { scope.processFunctionsByName(s.name) {}; scope.processOverriddenFunctions(s, ::look) }
+            is FirPropertySymbol -> { scope.processPropertiesByName(s.name) {}; scope.processOverriddenProperties(s, ::look) }
+            else -> {}
+        }
+        return found
+    }
 
     private val parent = c.superTypeRefs.mapNotNull { it.coneTypeOrNull?.let(types::regular) }.firstOrNull { it.classKind != ClassKind.INTERFACE }
     private val parents: Set<String> = parent?.let { supertypes(it.fir).keys + it.classId.asFqNameString() } ?: emptySet()

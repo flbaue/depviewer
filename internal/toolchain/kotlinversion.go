@@ -60,8 +60,7 @@ var (
 	catalogPlugin  = regexp.MustCompile(`(?m)^[^#\n]*["'](?:org\.jetbrains\.kotlin\.[\w.-]+|org\.jetbrains\.kotlin:kotlin-gradle-plugin)(?::([^"']+))?["'].*$`)
 	catalogParts   = regexp.MustCompile(`(?m)^[^#\n]*\bgroup\s*=\s*["']org\.jetbrains\.kotlin["'].*$`)
 	catalogName    = regexp.MustCompile(`\bname\s*=\s*["']kotlin-gradle-plugin["']`)
-	catalogTable   = regexp.MustCompile(`(?m)^[ \t]*((?:[\w-]+\.)*)id\s*=\s*["']org\.jetbrains\.kotlin\.[\w.-]+["'][^\n]*((?:\n[^\[\n]*)*)`)
-	catalogKey     = regexp.MustCompile(`(?m)^[ \t]*((?:[\w-]+\.)*?)version(?:\.ref)?\s*=\s*` + text)
+	catalogKey     = regexp.MustCompile(`(?m)^[ \t]*(?:\[([\w.-]+)\]|((?:[\w-]+\.)*?)(id|version|version\.ref)\s*=\s*` + text + `)`)
 	catalogRef     = regexp.MustCompile(`version\.ref\s*=\s*` + text)
 	catalogVersion = regexp.MustCompile(`version\s*=\s*` + text)
 	variable       = regexp.MustCompile(`^\$?\{?([A-Za-z_][\w.-]*)\}?$`)
@@ -110,11 +109,20 @@ func inGradle(s string) (wanted []string) {
 }
 
 func inCatalog(s string) (wanted []string) {
-	for _, m := range catalogTable.FindAllStringSubmatch(s, -1) { // the keys of an entry on lines of their own
-		for _, v := range catalogKey.FindAllStringSubmatch(m[2], -1) {
-			if v[1] == m[1] {
-				wanted = append(wanted, v[2])
-			}
+	table, ids, versions := "", map[string]bool{}, [][2]string{} // of entries with their keys on lines of their own
+	for _, m := range catalogKey.FindAllStringSubmatch(s, -1) {
+		switch entry := table + "." + strings.TrimSuffix(m[2], "."); {
+		case m[1] != "":
+			table = m[1]
+		case m[3] == "id":
+			ids[entry] = strings.HasPrefix(m[4], "org.jetbrains.kotlin.")
+		default:
+			versions = append(versions, [2]string{entry, m[4]})
+		}
+	}
+	for _, v := range versions {
+		if ids[v[0]] {
+			wanted = append(wanted, v[1])
 		}
 	}
 	add := func(line string) {

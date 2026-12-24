@@ -143,7 +143,17 @@ open class Model
 @JvmSuppressWildcards interface Dao { suspend fun all(): List<Model>
     suspend fun one(): Int }
 class R(r: j.JI) : j.JI by r
-class Dl(l: List<String>) : List<String> by l'
+class Dl(l: List<String>) : List<String> by l
+open class Sup : java.util.function.Supplier<Int> { override fun get() = 1 }
+open class PJ : j.JG<Long> { override fun v() = 1L
+    override fun getW() = 2L }
+interface Two { fun f(x: Int): Int }
+interface TwoG<T> { fun f(x: String): T }
+open class Mix : Two, TwoG<String> { override fun f(x: Int) = 1
+    override fun f(x: String) = "" }
+@JvmSuppressWildcards class Pl { fun list(): List<V> = listOf()
+    fun take(l: List<V>, m: Map<String, UInt>) {} }'
+sets_src main/java/j/JG.java 'package j; public interface JG<T> { T v(); T getW(); }'
 sets_src main/java/j/JI.java 'package j; public interface JI { void m(); int getP(); void setP(int p); }'
 sets_src main/java/j/J.java 'package j;
 import java.util.*;
@@ -161,6 +171,10 @@ class J {
     @Override public Object one(kotlin.coroutines.Continuation<Integer> c) { return null; } }
   void r(R r) { r.m(); r.setP(r.getP()); }
   int dl(Dl l) { return l.size(); }
+  static class S extends Sup { @Override public Integer get() { return 2; } }
+  static class M extends Mix { @Override public int f(int x) { return 2; } }
+  String boxed(Sup s, PJ p) { return s.get().toString() + p.v().toString() + p.getW().toString(); }
+  void plain(Pl p, V v, Map<String, kotlin.UInt> m) { for (V x : p.list()) x.getS(); p.take(List.of(v), m); }
 }'
 sets_facts 'main:j.J.e > main:k.E' 'main:j.J.e > main:k.E.low' 'main:j.J.th > main:k.Api.th' 'main:j.J.g > main:k.GI.p' 'main:j.J.st > main:k.V.Companion.st' \
   'main:j.J.w > main:k.E1.w' 'main:j.J.rec > main:k.RecP.u' 'main:j.J.r > main:j.JI.m' 'main:j.J.r > main:j.JI.getP' 'main:j.J.r > main:j.JI.setP' 'main:j.J.dl > :java.util.List'

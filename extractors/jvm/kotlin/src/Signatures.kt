@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.fir.types.*
 import org.jetbrains.kotlin.load.kotlin.TypeMappingMode
 import org.jetbrains.kotlin.load.kotlin.getOptimalModeForReturnType
 import org.jetbrains.kotlin.load.kotlin.getOptimalModeForValueParameter
+import org.jetbrains.kotlin.types.Variance
 import org.jetbrains.org.objectweb.asm.Type
 
 /** The JVM types and generic signatures of Kotlin types, from the mapping the compiler generates code with. */
@@ -50,7 +51,11 @@ class Signatures(private val session: FirSession) {
         /** The modes without and with wildcards. The function that makes them has other parameters in each version, of which the first one counts. */
         val WILDCARDS: Map<Boolean, TypeMappingMode?> = listOf(true, false).associateWith { plain ->
             val make = TypeMappingMode.Companion::class.java.methods.firstOrNull { it.name == "createWithConstantDeclarationSiteWildcardsMode" }
-            make?.invoke(TypeMappingMode.Companion, *make.parameterTypes.mapIndexed { i, t -> if (t == Boolean::class.javaPrimitiveType) i == 0 && plain else null }.toTypedArray()) as TypeMappingMode?
+            // The third one keeps value classes, which it does only in type arguments: their mode is the last parameter.
+            fun mode(inside: Boolean, arguments: Any?) = make?.invoke(TypeMappingMode.Companion, *make.parameterTypes.mapIndexed { i, t ->
+                if (t == Boolean::class.javaPrimitiveType) i == 0 && plain || i == 2 && inside else arguments
+            }.toTypedArray()) as TypeMappingMode?
+            mode(false, mode(true, null))
         }
     }
 
@@ -58,6 +63,9 @@ class Signatures(private val session: FirSession) {
     fun annotationValue(type: ConeKotlinType) = map(type, TypeMappingMode.VALUE_FOR_ANNOTATION)
 
     fun boxed(type: ConeKotlinType) = map(type, TypeMappingMode.GENERIC_ARGUMENT)
+
+    /** A type argument without wildcards. */
+    fun argument(type: ConeKotlinType) = WILDCARDS[true]?.let { map(type, it.toGenericArgumentMode(Variance.INVARIANT)) } ?: boxed(type)
 
     fun superType(type: ConeKotlinType) = map(type, TypeMappingMode.SUPER_TYPE)
 

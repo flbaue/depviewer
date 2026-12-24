@@ -20,6 +20,9 @@ final class KotlinNames {
     /** The compiler's time grows with the square of such a chain. */
     static final int MAX_CHAIN = 200;
 
+    /** What is longer is a chain of calls, and no name of a class with its package. */
+    private static final int MAX_NAME = 2000;
+
     private static final Pattern PACKAGE = Pattern.compile("(?m)^[ \\t;]*package\\s+([\\w.`$]+)");
     private static final Pattern IMPORT = Pattern.compile("(?m)^[ \\t;]*import\\s+([\\w.`$]+?)(\\.\\*)?(?:\\s+as\\s+[\\w`$]+)?[ \\t;]*$");
     private static final Pattern TYPE = Pattern.compile("\\b(class|interface|object|typealias)\\s+([\\w$]+|`[^`]+`)");
@@ -65,7 +68,10 @@ final class KotlinNames {
         for (m = TYPE.matcher(top); m.find(); ) types.add(m.group(2).replace("`", ""));
         for (m = MEMBER.matcher(top); m.find(); ) members.add(m.group(1).replace("`", ""));
         for (m = WORD.matcher(all); m.find(); ) words.add(m.group());
-        for (m = QUALIFIED.matcher(all); m.find(); ) qualified.add(m.group().replaceAll("[`\\s]", ""));
+        for (m = QUALIFIED.matcher(all); m.find(); ) {
+            String q = m.group();
+            qualified.add((q.length() > MAX_NAME ? q.substring(0, MAX_NAME) : q).replaceAll("[`\\s]", ""));
+        }
         for (m = QUOTED.matcher(all); m.find(); ) words.add(m.group(1));
     }
 
