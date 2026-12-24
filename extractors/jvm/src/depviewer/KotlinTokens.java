@@ -133,7 +133,7 @@ abstract class KotlinTokens {
             if (c == '`') {
                 int j = s.indexOf('`', i + 1);
                 if (j < 0 || j > to) j = to;
-                out.add(new Tok(s.substring(i + 1, j), line, i, j + 1, true));
+                out.add(new Tok(s.substring(i + 1, j), line, i, j + 1, j > i + 1));   // `` is no name
                 i = j + 1;
                 continue;
             }

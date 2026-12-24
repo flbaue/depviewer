@@ -2,18 +2,18 @@
 id: ISS-077
 type: issue
 title: One unreadable Kotlin file stops the whole scan
-status: open
+status: resolved
 created: 2026-12-24
 updated: 2026-12-24
 sources: []
-related: ["[[BB-008-kotlin-scanner]]"]
+related: ["[[BB-008-kotlin-scanner]]", "[[FR-004-analyse-kotlin-by-name]]"]
 tags: [issue]
 severity: major
 kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-24
 ---
 
 # One unreadable Kotlin file stops the whole scan
@@ -34,4 +34,4 @@ resolved: null
 1. Catch errors per file while reading, declaring and resolving. Decode invalid bytes as replacement characters, name the file and count a Kotlin error. (Recommended.)
 2. Leave it to [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] and name the limit in `docs/languages.md`. No code changes, but the results stay wrong until then.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2026-12-24. The scanner names the file and counts one Kotlin error when a file has bytes that are not UTF-8, cannot be read or makes the parser give up. The other files are scanned as before. The last three cases above are read without an error, because the parser now takes what such a file holds. The behaviour is in [[FR-004-analyse-kotlin-by-name]], the check in `kotlin_bad_file` of `scripts/check/kotlin.sh`.

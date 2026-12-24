@@ -147,6 +147,11 @@ final class JvmExtractor {
             if (!rootOfKt.isEmpty()) System.err.println("java: (Java references to Kotlin code are expected here; they are matched by name.)");
             firstErrors.forEach(e -> System.err.println("java:   " + e));
         }
+        int ktErrors = kotlin.bad.size();
+        if (ktErrors > 0) {
+            System.err.printf("java: %d Kotlin files with errors; their dependencies can be missing.%n", ktErrors);
+            kotlin.bad.values().stream().limit(5).forEach(e -> System.err.println("java:   " + e));
+        }
 
         List<Object> languages = new ArrayList<>();
         Set<String> javaModules = new LinkedHashSet<>(), ktModules = new LinkedHashSet<>();
@@ -155,8 +160,8 @@ final class JvmExtractor {
             if (rootOfKt.containsValue(r)) ktModules.add(r.module);
         }
         if (!javaModules.isEmpty()) languages.add(language("java", javaModules, "javac", System.getProperty("java.version"), true, null, errors[0]));
-        if (!ktModules.isEmpty()) languages.add(language("kotlin", ktModules, KotlinScanner.EXTRACTOR, KotlinScanner.VERSION, false, "pinned", 0));   // the built-in parser reports no errors
-        return fragment(errors[0], languages);
+        if (!ktModules.isEmpty()) languages.add(language("kotlin", ktModules, KotlinScanner.EXTRACTOR, KotlinScanner.VERSION, false, "pinned", ktErrors));
+        return fragment(errors[0] + ktErrors, languages);
     }
 
     static Map<String, Object> language(String language, Set<String> modules, String tool, String version, boolean exact, String source, int errors) {

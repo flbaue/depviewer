@@ -1,6 +1,7 @@
 package depviewer;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import static depviewer.Model.*;
@@ -21,24 +22,47 @@ abstract class KotlinDeclarations extends KotlinTokens {
     final Map<Integer, Integer> valueType = new HashMap<>();
     final Set<Integer> expected = new HashSet<>();         // the `expect` types
     Node last;   // declaration created by the most recent declare* call
+    /** The files that were not read or not in full, with the reason: one error each (spec FR-119). */
+    final Map<Path, String> bad = new LinkedHashMap<>();
 
     // ------------------------------------------------ declarations
 
     KtFile read(Path file, Root root) throws IOException {
-        String src = Files.readString(file);
+        byte[] bytes = Files.readAllBytes(file);
+        String src = new String(bytes, StandardCharsets.UTF_8);   // another encoding gives replacement characters
+        if (!Arrays.equals(src.getBytes(StandardCharsets.UTF_8), bytes)) bad(root, file, "not valid UTF-8");
         List<Tok> toks = new ArrayList<>();
         ktLex(src, 0, src.length(), 1, toks);
         KtFile f = new KtFile(root, toks);
         f.name = file.getFileName().toString();
-        f.path = root.projectDir.relativize(file).toString().replace('\\', '/');
+        f.path = relative(root, file);
         f.loc = (int) src.chars().filter(c -> c == '\n').count() + 1;
         f.start = header(f);
         if (f.facade == null) {
             String base = f.name.substring(0, f.name.length() - 3);
-            f.facade = Character.toUpperCase(base.charAt(0)) + base.substring(1) + "Kt";
+            f.facade = base.isEmpty() ? "Kt" : Character.toUpperCase(base.charAt(0)) + base.substring(1) + "Kt";
         }
         return f;
     }
+
+    void bad(Root root, Path file, String why) {
+        bad.putIfAbsent(file, relative(root, file) + ": " + why);
+    }
+
+    static String relative(Root root, Path file) { return root.projectDir.relativize(file).toString().replace('\\', '/'); }
+
+    /** Runs a step on a file. One that the parser gives up on is an error of that file and stops no scan. */
+    boolean attempt(KtFile f, Runnable step) {
+        try {
+            step.run();
+            return true;
+        } catch (RuntimeException | StackOverflowError e) {
+            bad(f.root, f.root.projectDir.resolve(f.path), notInFull(e));
+            return false;
+        }
+    }
+
+    static String notInFull(Throwable e) { return "not read in full (" + e.getClass().getSimpleName() + ")"; }
 
     void declare(KtFile f) {
         Node fn = node("F:" + f.root.module + ":" + f.path, f.name, "file", packageNode(f.root.module, f.pkg));
@@ -359,7 +383,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         int close = f.close(k, e);
         List<int[]> ps = params(f, k, close);
         int end = close + 1;
-        if (f.is(end, ":") && f.t.get(end + 1).ident && f.is(end + 2, "(")) end = f.close(end + 2, e) + 1;
+        if (f.is(end, ":") && end + 1 < f.t.size() && f.t.get(end + 1).ident && f.is(end + 2, "(")) end = f.close(end + 2, e) + 1;
         if (f.is(end, "{")) end = f.close(end, e) + 1;
         Node c = declare(f, "M:" + owner.q + "#<init>(" + signature(f, ps, false) + ")",
                 owner.name + "(" + signature(f, ps, true) + ")", "ctor", owner);

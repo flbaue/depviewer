@@ -87,6 +87,8 @@ There is no Kotlin compiler in the JDK, so Kotlin is read by a built-in parser. 
 resolved by name: imports, the same package, declared types of parameters, variables and
 properties, and call chains like `event.order.total()`. When a name is ambiguous it is left out
 rather than guessed. Java ↔ Kotlin references are included in both directions.
+A file that cannot be read, is not valid UTF-8 or makes the parser give up is named and counts as one
+error of Kotlin. The scan goes on with the other files.
 
 An extension declared on a type alias counts as one on the class the alias names. If the alias names a
 library class, only a call through the alias links to the extension, or one in a file that imports the

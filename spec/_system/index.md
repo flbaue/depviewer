@@ -440,7 +440,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-074-the-readme-is-longer-than-its-constraint-allows]] The README is longer than its constraint allows (contradiction, minor, resolved)
 - [[ISS-075-the-go-core-does-not-name-the-latest-go-release]] The Go core does not name the latest Go release (contradiction, minor, open)
 - [[ISS-076-the-precedence-of-groups-has-no-ui-scenario-of-its-own]] The precedence of groups has no UI scenario of its own (gap, minor, open)
-- [[ISS-077-one-unreadable-kotlin-file-stops-the-whole-scan]] One unreadable Kotlin file stops the whole scan (gap, major, open)
+- [[ISS-077-one-unreadable-kotlin-file-stops-the-whole-scan]] One unreadable Kotlin file stops the whole scan (gap, major, resolved)
 - [[ISS-078-kotlin-types-a-variable-by-the-first-name-of-its-initialiser]] Kotlin types a variable by the first name of its initialiser (gap, major, open)
 - [[ISS-079-kotlin-records-no-external-for-most-library-use]] Kotlin records no external for most library use (gap, major, open)
 - [[ISS-080-a-brace-in-a-string-inside-a-kotlin-template-drops-the-rest]] A brace in a string inside a Kotlin template drops the rest of the file (gap, major, open)
