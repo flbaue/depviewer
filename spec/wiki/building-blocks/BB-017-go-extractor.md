@@ -4,9 +4,9 @@ type: building-block
 title: Go extractor
 status: draft
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-24
 sources: ["[[SRC-056-chat-go-support]]"]
-related: []
+related: ["[[ISS-100-the-go-extractor-needs-about-350-mb-of-memory-per-module]]", "[[ISS-101-a-vendor-folder-beside-a-go-work-breaks-all-links-between-mo]]", "[[ISS-102-reading-an-embedded-go-field-gives-no-edge]]", "[[ISS-103-a-local-replace-directive-leaves-scanned-go-modules-unlinked]]", "[[ISS-104-the-scan-ignores-the-user-s-gowork]]", "[[ISS-105-some-errors-of-go-list-are-not-counted]]", "[[ISS-106-repeated-go-constants-lose-the-dependencies-of-their-group]]", "[[ISS-107-a-go-work-that-uses-a-symlinked-folder-loses-the-module]]", "[[ISS-108-one-broken-go-module-disconnects-the-rest-of-its-workspace]]", "[[ISS-109-an-import-cycle-between-go-packages-loses-one-direction]]", "[[ISS-111-some-go-references-get-the-wrong-edge-kind]]", "[[ISS-112-go-calls-inside-a-blank-variable-count-as-plain-uses]]", "[[ISS-113-a-scan-runs-a-gopackagesdriver-found-on-the-path]]"]
 tags: [building-block]
 parent: "[[CTX-001-depviewer-context]]"
 drivers: ["[[FR-053-analyse-go]]", "[[CON-010-extractors-pin-their-dependencies]]", "[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]"]

@@ -4,9 +4,9 @@ type: issue
 title: Java and TypeScript treat type arguments as base types
 status: resolved
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-24
 sources: []
-related: ["[[FR-003-analyse-java-with-the-jdk-compiler]]", "[[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]"]
+related: ["[[FR-003-analyse-java-with-the-jdk-compiler]]", "[[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]", "[[ISS-125-namespaces-and-mixin-calls-count-as-base-types]]"]
 tags: [issue]
 severity: major
 kind: gap

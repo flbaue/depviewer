@@ -4,9 +4,9 @@ type: issue
 title: JavaScript can report zero errors for an unresolved call
 status: resolved
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-24
 sources: []
-related: ["[[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]"]
+related: ["[[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]", "[[ISS-142-a-nocheck-comment-hides-unresolved-names-in-typescript]]"]
 tags: [issue]
 severity: major
 kind: gap
