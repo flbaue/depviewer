@@ -210,3 +210,20 @@ func TestSkippedModuleWithoutName(t *testing.T) {
 	}
 	hasAll(t, "text", out, "gap  skipped  (no name) (typescript): Node.js not found\n", "gap  skipped  app (dart): ")
 }
+
+// TestErrorsWithoutALanguage: models from before FR-119 have an analysis and only the sum of the errors.
+// What the entries do not account for is listed without a language.
+func TestErrorsWithoutALanguage(t *testing.T) {
+	for analysis, want := range map[string]string{
+		`{"language": "java", "modules": ["m"]}`:              "gap  errors  unknown language: 7\n",
+		`{"language": "java", "modules": ["m"], "errors": 5}`: "gap  errors  java: 5\ngap  errors  unknown language: 2\n",
+		`{"language": "java", "modules": ["m"], "errors": 7}`: "gap  errors  java: 7\n",
+	} {
+		m := filepath.Join(t.TempDir(), "m.json")
+		writeFile(t, m, strings.Replace(formatModel, `"skipped": [], `, `"skipped": [], "errors": 7, "analysis": [`+analysis+`], `, 1), 0o644)
+		code, out, errOut := scanWith("check", "--rules", writeArch(t, forbidNone), "--require-complete", "--model", m)
+		if code != 2 || !strings.HasPrefix(out[strings.Index(out, "gap  errors"):], want+"errors: 0") {
+			t.Errorf("%s: exit %d\n%s%s", analysis, code, out, errOut)
+		}
+	}
+}

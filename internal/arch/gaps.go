@@ -57,16 +57,19 @@ func GapsOf(root *jsonv.Object, g *Graph) *Gaps {
 			out.Skipped = append(out.Skipped, Skipped{text(s, "module"), text(s, "language"), text(s, "reason")})
 		}
 	}
-	analysis, ok := root.Get("analysis").([]any)
-	if !ok { // a model from before FR-011 has only the sum
-		out.addErrors("", jsonv.Int(root.Get("errors")))
-	}
+	analysis, _ := root.Get("analysis").([]any)
 	files := g.filesByModule()
 	for _, o := range analysis {
 		if a, ok := o.(*jsonv.Object); ok {
 			out.addEntry(a, files)
 		}
 	}
+	// A model from before FR-119 has only the sum: what the entries do not say has no language.
+	rest := jsonv.Int(root.Get("errors"))
+	for _, e := range out.Errors {
+		rest -= e.Count
+	}
+	out.addErrors("", rest)
 	return out
 }
 
