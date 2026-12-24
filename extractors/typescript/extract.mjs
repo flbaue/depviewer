@@ -447,6 +447,7 @@ function testTypes(m) {
 function missingPackage(spec, dir, m, options) {
   if (spec === "test:") {
     const listed = testTypes(m);
+    if (!listed.length && TEST_TYPES.some((name) => !missingPackage(name, dir, m, options))) return null; // installed for the workspace
     return listed.length ? listed.map((name) => missingPackage(name, dir, m, options)).find(Boolean) ?? null : TEST_TYPES.slice(0, 2).join(" or ");
   }
   const builtin = spec.startsWith("node:") || builtinModules.includes(spec);

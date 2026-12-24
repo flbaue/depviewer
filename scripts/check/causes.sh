@@ -46,12 +46,19 @@ printf 'package f;\n\npublic class F { public void run() { } }\n' > "$W/java/src
 printf 'package p.k\n\nopen class Base {\n    val size = 1\n    fun make(): f.F = f.F()\n}\n' > "$W/java/src/main/kotlin/p/k/Base.kt"
 printf 'package p;\n\nimport p.k.Base;\n\nclass D extends Base { void g(Base b) { b.make().run(); make(); int n = getSize(); } }\n' > "$J/D.java"
 causes_of returns "$W/java" java/java-kotlin-references
-grep -q '"limits":\[.*{"language":"java","kind":"calls on what Kotlin code returns"}' "$W/returns.check.json" || fail "the calls on what Kotlin code returns are no known limit"
+grep -q '"limits":\[.*{"language":"java","kind":"calls on what Kotlin code returns or passes to a lambda, calls of members inherited from it"}' "$W/returns.check.json" || fail "the calls on what Kotlin code returns are no known limit"
 dv query dependencies type:p.D --model "$W/returns.json" > "$W/returns.txt"
 grep -q 'p.k.Base.make' "$W/returns.txt" || { cat "$W/returns.txt"; fail "a call of a Kotlin method is lost"; }
 ! grep -q 'f.F' "$W/returns.txt" || fail "calls on what Kotlin code returns are recorded: no known limit any more, see internal/arch/gaps.go"
+# What Java code inherits from Kotlin, overrides of it and lambdas for its interfaces.
+printf 'package p.k\n\nopen class Sub : Base()\nfun interface Job { fun run(x: f.F) }\nobject Jobs { @JvmStatic fun start(j: Job) {} }\n' > "$W/java/src/main/kotlin/p/k/Sub.kt"
+printf 'package p;\n\nimport p.k.*;\n\nclass D extends Sub {\n    @Override public f.F make() { return super.make(); }\n    void use(Job j) { }\n    void g() { int n = getSize(); this.make(); use(x -> x.run()); Jobs.start(x -> x.run()); }\n    class In { void h() { make(); } }\n}\nclass G { void g(D d) { d.make(); } }\n' > "$J/D.java"
+causes_of inherits "$W/java" java/java-kotlin-references
+dv query dependencies type:p.D --model "$W/inherits.json" > "$W/inherits.txt"
+! grep 'Base.make\|F.run' "$W/inherits.txt" || fail "calls of inherited Kotlin members or on lambda parameters are recorded: no known limit any more, see internal/arch/gaps.go"
 # Errors that Kotlin does not explain stay errors, also in a file that imports Kotlin code.
-for body in 'class E extends GeneratedBase { Base b; void g() { gone().run(); } }' 'class E { Base b; int x = "s"; }' 'class E { Base b; void f( { } }'; do
+for body in 'class E extends GeneratedBase { Base b; void g() { gone().run(); } }' 'class E { Base b; int x = "s"; }' 'class E { Base b; void f( { } }' \
+  'class E { Base b; void g(f.F o) { o.make(); } }' 'class E { Base b; void g() { getSize(); } }' 'class E { Base b; void g() { size.trim(); } }'; do
   printf 'package p;\n\nimport p.k.Base;\n\n%s\n' "$body" > "$J/E.java"
   causes_of mixed "$W/java" java/java-kotlin-references java/other-errors
 done
@@ -92,6 +99,9 @@ printf 'describe("x", () => { it("y", () => {}); });\n' > "$T/src/a.ts"
 causes_of ts-test "$T" "typescript/npm-packages-missing/@types/jest or @types/mocha"
 printf '{"name": "t", "devDependencies": {"@types/mocha": "1"}}\n' > "$T/package.json"
 causes_of ts-mocha "$T" "typescript/npm-packages-missing/: @types/mocha."
+mkdir -p "$W/node_modules/@types/jest"; printf '{"name": "t"}\n' > "$T/package.json"
+causes_of ts-installed "$T" typescript/other-errors
+rm -r "$W/node_modules"
 printf 'export const q = $("a");\n' > "$T/src/a.ts"
 causes_of ts-jquery "$T" typescript/npm-packages-missing/@types/jquery
 }

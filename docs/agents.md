@@ -134,7 +134,8 @@ violations prove nothing:
 3. If the gap stays, tell the human what the scan did not see, with its message.
 
 One cause is an exception: when `java-kotlin-references` is the only one, the result counts. These errors are expected,
-and `limits` names what Java code next to Kotlin still misses: calls on what the Kotlin code returns.
+and `limits` names what Java code next to Kotlin still misses: calls on what the Kotlin code returns or passes to a
+lambda, and calls of members inherited from it.
 
 The violations you added have `"baselined": false`:
 

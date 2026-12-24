@@ -248,7 +248,7 @@ func TestCausesInTheReports(t *testing.T) {
 
 // TestKotlinReturnsAreALimit: with Java references to Kotlin code, calls on what it returns are not recorded.
 func TestKotlinReturnsAreALimit(t *testing.T) {
-	for code, want := range map[string]string{"java-kotlin-references": "gap  not recorded  java: calls on what Kotlin code returns\n", "other-errors": "errors: 0"} {
+	for code, want := range map[string]string{"java-kotlin-references": "gap  not recorded  java: calls on what Kotlin code returns or passes to a lambda, calls of members inherited from it\n", "other-errors": "errors: 0"} {
 		m := gapModel(t, "", `{"language": "java", "modules": ["m"], "errors": 1, "causes": [{"code": "`+code+`", "module": "m", "message": "M.", "fix": null}]}`)
 		_, out, _ := scanWith("check", "--rules", writeArch(t, forbidNone), "--model", m)
 		hasAll(t, code, out, want)

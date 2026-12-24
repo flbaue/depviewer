@@ -44,7 +44,7 @@ marked *incomplete*. depviewer never runs a suggested command itself.
 | Code | What happened | What to try |
 |---|---|---|
 | `java-library-missing` | A Java file uses a library that is not on the classpath. | Let the build write `target/classpath.txt`, or pass the jars with `--cp` ([classpath](usage.md#libraries-and-the-classpath-java-kotlin)). |
-| `java-kotlin-references` | Java code refers to the project's Kotlin code, which `javac` does not see. | Nothing, this is expected. depviewer matches these references by name. Only calls on what the Kotlin code returns, such as `run()` in `kotlinThing.make().run()`, are not recorded. The report then names them as a known limit. |
+| `java-kotlin-references` | Java code refers to the project's Kotlin code, which `javac` does not see. | Nothing, this is expected. depviewer matches these references by name. Some calls that need the types of the Kotlin code are not recorded: calls on what it returns, such as `run()` in `kotlinThing.make().run()`, calls on what it passes to a lambda, and calls of members that a Java class inherits from it. The report then names them as a known limit. |
 | `processor-crashed` | An annotation processor of the project threw an exception. The code is scanned without the generated code, so dependencies on generated members can be missing. | Check that the project builds with the same JDK. |
 | `go-module-missing` | A Go module is not downloaded. | Run `go mod download` in the module. Run `go get` for a package that no module in `go.mod` provides. |
 | `go-too-old` | The Go module needs a newer Go than the one that loads it, or that Go could not be started. The module is not scanned. | Install the version that `go.mod` names, or let `GOTOOLCHAIN` switch to it. |
