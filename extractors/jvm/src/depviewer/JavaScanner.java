@@ -74,7 +74,7 @@ final class JavaScanner {
         dups = Copies.inJava();
         if (dups.isEmpty()) {
             pass = analyze(jc, opts, pass, errors);
-            pass.diags.count(null, true, errors, rootOfFile, d -> false);
+            pass.count(null, true, errors, rootOfFile, d -> false);
             scanUnits(pass.units, pass.task, null, null, rootOfFile);
             return;
         }
@@ -83,7 +83,7 @@ final class JavaScanner {
         boolean first = true;
         for (JavaGroups.Group g : JavaGroups.groups(pass.units, rootOfFile, dups, Trees.instance(pass.task).getSourcePositions())) {
             JavaGroups.Pass gp = analyze(jc, opts, parse(jc, opts, g.files, g.texts), errors);
-            gp.diags.count(g.scanned, first, errors, rootOfFile,
+            gp.count(g.scanned, first, errors, rootOfFile,
                     d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).place, dups));
             first = false;
             scanUnits(gp.units, gp.task, g.place, g.scanned, rootOfFile);

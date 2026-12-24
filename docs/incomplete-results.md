@@ -56,8 +56,9 @@ marked *incomplete*. depviewer never runs a suggested command itself.
 | `other-errors` | The language's tool reported errors of another kind, such as a mistake in the code. | Build the project and fix the first error it shows. |
 
 When a library or package is missing, the file's other errors count towards that cause. An error counts as
-`java-kotlin-references` only when what it names is Kotlin code, because that cause asks for nothing. A few follow-up errors in files
-without a failed import, for example through a superclass, still show as `other-errors`. A model that an
+`java-kotlin-references` only when what it names is Kotlin code, because that cause asks for nothing. A few follow-up errors
+still show as `other-errors`, for example those in a file without a failed import, or of a library's member that a
+Java class inherits through a Kotlin one. A model that an
 earlier version wrote names no causes.
 
 ## Exit code 2 with a report

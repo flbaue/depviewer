@@ -24,11 +24,10 @@ final class Errors {
     private static final Pattern IMPORT = Pattern.compile("^\\s*import\\s+(static\\s+)?([\\w$]+(?:\\.[\\w$]+)*)(\\.\\*)?\\s*;.*");
     private static final Pattern NO_PACKAGE = Pattern.compile("package ([\\w$.]+) does not exist");
     private static final Pattern SYMBOL = Pattern.compile("symbol:\\s+(\\w+) ([\\w$]+)");
-    /** Where javac looked for a name: a class, an anonymous one of a type, or the type of a variable. */
-    private static final Pattern LOCATION = Pattern.compile("location:\\s+\\w+ (?:\\w+ of type |<anonymous )?([\\w$.]+)");
+    /** The type in which javac looked for a name: a class, or the type of a variable. */
+    private static final Pattern LOCATION = Pattern.compile("location:\\s+\\w+ (?:\\w+ of type )?([\\w$.]+)");
     private static final Pattern NO_LAMBDA = Pattern.compile("incompatible types: ([\\w$.]+) is not a functional interface");
     private static final Pattern NO_CLASS_FILE = Pattern.compile("class file for ([\\w$.]+) not found");
-    private static final Pattern METHOD = Pattern.compile("([\\w$]+)\\s*\\(");
 
     int count;
     /** The first errors, as the scan prints them. */
@@ -37,14 +36,12 @@ final class Errors {
     /** The files with an error that has no known cause, with their roots, and those that miss a library. */
     private final Map<Path, Root> others = new LinkedHashMap<>();
     private final Set<Path> libraries = new HashSet<>();
-    /** The Kotlin types a file's errors name, and the members it does not find, which can be theirs. */
-    private final Map<Path, Set<Node>> kotlinTypes = new HashMap<>();
     /** The Kotlin types and facades of which it imports static members. */
     private final Map<Path, Set<Node>> statics = new HashMap<>();
     private final List<Member> members = new ArrayList<>();
 
-    /** A member that javac does not find in a type; at is null when it does not say in which. */
-    private record Member(String name, String at, Path src, Root root) { }
+    /** A member that javac does not find, and the types in which it looked: Kotlin ones, and names of others. */
+    private record Member(ErrorSite.Site site, Set<Node> kotlin, Path src, Root root) { }
 
     /** Module (null if not known) and code, with what is missing. */
     private final Map<List<String>, Set<String>> causes = new LinkedHashMap<>();
@@ -52,8 +49,8 @@ final class Errors {
     private Set<String> kotlinPackages, javaPackages;
     private Map<Integer, Set<Integer>> bases;
 
-    /** Counts an error; src is its file, null without one, and root the source root of that file, null if it has none. */
-    void add(Diagnostic<? extends JavaFileObject> d, Path src, Root root) {
+    /** Counts an error; src is its file, null without one, and root its source root, null if it has none. sites: where in the run's code it is. */
+    void add(Diagnostic<? extends JavaFileObject> d, Path src, Root root, ErrorSite sites) {
         String message = d.getMessage(Locale.ENGLISH);
         add((src == null ? "" : src.getFileName() + ":" + d.getLineNumber() + ": ") + message.lines().findFirst().orElse(""));
         if (src == null || root == null) {
@@ -80,10 +77,9 @@ final class Errors {
             String kind = symbol.group(1), name = symbol.group(2);
             if (!kind.equals("method") && type(name, text, src, root) || name.equals("super")) return;   // super: its class has an error of its own
             if (kind.equals("class")) others.put(src, root);
-            else members.add(new Member(name, location.find() ? location.group(1) : null, src, root));
+            else member(sites.member(src, d.getPosition(), name, location.find() ? location.group(1) : null), text, src, root);
         } else if (d.getCode().endsWith("does.not.override.superclass")) {
-            Matcher method = METHOD.matcher(String.join("\n", text.subList(at, Math.min(at + 5, text.size()))).replaceFirst("^\\s*@\\w+", ""));
-            members.add(new Member(method.find() ? method.group(1) : "", null, src, root));
+            member(sites.override(src, d.getPosition()), text, src, root);
         } else if (!lambda.find() || !type(lambda.group(1), text, src, root)) {
             others.put(src, root);
         }
@@ -92,7 +88,6 @@ final class Errors {
     /** A class or package that an import, a qualified name or a library names and javac does not find. */
     private void reference(String name, boolean isPackage, Path src, Root root) {
         Node n = kotlin(name, root);
-        if (n != null) kotlinTypes.computeIfAbsent(src, k -> new HashSet<>()).add(n);
         if (n != null || isPackage && kotlinPackages().contains(name)) {
             cause(root.module, KOTLIN, null);
         } else if (ours(name, isPackage)) {
@@ -103,40 +98,52 @@ final class Errors {
         }
     }
 
-    /** Whether a simple name is a Kotlin type that the file imports or has in its package, which is then the cause. */
+    /** Whether a name in the code is a Kotlin type that the file imports or has in its package, which is then the cause. */
     private boolean type(String name, List<String> text, Path src, Root root) {
-        Node n = kotlin(name.indexOf('.') > 0 ? name : qual(packageOf(text), name), root);
-        for (String line : text) {
-            Matcher imp = IMPORT.matcher(line);
-            if (n != null || !imp.matches()) continue;
-            if (imp.group(3) != null) n = kotlin(imp.group(2) + "." + name, root);
-            else if (imp.group(2).endsWith("." + name)) n = kotlin(imp.group(2), root);
-        }
-        if (n == null) return false;
-        kotlinTypes.computeIfAbsent(src, k -> new HashSet<>()).add(n);
+        if (imported(name, text, root) == null) return false;
         cause(root.module, KOTLIN, null);
         return true;
     }
 
-    /** Whether the project's Kotlin code has the member: one the type inherits, or a static one the file imports. */
-    private boolean kotlin(Member m) {
-        Set<Node> found = new HashSet<>();
-        if (m.at == null) {   // super.name() or an override: of one of the Kotlin types the file names
-            for (Node n : kotlinTypes.getOrDefault(m.src, Set.of())) supertypes(n, true, found);
-        } else {
-            found.addAll(statics.getOrDefault(m.src, Set.of()));
-            Node n = Copies.type(m.at, m.root.place);
-            if (n == null) n = kotlinTypes.getOrDefault(m.src, Set.of()).stream().filter(k -> k.name.equals(m.at)).findFirst().orElse(null);
-            for (; n != null && !n.kind.equals("file") && !n.kind.equals("package"); n = nodes.get(n.parent)) supertypes(n, false, found);   // also the enclosing types
+    /** The Kotlin type that a name in the code stands for, or null. */
+    private static Node imported(String name, List<String> text, Root root) {
+        Node n = kotlin(qual(packageOf(text), name), root);
+        String top = name.split("\\.")[0];
+        for (String line : text) {
+            Matcher imp = IMPORT.matcher(line);
+            if (n != null || !imp.matches()) continue;
+            if (imp.group(3) != null) n = kotlin(imp.group(2) + "." + name, root);
+            else if (imp.group(2).endsWith("." + top)) n = kotlin(packageOf(imp.group(2)) + "." + name, root);
         }
-        return declares(found, m.name);
+        return n != null || name.equals(top) ? n : kotlin(name, root);
+    }
+
+    private void member(ErrorSite.Site site, List<String> text, Path src, Root root) {
+        Set<Node> found = new HashSet<>();
+        for (String type : site.types()) {
+            Node n = imported(type, text, root);
+            if (n != null) found.add(n);
+        }
+        members.add(new Member(site, found, src, root));
+    }
+
+    /** Whether the project's Kotlin code has the member: one that the types inherit, or a static one that the file imports. */
+    private boolean kotlin(Member m) {
+        Set<Node> found = new HashSet<>(), seen = new HashSet<>();
+        if (m.site.bare()) found.addAll(statics.getOrDefault(m.src, Set.of()));
+        for (Node n : m.kotlin) supertypes(n, true, found, seen);
+        for (String type : m.site.types()) {
+            Node n = Copies.type(type, m.root.place);
+            if (n != null) supertypes(n, false, found, seen);
+        }
+        return declares(found, m.site.member());
     }
 
     /** Adds the Kotlin types among a type and its supertypes, and all supertypes of those. */
-    private void supertypes(Node n, boolean below, Set<Node> found) {
+    private void supertypes(Node n, boolean below, Set<Node> found, Set<Node> seen) {
         below = below || isKotlin(n);
-        if (below && !found.add(n)) return;
-        for (int s : bases().getOrDefault(n.idx, Set.of())) supertypes(nodes.get(s), below, found);
+        if (below ? !found.add(n) : !seen.add(n)) return;
+        for (int s : bases().getOrDefault(n.idx, Set.of())) supertypes(nodes.get(s), below, found, seen);
     }
 
     /** The direct supertypes of each type; the edges are complete once every file is scanned. */
