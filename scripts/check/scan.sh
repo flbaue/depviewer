@@ -53,17 +53,9 @@ PATH="$(pwd -P)/$OUT/badjava:$PATH" dv -o "$OUT/fixture-badjava.json" test/fixtu
 grep -qF "could not be run: this java is broken, trying the next one" "$OUT/fixture-badjava.log" || { cat "$OUT/fixture-badjava.log"; fail "the broken java on the PATH is not reported"; }
 python3 -I test/checks/jvm.py "$OUT/fixture-badjava.json" >/dev/null
 # If the jvm extractor fails, there is no model and check does not pass: Java and Kotlin are not optional.
-rm -rf "$OUT/fixture-badkt" && cp -R test/fixture "$OUT/fixture-badkt"
-printf 'package com.example.notify\n\377\376 broken\n' > "$OUT/fixture-badkt/src/main/kotlin/com/example/notify/Broken.kt"
-rm -f "$OUT/fixture-badkt.json"
-if dv -o "$OUT/fixture-badkt.json" "$OUT/fixture-badkt" > "$OUT/fixture-badkt.log" 2>&1; then cat "$OUT/fixture-badkt.log"; fail "a failed jvm extractor still exits 0"; fi
-grep -q "^depviewer: Java/Kotlin: extractor failed for fixture (exit code [0-9]*); no model written" "$OUT/fixture-badkt.log" || { cat "$OUT/fixture-badkt.log"; fail "a failed jvm extractor is not reported"; }
-[ ! -e "$OUT/fixture-badkt.json" ] || fail "a model was written although the jvm extractor failed"
-set +e; dv check --rules test/fixture-architecture.json "$OUT/fixture-badkt" > "$OUT/fixture-badkt-check.log" 2>&1; got=$?; set -e
-[ "$got" = 2 ] || { cat "$OUT/fixture-badkt-check.log"; fail "check with a failed jvm extractor: exit $got, expected 2"; }
-# Every other way the jvm extractor can fail stops the scan too: a stand-in as the jvm extractor.
+# Every way it can fail stops the scan: a stand-in as the jvm extractor.
 javac -Xlint:all -Werror --release 17 -d "$OUT/fakejvm" test/checks/fakejvm/JvmExtractor.java
-for c in "unsupported:no supported JDK found for fixture" "describe2:the extractor speaks another contract" \
+for c in "exit:extractor failed for fixture (exit code 3); no model written" "unsupported:no supported JDK found for fixture" "describe2:the extractor speaks another contract" \
          "contract2:the extractor printed contract 2, this depviewer reads contract 1; fixture" \
          "null:the extractor printed no fragment for fixture" "broken:the extractor printed a broken fragment for fixture (\"nodes\" is not a list)"; do
   mode=${c%%:*} text=${c#*:}

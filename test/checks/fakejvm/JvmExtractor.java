@@ -6,7 +6,7 @@ package depviewer;
  * (spec/wiki/building-blocks/BB-011-jvm-extractor.md, spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md).
  *   unsupported  --describe: no supported JDK      describe2  --describe: contract 2
  *   contract2    fragment of contract 2             null       a fragment that is no object
- *   broken       a fragment whose nodes are no list
+ *   broken       a fragment whose nodes are no list  exit       ends with exit code 3
  */
 final class JvmExtractor {
     public static void main(String[] args) {
@@ -18,6 +18,7 @@ final class JvmExtractor {
                     + ", \"range\": \">=17\"}}");
             return;
         }
+        if (mode.equals("exit")) System.exit(3);
         switch (mode) {
             case "contract2": System.out.println("{\"contract\": 2, \"language\": \"java\", \"errors\": 0, \"nodes\": [], \"externals\": [], \"edges\": []}"); break;
             case "null": System.out.println("null"); break;
