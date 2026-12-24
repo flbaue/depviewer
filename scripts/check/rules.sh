@@ -118,6 +118,8 @@ step "architecture rules (spec/wiki/functional-requirements/FR-029-check-the-cod
 R="$OUT/rules"; rm -rf "$R"; mkdir -p "$R"
 variant() { cp -R test/fixture "$R/$1"; }
 count() { grep -c -- "$1" "$OUT/check.log" || true; }
+# A case that is only about the architecture file checks the model of the fixture, which gives the same report as a
+# scan ($R/dir.json and $R/model.json below) without the 3 seconds that the Kotlin compiler takes.
 LAYER_LINE='src/main/java/com/example/domain/Order.java:25  error  layering  dom -> svc'
 
 # FR-030: the only layering violation is Order.total() -> PriceCalculator.gross; ungrouped notify code
@@ -127,10 +129,10 @@ expect 1 "$LAYER_LINE" --rules test/fixture-architecture.json test/fixture
 grep -A1 -- "$LAYER_LINE" "$OUT/check.log" | grep -q '^    com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double) (call)$' \
   || { cat "$OUT/check.log"; fail "FR-037: reference line missing under the layering violation"; }
 rules "$R/strict.json" '[{"id": "layering", "kind": "layers", "order": ["app", "infra", "svc", "dom"], "strict": true}]'
-expect 1 'InMemoryOrderRepository.java:[0-9]*  error  layering  infra -> dom' --rules "$R/strict.json" test/fixture
+expect 1 'InMemoryOrderRepository.java:[0-9]*  error  layering  infra -> dom' --rules "$R/strict.json" --model "$OUT/fixture.json"
 # Fields that a rule's kind does not use are ignored (FR-026), also when they hold no strings.
 rules "$R/unused.json" '[{"id": "layering", "kind": "layers", "order": ["app", "infra", "svc", "dom"], "from": [true], "groups": [1]}]'
-expect 1 "$LAYER_LINE" --rules "$R/unused.json" test/fixture
+expect 1 "$LAYER_LINE" --rules "$R/unused.json" --model "$OUT/fixture.json"
 
 # FR-031: domain-pure reports no JDK type; a non-java.* external from the domain gives one violation.
 grep -q '  domain-pure  dom -> (external)' "$OUT/check.log" && { cat "$OUT/check.log"; fail "FR-031: domain-pure reported a JDK type"; }
@@ -138,7 +140,7 @@ variant ext
 printf 'package com.example.domain;\n\nclass Xml {\n    String ns() {\n        return javax.xml.XMLConstants.XML_NS_URI;\n    }\n}\n' > "$R/ext/src/main/java/com/example/domain/Xml.java"
 expect 1 'Xml.java:5  error  domain-pure  dom -> (external)' --rules test/fixture-architecture.json "$R/ext"
 [ "$(count '  domain-pure  dom -> (external)')" = 1 ] || { cat "$OUT/check.log"; fail "FR-031: expected one domain-pure violation for javax.xml"; }
-expect 1 'Main.java:14  error  no-app-infra  app -> infra' --rules "$V/forbid.json" test/fixture
+expect 1 'Main.java:14  error  no-app-infra  app -> infra' --rules "$V/forbid.json" --model "$OUT/fixture.json"
 grep -q 'Main.java:14  error  split  app -> infra' "$OUT/check.log" || { cat "$OUT/check.log"; fail "FR-031: independent missed app -> infra"; }
 
 # FR-032: exactly one package cycle, domain and service.
@@ -165,21 +167,21 @@ expect 1 'src/test/java/com/example/domain/PriceTest.java:5  error  layering  do
 
 # FR-029: edgeKinds, severity and --fail-on.
 rules "$R/kinds.json" '[{"id": "layering", "kind": "layers", "order": ["app", "infra", "svc", "dom"], "edgeKinds": ["extends", "implements"]}]'
-expect 0 'errors: 0,' --rules "$R/kinds.json" test/fixture
+expect 0 'errors: 0,' --rules "$R/kinds.json" --model "$OUT/fixture.json"
 rules "$R/warn.json" '[{"id": "layering", "kind": "layers", "order": ["app", "infra", "svc", "dom"], "severity": "warning"}]'
-expect 0 'Order.java:25  warning  layering  dom -> svc' --rules "$R/warn.json" test/fixture
-expect 1 'warning  layering' --rules "$R/warn.json" --fail-on warning test/fixture
+expect 0 'Order.java:25  warning  layering  dom -> svc' --rules "$R/warn.json" --model "$OUT/fixture.json"
+expect 1 'warning  layering' --rules "$R/warn.json" --fail-on warning --model "$OUT/fixture.json"
 expect 0 'error  layering' --rules test/fixture-architecture.json --fail-on never test/fixture
 rules "$R/badrule.json" '[{"id": "x", "kind": "layers", "order": ["app", "nope"]}]'
-expect 2 'rule "x": unknown group "nope"' --rules "$R/badrule.json" test/fixture
+expect 2 'rule "x": unknown group "nope"' --rules "$R/badrule.json" --model "$OUT/fixture.json"
 rules "$R/badkind.json" '[{"id": "x", "kind": "sideways"}]'
-expect 2 'rule "x": unknown kind "sideways"' --rules "$R/badkind.json" test/fixture
+expect 2 'rule "x": unknown kind "sideways"' --rules "$R/badkind.json" --model "$OUT/fixture.json"
 rules "$R/nokinds.json" '[{"id": "x", "kind": "forbid", "from": "app", "to": "dom", "edgeKinds": []}]'
-expect 2 'rule "x": "edgeKinds" needs at least 1 entry' --rules "$R/nokinds.json" test/fixture
+expect 2 'rule "x": "edgeKinds" needs at least 1 entry' --rules "$R/nokinds.json" --model "$OUT/fixture.json"
 rules "$R/pipe.json" '[{"id": "a|b", "kind": "forbid", "from": "app", "to": "dom"}]'
-expect 2 'must not contain "|"' --rules "$R/pipe.json" test/fixture
+expect 2 'must not contain "|"' --rules "$R/pipe.json" --model "$OUT/fixture.json"
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"].append(a["views"][0]); json.dump(a,open(sys.argv[1],"w"))' "$R/dupview.json"
-expect 2 'view id "layers" is used twice' --rules "$R/dupview.json" test/fixture
+expect 2 'view id "layers" is used twice' --rules "$R/dupview.json" --model "$OUT/fixture.json"
 
 # --views embeds the violations check reports, for every rule option (FR-073): strict, tests (on
 # the variant with a violating test), edgeKinds, severity, a no-ungrouped scope, and no-cycles at
@@ -215,7 +217,7 @@ expect 2 '--format must be text, json or sarif' --rules test/fixture-architectur
 expect 2 '--fail-on must be error, warning or never' --rules test/fixture-architecture.json --fail-on all test/fixture
 # FR-036: an error violation from Kotlin code fails the check; FR-038: exact is true for it.
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; v["groups"].append({"id": "notify", "name": "Notify", "color": "#3a86ff", "match": ["package:com.example.notify.**"]}); v["rules"]=[{"id": "notify-no-domain", "kind": "forbid", "from": "notify", "to": "dom"}]; json.dump(a,open(sys.argv[1],"w"))' "$R/kotlin.json"
-expect 1 'Notifications.kt:[0-9]*  error  notify-no-domain  notify -> dom' --rules "$R/kotlin.json" test/fixture
+expect 1 'Notifications.kt:[0-9]*  error  notify-no-domain  notify -> dom' --rules "$R/kotlin.json" --model "$OUT/fixture.json"
 # json <out> <check arguments...>: the JSON report, which must exit 1 like the text one.
 json() { o=$1; shift; set +e; dv check --format json "$@" > "$o" 2>/dev/null; got=$?; set -e; [ "$got" = 1 ] || fail "check --format json $*: exit $got, expected 1"; }
 json "$R/kotlin-report.json" --rules "$R/kotlin.json" test/fixture
@@ -239,13 +241,13 @@ expect 0 'resolved  layers|layering|T:fixture:com.example.domain.Order#total()|T
 expect 2 '--update-baseline needs --baseline' --rules test/fixture-architecture.json --update-baseline test/fixture
 # A baseline holds all views: checking one view leaves the others' entries alone.
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); w=json.loads(json.dumps(a["views"][0])); w["id"]="second"; a["views"].append(w); json.dump(a,open(sys.argv[1],"w"))' "$R/two.json"
-expect 0 'wrote 6 fingerprints' --rules "$R/two.json" --baseline "$R/two-baseline.json" --update-baseline test/fixture
-expect 0 'resolved: 0' --rules "$R/two.json" --view layers --baseline "$R/two-baseline.json" test/fixture
-expect 0 'wrote 3 fingerprints' --rules "$R/two.json" --view layers --baseline "$R/two-baseline.json" --update-baseline test/fixture
+expect 0 'wrote 6 fingerprints' --rules "$R/two.json" --baseline "$R/two-baseline.json" --update-baseline --model "$OUT/fixture.json"
+expect 0 'resolved: 0' --rules "$R/two.json" --view layers --baseline "$R/two-baseline.json" --model "$OUT/fixture.json"
+expect 0 'wrote 3 fingerprints' --rules "$R/two.json" --view layers --baseline "$R/two-baseline.json" --update-baseline --model "$OUT/fixture.json"
 [ "$(grep -c '"second|' "$R/two-baseline.json")" = 3 ] || { cat "$R/two-baseline.json"; fail "--update-baseline --view dropped another view's entries"; }
 # FR-037: a violation with several lines lists them all.
 rules "$R/lines.json" '[{"id": "svc-dom", "kind": "forbid", "from": "svc", "to": "dom"}]'
-expect 1 'OrderService.java:17,18  error  svc-dom  svc -> dom' --rules "$R/lines.json" test/fixture
+expect 1 'OrderService.java:17,18  error  svc-dom  svc -> dom' --rules "$R/lines.json" --model "$OUT/fixture.json"
 # A broken model is invalid input, not a failing check.
 for m in '{"nodes":[{"n":"x"}],"edges":[]}' '{"nodes":["a"],"edges":[]}' '{"nodes":[{"n":"x","k":"module"}],"edges":[[0,5,0,1]]}' \
          '{"nodes":[{"n":"x","k":"module"},{"n":"f","k":"file","p":0,"path":""}],"edges":[]}' \
@@ -288,7 +290,7 @@ expect 2 'not a depviewer model' --rules test/fixture-architecture.json --before
 
 # An element a group excludes with "!" does not inherit that group from a manually assigned ancestor,
 # in check and in the viewer (the scanner embeds the exclusion; exclude.json in need_views).
-expect 1 'svc-dom' --rules "$V/exclude.json" test/fixture
+expect 1 'svc-dom' --rules "$V/exclude.json" --model "$OUT/fixture.json"
 grep -q 'com.example.domain.Status\b' "$OUT/check.log" && { cat "$OUT/check.log"; fail "an excluded Status.java was checked as part of dom"; }
 echo ok
 }
