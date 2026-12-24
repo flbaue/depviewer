@@ -357,6 +357,7 @@ every capture (the `sys42-capture` skill).
 - [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
 - [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
 - [[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]] Viewing and editing are two modes of one viewer (draft)
+- [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] Kotlin is analysed by the project's Kotlin compiler (draft)
 
 ## Issues
 
