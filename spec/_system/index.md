@@ -125,7 +125,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-049-report-violations-as-sarif]] Report violations as SARIF (requirement, Should, shipped-code-review, review)
 - [[FR-050-check-only-the-files-a-change-touches]] Check only the files a change touches (requirement, Could, shipped-code-review, review)
 - [[FR-051-analyse-more-languages]] Analyse more languages (feature, Should, m7-more-languages + m13-edit-mode + shipped-languages, review)
-- [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] Analyse Kotlin with the Kotlin compiler (requirement, Should, m13-edit-mode, review)
+- [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] Analyse Kotlin with the Kotlin compiler (requirement, Should, m13-edit-mode, accepted)
 - [[FR-053-analyse-go]] Analyse Go (requirement, Could, shipped-languages, accepted)
 - [[FR-054-analyse-c]] Analyse C# (requirement, Could, m7-more-languages, draft)
 - [[FR-055-analyse-python]] Analyse Python (requirement, Could, m7-more-languages, draft)

@@ -2,7 +2,7 @@
 id: FR-052
 type: functional-requirement
 title: Analyse Kotlin with the Kotlin compiler
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-24
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv]]", "[[SRC-054-chat-the-open-gaps-of-m5]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
