@@ -22,7 +22,7 @@ resolved: null
 
 **Affects.** [[FR-148-say-how-to-complete-a-scan]], [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]], [[CC-002-extractor-contract]].
 
-**Context / evidence.** Tested on 2026-12-24 at commit `643c797` with JDK 21. A cause has `code`, `module`, `message` and `fix`. The report gives the number of errors per language, not per cause. With two causes a reader cannot tell which one matters more. The code `other-errors` says "Build the project and fix the first error it shows." Someone who reads the JSON report or uses the MCP server sees no error without a build. Valid Java code next to Kotlin can also give errors that a build never shows (`docs/incomplete-results.md`). The maintainer chose on 2026-12-24 to record this idea from the review of [PR 135](https://github.com/flbaue/depviewer/pull/135).
+**Context / evidence.** Tested on 2026-12-24 at commit `643c797` with JDK 21. A cause has `code`, `module`, `message` and `fix`. The report gives the number of errors per language, not per cause. With two causes a reader cannot tell which one matters more. The code `other-errors` says "Build the project and fix the first error it shows." Someone who reads the JSON report or uses the MCP server sees no error without a build. Valid Java code next to Kotlin can also give errors that a build never shows ([docs/incomplete-results.md](../../../docs/incomplete-results.md)). The maintainer chose on 2026-12-24 to record this idea from the review of [PR 135](https://github.com/flbaue/depviewer/pull/135).
 
 **Options.**
 1. Add the number of errors and the first error, with file and line, to each cause of a module in the model, the reports and the viewer's tooltip. (Recommended.) The extractors must then assign every error to one cause.
