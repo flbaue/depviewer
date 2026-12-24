@@ -150,7 +150,7 @@ class Members(private val source: Source, private val types: Signatures, private
         val signature = typeParameters + "(" + mapped.joinToString("") { it.signature } + (continuation ?: "") + ")" + resultSignature
         val varargs = if (ps.lastOrNull()?.isVararg == true) ACC_VARARGS else 0
         w.visitMethod(access or varargs, name, descriptor, if (signature == descriptor) null else signature,
-            (if ((d as? FirCallableDeclaration)?.origin == FirDeclarationOrigin.Delegated) emptyList() else thrown(annotations)).toTypedArray())
+            thrown(d, annotations))
         val params = Type.getArgumentTypes(descriptor).drop(if (outer.isEmpty()) 0 else 1).joinToString(",") { it.className }
         report("$name($params)", d)
     }
@@ -189,7 +189,9 @@ class Members(private val source: Source, private val types: Signatures, private
         Run.rows.accept(arrayOf("jvm", source.path, name.replace('/', '.'), member, key ?: return))
     }
 
-    private fun thrown(annotations: List<FirAnnotation>): List<String> {
+    /** The exceptions of `@Throws`, which the compiler does not repeat on a delegated member. */
+    private fun thrown(d: FirDeclaration, annotations: List<FirAnnotation>): Array<String> {
+        if ((d as? FirCallableDeclaration)?.origin == FirDeclarationOrigin.Delegated) return emptyArray()
         val out = ArrayList<String>()
         for (a in annotations) {
             if (a.toAnnotationClassId(session)?.shortClassName?.asString() != "Throws") continue
@@ -200,7 +202,7 @@ class Members(private val source: Source, private val types: Signatures, private
                 }
             }) }
         }
-        return out
+        return out.toTypedArray()
     }
 
     // ---------------------------------------------------------------- properties
@@ -284,7 +286,7 @@ class Members(private val source: Source, private val types: Signatures, private
         val descriptor = "(" + (from?.descriptor ?: "") + value.descriptor + ")V"
         val n = setName ?: internal(if (is_) "set" + name.substring(2) else "set$capital", d, setter?.visibility ?: d.visibility)
         if (!done.add(n + descriptor)) return
-        w.visitMethod(a or flags, n, descriptor, formal + "(" + (from?.signature ?: "") + value.signature + ")V", null)
+        w.visitMethod(a or flags, n, descriptor, formal + "(" + (from?.signature ?: "") + value.signature + ")V", thrown(d, setter?.annotations.orEmpty()))
         report(n + "(" + Type.getArgumentTypes(descriptor).joinToString(",") { it.className } + ")", d)
     }
 

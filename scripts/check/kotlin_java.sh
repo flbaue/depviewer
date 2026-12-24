@@ -127,6 +127,9 @@ import java.io.IOException
 enum class E { A, B; fun low() = name }
 interface Api { @Throws(IOException::class) fun th() }
 class DApi(a: Api) : Api by a
+interface Sets { @set:Throws(IOException::class) var s: Int }
+open class Thrown { @get:Throws(IOException::class) @set:Throws(IOException::class) var t = 1 }
+class DSets(s: Sets) : Sets by s
 class MuList(l: MutableList<Int>) : MutableList<Int> by l
 abstract class AbList : MutableList<Int>
 interface G<T> { val p: T
@@ -161,6 +164,8 @@ import k.*;
 class J {
   void e() { for (E e : E.values()) e.low(); E.valueOf("A").low(); switch (E.A) { case A: break; default: } }
   void th(DApi a) { a.th(); }
+  void set(Sets s, Thrown t, DSets d) { d.setS(1); try { s.setS(1); } catch (java.io.IOException e) { }
+    try { t.setT(1); } catch (java.io.IOException e) { } try { t.getT(); } catch (java.io.IOException e) { } }
   int remove(MuList a) { a.remove(Integer.valueOf(3)); return a.remove(0) + 1; }
   static class A extends GI { @Override public Integer getP() { return 2; } @Override public Integer f() { return 2; } }
   String g(GI g, DG d) { return g.getP().toString() + g.f().toString() + d.getP().toString() + d.f().toString(); }
