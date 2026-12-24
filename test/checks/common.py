@@ -87,7 +87,7 @@ class Checker:
         skipped: the names of the modules left out; None: not checked."""
         self.check(self.data.get("format") == 1, f"format {self.data.get('format')!r}, expected 1")
         left_out = self.data.get("skipped")
-        self.check(isinstance(left_out, list) and all(set(s) == {"module", "language", "reason"} and s["reason"] for s in left_out),
+        self.check(isinstance(left_out, list) and all(set(s) == {"module", "language", "reason", "causes"} and s["reason"] and s["causes"] for s in left_out),
                    f"skipped: {left_out!r}")
         if skipped is not None:
             self.check([s["module"] for s in left_out or []] == list(skipped), f"skipped: {left_out!r}, expected {list(skipped)}")

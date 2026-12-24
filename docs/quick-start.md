@@ -56,6 +56,8 @@ open myproject.html
   `mvn dependency:copy-dependencies` first, or pass `--cp <classpath>`. Without them, library
   references end up under *External › (unresolved)* and the scan prints a note with the number
   of compile errors; dependencies between your own classes are still found.
+- When something is missing, the scan ends with a note that names the cause and what to try
+  ([incomplete results](incomplete-results.md#how-to-complete-a-scan)).
 - **Dart/Flutter**: run `dart pub get` / `flutter pub get` in your project first.
 - **Go**: Go 1.26+ on the `PATH` (or `DEPVIEWER_GO`); run `go mod download` in modules whose dependencies are not vendored.
 - Large projects take up to about a minute to scan.

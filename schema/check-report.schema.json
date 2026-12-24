@@ -46,8 +46,8 @@
           "type": ["array", "null"],
           "items": {
             "type": "object",
-            "required": ["module", "language", "reason"],
-            "properties": { "module": {"type": "string"}, "language": {"type": "string"}, "reason": {"type": "string"} }
+            "required": ["module", "language", "reason", "causes"],
+            "properties": { "module": {"type": "string"}, "language": {"type": "string"}, "reason": {"type": "string"}, "causes": {"$ref": "#/definitions/causes"} }
           }
         },
         "empty": {
@@ -64,8 +64,8 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["language", "count"],
-            "properties": { "language": {"type": ["string", "null"]}, "count": {"type": "integer", "minimum": 1} }
+            "required": ["language", "count", "causes"],
+            "properties": { "language": {"type": ["string", "null"]}, "count": {"type": "integer", "minimum": 1}, "causes": {"$ref": "#/definitions/causes"} }
           }
         },
         "limits": {
@@ -92,6 +92,20 @@
     }
   },
   "definitions": {
+    "causes": {
+      "description": "Why, and what to try. Empty when the model does not say. docs/incomplete-results.md explains each code. More codes can come without a new version.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "module", "message", "fix"],
+        "properties": {
+          "code": { "description": "The stable name of the cause, for example java-library-missing.", "type": "string" },
+          "module": { "description": "null when it is not known.", "type": ["string", "null"] },
+          "message": { "description": "What happened and what it means for the result.", "type": "string" },
+          "fix": { "description": "What to try. null when there is nothing to do.", "type": ["string", "null"] }
+        }
+      }
+    },
     "pair": {
       "description": "A dependency between two elements that a rule does not allow.",
       "type": "object",
@@ -219,6 +233,7 @@
         "source": { "description": "Where the tool was found: override, project, path or pinned.", "type": ["string", "null"] },
         "exact": { "description": "false for a language that is resolved by name, such as Kotlin.", "type": "boolean" },
         "errors": { "description": "The errors the tool reported. Left out at 0.", "type": "integer", "minimum": 1 },
+        "causes": { "description": "Why there are errors. Left out without errors.", "allOf": [{ "$ref": "#/definitions/causes" }] },
         "extractor": {
           "type": "object",
           "required": ["name", "version"],

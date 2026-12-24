@@ -19,7 +19,10 @@ type Gaps struct {
 }
 
 // Skipped is a module of a language that was not scanned.
-type Skipped struct{ Module, Language, Reason string }
+type Skipped struct {
+	Module, Language, Reason string
+	Causes                   []Cause
+}
 
 // ScannedEmpty is a module that lost every file of a language, for example to Go build constraints.
 type ScannedEmpty struct{ Module, Language string }
@@ -28,6 +31,7 @@ type ScannedEmpty struct{ Module, Language string }
 type LanguageErrors struct {
 	Language string
 	Count    int
+	Causes   []Cause
 }
 
 // Limit is a kind of dependency that the extractor of a language never records.
@@ -54,7 +58,7 @@ func GapsOf(root *jsonv.Object, g *Graph) *Gaps {
 		if !ok {
 			out.Unknown = true // not a list depviewer wrote
 		} else {
-			out.Skipped = append(out.Skipped, Skipped{text(s, "module"), text(s, "language"), text(s, "reason")})
+			out.Skipped = append(out.Skipped, Skipped{text(s, "module"), text(s, "language"), text(s, "reason"), causesOf(s)})
 		}
 	}
 	analysis, _ := root.Get("analysis").([]any)
@@ -69,7 +73,7 @@ func GapsOf(root *jsonv.Object, g *Graph) *Gaps {
 	for _, e := range out.Errors {
 		rest -= e.Count
 	}
-	out.addErrors("", rest)
+	out.addErrors("", rest, nil)
 	return out
 }
 
@@ -81,7 +85,7 @@ func text(o *jsonv.Object, field string) string {
 // addEntry adds the gaps of an entry of the provenance.
 func (g *Gaps) addEntry(a *jsonv.Object, files map[ScannedEmpty]bool) {
 	language := text(a, "language")
-	g.addErrors(language, jsonv.Int(a.Get("errors")))
+	g.addErrors(language, jsonv.Int(a.Get("errors")), causesOf(a))
 	modules, _ := a.Get("modules").([]any)
 	for _, o := range modules {
 		name, _ := o.(string)
@@ -96,17 +100,23 @@ func (g *Gaps) addEntry(a *jsonv.Object, files map[ScannedEmpty]bool) {
 	}
 }
 
-func (g *Gaps) addErrors(language string, n int) {
+func (g *Gaps) addErrors(language string, n int, causes []Cause) {
 	if n <= 0 {
 		return
 	}
 	for i := range g.Errors {
 		if g.Errors[i].Language == language {
-			g.Errors[i].Count += n
+			e := &g.Errors[i]
+			e.Count += n
+			for _, c := range causes {
+				if !slices.Contains(e.Causes, c) {
+					e.Causes = append(e.Causes, c)
+				}
+			}
 			return
 		}
 	}
-	g.Errors = append(g.Errors, LanguageErrors{language, n})
+	g.Errors = append(g.Errors, LanguageErrors{language, n, causes})
 }
 
 // filesByModule holds each module and language with a file in the model.
@@ -145,13 +155,13 @@ func (g *Gaps) lines() []gapLine {
 		ls = append(ls, gapLine{"skipped", "error", "unknown: the model does not say it, like one from an earlier version of depviewer"})
 	}
 	for _, s := range g.Skipped {
-		ls = append(ls, gapLine{"skipped", "error", or(s.Module, "(no name)") + " (" + s.Language + "): " + s.Reason})
+		ls = append(ls, gapLine{"skipped", "error", or(s.Module, "(no name)") + " (" + s.Language + "): " + s.Reason + codeList(s.Causes)})
 	}
 	for _, e := range g.Empty {
 		ls = append(ls, gapLine{"empty", "warning", or(e.Module, "(no name)") + " (" + e.Language + "): every file was left out, the messages of the scan say why"})
 	}
 	for _, e := range g.Errors {
-		ls = append(ls, gapLine{"errors", "warning", or(e.Language, "unknown language") + ": " + strconv.Itoa(e.Count)})
+		ls = append(ls, gapLine{"errors", "warning", or(e.Language, "unknown language") + ": " + strconv.Itoa(e.Count) + codeList(e.Causes)})
 	}
 	for _, l := range g.Limits {
 		ls = append(ls, gapLine{"not recorded", "note", l.Language + ": " + l.Kind})
@@ -168,25 +178,21 @@ func (g *Gaps) Text() string {
 	return sb.String()
 }
 
-// json is the field gaps of the JSON report: null when no model was read, and skipped is null when the
+// JSON is the field gaps of the JSON reports: null when no model was read, and skipped is null when the
 // model does not say.
-func (g *Gaps) json() any {
+func (g *Gaps) JSON() any {
 	if g == nil {
 		return nil
 	}
 	skipped, empty, errors, limits := []any{}, []any{}, []any{}, []any{}
 	for _, s := range g.Skipped {
-		skipped = append(skipped, jsonv.NewObject().Set("module", s.Module).Set("language", s.Language).Set("reason", s.Reason))
+		skipped = append(skipped, jsonv.NewObject().Set("module", s.Module).Set("language", s.Language).Set("reason", s.Reason).Set("causes", causesJSON(s.Causes)))
 	}
 	for _, e := range g.Empty {
 		empty = append(empty, jsonv.NewObject().Set("module", e.Module).Set("language", e.Language))
 	}
 	for _, e := range g.Errors {
-		var language any
-		if e.Language != "" {
-			language = e.Language
-		}
-		errors = append(errors, jsonv.NewObject().Set("language", language).Set("count", e.Count))
+		errors = append(errors, jsonv.NewObject().Set("language", orNull(e.Language)).Set("count", e.Count).Set("causes", causesJSON(e.Causes)))
 	}
 	for _, l := range g.Limits {
 		limits = append(limits, jsonv.NewObject().Set("language", l.Language).Set("kind", l.Kind))

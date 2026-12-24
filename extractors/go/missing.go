@@ -1,5 +1,5 @@
 // depviewer extractor for Go (spec/wiki/functional-requirements/FR-053-analyse-go.md and its children):
-// the externals and download hints of imports that did not resolve (FR-109, FR-112).
+// the externals of imports that did not resolve (FR-109, FR-112).
 
 package main
 
@@ -79,15 +79,10 @@ func (e *extractor) dotImported(m *module, x *ast.Ident, info *types.Info, paren
 // within tells whether an import path is the module path mod or below it.
 func within(p, mod string) bool { return p == mod || strings.HasPrefix(p, mod+"/") }
 
-// missingImport emits the external pkg.Name of an import that did not resolve, and the module's hint.
+// missingImport emits the external pkg.Name of an import that did not resolve, and names it as missing.
 func (e *extractor) missingImport(m *module, at ast.Expr, name, p string, parents map[ast.Node]ast.Node, from func(token.Pos) owners) {
-	own := within(p, m.name) // no download brings a package of the module, but one of a module it requires
-	for _, r := range m.requires {
-		own = own && !within(p, r)
-	}
-	std := !strings.Contains(strings.Split(p, "/")[0], ".") // nor one of the standard library, such as fmt
-	if !own && !std && !contains(m.missing, p) {
-		m.missing = append(m.missing, p)
+	if m.downloadable(p) {
+		m.miss(p)
 	}
 	kind := "uses"
 	if gp, ok := parents[at].(*ast.CallExpr); ok && gp.Fun == at {

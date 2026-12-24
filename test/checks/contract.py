@@ -64,6 +64,12 @@ if check(isinstance(frag.get("skipped", []), list), f"fragment: skipped {frag.ge
         check(isinstance(s, dict) and s.get("module") in modules and isinstance(s.get("reason"), str) and s["reason"], f"fragment: skipped entry {s}")
         check(not any(root and root in str(s) for root in modules.values()), f"fragment: skipped entry {s} names a local path")
 
+# why there are errors, or why a module was left out (FR-148); the core has the texts
+if check(isinstance(frag.get("causes", []), list), f"fragment: causes {frag.get('causes')!r} is not a list"):
+    for c in frag.get("causes", []):
+        check(isinstance(c, dict) and isinstance(c.get("code"), str) and c["code"] and c.get("module", next(iter(modules))) in modules
+              and isinstance(c.get("language", ""), str) and all(isinstance(n, str) for n in c.get("names", [])), f"fragment: causes entry {c}")
+
 ids, loc_of_file, file_of = {}, {}, {}
 for i, n in enumerate(frag.get("nodes") or []):
     nid, kind = n.get("id"), n.get("kind")

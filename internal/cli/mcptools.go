@@ -52,7 +52,7 @@ var mcpTools = []*mcpTool{
 		"Write the model once and pass it as model to check and the queries, so they need no scan.",
 		words: []string{"out"}, options: []string{"noTests", "classpath", "title", "views", "exclude"}, folders: "folders", failsAt: 1},
 	{name: "check", description: "Checks the code against the rules of the architecture file; returns the JSON report of " +
-		"check --format json. Violations with baselined false are not in the baseline. gaps says what the scan did not see: " +
+		"check --format json. Violations with baselined false are not in the baseline. gaps says what the scan did not see, and its causes what to try: " +
 		"with skipped code, no violations prove nothing.",
 		command: []string{"check", "--format", "json"}, options: []string{"rules", "view", "baseline", "before", "failOn", "model", "noTests", "classpath", "title", "exclude"},
 		folders: "folders", failsAt: 2, readOnly: true, reports: true},

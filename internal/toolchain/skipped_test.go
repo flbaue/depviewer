@@ -11,7 +11,12 @@ import (
 
 func wantSkipped(t *testing.T, r *rig, want string) {
 	t.Helper()
-	got := jsonv.Write(r.m.Skipped)
+	plain := []any{}
+	for _, s := range r.m.Skipped { // causes_test.go checks the causes
+		s := s.(*jsonv.Object)
+		plain = append(plain, jsonv.NewObject().Set("module", s.Get("module")).Set("language", s.Get("language")).Set("reason", s.Get("reason")))
+	}
+	got := jsonv.Write(plain)
 	if got != want {
 		t.Errorf("skipped = %s, want %s", got, want)
 	}
@@ -98,6 +103,7 @@ func TestFragmentFields(t *testing.T) {
 	  "externals": [{"id": "x", "package": "os", "name": "File"}]}`)
 	must(t, err)
 	r.tc.merge("m", v.(*jsonv.Object))
+	r.tc.mergeSkipped(v.(*jsonv.Object), nil)
 	wantSkipped(t, r, `[{"module":"new","language":"go","reason":"needs go \u003e= 9"}]`)
 	got := r.m.JSON("", "", 0)
 	for _, want := range []string{`"key":"F:m:a.go","lang":"go"`, `"key":"F:m:b.tmpl","lang":"go"`, `"key":"F:m:c.go","lang":"cgo"`, `"key":"XT:os.File","eco":["go"]`} {

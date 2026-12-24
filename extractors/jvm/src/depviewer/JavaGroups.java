@@ -44,23 +44,13 @@ final class JavaGroups {
             if (d.getKind() == Diagnostic.Kind.ERROR) errors.add(d);
         }
 
-        /** Counts the errors in the given files (all with null), and those without a file if asked. */
-        void count(Set<Path> files, boolean sourceless, int[] errors, List<String> firstErrors) {
-            count(files, sourceless, errors, firstErrors, d -> false);
-        }
-
-        /** As count, without the errors the predicate ignores. */
-        void count(Set<Path> files, boolean sourceless, int[] errors, List<String> firstErrors,
+        /** Counts the errors in the given files (all with null), and those without a file if asked, but none the predicate ignores. */
+        void count(Set<Path> files, boolean sourceless, Errors errors, Map<Path, Root> rootOfFile,
                    java.util.function.Predicate<Diagnostic<? extends JavaFileObject>> ignore) {
             for (Diagnostic<? extends JavaFileObject> d : this.errors) {
                 Path src = d.getSource() == null ? null : Paths.get(d.getSource().toUri()).toAbsolutePath().normalize();
                 if (src == null ? files != null && !sourceless : files != null && !files.contains(src)) continue;
-                if (ignore.test(d)) continue;
-                errors[0]++;
-                if (firstErrors.size() < 5) {
-                    String at = src == null ? "" : src.getFileName() + ":" + d.getLineNumber() + ": ";
-                    firstErrors.add(at + d.getMessage(Locale.ENGLISH).lines().findFirst().orElse(""));
-                }
+                if (!ignore.test(d)) errors.add(d, src, rootOfFile.get(src));
             }
         }
     }

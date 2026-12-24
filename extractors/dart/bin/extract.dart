@@ -51,24 +51,21 @@ Future<void> main(List<String> args) async {
   }
   ourFiles = files.keys.toSet();
   final roots = {for (final f in files.values) f.root: f.module};
-  for (final e in roots.entries) {
-    if (!hasPackageConfig(e.key)) {
-      stderr.writeln('dart: ${e.value}: no .dart_tool/package_config.json here or in a parent folder - run `dart pub get` '
-          '(or `flutter pub get`) so imports of other packages resolve');
-    }
-  }
   // Included paths must not overlap (a workspace member lies inside the workspace root).
   final included = roots.keys.where((r) => !roots.keys.any((o) => o != r && p.isWithin(o, r))).toList();
   final collection = AnalysisContextCollection(includedPaths: included);
   final root = included.length == 1 ? included.first : defaultRoot;
   final units = <String, ResolvedUnitResult>{};
+  final failing = <String>{}; // the roots of the packages with errors
   final excluded = <String, int>{}; // module -> files analysis_options.yaml excludes
   for (final path in files.keys) {
     try {
       final result = await collection.contextFor(path).currentSession.getResolvedUnit(path);
       if (result is ResolvedUnitResult) {
         units[path] = result;
-        out['errors'] = (out['errors'] as int) + result.diagnostics.where((d) => d.severity == Severity.error).length;
+        final n = result.diagnostics.where((d) => d.severity == Severity.error).length;
+        out['errors'] = (out['errors'] as int) + n;
+        if (n > 0) failing.add(files[path]!.root);
       } else {
         stderr.writeln('dart: could not resolve ${p.relative(path, from: root)}, skipped');
       }
@@ -82,6 +79,10 @@ Future<void> main(List<String> args) async {
   for (final e in excluded.entries) {
     stderr.writeln('dart: ${e.key}: ${e.value} file(s) skipped - excluded from analysis by analysis_options.yaml');
   }
+  // Why there are errors; the core has the texts (FR-148).
+  out['causes'] = [
+    for (final r in failing) {'code': hasPackageConfig(r) ? 'other-errors' : 'dart-packages-missing', 'module': roots[r]},
+  ];
   // Declarations of all files first (references may point to any of them), then references.
   for (final e in units.entries) {
     final f = files[e.key]!;

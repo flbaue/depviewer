@@ -123,8 +123,19 @@ depviewer check --model deps.json --rules architecture.json --baseline before.js
 
 Exit 0 means your change added no failing violation, 1 that it did. 2 without a report means the command
 itself failed (unreadable file, bad arguments). 2 with a report means that the scan skipped code: `gaps`
-in the report names it ([incomplete results](incomplete-results.md)). No violations prove nothing then, so
-tell the human what was skipped. The violations you added have `"baselined": false`:
+in the report names it.
+
+Read `gaps` also when the exit code is 0. When it lists skipped modules or errors, the scan is incomplete, and no
+violations prove nothing:
+
+1. Read the `causes` of each entry. Each has a stable `code`, a `message` and a `fix`
+   ([all codes](incomplete-results.md#how-to-complete-a-scan)). The answers of `query` have the same `gaps`.
+2. If you may run what `fix` suggests, such as `dart pub get`, do it and scan again. depviewer never runs it.
+3. If the gap stays, tell the human what the scan did not see, with its message.
+
+One cause is an exception: when `java-kotlin-references` is the only one, the result counts. These errors are expected.
+
+The violations you added have `"baselined": false`:
 
 ```sh
 jq '.violations[] | select(.baselined | not) | {rule, from: .from.q, to: .to.q, members: [.members[]?.q], path: .from.path, lines}' report.json
@@ -398,7 +409,7 @@ not start with `-`, which the command line would read as an option: name such a 
 the command prints, the text of `describe`, or the log of `scan`. When the command fails, as on a
 selector that selects nothing, the result is an error whose text is the command's message. An
 empty answer and a check with violations are no errors: read `path` or `summary`. A check whose scan
-skipped code is none either: read `gaps`. `update_baseline` is an error then, unless you pass `allowIncomplete`. The loop is the
+skipped code is none either: read `gaps` and [its causes](incomplete-results.md#how-to-complete-a-scan). `update_baseline` is an error then, unless you pass `allowIncomplete`. The loop is the
 one above: `update_baseline` records step 1, `scan` with `out: "deps.json"` writes the model of step
 2, which you pass as `model` to the others, and `check` with `baseline` and `before` is step 4. All
 tools but `scan` and `update_baseline` only read.

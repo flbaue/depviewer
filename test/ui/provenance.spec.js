@@ -30,7 +30,7 @@ test('FR-011: a TypeScript module shows the chosen TypeScript', async ({ page })
   await page.goto(page_('fixture-ts.html'));
   await expect(page.locator('#langs')).toHaveText('TypeScript/JavaScript');
   await row(page, 'shop-web').click();
-  await expect(page.locator('#pbody .kv')).toContainText(/TypeScript\/JavaScript\s*typescript \d+\.\d+\.\d+ · (override|from the project|from the PATH|pinned) · extractor depviewer-typescript-extractor 1\.0\.0/);
+  await expect(page.locator('#pbody .kv')).toContainText(/TypeScript\/JavaScript\s*typescript \d+\.\d+\.\d+ · (override|from the project|from the PATH|pinned) · extractor depviewer-typescript-extractor 1\.1\.0/);
 });
 
 // The errors of a page's model, for one language and in all.
@@ -46,16 +46,16 @@ test('FR-119: a language with errors is marked as incomplete with their number',
   expect(errors.one).toBe(errors.all);
   await expect(langs.locator('.incomplete')).toHaveText(`Java (incomplete: ${errors.one} errors)`);
   await expect(langs).toHaveAttribute('title', new RegExp(`Java reported ${errors.one} errors`));
-  await expect(langs).toHaveAttribute('title', /javac does not see Kotlin/);
+  await expect(langs).toHaveAttribute('title', /org\.junit\.jupiter\.api.*--cp.*javac does not see the project's Kotlin code\. This is expected/);
 });
 
-test('FR-119: Dart is incomplete before dart pub get and unmarked after it', async ({ page }) => {
+test('FR-119, FR-148: Dart is incomplete before dart pub get and unmarked after it', async ({ page }) => {
   test.skip(!fs.existsSync(path.join(build, 'fixture-dart-bare.html')), 'no Dart SDK');
   await page.goto(page_('fixture-dart-bare.html'));
   const errors = await errorsOf(page, 'dart');
   expect(errors.one).toBeGreaterThan(0);
   await expect(page.locator('#langs')).toHaveText(`Dart (incomplete: ${errors.one} errors)`);
-  await expect(page.locator('#langs')).toHaveAttribute('title', `Analysed languages. Dart reported ${errors.one} errors, so references can be missing or unresolved.`);
+  await expect(page.locator('#langs')).toHaveAttribute('title', new RegExp(`^Analysed languages\\. Dart reported ${errors.one} errors, .* shop_app: The package has no package configuration\\..* Run dart pub get or flutter pub get in the package\\.$`));
   await page.goto(page_('fixture-dart-got.html'));
   await expect(page.locator('#langs')).toHaveText('Dart');
   await expect(page.locator('#langs')).toHaveAttribute('title', 'Analysed languages, all resolved exactly.');

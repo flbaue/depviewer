@@ -9,9 +9,9 @@ gaps of its scan, and fails when code was skipped.
 The text report lists them before its last line:
 
 ```
-gap  skipped  shop (dart): no supported Dart SDK found (install Dart 3.11 or later or set DEPVIEWER_DART)
+gap  skipped  shop (dart): no supported Dart SDK found (install Dart 3.11 or later or set DEPVIEWER_DART) (toolchain-missing)
 gap  empty  example.com/tools (go): every file was left out, the messages of the scan say why
-gap  errors  java: 5
+gap  errors  java: 5 (java-library-missing, java-kotlin-references)
 gap  not recorded  go: side-effect imports
 errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 0
 ```
@@ -20,7 +20,7 @@ errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 0
 |---|---|---|
 | `skipped` | A module was not scanned, with the reason. | always, unless you pass `--allow-incomplete` |
 | `empty` | A module was scanned, but no file of the language is in the model. The usual reason is normal: Go build constraints leave every file out. Files that do not parse are another. The messages of the scan say which it was. | never |
-| `errors` | The errors that the language's tool reported, with their number. Some are expected, such as Java references to Kotlin code. The dependencies of the code with errors can be missing. | only with `--require-complete` |
+| `errors` | The errors that the language's tool reported, with their number. Some are expected, such as Java references to Kotlin code. The codes in parentheses are the [causes](#how-to-complete-a-scan). The dependencies of the code with errors can be missing. | only with `--require-complete` |
 | `not recorded` | A kind of dependency that depviewer never records for the language ([languages](languages.md)). | never |
 
 A model that an earlier version of depviewer wrote does not say what was skipped. `check --model` then
@@ -30,8 +30,34 @@ A folder you leave out with `--exclude` or the `"exclude"` list of the architect
 one that has only tests when you pass `--no-tests`.
 
 The JSON report has the gaps in the field `gaps`, with the lists `skipped`, `empty`, `errors` and
-`limits` ([schema](schemas.md)). `skipped` is `null` when it is unknown. The SARIF report has them as
+`limits` ([schema](schemas.md)). `skipped` is `null` when it is unknown. The JSON answers of `query` and the
+tools of the MCP server have the same field. The SARIF report has them as
 notifications of the run (`invocations[0].toolExecutionNotifications`), so they annotate no line of code.
+
+## How to complete a scan
+
+Each skipped module and each language with errors has its causes: a stable code, the module, what
+happened and what to try. The scan prints them as notes, the JSON reports have them in `causes` with the
+fields `code`, `module`, `message` and `fix`, and the viewer shows them in the tooltip of a language
+marked *incomplete*. depviewer never runs a suggested command itself.
+
+| Code | What happened | What to try |
+|---|---|---|
+| `java-library-missing` | A Java file uses a library that is not on the classpath. | Let the build write `target/classpath.txt`, or pass the jars with `--cp` ([classpath](usage.md#libraries-and-the-classpath-java-kotlin)). |
+| `java-kotlin-references` | Java code refers to the project's Kotlin code, which `javac` does not see. | Nothing, this is expected. depviewer matches these references by name. |
+| `processor-crashed` | An annotation processor of the project threw an exception. The code is scanned without the generated code, so dependencies on generated members can be missing. | Check that the project builds with the same JDK. |
+| `go-module-missing` | A Go module is not downloaded. | Run `go mod download` in the module. Run `go get` for a package that no module in `go.mod` provides. |
+| `go-too-old` | The Go module needs a newer Go than the one that loads it, or that Go could not be started. The module is not scanned. | Install the version that `go.mod` names, or let `GOTOOLCHAIN` switch to it. |
+| `dart-packages-missing` | A Dart package has no `.dart_tool/package_config.json`. | Run `dart pub get` or `flutter pub get` in the package. |
+| `npm-packages-missing` | TypeScript or JavaScript code imports a package that no `node_modules` folder has. It is `@types/node` for the names and modules of Node.js. | Run `npm install`, or the install command of the project's package manager. Add a package that `package.json` does not list. |
+| `toolchain-missing` | No supported toolchain of the language was found. The module is not scanned. | Install one, or name it with the variable `DEPVIEWER_JAVA`, `DEPVIEWER_GO`, `DEPVIEWER_DART`, `DEPVIEWER_NODE` or `DEPVIEWER_TYPESCRIPT`. |
+| `extractor-not-prepared` | depviewer could not install or start its own extractor, for example without network on the first scan. The module is not scanned. | Allow the one-time download, or delete depviewer's cache folder so that the next scan writes it again. |
+| `extractor-failed` | depviewer's extractor broke off or printed a broken result. The module is not scanned. | Report it to depviewer with the messages of the scan. |
+| `other-errors` | The language's tool reported errors of another kind, such as a mistake in the code. | Build the project and fix the first error it shows. |
+
+When an import fails, the file's other errors count towards its cause. A few follow-up errors in files
+without a failed import, for example through a superclass, still show as `other-errors`. A model that an
+earlier version wrote names no causes.
 
 ## Exit code 2 with a report
 

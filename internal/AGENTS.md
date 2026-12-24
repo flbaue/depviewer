@@ -32,9 +32,10 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 ```jsonc
 {
   "format": 1, "title": "…", "generated": "yyyy-MM-dd HH:mm", "errors": 0,
-  "skipped": [ { "module": "name", "language": "dart", "reason": "no supported Dart SDK found (…)" } ],
+  "skipped": [ { "module": "name", "language": "dart", "reason": "no supported Dart SDK found (…)", "causes": […] } ],
   "analysis": [ { "language": "java|kotlin|typescript|dart|go", "modules": ["name"], "tool": "javac", "version": "21.0.5",
                   "source": "override|project|path|pinned", "exact": true, "errors": 3 /* left out at 0 */,
+                  "causes": [ { "code": "java-library-missing", "module": "name", "message": "…", "fix": "…|null" } ] /* with errors */,
                   "extractor": { "name": "…", "version": "…" } } ],
   "edgeKinds": ["uses", "extends", "implements", "call", "new", "access"],
   "nodes": [ { "n": "name", "k": "kind", "p": parentIndex, "l": line, "loc": lines,
@@ -57,6 +58,9 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   path. A module that was scanned but lost every file, for example to build constraints, cgo, a syntax
   error or `analysis_options.yaml`, is not listed. The log has a note about it, and `check` finds it by
   comparing `analysis` with the files in the model. In a model without `format`, what was skipped is unknown.
+- `causes` say why a module was skipped or a language has errors ([FR-148](../spec/wiki/functional-requirements/FR-148-say-how-to-complete-a-scan.md)). An extractor names only the
+  code. The texts are in one table, `internal/toolchain/causes.go`, and `docs/incomplete-results.md` explains each
+  code (`TestEveryCauseIsDocumented`). A code that is in use keeps its meaning: agents read it.
 - `key` is the persisted view key. The core builds it (`model.Key`). Everything else reads it, and in a
   model with a `format` a missing key is an error. Members have none.
 - `lang` is the language the extractor scanned the file as, with the names of `analysis`. `eco` is a
