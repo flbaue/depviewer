@@ -2,7 +2,7 @@
 id: CON-009
 type: constraint
 title: No new tooling or dependencies without the maintainer
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2026-12-24
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-006-contributing-guide]]", "[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-066-chat-redesign-of-the-viewer]]", "[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]

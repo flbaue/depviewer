@@ -2,7 +2,7 @@
 id: QR-017
 type: quality-requirement
 title: Every supported toolchain version is tested
-status: draft
+status: accepted
 created: 2026-12-24
 updated: 2026-12-24
 sources: ["[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]

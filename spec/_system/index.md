@@ -255,7 +255,7 @@ every capture (the `sys42-capture` skill).
 - [[QR-014-the-viewer-ci-and-agents-agree-on-groups-and-rule-violations]] The viewer, CI and agents agree on groups and rule violations (must, accepted)
 - [[QR-015-edit-mode-answers-only-its-own-browser-tab]] Edit mode answers only its own browser tab (must, draft)
 - [[QR-016-developers-and-agents-take-over-each-other-s-work-without-lo]] Developers and agents take over each other's work without loss (must, draft)
-- [[QR-017-every-supported-toolchain-version-is-tested]] Every supported toolchain version is tested (should, draft)
+- [[QR-017-every-supported-toolchain-version-is-tested]] Every supported toolchain version is tested (should, accepted)
 
 ## Constraints
 
@@ -267,13 +267,13 @@ every capture (the `sys42-capture` skill).
 - [[CON-006-persisted-view-keys-keep-their-meaning]] Persisted view keys keep their meaning (review)
 - [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (accepted)
 - [[CON-008-depviewer-is-open-source-under-the-agpl]] depviewer is open source under the AGPL (accepted)
-- [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (review)
+- [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (accepted)
 - [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (review)
 - [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
 - [[CON-014-a-scan-runs-no-code-of-the-scanned-project]] A scan runs no code of the scanned project (deprecated)
-- [[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]] A scan uses the project's toolchain but never runs its build (review)
+- [[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]] A scan uses the project's toolchain but never runs its build (accepted)
 
 ## Solution strategy
 
@@ -541,6 +541,10 @@ every capture (the `sys42-capture` skill).
 - [[ISS-175-the-usage-guide-says-the-viewer-cannot-group-a-type-on-its-o]] The usage guide says the viewer cannot group a type on its own (contradiction, minor, open)
 - [[ISS-176-three-links-and-references-name-headings-that-no-longer-exis]] Three links and references name headings that no longer exist (gap, minor, open)
 - [[ISS-177-delivered-requirements-miss-what-later-changes-replaced]] Delivered requirements miss what later changes replaced (gap, minor, open)
+- [[ISS-178-the-causes-of-an-incomplete-scan-have-no-count-and-no-exampl]] The causes of an incomplete scan have no count and no example (gap, minor, open)
+- [[ISS-179-the-option-require-complete-accepts-no-expected-causes]] The option require-complete accepts no expected causes (gap, minor, open)
+- [[ISS-180-compiled-classes-older-than-their-sources-are-no-gap]] Compiled classes older than their sources are no gap (gap, major, open)
+- [[ISS-181-a-file-name-that-is-not-ascii-ends-the-scan-without-a-utf-8]] A file name that is not ASCII ends the scan without a UTF-8 locale (gap, major, open)
 
 ## Sources
 
