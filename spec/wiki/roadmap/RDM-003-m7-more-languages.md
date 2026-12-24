@@ -18,4 +18,4 @@ uses: []
 
 # m7: more languages
 
-**Deliverable.** The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. TypeScript projects are analysed only with their own TypeScript ([[FR-161-use-only-the-project-s-typescript]]). [[FR-146-tell-external-packages-of-different-ecosystems-apart]] comes first, so that external packages are told apart before more ecosystems join ([[SRC-068-chat-external-packages-by-ecosystem]]). When it is delivered, the maintainer tags it. The tag is planned as `v0.8.0`.
+**Deliverable.** The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. depviewer no longer downloads a TypeScript of its own ([[FR-161-use-only-the-project-s-typescript]]). [[FR-146-tell-external-packages-of-different-ecosystems-apart]] comes first, so that external packages are told apart before more ecosystems join ([[SRC-068-chat-external-packages-by-ecosystem]]). When it is delivered, the maintainer tags it. The tag is planned as `v0.8.0`.
