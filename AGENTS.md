@@ -5,7 +5,7 @@ unless already loaded. Use the same guide for the root files assigned below.
 
 depviewer scans source dependencies and draws arcs beside a collapsible tree. It also
 checks rules and exposes queries. Keep the binary self-contained and the Go core on
-the standard library. Building needs Go and a JDK 17+ for Java and Kotlin.
+the standard library. Building needs Go and a JDK 17+ for Java and Kotlin, and downloads three Kotlin compilers once.
 
 | Changes | Guide |
 |---|---|

@@ -25,8 +25,8 @@ Each command explains itself: `depviewer --help`, `depviewer check --help`,
 exit codes and links to these docs.
 
 Progress and compiler notes go to stderr. Reports and answers go to stdout, so redirect only stdout
-into a file you parse. A Java scan often prints compile errors, for example for missing libraries or
-for Java code that uses Kotlin code. They do not stop the scan: what cannot be resolved ends up as
+into a file you parse. A Java or Kotlin scan often prints compile errors, for example for missing
+libraries. They do not stop the scan: what cannot be resolved ends up as
 an external `(unresolved)` reference.
 
 The commands below write `before.json`, `deps.json`, `deps-before.json` and `report.json` into the
@@ -133,11 +133,8 @@ violations prove nothing:
 2. If you may run what `fix` suggests, such as `dart pub get`, do it and scan again. depviewer never runs it.
 3. If the gap stays, tell the human what the scan did not see, with its message.
 
-Java code next to Kotlin gives `java-kotlin-references` until you build the project and scan it with `--classes --cp`
-and the compiled classes of all modules. Over MCP, pass `classes: true` together with `classpath`. With the classes
-only in `--cp` or `classpath`, some links to Kotlin members are missing, and no gap says so. Build again
-after each change, because a scan with old classes reports no gap. If you cannot build, tell the human what `limits` names: some calls and accesses in expressions that use Kotlin code
-or its types are not recorded, so a violation there does not show.
+Kotlin code needs a Kotlin compiler. Without one its modules are in `skipped` with the cause `toolchain-missing`:
+build the project once, so that its compiler is in the cache of Gradle or Maven, or set `DEPVIEWER_KOTLIN`.
 
 The violations you added have `"baselined": false`:
 
@@ -167,7 +164,7 @@ The fields you need:
 | `from`, `to` | The two elements: `q` the qualified name (a member where there is one), `path` the file, `group` the group, `key` the element's view key. |
 | `lines`, `refs`, `count` | Where in `from.path` the dependency is, each reference with its kind (`call`, `new`, `uses`, …), and the number of references. |
 | `members` | Only for `no-cycles`, instead of `from` and `to`: the elements of the cycle. Its `refs` name `from`, `to` and `path` each. |
-| `exact` | `false` for Kotlin code, which is resolved by name: the violation can be wrong. |
+| `exact` | `false` only for Kotlin code in a model of v0.6 or older, which resolved it by name: the violation can be wrong. |
 | `new` | With `--before`, on each of a `no-cycles` violation's `refs`: `true` for a dependency the model from before the change lacks. |
 | `resolved` | Fingerprints of baselined violations that are gone. |
 | `summary` | Counts: `error` and `warning` count the violations that are not baselined, then `baselined`, `resolved` and `overlaps` ([reports](usage.md#reports)). |
