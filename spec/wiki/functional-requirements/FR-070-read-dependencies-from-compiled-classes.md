@@ -16,8 +16,8 @@ priority: Could
 lane: backbone
 order: 14
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-09T08:48:26Z"
+delivery: implemented
+delivery-checked: "2026-12-24T20:45:00+00:00"
 ---
 
 # Read dependencies from compiled classes
@@ -28,11 +28,12 @@ Class files of a built project hold every call, field access, `new` and type use
 
 ## Requirement
 
-The option `--classes` of the scan, `check` and `query` reads compiled output (`target/classes`, `target/test-classes`, `build/classes/{kotlin,java}/{main,test}` of each module) and links the dependencies it finds to the source-based model's files, packages and line spans. Compiler-generated classes (Kotlin companions, lambdas, `WhenMappings`, file facades) are mapped back to their source declarations. A call the scan of the sources links to the wrong overload is linked to the overload the compiler chose, and a use between two declarations of the project that the sources miss is added, unless both are in one top-level declaration, where the compiler generates many. Nothing else is removed, and uses of libraries stay as the sources give them, so what bytecode loses (inlined constants, annotations) stays in the model. A class older than its source file and code inlined from another file are left out. Reading the classes runs no build ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]).
+The option `--classes` of the scan, `check` and `query` reads compiled output (`target/classes`, `target/test-classes`, `build/classes/{kotlin,java}/{main,test}` of each module) and links the dependencies it finds to the source-based model's files, packages and line spans. Compiler-generated classes (Kotlin companions, lambdas, `WhenMappings`, file facades) are mapped back to their source declarations. A call of an overloaded function links to the overload the compiler chose, and a use between two declarations of the project that the sources miss is added, unless both are in one top-level declaration, where the compiler generates many. Nothing else is removed, and uses of libraries stay as the sources give them, so what bytecode loses (inlined constants, annotations) stays in the model. A class older than its source file and code inlined from another file are left out. Reading the classes runs no build ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]).
 
 ## Acceptance criteria
 
-- [x] On `test/fixture/` after a build, the Kotlin overload that [[FR-061-resolve-kotlin-names-in-a-fixed-order]] links to the first match is linked to the right overload.
+- [x] On `test/fixture/` after a build, a Kotlin call of an overloaded function links to the right overload, and `--classes` changes no dependency, because [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] already resolves the sources.
+- [x] A call on the result of a library that the scan does not see is added from the classes.
 
 ## Hierarchy
 

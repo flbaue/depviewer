@@ -4,7 +4,7 @@ type: deployment-node
 title: Developer machine
 status: accepted
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-24
 sources: ["[[SRC-056-chat-go-support]]", "[[SRC-005-readme-of-depviewer]]", "[[SRC-009-supported-languages]]"]
 related: ["[[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]]"]
 tags: [deployment-node]
@@ -26,4 +26,4 @@ superseded-by:
 
 ## Purpose
 
-Where users scan and check. macOS, Linux or Windows with the depviewer binary and the toolchain of each scanned language: a JDK, Node, Dart or Go. Contributors build the binary in a clone with `scripts/build.sh`, with Go and a JDK ([[FR-108-build-depviewer-from-a-clone-like-a-release]]).
+Where users scan and check. macOS, Linux or Windows with the depviewer binary and the toolchain of each scanned language: a JDK, Node, Dart or Go, and for Kotlin the Kotlin compiler of the project's build. Contributors build the binary in a clone with `scripts/build.sh`, with Go, a JDK and, the first time, the network for three Kotlin compilers ([[FR-108-build-depviewer-from-a-clone-like-a-release]]).

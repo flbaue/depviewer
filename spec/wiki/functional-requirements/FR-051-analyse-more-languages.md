@@ -4,7 +4,7 @@ type: functional-requirement
 title: Analyse more languages
 status: review
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-24
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-003-adr-0001-architecture-for-language-support]]"]
 related: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]", "[[ISS-068-adding-a-language-changes-many-places-in-the-core]]"]
 tags: [functional-requirement]
@@ -24,7 +24,7 @@ delivery-checked:
 
 ## Rationale
 
-Many teams use C#, Python or Swift, and Kotlin is only approximate today.
+Many teams use C#, Python or Swift, and Kotlin was only approximate.
 
 ## Requirement
 

@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Exclude folders from a scan"
 status: draft
 created: 2026-12-10
-updated: 2026-12-22
+updated: 2026-12-24
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
 related: ["[[ISS-028-selectors-cannot-name-npm-scoped-modules]]"]
 tags: [functional-requirement]
@@ -17,7 +17,7 @@ lane: backbone
 order:
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-22T00:52:31Z"
+delivery-checked: "2026-12-24T20:47:39+00:00"
 ---
 
 # Exclude folders from a scan
@@ -36,7 +36,7 @@ A glob matches `/`-separated paths: `*` within one folder or file name, `**` acr
 
 ## Acceptance criteria
 
-- [ ] `depviewer --no-tests --exclude 'test/**' --exclude build .` on depviewer's repository gives only its own five modules: `depviewer-typescript-extractor`, `depviewer_dart_extractor`, `github.com/flbaue/depviewer`, `depviewer-go-extractor` and `jvm` ([[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]).
+- [ ] `depviewer --no-tests --exclude 'test/**' --exclude build .` on depviewer's repository gives only its own modules: `depviewer-typescript-extractor`, `depviewer_dart_extractor`, `github.com/flbaue/depviewer`, `depviewer-go-extractor`, `jvm` and the four source roots of its plugin for Kotlin ([[FR-117-scan-java-and-kotlin-files-outside-every-source-root]]).
 - [ ] With `test/fixture-ts-mono/architecture.json` holding `"exclude": ["packages/app"]`, the scan of `test/fixture-ts-mono/`, `check`, `query cycles` and `query dependents 'module:*acme/core'` leave `@acme/app` out. Without that file, `--exclude packages/core` leaves `@acme/core` out of the scan, and `query dependents 'module:*acme/core'` then exits 2 with "selects nothing". Until the `@` criterion of [[FR-027-select-code-by-patterns]] is built, a selector cannot name `@acme/core` exactly ([[ISS-028-selectors-cannot-name-npm-scoped-modules]]).
 - [ ] `--exclude 'packages/core/src/price.ts'` leaves `price.ts` out of the model of `test/fixture-ts-mono/`, and `packages/core/src/index.ts` stays.
 - [ ] A scan without `--views` and `query cycles`, next to an `architecture.json` that is not valid JSON, each print a warning and exit as they do without the file. `check` there exits 2.

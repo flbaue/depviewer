@@ -4,20 +4,20 @@ type: functional-requirement
 title: "Map Kotlin declarations to model elements"
 status: review
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-24
 sources: ["[[SRC-012-spec-kotlin-support]]"]
 related: ["[[ISS-029-source-sets-that-declare-one-class-share-one-node]]", "[[ISS-047-kotlin-drops-the-declaration-after-a-property-without-an-ini]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
-parent: ["[[FR-004-analyse-kotlin-by-name]]"]
+parent: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
 building-blocks: ["[[BB-008-kotlin-scanner]]"]
 priority: Must
 lane: backbone
 order: 1
 goal: []
-delivery: outdated
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery: implemented
+delivery-checked: "2026-12-24T20:45:00+00:00"
 ---
 
 # Map Kotlin declarations to model elements
@@ -39,10 +39,10 @@ Kotlin sources come from `src/<set>/kotlin` (test sets flagged), from Java sourc
 | `object`, `companion object` (unnamed: `Companion`) | `object` |
 | `typealias` | `typealias` |
 | primary and secondary constructors, named `Order(String, Int)` | `ctor` |
-| `fun`, extension functions as `Receiver.name(...)` | `method` |
+| `fun`, extension functions as `Receiver.name(...)`, with the receiver's own name and its type arguments, such as `Entry<String,Int>.name(...)` | `method` |
 | `val`/`var`, constructor `val`/`var` parameters | `field` |
 
-Top-level functions and properties are children of their file. Types are qualified `pkg.Outer.Inner`, top-level members belong to the file facade `pkg.FileNameKt` or the `@file:JvmName`. `private`, `protected` and default map to the Java visibilities, `internal` to package level. Local functions and classes are not elements; their references count for the enclosing declaration. The references of an `object` or `fun` on the line after a binary operator, a condition or `else` are left out.
+Top-level functions and properties are children of their file. Types are qualified `pkg.Outer.Inner`, top-level members belong to the file facade `pkg.FileNameKt` or the `@file:JvmName`. `private`, `protected` and default map to the Java visibilities, `internal` to package level. Local functions and classes are not elements; their references count for the enclosing declaration.
 
 ## Acceptance criteria
 
@@ -53,5 +53,5 @@ Top-level functions and properties are children of their file. Types are qualifi
 
 ## Hierarchy
 
-- **Parent:** [[FR-004-analyse-kotlin-by-name]]
+- **Parent:** [[FR-052-analyse-kotlin-with-the-kotlin-compiler]]
 - **Children:** none.

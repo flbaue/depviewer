@@ -2,7 +2,7 @@
 id: FR-004
 type: functional-requirement
 title: Analyse Kotlin by name
-status: review
+status: deprecated
 created: 2026-11-27
 updated: 2026-12-24
 sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-009-supported-languages]]"]
@@ -16,11 +16,13 @@ priority: Must
 lane: backbone
 order: 3
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-06T17:42:54Z"
+delivery: removed
+delivery-checked: "2026-12-24T20:45:00+00:00"
 ---
 
 # Analyse Kotlin by name
+
+**Deprecated** on 2026-12-24: [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] replaces the parser and the resolution by name, which are gone.
 
 ## Rationale
 
@@ -39,7 +41,4 @@ Kotlin projects must be scannable with only a JDK ([[QR-009-a-project-scans-with
 ## Hierarchy
 
 - **Parent:** [[FR-001-scan-a-code-base-into-one-model]]
-- **Children:** [[FR-060-map-kotlin-declarations-to-model-elements]], [[FR-061-resolve-kotlin-names-in-a-fixed-order]], [[FR-062-link-java-references-to-kotlin-declarations]].
-
-> [!note] Open points
-> Results are approximate until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], see [[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]].
+- **Children:** [[FR-061-resolve-kotlin-names-in-a-fixed-order]].
