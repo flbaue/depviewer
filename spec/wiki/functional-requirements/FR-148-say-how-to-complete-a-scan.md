@@ -17,7 +17,7 @@ lane: backbone
 order:
 goal: ["[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
 delivery: implemented
-delivery-checked: "2026-12-24T15:12:27+00:00"
+delivery-checked: "2026-12-24T15:15:35+00:00"
 ---
 
 # Say how to complete a scan
