@@ -221,7 +221,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-145-report-the-gaps-of-a-scan-in-check]] Report the gaps of a scan in check (requirement, Should, m13-edit-mode, review)
 - [[FR-146-tell-external-packages-of-different-ecosystems-apart]] Tell external packages of different ecosystems apart (requirement, Could, m7-more-languages, draft)
 - [[FR-147-use-the-project-s-toolchain-on-every-scan]] Use the project's toolchain on every scan (requirement, Should, m13-edit-mode, review)
-- [[FR-148-say-how-to-complete-a-scan]] Say how to complete a scan (requirement, Should, m13-edit-mode, draft)
+- [[FR-148-say-how-to-complete-a-scan]] Say how to complete a scan (requirement, Should, m13-edit-mode, review)
 - [[FR-149-shape-the-architecture-in-edit-mode]] Shape the architecture in edit mode (feature, Should, m13-edit-mode, draft)
 - [[FR-150-open-a-project-in-edit-mode]] Open a project in edit mode (requirement, Should, m13-edit-mode, draft)
 - [[FR-151-group-code-on-a-draft]] Group code on a draft (requirement, Should, m13-edit-mode, draft)

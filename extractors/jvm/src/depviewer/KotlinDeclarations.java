@@ -15,6 +15,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
     final List<Object[]> receivers = new ArrayList<>();    // {funIdx, KtFile, start, end, types}
     final Map<Integer, Integer> companion = new HashMap<>();
     final Map<Integer, String> filePkg = new HashMap<>();
+    final Map<Integer, KtFile> fileOf = new HashMap<>();
     // lookup tables, built in resolveAll()
     final Map<Integer, Map<String, List<Integer>>> members = new HashMap<>();
     final Map<String, Map<String, List<Integer>>> topLevel = new HashMap<>();
@@ -52,13 +53,11 @@ abstract class KotlinDeclarations extends KotlinTokens {
     static String relative(Root root, Path file) { return root.projectDir.relativize(file).toString().replace('\\', '/'); }
 
     /** Runs a step on a file. One that the parser gives up on is an error of that file and stops no scan. */
-    boolean attempt(KtFile f, Runnable step) {
+    void attempt(KtFile f, Runnable step) {
         try {
             step.run();
-            return true;
         } catch (RuntimeException | StackOverflowError e) {
             bad(f.root, f.root.projectDir.resolve(f.path), notInFull(e));
-            return false;
         }
     }
 
@@ -74,6 +73,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         fn.loc = f.loc;
         f.node = fn;
         filePkg.put(fn.idx, f.pkg);
+        fileOf.put(fn.idx, f);
         String facade = qual(f.pkg, f.facade);   // Java sees top-level functions as FileKt.fn()
         byId.putIfAbsent("T:" + facade, fn);
         byId.putIfAbsent("T:" + Copies.prefix(f.root.place) + facade, fn);
@@ -210,6 +210,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         n.simple = name;
         mods(n, mods, f);
         n.isStatic = kind.equals("object");
+        place(n, f, i, k);   // for a body the parser gives up in
         if (mods.contains("expect")) expected.add(n.idx);
         if (mods.contains("companion") && !owner.kind.equals("file")) companion.put(owner.idx, n.idx);
         List<Integer> inner = plus(types, n.idx);
@@ -354,7 +355,7 @@ abstract class KotlinDeclarations extends KotlinTokens {
         if (f.is(k, "(")) return declEnd(f, k, e);   // destructuring declaration
         int recvStart = k, recvEnd = -1;
         while (f.ident(k) && f.is(k + 1, ".") && f.ident(k + 2)) { recvEnd = k + 1; k += 2; }
-        if (!f.t.get(Math.min(k, f.t.size() - 1)).ident) return k;
+        if (k >= f.t.size() || !f.t.get(k).ident) return k;
         String name = f.t.get(k).s;
         k++;
         int ts = -1, te = -1;

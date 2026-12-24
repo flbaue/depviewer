@@ -418,9 +418,28 @@ bad_tree backtick; printf 'package a\nclass Bad { fun b(o: Other) { ``; ``.x(); 
 bad_facts 0 "" main:a.Bad 'main:a.Bad.b > main:a.Other.o'
 bad_tree name; printf 'package a\nclass Bad\nfun top() { }\n' > "$D/.kt"
 bad_facts 0 "" main:a.Bad
+bad_tree property; printf 'package a\nclass Bad { fun b(o: Other) { o.o() } }\nval' > "$D/Bad.kt"
+bad_facts 0 "" main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+# An import with a dot too many, used by a type and by an extension on an alias of it.
+bad_tree import; printf 'package a\nimport java.util. .UUID\ntypealias L = UUID\nfun L.ext() = 1\nclass Bad { fun b(o: Other) { o.o() } }\n' > "$D/Bad.kt"
+bad_facts 0 "" main:a.Bad 'main:a.Bad.b > main:a.Other.o'
 # What no case above foresees: a file the parser gives up on, while it reads the text and while it reads the declarations.
 bad_tree lexer; python3 -I -c 'print("package a\nval s = " + "\"${" * 20000 + "1" + "}\"" * 20000)' > "$D/Bad.kt"
 bad_facts 1 'java:   src/main/kotlin/a/Bad.kt: not read in full'
-bad_tree nested; python3 -I -c 'print("package a\n" + "class A { " * 20000 + "}" * 20000)' > "$D/Bad.kt"
-bad_facts 1 'java:   src/main/kotlin/a/Bad.kt: not read in full'
+# One that it gives up on while it resolves names, for Kotlin and for Java code that uses it.
+bad_tree chain; python3 -I -c '
+print("package a\nclass Bad { fun b(o: Other) { o.o() } }\nobject Deep : C0()")
+for i in range(20000): print(f"open class C{i} : C{i + 1}()")' > "$D/Bad.kt"
+sets_src main/java/a/U.java 'package a; class U { void u() { Deep.INSTANCE.x(); } }'
+for opt in "" --classes; do
+  sets_facts $opt main:a.Bad 'main:a.Good.g > main:a.Other.o' 'main:a.J.k > main:a.K' main:a.U.u
+  grep -qF 'java:   src/main/kotlin/a/Bad.kt: not read in full' "$L.log" || { cat "$L.log"; fail "the scan does not name the file with the chain"; }
+done
+# What the parser read before it gave up stays, with the lines the contract asks for.
+bad_tree partial; python3 -I -c 'print("package a\nclass Bad { fun b(o: Other) { o.o() } }\n" + "class A { " * 20000 + "}" * 20000)' > "$D/Bad.kt"
+bad_facts 1 'java:   src/main/kotlin/a/Bad.kt: not read in full' main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+python3 -I -c '
+import json, sys
+sys.exit(any(n["k"] not in ("module", "package", "file") and not n["k"].startswith("ext") and not n.get("l") for n in json.load(open(sys.argv[1]))["nodes"]))' "$L.json" \
+  || fail "a declaration of a file that was not read in full has no line"
 }

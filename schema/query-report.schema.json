@@ -11,10 +11,67 @@
     { "$ref": "#/definitions/allowed" }
   ],
   "definitions": {
+    "gaps": {
+      "description": "What the scan did not see. null when the answer read no model.",
+      "type": ["object", "null"],
+      "required": ["skipped", "empty", "errors", "limits"],
+      "properties": {
+        "skipped": {
+          "description": "The modules that were not scanned. null when the model does not say, because an earlier version wrote it.",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "required": ["module", "language", "reason", "causes"],
+            "properties": { "module": {"type": "string"}, "language": {"type": "string"}, "reason": {"type": "string"}, "causes": {"$ref": "#/definitions/causes"} }
+          }
+        },
+        "empty": {
+          "description": "The modules that were scanned but have no file of the language in the model, for example because of Go build constraints.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["module", "language"],
+            "properties": { "module": {"type": "string"}, "language": {"type": "string"} }
+          }
+        },
+        "errors": {
+          "description": "The errors the tools reported, per language. The language is null when the model does not name it.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["language", "count", "causes"],
+            "properties": { "language": {"type": ["string", "null"]}, "count": {"type": "integer", "minimum": 1}, "causes": {"$ref": "#/definitions/causes"} }
+          }
+        },
+        "limits": {
+          "description": "The kinds of dependency that a scan of the language never records.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["language", "kind"],
+            "properties": { "language": {"type": "string"}, "kind": {"type": "string"} }
+          }
+        }
+      }
+    },
+    "causes": {
+      "description": "Why, and what to try. Empty when the model does not say. docs/incomplete-results.md explains each code. More codes can come without a new version.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "module", "message", "fix"],
+        "properties": {
+          "code": { "description": "The stable name of the cause, for example java-library-missing.", "type": "string" },
+          "module": { "description": "null when it is not known.", "type": ["string", "null"] },
+          "message": { "description": "What happened and what it means for the result.", "type": "string" },
+          "fix": { "description": "What to try. null when there is nothing to do.", "type": ["string", "null"] }
+        }
+      }
+    },
     "elements": {
       "description": "The answer of dependents and dependencies.",
       "type": "object",
-      "required": ["format", "title", "generated", "analysis", "command", "selectors", "level", "elements"],
+      "required": ["format", "title", "generated", "analysis", "gaps", "command", "selectors", "level", "elements"],
       "properties": {
         "format": {
           "description": "The version of the format. New fields can come without a new version.",
@@ -28,6 +85,7 @@
           "type": ["array", "null"],
           "items": { "$ref": "#/definitions/analysis" }
         },
+        "gaps": { "$ref": "#/definitions/gaps" },
         "command": { "type": "string", "enum": ["dependents", "dependencies"] },
         "selectors": {
           "description": "The selectors of the question.",
@@ -57,7 +115,7 @@
     "path": {
       "description": "The answer of path.",
       "type": "object",
-      "required": ["format", "title", "generated", "analysis", "command", "selectors", "level", "path"],
+      "required": ["format", "title", "generated", "analysis", "gaps", "command", "selectors", "level", "path"],
       "properties": {
         "format": {
           "description": "The version of the format. New fields can come without a new version.",
@@ -71,6 +129,7 @@
           "type": ["array", "null"],
           "items": { "$ref": "#/definitions/analysis" }
         },
+        "gaps": { "$ref": "#/definitions/gaps" },
         "command": { "type": "string", "enum": ["path"] },
         "selectors": {
           "description": "The selectors of the question.",
@@ -98,7 +157,7 @@
     "cycles": {
       "description": "The answer of cycles.",
       "type": "object",
-      "required": ["format", "title", "generated", "analysis", "command", "selectors", "level", "cycles"],
+      "required": ["format", "title", "generated", "analysis", "gaps", "command", "selectors", "level", "cycles"],
       "properties": {
         "format": {
           "description": "The version of the format. New fields can come without a new version.",
@@ -112,6 +171,7 @@
           "type": ["array", "null"],
           "items": { "$ref": "#/definitions/analysis" }
         },
+        "gaps": { "$ref": "#/definitions/gaps" },
         "command": { "type": "string", "enum": ["cycles"] },
         "selectors": {
           "description": "The selectors of the question.",
@@ -137,7 +197,7 @@
     "allowed": {
       "description": "The answer of allowed.",
       "type": "object",
-      "required": ["format", "title", "generated", "analysis", "command", "selectors", "level", "allowed", "rules"],
+      "required": ["format", "title", "generated", "analysis", "gaps", "command", "selectors", "level", "allowed", "rules"],
       "properties": {
         "format": {
           "description": "The version of the format. New fields can come without a new version.",
@@ -151,6 +211,7 @@
           "type": ["array", "null"],
           "items": { "$ref": "#/definitions/analysis" }
         },
+        "gaps": { "$ref": "#/definitions/gaps" },
         "command": { "type": "string", "enum": ["allowed"] },
         "selectors": {
           "description": "The selectors of the question.",
@@ -297,6 +358,7 @@
         "source": { "description": "Where the tool was found: override, project, path or pinned.", "type": ["string", "null"] },
         "exact": { "description": "false for a language that is resolved by name, such as Kotlin.", "type": "boolean" },
         "errors": { "description": "The errors the tool reported. Left out at 0.", "type": "integer", "minimum": 1 },
+        "causes": { "description": "Why there are errors. Left out without errors.", "allOf": [{ "$ref": "#/definitions/causes" }] },
         "extractor": {
           "type": "object",
           "required": ["name", "version"],

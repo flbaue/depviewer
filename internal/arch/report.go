@@ -332,7 +332,7 @@ func JSONReport(model *jsonv.Object, vs []*Violation, g *Graph, groups map[strin
 	s := Summarize(vs, len(resolved), overlaps)
 	r.Set("summary", jsonv.NewObject().Set("error", s.Error).Set("warning", s.Warning).Set("baselined", s.Baselined).
 		Set("resolved", s.Resolved).Set("overlaps", s.Overlaps))
-	r.Set("gaps", gaps.json())
+	r.Set("gaps", gaps.JSON())
 	list := []any{}
 	for _, v := range Sorted(vs, g) {
 		list = append(list, violationJSON(v, g, groups[v.View]))

@@ -19,7 +19,7 @@ func TestHTML(t *testing.T) {
 	if !strings.HasPrefix(html, `<script>const D = {"format":1,"title":"shop",`) || strings.Contains(html, "DEPS_DATA") || strings.Count(html, `"title":"shop"`) != 2 {
 		t.Errorf("html = %s", html)
 	}
-	if !strings.HasSuffix(errOut, "-> "+filepath.Join(e.dir, "deps.html")+"\n") {
+	if !strings.Contains(errOut, "-> "+filepath.Join(e.dir, "deps.html")+"\n") {
 		t.Errorf("log = %s", errOut)
 	}
 	tpl := filepath.Join(e.dir, "t.html")

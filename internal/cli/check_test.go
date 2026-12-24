@@ -278,7 +278,7 @@ func TestCheckScan(t *testing.T) {
 	writeFile(t, filepath.Join(p, "architecture.json"), `{"views": [{"id": "v", "groups": [], "rules": [{"id": "all", "kind": "no-ungrouped"}]}]}`, 0o644)
 	code, out, errOut := scanWith("check", "--title", "T", "--cp", "lib", "--classes", p)
 	wantRun(t, "scan", code, out, 1, "src/main/java/A.java  error  all  module p is in no group\n"+
-		"gap  empty  p (jvm): every file was left out, the messages of the scan say why\ngap  errors  jvm: 1\n"+
+		"gap  empty  p (jvm): every file was left out, the messages of the scan say why\ngap  errors  jvm: 1 (other-errors)\n"+
 		"errors: 1, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n")
 	if !strings.Contains(errOut, "Scanning 1 Java and 0 Kotlin files") {
 		t.Errorf("scan log: %q", errOut)

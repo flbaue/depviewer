@@ -100,6 +100,7 @@ for mode in process error init constructor; do
   GEN_MODE=$mode dv -o "$W/crash.json" "$W/crash" > "$W/crash.log" 2>&1 || { cat "$W/crash.log"; fail "a processor that crashes ($mode) fails the scan"; }
   grep -q "^java: an annotation processor crashed, so its javac run is repeated without processors: .*gen" "$W/crash.log" \
     || { cat "$W/crash.log"; fail "the crash of a processor ($mode) is not named"; }
+  grep -q "^note: .*: processor-crashed: " "$W/crash.log" || { cat "$W/crash.log"; fail "a crash ($mode) is not named as the cause (FR-148)"; }
   python3 -I test/checks/crashed.py "$OUT/fixture.json" "$W/crash.json" one || { cat "$W/crash.log"; fail "a crash ($mode) changes the model"; }
   GEN_MODE=$mode dv -o "$M.json" "$M" > "$M.log" 2>&1 || { cat "$M.log"; fail "a crash ($mode) in several javac runs fails the scan"; }
   python3 -I test/checks/crashed.py "$M-none.json" "$M.json" some || { cat "$M.log"; fail "a crash ($mode) in several javac runs changes the model"; }

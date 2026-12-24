@@ -34,7 +34,7 @@ Kotlin projects must be scannable with only a JDK ([[QR-009-a-project-scans-with
 
 - [ ] `test/checks/jvm.py` passes for the Kotlin parts of `test/fixture/`.
 - [ ] `NotificationService.INSTANCE.register(...)` from Java links to the Kotlin member, not to *External › (unresolved)*.
-- [ ] With one `.kt` file that holds a byte that is not UTF-8, the scan writes a model with the declarations of every file, names the file and counts one error for Kotlin.
+- [ ] With one `.kt` file that has a byte that is not UTF-8 in a comment, the scan writes a model with the declarations of every file, names the file and counts one error for Kotlin.
 
 ## Hierarchy
 

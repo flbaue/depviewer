@@ -26,9 +26,7 @@ final class KotlinScanner extends KotlinTypes {
             }
         });
         KotlinCopies names = new KotlinCopies();
-        for (KtFile f : files) {
-            if (!attempt(f, () -> names.read(f))) f.start = f.t.size();   // the model gets the file without its declarations
-        }
+        for (KtFile f : files) attempt(f, () -> names.read(f));   // the model gets what is read before an error
         Copies.settle();
         for (KtFile f : files) attempt(f, () -> declare(f));
     }
@@ -76,8 +74,14 @@ final class KotlinScanner extends KotlinTypes {
         readAliases();
         for (Object[] r : typeRefs) attempt((KtFile) r[1], () -> typeOfValue(r));
         for (Object[] r : receivers) attempt((KtFile) r[1], () -> extension(r));
-        for (Object[] p : javaToKotlin) javaMemberRef((Raw) p[0], (int) p[1], (boolean) p[2]);
+        for (Object[] p : javaToKotlin) attempt(fileOf((int) p[1]), () -> javaMemberRef((Raw) p[0], (int) p[1], (boolean) p[2]));
         for (Span sp : spans) attempt(sp.f, () -> refs(sp));
+    }
+
+    /** The Kotlin file of a declaration, or of a facade, which is the file itself. */
+    private KtFile fileOf(int node) {
+        while (!nodes.get(node).kind.equals("file")) node = nodes.get(node).parent;
+        return fileOf.get(node);
     }
 
     /** The supertype an entry of superRefs names, with its extends or implements edge. */

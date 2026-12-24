@@ -37,6 +37,7 @@ classes|the dependencies of the compiled classes (--classes)
 toolchain|the toolchain of the project, which every scan uses
 format|the format of the model, older and newer models
 gaps|what check says and does when a scan did not see everything
+causes|why a scan is not complete and what to try
 contract|the extractor contract
 jdk|the JDK and the resources the core finds
 build|scripts/build.sh, with and without a JDK
@@ -169,6 +170,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/toolchain.sh
 . scripts/check/format.sh
 . scripts/check/gaps.sh
+. scripts/check/causes.sh
 . scripts/check/core.sh
 . scripts/check/build.sh
 . scripts/check/rules.sh

@@ -105,14 +105,17 @@ type module struct {
 	failed             bool   // go/packages failed: no files, no provenance
 	files              []reqFile
 	pkgs               []*packages.Package
-	built              []pass   // the files that are in the model, with their package
-	errors             int      // of the load and the type checker
-	excluded           int      // files the build left out by constraints
-	cgo                int      // files with import "C"
-	requires           []string // the module paths go.mod requires
-	badDir             int      // files in a folder whose name is no valid import path
-	unparsed           int      // files that do not parse
-	missing            []string
+	built              []pass          // the files that are in the model, with their package
+	errors             int             // of the load and the type checker
+	excluded           int             // files the build left out by constraints
+	cgo                int             // files with import "C"
+	requires           []string        // the module paths go.mod requires
+	badDir             int             // files in a folder whose name is no valid import path
+	unparsed           int             // files that do not parse
+	missing            []string        // the packages of modules that are not downloaded
+	others             bool            // another import failed
+	missingIn, otherIn map[string]bool // the files with a missing package, and those with errors other than imports
+	unloaded           string          // the cause when it did not load
 }
 
 // group is the load a module belongs to: its go.work, or the module alone (FR-053).
@@ -262,9 +265,6 @@ func (e *extractor) build() {
 		for _, pf := range m.built {
 			e.edgesOf(m, pf.abs, pf.p, pf.af)
 		}
-		if len(m.missing) > 0 {
-			note("%s: %d hint(s): run 'go mod download' for %s", m.name, len(m.missing), strings.Join(m.missing, ", "))
-		}
 	}
 }
 
@@ -367,7 +367,7 @@ func (e *extractor) write() {
 		return edges[i].Kind < edges[j].Kind
 	})
 	langs, errors := e.provenance()
-	out := map[string]any{"contract": 1, "language": "go", "errors": errors, "languages": langs,
+	out := map[string]any{"contract": 1, "language": "go", "errors": errors, "languages": langs, "causes": e.causes(),
 		"skipped": e.skipped, "nodes": e.nodes, "externals": e.externals, "edges": edges}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetEscapeHTML(false)
