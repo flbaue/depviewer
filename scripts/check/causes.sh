@@ -74,6 +74,14 @@ causes_of nested "$W/java" java/java-kotlin-references java/other-errors
 printf 'package p.k\n\nclass Comp {\n    class In\n    companion object {\n        @JvmStatic fun of(): Comp = Comp()\n        const val MAX = 1\n    }\n}\n' > "$W/java/src/main/kotlin/p/k/Comp.kt"
 printf 'package p;\n\nimport p.k.Comp.*;\nimport p.k.Comp.Companion;\nimport static p.k.Comp.of;\nimport static p.k.Comp.*;\nimport static p.k.KKt.*;\n\nclass E { In in; int g() { of(); top(); return MAX + p.k.Comp.Companion.of().hashCode(); } }\n' > "$J/E.java"
 causes_of companion "$W/java" java/java-kotlin-references
+printf 'package p.k\n\nobject Obj {\n    fun go() {}\n}\n' > "$W/java/src/main/kotlin/p/k/Obj.kt"
+printf 'package p;\n\nimport static p.k.Obj.INSTANCE;\n\nclass E { void g() { INSTANCE.go(); } }\n' > "$J/E.java"
+causes_of instance "$W/java" java/java-kotlin-references
+# A class that a Kotlin type of the project does not have is no library.
+for name in 'p.k.Base.Gone' 'static p.k.Base.Gone.x'; do
+  printf 'package p;\n\nimport %s;\n\nclass E { int x = "s"; }\n' "$name" > "$J/E.java"
+  causes_of nolibrary "$W/java" java/java-kotlin-references java/other-errors
+done
 rm "$J/A.java" "$J/D.java"
 # A class that the project's own Kotlin package does not have is no library.
 printf 'package p;\n\nimport p.k.Gone;\n\nclass E { Gone g; }\n' > "$J/E.java"

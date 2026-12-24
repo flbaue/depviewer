@@ -90,7 +90,7 @@ final class Errors {
         Node n = kotlin(name, root);
         if (n != null || isPackage && kotlinPackages().contains(name)) {
             cause(root.module, KOTLIN, null);
-        } else if (ours(name, isPackage)) {
+        } else if (ours(name, isPackage, root)) {
             others.put(src, root);
         } else {
             libraries.add(src);
@@ -158,6 +158,7 @@ final class Errors {
     /** Whether one of the types, or its companion, declares a member that Java code calls by this name. */
     private static boolean declares(Set<Node> types, String name) {
         if (types.isEmpty()) return false;
+        if (name.equals("INSTANCE") && types.stream().anyMatch(n -> n.kind.equals("object"))) return true;   // what Java calls a Kotlin object
         for (Node n : nodes) {
             Node in = n.parent < 0 ? null : nodes.get(n.parent);
             if (in == null || !types.contains(in) && !(in.kind.equals("object") && in.parent >= 0 && types.contains(nodes.get(in.parent)))) continue;
@@ -183,9 +184,9 @@ final class Errors {
         if (name != null) names.add(name);
     }
 
-    /** Whether a class or package that is not Kotlin belongs to the project's code. */
-    private boolean ours(String name, boolean isPackage) {
-        for (String q = name; !q.isEmpty(); q = packageOf(q)) if (Copies.java.containsKey(q)) return true;   // a member of a class of the project
+    /** Whether a class or package that is no Kotlin code belongs to the project, or would if it existed. */
+    private boolean ours(String name, boolean isPackage, Root root) {
+        for (String q = name; !q.isEmpty(); q = packageOf(q)) if (Copies.java.containsKey(q) || kotlin(q, root) != null) return true;   // a member of a class of the project
         String p = isPackage ? name : packageOf(name);
         return javaPackages().contains(p) || kotlinPackages().contains(p);
     }
