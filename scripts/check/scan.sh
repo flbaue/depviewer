@@ -88,6 +88,21 @@ else
 fi
 }
 
+# The fixtures and the undeclared names with the oldest TypeScript of the supported range (QR-017, ISS-116).
+ts_oldest() {
+need_oldest_ts
+[ -n "$OLDEST_TS" ] || return 0
+for p in test/fixture-ts "$OUT/fixture-ts-mono" "$U"; do
+  L="$OUT/ts-oldest-$(basename "$p")"; rm -f "$L.json"
+  DEPVIEWER_TYPESCRIPT="$OLDEST_TS" dv -o "$L.json" "$p" 2> "$L.log" || { cat "$L.log"; fail "scan of $p with TypeScript $OLDEST_TS_VERSION failed"; }
+  grep -qF "TypeScript/JavaScript: typescript $OLDEST_TS_VERSION (override: $OLDEST_TS)" "$L.log" && ! grep -q 'extractor failed' "$L.log" \
+    || { cat "$L.log"; fail "$p was not scanned with TypeScript $OLDEST_TS_VERSION"; }
+done
+python3 -I test/checks/typescript.py "$OUT/ts-oldest-fixture-ts.json"
+python3 -I test/checks/typescript_mono.py "$OUT/ts-oldest-fixture-ts-mono.json"
+grep -q '^note: 3 TypeScript/JavaScript errors' "$L.log" || { cat "$L.log"; fail "TypeScript $OLDEST_TS_VERSION: three undeclared names must be three errors"; }
+}
+
 step_ts() {
 step "TypeScript/JavaScript (spec/wiki/functional-requirements/FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler.md)"
 if [ -n "$HAVE_TS" ]; then
@@ -122,11 +137,12 @@ class K { m() { return this.unknown; } }
 export { K as Named };
 JS
   cat > "$U/src/tags.jsx" <<'JS'
-export const drawn = <svg xlink:href="#a"><a:b /><Ghost.Item.Part>t</Ghost.Item.Part></svg>;
+export const drawn = <svg xlink:href="#a"><a:b /><Foo:bar /><Ghost.Item.Part>t</Ghost.Item.Part></svg>;
 JS
   printf '// @ts-check\nexport function brokenToo() { return missingInChecked(); }\n' > "$U/src/checked.js"
   dv -o "$U.json" "$U" 2> "$U.log" || { cat "$U.log"; fail "scan of undeclared names failed"; }
   grep -q '^note: 3 TypeScript/JavaScript errors' "$U.log" || { cat "$U.log"; fail "three undeclared names must be three errors"; }
+  ts_oldest
 
   # pnpm links typescript into each package's own node_modules: still one run for both.
   M="$OUT/fixture-ts-pnpm"; rm -rf "$M" && cp -R "$OUT/fixture-ts-mono" "$M"

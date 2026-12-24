@@ -4,7 +4,7 @@ type: constraint
 title: Extractors pin their dependencies
 status: accepted
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-24
 sources: ["[[SRC-056-chat-go-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-003-adr-0001-architecture-for-language-support]]"]
 related: ["[[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]]", "[[ISS-024-small-contradictions-between-pages]]"]
 tags: [constraint]
@@ -17,4 +17,4 @@ category: technical
 
 **Rationale / origin.** Results must not change because a dependency moved.
 
-**Impact.** The `go-versions` job in `.github/workflows/check.yml` tests Go 1.26.0 and the latest stable Go release. The main check runs with JDK 17, Node.js 22 and Dart 3.12.0. JDK 25 provides a separate compilation and lint check. The other supported versions of Java, Node.js and Dart are not tested ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]).
+**Impact.** The `go-versions` job in `.github/workflows/check.yml` tests Go 1.26.0 and the latest stable Go release. The main check runs with JDK 17, Node.js 22 and Dart 3.12.0. JDK 25 provides a separate compilation and lint check. The TypeScript fixtures are scanned with the pinned version and with 5.0.2, the oldest supported one. The other supported versions of Java, Node.js and Dart are not tested ([[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]).

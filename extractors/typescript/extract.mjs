@@ -312,7 +312,7 @@ function isUnresolved(sf, id) {
   const p = id.parent;
   let tag = p; // <Foo.Bar> is one name with its members
   while (ts.isPropertyAccessExpression(tag)) tag = tag.parent;
-  if (ts.isJsxClosingElement(tag) || ts.isJsxNamespacedName(p) || ts.isJsxOpeningLikeElement(p) && /^[a-z]/.test(id.text)) return false; // counted at <Foo>; <div> is no name
+  if (ts.isJsxClosingElement(tag) || ts.isJsxNamespacedName?.(p) || ts.isJsxOpeningLikeElement(p) && /^[a-z]|:/.test(id.text)) return false; // counted at <Foo>; <div> is no name, nor is <A:b>, one identifier in 5.0
   return !ts.isMetaProperty(p) && !ts.isJsxAttribute(p) &&
     !((ts.isBreakOrContinueStatement(p) || ts.isLabeledStatement(p)) && p.label === id);
 }

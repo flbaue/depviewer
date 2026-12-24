@@ -17,7 +17,7 @@ testable: true
 
 **Q42 dimensions.** Reliable, maintainable.
 
-A supported range is a promise that has to be checked and kept up to date ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]). Without a test it can be wrong: TypeScript 5.0 is in the range but crashes the extractor ([[ISS-116-typescript-5-0-is-declared-supported-but-crashes-the-extract]]). Requested by the maintainer on 2026-12-24.
+A supported range is a promise that has to be checked and kept up to date ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]). Without a test it can be wrong: TypeScript 5.0 was in the range but crashed the extractor ([[ISS-116-typescript-5-0-is-declared-supported-but-crashes-the-extract]]). Requested by the maintainer on 2026-12-24.
 
 **Scenario (Q42 quality scenario).**  <!-- follows [[Q42]], https://quality.arc42.org -->
 - **Source.** A [[STK-005-contributors|contributor]] who changes an extractor or its range, or a new release of a toolchain.

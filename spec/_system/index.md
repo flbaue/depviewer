@@ -480,7 +480,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-113-a-scan-runs-a-gopackagesdriver-found-on-the-path]] A scan runs a gopackagesdriver found on the PATH (question, minor, open)
 - [[ISS-114-one-unreadable-folder-may-fail-the-scan-of-every-language]] One unreadable folder may fail the scan of every language (risk, minor, open)
 - [[ISS-115-one-deeply-nested-file-loses-all-typescript-and-javascript-c]] One deeply nested file loses all TypeScript and JavaScript code (gap, major, open)
-- [[ISS-116-typescript-5-0-is-declared-supported-but-crashes-the-extract]] TypeScript 5.0 is declared supported but crashes the extractor (gap, major, open)
+- [[ISS-116-typescript-5-0-is-declared-supported-but-crashes-the-extract]] TypeScript 5.0 is declared supported but crashes the extractor (gap, major, resolved)
 - [[ISS-117-a-tsconfig-that-only-references-other-configs-is-read-as-emp]] A tsconfig that only references other configs is read as empty (gap, major, open)
 - [[ISS-118-exported-destructured-constants-lose-their-file]] Exported destructured constants lose their file (gap, major, open)
 - [[ISS-119-a-lazy-import-gives-no-edge]] A lazy import gives no edge (ambiguity, major, open)
