@@ -23,9 +23,9 @@ resolved: null
 **Affects.** [[FR-051-analyse-more-languages]], [[BB-016-go-scanner-core]], [[FR-054-analyse-c]], [[FR-055-analyse-python]], [[FR-056-analyse-swift]].
 
 **Context / evidence.**
-- Nine functions of `internal/toolchain` branch on the language: `Scan`, `checkResources`, `useBundle`, `toolName`, `hint`, `candidates`, `passOver`, `describe` and `extractorCommand`.
-- More places are in `internal/cli/scan.go`, `internal/arch/graph.go:232`, `viewer/20-data.js:65` and `viewer/30-analysis.js:140`. Step 4 of `extractors/AGENTS.md` lists the places to change by hand.
-- A forgotten place fails quietly: without its case in `language()`, its files have no language, and their references count as exact even when the extractor resolves by name.
+- Ten functions of `internal/toolchain` branch on the language: `Scan`, `checkResources`, `useBundle`, `ecosystem`, `toolName`, `hint`, `candidates`, `passOver`, `describe` and `extractorCommand`.
+- More places are in `internal/cli/scan.go`, `LanguageOf()` in `internal/model/format.go`, `langOf()` and `LANG_LABEL` in `viewer/20-data.js` and `LANG_ICON` in `viewer/32-rows.js`. Step 4 of `extractors/AGENTS.md` lists the places to change by hand.
+- A forgotten place fails quietly: without its icon in `LANG_ICON`, its files look like Java files.
 
 **Options.**
 1. Describe each language once in Go: discovery, toolchain candidates, command, hints and file extensions. The rest of the core loops over the descriptions. (Recommended, before [[RDM-003-m7-more-languages]].) The viewer still needs its label and colour.

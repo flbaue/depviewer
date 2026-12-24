@@ -69,8 +69,8 @@ func TestFolderPackage(t *testing.T) {
 
 func TestExternal(t *testing.T) {
 	m := New()
-	x := m.External("java.util", "java.util.List", "List", "interface")
-	y := m.External("java.util", "java.util.Map", "Map", nil)
+	x := m.External("java.util", "java.util.List", "List", "interface", "jvm")
+	y := m.External("java.util", "java.util.Map", "Map", nil, "jvm")
 	if len(m.Nodes) != 4 || x != 2 || y != 3 {
 		t.Fatalf("nodes %d, x %d, y %d", len(m.Nodes), x, y)
 	}
@@ -126,15 +126,15 @@ func TestJSON(t *testing.T) {
 	m.AddEdges(same.Idx, c.Idx, 0, 2, nil)
 	m.AddProvenance(Provenance{Language: "java", Modules: []string{"app"}, Tool: "javac", Version: "17", Source: "path", Exact: true, Extractor: "x", ExtractorVersion: "1"})
 	got := m.JSON("T<", "2026-01-01 10:00", 3)
-	want := `{"title":"T<","generated":"2026-01-01 10:00","errors":3,` +
+	want := `{"format":1,"title":"T<","generated":"2026-01-01 10:00","errors":3,"skipped":[],` +
 		`"analysis":[{"language":"java","modules":["app"],"tool":"javac","version":"17","source":"path","exact":true,"extractor":{"name":"x","version":"1"}}],` +
-		`"edgeKinds":["uses","extends","implements","call","new","access"],"nodes":[{"n":"app","k":"module"},
-{"n":"com","k":"package","p":0},
-{"n":"A.java","k":"file","p":1,"l":1,"loc":9,"t":1,"path":"src/A.java"},
-{"n":"A","k":"class","p":2,"l":3,"s":1,"v":"+","q":"com.A"},
+		`"edgeKinds":["uses","extends","implements","call","new","access"],"nodes":[{"n":"app","k":"module","key":"R:app"},
+{"n":"com","k":"package","p":0,"key":"P:app:com"},
+{"n":"A.java","k":"file","p":1,"l":1,"loc":9,"t":1,"path":"src/A.java","key":"F:app:src/A.java"},
+{"n":"A","k":"class","p":2,"l":3,"s":1,"v":"+","q":"com.A","key":"T:app:com.A"},
 {"n":"x","k":"field","p":3},
-{"n":"web","k":"module"},
-{"n":"src","k":"package","p":5,"sep":"/"}],
+{"n":"web","k":"module","key":"R:web"},
+{"n":"src","k":"package","p":5,"sep":"/","key":"P:web:src"}],
 "edges":[[3,4,2,1,[4]],
 [4,3,0,2,[]]]}`
 	want = strings.Replace(want, `"T<"`, `"T\`+`u003c"`, 1) // "<" escaped as the viewer needs it
@@ -148,7 +148,7 @@ func TestJSON(t *testing.T) {
 
 func TestJSONOfAnEmptyModel(t *testing.T) {
 	got := New().JSON("t", "g", 0)
-	if !strings.HasSuffix(got, `"analysis":[],"edgeKinds":["uses","extends","implements","call","new","access"],"nodes":[],`+"\n"+`"edges":[]}`) {
+	if !strings.HasSuffix(got, `"skipped":[],"analysis":[],"edgeKinds":["uses","extends","implements","call","new","access"],"nodes":[],`+"\n"+`"edges":[]}`) {
 		t.Errorf("empty model = %s", got)
 	}
 }

@@ -34,8 +34,8 @@ func TestTypeScriptRun(t *testing.T) {
 	if got := read(t, filepath.Join(r.dir, "args")); !strings.HasPrefix(got, ext+" /") {
 		t.Errorf("run arguments = %s", got)
 	}
-	if r.tc.Errors != 3 || !strings.Contains(r.m.JSON("", "", 0), `{"n":"a.ts","k":"file","p":1,"l":1,"path":"src/a.ts"}`) ||
-		!strings.Contains(r.m.JSON("", "", 0), `{"n":"src","k":"package","p":0,"sep":"/"}`) {
+	if r.tc.Errors != 3 || !strings.Contains(r.m.JSON("", "", 0), `{"n":"a.ts","k":"file","p":1,"l":1,"path":"src/a.ts","key":"F:web:src/a.ts","lang":"typescript"}`) ||
+		!strings.Contains(r.m.JSON("", "", 0), `{"n":"src","k":"package","p":0,"sep":"/","key":"P:web:src"}`) {
 		t.Errorf("model = %s", r.m.JSON("", "", 0))
 	}
 }

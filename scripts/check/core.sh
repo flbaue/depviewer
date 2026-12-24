@@ -38,6 +38,9 @@ if [ "$runs" -gt 0 ]; then
   broken no-path "no path" 'next(n for n in f["nodes"] if n["kind"] == "file").pop("path")'
   broken bad-errors "do not add up" 'f["languages"] = [{"language": "x", "tool": "x", "exact": True, "errors": f["errors"] + 1}]'
   broken no-language-errors "do not add up" 'f["errors"] = 1; f["languages"] = [{"language": "x", "tool": "x", "exact": True}]'
+  broken bad-skipped "skipped entry" 'f["skipped"] = [{"module": "nobody", "reason": "x"}]'
+  broken skipped-path "names a local path" 'r = json.load(open(sys.argv[1].replace(".fragment.", ".request."))); m = r["modules"][0]; f["skipped"] = [{"module": m["name"], "reason": "in " + m["root"]}]'
+  broken bad-lang "lang 5" 'next(n for n in f["nodes"] if n["kind"] == "file")["lang"] = 5'
   broken bad-lines "is not a list" 'f["edges"][0]["lines"] = 7'
   done
 fi

@@ -2,11 +2,11 @@
 id: FR-160
 type: functional-requirement
 title: Write the model in one versioned format
-status: draft
+status: review
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 sources: ["[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]
-related: ["[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]", "[[FR-145-report-the-gaps-of-a-scan-in-check]]", "[[FR-146-tell-external-packages-of-different-ecosystems-apart]]"]
+related: ["[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]", "[[FR-145-report-the-gaps-of-a-scan-in-check]]", "[[FR-146-tell-external-packages-of-different-ecosystems-apart]]", "[[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]", "[[CC-003-persisted-view-keys]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-004-one-answer-in-every-interface]]"]
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: 2026-12-24T00:11:34+00:00
 ---
 
 # Write the model in one versioned format
@@ -42,13 +42,13 @@ The PR that builds this updates [[CC-001-the-model-as-the-contract-between-scann
 
 ## Acceptance criteria
 
-- [ ] A model of `test/fixture` has `format` 1, an empty list of skipped inputs, and the language of every file.
-- [ ] Every key in that model equals the key the core and the viewer build today, for modules, packages, files, types and externals.
-- [ ] `check --model` gives the same violations for a model of the fixture written before this change and one written after it.
-- [ ] `check --model` on a model with `format` 2 exits 2 and names 2 and 1, and *Open…* in the viewer shows the message and keeps the tree.
-- [ ] In a `format` 1 model with one key changed by hand, the viewer and `check` use the changed key.
-- [ ] A model of a project with a Go and a Dart module, written without a Dart SDK, lists the Dart module as skipped with the reason.
-- [ ] In a project where Go and Node both use a package `os`, that external names both ecosystems.
+- [x] A model of `test/fixture` has `format` 1, an empty list of skipped inputs, and the language of every file.
+- [x] Every key in that model equals the key the core and the viewer build today, for modules, packages, files, types and externals.
+- [x] `check --model` gives the same violations for a model of the fixture written before this change and one written after it.
+- [x] `check --model` on a model with `format` 2 exits 2 and names 2 and 1, and *Open…* in the viewer shows the message and keeps the tree.
+- [x] In a `format` 1 model with one key changed by hand, the viewer and `check` use the changed key.
+- [x] A model of a project with a Go and a Dart module, written without a Dart SDK, lists the Dart module as skipped with the reason.
+- [x] In a project where Go and Node both use a package `os`, that external names both ecosystems.
 
 ## Hierarchy
 

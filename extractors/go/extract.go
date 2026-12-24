@@ -149,6 +149,7 @@ type extractor struct {
 	ourPkgs   map[string]*module // pkgKey of every loaded package of our modules -> its module
 	ourFiles  map[string]bool    // the absolute paths of the requested files
 	unloaded  []*module          // modules whose load failed, each one error
+	skipped   []map[string]string
 	seenErr   map[string]bool
 	nodeIDs   map[string]bool
 	curFile   string
@@ -230,7 +231,7 @@ func main() {
 		fset: token.NewFileSet(), declObj: map[string]string{}, objFile: map[string]string{},
 		ourPkgs: map[string]*module{}, ourFiles: map[string]bool{}, fileEnv: map[string]string{}, seenErr: map[string]bool{}, nodeIDs: map[string]bool{}, extIDs: map[string]bool{},
 		edges: map[[3]string]*fedge{}, byRoot: map[string]*module{},
-		nodes: []*fnode{}, externals: []*fexternal{}}
+		nodes: []*fnode{}, externals: []*fexternal{}, skipped: []map[string]string{}}
 	if len(req.Modules) == 0 {
 		req.Modules = []reqModule{{Name: req.Module, Root: req.Root}}
 	}
@@ -367,7 +368,7 @@ func (e *extractor) write() {
 	})
 	langs, errors := e.provenance()
 	out := map[string]any{"contract": 1, "language": "go", "errors": errors, "languages": langs,
-		"nodes": e.nodes, "externals": e.externals, "edges": edges}
+		"skipped": e.skipped, "nodes": e.nodes, "externals": e.externals, "edges": edges}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetEscapeHTML(false)
 	if err := enc.Encode(out); err != nil {

@@ -38,11 +38,11 @@ func TestMergeFolderPackagesAndPackageNodes(t *testing.T) {
 	  "edges": [{"from": "f", "to": "f", "kind": "uses"}]}`)
 	r.tc.merge("m", v.(*jsonv.Object))
 	got := r.m.JSON("", "", 0)
-	want := `"nodes":[{"n":"m","k":"module"},
-{"n":"lib","k":"package","p":0,"sep":"/"},
-{"n":"src","k":"package","p":1,"q":"lib/src","sep":"/"},
-{"n":"test","k":"package","p":0,"sep":"/"},
-{"n":"a.dart","k":"file","p":0,"l":1,"path":"lib/a.dart"}],
+	want := `"nodes":[{"n":"m","k":"module","key":"R:m"},
+{"n":"lib","k":"package","p":0,"sep":"/","key":"P:m:lib"},
+{"n":"src","k":"package","p":1,"q":"lib/src","sep":"/","key":"P:m:lib/src"},
+{"n":"test","k":"package","p":0,"sep":"/","key":"P:m:test"},
+{"n":"a.dart","k":"file","p":0,"l":1,"path":"lib/a.dart","key":"F:m:lib/a.dart","lang":"dart"}],
 "edges":[]}`
 	if got[len(got)-len(want):] != want {
 		t.Errorf("model = %s", got)

@@ -35,7 +35,7 @@ import static depviewer.Model.*;
  */
 final class JvmExtractor {
 
-    static final String NAME = "depviewer-jvm-extractor", VERSION = "1.0.0";
+    static final String NAME = "depviewer-jvm-extractor", VERSION = "1.1.0";
     static final int MIN_JAVA = 17;
     /** The version of the extractor contract this extractor speaks (spec CC-002). */
     static final int CONTRACT = 1;
@@ -212,6 +212,7 @@ final class JvmExtractor {
                 if (parent == null || !parent.kind.equals("package")) { skipped++; continue; }
                 String module = moduleOf(n);
                 o.put("path", n.path);
+                o.put("lang", String.valueOf(n.path).endsWith(".kt") ? "kotlin" : "java");
                 o.put("module", module);
                 o.put("package", parent.id.substring(("P:" + module + ":").length()));
                 o.put("test", n.test);

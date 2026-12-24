@@ -28,6 +28,7 @@ func (e *extractor) collectModules() {
 		data, err := os.ReadFile(filepath.Join(rm.Root, "go.mod"))
 		if err != nil {
 			note("%s: no go.mod, skipped", rm.Name)
+			e.skip(rm.Name, "no go.mod")
 			continue
 		}
 		m.requires = goModRequires(data)
@@ -84,7 +85,7 @@ func (e *extractor) tooNew(m *module, data []byte) bool {
 		return false
 	}
 	note("%s: needs go >= %s, skipped", m.name, g[1])
-	e.notLoaded(m)
+	e.notLoaded(m, "needs go >= "+g[1])
 	return true
 }
 
@@ -105,7 +106,7 @@ func (e *extractor) version(m *module) bool {
 			why = string(ee.Stderr)
 		}
 		note("%s: the Go it needs could not be started, skipped: %s", m.name, lastLine(why))
-		e.notLoaded(m)
+		e.notLoaded(m, "the Go it needs could not be started")
 		return false
 	}
 	if v = strings.TrimPrefix(v, "go"); v != e.toolVer {
@@ -246,12 +247,18 @@ func (e *extractor) loadAlone(m *module) {
 func (e *extractor) failAll(ms []*module, err error) {
 	for _, m := range ms {
 		note("%s: go/packages failed, skipped: %s", m.name, lastLine(err.Error()))
-		e.notLoaded(m)
+		e.notLoaded(m, "go/packages failed")
 	}
 }
 
+// skip lists a module that is not in the model with the reason, which names no local path (FR-160).
+func (e *extractor) skip(module, why string) {
+	e.skipped = append(e.skipped, map[string]string{"module": module, "reason": why})
+}
+
 // notLoaded counts a module that does not load as one error in an entry without modules (FR-119).
-func (e *extractor) notLoaded(m *module) {
+func (e *extractor) notLoaded(m *module, why string) {
+	e.skip(m.name, why)
 	m.failed = true
 	m.errors = 1
 	e.unloaded = append(e.unloaded, m)

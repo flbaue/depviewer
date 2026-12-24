@@ -31,13 +31,15 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 
 ```jsonc
 {
-  "title": "…", "generated": "yyyy-MM-dd HH:mm", "errors": 0,
+  "format": 1, "title": "…", "generated": "yyyy-MM-dd HH:mm", "errors": 0,
+  "skipped": [ { "module": "name", "language": "dart", "reason": "no supported Dart SDK found (…)" } ],
   "analysis": [ { "language": "java|kotlin|typescript|dart|go", "modules": ["name"], "tool": "javac", "version": "21.0.5",
                   "source": "override|project|path|pinned", "exact": true, "errors": 3 /* left out at 0 */,
                   "extractor": { "name": "…", "version": "…" } } ],
   "edgeKinds": ["uses", "extends", "implements", "call", "new", "access"],
   "nodes": [ { "n": "name", "k": "kind", "p": parentIndex, "l": line, "loc": lines,
-               "t": 1 /*test*/, "s": 1 /*static*/, "v": "+|#|-|~", "q": "qualified.name", "path": "src/…/X.java" } ],
+               "t": 1 /*test*/, "s": 1 /*static*/, "v": "+|#|-|~", "q": "qualified.name", "path": "src/…/X.java",
+               "key": "T:module:qualified.name", "lang": "java" /*files*/, "eco": ["jvm"] /*externals*/ } ],
   "edges": [ [fromIndex, toIndex, kindIndex, count, [line, …]] ]
 }
 ```
@@ -47,6 +49,16 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   `ctor|method|field|enumconst` (top-level functions/variables of Kotlin, TypeScript, Dart and Go are
   direct children of their `file`); folder-based packages (TypeScript, Dart, Go) carry `"sep": "/"`,
   `ext-root`, `ext-package`, `ext-type`. Optional fields are omitted when empty/default.
+- `format` ([FR-160](../spec/wiki/functional-requirements/FR-160-write-the-model-in-one-versioned-format.md)) is `model.Format`, and `FORMAT` in the viewer. Raise both when an earlier reader would
+  misread the model, not when an optional field joins. A model without `format` is from an earlier
+  version: `arch.Key`, `Graph.language` and the viewer's `buildKey()` and `langOf()` then work out its
+  keys and languages from names. A higher `format` exits 2 (`arch.FormatProblem`), and the viewer refuses it.
+- `skipped` lists each module that is not in the model, also when it is empty. The reason names no
+  local path. In a model without `format`, what was skipped is unknown.
+- `key` is the persisted view key. The core builds it (`model.Key`). Everything else reads it, and in a
+  model with a `format` a missing key is an error. Members have none.
+- `lang` is the language the extractor scanned the file as, with the names of `analysis`. `eco` is a
+  list of `jvm`, `npm`, `dart` and `go`: packages of two ecosystems with one name share a node.
 - **Parents always come before children** in `nodes`; the viewer relies on it.
 - Edges go from the innermost declaring element (member, or type for `extends`/annotations) to the
   most specific target that exists in the model (member → type → external top-level type).

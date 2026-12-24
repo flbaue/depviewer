@@ -82,7 +82,22 @@ while len(edges) < target_edges:
     else:
         edges[key][3] += 1
 
-model = {"title": "large-synthetic", "generated": "", "errors": 0,
+# The keys and languages of format 1 (spec/wiki/functional-requirements/FR-160-write-the-model-in-one-versioned-format.md).
+module = []
+for n in nodes:
+    k, q = n["k"], n.get("q", n["n"])
+    m = module[n["p"]] if "p" in n else n["n"]
+    module.append(m)
+    if k == "ext-root":
+        n["key"] = "X"
+    elif k in ("ext-package", "ext-type"):
+        n["key"], n["eco"] = ("XP:" if k == "ext-package" else "XT:") + q, ["jvm"]
+    elif k == "file":
+        n["key"], n["lang"] = f"F:{m}:{n['path']}", "java"
+    elif k not in ("method", "field"):
+        n["key"] = f"R:{m}" if k == "module" else f"{'P' if k == 'package' else 'T'}:{m}:{q}"
+
+model = {"format": 1, "skipped": [], "title": "large-synthetic", "generated": "", "errors": 0,
          "edgeKinds": ["uses", "extends", "implements", "call", "new", "access"],
          "nodes": nodes, "edges": list(edges.values())}
 data = json.dumps(model, separators=(",", ":")).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")

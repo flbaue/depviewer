@@ -93,6 +93,8 @@ func (t *Toolchain) run(r *run, tests bool) error {
 	return nil
 }
 
+const noFragment = "the extractor printed no fragment"
+
 // fragment runs the extractor and returns its fragment, or nil when the run is skipped.
 func (t *Toolchain) fragment(r *run, request string) (*jsonv.Object, error) {
 	cmd := append(append([]string{}, r.choices[0].command...), request)
@@ -105,30 +107,30 @@ func (t *Toolchain) fragment(r *run, request string) (*jsonv.Object, error) {
 	out := string(raw)
 	code, err := exitCode(err)
 	if err != nil {
-		return nil, t.skip(fmt.Sprintf("extractor failed for %s (%v)", r.names(), err))
+		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (%v)", r.names(), err), "the extractor could not be started")
 	}
 	// The extractor ran, so it may have printed notes about these modules, even if it failed later.
 	t.Sent = append(t.Sent, r.sent...)
 	if err := t.keep(request, out); err != nil { // as in the former Java core, a run that cannot be kept is skipped
-		return nil, t.skip(fmt.Sprintf("extractor failed for %s (%v)", r.names(), err))
+		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (%v)", r.names(), err), "its fragment could not be kept")
 	}
 	if code != 0 {
-		return nil, t.skip(fmt.Sprintf("extractor failed for %s (exit code %d)", r.names(), code))
+		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (exit code %d)", r.names(), code), fmt.Sprintf("the extractor failed (exit code %d)", code))
 	}
 	parsed, err := jsonv.Parse(out)
 	if err != nil {
-		return nil, t.skip(fmt.Sprintf("extractor failed for %s (%v)", r.names(), err))
+		return nil, t.skip(r, fmt.Sprintf("extractor failed for %s (%v)", r.names(), err), noFragment)
 	}
 	frag, ok := parsed.(*jsonv.Object)
 	if !ok {
-		return nil, t.skip("the extractor printed no fragment for " + r.names())
+		return nil, t.skip(r, noFragment+" for "+r.names(), noFragment)
 	}
 	if c := frag.Get("contract"); !isContract(c) {
-		return nil, t.skip(fmt.Sprintf("the extractor printed contract %s, this depviewer reads contract %d; %s", contractText(c), Contract, r.names()))
+		return nil, t.skip(r, fmt.Sprintf("the extractor printed contract %s, this depviewer reads contract %d; %s", contractText(c), Contract, r.names()), otherContract)
 	}
 	// Checked first, so nothing of a broken fragment enters the model.
 	if bad := Invalid(frag); bad != "" {
-		return nil, t.skip("the extractor printed a broken fragment for " + r.names() + " (" + bad + ")")
+		return nil, t.skip(r, "the extractor printed a broken fragment for "+r.names()+" ("+bad+")", "the extractor printed a broken fragment")
 	}
 	return frag, nil
 }

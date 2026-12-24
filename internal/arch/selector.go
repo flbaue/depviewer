@@ -5,13 +5,11 @@ import (
 	"strings"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
+	"github.com/flbaue/depviewer/internal/model"
 )
 
 // TypeKinds are the node kinds a type: selector can name after @.
-var TypeKinds = map[string]bool{
-	"class": true, "interface": true, "enum": true, "record": true, "annotation": true,
-	"object": true, "typealias": true, "namespace": true, "mixin": true, "extension": true,
-}
+var TypeKinds = model.TypeKinds
 
 var selectorKinds = map[string]bool{"module": true, "package": true, "path": true, "type": true, "ext": true}
 

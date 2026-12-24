@@ -36,9 +36,9 @@ func (t *Toolchain) choose(m *discover.Module) (*choice, error) {
 	if t.Required {
 		return nil, &Failed{fmt.Sprintf("%s: no supported %s found for %s (%s); no model written", t.Label, t.toolName(), m.Name, t.hint())}
 	}
-	why := fmt.Sprintf("no supported %s found (%s)", t.toolName(), t.hint())
+	why := t.noChoice()
 	if t.unprepared {
-		why = "the extractor could not be prepared (see above)"
+		why += " (see above)"
 	}
 	t.printf("%s: skipped %s - %s.\n", t.Label, m.Name, why)
 	return nil, nil

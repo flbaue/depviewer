@@ -4,9 +4,9 @@ type: crosscutting-concept
 title: The model as the contract between scanner and viewer
 status: accepted
 created: 2026-11-27
-updated: 2026-12-22
-sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]"]
-related: ["[[GOAL-004-one-answer-in-every-interface]]", "[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]", "[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]"]
+updated: 2026-12-23
+sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]
+related: ["[[GOAL-004-one-answer-in-every-interface]]", "[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]", "[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]", "[[FR-160-write-the-model-in-one-versioned-format]]"]
 tags: [crosscutting-concept]
 category: domain
 applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]", "[[BB-014-query-commands]]"]
@@ -26,13 +26,19 @@ superseded-by:
 The model is one JSON document:
 
 ```jsonc
-{ "title": "…", "generated": "yyyy-MM-dd HH:mm", "errors": 0, "analysis": […],
+{ "format": 1, "title": "…", "generated": "yyyy-MM-dd HH:mm", "errors": 0, "analysis": […],
+  "skipped": [ { "module": "name", "language": "dart", "reason": "…" } ],
   "edgeKinds": ["uses", "extends", "implements", "call", "new", "access"],
   "nodes": [ { "n": "name", "k": "kind", "p": parentIndex, "l": line, "loc": lines,
-               "t": 1, "s": 1, "v": "+|#|-|~", "q": "qualified.name", "path": "src/…/X.java" } ],
+               "t": 1, "s": 1, "v": "+|#|-|~", "q": "qualified.name", "path": "src/…/X.java",
+               "key": "F:module:src/…/X.java", "lang": "java", "eco": ["jvm"] } ],
   "edges": [ [fromIndex, toIndex, kindIndex, count, [line, …]] ] }
 ```
 
+- `format` is the version of this document ([[FR-160-write-the-model-in-one-versioned-format]]). It rises when an earlier reader would misread the model, not when an optional field joins. A reader refuses a higher one. A model without it is from an earlier version. Its readers work out keys and languages from names and do not know what was skipped.
+- `skipped` lists each module that is not in the model, with the reason. It is there when it is empty. No reason names a local path.
+- `key` is the [[DT-012-persisted-view-key]]. The core writes it on every element except members, and all readers take it from there.
+- `lang` is the language a file was scanned as. `eco` is the list of ecosystems an external package or type is from: `jvm`, `npm`, `go`, `dart`. Two ecosystems with one name share the element until [[FR-146-tell-external-packages-of-different-ecosystems-apart]].
 - Parents always come before children. The viewer relies on it.
 - Edges go from the innermost declaring element to the most specific target in the model: member, then type, then external top-level type.
 - Optional fields are omitted when empty. Folder-based packages (TypeScript, Dart, Go) carry `"sep": "/"`.

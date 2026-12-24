@@ -38,7 +38,27 @@ const st = { focus: 'rules', sort: 'levelize', tests: false, ext: true, nest: fa
 
 // ------------------------------------------------------------------ data
 
+// The model's format and its keys (FR-160). A higher format is refused before anything of the shown
+// model changes. Models without a format are from before it: keys and languages come from the names.
+const FORMAT = 1;
+function checkFormat({ format }) {
+  if (format === undefined) return;
+  if (!Number.isInteger(format) || format < 1) throw new Error('"format" must be a whole number from 1');
+  if (format > FORMAT) throw new Error(`the model has format ${format}, this depviewer reads up to format ${FORMAT}: use a newer depviewer, or scan again with this one`);
+}
+function readKey(n, key) {
+  if (buildKey(n) === null) return null;   // a member
+  if (typeof key !== 'string' || !key) throw new Error(`node ${n.i} needs a "key" that is a non-empty string`);
+  return key;
+}
+const buildKey = n => n.k === 'module' ? 'R:' + n.n : n.k === 'package' ? 'P:' + n.mod + ':' + n.q : n.k === 'file' ? 'F:' + n.mod + ':' + n.path
+  : n.k === 'ext-root' ? 'X' : n.k === 'ext-package' ? 'XP:' + n.q : n.k === 'ext-type' ? 'XT:' + n.q
+  : isType(n) ? 'T:' + n.mod + ':' + n.q : null;
+const langOf = name => /\.kt$/.test(name) ? 'kotlin' : /\.[cm]?[jt]sx?$/.test(name) ? 'typescript' : /\.dart$/.test(name) ? 'dart' : /\.go$/.test(name) ? 'go' : 'java';
+
 function load(data) {
+  checkFormat(data);
+  const keyed = data.format !== undefined;
   const kinds = data.edgeKinds || [];
   const nodes = data.nodes.map((d, i) => ({ i, key: 'n' + i, n: d.n, k: d.k, line: d.l || 0, loc0: d.loc || 0, test0: !!d.t,
     q: d.q || d.n, path: d.path || '', sep: d.sep || '', v: d.v || '', st: !!d.s, op: null, oc: [] }));
@@ -46,9 +66,8 @@ function load(data) {
   const byOKey = new Map();
   for (const n of nodes) { // parents come before children
     n.mod = n.op ? n.op.mod : n.n;
-    n.okey = n.k === 'module' ? 'R:' + n.n : n.k === 'package' ? 'P:' + n.mod + ':' + n.q : n.k === 'file' ? 'F:' + n.mod + ':' + n.path
-      : n.k === 'ext-root' ? 'X' : n.k === 'ext-package' ? 'XP:' + n.q : n.k === 'ext-type' ? 'XT:' + n.q
-      : isType(n) ? 'T:' + n.mod + ':' + n.q : null;
+    n.okey = keyed ? readKey(n, data.nodes[n.i].key) : buildKey(n);
+    if (n.k === 'file') n.lang = keyed && data.nodes[n.i].lang || langOf(n.path || n.n);
     n.unit = n.k === 'file' || n.k === 'ext-package' ? n : n.op ? n.op.unit : null;   // one end of a place (DT-027)
     if (isType(n) && byOKey.has(n.okey)) { byOKey.get(n.okey).copies.push(n); continue; }   // in another source set
     if (n.okey) { byOKey.set(n.okey, n); if (UNIT.has(n.k)) n.key = n.okey; }

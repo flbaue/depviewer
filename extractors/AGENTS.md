@@ -29,7 +29,8 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
 3. Extractor in `extractors/<language>/`, written against the language's official tooling, with
    pinned dependencies, speaking the contract: `--describe`, the request file, the fragment with
    `contract: 1`. Count the toolchain's errors in `errors`; an extractor that writes `languages` also
-   gives each entry its own ([FR-119](../spec/wiki/functional-requirements/FR-119-count-errors-per-language-and-mark-incomplete-languages.md)). Discovery, toolchain candidates and the extractor command go into the core
+   gives each entry its own ([FR-119](../spec/wiki/functional-requirements/FR-119-count-errors-per-language-and-mark-incomplete-languages.md)). List a module you leave out in `skipped` with a reason
+   without local paths, and name a file's language in `lang` when its extension does not say it. Discovery, toolchain candidates and the extractor command go into the core
    (`internal/discover`, `internal/toolchain`). File lists and test flags are computed in the core
    and passed to the extractor.
    `check.sh` runs `test/checks/contract.py` on every run; add the language's fixture to that step.
@@ -40,9 +41,11 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
 4. Wire the language into the places that list languages by hand: `moduleDirs` in
    `internal/cli/review.go` (SARIF paths and `--changed`), the options `extract` in
    `internal/cli/scan.go` passes, the markers and selectors in `internal/cli/help.go`, the
-   file badge in `viewer/10-page.html` (a colour in all three `:root` blocks) and `fileLang()` in
-   `viewer/30-analysis.js` with `test/checks/viewer_contrast.py`, the header label `LANG_LABEL` in
-   `viewer/20-data.js`, `language()` in `internal/arch/graph.go` (rules take `exact` from it), the
+   file badge in `viewer/10-page.html` (a colour in all three `:root` blocks) and `LANG_ICON` in
+   `viewer/32-rows.js` with `test/checks/viewer_contrast.py`, the header label `LANG_LABEL` in
+   `viewer/20-data.js`, `LanguageOf()` in `internal/model/format.go` and `langOf()` in
+   `viewer/20-data.js` (the language of a file by its name), `ecosystem()` in
+   `internal/toolchain/toolchain.go`, the
    selectors on the fixture model in `TestSelectorCheckFixture`, and the language lists of
    `README.md`, `docs/quick-start.md`, `docs/usage.md`, `docs/languages.md`, `docs/agents.md`,
    `docs/roadmap.md`, FR-002, FR-068 (file badges), BB-016, BB-006, CC-001, CC-002, CC-009, CTX-001,

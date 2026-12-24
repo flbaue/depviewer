@@ -15,14 +15,11 @@ const decide = new Function('hasOwn', html.slice(start, end + 2) + '\nreturn dec
 
 // The original elements as the viewer's load() builds them: key and parent.
 const data = JSON.parse(model);
-const TYPES = ['class', 'interface', 'enum', 'record', 'annotation', 'object', 'typealias', 'namespace', 'mixin', 'extension'];
 const nodes = data.nodes.map((d, i) => ({ i, n: d.n, k: d.k, q: d.q || d.n, path: d.path || '', op: null }));
 data.nodes.forEach((d, i) => { if (d.p != null) nodes[i].op = nodes[d.p]; });
 for (const n of nodes) {
   n.mod = n.op ? n.op.mod : n.n;
-  n.okey = n.k === 'module' ? 'R:' + n.n : n.k === 'package' ? 'P:' + n.mod + ':' + n.q : n.k === 'file' ? 'F:' + n.mod + ':' + n.path
-    : n.k === 'ext-root' ? 'X' : n.k === 'ext-package' ? 'XP:' + n.q : n.k === 'ext-type' ? 'XT:' + n.q
-    : TYPES.includes(n.k) ? 'T:' + n.mod + ':' + n.q : null;
+  n.okey = data.nodes[n.i].key ?? null;
 }
 
 let compared = 0;

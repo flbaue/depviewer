@@ -10,7 +10,7 @@ import (
 
 // Invalid says why a fragment cannot be merged, or "": its lists must hold objects, an edge's lines numbers.
 func Invalid(frag *jsonv.Object) string {
-	for _, name := range []string{"packages", "nodes", "externals", "edges"} {
+	for _, name := range []string{"packages", "nodes", "externals", "edges", "skipped"} {
 		if !frag.Has(name) {
 			continue
 		}
@@ -78,6 +78,7 @@ func (t *Toolchain) merge(module string, frag *jsonv.Object) {
 	for _, x := range list(frag, "externals") {
 		g.external(x)
 	}
+	t.mergeSkipped(frag)
 	missing := 0
 	for _, e := range list(frag, "edges") {
 		if !g.edge(e) {
@@ -87,6 +88,17 @@ func (t *Toolchain) merge(module string, frag *jsonv.Object) {
 	if len(g.dropped) > 0 || missing > 0 {
 		t.printf("%s: warning: %d node(s) and %d dependencies of %s had unknown references and were dropped\n",
 			t.Label, len(g.dropped), missing, module)
+	}
+}
+
+// mergeSkipped adds the modules the extractor left out itself, an optional list (CC-002).
+func (t *Toolchain) mergeSkipped(frag *jsonv.Object) {
+	for _, s := range list(frag, "skipped") {
+		m, ok1 := jsonv.Str(s.Get("module")).(string)
+		why, ok2 := jsonv.Str(s.Get("reason")).(string)
+		if ok1 && ok2 {
+			t.model.AddSkipped(m, t.Language, why)
+		}
 	}
 }
 
@@ -132,10 +144,22 @@ func (g *merger) file(id string, n *jsonv.Object) {
 	}
 	f := g.t.model.Node("F:"+module+":"+path, path[strings.LastIndex(path, "/")+1:], "file", g.packageOf(module, pkg))
 	f.Path = path
+	f.Lang = g.language(n, path)
 	f.Test = n.Get("test") == true
 	f.Line = 1
 	f.Loc = jsonv.Int(n.Get("loc"))
 	g.ids[jsonv.Key(id)] = f.Idx
+}
+
+// language is the language of a file: the one the fragment names, else the one its name says.
+func (g *merger) language(n *jsonv.Object, path string) string {
+	if l, _ := n.Get("lang").(string); l != "" {
+		return l
+	}
+	if l := model.LanguageOf(path); l != "" {
+		return l
+	}
+	return g.t.Language
 }
 
 func (g *merger) member(id, kind string, n *jsonv.Object) {
@@ -167,7 +191,7 @@ func (g *merger) external(x *jsonv.Object) {
 	if x.Get("q") != nil {
 		q = jsonv.Show(x.Get("q"))
 	}
-	g.ids[jsonv.Key(jsonv.Str(x.Get("id")))] = g.t.model.External(pkg, q, name, jsonv.Str(x.Get("kind")))
+	g.ids[jsonv.Key(jsonv.Str(x.Get("id")))] = g.t.model.External(pkg, q, name, jsonv.Str(x.Get("kind")), g.t.ecosystem())
 }
 
 // edge adds an edge; false if an end or its kind is unknown.

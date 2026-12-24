@@ -16,7 +16,7 @@ func TestHTML(t *testing.T) {
 		t.Fatal(errOut)
 	}
 	html := read(t, filepath.Join(e.dir, "deps.html"))
-	if !strings.HasPrefix(html, `<script>const D = {"title":"shop",`) || strings.Contains(html, "DEPS_DATA") || strings.Count(html, `"title":"shop"`) != 2 {
+	if !strings.HasPrefix(html, `<script>const D = {"format":1,"title":"shop",`) || strings.Contains(html, "DEPS_DATA") || strings.Count(html, `"title":"shop"`) != 2 {
 		t.Errorf("html = %s", html)
 	}
 	if !strings.HasSuffix(errOut, "-> "+filepath.Join(e.dir, "deps.html")+"\n") {
