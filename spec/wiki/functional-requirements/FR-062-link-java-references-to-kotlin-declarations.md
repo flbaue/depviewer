@@ -4,9 +4,9 @@ type: functional-requirement
 title: "Link Java references to Kotlin declarations"
 status: accepted
 created: 2026-11-27
-updated: 2026-11-28
-sources: ["[[SRC-012-spec-kotlin-support]]"]
-related: []
+updated: 2026-12-24
+sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
+related: ["[[ISS-087-java-loses-common-references-to-kotlin-declarations]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,7 +16,7 @@ priority: Must
 lane: backbone
 order: 3
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-11-28T08:27:38Z"
 ---
 
@@ -32,9 +32,9 @@ Java references that javac reports as unresolved are matched to Kotlin declarati
 
 - A Java reference to a Kotlin type links to that type. `new` links to its constructor if it has exactly one, else to the type.
 - A member reference on a Kotlin type links to the Kotlin member of that name, through `INSTANCE`, `Companion` and file facades (`NotificationsKt.format(...)`).
-- None of these references appear as unresolved externals such as `?NotificationService.INSTANCE`.
+- None of the references that match appear as unresolved externals such as `?NotificationService.INSTANCE`.
 
-Other generated names Java may call are not matched.
+Other generated names Java may call are not matched. Some common references also stay unresolved, such as those that need the type of an expression. [[ISS-087-java-loses-common-references-to-kotlin-declarations]] lists them, and [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] resolves them with the Kotlin compiler.
 
 ## Acceptance criteria
 

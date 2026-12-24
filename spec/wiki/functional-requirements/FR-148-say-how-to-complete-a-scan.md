@@ -17,7 +17,7 @@ lane: backbone
 order:
 goal: ["[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
 delivery: implemented
-delivery-checked: "2026-12-24T08:01:03+00:00"
+delivery-checked: "2026-12-24T15:12:27+00:00"
 ---
 
 # Say how to complete a scan
@@ -47,7 +47,7 @@ For every skipped input and every language with errors, the gaps that [[FR-145-r
 - **Terminal.** Every scan prints one note per cause and module, with the suggestion.
 - **JSON.** Each skipped input and each language with errors in `gaps` carries its causes, each with `code`, `message` and `fix`. The reports of `query` get the same `gaps` as those of `check`, so MCP has them too.
 - **Viewer.** The tooltip of the *incomplete* mark names the causes and what to try.
-- **Docs.** A page "Incomplete results" explains each code. `docs/agents.md` tells agents that no violations on an incomplete scan prove nothing, to try the fix and scan again, and otherwise to report the gap. For `java-kotlin-references`, the reports name what is lost without a build as a known limit: some calls and accesses in expressions that use Kotlin code or its types. The docs say to build again after each change, because a scan with old classes looks complete. [[ISS-087-java-loses-common-references-to-kotlin-declarations]] is about recording them without a build.
+- **Docs.** A page "Incomplete results" explains each code. `docs/agents.md` tells agents that no violations on an incomplete scan prove nothing, to try the fix and scan again, and otherwise to report the gap. For `java-kotlin-references`, the reports name what is lost without a build as a known limit: some calls and accesses in expressions that use Kotlin code or its types. The docs say to build again after each change, because a scan with old classes looks complete. [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] is to record them without a build ([[ISS-087-java-loses-common-references-to-kotlin-declarations]]).
 
 When a library or package is missing, the other errors of a file that uses it count towards that cause. An error counts as `java-kotlin-references` only when what it names is Kotlin code. Otherwise a file that uses Kotlin code would hide its real errors. Some valid Java code next to Kotlin still gives `other-errors`, such as throwing a Kotlin exception. The docs page says so.
 
