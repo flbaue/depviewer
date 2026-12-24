@@ -15,7 +15,7 @@ decision-makers: [Florian Bauer]
 consulted: []
 informed: []
 drivers: ["[[QR-004-no-dependency-is-invented]]", "[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
-amends: []
+amends: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
 superseded-by: []
 ---
 

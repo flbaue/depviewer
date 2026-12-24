@@ -194,7 +194,7 @@ An architect shapes the architecture in the browser: `depviewer edit` opens a pr
 
 ### m7: more languages
 
-The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. External packages are told apart by ecosystem first. When it is delivered, the maintainer tags it. The tag is planned as `v0.8.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-003-m7-more-languages.md))
+The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Python and Swift. TypeScript projects are analysed only with their own TypeScript. External packages are told apart by ecosystem first. When it is delivered, the maintainer tags it. The tag is planned as `v0.8.0`. ([Roadmap entry](../spec/wiki/roadmap/RDM-003-m7-more-languages.md))
 
 - [FR-146 Tell external packages of different ecosystems apart](../spec/wiki/functional-requirements/FR-146-tell-external-packages-of-different-ecosystems-apart.md)
 - [FR-052 Analyse Kotlin with the Kotlin compiler](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md)

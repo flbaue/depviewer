@@ -26,6 +26,6 @@ resolved: null
 
 **Options.**
 1. Call the function only when it exists, and run the fixture with the oldest supported version in CI. (Recommended.)
-2. Raise the minimum to 5.1. Projects on 5.0 then use the next candidate, such as the pinned copy.
+2. Raise the minimum to 5.1. Projects on 5.0 then use the next candidate, such as the pinned copy. Once [[FR-161-use-only-the-project-s-typescript]] removes that copy, they are skipped.
 
 **Resolution.** Open.
