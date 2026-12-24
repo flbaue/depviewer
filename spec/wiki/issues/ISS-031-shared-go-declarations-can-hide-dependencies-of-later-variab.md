@@ -4,9 +4,9 @@ type: issue
 title: Shared Go declarations can hide dependencies of later variables
 status: resolved
 created: 2026-12-21
-updated: 2026-12-22
+updated: 2026-12-24
 sources: []
-related: ["[[FR-111-map-go-declarations-to-model-elements]]", "[[FR-112-derive-go-dependencies-from-the-type-checker]]", "[[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]]"]
+related: ["[[FR-111-map-go-declarations-to-model-elements]]", "[[FR-112-derive-go-dependencies-from-the-type-checker]]", "[[ISS-045-dart-assigns-a-shared-field-type-only-to-the-first-field]]", "[[ISS-106-repeated-go-constants-lose-the-dependencies-of-their-group]]"]
 tags: [issue]
 severity: minor
 kind: ambiguity

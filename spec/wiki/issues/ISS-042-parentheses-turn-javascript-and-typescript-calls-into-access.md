@@ -4,9 +4,9 @@ type: issue
 title: Parentheses turn JavaScript and TypeScript calls into accesses
 status: resolved
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-24
 sources: []
-related: ["[[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]"]
+related: ["[[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]", "[[ISS-139-calls-through-a-type-assertion-count-as-accesses]]"]
 tags: [issue]
 severity: minor
 kind: gap

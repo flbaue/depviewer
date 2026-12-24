@@ -4,9 +4,9 @@ type: building-block
 title: Java scanner
 status: accepted
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-24
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-009-supported-languages]]"]
-related: ["[[ISS-008-moving-java-and-kotlin-into-the-jvm-extractor-can-change-the-output]]"]
+related: ["[[ISS-008-moving-java-and-kotlin-into-the-jvm-extractor-can-change-the-output]]", "[[ISS-087-java-loses-common-references-to-kotlin-declarations]]", "[[ISS-088-long-java-call-chains-stop-the-scan-or-lose-dependencies]]", "[[ISS-095-java-anonymous-classes-lose-their-constructor-call-and-base]]", "[[ISS-096-calls-of-java-record-accessors-link-to-the-record-not-the-co]]"]
 tags: [building-block]
 parent: "[[BB-011-jvm-extractor]]"
 drivers: ["[[FR-003-analyse-java-with-the-jdk-compiler]]", "[[FR-008-resolve-library-types-from-the-classpath]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[FR-106-read-what-an-existing-build-wrote]]", "[[QR-004-no-dependency-is-invented]]"]

@@ -4,7 +4,7 @@ type: issue
 title: Modules with the same name lose code
 status: open
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-24
 sources: []
 related: ["[[DT-005-module]]", "[[QR-004-no-dependency-is-invented]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]", "[[ISS-064-the-order-of-folders-on-disk-decides-the-order-of-the-model]]"]
 tags: [issue]
@@ -29,6 +29,7 @@ resolved: null
 - TypeScript, tested the same way: two packages named `web`, each with `src/index.ts`, share one file node that holds the classes of both.
 - A module's key is `R:<name>` (`internal/model/model.go:66`), and every key below it holds that name.
 - [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]] drops one of two plain-root files with one path and prints a note. [[FR-131-keep-classes-with-the-same-name-in-different-source-sets]] keeps copies apart between source sets only.
+- The review of the extractors on 2026-12-24 found the same in more places. Two Go modules with one module path share the node of `m.go`, which holds the functions of both. Two Dart packages named `example`, a common name in plugin repositories, share one `App` node. Two Kotlin modules whose `App.kt` declares `main()` in one package share the function, so the second file is empty and its dependencies count for the first.
 
 **Options.**
 1. Give each module an identity apart from its displayed name. A unique name keeps its keys. Modules that share a name get their folder in the key, and `module:<name>` still selects all of them. (Recommended: no code is lost, and only projects with such names change.) Their saved views, baselines and `assign` entries change. [[CON-006-persisted-view-keys-keep-their-meaning]] allows that for saved views only, so the maintainer has to extend it to baselines and architecture files.
