@@ -70,12 +70,12 @@ Run on 2026-12-24 with throwaway code outside the repository, on Linux with JDK 
 | How wide a range can one extractor support? | A narrow one. Kotlin 2.0 and 2.1 need a build of the plugin each. Three more builds, with small changes to its source, worked with all 13 releases from 2.2.0 to 2.5.0: one for 2.2.0 to 2.3.10, one for 2.3.20 and 2.3.21, and one for 2.4.0 to 2.5.0. |
 | Does `javac` get usable types without a build? | Yes, in a small example with Kotlin 2.0.21 and 2.4.0. Three unresolved names in the Kotlin code did not matter. The Java code, which has the forms of [[ISS-087-java-loses-common-references-to-kotlin-declarations]], went from 11 errors to 0. |
 | How much slower is a scan? | The compiler took 18 seconds for OkHttp 4.12.0, today's whole scan 1.5 seconds. A project with one file took 2.5 to 3 seconds. The maintainer accepted this on 2026-12-24. |
-| Can one run scan several modules? | Yes. The compiler's option `-Xfragments` keeps each module apart, and each sees only the modules it depends on. Classes with the same name in different modules then stay apart. Without the option they get mixed up. One case stays wrong: when a module declares a class of its own with the name of a class in a module it uses, a call on a value of the other class is not resolved. |
+| Can one run scan several modules? | Yes. The compiler's option `-Xfragments` keeps the Kotlin code of each module apart. Kotlin classes with the same name in different modules then stay apart. Java classes are not assigned to their module. Without the option they get mixed up. One case stays wrong: when a module declares a class of its own with the name of a class in a module it uses, a call on a value of the other class is not resolved. |
 | Does Kotlin see the Java code next to it? | Yes, in both directions and between modules, from the Java sources. |
-| Do Multiplatform projects work? | In a small example, yes. `common`, `jvm` and `ios` folders become fragments. In `ios` only the uses of Apple's libraries stay unresolved, because the compiler for the JVM does not know them. |
-| Are compiler plugins needed? | Only for code they generate. Without the serialization plugin, `Dto.serializer()` is unresolved and all else works. With the project's plugin it is resolved. |
+| Do Multiplatform projects work? | In a small example, yes. `common`, `jvm` and `ios` folders become fragments. In `ios` only the uses of Apple's libraries and calls on their results stay unresolved, because the compiler for the JVM does not know them. |
+| Are compiler plugins needed? | Only for code they generate. Without the serialization plugin, `Dto.serializer()` and calls on its result are unresolved, and all else works. With the project's plugin it is resolved. |
 | Can the scan be faster? | Yes. With `-XX:TieredStopAtLevel=1` and an archive of the loaded classes (78 MB), the compiler took 12 instead of 18 seconds for OkHttp. |
-| Do the links match those of today? | Mostly. In OkHttp, 2,164 of today's 2,429 links from a file to a member are the same. The compiler gives 343 more, mostly uses of properties. In a sample, many of the 265 others were extension functions, which the trial named differently. |
+| Do the links match those of today? | Mostly. In OkHttp, 2,164 of today's 2,429 links from a file to a member are the same. The compiler gives 343 more, mostly uses of properties. Most of the 265 others differ in how the trial names them, such as extension functions and top-level members: in a similar count, only 44 had no link from the same file to a member with the same simple name. |
 | How do Java references to Kotlin appear when Kotlin is skipped? | As unresolved names, with the cause `other-errors`. |
 
 Running the compiler without a plugin, into a temporary folder, worked the same way with all six versions from 2.0.21 to 2.4.0. It writes no class when the code has a single error, so it cannot replace the plugin.
@@ -84,6 +84,8 @@ Running the compiler without a plugin, into a temporary folder, worked the same 
 > A project on Kotlin 2.1 or older is scanned by name today. After the delivery its Kotlin code is skipped, and `check` then exits with code 2 ([[FR-145-report-the-gaps-of-a-scan-in-check]]). The release notes say so.
 >
 > Not tried: a complete Android or Multiplatform project, Java classes with the same name in several modules, compiler plugins other than the one for serialization, macOS and Windows, and the causes of the 265 links that differ.
+>
+> When a module has a class with the name of a class in a module it uses, valid Kotlin code can lose a call, and the compiler reports errors. The plan solves this or records it as a known limit, and says whether these errors count.
 >
 > Kotlin 2.5.0 is released and worked in the trial with the build for 2.4.0. The maintainer has not decided yet whether the range includes it.
 >
