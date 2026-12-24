@@ -44,3 +44,5 @@ A comment on PR #138 from the maintainer's account, written with Claude Code, re
 - What stays: the `classes` option of the MCP tools, with the same meaning as `--classes` on the command line.
 - What goes: `--classes` alone gives `javac` the compiled Kotlin classes, the rules for old classes, and the note and known limit about the project's own Kotlin classes on `--cp`.
 - Until FR-052 is delivered, Java next to Kotlin still needs `--classes` together with `--cp`.
+
+The agent then asked in the chat which of the two is built first. → FR-163, before FR-052. This replaces the place of FR-052 directly after FR-148.

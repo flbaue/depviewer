@@ -9,7 +9,7 @@ tags: [source]
 source-type: transcript
 origin: "raw/ingested/2026-12-24-one-option-for-compiled-classes.md"
 captured: "2026-12-24"
-sha256: 255c016cdcaa2a4621d0345ab14b1ad9145efde912e30777f4cc268d4c705e0f
+sha256: d10fd34b7c0ac353924331681509a53fd200a174e9939edc98d0b938739c884d
 ingested-pages: ["[[FR-163-read-compiled-classes-over-mcp]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[RDM-020-m13-edit-mode]]"]
 ---
 
@@ -33,3 +33,4 @@ The maintainer's decision to give the MCP tools the option `--classes`. A larger
 
 ## Decision after the closing round
 - Does [[FR-163-read-compiled-classes-over-mcp]] still cover more than the MCP tools? → No, it shrinks to the `classes` option. [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] solves the rest without a build. This replaces answers 2 to 6 of the closing round and the decisions of the opening round, except the release.
+- Which of the two is built first? → [[FR-163-read-compiled-classes-over-mcp]], because it is small and agents need it until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] is delivered (recommended option).
