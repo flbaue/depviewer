@@ -214,7 +214,7 @@ func (r *checkRun) touched(m *checkModel, all []*arch.Violation) []*arch.Violati
 }
 
 // sarif writes the SARIF report of the views checked.
-func (r *checkRun) sarif(m *checkModel, f *checkFound, vs []*arch.Violation, stdout io.Writer) error {
+func (r *checkRun) sarif(m *checkModel, f *checkFound, vs []*arch.Violation, gaps *arch.Gaps, stdout io.Writer) error {
 	var views []*jsonv.Object
 	for _, v := range r.views {
 		if r.checked[v] {
@@ -222,7 +222,7 @@ func (r *checkRun) sarif(m *checkModel, f *checkFound, vs []*arch.Violation, std
 		}
 	}
 	s := &arch.SARIF{Views: views, Graph: m.graph, Groups: f.groups, Locate: m.locate, Version: version(),
-		Baseline: r.given["baseline"], Fallback: relative(r.rules)}
+		Baseline: r.given["baseline"], Fallback: relative(r.rules), Gaps: gaps, Failed: r.incomplete(gaps) != nil}
 	_, err := io.WriteString(stdout, jsonv.Write(s.Report(vs))+"\n")
 	return err
 }

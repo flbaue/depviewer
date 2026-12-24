@@ -76,10 +76,10 @@ else
 fi
 if [ -n "$HAVE_GO" ]; then
   # Paths relative to the repository, and --changed finds the violations in Go files (FR-049, FR-050).
-  sarif "$W/go.sarif" 1 --rules "$W/all.json" test/fixture-go
+  sarif "$W/go.sarif" 1 --allow-incomplete --rules "$W/all.json" test/fixture-go
   python3 -I test/checks/sarif.py "$W/go.sarif" --exists .
   printf 'test/fixture-go/shop/cart/cart.go\n' > "$W/go.txt"
-  sarif "$W/go-changed.sarif" 1 --rules "$W/all.json" --changed "$W/go.txt" test/fixture-go
+  sarif "$W/go-changed.sarif" 1 --allow-incomplete --rules "$W/all.json" --changed "$W/go.txt" test/fixture-go
   python3 -I test/checks/sarif.py "$W/go-changed.sarif" --only test/fixture-go/shop/cart/cart.go --count 1
 else
   skip "Go cases skipped: no go"
@@ -138,6 +138,24 @@ expect 2 'none.txt: cannot read' --rules test/fixture-architecture.json --change
 echo ok
 }
 
+# A scan that skipped code (FR-145): the log names the module, nothing is uploaded, and the step fails
+# unless allow-incomplete is set.
+action_gaps() {
+if [ -z "$HAVE_GO" ]; then skip "case with a skipped module skipped: go not installed (set DEPVIEWER_GO)"; return 0; fi
+gap_project "$A/two"
+gap_rules fmt > "$A/clean.json"
+two() { n=$1 c=$2; shift 2; act "$n" "$c" PATH="$NODART" DEPVIEWER_DART= GOPROXY=off GOTOOLCHAIN=local PROJECTS="$here/$P" BASELINE= UPLOAD=true "$@"; }
+two skipped 1 RULES="$here/$A/clean.json"
+[ "$CODE" = 2 ] && [ -f "$SARIF" ] && [ "$UNSEEN" = true ] || { cat "$A/skipped/log"; fail "action: exit-code $CODE, sarif $SARIF, skipped $UNSEEN"; }
+grep -q '^  gap  skipped shop (dart): no supported Dart SDK found' "$A/skipped/log" && grep -q 'the report is not uploaded' "$A/skipped/log" \
+  || { cat "$A/skipped/log"; fail "action: the log does not name the skipped module"; }
+two allowed 0 RULES="$here/$A/clean.json" ALLOW_INCOMPLETE=true
+[ "$CODE" = 0 ] && [ "$UNSEEN" = true ] || { cat "$A/allowed/log"; fail "action: allow-incomplete gave exit-code $CODE, skipped $UNSEEN"; }
+# Without the upload, the step writes the annotations itself.
+two allowed-broken 1 ALLOW_INCOMPLETE=true
+grep -q '^::error .*title=r::' "$A/allowed-broken/log" || { cat "$A/allowed-broken/log"; fail "action: no annotation for a report that is not uploaded"; }
+}
+
 step_action() {
 step "GitHub Action (spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md)"
 # The action lists and annotates with jq, which GitHub's hosted runners have.
@@ -155,7 +173,7 @@ import sys, yaml
 a = yaml.safe_load(open("action.yml"))
 assert a["runs"]["using"] == "composite", a["runs"]
 ins = set(a["inputs"])
-for i in ["version", "binary", "projects", "rules", "baseline", "fail-on", "changed-only", "args", "upload", "category"]:
+for i in ["version", "binary", "projects", "rules", "baseline", "fail-on", "allow-incomplete", "changed-only", "args", "upload", "category"]:
     assert i in ins and "description" in a["inputs"][i], "input " + i
 assert set(a["outputs"]) == {"sarif", "exit-code"}, a["outputs"]
 steps = a["runs"]["steps"]
@@ -165,6 +183,7 @@ assert all("$GITHUB_ACTION_PATH/scripts/action.sh" in r for r in runs), runs
 up = [s for s in steps if "uses" in s]
 assert len(up) == 1 and up[0]["uses"] == "github/codeql-action/upload-sarif@v4", up
 assert up[0]["with"]["sarif_file"] == "${{ steps.check.outputs.sarif }}", up[0]
+assert up[0]["if"] == "inputs.upload == \x27true\x27 && steps.check.outputs.skipped == \x27false\x27", up[0]
 used = {v for s in steps for v in (s.get("env") or {}).values()}
 for i in ins:
     assert "${{ inputs." + i + " }}" in used or any("inputs." + i in str(s) for s in steps), "input " + i + " is not used"
@@ -188,7 +207,7 @@ git_in init -q && git_in add -A && git_in commit -qm base
 git_in add -A && git_in commit -qm baseline
 BASE=$(git_in rev-parse HEAD)
 # act <name> <exit code of result> [VAR=value...]: the steps check and result of action.yml in the
-# repository, with the defaults of its inputs; CODE and SARIF are what check wrote to $GITHUB_OUTPUT.
+# repository, with the defaults of its inputs; CODE, SARIF and UNSEEN (skipped) are what check wrote to $GITHUB_OUTPUT.
 # The runner does not keep the order of stdout and stderr, so a check step that ran writes nothing to
 # stderr: everything stays in the order of the stopped commands. $A/<name>/log holds both.
 act() {
@@ -200,16 +219,16 @@ act() {
   got=$?
   [ "$got" != 0 ] || [ ! -s "$A/$n/err" ] || { cat "$A/$n/log" "$A/$n/err"; fail "action $n: the check step wrote to stderr"; }
   cat "$A/$n/err" >> "$A/$n/log"
-  CODE=$(sed -n 's/^exit-code=//p' "$A/$n/output") SARIF=$(sed -n 's/^sarif=//p' "$A/$n/output")
+  CODE=$(sed -n 's/^exit-code=//p' "$A/$n/output") SARIF=$(sed -n 's/^sarif=//p' "$A/$n/output") UNSEEN=$(sed -n 's/^skipped=//p' "$A/$n/output")
   if [ "$got" = 0 ]; then
-    env CODE="$CODE" SARIF="$SARIF" UPLOAD=false "$@" sh scripts/action.sh result >> "$A/$n/log" 2>&1
+    env CODE="$CODE" SARIF="$SARIF" SKIPPED="$UNSEEN" UPLOAD=false "$@" sh scripts/action.sh result >> "$A/$n/log" 2>&1
     got=$?
   fi
   set -e
   [ "$got" = "$want" ] || { cat "$A/$n/log"; fail "action $n: exit $got, expected $want"; }
 }
 act clean 0
-[ "$CODE" = 0 ] && [ -f "$SARIF" ] || { cat "$A/clean/log"; fail "action: exit-code $CODE, sarif $SARIF"; }
+[ "$CODE" = 0 ] && [ -f "$SARIF" ] && [ "$UNSEEN" = false ] || { cat "$A/clean/log"; fail "action: exit-code $CODE, sarif $SARIF"; }
 [ "$(grep -o '"baselineState":"unchanged"' "$SARIF" | wc -l | tr -d ' ')" = 3 ] || fail "action: the baselined violations are not unchanged"
 grow "$R" && git_in commit -qam grow
 act grown 1
@@ -257,6 +276,8 @@ act never 0 FAIL_ON=never
 act noview 2 ARGS="--view nope"
 grep -q 'no view "nope"' "$A/noview/log" || { cat "$A/noview/log"; fail "action: args not passed to check"; }
 act norules 2 RULES=nope.json
+[ -z "$SARIF" ] && [ -z "$UNSEEN" ] || fail "action: outputs for an invalid architecture file: sarif $SARIF, skipped $UNSEEN"
+action_gaps
 # A report jq cannot read fails the step, and the commands are resumed all the same.
 act helpargs 1 ARGS=--help
 grep -q 'is no SARIF report jq can read' "$A/helpargs/log" || { cat "$A/helpargs/log"; fail "action: a report that is no SARIF passed"; }

@@ -61,7 +61,7 @@ for (const pattern of [false, true]) {
       const html = info.outputPath('orders.html');
       fs.writeFileSync(rules, JSON.stringify(architecture(pattern)));
       const options = ['--model', model, '--rules', rules, '--format', 'json'];
-      const report = JSON.parse(run(['check', ...options, '--out', html], 1));
+      const report = JSON.parse(run(['check', '--allow-incomplete', ...options, '--out', html], 1));
       expect(report.violations).toHaveLength(1);
       expect(report.violations[0]).toMatchObject({
         view: 'layers', rule, severity: 'error', exact: false,

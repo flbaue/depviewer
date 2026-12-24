@@ -116,17 +116,18 @@ exits 0. Without `--model`, `check` uses the scan options `--cp`, `--classes`,
 | `--format sarif` | Print the report as SARIF 2.1.0 for code review (see [code review](code-review.md#sarif)). Overlap warnings then go to stderr. |
 | `--out <file>` | Also write the viewer (`.html` or `.htm`, in any case; any other name exits 2), with the view's pattern assignments and violations embedded. |
 | `--baseline <file>` | Accept the violations listed in this file (see [below](#baseline)). |
-| `--update-baseline` | Write all current violations to the `--baseline` file and exit 0. |
+| `--update-baseline` | Write all current violations to the `--baseline` file and exit 0. It exits 2 and changes nothing when the scan skipped code. |
 | `--before <file>` | A model from before the change (`-o <file>.json`): each reference of a `no-cycles` violation says whether it is new (see [below](#a-grown-cycle)). |
 | `--changed <file>` | Report only the violations whose source is in a file listed in `<file>`, one path per line; `-` reads stdin (see [code review](code-review.md#only-what-a-change-touches)). Not with `--update-baseline`. |
 | `--fail-on <level>` | Which violations fail the check: `error` (default), `warning` (errors and warnings) or `never`. |
+| `--allow-incomplete`, `--require-complete` | Accept a scan that skipped code, or also refuse one with errors (see [incomplete results](incomplete-results.md)). |
 | `--cp`, `--classes`, `--no-tests`, `--title`, `--exclude` | The scan options, as above. |
 
 | Exit code | Meaning |
 |---|---|
 | 0 | No failing violations. |
 | 1 | Failing violations. |
-| 2 | The scan failed, e.g. the jvm extractor (Java and Kotlin) could not run; or invalid arguments, architecture file or model, for example a missing file, an unknown `version`, an unknown rule kind, a rule naming a group that does not exist, two views with one id, a view with rules but no id, a `|` in the id of a rule or of a view with rules, a group with the id `""`, or a `--model` that is not a depviewer model (for example a node whose `q` is not a string, an `edgeKinds` entry that is not a string or appears twice, or a file node whose `path` is not a non-empty string). |
+| 2 | The scan [skipped code](incomplete-results.md), then with the full report. Or the scan failed, e.g. the jvm extractor (Java and Kotlin) could not run; or invalid arguments, architecture file or model, for example a missing file, an unknown `version`, an unknown rule kind, a rule naming a group that does not exist, two views with one id, a view with rules but no id, a `|` in the id of a rule or of a view with rules, a group with the id `""`, or a `--model` that is not a depviewer model (for example a node whose `q` is not a string, an `edgeKinds` entry that is not a string or appears twice, or a file node whose `path` is not a non-empty string). |
 
 ### Selectors
 
@@ -218,12 +219,13 @@ violation, at the member:
 src/main/java/com/example/domain/Order.java:25  error  layering  dom -> svc
     com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double) (call)
     com.example.domain.Order.total() -> com.example.service.PriceCalculator (uses)
+gap  not recorded  kotlin: operator and infix calls that no compiled class shows
 errors: 3, warnings: 0, baselined: 0, resolved: 0, overlaps: 0
 ```
 
 `--format json` ([schema](schemas.md)) prints `format: 1`, the model's `title`, `generated` and `analysis` (which tool
 analysed each language, see [What gets scanned](#what-gets-scanned)), a `summary` with the counts
-`error`, `warning`, `baselined`, `resolved` and `overlaps`, the `violations` and the `resolved`
+`error`, `warning`, `baselined`, `resolved` and `overlaps`, the [`gaps`](incomplete-results.md) of the scan, the `violations` and the `resolved`
 fingerprints. A violation has `rule`, `view`, `severity`, `kind` (the rule's kind), `from` and `to`
 (`key`, `q`, `path`, `group`), `lines`, `count`, `exact`, `baselined`, `fingerprint` and `refs`
 (one per reference: `kind`, `lines`, `count`, `to` when it is not the violation's `to`, and with

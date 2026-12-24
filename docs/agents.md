@@ -121,8 +121,10 @@ depviewer -o deps.json .
 depviewer check --model deps.json --rules architecture.json --baseline before.json --before deps-before.json --format json > report.json
 ```
 
-Exit 0 means your change added no failing violation, 1 that it did. 2 means the command itself
-failed (unreadable file, bad arguments). The violations you added have `"baselined": false`:
+Exit 0 means your change added no failing violation, 1 that it did. 2 without a report means the command
+itself failed (unreadable file, bad arguments). 2 with a report means that the scan skipped code: `gaps`
+in the report names it ([incomplete results](incomplete-results.md)). No violations prove nothing then, so
+tell the human what was skipped. The violations you added have `"baselined": false`:
 
 ```sh
 jq '.violations[] | select(.baselined | not) | {rule, from: .from.q, to: .to.q, members: [.members[]?.q], path: .from.path, lines}' report.json
@@ -263,14 +265,15 @@ there is one. It prints to stderr what the change added and exits 2: each violat
 the baseline, warnings included (`--fail-on warning`), and each new dependency of a cycle, also of a
 baselined cycle that kept its members (the lines that end in `new`). It exits 0 when there is
 nothing, when no baseline is recorded yet, or when the check cannot run, so a broken setup never
-blocks the agent:
+blocks the agent. It accepts a scan that skipped code (`--allow-incomplete`), so what the scan did see is
+still checked on a machine without every toolchain:
 
 ```sh file=.claude/hooks/depviewer-check.sh
 #!/bin/sh
 # After an edit: what the change added to the architecture violations goes to stderr, with exit 2.
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 [ -f before.json ] || exit 0
-set -- --baseline before.json --fail-on warning
+set -- --baseline before.json --fail-on warning --allow-incomplete
 [ ! -f deps-before.json ] || set -- "$@" --before deps-before.json
 report=$(depviewer check "$@" . 2> /dev/null)
 [ $? -le 1 ] || { echo "depviewer check did not run" >&2; exit 0; }
@@ -304,7 +307,7 @@ run a command after an edit can call the same script; what it does with exit 2 d
 This Git hook refuses a commit that adds a violation of a rule with severity `error`, as `check`
 fails on it; warnings pass. It checks against a baseline the team commits,
 `architecture-baseline.json`, which holds the violations the team accepts. It checks the files as
-they are on disk, changes that are not staged included:
+they are on disk, changes that are not staged included. A scan that skipped code refuses the commit too:
 
 ```sh file=.git/hooks/pre-commit
 #!/bin/sh
@@ -384,7 +387,7 @@ root.
 | `describe` | `describe` | `rules`, `view`, `folder` |
 | `scan` | `-o <out>` | `out` (required), `folders`, `noTests`, `classpath`, `title`, `views` |
 | `check` | `check --format json` | `folders` or `model`, `rules`, `view`, `baseline`, `before`, `failOn`, `noTests`, `classpath`, `title` |
-| `update_baseline` | `check --update-baseline` | `baseline` (required), `folders` or `model`, `rules`, `view`, `noTests`, `classpath`, `title` |
+| `update_baseline` | `check --update-baseline` | `baseline` (required), `folders` or `model`, `rules`, `view`, `noTests`, `classpath`, `title`, `allowIncomplete` |
 | `is_allowed` | `query allowed --format json` | `from`, `to` (required), `rules`, `view`, `folders` or `model`, `noTests` |
 | `query_dependents`, `query_dependencies` | `query dependents`, `query dependencies` | `selector` (required), `level`, `folders` or `model`, `noTests` |
 | `query_path` | `query path` | `from`, `to` (required), `level`, `folders` or `model`, `noTests` |
@@ -394,7 +397,8 @@ The queries also take `classpath` and `title`, which apply when they scan. A sel
 not start with `-`, which the command line would read as an option: name such a folder `./-x`. A tool's text is the JSON
 the command prints, the text of `describe`, or the log of `scan`. When the command fails, as on a
 selector that selects nothing, the result is an error whose text is the command's message. An
-empty answer and a check with violations are no errors: read `path` or `summary`. The loop is the
+empty answer and a check with violations are no errors: read `path` or `summary`. A check whose scan
+skipped code is none either: read `gaps`. `update_baseline` is an error then, unless you pass `allowIncomplete`. The loop is the
 one above: `update_baseline` records step 1, `scan` with `out: "deps.json"` writes the model of step
 2, which you pass as `model` to the others, and `check` with `baseline` and `before` is step 4. All
 tools but `scan` and `update_baseline` only read.

@@ -48,7 +48,7 @@ func TestCheckUsesTheKeysOfTheModel(t *testing.T) {
 			t.Errorf("format 1, %s: %d %s%s", key, code, out, errOut)
 		}
 		writeFile(t, m, strings.Replace(formatModel, `"format": 1, `, "", 1), 0o644)
-		if code, out, errOut := scanWith("check", "--rules", r, "--model", m); code != 1-want {
+		if code, out, errOut := scanWith("check", "--allow-incomplete", "--rules", r, "--model", m); code != 1-want {
 			t.Errorf("no format, %s: %d %s%s", key, code, out, errOut)
 		}
 	}

@@ -16,7 +16,7 @@ func TestReportsOfAnOldModel(t *testing.T) {
 	r := writeArch(t, `{"views": [{"id": "v", "groups": [], "rules": []}]}`)
 	const want = `"analysis":[{"language":"java","modules":["m"],"tool":"javac"},null,"odd"]`
 	_, query, _ := scanWith("query", "cycles", "--format", "json", "--model", m)
-	code, report, errOut := scanWith("check", "--format", "json", "--rules", r, "--model", m, "--out", page)
+	code, report, errOut := scanWith("check", "--allow-incomplete", "--format", "json", "--rules", r, "--model", m, "--out", page)
 	if code != 0 {
 		t.Fatalf("%d %s", code, errOut)
 	}

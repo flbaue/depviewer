@@ -24,11 +24,12 @@ func TestReports(t *testing.T) {
 	_, g, res, vs := rulesFixture(t)
 	groups := map[string][]string{"layers": res.Group}
 	text := javaReport(t, "report.txt")
-	if got := Text(vs, g, groups); got != text[:strings.Index(text, "errors: ")] {
+	if got := Text(vs, g, groups); got != text[:strings.Index(text, "gap  ")] {
 		t.Errorf("text report:\n%s", got)
 	}
 	m := parseModelObject(t, miniModel)
-	if got := jsonv.Write(JSONReport(m, vs, g, groups, []string{}, 0)) + "\n"; got != javaReport(t, "report.json") {
+	gaps := &Gaps{Limits: []Limit{{"kotlin", knownLimits["kotlin"][0]}}}
+	if got := jsonv.Write(JSONReport(m, vs, g, groups, []string{}, 0, gaps)) + "\n"; got != javaReport(t, "report.json") {
 		t.Errorf("JSON report:\n%s", got)
 	}
 	// Baselined violations and resolved fingerprints.
@@ -39,15 +40,15 @@ func TestReports(t *testing.T) {
 	if got := Text(vs, g, groups); got != text[:strings.Index(text, "resolved  ")] {
 		t.Errorf("baselined text report:\n%s", got)
 	}
-	got := jsonv.Write(JSONReport(m, vs, g, groups, []string{"layers|layering|gone"}, 0)) + "\n"
+	got := jsonv.Write(JSONReport(m, vs, g, groups, []string{"layers|layering|gone"}, 0, gaps)) + "\n"
 	if got != javaReport(t, "report-baselined.json") {
 		t.Errorf("baselined JSON report:\n%s", got)
 	}
 }
 
 func TestEmptyJSONReport(t *testing.T) {
-	want := `{"format":1,"model":{"title":null,"generated":null,"analysis":null},"summary":{"error":0,"warning":0,"baselined":0,"resolved":3,"overlaps":2},"violations":[],"resolved":["a","b","c"]}`
-	if got := jsonv.Write(JSONReport(nil, nil, nil, nil, []string{"a", "b", "c"}, 2)); got != want {
+	want := `{"format":1,"model":{"title":null,"generated":null,"analysis":null},"summary":{"error":0,"warning":0,"baselined":0,"resolved":3,"overlaps":2},"gaps":null,"violations":[],"resolved":["a","b","c"]}`
+	if got := jsonv.Write(JSONReport(nil, nil, nil, nil, []string{"a", "b", "c"}, 2, nil)); got != want {
 		t.Errorf("empty report: %s", got)
 	}
 }

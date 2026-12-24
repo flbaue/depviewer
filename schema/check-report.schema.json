@@ -4,7 +4,7 @@
   "title": "depviewer check --format json",
   "description": "The JSON report of depviewer check, format 1.",
   "type": "object",
-  "required": ["format", "model", "summary", "violations", "resolved"],
+  "required": ["format", "model", "summary", "gaps", "violations", "resolved"],
   "properties": {
     "format": {
       "description": "The version of the format. New fields can come without a new version.",
@@ -34,6 +34,49 @@
         "baselined": { "description": "Violations the baseline accepts.", "type": "integer", "minimum": 0 },
         "resolved": { "description": "Baseline entries that are gone.", "type": "integer", "minimum": 0 },
         "overlaps": { "description": "Elements that the patterns of several groups select.", "type": "integer", "minimum": 0 }
+      }
+    },
+    "gaps": {
+      "description": "What the scan did not see. null when no view has rules or patterns, because then no code is read.",
+      "type": ["object", "null"],
+      "required": ["skipped", "empty", "errors", "limits"],
+      "properties": {
+        "skipped": {
+          "description": "The modules that were not scanned. null when the model does not say, because an earlier version wrote it.",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "required": ["module", "language", "reason"],
+            "properties": { "module": {"type": "string"}, "language": {"type": "string"}, "reason": {"type": "string"} }
+          }
+        },
+        "empty": {
+          "description": "The modules that were scanned but have no file of the language in the model, for example because of Go build constraints.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["module", "language"],
+            "properties": { "module": {"type": "string"}, "language": {"type": "string"} }
+          }
+        },
+        "errors": {
+          "description": "The errors the tools reported, per language. The language is null when the model does not name it.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["language", "count"],
+            "properties": { "language": {"type": ["string", "null"]}, "count": {"type": "integer", "minimum": 1} }
+          }
+        },
+        "limits": {
+          "description": "The kinds of dependency that a scan of the language never records.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["language", "kind"],
+            "properties": { "language": {"type": "string"}, "kind": {"type": "string"} }
+          }
+        }
       }
     },
     "violations": {

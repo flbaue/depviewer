@@ -71,7 +71,9 @@ depviewer check --changed changed.txt .
 
 The repository is a GitHub Action. It installs a release binary, runs `check --format sarif` and
 uploads the report to GitHub code scanning, which shows the violations as annotations on the pull
-request. The step fails like `check`: exit code 1 fails it, warnings only with `fail-on: warning`.
+request. The step fails like `check`: exit code 1 fails it, warnings only with `fail-on: warning`. A scan
+that [skipped code](incomplete-results.md) fails it too, unless you set `allow-incomplete: true`. Install the
+toolchain of every language you scan.
 It needs a release newer than v0.2.0, which has no SARIF yet.
 
 ```yaml
@@ -111,13 +113,16 @@ gives a fork's code the repository's secrets.
 | `rules` | The architecture file (default `architecture.json` in the first project folder). |
 | `baseline` | The baseline file, committed in the repository. |
 | `fail-on` | `error` (default), `warning` or `never`. |
+| `allow-incomplete` | `true`: accept a scan that skipped code. Default `false`. |
 | `changed-only` | `true`: on a pull request, `--changed` with the files the pull request changes. Default `false`. |
 | `args` | More options for `check`, separated by spaces, such as `--no-tests`. |
 | `upload` | `true` (default): upload to code scanning. `false`: the action writes the annotations itself as workflow commands. |
 | `category` | The code scanning category (default `depviewer`). |
 
-The outputs are `sarif`, the path of the report, and `exit-code`. The step's log lists every
-violation, also when the upload fails. The list and the annotations need `jq` on the runner, which
+The outputs are `sarif`, the path of the report, and `exit-code`. After invalid input `sarif` is empty.
+The step's log lists the gaps of the scan and every violation, also when the upload fails. A report of a
+scan that skipped code is never uploaded, because GitHub would show the alerts of that code as fixed.
+The action then writes the annotations itself. The list and the annotations need `jq` on the runner, which
 GitHub's hosted runners have. Names from the scanned code cannot start a workflow command: the action stops the
 commands while it prints the scan's messages and the list, and escapes the values of its
 annotations. A problem matcher that an earlier step registered, such as the ESLint matcher of

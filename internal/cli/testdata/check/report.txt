@@ -6,4 +6,5 @@ src/main/java/com/example/domain/Order.java:25  error  no-pkg-cycles  cycle com.
     com.example.service.PriceCalculator.gross(double) -> com.example.domain.Order.total() (call)  src/main/java/com/example/service/OrderService.java:12
 src/main/java/com/example/infra/InMemoryOrderRepository.java  error  all-grouped  package com.example.infra is in no group
 src/main/kotlin/com/example/notify/Notifications.kt  error  all-grouped  package com.example.notify is in no group
+gap  not recorded  kotlin: operator and infix calls that no compiled class shows
 errors: 5, warnings: 0, baselined: 0, resolved: 0, overlaps: 0

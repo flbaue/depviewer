@@ -67,7 +67,7 @@ async function openChecked(page, info, { rules, model, accept, query = '', name 
   fs.writeFileSync(at('.json'), JSON.stringify(data));
   fs.writeFileSync(at('.rules.json'), JSON.stringify(arch));
   const check = (...more) => {
-    const r = spawnSync(path.join(build, 'depviewer-go'), ['check', '--model', at('.json'), '--rules', at('.rules.json'), ...more],
+    const r = spawnSync(path.join(build, 'depviewer-go'), ['check', '--allow-incomplete', '--model', at('.json'), '--rules', at('.rules.json'), ...more],
       { cwd: root, env: { ...process.env, DEPVIEWER_HOME: root }, encoding: 'utf8', timeout: 20000 });
     expect([0, 1], r.stderr).toContain(r.status);
     return r.stdout;

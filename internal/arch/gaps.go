@@ -1,0 +1,201 @@
+package arch
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/flbaue/depviewer/internal/jsonv"
+)
+
+// Gaps are what a scan did not see
+// (spec/wiki/functional-requirements/FR-145-report-the-gaps-of-a-scan-in-check.md).
+type Gaps struct {
+	Unknown bool           // the model is from before FR-160 and does not say what was skipped
+	Skipped []Skipped      // the modules that were not scanned
+	Empty   []ScannedEmpty // the modules that were scanned, without any file of the language in the model
+	Errors  []LanguageErrors
+	Limits  []Limit
+}
+
+// Skipped is a module of a language that was not scanned.
+type Skipped struct{ Module, Language, Reason string }
+
+// ScannedEmpty is a module that lost every file of a language, for example to Go build constraints.
+type ScannedEmpty struct{ Module, Language string }
+
+// LanguageErrors is the number of errors of a language, whose name is "" when the model does not say it.
+type LanguageErrors struct {
+	Language string
+	Count    int
+}
+
+// Limit is a kind of dependency that the extractor of a language never records.
+type Limit struct{ Language, Kind string }
+
+// knownLimits are the limits of each language by its name in the provenance. Step gaps of
+// scripts/check.sh scans an example of each, so an extractor that learns one has to change this list.
+var knownLimits = map[string][]string{
+	"go":         {"side-effect imports"},
+	"typescript": {"side-effect imports", "re-exports"},
+	"dart":       {"exports"},
+	"kotlin":     {"operator and infix calls that no compiled class shows"},
+}
+
+// GapsOf reads the gaps from the model alone, so that check --model reports those of the scan.
+func GapsOf(root *jsonv.Object, g *Graph) *Gaps {
+	out := &Gaps{Unknown: root.Get("format") == nil}
+	skipped, _ := root.Get("skipped").([]any)
+	for _, o := range skipped {
+		if s, ok := o.(*jsonv.Object); ok {
+			out.Skipped = append(out.Skipped, Skipped{text(s, "module"), text(s, "language"), text(s, "reason")})
+		}
+	}
+	analysis, ok := root.Get("analysis").([]any)
+	if !ok { // a model from before FR-011 has only the sum
+		out.addErrors("", jsonv.Int(root.Get("errors")))
+	}
+	files := g.filesByModule()
+	for _, o := range analysis {
+		if a, ok := o.(*jsonv.Object); ok {
+			out.addEntry(a, files)
+		}
+	}
+	return out
+}
+
+func text(o *jsonv.Object, field string) string {
+	s, _ := o.Get(field).(string)
+	return s
+}
+
+// addEntry adds the gaps of an entry of the provenance.
+func (g *Gaps) addEntry(a *jsonv.Object, files map[ScannedEmpty]bool) {
+	language := text(a, "language")
+	g.addErrors(language, jsonv.Int(a.Get("errors")))
+	modules, _ := a.Get("modules").([]any)
+	for _, o := range modules {
+		name, _ := o.(string)
+		if m := (ScannedEmpty{name, language}); !files[m] && !slices.Contains(g.Empty, m) {
+			g.Empty = append(g.Empty, m)
+		}
+	}
+	for _, k := range knownLimits[language] {
+		if l := (Limit{language, k}); len(modules) > 0 && !slices.Contains(g.Limits, l) {
+			g.Limits = append(g.Limits, l)
+		}
+	}
+}
+
+func (g *Gaps) addErrors(language string, n int) {
+	if n <= 0 {
+		return
+	}
+	for i := range g.Errors {
+		if g.Errors[i].Language == language {
+			g.Errors[i].Count += n
+			return
+		}
+	}
+	g.Errors = append(g.Errors, LanguageErrors{language, n})
+}
+
+// filesByModule holds each module and language with a file in the model.
+func (g *Graph) filesByModule() map[ScannedEmpty]bool {
+	out := map[ScannedEmpty]bool{}
+	for i, k := range g.Kind {
+		if k == "file" {
+			out[ScannedEmpty{g.Module[i], g.language(i)}] = true
+		}
+	}
+	return out
+}
+
+// ErrorLanguages names the languages with errors.
+func (g *Gaps) ErrorLanguages() string {
+	names := make([]string, len(g.Errors))
+	for i, e := range g.Errors {
+		names[i] = or(e.Language, "an unknown language")
+	}
+	return strings.Join(names, ", ")
+}
+
+func or(s, def string) string {
+	if s == "" {
+		return def
+	}
+	return s
+}
+
+// gapLine is a gap as the text report and SARIF show it. id is its stable name.
+type gapLine struct{ id, level, text string }
+
+func (g *Gaps) lines() []gapLine {
+	var ls []gapLine
+	if g.Unknown {
+		ls = append(ls, gapLine{"skipped", "error", "unknown: the model is from an earlier version of depviewer, which did not record it"})
+	}
+	for _, s := range g.Skipped {
+		ls = append(ls, gapLine{"skipped", "error", s.Module + " (" + s.Language + "): " + s.Reason})
+	}
+	for _, e := range g.Empty {
+		ls = append(ls, gapLine{"empty", "warning", e.Module + " (" + e.Language + "): every file was left out, the messages of the scan say why"})
+	}
+	for _, e := range g.Errors {
+		ls = append(ls, gapLine{"errors", "warning", or(e.Language, "unknown language") + ": " + strconv.Itoa(e.Count)})
+	}
+	for _, l := range g.Limits {
+		ls = append(ls, gapLine{"not recorded", "note", l.Language + ": " + l.Kind})
+	}
+	return ls
+}
+
+// Text is the gaps in the text report, one line each.
+func (g *Gaps) Text() string {
+	var sb strings.Builder
+	for _, l := range g.lines() {
+		sb.WriteString("gap  " + l.id + "  " + l.text + "\n")
+	}
+	return sb.String()
+}
+
+// json is the field gaps of the JSON report: null when no model was read, and skipped is null when the
+// model does not say.
+func (g *Gaps) json() any {
+	if g == nil {
+		return nil
+	}
+	skipped, empty, errors, limits := []any{}, []any{}, []any{}, []any{}
+	for _, s := range g.Skipped {
+		skipped = append(skipped, jsonv.NewObject().Set("module", s.Module).Set("language", s.Language).Set("reason", s.Reason))
+	}
+	for _, e := range g.Empty {
+		empty = append(empty, jsonv.NewObject().Set("module", e.Module).Set("language", e.Language))
+	}
+	for _, e := range g.Errors {
+		var language any
+		if e.Language != "" {
+			language = e.Language
+		}
+		errors = append(errors, jsonv.NewObject().Set("language", language).Set("count", e.Count))
+	}
+	for _, l := range g.Limits {
+		limits = append(limits, jsonv.NewObject().Set("language", l.Language).Set("kind", l.Kind))
+	}
+	out := jsonv.NewObject().Set("skipped", skipped)
+	if g.Unknown {
+		out.Set("skipped", nil)
+	}
+	return out.Set("empty", empty).Set("errors", errors).Set("limits", limits)
+}
+
+// notifications are the gaps in SARIF: messages of the run, not results, so they annotate no line of code.
+func (g *Gaps) notifications() []any {
+	out := []any{}
+	for _, l := range g.lines() {
+		id := strings.ReplaceAll(l.id, " ", "-")
+		out = append(out, jsonv.NewObject().Set("descriptor", jsonv.NewObject().Set("id", id)).
+			Set("level", l.level).Set("message", jsonv.NewObject().Set("text", l.id+" "+l.text)))
+	}
+	return out
+}

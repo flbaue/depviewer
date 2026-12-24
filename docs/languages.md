@@ -98,7 +98,8 @@ A nested class of a library, such as `Map.Entry`, is an external type of its own
 `Dispatchers.Default`, where the name may be a property, only the outer class counts. A name in capitals
 only, such as `RegexOption.IGNORE_CASE`, is read as a constant and counts for its class. 
 
-Not resolved: overloads (an overloaded name links to the first match), generics, smart casts and
+Not resolved: calls of `operator` and `infix` functions such as `a + b` (`check` names them as a
+[known limit](incomplete-results.md)), overloads (an overloaded name links to the first match), generics, smart casts and
 other type inference; `.kts` files are not scanned. After an ambiguous call, the scanner guesses no more
 in the same declaration. The references of an `object` or `fun` that starts on the line after an operator,
 a condition or `else` are left out. A property of an anonymous `object` is not known outside it. After a
@@ -129,6 +130,9 @@ The `typescript` package is chosen per module, in this order
 4. a pinned copy that `npm ci` installs into `extractors/typescript/` on first use (for the
    [release binary](usage.md#the-release-binary), into its cache folder).
 
+A re-export (`export * from`) or a side-effect import (`import "./a"`) gives no dependency, which `check`
+names as a [known limit](incomplete-results.md). A use through a re-export links to the declaration.
+
 `Service["run"]()` and a constant destructured from an object count like `Service.run()`. A dynamic key
 is not guessed. An unresolved name counts as an error, also in JavaScript that the compiler does not
 check: a name nobody declares is one error there. That includes names of the runtime such as `process`
@@ -151,7 +155,8 @@ is tried. The extractor's dependencies are installed with
 `dart pub get` on first use. Run `dart pub get` / `flutter pub get` in your project first so imports
 of other packages resolve. Details: [spec](../spec/wiki/functional-requirements/FR-006-analyse-dart-with-the-dart-analyzer.md).
 An overloaded operator is a call to its declaration, so `a[i] += 1` calls `[]` and `[]=`. Operators of
-`dart:core` and comparisons with `null` give no dependency.
+`dart:core` and comparisons with `null` give no dependency. Neither does an `export`, which `check` names as
+a [known limit](incomplete-results.md).
 
 In a Flutter app, the Java and Kotlin code in `android/app` (or in `android/` itself, for a plugin)
 is the module `android (<app>)`, where `<app>` is the `name` in the app's `pubspec.yaml`. Any other
@@ -183,8 +188,8 @@ Build tags in your `GOFLAGS`, also those set with `go env -w`, apply. Cgo
 files load with the C compiler (on a `linux/amd64` host, or with `GOOS` and `GOARCH` set). Packages follow folders; a type is
 `<import path>.<Name>`, and a method declared in another file than its type is a top-level `T.M()`
 of its own file. Cycles at type level count it for its type. A dependency needs a use of a name: an import
-alone gives none, so a side-effect import such as `import _ "github.com/lib/pq"` is not in the model, and
-`check` does not say so. All `init` functions of a file are one source, so a baseline that accepts a
+alone gives none, so a side-effect import such as `import _ "github.com/lib/pq"` is not in the model.
+`check` names this as a [known limit](incomplete-results.md). All `init` functions of a file are one source, so a baseline that accepts a
 violation of one accepts the same dependency of another. An import that resolves to no module becomes an external named by its import path, with a hint to
 run `go mod download`. Details: [spec](../spec/wiki/functional-requirements/FR-053-analyse-go.md).
 

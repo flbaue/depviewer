@@ -126,10 +126,48 @@ func (r *checkRun) updateBaseline(all []*arch.Violation, info io.Writer) error {
 	return err
 }
 
+// incomplete is why the gaps of the scan fail the check, nil when they do not
+// (spec/wiki/functional-requirements/FR-145-report-the-gaps-of-a-scan-in-check.md).
+func (r *checkRun) incomplete(g *arch.Gaps) error {
+	switch {
+	case r.allowGaps:
+		return nil
+	case g.Unknown:
+		return bad("the model does not say whether code was skipped. Scan again, or pass --allow-incomplete to accept that")
+	case len(g.Skipped) > 0:
+		return bad("the scan skipped code, so the check is incomplete. Pass --allow-incomplete to accept that")
+	case r.requireComplete && len(g.Errors) > 0:
+		return bad("the scan has errors in " + g.ErrorLanguages() + ", and --require-complete does not accept them")
+	}
+	return nil
+}
+
+// finish writes the baseline or the report. The gaps of the scan fail the check after its report, and
+// leave the baseline as it is: it would drop the entries of the code the scan did not see.
+func (r *checkRun) finish(m *checkModel, f *checkFound, gaps *arch.Gaps, stdout, stderr io.Writer) (int, error) {
+	incomplete := r.incomplete(gaps)
+	if r.update {
+		if incomplete != nil {
+			_, _ = io.WriteString(stderr, gaps.Text()) // there is no report that lists them
+			return 0, incomplete
+		}
+		info := stdout
+		if r.format != "text" {
+			info = stderr
+		}
+		return 0, r.updateBaseline(f.all, info)
+	}
+	code, err := r.report(m, f, gaps, stdout)
+	if err == nil {
+		err = incomplete
+	}
+	return code, err
+}
+
 // report writes the report and returns the exit code. With
 // --changed, it reports only the violations whose source is in a listed file, but the baseline
 // entries it reports as resolved are those no violation of the whole model has (FR-050).
-func (r *checkRun) report(m *checkModel, f *checkFound, stdout io.Writer) (int, error) {
+func (r *checkRun) report(m *checkModel, f *checkFound, gaps *arch.Gaps, stdout io.Writer) (int, error) {
 	current := map[string]bool{}
 	for _, v := range f.all {
 		current[v.Fingerprint] = true
@@ -148,16 +186,16 @@ func (r *checkRun) report(m *checkModel, f *checkFound, stdout io.Writer) (int, 
 	var err error
 	switch r.format {
 	case "json":
-		_, err = fmt.Fprintln(stdout, jsonv.Write(arch.JSONReport(m.root, vs, m.graph, f.groups, resolved, f.overlaps)))
+		_, err = fmt.Fprintln(stdout, jsonv.Write(arch.JSONReport(m.root, vs, m.graph, f.groups, resolved, f.overlaps, gaps)))
 	case "sarif":
-		err = r.sarif(m, f, vs, stdout)
+		err = r.sarif(m, f, vs, gaps, stdout)
 	default:
-		err = r.text(vs, f, m, resolved, stdout)
+		err = r.text(vs, f, m, resolved, gaps, stdout)
 	}
 	return r.exitCode(vs), err
 }
 
-func (r *checkRun) text(vs []*arch.Violation, f *checkFound, m *checkModel, resolved []string, stdout io.Writer) error {
+func (r *checkRun) text(vs []*arch.Violation, f *checkFound, m *checkModel, resolved []string, gaps *arch.Gaps, stdout io.Writer) error {
 	var sb strings.Builder
 	if len(r.checked) == 0 {
 		sb.WriteString("no rules in " + r.rules + "\n")
@@ -166,6 +204,7 @@ func (r *checkRun) text(vs []*arch.Violation, f *checkFound, m *checkModel, reso
 	for _, fp := range resolved {
 		sb.WriteString("resolved  " + fp + "\n")
 	}
+	sb.WriteString(gaps.Text())
 	s := arch.Summarize(vs, len(resolved), f.overlaps)
 	fmt.Fprintf(&sb, "errors: %d, warnings: %d, baselined: %d, resolved: %d, overlaps: %d\n",
 		s.Error, s.Warning, s.Baselined, s.Resolved, s.Overlaps)
