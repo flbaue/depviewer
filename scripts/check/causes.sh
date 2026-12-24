@@ -64,6 +64,16 @@ for body in 'class E extends GeneratedBase { Base b; void g() { gone().run(); } 
   printf 'package p;\n\nimport p.k.Base;\n\n%s\n' "$body" > "$J/E.java"
   causes_of mixed "$W/java" java/java-kotlin-references java/other-errors
 done
+# A wildcard import brings only what the Kotlin type or file has.
+for body in 'class E extends GeneratedBase { void g() { top(); } }' 'class E { void g() { top(); missing.run(); } }' 'class J { } class E extends J { @Override public int top() { return 1; } int g() { return top(); } }'; do
+  printf 'package p;\n\nimport static p.k.KKt.*;\n\n%s\n' "$body" > "$J/E.java"
+  causes_of wildcard "$W/java" java/java-kotlin-references java/other-errors
+done
+printf 'package p;\n\nimport p.k.Base.*;\n\nclass E { Gone g; }\n' > "$J/E.java"
+causes_of nested "$W/java" java/java-kotlin-references java/other-errors
+printf 'package p.k\n\nclass Comp {\n    class In\n    companion object {\n        @JvmStatic fun of(): Comp = Comp()\n        const val MAX = 1\n    }\n}\n' > "$W/java/src/main/kotlin/p/k/Comp.kt"
+printf 'package p;\n\nimport p.k.Comp.*;\nimport p.k.Comp.Companion;\nimport static p.k.Comp.of;\nimport static p.k.Comp.*;\nimport static p.k.KKt.*;\n\nclass E { In in; int g() { of(); top(); return MAX + p.k.Comp.Companion.of().hashCode(); } }\n' > "$J/E.java"
+causes_of companion "$W/java" java/java-kotlin-references
 rm "$J/A.java" "$J/D.java"
 # A class that the project's own Kotlin package does not have is no library.
 printf 'package p;\n\nimport p.k.Gone;\n\nclass E { Gone g; }\n' > "$J/E.java"

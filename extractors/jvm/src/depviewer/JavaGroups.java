@@ -78,7 +78,7 @@ final class JavaGroups {
         /** Counts the errors in the given files (all with null), and those without a file if asked, but none the predicate ignores. */
         void count(Set<Path> files, boolean sourceless, Errors errors, Map<Path, Root> rootOfFile,
                    java.util.function.Predicate<Diagnostic<? extends JavaFileObject>> ignore) {
-            ErrorSite sites = new ErrorSite(this);
+            ErrorSite sites = new ErrorSite(task, units);
             for (Diagnostic<? extends JavaFileObject> d : diags.errors) {
                 Path src = d.getSource() == null ? null : Paths.get(d.getSource().toUri()).toAbsolutePath().normalize();
                 if (src == null ? files != null && !sourceless : files != null && !files.contains(src)) continue;

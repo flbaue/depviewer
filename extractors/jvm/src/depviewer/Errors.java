@@ -66,7 +66,7 @@ final class Errors {
             reference(needed.group(1), false, src, root);
         } else if (imp.matches()) {
             boolean isStatic = imp.group(1) != null, all = imp.group(3) != null;
-            Node owner = isStatic ? kotlin(imp.group(2), root) : null;
+            Node owner = isStatic ? kotlin(all ? imp.group(2) : packageOf(imp.group(2)), root) : null;
             if (owner != null) statics.computeIfAbsent(src, k -> new HashSet<>()).add(owner);
             reference(isStatic && !all ? packageOf(imp.group(2)) : imp.group(2), all && !isStatic, src, root);
         } else if (missing.find()) {
@@ -155,10 +155,12 @@ final class Errors {
         return bases;
     }
 
-    /** Whether one of the Kotlin types declares a member that Java code calls by this name. */
+    /** Whether one of the types, or its companion, declares a member that Java code calls by this name. */
     private static boolean declares(Set<Node> types, String name) {
-        if (!types.isEmpty()) for (Node n : nodes) {
-            if (n.parent < 0 || !types.contains(nodes.get(n.parent))) continue;
+        if (types.isEmpty()) return false;
+        for (Node n : nodes) {
+            Node in = n.parent < 0 ? null : nodes.get(n.parent);
+            if (in == null || !types.contains(in) && !(in.kind.equals("object") && in.parent >= 0 && types.contains(nodes.get(in.parent)))) continue;
             String member = n.name.replaceFirst("\\(.*", "");
             if (member.equals(name) || name.matches("(get|set|is)" + Pattern.quote(member.isEmpty() ? "" : Character.toUpperCase(member.charAt(0)) + member.substring(1)))) return true;
         }
@@ -188,14 +190,12 @@ final class Errors {
         return javaPackages().contains(p) || kotlinPackages().contains(p);
     }
 
-    /** The Kotlin type or file facade of the project that a name is, or is in, else null. */
+    /** The Kotlin type or file facade of the project with exactly this name, else null. A companion without a name of its own is "Companion". */
     private static Node kotlin(String name, Root root) {
-        for (String q = name; !q.isEmpty(); q = packageOf(q)) {
-            Node n = Copies.type(q, root.place);
-            if (n == null) n = Copies.any(q);
-            if (n != null) return isKotlin(n) ? n : null;
-        }
-        return null;
+        Node n = Copies.type(name, root.place);
+        if (n == null) n = Copies.any(name);
+        if (n == null && name.endsWith(".Companion")) return kotlin(packageOf(name), root);
+        return n != null && isKotlin(n) ? n : null;
     }
 
     private static boolean isKotlin(Node n) { return n.kotlin || n.path != null && n.path.endsWith(".kt"); }

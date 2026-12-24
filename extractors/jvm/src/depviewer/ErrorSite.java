@@ -25,9 +25,9 @@ final class ErrorSite {
     private final Trees trees;
     private final Map<Path, CompilationUnitTree> units = new HashMap<>();
 
-    ErrorSite(JavaGroups.Pass pass) {
-        trees = Trees.instance(pass.task);
-        for (CompilationUnitTree u : pass.units) units.put(Paths.get(u.getSourceFile().toUri()).toAbsolutePath().normalize(), u);
+    ErrorSite(JavacTask task, List<CompilationUnitTree> parsed) {
+        trees = Trees.instance(task);
+        for (CompilationUnitTree u : parsed) units.put(Paths.get(u.getSourceFile().toUri()).toAbsolutePath().normalize(), u);
     }
 
     /** The site of a member that javac does not find at a position; in names the type of what stands before the dot, or null. */
