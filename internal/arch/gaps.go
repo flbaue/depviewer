@@ -48,7 +48,10 @@ func GapsOf(root *jsonv.Object, g *Graph) *Gaps {
 	out := &Gaps{Unknown: root.Get("format") == nil || !ok}
 	for _, o := range skipped {
 		s, ok := o.(*jsonv.Object)
-		if !ok || text(s, "module") == "" {
+		if ok {
+			_, ok = s.Get("module").(string) // "" is a name: a package.json can have it
+		}
+		if !ok {
 			out.Unknown = true // not a list depviewer wrote
 		} else {
 			out.Skipped = append(out.Skipped, Skipped{text(s, "module"), text(s, "language"), text(s, "reason")})
@@ -139,10 +142,10 @@ func (g *Gaps) lines() []gapLine {
 		ls = append(ls, gapLine{"skipped", "error", "unknown: the model does not say it, like one from an earlier version of depviewer"})
 	}
 	for _, s := range g.Skipped {
-		ls = append(ls, gapLine{"skipped", "error", s.Module + " (" + s.Language + "): " + s.Reason})
+		ls = append(ls, gapLine{"skipped", "error", or(s.Module, "(no name)") + " (" + s.Language + "): " + s.Reason})
 	}
 	for _, e := range g.Empty {
-		ls = append(ls, gapLine{"empty", "warning", e.Module + " (" + e.Language + "): every file was left out, the messages of the scan say why"})
+		ls = append(ls, gapLine{"empty", "warning", or(e.Module, "(no name)") + " (" + e.Language + "): every file was left out, the messages of the scan say why"})
 	}
 	for _, e := range g.Errors {
 		ls = append(ls, gapLine{"errors", "warning", or(e.Language, "unknown language") + ": " + strconv.Itoa(e.Count)})

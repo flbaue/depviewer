@@ -200,3 +200,13 @@ func TestUnusableSkippedList(t *testing.T) {
 		}
 	}
 }
+
+// TestSkippedModuleWithoutName: a package.json can have an empty name. The module is listed, and so are the others.
+func TestSkippedModuleWithoutName(t *testing.T) {
+	m := gapModel(t, `{"module": "", "language": "typescript", "reason": "Node.js not found"}, `+skippedDart, "")
+	code, out, _ := scanWith("check", "--rules", writeArch(t, forbidNone), "--model", m)
+	if code != 2 || strings.Contains(out, "unknown") {
+		t.Errorf("exit %d\n%s", code, out)
+	}
+	hasAll(t, "text", out, "gap  skipped  (no name) (typescript): Node.js not found\n", "gap  skipped  app (dart): ")
+}
