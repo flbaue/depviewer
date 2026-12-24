@@ -20,7 +20,7 @@ func wantSkipped(t *testing.T, r *rig, want string) {
 	}
 }
 
-// TestSkippedModules: every module left out of the model is in its list, with a reason without local
+// TestSkippedModules: every module that was not scanned is in the list, with a reason without local
 // paths (spec FR-160).
 func TestSkippedModules(t *testing.T) {
 	two := []discover.Module{module("a", "/a"), module("b", "/b")}
