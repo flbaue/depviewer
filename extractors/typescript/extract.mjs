@@ -456,7 +456,7 @@ function missingPackage(spec, dir, m, options) {
   const name = builtin ? "@types/node" : /^(?:@[a-z0-9~-][\w.~-]*\/)?[a-z0-9][\w.~-]*(?=\/|$)/i.exec(spec)?.[0];
   if (!name) return null; // a path, a #subpath, or an alias such as @/a or virtual:a
   const alias = (key) => (key.includes("*") ? spec.startsWith(key.slice(0, key.indexOf("*"))) : key === spec);
-  if (!builtin && (Object.keys(options.paths ?? {}).some((k) => k !== "*" && alias(k)) 
+  if (!builtin && (Object.keys(options.paths ?? {}).some((k) => k !== "*" && alias(k))
     || !listedPackages(m).includes(name) && [options.baseUrl, m.root].some((d) => d && fs.existsSync(path.join(d, name))))) return null;
   for (let d = dir; ; d = path.dirname(d)) {
     if (fs.existsSync(path.join(d, "node_modules", name))) return null;
