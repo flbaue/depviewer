@@ -1,6 +1,7 @@
 package toolchain
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -83,7 +84,20 @@ func (t *Toolchain) reportedBy(frag *jsonv.Object, r *run) []reported {
 		}
 		out = append(out, c)
 	}
+	slices.SortStableFunc(out, inOrder)
 	return out
+}
+
+// inOrder sorts causes by module and code, other-errors last. A language's tool reports its errors in an
+// order that can differ between machines, and the same code must give the same report.
+func inOrder(a, b reported) int {
+	last := func(c reported) int {
+		if c.code == "other-errors" {
+			return 1
+		}
+		return 0
+	}
+	return cmp.Or(cmp.Compare(a.module, b.module), cmp.Compare(last(a), last(b)), cmp.Compare(a.code, b.code), cmp.Compare(a.language, b.language))
 }
 
 func str(o *jsonv.Object, field string) string {

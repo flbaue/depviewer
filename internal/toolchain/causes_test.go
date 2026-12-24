@@ -39,6 +39,7 @@ func TestCausesOfErrors(t *testing.T) {
 	for name, c := range map[string]struct{ fragment, want string }{
 		"by module":        {`"errors": 3, ` + two + `, "causes": [{"code": "java-library-missing", "language": "java", "module": "a"}, {"code": "other-errors", "language": "kotlin", "module": "b"}]`, "java a java-library-missing, kotlin b other-errors"},
 		"twice":            {`"errors": 1, "causes": [{"code": "other-errors", "module": "a"}, {"code": "other-errors", "module": "a"}]`, "jvm a other-errors"},
+		"in one order":     {`"errors": 9, "causes": [{"code": "other-errors", "module": "a"}, {"code": "processor-crashed", "module": "a"}, {"code": "java-library-missing", "module": "a"}, {"code": "java-kotlin-references", "module": "a"}]`, "jvm a java-kotlin-references, jvm a java-library-missing, jvm a processor-crashed, jvm a other-errors"},
 		"no module":        {`"errors": 1, "causes": [{"code": "processor-crashed"}]`, "jvm  processor-crashed"},
 		"none":             {`"errors": 3, ` + two, "java a other-errors, kotlin b other-errors"},
 		"none, two":        {`"errors": 3`, "jvm  other-errors"},
