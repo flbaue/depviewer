@@ -172,8 +172,8 @@ page 0 'cp deps.json deps-before.json'
 # FR-083 (spec/wiki/functional-requirements/FR-083-document-agent-hooks-and-a-skill.md): the hooks and the
 # skill of the page, written into the copy as the page names them, with the core under test as depviewer.
 AGB="$(pwd -P)/$AG/bin"; mkdir -p "$AGB"
-printf '#!/bin/sh\nexec env DEPVIEWER_HOME="%s" DEPVIEWER_JVM_EXTRACTOR="%s" JAVA_HOME="%s" "%s" "$@"\n' "$(pwd -P)" \
-  "${DV_JVM:-$(pwd -P)/$OUT/classes}" "$DV_JDK" "$DV_GO" > "$AGB/depviewer"
+printf '#!/bin/sh\nexec env DEPVIEWER_HOME="%s" DEPVIEWER_JVM_EXTRACTOR="%s" DEPVIEWER_KOTLIN="%s" JAVA_HOME="%s" "%s" "$@"\n' "$(pwd -P)" \
+  "${DV_JVM:-$(pwd -P)/$OUT/classes}" "$DV_KOTLIN" "$DV_JDK" "$DV_GO" > "$AGB/depviewer"
 chmod +x "$AGB/depviewer"
 for f in .claude/hooks/depviewer-check.sh .claude/settings.json .git/hooks/pre-commit .claude/skills/depviewer/SKILL.md; do
   mkdir -p "$AG/shop/${f%/*}"

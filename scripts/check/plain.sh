@@ -81,12 +81,12 @@ plain_scan self-extractors extractors; python3 -I test/checks/plain.py "$L.json"
 plain_tree src
 mkdir -p "$P/src/extractors/jvm" && cp -R "$S" "$P/src/extractors/jvm/" && printf 'class Hello { }\n' > "$P/src/Hello.java"
 plain_scan self-src "$P/src"; python3 -I test/checks/plain.py "$L.json" --module jvm "$S"
-# The first criterion of FR-116: only depviewer's own five modules, less those without a toolchain here.
+# The first criterion of FR-116: only depviewer's own modules (the plugin for Kotlin has four roots), less those without a toolchain here.
 plain_scan self-own --no-tests --exclude 'test/**' --exclude build .
 python3 -I -c '
 import json, sys
 got = sorted(n["n"] for n in json.load(open(sys.argv[1]))["nodes"] if n["k"] == "module")
-want = ["depviewer-go-extractor", "github.com/flbaue/depviewer", "jvm"] + (["depviewer-typescript-extractor"] if sys.argv[2] else []) + (["depviewer_dart_extractor"] if sys.argv[3] else [])
+want = ["depviewer-go-extractor", "github.com/flbaue/depviewer", "jvm", "kotlin", "v2.2", "v2.3", "v2.4"] + (["depviewer-typescript-extractor"] if sys.argv[2] else []) + (["depviewer_dart_extractor"] if sys.argv[3] else [])
 sys.exit(got != sorted(want) and f"modules {got}, expected {sorted(want)}")' "$L.json" "$HAVE_TS" "$HAVE_DART" || fail "modules of the clone without test/ and build/"
 }
 

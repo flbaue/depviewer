@@ -1,0 +1,283 @@
+# Part of scripts/check.sh, which sources it with the clone as working folder: Kotlin and the Java code next
+# to it as the Kotlin compiler resolves them (FR-052), with the versions each build of the extractor supports.
+# The helpers sets_* are in sets.sh, pinned is in precision.sh.
+
+# exact_kotlin: the examples of the Issues about Kotlin that was resolved by name.
+exact_kotlin() {
+sets_tree "exact$K"
+sets_src main/kotlin/p/Types.kt 'package p
+import kotlin.concurrent.thread
+class Conn { fun close() {}; fun name() = 1 }
+object Factory { fun make(): Conn = Conn(); fun name() = 2 }
+class Item(val name: String)
+class Dep { fun go() = 1 }
+class Order { fun cancel() {}; fun save() {} }
+class Repo { fun save() {} }
+class I078 { fun f() { val c = Factory.make(); c.close() }
+    fun g() { val c = Factory.make(); c.name() } }
+class I079 { fun a() { thread { } }
+    fun b() = java.time.Instant.now()
+    fun c() = System.nanoTime() }
+class I080 { fun t(l: List<Item>) = "${l.joinToString("{") { it.name } } tail ${"{"}"
+    fun after() = Dep() }
+class I081 { fun t(l: List<String>) = l.map(::Item).map(::named)
+    fun named(i: Item) = i.name }
+fun Order.a1() { cancel() }
+class I082 { fun t(o: Order) { o.apply { cancel() } }
+    fun Order.inside() { this.save() } }
+class I083(val order: Order, val repo: Repo) {
+    fun a(repos: List<Repo>) { repos.forEach { order -> order.save() } }
+    fun b(m: Map<Int, Int>) { m.forEach { (repo, v) -> repo + v } } }
+open class Par { open fun other() {} }
+open class Chi : Par() { override fun other() {}
+    fun z() { super.other() } }
+class I086(d: Dep) { val z = d.go()
+    init { d.go() } }
+class Ext : (Dep) -> Unit { override fun invoke(d: Dep) { d.go() } }
+val List<Dep>.third: Dep get() = this[2]
+fun (() -> Unit).fifth() { }
+class I089 { fun a(l: List<Dep>) = l.third
+    fun b(f: () -> Unit) { f.fifth() } }
+class V(val n: Int) { operator fun plus(o: V) = V(1)
+    operator fun get(i: Int) = 1
+    operator fun invoke() = 1
+    operator fun contains(i: Int) = true
+    operator fun component1() = 1
+    infix fun join(o: V) = 1 }
+operator fun V.compareTo(o: V) = 1
+class Del { operator fun getValue(t: Any?, p: Any?) = 1 }
+class I090 { fun plus(x: V, y: V) = x + y
+    fun get(x: V) = x[1]
+    fun call(x: V) = x()
+    fun has(x: V) = 1 in x
+    fun join(x: V, y: V) = x join y
+    fun parts(x: V) { val (a) = x }
+    fun more(x: V, y: V) = x > y
+    val by by Del() }
+fun boom() {}
+class I091 { fun run() {}
+    fun start() { object : Runnable { override fun run() {} } }
+    fun local() { fun boom() {}
+        boom() } }
+fun String.sx() {}
+class I093 { fun a() { "a".sx() }
+    fun b(s: String) { s.trim().sx() } }
+open class Top { class Nest }
+open class Mid : Top()
+class I098 : Mid() { fun n() = Nest() }
+fun util() = 1
+class Over { fun f(x: Int) = 1
+    fun f(x: String) = 2
+    fun a() = f("")
+    fun b() = f(1) }'
+sets_src main/kotlin/p/A.kt 'package p
+private fun helper() {}
+fun inA() { helper() }'
+sets_src main/kotlin/p/B.kt 'package p
+private fun helper() {}
+fun inB() { helper() }'
+sets_src main/kotlin/q/Q.kt 'package q
+fun util() = 1'
+sets_src main/kotlin/p/Imports.kt 'package p
+import q.util
+fun i092() = util()'
+printf '\357\273\277package bom\nimport p.Dep\nfun marked() = Dep()\n' > "$P/src/main/kotlin/p/Bom.kt"
+sets_src main/kotlin/p/my-utils.kt 'package p
+fun dashed() {}'
+sets_src main/kotlin/p/Plat.android.kt 'package p
+fun dotted() {}'
+sets_src main/java/p/J.java 'package p; class J { void j() { My_utilsKt.dashed(); Plat_androidKt.dotted(); } }'
+T=main:p.TypesKt
+sets_facts errors=0 'main:p.I078.f > main:p.Conn.close' 'main:p.I078.g > main:p.Conn.name' '!main:p.I078.g > main:p.Factory.name' \
+  'main:p.I079.a > *:kotlin.concurrent.ThreadsKt' 'main:p.I079.b > *:java.time.Instant' 'main:p.I079.c > *:java.lang.System' \
+  'main:p.I080.t > main:p.Item.name' 'main:p.I080.after > main:p.Dep' 'main:p.I081.t -new-> main:p.Item' 'main:p.I081.t -call-> main:p.I081.named' \
+  "$T.Order.a1 > main:p.Order.cancel" 'main:p.I082.t > main:p.Order.cancel' 'main:p.I082.Order.inside > main:p.Order.save' \
+  'main:p.I083.a > main:p.Repo.save' '!main:p.I083.a > main:p.I083.order' '!main:p.I083.b > main:p.I083.repo' \
+  'main:p.AKt.inA > main:p.AKt.helper' 'main:p.BKt.inB > main:p.BKt.helper' '!main:p.AKt > main:p.BKt' '!main:p.BKt > main:p.AKt' \
+  'main:p.Chi.z > main:p.Par.other' '!main:p.Chi.z > main:p.Chi.other' 'main:p.I086.z > main:p.Dep.go' 'main:p.I086 -call-> main:p.Dep.go' \
+  'main:p.Ext.invoke > main:p.Dep.go' "$T.List<Dep>.third" 'main:p.I089.a > main:p.TypesKt.List<Dep>.third' \
+  'main:p.I089.b > main:p.TypesKt' 'main:p.I090.plus > main:p.V.plus' 'main:p.I090.get > main:p.V.get' 'main:p.I090.call > main:p.V.invoke' \
+  'main:p.I090.has > main:p.V.contains' 'main:p.I090.join > main:p.V.join' 'main:p.I090.parts > main:p.V.component1' "main:p.I090.more > $T.V.compareTo" 'main:p.I090.by > main:p.Del.getValue' \
+  '!main:p.I091.start > main:p.I091.run' "!main:p.I091.local > $T.boom" 'main:p.ImportsKt.i092 > main:q.QKt.util' "!main:p.ImportsKt.i092 > $T.util" \
+  "main:p.I093.a > $T.String.sx" "main:p.I093.b > $T.String.sx" 'main:bom.BomKt.marked > main:p.Dep' main:p.My_utilsKt.dashed \
+  'main:p.J.j > main:p.My_utilsKt.dashed' 'main:p.J.j > main:p.Plat_androidKt.dotted' 'main:p.I098.n > main:p.Top.Nest'
+python3 -I -c '
+import json, sys
+d = json.load(open(sys.argv[1])); n = d["nodes"]
+calls = sorted((n[e[0]]["q"], n[e[1]]["q"]) for e in d["edges"] if n[e[0]].get("q") in ("p.Over.a()", "p.Over.b()") and d["edgeKinds"][e[2]] == "call")
+sys.exit(0 if calls == [("p.Over.a()", "p.Over.f(String)"), ("p.Over.b()", "p.Over.f(Int)")] else str(calls))' "$L.json" || fail "a call does not link to the overload the compiler selects"
+}
+
+# exact_java: the forms of ISS-087, and what Java inherits, overrides and throws, without a build.
+exact_java() {
+sets_tree "exact-java$K"
+sets_src main/kotlin/k/U.kt 'package k
+fun helper() {}
+open class KBase { fun base() {}
+    open fun hook() {} }
+class KSvc { fun process() {}
+    fun next() = this }
+class Prov { fun dep(): j.Dep = j.Dep() }
+class Data(val list: List<KSvc>, var size: Int) { companion object { @JvmStatic fun of(vararg s: String) = Data(listOf(), 1)
+        const val MAX = 1 }
+    @JvmField val field = 1
+    @JvmOverloads fun many(a: Int = 1, b: Int = 2) {}
+    @JvmName("renamed") fun kept() {}
+    @Throws(KEx::class) fun fails() {} }
+class KEx(m: String) : Exception(m)
+enum class Color { RED, GREEN }
+fun KSvc.extended(n: Int) {}
+interface Shape { fun area(): Double }
+annotation class Mark(val value: String)
+class Caller { fun inherited(m: j.M) { m.base() } }'
+sets_src main/java/j/Dep.java 'package j; public class Dep { public void run() { } }'
+sets_src main/java/j/M.java 'package j;
+import static k.UKt.helper;
+import k.*;
+import java.util.List;
+@Mark("m") public class M extends KBase implements Shape {
+  void a() { helper(); }
+  void b() { base(); }
+  @Override public void hook() { super.hook(); }
+  void c() { new KSvc().process(); }
+  void d(List<KSvc> l) { l.forEach(s -> s.process()); }
+  void e(KSvc s) { s.next().process(); }
+  void f(Prov p) { var d = p.dep(); d.run(); }
+  void g(Data d) { d.getList().get(0).process(); d.setSize(2); }
+  void h() { Data.of("a", "b").many(1); int i = Data.MAX; }
+  void i(Data d) { d.renamed(); int i = d.field; }
+  void k(Data d) { try { d.fails(); } catch (KEx e) { throw new RuntimeException(e.getMessage()); } }
+  int l(Color c) { switch (c) { case RED: return 1; default: return Color.GREEN.ordinal(); } }
+  void m(KSvc s) { UKt.extended(s, 1); }
+  @Override public double area() { return 1; }
+}'
+M=main:j.M
+sets_facts errors=0 "$M.a > main:k.UKt.helper" "$M.b > main:k.KBase.base" "$M.hook > main:k.KBase.hook" "$M.c > main:k.KSvc.process" "$M.d > main:k.KSvc.process" \
+  "$M.e > main:k.KSvc.next" "$M.e > main:k.KSvc.process" "$M.f > main:k.Prov.dep" "$M.f > main:j.Dep.run" "$M.g > main:k.Data.list" "$M.g > main:k.KSvc.process" "$M.g > main:k.Data.size" \
+  "$M.h > main:k.Data.Companion.of" "$M.h > main:k.Data.many" "$M.h > main:k.Data.Companion.MAX" "$M.i > main:k.Data.kept" "$M.i > main:k.Data.field" "$M.k > main:k.Data.fails" "$M.k > main:k.KEx" \
+  "$M.l > main:k.Color.RED" "$M.l > main:k.Color.GREEN" "$M.m > main:k.UKt.KSvc.extended" "$M > main:k.Mark" "$M -implements-> main:k.Shape" 'main:k.Caller.inherited > main:k.KBase.base'
+# A name the compiler does not know costs nothing else, in the file or for Java.
+sets_tree "broken$K"
+sets_src main/kotlin/k/B.kt 'package k
+class B { fun bad(x: Missing) = gone(x)
+    fun good() = Fine().ok() }
+class Fine { fun ok() = 1 }'
+sets_src main/java/j/J.java 'package j; class J { int j(k.B b) { return b.good() + new k.Fine().ok(); } }'
+sets_facts main:k.B.bad 'main:k.B.good > main:k.Fine.ok' 'main:j.J.j > main:k.B.good' 'main:j.J.j > main:k.Fine.ok'
+python3 -I -c 'import json, sys; sys.exit({a["language"]: a.get("errors", 0) > 0 for a in json.load(open(sys.argv[1]))["analysis"]} != {"java": False, "kotlin": True} and "wrong errors")' "$L.json" || fail "Java code has errors because of an unresolved name in Kotlin code"
+}
+
+# exact_versions: the oldest and the newest Kotlin version of each build of the extractor.
+exact_versions() {
+found=
+for v in 2.2.0:1adb6f1a5845ba0aa5a59e412e44c8e405236b957de1a9683619f1dca3b16932 2.3.10:c8d546f9ff433b529fb0ad43feceb39831040cae2ca8d17e7df46364368c9a9e \
+  2.3.20:222ba516cdc4052ce0be9d2ec6adf3c5c64fc53156d7dd91d1f5317809431b98 2.3.21:a8cfc1d62cd4d0de4d04f42575e40135bd620588c17d568a20eb9c7c259af14f \
+  2.4.0:ba1b9e6eb6ddc3275079224f2e9ea4a2b02eef7d59ce2d38404f04b22613c20a 2.5.0:eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27; do
+  sha=${v#*:} v=${v%%:*}
+  if ! pinned "https://github.com/JetBrains/kotlin/releases/download/v$v/kotlin-compiler-$v.zip" "kotlin-compiler-$v.zip" "$sha"; then
+    [ -z "${CI:-}" ] || fail "the Kotlin compiler $v could not be downloaded, CI must run this step"
+    skip "Kotlin $v not downloaded (no network?): skipped"; continue
+  fi
+  [ -f "$OUT/tools/kotlinc-$v/kotlinc/lib/kotlin-compiler.jar" ] || { rm -rf "$OUT/tools/kotlinc-$v"; mkdir -p "$OUT/tools/kotlinc-$v"; (cd "$OUT/tools/kotlinc-$v" && unzip -q "../kotlin-compiler-$v.zip"); }
+  found="$found $v"
+done
+# Three at a time: each takes about a gigabyte.
+set -- $found
+while [ $# -gt 0 ]; do
+  pids=; n=0
+  while [ $# -gt 0 ] && [ $n -lt 3 ]; do exact_version "$1" & pids="$pids $!"; shift; n=$((n + 1)); done
+  for pid in $pids; do wait "$pid" || fail "Kotlin in one of its versions, see above"; done
+done
+}
+
+# exact_version <version>: the fixture and the examples with this compiler.
+exact_version() {
+v=$1 K=-$1
+DV_KOTLIN="$(pwd -P)/$OUT/tools/kotlinc-$v/kotlinc"
+dv -o "$OUT/kotlin-$v.json" test/fixture > "$OUT/kotlin-$v.log" 2>&1 || { cat "$OUT/kotlin-$v.log"; fail "scan with Kotlin $v failed"; }
+grep -q "^java: Kotlin $v (override: " "$OUT/kotlin-$v.log" || { cat "$OUT/kotlin-$v.log"; fail "the scan does not use Kotlin $v"; }
+python3 -I test/checks/jvm.py "$OUT/kotlin-$v.json" || fail "test/fixture with Kotlin $v"
+exact_kotlin; exact_java
+}
+
+# exact_modules: classes with one name in two modules, Kotlin and Kotlin (K) or Kotlin and Java (J).
+exact_modules() {
+D="$OUT/sets/exact-modules"; rm -rf "$D"
+for m in a b c; do mkdir -p "$D/$m/src/main/kotlin/p" "$D/$m/src/main/java/p"; done
+printf 'package p\nclass K { fun one() = 1 }\nclass J { fun k() = 1 }\nclass A { fun u() = K().one() + J().k() }\n' > "$D/a/src/main/kotlin/p/A.kt"
+printf 'package p; class JA { int v() { return new K().one() + new J().k(); } }\n' > "$D/a/src/main/java/p/JA.java"
+printf 'package p\nclass K { fun two() = "" }\nclass B { fun u() = K().two() + J().j() }\n' > "$D/b/src/main/kotlin/p/B.kt"
+printf 'package p; public class J { public String j() { return new K().two(); } }\n' > "$D/b/src/main/java/p/J.java"
+printf 'package p\nclass C { fun u() = K() }\n' > "$D/c/src/main/kotlin/p/C.kt"
+dv -o "$D.json" "$D" > "$D.log" 2>&1 || { cat "$D.log"; fail "scan of modules with classes of one name failed"; }
+python3 -I -c '
+import json, sys
+d = json.load(open(sys.argv[1])); n = d["nodes"]
+def module(i):
+    while n[i].get("p") is not None: i = n[i]["p"]
+    return n[i]["n"] + ":"
+name = lambda i: module(i) + n[i].get("q", "")
+calls = sorted((name(f), name(t)) for f, t, k, *_ in d["edges"] if d["edgeKinds"][k] == "call" and n[t].get("q"))
+want = [("a:p.A.u()", "a:p.J.k()"), ("a:p.A.u()", "a:p.K.one()"), ("a:p.JA.v()", "a:p.J.k()"), ("a:p.JA.v()", "a:p.K.one()"),
+        ("b:p.B.u()", "b:p.J.j()"), ("b:p.B.u()", "b:p.K.two()"), ("b:p.J.j()", "b:p.K.two()")]
+types = sorted(name(i) for i, x in enumerate(n) if x.get("q") in ("p.K", "p.J"))
+lost = [name(t) for f, t, *_ in d["edges"] if name(f).startswith("c:p") and n[t].get("q") == "p.K"]
+sys.exit(0 if calls == want and types == ["a:p.J", "a:p.K", "b:p.J", "b:p.K"] and not lost else str((calls, types, lost)))
+' "$D.json" || fail "classes with one name in two modules are not kept apart"
+}
+
+# exact_between: a source set between the common and the platform ones, whose names no build tool fixes. It
+# uses a name that only a platform declares (the actual of its expect), which must not cost the platform's uses.
+exact_between() {
+sets_tree between
+sets_src commonMain/kotlin/o/C.kt 'package o
+expect class Path() { fun up(): Path }
+class Common { fun c() = Path().up() }'
+sets_src jvmMain/kotlin/o/J.kt 'package o
+actual class Path { actual fun up() = this }'
+sets_src nativeMain/kotlin/o/N.kt 'package o
+actual class Path { actual fun up() = this }
+internal expect fun variant(): Int
+internal fun toError(n: Int) = Failure(n)
+class Failure(val n: Int)
+class Shared { fun s() = Extra().hashCode() }'
+sets_src mingwX64Main/kotlin/o/M.kt 'package o
+internal actual fun variant() = 1
+class Extra
+class Windows { fun w() = toError(variant()).n
+    fun p() = Path().up() }'
+sets_src unixMain/kotlin/o/U.kt 'package o
+internal actual fun variant() = 2
+class Unix { fun u() = toError(variant()).n }'
+sets_facts 'mingwX64Main:o.Windows.w > nativeMain:o.NKt.toError' 'mingwX64Main:o.Windows.w > nativeMain:o.Failure.n' 'mingwX64Main:o.Windows.w > mingwX64Main:o.MKt.variant' \
+  'unixMain:o.Unix.u > nativeMain:o.NKt.toError' 'unixMain:o.Unix.u > nativeMain:o.Failure.n' 'unixMain:o.Unix.u > unixMain:o.UKt.variant' 'commonMain:o.Common.c > commonMain:o.Path.up'
+}
+
+# exact_choice: which compiler a scan takes.
+exact_choice() {
+H="$(pwd -P)/$OUT/kotlin-home"; rm -rf "$H"
+sets_tree choice; L="$OUT/sets/choice"
+sets_src main/kotlin/a/A.kt 'package a
+class A'
+# fake <folder> <version>: a compiler that only has a version.
+fake() { mkdir -p "$1/bin" "$1/lib"; printf '%s-release-1\n' "$2" > "$1/build.txt"; : > "$1/lib/kotlin-compiler.jar"; printf '#!/bin/sh\nexit 1\n' > "$1/bin/kotlinc"; chmod +x "$1/bin/kotlinc"; }
+fake "$H/old" 2.1.21; fake "$H/new" 9.0.0
+(DV_KOTLIN=; PATH="$H/old/bin:$PATH"; dv -o "$L.old.json" "$P/.." > "$L.old.log" 2>&1) || { cat "$L.old.log"; fail "a project with an unsupported Kotlin compiler is not scanned"; }
+python3 -I -c '
+import json, sys
+s = json.load(open(sys.argv[1]))["skipped"]
+sys.exit(0 if [(x["module"], x["language"], x["causes"][0]["code"]) for x in s] == [("app", "kotlin", "toolchain-missing")] and "2.2 to 2.5" in s[0]["reason"] else str(s))
+' "$L.old.json" || { cat "$L.old.log"; fail "Kotlin code is not skipped without a supported compiler"; }
+grep -q 'Kotlin 2.1.21 (path: .*) is not supported (needs 2.2 to 2.5), trying the next one' "$L.old.log" || { cat "$L.old.log"; fail "the unsupported Kotlin compiler is not named"; }
+(DV_KOTLIN="$H/new"; PATH="$(pwd -P)/$OUT/tools/kotlinc-2.4.0/kotlinc/bin:$PATH"; dv -o "$L.next.json" "$P/.." > "$L.next.log" 2>&1) || { cat "$L.next.log"; fail "scan with an unsupported DEPVIEWER_KOTLIN failed"; }
+grep -q 'Kotlin 9.0.0 (override: .*) is not supported' "$L.next.log" && grep -q '^java: Kotlin 2.4.0 (path: .*) for app$' "$L.next.log" || { cat "$L.next.log"; fail "the next Kotlin compiler is not used"; }
+}
+
+step_kotlin_exact() {
+step "Kotlin and Java through the Kotlin compiler (spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md)"
+exact_versions
+exact_modules
+exact_between
+exact_choice
+echo ok
+}

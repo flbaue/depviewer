@@ -3,7 +3,7 @@
 Usage: python3 -I test/checks/sets.py <deps.json> <fact>...
 
 A declaration is `<set>:<qualified name>`, in the file src/<set>/...; the set `*` is any set.
-  errors=<n>             the model's errors
+  errors=<n>             the model's errors; errors>0: at least one
   debug:a.Config         is in the model, once
   !main:a.Config         is not
   a:U -new-> a:C         the same, with an edge of this kind
@@ -43,6 +43,8 @@ for fact in sys.argv[2:]:
     no, f = fact.startswith("!"), fact.lstrip("!")
     if f.startswith("errors="):
         ok = d["errors"] == int(f[7:])
+    elif f == "errors>0":
+        ok = d["errors"] > 0
     elif "-> " in f:
         a, kind, b = re.fullmatch(r"(.*) -(\w+)-> (.*)", f).groups()
         ok = any(k == kind and is_same(x, a, True) and is_same(y, b, True) for (x, y), k in zip(uses, kinds)) != no

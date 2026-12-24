@@ -17,8 +17,8 @@ import static depviewer.Model.*;
  * it calls, else to the member of that name and parameter count. So lambdas, companions, file facades,
  * `WhenMappings` and default-argument methods map back to their source declarations.
  *
- * Two changes to the model: a call the name-based Kotlin resolution linked to the wrong overload
- * (spec FR-061) is linked to the overload the compiler chose, and a use between declarations of the
+ * Two changes to the model: a call that is linked to another overload than the compiler chose, as code with
+ * errors can be, is linked to that one, and a use between declarations of the
  * project that the scan of the sources missed is added. Uses inside one top-level declaration are not
  * added, as the compiler generates many of them (data classes, enum switches). Nothing is removed
  * otherwise, and uses of libraries stay as the sources give them.
@@ -313,13 +313,13 @@ final class ClassMode {
         List<Read> rs = name == null ? null : classes.get(name);
         if (rs == null) return null;
         String top = name.split("\\$", 2)[0].replace('/', '.');
-        if (Copies.sets.contains(top)) return own(rs, Copies.seen(top, place));
+        if (Copies.has(top)) return own(rs, Copies.seen(top, place));
         List<Read> near = new ArrayList<>();
         for (Read r : rs) if (r.place.module().equals(place.module())) near.add(r);
         Read r = own(near, place);
         if (r != null || near.size() > 1) return r;
         if (near.size() == 1) return near.get(0);
-        return rs.size() == 1 && !Copies.betweenModules(top) ? rs.get(0) : null;
+        return rs.size() == 1 ? rs.get(0) : null;
     }
 
     static Read own(List<Read> rs, Root.Place place) {
@@ -355,7 +355,7 @@ final class ClassMode {
     /** The type node of a class: its qualified name, with $ for nesting, or a file facade; null if none. */
     static Node typeNode(Read r) {
         String q = r.info.name.replace('/', '.').replace('$', '.');
-        return Copies.compiled(q, r.place);
+        return Copies.type(q, r.place);
     }
 
     /** The one member of a type with this name (and parameter count, unless -1), else null. */

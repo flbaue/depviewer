@@ -23,15 +23,8 @@ final class Model {
         String name, q, path, vis;
         int line, loc;
         boolean test, isStatic;
-        // For resolving Kotlin references by name: simple member name ("<init>" for constructors),
-        // declared type of a field / return type of a method, supertypes (qualified names), Java origin.
-        String simple, valueType;
-        List<String> supers;
-        boolean java, kotlin;
+        String simple;       // the member's own name, "<init>" for constructors
         Root.Place place;    // of a file
-        // Of a declaration several modules or source sets have, and what is in it: what its id holds after
-        // "T:" or "M:", else ""; and at the top level, its name in Copies.
-        String copy = "", copyOf;
 
         Node(int idx, String id, String name, String kind, int parent) {
             this.idx = idx; this.id = id; this.name = name; this.kind = kind; this.parent = parent;
@@ -49,7 +42,6 @@ final class Model {
     static final List<Node> nodes = new ArrayList<>();
     static final Map<String, Node> byId = new HashMap<>();
     static final Map<String, Edge> edges = new LinkedHashMap<>();
-    static final List<Object[]> javaToKotlin = new ArrayList<>();   // {Raw, typeIdx}: Java member references on Kotlin types
 
     // ---------------------------------------------------------------- nodes
 

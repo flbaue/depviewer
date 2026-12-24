@@ -54,7 +54,7 @@ edge("com.example.domain.Order.lines", "java.util.ArrayList", "new")
 check(all(f != t for f, t, _ in edges), "self-dependency found")
 check("java.lang.Object" not in by_q, "dependency on java.lang.Object (explicit super() call?)")
 
-# --- Kotlin (spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md) -----------------------------------
+# --- Kotlin (spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md) -----------------------------------
 KT = "src/main/kotlin/com/example/notify/"
 N = "com.example.notify."
 
@@ -91,15 +91,16 @@ edge(N + "Channel.Companion.default()", N + "Channel.EMAIL", "access")
 # An overload's own name is not a call of the first overload.
 edge(N + "Channel.describe(String)", N + "Channel.describe()", "call", present=False)
 edge(N + "Channel.describe(String)", N + "Channel.label", "access")
-# By name, a call of an overload links to the first one (FR-061); compiled classes correct it (FR-070).
-edge(N + "Channel.Companion.announce(Channel)", N + "Channel.describe()", "call")
+# A call of an overload links to the one the compiler selects.
+edge(N + "Channel.Companion.announce(Channel)", N + "Channel.describe()", "call", present=False)
+edge(N + "Channel.Companion.announce(Channel)", N + "Channel.describe(String)", "call")
 edge(N + "ChannelKt.Channel.isInstant()", N + "Channel.SMS", "access")
 edge(N + "ChannelKt.Channel.loud()", N + "Channel.label", "access")
 edge(N + "FormatTest.formatsTotal()", N + "OrderEvent.OrderEvent(Order, OrderStatus)", "new")
 edge(N + "FormatTest.formatsTotal()", "com.example.domain.Order.Order(String)", "new")
 edge(N + "EmailNotifier.send(String)", "kotlin.String", "uses")
 
-# Java -> Kotlin (matched by name; javac cannot see Kotlin)
+# Java -> Kotlin (javac gets the classes of the Kotlin code)
 MAIN = "com.example.app.Main.main(String[])"
 edge(MAIN, N + "EmailNotifier", "uses")
 edge(MAIN, N + "NotificationService", "uses")
@@ -108,15 +109,15 @@ edge(MAIN, N + "EmailNotifier.EmailNotifier(String)", "new")
 edge(MAIN, N + "NotificationsKt.format(OrderEvent, Double)", "call")   # top-level function via file facade
 edge(MAIN, N + "OrderEvent.OrderEvent(Order, OrderStatus)", "new")
 # Unresolvable Java calls (e.g. a missing static import) must not be matched to a Java class of the
-# same name - name matching is only for Kotlin targets. javac reports assertEquals() as OrderTest.assertEquals.
+# same name. javac reports assertEquals() as OrderTest.assertEquals.
 edge("com.example.domain.OrderTest.totalIsZeroForNewOrder()", "com.example.domain.OrderTest", "uses", present=False)
 edge("com.example.domain.OrderTest.totalIsZeroForNewOrder()", "com.example.domain.Order.total()", "call")
 bogus = [q for q in by_q if q.startswith("?") and q[1:].split(".")[0] in ("NotificationService", "EmailNotifier")]
 check(not bogus, f"Java->Kotlin references must not end up as unresolved externals: {bogus}")
 
-# --- provenance (spec FR-011): Java is exact, Kotlin name-based until FR-052
+# --- provenance (spec FR-011): both are exact
 c.analysis("java", ["fixture"], "javac", True, "depviewer-jvm-extractor")
-c.analysis("kotlin", ["fixture"], "depviewer-kotlin", False, "depviewer-jvm-extractor")
+c.analysis("kotlin", ["fixture"], "kotlinc", True, "depviewer-jvm-extractor")
 check(len(c.data.get("analysis") or []) == 2, "analysis: only java and kotlin expected")
 
 c.finish("jvm")

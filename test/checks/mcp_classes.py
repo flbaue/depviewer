@@ -1,8 +1,8 @@
 """The option classes of the MCP tools (spec/wiki/functional-requirements/FR-163-read-compiled-classes-over-mcp.md).
 
 Usage: mcp_classes.py <dir> <project> <command...>
-  Starts <command...> (the core with `mcp`) and calls its tools on <project>, a built copy of
-  test/fixture with its classes in target/classes. <dir> holds rules.json and check.json, the report
+  Starts <command...> (the core with `mcp`) and calls its tools on <project>, a built
+  project with its classes in target/classes (classes_mcp in scripts/check/precision.sh). <dir> holds rules.json and check.json, the report
   of check --classes --cp <classes> --format json with these rules.
 """
 import json
@@ -13,7 +13,7 @@ import sys
 DIR, PROJECT, CMD = sys.argv[1], sys.argv[2], sys.argv[3:]
 RULES = os.path.join(DIR, "rules.json")
 CP = {"folders": [PROJECT], "classpath": os.path.join(PROJECT, "target", "classes")}
-MEMBER = "com.example.notify.NotificationService.register(Notifier)"
+MEMBER = "notify.Service.register()"
 
 proc = subprocess.Popen(CMD, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
 
@@ -48,7 +48,7 @@ if call("check", {**CP, "classes": True, "rules": RULES}) != cli:
 if call("check", {**CP, "rules": RULES})["violations"] == cli["violations"]:
     failures.append("check without classes: the same violations, so the comparison proves nothing")
 
-MAIN = {**CP, "selector": "type:com.example.app.Main"}
+MAIN = {**CP, "selector": "type:app.Main"}
 if not calls_member(call("query_dependencies", {**MAIN, "classes": True})):
     failures.append(f"query_dependencies with classes does not find the call of {MEMBER}")
 if calls_member(call("query_dependencies", MAIN)):

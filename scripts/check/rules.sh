@@ -213,7 +213,7 @@ expect 2 'no view "nope"' --rules test/fixture-architecture.json --view nope --m
 expect 2 'unknown option --nope' --rules test/fixture-architecture.json --nope test/fixture
 expect 2 '--format must be text, json or sarif' --rules test/fixture-architecture.json --format xml test/fixture
 expect 2 '--fail-on must be error, warning or never' --rules test/fixture-architecture.json --fail-on all test/fixture
-# FR-036: a name-based error violation from Kotlin code fails the check; FR-038: exact is false for it.
+# FR-036: an error violation from Kotlin code fails the check; FR-038: exact is true for it.
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); v=a["views"][0]; v["groups"].append({"id": "notify", "name": "Notify", "color": "#3a86ff", "match": ["package:com.example.notify.**"]}); v["rules"]=[{"id": "notify-no-domain", "kind": "forbid", "from": "notify", "to": "dom"}]; json.dump(a,open(sys.argv[1],"w"))' "$R/kotlin.json"
 expect 1 'Notifications.kt:[0-9]*  error  notify-no-domain  notify -> dom' --rules "$R/kotlin.json" test/fixture
 # json <out> <check arguments...>: the JSON report, which must exit 1 like the text one.
@@ -225,10 +225,10 @@ json "$R/model.json" --rules test/fixture-architecture.json --model "$OUT/fixtur
 variant moved
 python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("    // Deliberate upward", "\n    // Deliberate upward"))' "$R/moved/src/main/java/com/example/domain/Order.java"
 json "$R/moved.json" --rules test/fixture-architecture.json "$R/moved"
-# FR-011: exact follows the model's provenance, here a Kotlin entry that claims exact resolution.
-python3 -I -c 'import json,sys; m=json.load(open(sys.argv[1])); [a.update(exact=True) for a in m["analysis"] if a["language"] == "kotlin"]; json.dump(m,open(sys.argv[2],"w"))' "$OUT/fixture.json" "$R/kotlin-exact-model.json"
-json "$R/kotlin-exact.json" --rules "$R/kotlin.json" --model "$R/kotlin-exact-model.json"
-python3 -I test/checks/rules.py "$R/dir.json" "$R/model.json" "$R/moved.json" "$R/kotlin-report.json" "$R/kotlin-exact.json"
+# FR-011: exact follows the model's provenance, here a Kotlin entry of an older version, which resolved by name.
+python3 -I -c 'import json,sys; m=json.load(open(sys.argv[1])); [a.update(exact=False) for a in m["analysis"] if a["language"] == "kotlin"]; json.dump(m,open(sys.argv[2],"w"))' "$OUT/fixture.json" "$R/kotlin-by-name-model.json"
+json "$R/kotlin-by-name.json" --rules "$R/kotlin.json" --model "$R/kotlin-by-name-model.json"
+python3 -I test/checks/rules.py "$R/dir.json" "$R/model.json" "$R/moved.json" "$R/kotlin-report.json" "$R/kotlin-by-name.json"
 # FR-039: --update-baseline, then everything is baselined; a removed reference shows as resolved.
 expect 0 'wrote 3 fingerprints' --rules test/fixture-architecture.json --baseline "$R/baseline.json" --update-baseline test/fixture
 expect 0 'errors: 0, warnings: 0, baselined: 3, resolved: 0' --rules test/fixture-architecture.json --baseline "$R/baseline.json" test/fixture

@@ -10,8 +10,8 @@
 # fixture models, but runs no other step's checks: `scripts/check.sh ui` scans the fixture and runs
 # the UI scenarios. Steps whose tool is missing (node, dart, Chrome, Playwright Test, ajv, the pinned
 # golangci-lint, PyYAML for the wiki scripts) are
-# skipped with a note; CI has all of them. The Kotlin compiler, Lombok and an old TypeScript, only for the tests,
-# are downloaded at a pinned version into build/tools (scripts/check/precision.sh).
+# skipped with a note; CI has all of them. The Kotlin compilers (scripts/kotlin-plugin.sh), and Lombok and an old
+# TypeScript only for the tests, are downloaded at a pinned version into build/tools (scripts/check/precision.sh).
 # Outputs go to build/ (git-ignored): build/fixture.html is handy for a manual look.
 # The steps live in scripts/check/*.sh as functions step_<name> (a "-" in the name becomes "_"); they
 # share the helpers defined here (QR-013 keeps each file at most 500 lines).
@@ -29,7 +29,8 @@ jvm|scan of the Java/Kotlin fixture, its model and the choice of the JDK
 plain|Java and Kotlin files outside every src/<set>/{java,kotlin} folder
 sets|classes several source sets of a module declare
 java|the kinds of the dependencies in the head of a Java type
-kotlin|the ends of Kotlin declarations, scopes of locals and extensions on type aliases
+kotlin|Kotlin declarations and references
+kotlin-exact|references between Kotlin and Java, each supported Kotlin compiler and the choice of one
 ts|scans of the TypeScript fixtures and the choice of TypeScript
 dart|scan of the Dart fixture and the choice of the Dart SDK
 golang|scan of the Go fixture and the choice of the go toolchain
@@ -109,6 +110,13 @@ DV_JAVA="$DV_JDK/bin/java"
 
 step "compile the jvm extractor"
 javac -Xlint:all -Werror --release 17 -d "$OUT/classes" extractors/jvm/src/depviewer/*.java
+# The steps that scan no Kotlin code do without its compiler, a download of 250 MB.
+DV_KOTLIN=${DEPVIEWER_KOTLIN:-$(pwd -P)/$OUT/tools/kotlinc-2.4.0/kotlinc}   # scans Kotlin code, unless a case is about the choice (FR-052)
+if printf '%s\n' "$WANT" | grep -qvxF -e go -e template -e wiki -e sizes -e same-data -e golang; then
+  scripts/kotlin-plugin.sh || fail "the Kotlin part of the jvm extractor could not be built (it needs three Kotlin compilers, see scripts/kotlin-plugin.sh)"
+  rm -rf "$OUT/classes/kotlin" && mkdir "$OUT/classes/kotlin" && cp "$OUT"/kotlin/plugin-*.jar "$OUT/classes/kotlin/"
+  [ -f "$DV_KOTLIN/lib/kotlin-compiler.jar" ] || fail "no Kotlin compiler in $DV_KOTLIN; delete build/kotlin to download it again"
+fi
 echo ok
 
 step "build the Go core (spec/wiki/building-blocks/BB-016-go-scanner-core.md)"
@@ -126,7 +134,7 @@ DV_GO="$(pwd -P)/$OUT/depviewer-go"
 # same on every machine. A case that is about them sets the variables. dv <arguments...> runs the core.
 dvenv() {
   env DEPVIEWER_HOME="${DEPVIEWER_HOME:-$(pwd -P)}" DEPVIEWER_JVM_EXTRACTOR="${DV_JVM:-$(pwd -P)/$OUT/classes}" \
-    JAVA_HOME="$DV_JDK" GOPROXY="${GOPROXY:-off}" GOTOOLCHAIN="${GOTOOLCHAIN:-local}" CGO_ENABLED="${CGO_ENABLED:-0}" "$@"
+    JAVA_HOME="$DV_JDK" DEPVIEWER_KOTLIN="${DV_KOTLIN-}" GOPROXY="${GOPROXY:-off}" GOTOOLCHAIN="${GOTOOLCHAIN:-local}" CGO_ENABLED="${CGO_ENABLED:-0}" "$@"
 }
 dv() { dvenv "$DV_GO" "$@"; }
 # goport <test> [VAR=value...]: runs the Go port of a fixture check in internal/arch (FR-073). It fails
@@ -164,6 +172,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/sets.sh
 . scripts/check/kotlin.sh
 . scripts/check/kotlin_names.sh
+. scripts/check/kotlin_exact.sh
 . scripts/check/java_types.sh
 . scripts/check/golang.sh
 . scripts/check/precision.sh

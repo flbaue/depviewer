@@ -131,7 +131,16 @@ printf 'package p\n\nclass B {\n    fun f(a: V, b: V) { a + b; a join b }\n}\n' 
 [ -z "$HAVE_GO" ] || gap_limit go a.go
 [ -z "$HAVE_TS" ] || { need_ts; gap_limit ts side.ts; gap_limit ts reexport.ts; }
 [ -z "$HAVE_DART" ] || gap_limit dart b.dart
-gap_limit kotlin B.kt V
+# Operator and infix calls of Kotlin code were a limit until the Kotlin compiler read it (FR-052).
+dv -o "$L/kotlin.json" "$L/kotlin" > "$L/kotlin.log" 2>&1 || { cat "$L/kotlin.log"; fail "scan of the kotlin example failed"; }
+python3 -I -c '
+import json, sys
+d = json.load(open(sys.argv[1])); n = d["nodes"]
+have = {n[e[1]].get("q") for e in d["edges"] if n[e[0]].get("q") == "p.B.f(V, V)"}
+sys.exit(not {"p.V.plus(V)", "p.V.join(V)"} <= have and str(have))' "$L/kotlin.json" || fail "operator and infix calls of Kotlin code are lost"
+gap_rules fmt > "$L/kotlin/architecture.json"
+expect 0 'errors: 0' --require-complete "$L/kotlin"
+no_gap 'not recorded' "check of Kotlin code"
 }
 
 # gap_limit <project> <file> [<target>...]: the file depends on nothing but the targets.

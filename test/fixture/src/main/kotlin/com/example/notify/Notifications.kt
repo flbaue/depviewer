@@ -32,7 +32,7 @@ object NotificationService {
 // Top-level function: Java sees it as NotificationsKt.format(...)
 fun format(event: OrderEvent, total: Double): String = "Order ${event.status}: $total"
 
-// A local val named like the function it calls: by name the call is missed (FR-061); classes find it (FR-070).
+// A local val named like the function it calls: a scan by name misses the call, the compiler finds it (FR-052).
 fun summary(event: OrderEvent): String {
     val format = format(event, 0.0)
     return format

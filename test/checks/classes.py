@@ -1,10 +1,10 @@
 """Model checks for a scan of test/fixture/ with --classes after a build
 (spec/wiki/functional-requirements/FR-070-read-dependencies-from-compiled-classes.md).
 
-usage: python3 classes.py <model.json> [names|stale]
+usage: python3 classes.py <model.json>
 
-With `names`, the scan without --classes. With `stale`, Channel.kt is newer than its classes: its
-calls stay linked by name, while Notifications.kt's classes are read.
+The scan without --classes and one with classes older than their source pass the same checks, because
+the Kotlin compiler resolves the sources exactly (FR-052).
 """
 import os
 import sys
@@ -17,20 +17,18 @@ N = "com.example.notify."
 
 def main():
     c = Checker(sys.argv[1])
-    mode = sys.argv[2] if len(sys.argv) > 2 else ""
-    stale = mode in ("names", "stale")
     announce = N + "Channel.Companion.announce(Channel)"
-    # The overload the compiler chose, where the scan of the sources links the first one (FR-061).
-    c.edge(announce, N + "Channel.describe(String)", "call", present=not stale)
-    c.edge(announce, N + "Channel.describe()", "call", present=stale)
+    # The overload the compiler chose, not the first one.
+    c.edge(announce, N + "Channel.describe(String)", "call")
+    c.edge(announce, N + "Channel.describe()", "call", present=False)
     # A function that calls both overloads: one call each, also inside one top-level declaration.
     both = N + "Channel.both()"
-    c.edge(both, N + "Channel.describe(String)", "call", present=not stale)
+    c.edge(both, N + "Channel.describe(String)", "call")
     c.edge(both, N + "Channel.describe()", "call")
     count = [e[3] for e in c.data["edges"] if e[0] == c.by_q.get(both) and e[1] == c.by_q.get(N + "Channel.describe()")]
-    c.check(count == [1 if not stale else 2], f"{both} -> describe(): count {count}")
-    # A use the names miss is added from the classes.
-    c.edge(N + "NotificationsKt.summary(OrderEvent)", N + "NotificationsKt.format(OrderEvent, Double)", "call", present=mode != "names")
+    c.check(count == [1], f"{both} -> describe(): count {count}")
+    # A use in an argument of a library function.
+    c.edge(N + "NotificationsKt.summary(OrderEvent)", N + "NotificationsKt.format(OrderEvent, Double)", "call")
     # The sources' dependencies stay, from Kotlin and from Java.
     c.edge(N + "NotificationService.publish(OrderEvent)", N + "NotificationsKt.format(OrderEvent, Double)", "call")
     c.edge(N + "NotificationService.publish(OrderEvent)", "com.example.domain.Order.total()", "call")
@@ -42,7 +40,7 @@ def main():
     if c.failures:
         print("FAIL classes:", *c.failures, sep="\n  ")
         sys.exit(1)
-    print(f"OK classes{' (' + mode + ')' if mode else ''}: {len(c.nodes) - 1} nodes, {len(c.data['edges'])} edges")
+    print(f"OK classes: {len(c.nodes) - 1} nodes, {len(c.data['edges'])} edges")
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ if [ -n "$CHROME" ]; then
   for g in Service:2a9d8f Domain:8e5cd9; do
     grep -q "padding-left:28px;--gc:#${g#*:}\"" "$OUT/fixture.dom.html" || fail "group '${g%%:*}' is not nested under Core"
   done
-  # Kotlin in the viewer (spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md): "K" file icon, object kind; ?level=4 expands to members.
+  # Kotlin in the viewer (spec/wiki/functional-requirements/FR-060-map-kotlin-declarations-to-model-elements.md): "K" file icon, object kind; ?level=4 expands to members.
   "$CHROME" --headless=new --disable-gpu --no-sandbox --no-first-run --user-data-dir="$OUT/chrome-profile" \
     --window-size=1400,1000 --virtual-time-budget=5000 --dump-dom "$url?level=4" > "$OUT/fixture-members.dom.html" 2>/dev/null
   grep -q 'class="ic k-file kt"' "$OUT/fixture-members.dom.html" || fail "Kotlin file icon missing"

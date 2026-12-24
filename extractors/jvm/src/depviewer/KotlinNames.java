@@ -1,0 +1,153 @@
+package depviewer;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The names a Kotlin file declares outside classes, imports and mentions. They say which files go into one
+ * fragment of the compiler's run (KotlinFragments), and what Java code misses when Kotlin is skipped. The
+ * model comes from the compiler alone.
+ */
+final class KotlinNames {
+
+    /** Far below what the compiler takes, so that such a file gives the same model on every run. */
+    static final int MAX_NESTING = 200;
+    /** The compiler's time grows with the square of such a chain. */
+    static final int MAX_CHAIN = 200;
+
+    private static final Pattern PACKAGE = Pattern.compile("(?m)^[ \\t;]*package\\s+([\\w.`$]+)");
+    private static final Pattern IMPORT = Pattern.compile("(?m)^[ \\t;]*import\\s+([\\w.`$]+?)(\\.\\*)?(?:\\s+as\\s+[\\w`$]+)?[ \\t;]*$");
+    private static final Pattern TYPE = Pattern.compile("\\b(class|interface|object|typealias)\\s+([\\w$]+|`[^`]+`)");
+    private static final Pattern SUPER = Pattern.compile("\\b(?:class|interface|object)\\s+([\\w$]+)\\s*(?:<[^={:]*>\\s*)?:\\s*([\\w$]+)");
+    private static final Pattern MEMBER = Pattern.compile("\\b(?:fun|va[lr])\\b\\s*(?:<[^={]*?>\\s*)?(?:[\\w.<>?,*\\s$]+\\.)?([\\w$]+|`[^`]+`)\\s*(?=[(:=\\n;]|by\\b|get\\b|$)");
+    private static final Pattern WORD = Pattern.compile("[\\p{javaJavaIdentifierStart}][\\p{javaJavaIdentifierPart}]*");
+
+    final Path file;
+    final Root root;
+    String pkg = "";
+    final Set<String> types = new LinkedHashSet<>(), members = new LinkedHashSet<>(), words = new HashSet<>();
+    final Set<String> imports = new LinkedHashSet<>(), stars = new LinkedHashSet<>();
+    int lines;
+    /** Why the compiler does not get the file, or null. */
+    String problem;
+    /** What was wrong with it all the same, or null. */
+    String warning;
+
+    KotlinNames(Path file, Root root) {
+        this.file = file; this.root = root;
+        String text;
+        try {
+            byte[] bytes = Files.readAllBytes(file);
+            text = new String(bytes, StandardCharsets.UTF_8);   // another encoding gives replacement characters
+            if (!Arrays.equals(text.getBytes(StandardCharsets.UTF_8), bytes)) warning = "not valid UTF-8";
+        } catch (IOException e) {
+            problem = "cannot be read (" + e.getClass().getSimpleName() + ")";
+            return;
+        }
+        if (text.startsWith("\uFEFF")) text = text.substring(1);
+        lines = (int) text.chars().filter(c -> c == '\n').count() + 1;
+        StringBuilder top = new StringBuilder(), all = new StringBuilder();
+        if (code(text, top, all) > MAX_NESTING) problem = "not read: nested too deep";
+        else if (chained(top) > MAX_CHAIN) problem = "not read: too long a chain of supertypes";
+        Matcher m = PACKAGE.matcher(top);
+        if (m.find()) pkg = m.group(1).replace("`", "");
+        for (m = IMPORT.matcher(top); m.find(); ) (m.group(2) == null ? imports : stars).add(m.group(1).replace("`", ""));
+        for (m = TYPE.matcher(top); m.find(); ) types.add(m.group(2).replace("`", ""));
+        for (m = MEMBER.matcher(top); m.find(); ) members.add(m.group(1).replace("`", ""));
+        for (m = WORD.matcher(all); m.find(); ) words.add(m.group());
+    }
+
+    /** The longest chain of types where each one names the next first among its supertypes. */
+    private static int chained(CharSequence top) {
+        Map<String, String> above = new HashMap<>();
+        for (Matcher m = SUPER.matcher(top); m.find(); ) above.put(m.group(1), m.group(2));
+        Map<String, Integer> lengths = new HashMap<>();
+        for (String type : above.keySet()) {
+            Deque<String> path = new ArrayDeque<>();
+            for (String t = type; t != null && !lengths.containsKey(t); t = above.get(t)) {
+                lengths.put(t, 0);   // ends a cycle
+                path.push(t);
+            }
+            for (String t : path) lengths.put(t, 1 + lengths.getOrDefault(above.getOrDefault(t, ""), 0));
+        }
+        return lengths.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+    }
+
+    /** Writes the code outside all brackets to top and all code without comments and texts to all; returns the deepest nesting. */
+    private static int code(String s, StringBuilder top, StringBuilder all) {
+        int depth = 0, deepest = 0;
+        Deque<Integer> templates = new ArrayDeque<>();   // the depth at which each open ${ of a text stands
+        Deque<String> quotes = new ArrayDeque<>();
+        for (int i = 0; i < s.length(); ) {
+            char c = s.charAt(i);
+            if (s.startsWith("//", i)) { while (i < s.length() && s.charAt(i) != '\n') i++; continue; }
+            if (s.startsWith("/*", i)) { i = comment(s, i); all.append(' '); if (depth == 0) top.append(' '); continue; }
+            boolean ends = c == '}' && !templates.isEmpty() && templates.peek() == depth;
+            if (c == '"' || ends) {
+                String quote = ends ? quotes.peek() : s.startsWith("\"\"\"", i) ? "\"\"\"" : "\"";
+                if (ends) { templates.pop(); depth--; i++; } else { quotes.push(quote); i += quote.length(); }
+                i = text(s, i, quote);
+                if (s.startsWith("${", i)) { templates.push(++depth); i += 2; } else { quotes.pop(); i += s.startsWith(quote, i) ? quote.length() : 0; }
+                all.append(' ');
+                deepest = Math.max(deepest, depth);
+                continue;
+            }
+            if (c == '\'') { i = Math.min(s.length(), s.indexOf('\'', i + (s.startsWith("\\", i + 1) ? 3 : 1)) + 1); if (i == 0) i = s.length(); continue; }
+            if (c == '}' || c == ')' || c == ']') depth = Math.max(0, depth - 1);
+            if (depth == 0) top.append(c);
+            all.append(c);
+            if (c == '{' || c == '(' || c == '[') deepest = Math.max(deepest, ++depth);
+            i++;
+        }
+        return deepest;
+    }
+
+    /** The place where a text ends or a ${ starts. */
+    private static int text(String s, int i, String quote) {
+        boolean raw = quote.length() == 3;
+        while (i < s.length() && !s.startsWith(quote, i) && !s.startsWith("${", i)) {
+            if (!raw && s.charAt(i) == '\n') return i;   // not closed
+            i += !raw && s.charAt(i) == '\\' ? 2 : 1;
+        }
+        while (raw && s.startsWith("\"", i + 3)) i++;   // the text ends with quotes
+        return Math.min(i, s.length());
+    }
+
+    private static int comment(String s, int i) {
+        int depth = 0;
+        do {
+            if (s.startsWith("/*", i)) { depth++; i += 2; } else if (s.startsWith("*/", i)) { depth--; i += 2; } else i++;
+        } while (depth > 0 && i < s.length());
+        return i;
+    }
+
+    /** The names outside classes, with the package. Members have a # in front, so that they are not mixed up with types. */
+    Set<String> declared() {
+        Set<String> out = new LinkedHashSet<>();
+        for (String t : types) out.add(Model.qual(pkg, t));
+        for (String m : members) out.add(pkg + "#" + m);
+        return out;
+    }
+
+    /** The names of declarations outside classes that the file may use, as declared() has them: those of its imports and its packages. */
+    Set<String> used() {
+        Set<String> out = new HashSet<>();
+        for (String i : imports) {
+            int dot = i.lastIndexOf('.');
+            out.add(i);
+            out.add(i.substring(0, Math.max(0, dot)) + "#" + i.substring(dot + 1));
+            for (int d = dot; d > 0; d = i.lastIndexOf('.', d - 1)) out.add(i.substring(0, d));   // a member of an object or a nested class
+        }
+        Set<String> packages = new LinkedHashSet<>(stars);
+        packages.add(pkg);
+        for (String w : words) for (String p : packages) { out.add(Model.qual(p, w)); out.add(p + "#" + w); }
+        return out;
+    }
+
+    String path() { return root.projectDir.relativize(file).toString().replace('\\', '/'); }
+}
