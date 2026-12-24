@@ -19,6 +19,7 @@ type checkOptions struct {
 	changed                                     string // the list of changed files, "-" for stdin (spec FR-050)
 	format, failOn                              string
 	hasView, update, help                       bool
+	allowGaps, requireComplete                  bool            // --allow-incomplete and --require-complete (spec FR-145)
 	given                                       map[string]bool // --rules, --model, --out, --baseline, --before and --changed, also with an empty value
 	inputs                                      []string
 	scan                                        options // the scan options, which apply when check scans
@@ -106,9 +107,11 @@ func (c *checkOptions) option(args []string, i int) (int, error) {
 		c.scanOptionSeen(a)
 		return 0, nil
 	}
+	if on, ok := map[string]*bool{"--update-baseline": &c.update, "--allow-incomplete": &c.allowGaps, "--require-complete": &c.requireComplete}[a]; ok {
+		*on = true
+		return 0, nil
+	}
 	switch a {
-	case "--update-baseline":
-		c.update = true
 	case "--no-tests":
 		c.scan.noTests = true
 		c.scanOptionSeen(a)
@@ -180,6 +183,7 @@ func (c *checkOptions) validate() error {
 		{c.update && !c.given["baseline"], "--update-baseline needs --baseline <file>"},
 		{c.update && c.given["before"], "--before does not apply to --update-baseline"},
 		{c.update && c.given["changed"], "--changed does not apply to --update-baseline"},
+		{c.allowGaps && c.requireComplete, "--allow-incomplete and --require-complete exclude each other"},
 		{c.given["out"] && !isViewer(c.out), "--out " + c.out + ": the viewer file must end in .html or .htm"},
 		{c.given["model"] && len(c.inputs) > 0, "check takes either project directories or --model, not both"},
 		{c.given["model"] && c.scanOption != "", c.scanOption + " only applies when check scans project directories"},
@@ -252,10 +256,7 @@ func (c *checkOptions) run(stdout, stderr io.Writer) (int, error) {
 	if r.earlier != nil {
 		arch.MarkNew(found.all, m.graph, r.earlier.graph)
 	}
-	if c.update {
-		return 0, r.updateBaseline(found.all, info)
-	}
-	return r.report(m, found, stdout)
+	return r.finish(m, found, arch.GapsOf(m.root, m.graph), stdout, stderr)
 }
 
 // markAccepted marks what the baseline accepts. The viewer shows it apart, too (spec FR-143).
@@ -343,7 +344,7 @@ func (r *checkRun) anyPatterned() bool {
 func (r *checkRun) nothing(stdout io.Writer) error {
 	switch r.format {
 	case "json":
-		_, err := fmt.Fprintln(stdout, jsonv.Write(arch.JSONReport(nil, nil, nil, nil, nil, 0)))
+		_, err := fmt.Fprintln(stdout, jsonv.Write(arch.JSONReport(nil, nil, nil, nil, nil, 0, nil)))
 		return err
 	case "sarif":
 		_, err := fmt.Fprintln(stdout, jsonv.Write((&arch.SARIF{Version: version()}).Report(nil)))
@@ -351,86 +352,6 @@ func (r *checkRun) nothing(stdout io.Writer) error {
 	}
 	_, err := fmt.Fprintln(stdout, "no rules in "+r.rules)
 	return err
-}
-
-// checkModel is the model check reads: its text, as the viewer embeds it, its parsed form, and the
-// folders of its modules when check scanned.
-type checkModel struct {
-	text       string
-	root       *jsonv.Object
-	nodes      []any
-	graph      *arch.Graph
-	dirs       map[string][]string   // the folders of the modules by name, empty for --model
-	plainFiles map[moduleFile]string // the files of the plain source roots, empty for --model
-	paths      map[int]string        // what locate found
-	cwd        string                // the current folder, for locate
-}
-
-// loadModel reads --model, or scans the project directories into a temporary model.
-func (r *checkRun) loadModel(stderr io.Writer) (*checkModel, error) {
-	return loadModel(r.given["model"], r.model, r.scan, r.inputs, r.template, stderr)
-}
-
-// loadModel reads the model file when given, else scans the project directories with the scan
-// options into a temporary model; check and query share it.
-func loadModel(given bool, file string, o options, inputs []string, template string, stderr io.Writer) (*checkModel, error) {
-	if !given {
-		tmp, err := scanToJSON(&o, inputs, template, stderr)
-		if err != nil {
-			return nil, err
-		}
-		defer func() { _ = os.Remove(tmp) }()
-		file = tmp
-	}
-	text, err := readText(file)
-	if err != nil {
-		return nil, err
-	}
-	v, err := jsonv.Parse(text)
-	if err != nil {
-		return nil, bad(file + ": " + err.Error())
-	}
-	if why := arch.FormatProblem(v); why != "" { // first: another format can have another structure
-		return nil, bad(file + ": " + why)
-	}
-	if why := arch.ModelProblem(v); why != "" {
-		return nil, bad(file + ": not a depviewer model (" + why + ")")
-	}
-	root := v.(*jsonv.Object)
-	if dropTrusted(root) {
-		text = jsonv.Write(root)
-	}
-	arch.DropFormatFields(root)
-	nodes, _ := root.Get("nodes").([]any)
-	return &checkModel{text: text, root: root, nodes: nodes, graph: arch.NewGraph(root), dirs: o.dirs, plainFiles: o.plainFiles}, nil
-}
-
-// scanToJSON is scanTemp for the commands that exit 2 when the scan fails.
-func scanToJSON(o *options, inputs []string, template string, stderr io.Writer) (string, error) {
-	file, err := scanTemp(o, inputs, template, stderr)
-	if err != nil {
-		return "", bad(err.Error())
-	}
-	return file, nil
-}
-
-// scanTemp scans the project directories with the scan options into a temporary JSON model and
-// returns it. The options then hold the places of its modules and files.
-func scanTemp(o *options, inputs []string, template string, stderr io.Writer) (string, error) {
-	f, err := os.CreateTemp("", "depviewer-check*.json")
-	if err != nil {
-		return "", fail("scan failed: " + err.Error())
-	}
-	_ = f.Close()
-	o.inputs, o.out, o.template, o.internal = inputs, f.Name(), template, true
-	if len(o.inputs) == 0 {
-		o.inputs = []string{"."}
-	}
-	if err := scan(o, stderr); err != nil {
-		_ = os.Remove(f.Name())
-		return "", err
-	}
-	return f.Name(), nil
 }
 
 // checkFound is what the views checked found: each view's groups and violations, and the overlaps.

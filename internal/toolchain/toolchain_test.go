@@ -212,7 +212,7 @@ func TestRunGroupsModulesByToolchain(t *testing.T) {
 	r := newRig(t, "jvm", "Java/Kotlin")
 	r.jvm(t, describeJSON("17", true, ""), `{"contract": 1, "languages": [{"language": "java", "modules": ["a", "zz"], "exact": false},
 	   {"language": "kotlin", "tool": "kotlinc", "version": 2, "source": "project"}, {"language": "none", "modules": ["zz"]}, 7]}`)
-	must(t, r.tc.Scan([]discover.Module{module("a", "/a"), module("b", "/b"), module("a", "/a2")}, true))
+	must(t, r.tc.Scan([]discover.Module{module("a", "/a", discover.File{Path: "A.java"}), module("b", "/b", discover.File{Path: "B.kt"}), module("a", "/a2")}, true))
 	if got := strings.Count(r.log.String(), "for a, b, a\n"); got != 1 {
 		t.Errorf("one run for three modules:\n%s", r.log.String())
 	}

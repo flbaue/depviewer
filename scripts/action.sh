@@ -6,9 +6,10 @@
 #                               SHA256SUMS, and adds that folder to $GITHUB_PATH
 #   scripts/action.sh check     runs depviewer check with the inputs and writes the SARIF report to
 #                               a new folder in $RUNNER_TEMP; exit-code and sarif go to $GITHUB_OUTPUT.
-#                               It fails only when check cannot run or exits 2 (invalid input).
-#   scripts/action.sh result    lists the violations of the report, also as annotations when UPLOAD
-#                               is not true, and fails when check found failing violations
+#                               skipped says whether the scan skipped code: such a report is not
+#                               uploaded (FR-145). It fails only when check wrote no report.
+#   scripts/action.sh result    lists the gaps of the scan and the violations of the report, these also
+#                               as annotations when it was not uploaded, and fails when check failed
 # action.yml passes the inputs as environment variables. DEPVIEWER_RELEASES replaces
 # https://github.com/flbaue/depviewer/releases, for the test in scripts/check/review.sh.
 set -eu
@@ -56,6 +57,7 @@ check() {
   set -- check --format sarif --fail-on "${FAIL_ON:-error}"
   [ -z "${RULES:-}" ] || set -- "$@" --rules "$RULES"
   [ -z "${BASELINE:-}" ] || set -- "$@" --baseline "$BASELINE"
+  [ "${ALLOW_INCOMPLETE:-false}" != true ] || set -- "$@" --allow-incomplete
   if [ "${CHANGED_ONLY:-false}" = true ]; then
     if [ -n "${BASE_SHA:-}" ] && [ "${UPLOAD:-true}" = true ]; then
       echo "::warning::changed-only with the upload: code scanning shows the alerts of the other files as fixed. Set upload: false, or leave changed-only off."
@@ -86,15 +88,24 @@ check() {
   "$dv" "$@" 2>&1 > "$out" || code=$?
   echo "::$t::"
   echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+  # Exit code 2 with a report is an incomplete scan, without one it is invalid input.
   case $code in
-    0 | 1) echo "sarif=$out" >> "$GITHUB_OUTPUT" ;;
-    *) exit "$code" ;; # invalid input (2) or a failed run: no report to upload
+    0 | 1) ;;
+    2) [ -s "$out" ] || exit 2 ;;
+    *) exit "$code" ;;
   esac
+  echo "sarif=$out" >> "$GITHUB_OUTPUT"
+  # GitHub would show the alerts of the skipped code as fixed. The quotes of a name in the report are
+  # escaped, so no scanned code can hold this text.
+  skipped=false
+  ! grep -q '"descriptor":{"id":"skipped"}' "$out" || skipped=true
+  echo "skipped=$skipped" >> "$GITHUB_OUTPUT"
 }
 
 # The jq program of result. With $mode list, one line per violation, its control characters as "?";
 # with $mode annotate, a workflow command per violation not in the baseline, its values escaped. A
 # path is unescaped from the URI, as UTF-8.
+# With $mode gaps, one line per gap of the scan.
 JQ='
 def hexval: ascii_downcase | explode | map(if . >= 97 then . - 87 else . - 48 end) | .[0] * 16 + .[1];
 def utf8: reduce .[] as $b ({cps: [], need: 0, cp: 0};
@@ -107,7 +118,9 @@ def unescape: [scan("%[0-9A-Fa-f]{2}|.") | if length == 3 then .[1:] | hexval el
 def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
 def prop: data | gsub(":"; "%3A") | gsub(","; "%2C");
 .runs[0] as $run
-| $run.results[]
+| if $mode == "gaps" then
+    ($run.invocations[0].toolExecutionNotifications // [])[] | "  gap  \(.message.text)" | gsub("[[:cntrl:]]"; "?")
+  else $run.results[]
 | ($run.tool.driver.rules[.ruleIndex].name // (.ruleId | split("/") | last)) as $rule
 | (.locations[0].physicalLocation // {}) as $p
 | ($p.artifactLocation.uri // "" | unescape) as $file
@@ -119,6 +132,7 @@ def prop: data | gsub(":"; "%3A") | gsub(","; "%2C");
   elif $old then empty
   else "::\(.level) " + ([if $file != "" then "file=\($file | prop),line=\($line)" else empty end,
                           "title=\($rule | prop)"] | join(",")) + "::\(.message.text | data)"
+  end
   end
 '
 
@@ -133,10 +147,14 @@ result() {
       t=$(token)
       echo "::stop-commands::$t"
       st=0
-      jq -r --arg mode list "$JQ" "$SARIF" || st=$?
+      jq -r --arg mode gaps "$JQ" "$SARIF" || st=$?
+      [ "$st" != 0 ] || jq -r --arg mode list "$JQ" "$SARIF" || st=$?
       echo "::$t::" # also when jq failed: else the commands of the job's later steps stay stopped
       [ "$st" = 0 ] || fail "$SARIF is no SARIF report jq can read"
-      [ "${UPLOAD:-true}" = true ] || jq -r --arg mode annotate "$JQ" "$SARIF"
+      if [ "${SKIPPED:-false}" = true ] && [ "${UPLOAD:-true}" = true ]; then
+        echo "The scan skipped code, so the report is not uploaded: code scanning would show the alerts of that code as fixed."
+      fi
+      [ "${UPLOAD:-true}" = true ] && [ "${SKIPPED:-false}" != true ] || jq -r --arg mode annotate "$JQ" "$SARIF"
     else
       echo "jq not found: the violations are in $SARIF"
     fi
@@ -144,6 +162,8 @@ result() {
   case "${CODE:-}" in
     0) echo "depviewer check: no failing violations" ;;
     1) fail "depviewer check found failing violations" ;;
+    2) [ -n "${SARIF:-}" ] || fail "depviewer check could not run, its message is in the log of the step before"
+      fail "the scan is incomplete, see the gaps above. Install what is missing, or set allow-incomplete: true if the scan skipped code on purpose" ;;
     *) fail "depviewer check ended with exit code '${CODE:-}'" ;;
   esac
 }

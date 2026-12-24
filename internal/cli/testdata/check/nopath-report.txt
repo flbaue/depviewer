@@ -1,4 +1,5 @@
 b/B.java:4  error  c  cycle A.java, b/B.java
     a.A -> b.B (uses)
     b.B -> a.A (uses)  b/B.java:4
+gap  skipped  unknown: the model does not say it, like one from an earlier version of depviewer
 errors: 1, warnings: 0, baselined: 0, resolved: 0, overlaps: 0

@@ -11,16 +11,16 @@ format_ecosystems
 echo ok
 }
 
-# A model from before format 1 gives the same report. A newer one is refused, and a changed key counts.
+# A model from before format 1 gives the same report, but does not say what was skipped (FR-145). A newer one is refused, and a changed key counts.
 format_versions() {
 need_model
 M="$OUT/fixture.json"
 python3 -I test/checks/format.py old "$M" "$F/old.json"
 for m in "$M" "$F/old.json"; do
-  expect 1 'layering' --format json --rules test/fixture-architecture.json --model "$m"
+  expect 1 'layering' --allow-incomplete --format json --rules test/fixture-architecture.json --model "$m"
   cp "$OUT/check.log" "$F/$(basename "$m" .json).report"
 done
-cmp "$F/fixture.report" "$F/old.report" || fail "a model without format gives another report"
+sed 's/"gaps":{"skipped":null/"gaps":{"skipped":[]/' "$F/old.report" | cmp - "$F/fixture.report" || fail "a model without format gives another report"
 python3 -I test/checks/format.py set "$M" "$F/newer.json" 2
 expect 2 'format 2, this depviewer reads up to format 1' --rules test/fixture-architecture.json --model "$F/newer.json"
 expect 2 'format 2, this depviewer reads up to format 1' --rules test/fixture-architecture.json --model "$M" --before "$F/newer.json"

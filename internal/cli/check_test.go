@@ -19,6 +19,9 @@ func testdata(t *testing.T, name string) string {
 	return filepath.Join("testdata", "check", name)
 }
 
+// kotlinLimit is in every text report of the test model, which has Kotlin code (FR-145).
+const kotlinLimit = "gap  not recorded  kotlin: operator and infix calls that no compiled class shows\n"
+
 const baselinedJSON = `["other|x|y", "layers|layering|gone", "layers|layering|T:fixture:com.example.domain.Order#total()|T:fixture:com.example.service.PriceCalculator#gross(double)"]`
 
 // checkWith runs check on the test model with the test rules and the given arguments.
@@ -188,7 +191,7 @@ func TestCheckNoRules(t *testing.T) {
 	code, out, _ = scanWith("check", "--rules", empty, "--model", "no-model-needed.json")
 	wantRun(t, "empty rules", code, out, 0, "no rules in "+empty+"\n")
 	code, out, _ = scanWith("check", "--rules", r, "--model", "no-model-needed.json", "--format", "json")
-	wantRun(t, "json", code, out, 0, `{"format":1,"model":{"title":null,"generated":null,"analysis":null},"summary":{"error":0,"warning":0,"baselined":0,"resolved":0,"overlaps":0},"violations":[],"resolved":[]}`+"\n")
+	wantRun(t, "json", code, out, 0, `{"format":1,"model":{"title":null,"generated":null,"analysis":null},"summary":{"error":0,"warning":0,"baselined":0,"resolved":0,"overlaps":0},"gaps":null,"violations":[],"resolved":[]}`+"\n")
 }
 
 // TestCheckOverlaps: overlaps go to stdout with the text report and to stderr with JSON, and
@@ -201,13 +204,13 @@ func TestCheckOverlaps(t *testing.T) {
 	overlapV := "warning  overlap  P:fixture:com.example.domain  selected by a and b, goes to a (view v)\n"
 	overlapP := "warning  overlap  T:fixture:com.example.domain.Order  selected by y and by x through F:fixture:src/main/java/com/example/domain/Order.java, goes to y (view p)\n"
 	code, out, _ := scanWith("check", "--rules", r, "--model", m)
-	wantRun(t, "text", code, out, 0, overlapV+overlapP+"errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 2\n")
+	wantRun(t, "text", code, out, 0, overlapV+overlapP+kotlinLimit+"errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 2\n")
 	code, out, errOut := scanWith("check", "--rules", r, "--model", m, "--format", "json", "--view", "p")
 	if code != 0 || errOut != overlapP || !strings.Contains(out, `"overlaps":1}`) {
 		t.Errorf("json --view p: %d %q %q", code, out, errOut)
 	}
 	code, out, _ = scanWith("check", "--rules", r, "--model", m, "--view", "p")
-	wantRun(t, "--view p", code, out, 0, overlapP+"no rules in "+r+"\nerrors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 1\n")
+	wantRun(t, "--view p", code, out, 0, overlapP+"no rules in "+r+"\n"+kotlinLimit+"errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 1\n")
 }
 
 // TestCheckWarnings: a warning fails only with --fail-on warning.
@@ -218,7 +221,7 @@ func TestCheckWarnings(t *testing.T) {
 	code, out, _ := scanWith("check", "--rules", r, "--model", m)
 	wantRun(t, "warning", code, out, 0, "src/main/java/com/example/domain/Order.java:25  warning  up  dom -> svc\n"+
 		"    com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double) (call)\n"+
-		"errors: 0, warnings: 1, baselined: 0, resolved: 0, overlaps: 0\n")
+		kotlinLimit+"errors: 0, warnings: 1, baselined: 0, resolved: 0, overlaps: 0\n")
 	if code, _, _ := scanWith("check", "--rules", r, "--model", m, "--fail-on", "warning"); code != 1 {
 		t.Errorf("--fail-on warning: exit %d", code)
 	}
@@ -275,6 +278,7 @@ func TestCheckScan(t *testing.T) {
 	writeFile(t, filepath.Join(p, "architecture.json"), `{"views": [{"id": "v", "groups": [], "rules": [{"id": "all", "kind": "no-ungrouped"}]}]}`, 0o644)
 	code, out, errOut := scanWith("check", "--title", "T", "--cp", "lib", "--classes", p)
 	wantRun(t, "scan", code, out, 1, "src/main/java/A.java  error  all  module p is in no group\n"+
+		"gap  empty  p (jvm): every file was left out, the messages of the scan say why\ngap  errors  jvm: 1\n"+
 		"errors: 1, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n")
 	if !strings.Contains(errOut, "Scanning 1 Java and 0 Kotlin files") {
 		t.Errorf("scan log: %q", errOut)
@@ -351,7 +355,7 @@ func TestCheckEmptyValues(t *testing.T) {
 // TestCheckFileWithoutPath: a file node without "path" is named by its name, as in the former Java core,
 // whose reports for it are in testdata/check/nopath-*.
 func TestCheckFileWithoutPath(t *testing.T) {
-	args := []string{"check", "--model", testdata(t, "nopath-model.json"), "--rules", testdata(t, "nopath-rules.json")}
+	args := []string{"check", "--allow-incomplete", "--model", testdata(t, "nopath-model.json"), "--rules", testdata(t, "nopath-rules.json")}
 	code, out, _ := scanWith(args...)
 	wantRun(t, "text", code, out, 1, read(t, testdata(t, "nopath-report.txt")))
 	code, out, _ = scanWith(append(args, "--format", "json")...)

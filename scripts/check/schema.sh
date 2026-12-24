@@ -36,6 +36,21 @@ printf '["layers|gone|a|b"]\n' > "$S/baseline.json"
 report 1 resolved.json check --rules "$AF" --model "$FM" --baseline "$S/baseline.json"
 grep -q '"resolved":\["layers|gone' "$S/check/resolved.json" && grep -q '"new":false' "$S/check/before.json" \
   && grep -q '"kind":"no-ungrouped"' "$S/check/ungrouped.json" || fail "the reports lack a case the schema must cover"
+# Gaps: unknown and skipped inputs, errors and a module without files (FR-145).
+python3 -I -c '
+import json, sys
+m = json.load(open(sys.argv[1]))
+m["skipped"] = [{"module": "app", "language": "dart", "reason": "no Dart SDK"}]
+m["analysis"][0]["errors"] = 2
+m["analysis"][0]["modules"].append("empty")
+json.dump(m, open(sys.argv[2], "w"))
+del m["format"]
+json.dump(m, open(sys.argv[3], "w"))
+' "$FM" "$S/gaps-model.json" "$S/unknown-model.json"
+report 2 gaps.json check --rules "$AF" --model "$S/gaps-model.json"
+report 2 unknown.json check --rules "$AF" --model "$S/unknown-model.json"
+grep -q '"reason":"no Dart SDK"' "$S/check/gaps.json" && grep -q '"empty":\[{' "$S/check/gaps.json" && grep -q '"skipped":null' "$S/check/unknown.json" \
+  || fail "the reports lack a gap the schema must cover"
 # query: each command, with externals, and empty answers.
 D=package:com.example.domain
 report 0 dependents.json query dependents ext:java.util.Collection --model "$FM"

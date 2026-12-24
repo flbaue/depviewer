@@ -27,6 +27,9 @@ inputs:
   fail-on:
     description: Which violations fail the step, error, warning or never.
     default: error
+  allow-incomplete:
+    description: Accept a scan that skipped code, for example because a toolchain is missing (true or false). Its report is not uploaded either way.
+    default: "false"
   changed-only:
     description: On a pull request, report only the violations whose source is in a file the pull request changes (true or false).
     default: "false"
@@ -42,10 +45,10 @@ inputs:
 
 outputs:
   sarif:
-    description: The path of the SARIF report.
+    description: The path of the SARIF report. Empty for invalid input.
     value: ${{ steps.check.outputs.sarif }}
   exit-code:
-    description: The exit code of depviewer check, 0 without failing violations, 1 with failing violations, 2 for invalid input (then the step fails).
+    description: The exit code of depviewer check, 0 without failing violations, 1 with failing violations, 2 for a scan that skipped code or for invalid input, then without a report (the step fails).
     value: ${{ steps.check.outputs.exit-code }}
 
 runs:
@@ -66,13 +69,14 @@ runs:
         RULES: ${{ inputs.rules }}
         BASELINE: ${{ inputs.baseline }}
         FAIL_ON: ${{ inputs.fail-on }}
+        ALLOW_INCOMPLETE: ${{ inputs.allow-incomplete }}
         CHANGED_ONLY: ${{ inputs.changed-only }}
         ARGS: ${{ inputs.args }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         UPLOAD: ${{ inputs.upload }}
       run: sh "$GITHUB_ACTION_PATH/scripts/action.sh" check
     - name: Upload the SARIF report to code scanning
-      if: inputs.upload == 'true'
+      if: inputs.upload == 'true' && steps.check.outputs.skipped == 'false'
       uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: ${{ steps.check.outputs.sarif }}
@@ -83,5 +87,6 @@ runs:
       env:
         CODE: ${{ steps.check.outputs.exit-code }}
         SARIF: ${{ steps.check.outputs.sarif }}
+        SKIPPED: ${{ steps.check.outputs.skipped }}
         UPLOAD: ${{ inputs.upload }}
       run: sh "$GITHUB_ACTION_PATH/scripts/action.sh" result

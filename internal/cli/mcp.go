@@ -188,7 +188,8 @@ func callTool(params *jsonv.Object) (*jsonv.Object, int, string) {
 		return toolResult(err.Error(), true), 0, ""
 	}
 	stdout, stderr, code := runCLI(line)
-	if code < 0 || code >= t.failsAt { // -1: a signal ended the child
+	incomplete := t.reports && code == 2 && stdout != "" // the report of an incomplete scan (FR-145)
+	if code < 0 || code >= t.failsAt && !incomplete {    // -1: a signal ended the child
 		return toolResult(failure(stderr, code), true), 0, ""
 	}
 	if stdout == "" {

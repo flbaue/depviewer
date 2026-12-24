@@ -17,30 +17,32 @@ type mcpTool struct {
 	folders           string   // "folders" (any number), "folder" (one) or "": the last words
 	failsAt           int      // the exit code from which the run failed: 1 for a scan, 2 for the others
 	readOnly          bool
+	reports           bool // exit 2 with output is an answer: check writes its report also for an incomplete scan (FR-145)
 }
 
 // mcpArg is what an argument of a tool is: its JSON type, the option it becomes and its description.
 type mcpArg struct{ kind, flag, doc string }
 
 var mcpArgs = map[string]mcpArg{
-	"selector":  {"string", "", "the selected elements, e.g. package:com.example.domain (module:, package:, path:, type:, ext:; ** takes in subpackages)"},
-	"from":      {"string", "", "a selector for the elements the dependency starts in"},
-	"to":        {"string", "", "a selector for the elements the dependency ends in"},
-	"out":       {"string", "-o", "the file to write: .json for the model, .html or .htm for the viewer"},
-	"model":     {"string", "--model", "a model written by scan to a .json file, instead of scanning the folders"},
-	"folders":   {"array", "", "the project folders to scan (default: the folder the server runs in)"},
-	"folder":    {"string", "", "the project folder with architecture.json (default: the folder the server runs in)"},
-	"rules":     {"string", "--rules", "the architecture file (default: architecture.json in the first project folder; needed with model)"},
-	"view":      {"string", "--view", "only this view of the architecture file"},
-	"baseline":  {"string", "--baseline", "a baseline file: the violations in it are reported as baselined"},
-	"before":    {"string", "--before", "a model from before the change: the new dependencies of a cycle are marked new"},
-	"failOn":    {"string", "--fail-on", "which violations fail the check: error (default), warning or never"},
-	"level":     {"string", "--level", "the level of the answer: module, package, file or type"},
-	"noTests":   {"boolean", "--no-tests", "leave test code out"},
-	"classpath": {"string", "--cp", "scan option: extra classpath for Java and Kotlin libraries"},
-	"title":     {"string", "--title", "scan option: the model's title"},
-	"views":     {"string", "--views", "scan option: an architecture file whose views the viewer shows"},
-	"exclude":   {"array", "--exclude", "scan option: globs of folders and files to leave out of the scan (FR-116)"},
+	"selector":        {"string", "", "the selected elements, e.g. package:com.example.domain (module:, package:, path:, type:, ext:; ** takes in subpackages)"},
+	"from":            {"string", "", "a selector for the elements the dependency starts in"},
+	"to":              {"string", "", "a selector for the elements the dependency ends in"},
+	"out":             {"string", "-o", "the file to write: .json for the model, .html or .htm for the viewer"},
+	"model":           {"string", "--model", "a model written by scan to a .json file, instead of scanning the folders"},
+	"folders":         {"array", "", "the project folders to scan (default: the folder the server runs in)"},
+	"folder":          {"string", "", "the project folder with architecture.json (default: the folder the server runs in)"},
+	"rules":           {"string", "--rules", "the architecture file (default: architecture.json in the first project folder; needed with model)"},
+	"view":            {"string", "--view", "only this view of the architecture file"},
+	"baseline":        {"string", "--baseline", "a baseline file: the violations in it are reported as baselined"},
+	"before":          {"string", "--before", "a model from before the change: the new dependencies of a cycle are marked new"},
+	"failOn":          {"string", "--fail-on", "which violations fail the check: error (default), warning or never"},
+	"level":           {"string", "--level", "the level of the answer: module, package, file or type"},
+	"noTests":         {"boolean", "--no-tests", "leave test code out"},
+	"classpath":       {"string", "--cp", "scan option: extra classpath for Java and Kotlin libraries"},
+	"title":           {"string", "--title", "scan option: the model's title"},
+	"views":           {"string", "--views", "scan option: an architecture file whose views the viewer shows"},
+	"allowIncomplete": {"boolean", "--allow-incomplete", "write the baseline although the scan skipped code; it then loses the entries of that code"},
+	"exclude":         {"array", "--exclude", "scan option: globs of folders and files to leave out of the scan (FR-116)"},
 }
 
 var queryScan = []string{"model", "noTests", "classpath", "title", "exclude"}
@@ -50,12 +52,13 @@ var mcpTools = []*mcpTool{
 		"Write the model once and pass it as model to check and the queries, so they need no scan.",
 		words: []string{"out"}, options: []string{"noTests", "classpath", "title", "views", "exclude"}, folders: "folders", failsAt: 1},
 	{name: "check", description: "Checks the code against the rules of the architecture file; returns the JSON report of " +
-		"check --format json. Violations with baselined false are not in the baseline.",
+		"check --format json. Violations with baselined false are not in the baseline. gaps says what the scan did not see: " +
+		"with skipped code, no violations prove nothing.",
 		command: []string{"check", "--format", "json"}, options: []string{"rules", "view", "baseline", "before", "failOn", "model", "noTests", "classpath", "title", "exclude"},
-		folders: "folders", failsAt: 2, readOnly: true},
+		folders: "folders", failsAt: 2, readOnly: true, reports: true},
 	{name: "update_baseline", description: "Records the violations there are now in a baseline file, so that check later " +
 		"reports only the new ones as not baselined (check --update-baseline). Call it before you change code.",
-		command: []string{"check", "--update-baseline"}, words: []string{"baseline"}, options: []string{"rules", "view", "model", "noTests", "classpath", "title", "exclude"},
+		command: []string{"check", "--update-baseline"}, words: []string{"baseline"}, options: []string{"rules", "view", "model", "noTests", "classpath", "title", "exclude", "allowIncomplete"},
 		folders: "folders", failsAt: 2},
 	{name: "describe", description: "Describes the architecture file in a few lines: its groups, what puts code in them, and its rules.",
 		command: []string{"describe"}, options: []string{"rules", "view"}, folders: "folder", failsAt: 2, readOnly: true},

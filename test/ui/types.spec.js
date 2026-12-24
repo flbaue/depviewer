@@ -33,7 +33,7 @@ async function open(page, info, model, rules, name = 'a') {
   const at = f => info.outputPath(name + f), html = at('.html');
   fs.writeFileSync(at('.model.json'), JSON.stringify(model));
   fs.writeFileSync(at('.rules.json'), JSON.stringify(rules));
-  run('check', '--model', at('.model.json'), '--rules', at('.rules.json'), '--out', html);
+  run('check', '--allow-incomplete', '--model', at('.model.json'), '--rules', at('.rules.json'), '--out', html);
   await page.route('http://localhost/' + name + '.html*', route => route.fulfill({ path: html }));
   await page.goto('http://localhost/' + name + '.html?level=4');
 }
@@ -59,7 +59,7 @@ function inInfra(info, model, rules, name = 'a') {
   fs.writeFileSync(at('.q.json'), JSON.stringify({ views: [view] }));
   fs.writeFileSync(at('.qm.json'), JSON.stringify({ ...model, edges: [[3, n + 1, 0, 1, [1]], [6, n + 1, 0, 1, [1]]],
     nodes: [...model.nodes, { k: 'file', n: 'Target.kt', path: 'z/Target.kt', p: 1 }, { k: 'class', n: 'Target', q: 'z.Target', p: n }] }));
-  const r = spawnSync(binary, ['check', '--model', at('.qm.json'), '--rules', at('.q.json'), '--format', 'json'], { cwd: root, env: { ...process.env, DEPVIEWER_HOME: root }, encoding: 'utf8' });
+  const r = spawnSync(binary, ['check', '--allow-incomplete', '--model', at('.qm.json'), '--rules', at('.q.json'), '--format', 'json'], { cwd: root, env: { ...process.env, DEPVIEWER_HOME: root }, encoding: 'utf8' });
   return JSON.parse(r.stdout).violations.map(v => v.from.path);
 }
 

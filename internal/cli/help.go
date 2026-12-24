@@ -81,6 +81,8 @@ Options:
                                git diff --name-only
   --fail-on error|warning|never
                                which violations fail the check (default: error)
+  --allow-incomplete           accept a scan that skipped code (default: exit 2)
+  --require-complete           also exit 2 when the scan has errors
   --cp <classpath>             scan option: extra classpath for Java/Kotlin libraries
   --classes                    scan option: also read the compiled classes
   --no-tests                   scan option: skip test source folders
@@ -91,7 +93,8 @@ Options:
 Exit codes:
   0  no failing violations
   1  failing violations
-  2  invalid arguments, architecture file or model, or a failed scan
+  2  invalid arguments, architecture file or model, or a failed scan; or the scan
+     skipped code, then with the full report
 
 Docs: {docs}/usage.md#checking-the-architecture (rules, report fields)
       {docs}/code-review.md (SARIF, --changed, the GitHub Action)

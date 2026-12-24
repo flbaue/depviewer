@@ -59,6 +59,7 @@ type Toolchain struct {
 	jvm         string // the jvm extractor's jar or classes folder
 	model       *model.Model
 	log         io.Writer
+	hollow      map[string]bool    // the names of modules without a file to scan: excluded, tests of a scan without them, or none
 	node        string             // TypeScript: the Node.js that runs the extractor
 	described   map[string]*choice // by candidate
 	reported    map[string]bool    // unsupported candidates, already reported
@@ -135,6 +136,7 @@ func (t *Toolchain) Scan(modules []discover.Module, tests bool) error {
 	if len(modules) == 0 {
 		return nil
 	}
+	t.hollow = hollow(modules, tests)
 	if t.Language == "typescript" {
 		t.node = Env("DEPVIEWER_NODE", "node")
 		if !works(t.node, "--version") {
@@ -241,8 +243,24 @@ func (t *Toolchain) home(parts ...string) string {
 }
 
 // leftOut lists a module that is not scanned, with a reason that names no local path (spec FR-160).
-func (t *Toolchain) leftOut(m *discover.Module, why string) {
-	t.model.AddSkipped(m.Name, t.Language, why)
+func (t *Toolchain) leftOut(m *discover.Module, why string) { t.skipped(m.Name, why) }
+
+// skipped lists a module by its name, unless it has nothing to scan: no code is missing then (spec FR-145).
+func (t *Toolchain) skipped(module, why string) {
+	if !t.hollow[module] {
+		t.model.AddSkipped(module, t.Language, why)
+	}
+}
+
+// hollow names the modules without a file to scan. Extractors still get them: other modules can refer to them.
+func hollow(modules []discover.Module, tests bool) map[string]bool {
+	out := map[string]bool{}
+	for i := range modules {
+		m := &modules[i]
+		before, seen := out[m.Name]
+		out[m.Name] = len(requestFiles(m, tests)) == 0 && (before || !seen) // two modules can share a name
+	}
+	return out
 }
 
 // noChoice is why choose found no toolchain for a module.

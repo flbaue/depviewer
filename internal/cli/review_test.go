@@ -108,14 +108,14 @@ func TestCheckChanged(t *testing.T) {
 		"src/main/java/com/example/domain/Order.java:25  error  no-pkg-cycles  cycle com.example.domain, com.example.service\n"+
 		"    com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double) (call)  src/main/java/com/example/domain/Order.java:25\n"+
 		"    com.example.service.PriceCalculator.gross(double) -> com.example.domain.Order.total() (call)  src/main/java/com/example/service/OrderService.java:12\n"+
-		"errors: 2, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n")
+		kotlinLimit+"errors: 2, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n")
 	code, out, _ = checkWith(t, "--changed", list("./src/main/java/com/example/service/OrderService.java"))
 	if code != 1 || !strings.HasPrefix(out, "src/main/java/com/example/service/OrderService.java:12  error  no-pkg-cycles") ||
 		!strings.HasSuffix(out, "errors: 1, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n") {
 		t.Errorf("./OrderService.java: exit %d\n%s", code, out)
 	}
 	code, out, _ = checkWith(t, "--changed", list("README.md", "src/main/java/com/example/app/Other.java"))
-	wantRun(t, "no violation in the listed files", code, out, 0, "errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n")
+	wantRun(t, "no violation in the listed files", code, out, 0, kotlinLimit+"errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 0\n")
 	code, out, _ = checkWith(t, "--changed", list("src/main/java/com/example/domain/Order.java"), "--format", "sarif")
 	if got := strings.Join(sarifResults(t, out), ", "); code != 1 || got != "src/main/java/com/example/domain/Order.java:25  layers/layering, src/main/java/com/example/domain/Order.java:25  layers/no-pkg-cycles" {
 		t.Errorf("SARIF: exit %d, %s", code, got)

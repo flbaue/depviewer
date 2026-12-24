@@ -317,8 +317,8 @@ func element(i int, g *Graph, group []string) *jsonv.Object {
 	return m
 }
 
-// JSONReport is the JSON report, format 1 (spec FR-038). model is nil when the run read no model.
-func JSONReport(model *jsonv.Object, vs []*Violation, g *Graph, groups map[string][]string, resolved []string, overlaps int) *jsonv.Object {
+// JSONReport is the JSON report, format 1 (spec FR-038). model and gaps are nil when the run read no model.
+func JSONReport(model *jsonv.Object, vs []*Violation, g *Graph, groups map[string][]string, resolved []string, overlaps int, gaps *Gaps) *jsonv.Object {
 	r := jsonv.NewObject().Set("format", ReportFormat)
 	m := jsonv.NewObject()
 	for _, k := range []string{"title", "generated", "analysis"} { // analysis is null for models from before FR-011
@@ -332,6 +332,7 @@ func JSONReport(model *jsonv.Object, vs []*Violation, g *Graph, groups map[strin
 	s := Summarize(vs, len(resolved), overlaps)
 	r.Set("summary", jsonv.NewObject().Set("error", s.Error).Set("warning", s.Warning).Set("baselined", s.Baselined).
 		Set("resolved", s.Resolved).Set("overlaps", s.Overlaps))
+	r.Set("gaps", gaps.json())
 	list := []any{}
 	for _, v := range Sorted(vs, g) {
 		list = append(list, violationJSON(v, g, groups[v.View]))

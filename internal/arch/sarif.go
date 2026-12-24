@@ -17,6 +17,8 @@ type SARIF struct {
 	Version  string              // of depviewer
 	Baseline bool                // a baseline was given: each result says whether it is in it
 	Fallback string              // the architecture file, where a violation without a file is reported
+	Gaps     *Gaps               // the gaps of the scan, notifications of the run (FR-145); nil: no model was read
+	Failed   bool                // the gaps fail the check
 }
 
 const (
@@ -46,6 +48,9 @@ func (s *SARIF) Report(vs []*Violation) *jsonv.Object {
 	}
 	driver := jsonv.NewObject().Set("name", "depviewer").Set("version", s.Version).Set("informationUri", sarifURL).Set("rules", rules)
 	run := jsonv.NewObject().Set("tool", jsonv.NewObject().Set("driver", driver)).Set("results", results)
+	if s.Gaps != nil {
+		run.Set("invocations", []any{jsonv.NewObject().Set("executionSuccessful", !s.Failed).Set("toolExecutionNotifications", s.Gaps.notifications())})
+	}
 	return jsonv.NewObject().Set("$schema", sarifSchema).Set("version", "2.1.0").Set("runs", []any{run})
 }
 

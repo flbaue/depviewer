@@ -37,7 +37,7 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
    Toolchain versions come as `1.26`, `1.26.0`, `1.26rc2` and from wrappers that report one version
    and run another: test the version compare with each form, and with a fake toolchain in `check.sh`.
    A program the core starts needs `.exe` on Windows. An extractor that crashes loses every module
-   of its language while the scan exits 0, so `check` looks clean: never let one bad file stop it.
+   of its language, and `check` then exits 2: never let one bad file stop it.
 4. Wire the language into the places that list languages by hand: `moduleDirs` in
    `internal/cli/review.go` (SARIF paths and `--changed`), the options `extract` in
    `internal/cli/scan.go` passes, the markers and selectors in `internal/cli/help.go`, the
@@ -45,7 +45,8 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
    `viewer/32-rows.js` with `test/checks/viewer_contrast.py`, the header label `LANG_LABEL` in
    `viewer/20-data.js`, `LanguageOf()` in `internal/model/format.go` and `langOf()` in
    `viewer/20-data.js` (the language of a file by its name), `ecosystem()` in
-   `internal/toolchain/toolchain.go`, the
+   `internal/toolchain/toolchain.go`, `knownLimits` in `internal/arch/gaps.go` with a case in the step
+   `gaps` (the kinds of dependency the extractor never records), the
    selectors on the fixture model in `TestSelectorCheckFixture`, and the language lists of
    `README.md`, `docs/quick-start.md`, `docs/usage.md`, `docs/languages.md`, `docs/agents.md`,
    `docs/roadmap.md`, FR-002, FR-068 (file badges), BB-016, BB-006, CC-001, CC-002, CC-009, CTX-001,

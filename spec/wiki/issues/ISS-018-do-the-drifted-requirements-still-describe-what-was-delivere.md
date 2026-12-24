@@ -4,7 +4,7 @@ type: issue
 title: Do the drifted requirements still describe what was delivered?
 status: in-progress
 created: 2026-12-11
-updated: 2026-12-23
+updated: 2026-12-24
 sources: []
 related: ["[[FR-002-find-modules-by-their-build-markers]]", "[[FR-008-resolve-library-types-from-the-classpath]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-053-analyse-go]]", "[[FR-068-show-the-kind-and-language-of-every-row]]", "[[FR-077-explain-each-command-in-its-help]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[FR-109-load-go-modules-as-the-user-s-environment-says]]", "[[FR-110-find-go-modules-packages-and-files]]", "[[FR-111-map-go-declarations-to-model-elements]]", "[[FR-112-derive-go-dependencies-from-the-type-checker]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]"]
 tags: [issue]
@@ -48,6 +48,8 @@ resolved: null
 - **Text changed after the delivery was recorded:** [[FR-141-label-the-arcs-and-rows-that-break-rules]] now says that all arcs of a broken `no-cycles` rule count when none points upward.
 
 **Rechecked on 2026-12-23.** The PR that built [[FR-147-use-the-project-s-toolchain-on-every-scan]] rewrote [[FR-010-choose-the-toolchain-in-a-fixed-order]], [[FR-011-record-the-provenance-of-every-language-and-module]] and [[FR-109-load-go-modules-as-the-user-s-environment-says]], checked every criterion and recorded all three as `implemented`. It removed the option of [[FR-105-run-the-projects-build-only-when-trusted]]. The same PR took the option out of the text of [[FR-070-read-dependencies-from-compiled-classes]], [[FR-085-propose-a-draft-architecture-file]] and [[FR-106-read-what-an-existing-build-wrote]], so they are `outdated` too.
+
+**Rechecked on 2026-12-24.** The PR that built [[FR-145-report-the-gaps-of-a-scan-in-check]] changed the text of [[FR-036-provide-the-check-command-and-its-exit-codes]] and [[FR-039-accept-existing-violations-in-a-baseline]], checked every criterion and recorded both as `implemented`.
 
 **Options.**
 1. Confirm, one requirement at a time, that the meaning is unchanged or that the code meets the new text, then restore `implemented` with a new `delivery-checked` — recommended for the changes of status, links and pointers only, and for FR-077 and FR-078.

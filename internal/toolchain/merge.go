@@ -97,7 +97,7 @@ func (t *Toolchain) mergeSkipped(frag *jsonv.Object) {
 		m, ok1 := jsonv.Str(s.Get("module")).(string)
 		why, ok2 := jsonv.Str(s.Get("reason")).(string)
 		if ok1 && ok2 {
-			t.model.AddSkipped(m, t.Language, why)
+			t.skipped(m, why)
 		}
 	}
 }
