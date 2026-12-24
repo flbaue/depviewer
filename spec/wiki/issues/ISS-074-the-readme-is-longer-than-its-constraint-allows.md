@@ -2,9 +2,9 @@
 id: ISS-074
 type: issue
 title: The README is longer than its constraint allows
-status: open
+status: resolved
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 sources: []
 related: ["[[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: contradiction
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-24
 ---
 
 # The README is longer than its constraint allows
@@ -31,4 +31,4 @@ resolved: null
 1. Allow about 80 lines, name the two sections, and say "the files in `docs/`" instead of listing them. (Recommended: the README is still an overview, and the list cannot go stale.) The constraint is `accepted`, so the edit sets it back to `review`.
 2. Shorten the README to 60 lines, for example by moving the list of documents to a page in `docs/`. Readers then need one more click to find a document.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2026-12-24. [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] allows about 80 lines and names both sections. It refers to the files in `docs/` instead of listing them.

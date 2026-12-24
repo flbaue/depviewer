@@ -21,5 +21,5 @@ Roughly how it went:
    and invariants for future AI-assisted work.
 
 What this means for you: the code has been exercised on real and synthetic projects, but it has
-not been audited line by line, and the viewer's interactive parts are tested by hand rather than
-by automated UI tests. Issues and fixes are very welcome.
+not been audited line by line. Automated UI scenarios click through the viewer, but how it looks and
+how it works with a screen reader is only tried by hand. Issues and fixes are very welcome.

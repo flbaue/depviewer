@@ -16,7 +16,7 @@ plain words.
 
 The releases without a number group what came out in the tags `v0.1.0` to `v0.4.1` by topic, not by
 the order it was built in. The two m6 releases came out as `v0.5.0` and m12 as `v0.6.0`.
-Together their 96 requirements are the
+The requirements of the releases below are the
 [functional requirements](../spec/wiki/functional-requirements/) with `delivery: implemented` or
 `outdated`, and FR-105, whose option a later requirement removed.
 
