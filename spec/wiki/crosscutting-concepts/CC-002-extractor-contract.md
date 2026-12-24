@@ -4,8 +4,8 @@ type: crosscutting-concept
 title: Extractor contract
 status: review
 created: 2026-11-27
-updated: 2026-12-22
-sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor]]"]
+updated: 2026-12-23
+sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]
 related: ["[[CC-009-fragment-format]]", "[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]", "[[BB-005-json-reader]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]"]
 tags: [crosscutting-concept]
 category: patterns
@@ -44,13 +44,15 @@ The core computes the file lists and test flags; paths are relative to the file'
 - `packageSep`: `"."` for dotted packages (Java, Kotlin); default `"/"` for folders.
 - `packages`: `[{module, package}]`, created before the nodes, e.g. a package no file creates.
 - `languages`: `[{language, modules, tool, version, exact, source?, errors?}]` when one run covers several languages, e.g. Java and Kotlin; the core records each as provenance ([[FR-011-record-the-provenance-of-every-language-and-module]]). `errors` is the part of the fragment's `errors` that belongs to the entry; errors no entry claims count for the first one. An entry with an empty `modules` holds the errors of modules that did not load ([[FR-119-count-errors-per-language-and-mark-incomplete-languages]]). Without `languages`, the run's language, toolchain and errors are recorded.
+- `skipped`: `[{module, reason}]`, the modules the extractor left out itself, e.g. a Go module that does not load. The core adds them to the model's list ([[FR-160-write-the-model-in-one-versioned-format]]). A reason names no local path.
+- A file may carry `lang`, the language it was scanned as, with the names of `languages`. Without it the core takes the language from the extension.
 - A node of kind `package` with `module` and `package` (no id) creates that package at that place, so an extractor keeps the order of package nodes; otherwise a file creates its package.
 - An external may carry `q` (its qualified name) and `kind`.
 - An edge carries either `line` (one reference) or `count` and `lines` (several references, aggregated).
 
 The core rejects a fragment whose `contract` is not 1 and skips the run's modules with a note. It ignores unknown fields. A node with a missing parent or name, a file without a path, or an edge with a missing endpoint is dropped with a warning.
 
-**Diagnostics.** Lines on stderr start with the fragment's language, e.g. `dart: shop_app: 1 file(s) skipped`. Errors the toolchain reports are counted in the fragment's `errors`. A non-zero exit skips the run with a note. A fragment the core cannot read (not an object; `packages`, `nodes`, `externals` or `edges` present but not a list of objects; `lines` that are not numbers) is skipped whole, so nothing of it enters the model.
+**Diagnostics.** Lines on stderr start with the fragment's language, e.g. `dart: shop_app: 1 file(s) skipped`. Errors the toolchain reports are counted in the fragment's `errors`. A non-zero exit skips the run with a note. A fragment the core cannot read (not an object; `packages`, `nodes`, `externals`, `edges` or `skipped` present but not a list of objects; `lines` that are not numbers) is skipped whole, so nothing of it enters the model.
 
 **Required extractor.** The jvm extractor ([[BB-011-jvm-extractor]]) is the exception to every "skipped" above: a scan or `check` without Java and Kotlin would look clean. If no JDK can run it, the binary was built without it ([[FR-108-build-depviewer-from-a-clone-like-a-release]]), it speaks another contract, fails or prints a fragment the core rejects, the scan stops with an error and writes no model, and `check` exits 2.
 

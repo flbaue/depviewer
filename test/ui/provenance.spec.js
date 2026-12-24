@@ -35,7 +35,7 @@ test('FR-011: a TypeScript module shows the chosen TypeScript', async ({ page })
 
 // The errors of a page's model, for one language and in all.
 const errorsOf = (page, lang) => page.evaluate(l => {
-  const m = document.documentElement.innerHTML.match(/"errors":(\d+),"analysis":(\[.*?\]),"edgeKinds"/);
+  const m = document.documentElement.innerHTML.match(/"errors":(\d+),"skipped":\[.*?\],"analysis":(\[.*?\]),"edgeKinds"/);
   return { all: +m[1], one: JSON.parse(m[2]).filter(a => a.language === l).reduce((n, a) => n + (a.errors || 0), 0) };
 }, lang);
 

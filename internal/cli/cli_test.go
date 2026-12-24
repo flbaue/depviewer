@@ -178,7 +178,7 @@ func TestJSONScan(t *testing.T) {
 		t.Errorf("log =\n%s\nwant\n%s", errOut, want)
 	}
 	model := read(t, out)
-	if !strings.HasPrefix(model, `{"title":"shop","generated":"`) || !strings.Contains(model, `"errors":1,"analysis":[{"language":"jvm","modules":["shop-core"]`) ||
+	if !strings.HasPrefix(model, `{"format":1,"title":"shop","generated":"`) || !strings.Contains(model, `"errors":1,"skipped":[],"analysis":[{"language":"jvm","modules":["shop-core"]`) ||
 		!strings.HasSuffix(model, `"edges":[[4,3,0,2,[2,3]]]}`) {
 		t.Errorf("model = %s", model)
 	}
@@ -210,7 +210,7 @@ func TestNoTestsAndTitle(t *testing.T) {
 	if code != 0 || !strings.HasPrefix(errOut, "Scanning 1 Java and 0 Kotlin files in 1 module(s)...\n") {
 		t.Fatalf("%d %s", code, errOut)
 	}
-	if !strings.HasPrefix(read(t, out), `{"title":"","generated"`) {
+	if !strings.HasPrefix(read(t, out), `{"format":1,"title":"","generated"`) {
 		t.Errorf("an empty --title is kept: %s", read(t, out)[:40])
 	}
 	if req := read(t, filepath.Join(e.dir, "request-java.json")); strings.Contains(req, "T.java") || !strings.Contains(req, `"tests":false`) || strings.Contains(req, "classpath") {

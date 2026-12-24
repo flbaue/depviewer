@@ -32,4 +32,4 @@ if args[:1] == ["--against"]:
 else:
     for lang, n in (a.split("=") for a in args):
         c.check(lang in got and (got[lang] > 0 if n == "+" else got[lang] == int(n)), f"{lang}: {got.get(lang)} errors, expected {n}")
-c.finish("errors.py")
+c.finish("errors.py", skipped=None)   # a model of any project

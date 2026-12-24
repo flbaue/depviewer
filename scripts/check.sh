@@ -35,6 +35,7 @@ dart|scan of the Dart fixture and the choice of the Dart SDK
 golang|scan of the Go fixture and the choice of the go toolchain
 classes|the dependencies of the compiled classes (--classes)
 toolchain|the toolchain of the project, which every scan uses
+format|the format of the model, older and newer models
 contract|the extractor contract
 jdk|the JDK and the resources the core finds
 build|scripts/build.sh, with and without a JDK
@@ -165,6 +166,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/golang.sh
 . scripts/check/precision.sh
 . scripts/check/toolchain.sh
+. scripts/check/format.sh
 . scripts/check/core.sh
 . scripts/check/build.sh
 . scripts/check/rules.sh

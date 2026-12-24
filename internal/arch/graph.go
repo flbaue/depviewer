@@ -3,7 +3,6 @@ package arch
 import (
 	"github.com/flbaue/depviewer/internal/jsonv"
 	"github.com/flbaue/depviewer/internal/model"
-	"regexp"
 	"strings"
 )
 
@@ -86,7 +85,7 @@ func (g *Graph) indexReceivers() {
 }
 
 func (g *Graph) isGoFile(i int) bool {
-	return i >= 0 && g.Kind[i] == "file" && strings.HasSuffix(g.Path(i), ".go")
+	return i >= 0 && g.Kind[i] == "file" && g.language(i) == "go"
 }
 
 func (g *Graph) indexKeys(node *jsonv.Object, i, p int) {
@@ -213,36 +212,28 @@ func (g *Graph) EdgeKind(e int) string {
 	return "uses"
 }
 
-var tsFileExt = regexp.MustCompile(`\A[^\n\r\x{85}\x{2028}\x{2029}]*\.[cm]?[jt]sx?\z`)
-
 // Exact tells whether the source's references are resolved exactly: from the provenance of its
 // language and module (spec FR-011). Models without one: Kotlin is resolved by name until FR-052.
 func (g *Graph) Exact(from int) bool {
-	p := g.Path(from)
-	if p == "" {
+	if g.Path(from) == "" {
 		return true
 	}
-	if known, ok := g.exactOf[language(p)+" "+g.Module[from]]; ok {
+	l := g.language(from)
+	if known, ok := g.exactOf[l+" "+g.Module[from]]; ok {
 		return known
 	}
-	return !strings.HasSuffix(p, ".kt")
+	return l != "kotlin"
 }
 
-// language is the language of a source file, as the provenance names it.
-func language(path string) string {
-	switch {
-	case strings.HasSuffix(path, ".java"):
-		return "java"
-	case strings.HasSuffix(path, ".kt"):
-		return "kotlin"
-	case strings.HasSuffix(path, ".dart"):
-		return "dart"
-	case strings.HasSuffix(path, ".go"):
-		return "go"
-	case tsFileExt.MatchString(path):
-		return "typescript"
+// language is the language of the element's file, as the provenance names it: the one the model has,
+// else, in a model from before FR-160, the one its name says.
+func (g *Graph) language(i int) string {
+	if f := g.File[i]; f >= 0 {
+		if l, ok := g.Nodes[f].(*jsonv.Object).Get("lang").(string); ok {
+			return l
+		}
 	}
-	return ""
+	return model.LanguageOf(g.Path(i))
 }
 
 // IsAncestor tells whether a is an ancestor of i.

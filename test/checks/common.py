@@ -4,7 +4,12 @@ Each check names one fact about a fixture's sources. When you change the scanner
 update the expectation in the same commit (and say why in the commit message).
 """
 import json
+import re
 import sys
+
+TYPES = {"class", "interface", "enum", "record", "annotation", "object", "typealias", "namespace", "mixin", "extension"}
+LANGUAGES = {"java": r"\.java", "kotlin": r"\.kt", "dart": r"\.dart", "go": r"\.go", "typescript": r"\.[cm]?[jt]sx?"}
+ECOSYSTEMS = ["jvm", "npm", "dart", "go"]   # in the order the languages are scanned
 
 
 class Checker:
@@ -77,8 +82,36 @@ class Checker:
         self.check(all(type(e) is int and e > 0 for e in errors), f"analysis: errors {errors} are not counts above 0")
         self.check(sum(errors) == self.data["errors"], f"analysis: errors {errors} do not add up to the model's {self.data['errors']}")
 
-    def finish(self, name):
+    def format_1(self, skipped):
+        """The fields of format 1 (spec FR-160). Each key is built here as the viewer and the core did before it.
+        skipped: the names of the modules left out; None: not checked."""
+        self.check(self.data.get("format") == 1, f"format {self.data.get('format')!r}, expected 1")
+        left_out = self.data.get("skipped")
+        self.check(isinstance(left_out, list) and all(set(s) == {"module", "language", "reason"} and s["reason"] for s in left_out),
+                   f"skipped: {left_out!r}")
+        if skipped is not None:
+            self.check([s["module"] for s in left_out or []] == list(skipped), f"skipped: {left_out!r}, expected {list(skipped)}")
+        module = []
+        for i, n in enumerate(self.nodes[:-1]):
+            k, q = n["k"], n.get("q", n["n"])
+            m = module[n["p"]] if "p" in n else n["n"]
+            module.append(m)
+            key = {"module": f"R:{n['n']}", "package": f"P:{m}:{q}", "file": f"F:{m}:{n.get('path')}",
+                   "ext-root": "X", "ext-package": f"XP:{q}", "ext-type": f"XT:{q}"}.get(k, f"T:{m}:{q}" if k in TYPES else None)
+            self.check(n.get("key") == key, f"node {i}: key {n.get('key')!r}, expected {key!r}")
+            if k == "file":
+                self.check(n.get("lang") in LANGUAGES and re.search(LANGUAGES[n["lang"]] + "$", n["path"]), f"{n['path']}: language {n.get('lang')!r}")
+            else:
+                self.check("lang" not in n, f"node {i} ({k}) has a language")
+            if k in ("ext-package", "ext-type"):
+                eco = n.get("eco")
+                self.check(eco and eco == [e for e in ECOSYSTEMS if e in eco], f"{q}: ecosystems {eco!r}")
+            else:
+                self.check("eco" not in n, f"node {i} ({k}) has an ecosystem")
+
+    def finish(self, name, skipped=()):
         self.errors_add_up()
+        self.format_1(skipped)
         if self.failures:
             print(f"{name}: model check FAILED ({len(self.failures)}):")
             for f in self.failures:

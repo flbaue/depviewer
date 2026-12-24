@@ -390,6 +390,9 @@ func loadModel(given bool, file string, o options, inputs []string, template str
 	if err != nil {
 		return nil, bad(file + ": " + err.Error())
 	}
+	if why := arch.FormatProblem(v); why != "" { // first: another format can have another structure
+		return nil, bad(file + ": " + why)
+	}
 	if why := arch.ModelProblem(v); why != "" {
 		return nil, bad(file + ": not a depviewer model (" + why + ")")
 	}
@@ -397,6 +400,7 @@ func loadModel(given bool, file string, o options, inputs []string, template str
 	if dropTrusted(root) {
 		text = jsonv.Write(root)
 	}
+	arch.DropFormatFields(root)
 	nodes, _ := root.Get("nodes").([]any)
 	return &checkModel{text: text, root: root, nodes: nodes, graph: arch.NewGraph(root), dirs: o.dirs, plainFiles: o.plainFiles}, nil
 }

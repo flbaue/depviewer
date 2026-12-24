@@ -44,10 +44,11 @@ function shortName(n) {
 }
 
 // File icon by language: J (default, Java), K, TS, JS, D, GO
-const fileLang = name => /\.kt$/.test(name) ? ' kt' : /\.[cm]?tsx?$/.test(name) ? ' ts' : /\.[cm]?jsx?$/.test(name) ? ' js' : /\.dart$/.test(name) ? ' dart' : /\.go$/.test(name) ? ' go' : '';
+const LANG_ICON = { kotlin: ' kt', typescript: ' ts', dart: ' dart', go: ' go' };
+const fileLang = n => n.lang === 'typescript' && /\.[cm]?jsx?$/.test(n.n) ? ' js' : hasOwn(LANG_ICON, n.lang) ? LANG_ICON[n.lang] : '';
 const icon = n => n.k === 'group'
   ? `<span class="ic k-group" style="--gc:${esc(n.color)}" aria-hidden="true"></span>`
-  : hasIcon(n) ? `<span class="ic k-${n.k}${n.k === 'file' ? fileLang(n.n) : ''}" aria-hidden="true"></span>` : '';
+  : hasIcon(n) ? `<span class="ic k-${n.k}${n.k === 'file' ? fileLang(n) : ''}" aria-hidden="true"></span>` : '';
 
 // One rail per group the row is in, the outermost first.
 const rails = n => n.anc.filter(a => a.k === 'group').map((g, i) => `<i class="rail" style="--gc:${esc(g.color)};left:${i * 6}px" aria-hidden="true"></i>`).join('');

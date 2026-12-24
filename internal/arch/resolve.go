@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
+	"github.com/flbaue/depviewer/internal/model"
 )
 
 // MemberKinds are the kinds that always move with their type.
@@ -245,27 +246,15 @@ func nested(parentGroup map[string]string, id, ancestor string) bool {
 	return false
 }
 
-// Key is the persisted view key of a node, as the viewer builds it, plus T: for types; "" for members.
+// Key is the persisted view key of a node, "" for members: the one the model has, else, in a model
+// from before FR-160, the one the scan would have given it.
 func Key(node *jsonv.Object, module string) string {
 	k, _ := node.Get("k").(string)
-	switch k {
-	case "module":
-		return "R:" + nameOf(node)
-	case "package":
-		return "P:" + module + ":" + name(node)
-	case "file":
-		return "F:" + module + ":" + pathOf(node)
-	case "ext-root":
-		return "X"
-	case "ext-package":
-		return "XP:" + name(node)
-	case "ext-type":
-		return "XT:" + name(node)
+	built := model.Key(k, module, nameOf(node), name(node), pathOf(node))
+	if key, ok := node.Get("key").(string); ok && built != "" {
+		return key
 	}
-	if TypeKinds[k] {
-		return "T:" + module + ":" + name(node)
-	}
-	return ""
+	return built
 }
 
 func pathOf(node *jsonv.Object) string {

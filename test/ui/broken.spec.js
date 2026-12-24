@@ -136,7 +136,7 @@ test('FR-142: code in no group counts apart from the places, and selecting it se
 test('FR-142: a rule with more than 20 entries shows 20 and a button for all', async ({ page }, info) => {
   await openChecked(page, info, { rules: strict, model: m => {
     const main = m.nodes.findIndex(n => n.n === 'Main.java'), order = m.nodes.findIndex(n => n.n === 'Order.java');
-    for (let i = 0; i < 25; i++) { m.nodes.push({ ...m.nodes[main], n: `Main${i}.java`, path: m.nodes[main].path.replace('Main', 'Main' + i) }); m.edges.push([m.nodes.length - 1, order, 0, 1, [3]]); }
+    for (let i = 0; i < 25; i++) { m.nodes.push({ ...m.nodes[main], n: `Main${i}.java`, path: m.nodes[main].path.replace('Main', 'Main' + i), key: m.nodes[main].key.replace('Main', 'Main' + i) }); m.edges.push([m.nodes.length - 1, order, 0, 1, [3]]); }
   } });
   await expect(title(page)).toHaveText('31 places break rules');
   await expect(rule(page, 'layering').locator('li')).toHaveCount(20);
@@ -172,7 +172,7 @@ for (const toggle of ['only groups', 'tests']) test(`FR-142: selecting code in n
 test('FR-142: a place whose test type the user moved back into the type around it shows its arc', async ({ page }, info) => {
   await openChecked(page, info, { query: '?level=3', rules: v => { v.assign['T:fixture:OuterTest.InnerTest'] = 'dom'; v.rules = [{ id: 'not-up', kind: 'forbid', from: 'dom', to: 'svc', tests: true }]; }, model: m => {
     const file = m.nodes.findIndex(n => n.n === 'OrderService.java'), i = m.nodes.length;
-    m.nodes.push({ k: 'class', n: 'OuterTest', q: 'OuterTest', t: 1, l: 90, p: file }, { k: 'class', n: 'InnerTest', q: 'OuterTest.InnerTest', t: 1, l: 91, p: i });
+    m.nodes.push({ k: 'class', n: 'OuterTest', q: 'OuterTest', key: 'T:fixture:OuterTest', t: 1, l: 90, p: file }, { k: 'class', n: 'InnerTest', q: 'OuterTest.InnerTest', key: 'T:fixture:OuterTest.InnerTest', t: 1, l: 91, p: i });
     m.edges = [[i + 1, i, 0, 1, [91]]];
   } });
   await expect(title(page)).toHaveText('One place breaks a rule');
@@ -237,7 +237,7 @@ test('FR-142: another model loaded into the page was not checked', async ({ page
 test('FR-142: a rule may be named like the list of the cycles', async ({ page }, info) => {
   await openChecked(page, info, { rules: v => { strict(v); v.rules.find(r => r.id === 'layering').id = 'cycles'; }, model: m => {
     const main = m.nodes.findIndex(n => n.n === 'Main.java'), order = m.nodes.findIndex(n => n.n === 'Order.java');
-    for (let i = 0; i < 25; i++) { m.nodes.push({ ...m.nodes[main], n: `Main${i}.java`, path: m.nodes[main].path.replace('Main', 'Main' + i) }); m.edges.push([m.nodes.length - 1, order, 0, 1, [3]]); }
+    for (let i = 0; i < 25; i++) { m.nodes.push({ ...m.nodes[main], n: `Main${i}.java`, path: m.nodes[main].path.replace('Main', 'Main' + i), key: m.nodes[main].key.replace('Main', 'Main' + i) }); m.edges.push([m.nodes.length - 1, order, 0, 1, [3]]); }
   } });
   await rule(page, 'cycles').getByRole('button', { name: 'Show all 31' }).click();
   await expect(rule(page, 'cycles').locator('li')).toHaveCount(31);

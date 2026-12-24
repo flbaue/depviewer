@@ -22,7 +22,7 @@ import (
 )
 
 // The extractor's own version. Raise it when the fragment it prints changes.
-const extractorVersion = "1.3.0"
+const extractorVersion = "1.4.0"
 
 // The Go releases the vendored x/tools runs on: the older of the two latest releases at the time
 // x/tools was last bumped (go.mod says go 1.26.0), with no upper bound (FR-053).

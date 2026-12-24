@@ -181,4 +181,4 @@ check(sorted((c.qname(n), k) for n, k in edges_from(UTIL + ".NewLimit")) == [(UT
 edge(SHOP + ".method", "net/http.Request", "access")                 # a field read through an alias of *http.Request
 check(not any(c.qname(c.nodes[t]) in ("error", "builtin.error") for _, t, _ in c.edges), "predeclared identifiers give no edge")
 
-c.finish("go")
+c.finish("go", skipped=["example.com/toonew"])

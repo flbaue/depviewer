@@ -138,7 +138,11 @@ func (t *Toolchain) Scan(modules []discover.Module, tests bool) error {
 	if t.Language == "typescript" {
 		t.node = Env("DEPVIEWER_NODE", "node")
 		if !works(t.node, "--version") {
-			t.printf("%s: skipped - Node.js not found (install Node 18+ or set DEPVIEWER_NODE).\n", t.Label)
+			const why = "Node.js not found (install Node 18+ or set DEPVIEWER_NODE)"
+			t.printf("%s: skipped - %s.\n", t.Label, why)
+			for i := range modules {
+				t.leftOut(&modules[i], why)
+			}
 			return nil
 		}
 	}
@@ -168,6 +172,7 @@ func (t *Toolchain) runs(modules []discover.Module) ([]*run, error) {
 			return nil, err
 		}
 		if c == nil {
+			t.leftOut(&modules[i], t.noChoice())
 			continue
 		}
 		r := byKey[c.key()]
@@ -235,14 +240,44 @@ func (t *Toolchain) home(parts ...string) string {
 	return filepath.Join(append([]string{t.dir}, parts...)...)
 }
 
-// skip reports a run or module that cannot be analysed; for a required language it stops the scan
-// (spec FR-007): Java and Kotlin are the core's own, a scan or check without them would look clean.
-func (t *Toolchain) skip(what string) error {
+// leftOut lists a module that is not scanned, with a reason that names no local path (spec FR-160).
+func (t *Toolchain) leftOut(m *discover.Module, why string) {
+	t.model.AddSkipped(m.Name, t.Language, why)
+}
+
+// noChoice is why choose found no toolchain for a module.
+func (t *Toolchain) noChoice() string {
+	switch {
+	case t.incompat:
+		return otherContract
+	case t.unprepared:
+		return "the extractor could not be prepared"
+	}
+	return "no supported " + t.toolName() + " found (" + t.hint() + ")"
+}
+
+const otherContract = "the extractor speaks another contract"
+
+// skip reports a run that cannot be analysed and lists its modules with the reason why; for a required
+// language it stops the scan (spec FR-007): Java and Kotlin are the core's own, a scan or check
+// without them would look clean. what can name local paths, why must not.
+func (t *Toolchain) skip(r *run, what, why string) error {
 	if t.Required {
 		return &Failed{t.Label + ": " + what + "; no model written"}
 	}
 	t.printf("%s: %s, skipped\n", t.Label, what)
+	for _, m := range r.modules {
+		t.leftOut(m, why)
+	}
 	return nil
+}
+
+// ecosystem is where the externals of the language come from (spec FR-160).
+func (t *Toolchain) ecosystem() string {
+	if t.Language == "typescript" {
+		return "npm"
+	}
+	return t.Language // jvm, go and dart
 }
 
 func (t *Toolchain) toolName() string {

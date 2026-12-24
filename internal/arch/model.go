@@ -9,7 +9,7 @@ import (
 
 // ModelProblem tells what makes a parsed model unusable for check, "" if nothing: nodes with a name
 // and a kind, a string q, parents before children, file paths that are non-empty strings, string
-// edge kinds each named once, edges between nodes
+// edge kinds each named once, edges between nodes, and in a model with a format the keys (FR-160)
 // (spec FR-036: a broken model is invalid input).
 func ModelProblem(root any) string {
 	m, ok := root.(*jsonv.Object)
@@ -25,7 +25,7 @@ func ModelProblem(root any) string {
 		return p
 	}
 	for i, n := range nodes {
-		if p := nodeProblem(n, i); p != "" {
+		if p := nodeProblem(n, i, m.Has("format")); p != "" {
 			return p
 		}
 	}
@@ -55,7 +55,7 @@ func kindsProblem(v any) string {
 	return ""
 }
 
-func nodeProblem(n any, i int) string {
+func nodeProblem(n any, i int, keyed bool) string {
 	at := "node " + strconv.Itoa(i)
 	node, ok := n.(*jsonv.Object)
 	if !ok {
@@ -70,6 +70,9 @@ func nodeProblem(n any, i int) string {
 		return at + " has no earlier parent " + jsonv.Show(p)
 	}
 	if p := fieldProblem(node); p != "" {
+		return at + p
+	}
+	if p := keyProblem(node); keyed && p != "" {
 		return at + p
 	}
 	return ""

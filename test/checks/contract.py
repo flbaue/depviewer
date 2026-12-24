@@ -58,6 +58,12 @@ for a in frag.get("languages") or []:
 if frag.get("languages"):
     check(sum(a.get("errors", 0) for a in frag["languages"]) == frag.get("errors"), "fragment: the errors of the languages do not add up")
 
+# the modules the extractor left out itself, with a reason (FR-160)
+if check(isinstance(frag.get("skipped", []), list), f"fragment: skipped {frag.get('skipped')!r} is not a list"):
+    for s in frag.get("skipped", []):
+        check(isinstance(s, dict) and s.get("module") in modules and isinstance(s.get("reason"), str) and s["reason"], f"fragment: skipped entry {s}")
+        check(not any(root and root in str(s) for root in modules.values()), f"fragment: skipped entry {s} names a local path")
+
 ids, loc_of_file, file_of = {}, {}, {}
 for i, n in enumerate(frag.get("nodes") or []):
     nid, kind = n.get("id"), n.get("kind")
@@ -72,6 +78,7 @@ for i, n in enumerate(frag.get("nodes") or []):
         check(module in modules, f"file {nid}: unknown module {module!r}")
         check(isinstance(n.get("path"), str) and n["path"], f"file {nid}: no path")
         check((module, n.get("path")) in files, f"file {nid}: {n.get('path')!r} is not a file of the request")
+        check(isinstance(n.get("lang", "x"), str) and n.get("lang", "x"), f"file {nid}: lang {n.get('lang')!r}")
         check(isinstance(n.get("package", ""), str), f"file {nid}: package is not a string")
         check(isinstance(n.get("test", False), bool), f"file {nid}: test is not a boolean")
         check(is_int(n.get("loc", 0)), f"file {nid}: loc {n.get('loc')!r}")

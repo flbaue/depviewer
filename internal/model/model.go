@@ -26,6 +26,8 @@ type Node struct {
 	Sep            string
 	Line, Loc      int
 	Test, Static   bool
+	Lang           string   // of a file
+	Eco            []string // of an external: jvm, npm, go or dart
 }
 
 // Edge is all dependencies of one kind from one node to another.
@@ -43,6 +45,7 @@ type Model struct {
 	Edges    []*Edge
 	edgeAt   map[edgeKey]*Edge
 	Analysis []any // provenance entries, *jsonv.Object
+	Skipped  []any // modules that were not scanned, *jsonv.Object
 }
 
 // New returns an empty model.
@@ -108,12 +111,15 @@ func (m *Model) FolderPackage(module, dir string) int {
 }
 
 // External returns the node of an external type, below External and its package. kind is nil or a string.
-func (m *Model) External(pkg, qname, simple string, kind any) int {
+// eco is the ecosystem it is from; ecosystems that share a name share the node until FR-146.
+func (m *Model) External(pkg, qname, simple string, kind any, eco string) int {
 	root := m.Node("X:", "External", "ext-root", -1)
 	p := m.Node("XP:"+pkg, pkg, "ext-package", root.Idx)
 	p.Q = pkg
+	p.addEco(eco)
 	t := m.Node("XT:"+qname, simple, "ext-type", p.Idx)
 	t.Q = qname
+	t.addEco(eco)
 	if kind != nil {
 		t.Vis = kind
 	}
@@ -181,14 +187,15 @@ func (m *Model) AddProvenance(p Provenance) {
 // JSON writes the model in the layout of the former Java core: one node and one edge per line.
 func (m *Model) JSON(title, generated string, errors int) string {
 	var sb strings.Builder
-	sb.WriteString(`{"title":` + jsonv.JS(title) + `,"generated":` + jsonv.JS(generated) +
-		`,"errors":` + strconv.Itoa(errors) + `,"analysis":` + jsonv.Write(m.Analysis) +
+	sb.WriteString(`{"format":` + strconv.Itoa(Format) + `,"title":` + jsonv.JS(title) + `,"generated":` + jsonv.JS(generated) +
+		`,"errors":` + strconv.Itoa(errors) + `,"skipped":` + jsonv.Write(m.Skipped) + `,"analysis":` + jsonv.Write(m.Analysis) +
 		`,"edgeKinds":` + jsonv.Write(EdgeKinds) + `,"nodes":[`)
+	modules := m.modules()
 	for i, n := range m.Nodes {
 		if i > 0 {
 			sb.WriteString(",\n")
 		}
-		writeNode(&sb, n)
+		writeNode(&sb, n, n.key(modules[i]))
 	}
 	sb.WriteString("],\n\"edges\":[")
 	for i, e := range m.Edges {
@@ -208,7 +215,7 @@ func (m *Model) JSON(title, generated string, errors int) string {
 	return sb.String()
 }
 
-func writeNode(sb *strings.Builder, n *Node) {
+func writeNode(sb *strings.Builder, n *Node, key string) {
 	sb.WriteString(`{"n":` + jsonv.JS(n.Name) + `,"k":` + jsonv.JS(n.Kind))
 	num := func(key string, v int) {
 		if v > 0 || (key == "p" && v >= 0) {
@@ -234,8 +241,16 @@ func writeNode(sb *strings.Builder, n *Node) {
 		text("q", n.Q)
 	}
 	text("path", n.Path)
-	if n.Sep != "" {
-		text("sep", n.Sep)
+	filled := func(key, v string) {
+		if v != "" {
+			text(key, v)
+		}
+	}
+	filled("sep", n.Sep)
+	filled("key", key)
+	filled("lang", n.Lang)
+	if len(n.Eco) > 0 {
+		sb.WriteString(`,"eco":` + jsonv.Write(n.Eco))
 	}
 	sb.WriteByte('}')
 }
@@ -243,10 +258,10 @@ func writeNode(sb *strings.Builder, n *Node) {
 // Counts returns the number of types, of members and of dependencies.
 func (m *Model) Counts() (types, members, deps int) {
 	for _, n := range m.Nodes {
-		switch n.Kind {
-		case "class", "interface", "enum", "record", "annotation", "object", "typealias", "namespace", "mixin", "extension":
+		switch {
+		case TypeKinds[n.Kind]:
 			types++
-		case "ctor", "method", "field", "enumconst":
+		case n.Kind == "ctor" || n.Kind == "method" || n.Kind == "field" || n.Kind == "enumconst":
 			members++
 		}
 	}
