@@ -47,6 +47,9 @@ var mcpArgs = map[string]mcpArg{
 
 var queryScan = []string{"model", "noTests", "classpath", "title", "exclude"}
 
+// gapsHint tells an agent that an answer can miss code (FR-148).
+const gapsHint = "gaps says what the scan did not see, and its causes what to try: an answer can miss dependencies of that code."
+
 var mcpTools = []*mcpTool{
 	{name: "scan", description: "Scans project folders into a model (.json) or the viewer (.html); returns the scan's log. " +
 		"Write the model once and pass it as model to check and the queries, so they need no scan.",
@@ -62,20 +65,20 @@ var mcpTools = []*mcpTool{
 		folders: "folders", failsAt: 2},
 	{name: "describe", description: "Describes the architecture file in a few lines: its groups, what puts code in them, and its rules.",
 		command: []string{"describe"}, options: []string{"rules", "view"}, folders: "folder", failsAt: 2, readOnly: true},
-	{name: "query_dependents", description: "The elements that depend on the selected ones, with their dependencies, as JSON.",
+	{name: "query_dependents", description: "The elements that depend on the selected ones, with their dependencies, as JSON. " + gapsHint,
 		command: []string{"query", "dependents", "--format", "json"}, words: []string{"selector"}, options: append([]string{"level"}, queryScan...),
 		folders: "folders", failsAt: 2, readOnly: true},
-	{name: "query_dependencies", description: "The elements the selected ones depend on, externals included, with their dependencies, as JSON.",
+	{name: "query_dependencies", description: "The elements the selected ones depend on, externals included, with their dependencies, as JSON. " + gapsHint,
 		command: []string{"query", "dependencies", "--format", "json"}, words: []string{"selector"}, options: append([]string{"level"}, queryScan...),
 		folders: "folders", failsAt: 2, readOnly: true},
-	{name: "query_path", description: "One shortest chain of dependencies from the elements from selects to those to selects, as JSON; an empty path when there is none.",
+	{name: "query_path", description: "One shortest chain of dependencies from the elements from selects to those to selects, as JSON; an empty path when there is none. " + gapsHint,
 		command: []string{"query", "path", "--format", "json"}, words: []string{"from", "to"}, options: append([]string{"level"}, queryScan...),
 		folders: "folders", failsAt: 2, readOnly: true},
-	{name: "query_cycles", description: "The cycles at package (default), file or type level, with the dependencies that close them, as JSON.",
+	{name: "query_cycles", description: "The cycles at package (default), file or type level, with the dependencies that close them, as JSON. " + gapsHint,
 		command: []string{"query", "cycles", "--format", "json"}, options: append([]string{"level"}, queryScan...),
 		folders: "folders", failsAt: 2, readOnly: true},
 	{name: "is_allowed", description: "Whether a dependency from the elements from selects to those to selects would break a rule of the " +
-		"architecture file, before you write it; the rules it would break with their groups or cycle, as JSON.",
+		"architecture file, before you write it; the rules it would break with their groups or cycle, as JSON. " + gapsHint,
 		command: []string{"query", "allowed", "--format", "json"}, words: []string{"from", "to"}, options: append([]string{"rules", "view"}, queryScan...),
 		folders: "folders", failsAt: 2, readOnly: true},
 }

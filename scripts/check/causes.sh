@@ -15,7 +15,7 @@ echo ok
 # of check and query, and one note for each in its messages.
 causes_of() {
 n=$1 p=$2; shift 2
-dv -o "$W/$n.json" "$p" > "$W/$n.log" 2>&1 || { cat "$W/$n.log"; fail "scan of $n failed"; }
+dv -o "$W/$n.json" --cp "${CP:-}" "$p" > "$W/$n.log" 2>&1 || { cat "$W/$n.log"; fail "scan of $n failed"; }
 printf '{"views": [{"id": "v", "groups": [], "rules": [{"id": "r", "kind": "no-cycles", "level": "type"}]}]}\n' > "$W/rules.json"
 dv check --format json --rules "$W/rules.json" --model "$W/$n.json" > "$W/$n.check.json" 2> /dev/null || [ -s "$W/$n.check.json" ] || fail "check of $n failed"
 dv query cycles --format json --model "$W/$n.json" > "$W/$n.query.json" || [ $? = 1 ] || fail "query of $n failed" # 1: no cycle
@@ -39,7 +39,34 @@ printf 'package p;\n\nimport p.k.K;\nimport p.k.*;\nimport static p.k.KKt.top;\n
 causes_of kotlin "$W/java" java/java-kotlin-references
 printf 'package p;\n\nimport org.lib.Thing;\nimport static org.other.Tool.run;\n\nclass B { Thing t; Object o = run(t); org.third.X x; }\n' > "$J/B.java"
 causes_of library "$W/java" java/java-kotlin-references java/java-library-missing/org.lib java/java-library-missing/org.other java/java-library-missing/org.third
-rm "$J/A.java" "$J/B.java"
+rm "$J/B.java"
+# Java code that uses what Kotlin code returns: the errors are expected, and the lost call is a known limit.
+mkdir -p "$W/java/src/main/java/f"
+printf 'package f;\n\npublic class F { public void run() { } }\n' > "$W/java/src/main/java/f/F.java"
+printf 'package p.k\n\nopen class Base {\n    val size = 1\n    fun make(): f.F = f.F()\n}\n' > "$W/java/src/main/kotlin/p/k/Base.kt"
+printf 'package p;\n\nimport p.k.Base;\n\nclass D extends Base { void g(Base b) { b.make().run(); make(); int n = getSize(); } }\n' > "$J/D.java"
+causes_of returns "$W/java" java/java-kotlin-references
+grep -q '"limits":\[.*{"language":"java","kind":"calls on what Kotlin code returns"}' "$W/returns.check.json" || fail "the calls on what Kotlin code returns are no known limit"
+dv query dependencies type:p.D --model "$W/returns.json" > "$W/returns.txt"
+grep -q 'p.k.Base.make' "$W/returns.txt" || { cat "$W/returns.txt"; fail "a call of a Kotlin method is lost"; }
+! grep -q 'f.F' "$W/returns.txt" || fail "calls on what Kotlin code returns are recorded: no known limit any more, see internal/arch/gaps.go"
+# Errors that Kotlin does not explain stay errors, also in a file that imports Kotlin code.
+for body in 'class E extends GeneratedBase { Base b; void g() { gone().run(); } }' 'class E { Base b; int x = "s"; }' 'class E { Base b; void f( { } }'; do
+  printf 'package p;\n\nimport p.k.Base;\n\n%s\n' "$body" > "$J/E.java"
+  causes_of mixed "$W/java" java/java-kotlin-references java/other-errors
+done
+rm "$J/A.java" "$J/D.java"
+# A class that the project's own Kotlin package does not have is no library.
+printf 'package p;\n\nimport p.k.Gone;\n\nclass E { Gone g; }\n' > "$J/E.java"
+causes_of gone "$W/java" java/other-errors
+rm "$J/E.java"
+# A library that another one needs.
+mkdir -p "$W/lib/src/y" "$W/lib/src/z" "$W/lib/classes" "$W/needs/src/main/java/p"
+printf 'package z;\n\npublic class Base { }\n' > "$W/lib/src/z/Base.java"
+printf 'package y;\n\npublic class Mid extends z.Base { public void m() { } }\n' > "$W/lib/src/y/Mid.java"
+javac --release 17 -d "$W/lib/classes" "$W"/lib/src/*/*.java; rm -r "$W/lib/classes/z"
+printf 'package p;\n\nimport y.Mid;\n\nclass A { void g(Mid m) { m.m(); } }\n' > "$W/needs/src/main/java/p/A.java"
+(CP="$W/lib/classes"; causes_of needs "$W/needs" java/java-library-missing/z)
 # A mistake in the project's own code is neither.
 printf 'package p;\n\nimport p.q.Gone;\n\nclass C { Gone g; int x = "s"; }\n' > "$J/C.java"
 printf 'package p.q;\n\npublic class Here { }\n' > "$J/q/Here.java"
@@ -61,6 +88,12 @@ printf 'import { a } from "@scope/lib/sub";\nimport b from "plain";\nimport fs f
 causes_of ts-missing "$T" "typescript/npm-packages-missing/npm install" typescript/npm-packages-missing/@scope/lib typescript/npm-packages-missing/plain typescript/npm-packages-missing/@types/node
 printf 'import { y } from "./gone";\nimport z from "there";\nimport w from "@/alias";\nexport const v = [y, z, w];\n' > "$T/src/a.ts"
 causes_of ts-own "$T" typescript/other-errors
+printf 'describe("x", () => { it("y", () => {}); });\n' > "$T/src/a.ts"
+causes_of ts-test "$T" "typescript/npm-packages-missing/@types/jest or @types/mocha"
+printf '{"name": "t", "devDependencies": {"@types/mocha": "1"}}\n' > "$T/package.json"
+causes_of ts-mocha "$T" "typescript/npm-packages-missing/: @types/mocha."
+printf 'export const q = $("a");\n' > "$T/src/a.ts"
+causes_of ts-jquery "$T" typescript/npm-packages-missing/@types/jquery
 }
 
 causes_dart() {

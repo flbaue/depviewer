@@ -44,7 +44,7 @@ marked *incomplete*. depviewer never runs a suggested command itself.
 | Code | What happened | What to try |
 |---|---|---|
 | `java-library-missing` | A Java file uses a library that is not on the classpath. | Let the build write `target/classpath.txt`, or pass the jars with `--cp` ([classpath](usage.md#libraries-and-the-classpath-java-kotlin)). |
-| `java-kotlin-references` | Java code refers to the project's Kotlin code, which `javac` does not see. | Nothing, this is expected. depviewer matches these references by name. |
+| `java-kotlin-references` | Java code refers to the project's Kotlin code, which `javac` does not see. | Nothing, this is expected. depviewer matches these references by name. Only calls on what the Kotlin code returns, such as `run()` in `kotlinThing.make().run()`, are not recorded. The report then names them as a known limit. |
 | `processor-crashed` | An annotation processor of the project threw an exception. The code is scanned without the generated code, so dependencies on generated members can be missing. | Check that the project builds with the same JDK. |
 | `go-module-missing` | A Go module is not downloaded. | Run `go mod download` in the module. Run `go get` for a package that no module in `go.mod` provides. |
 | `go-too-old` | The Go module needs a newer Go than the one that loads it, or that Go could not be started. The module is not scanned. | Install the version that `go.mod` names, or let `GOTOOLCHAIN` switch to it. |
@@ -55,7 +55,8 @@ marked *incomplete*. depviewer never runs a suggested command itself.
 | `extractor-failed` | depviewer's extractor broke off or printed a broken result. The module is not scanned. | Report it to depviewer with the messages of the scan. |
 | `other-errors` | The language's tool reported errors of another kind, such as a mistake in the code. | Build the project and fix the first error it shows. |
 
-When an import fails, the file's other errors count towards its cause. A few follow-up errors in files
+When a library or package is missing, the file's other errors count towards that cause. An error counts as
+`java-kotlin-references` only when what it names is Kotlin code, because that cause asks for nothing. A few follow-up errors in files
 without a failed import, for example through a superclass, still show as `other-errors`. A model that an
 earlier version wrote names no causes.
 

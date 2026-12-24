@@ -413,6 +413,8 @@ const causes = {
     const text = ts.flattenDiagnosticMessageText(d.messageText, "\n");
     if ([2307, 2792, 2875].includes(d.code)) this.of(sf).packages.add(/'([^']*)'/.exec(text)?.[1] ?? ""); // cannot find module
     else if ([2580, 2591].includes(d.code)) this.of(sf).packages.add("node:"); // a name of @types/node
+    else if ([2582, 2593].includes(d.code)) this.of(sf).packages.add("test:"); // such as describe
+    else if ([2581, 2592].includes(d.code)) this.of(sf).packages.add("@types/jquery"); // $
     else this.of(sf).other = true;
   },
   /** The module's causes: packages that are not installed, whose files' other errors follow from them, and other errors. */
@@ -430,8 +432,23 @@ const causes = {
   },
 };
 
+const TEST_TYPES = ["@types/jest", "@types/mocha", "@types/jasmine", "vitest", "@jest/globals"];
+/** The packages with the names of a test runner that the module's package.json lists. */
+function testTypes(m) {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(m.root, "package.json"), "utf8"));
+    return TEST_TYPES.filter((name) => manifest.dependencies?.[name] ?? manifest.devDependencies?.[name]);
+  } catch {
+    return [];
+  }
+}
+
 /** The package an import needs that no node_modules folder above has, null when it is something else. */
 function missingPackage(spec, dir, m, options) {
+  if (spec === "test:") {
+    const listed = testTypes(m);
+    return listed.length ? listed.map((name) => missingPackage(name, dir, m, options)).find(Boolean) ?? null : TEST_TYPES.slice(0, 2).join(" or ");
+  }
   const builtin = spec.startsWith("node:") || builtinModules.includes(spec);
   const name = builtin ? "@types/node" : /^(?:@[a-z0-9~-][\w.~-]*\/)?[a-z0-9][\w.~-]*(?=\/|$)/i.exec(spec)?.[0];
   if (!name) return null; // a path, a #subpath, or an alias such as @/a or virtual:a

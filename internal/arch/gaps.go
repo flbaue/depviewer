@@ -46,6 +46,10 @@ var knownLimits = map[string][]string{
 	"kotlin":     {"operator and infix calls that no compiled class shows"},
 }
 
+// kotlinReturns is a limit of Java code only where it refers to Kotlin code: javac does not know the types
+// that such code returns, so what is used on them is lost (FR-148).
+const kotlinReturns = "calls on what Kotlin code returns"
+
 // GapsOf reads the gaps from the model alone, so that check --model reports those of the scan.
 func GapsOf(root *jsonv.Object, g *Graph) *Gaps {
 	skipped, ok := root.Get("skipped").([]any)
@@ -103,6 +107,10 @@ func (g *Gaps) addEntry(a *jsonv.Object, files map[ScannedEmpty]bool) {
 func (g *Gaps) addErrors(language string, n int, causes []Cause) {
 	if n <= 0 {
 		return
+	}
+	l := Limit{language, kotlinReturns}
+	if !slices.Contains(g.Limits, l) && slices.ContainsFunc(causes, func(c Cause) bool { return c.Code == "java-kotlin-references" }) {
+		g.Limits = append(g.Limits, l)
 	}
 	for i := range g.Errors {
 		if g.Errors[i].Language == language {

@@ -20,7 +20,7 @@ const lost = "Dependencies can be missing or unresolved."
 // the texts are here. docs/incomplete-results.md explains each one.
 var causes = map[string]advice{
 	"java-library-missing":   {"A library is not on the classpath", lost, "Let the build write target/classpath.txt, or pass the jars with --cp."},
-	"java-kotlin-references": {"javac does not see the project's Kotlin code", "This is expected: depviewer matches these references by name.", ""},
+	"java-kotlin-references": {"javac does not see the project's Kotlin code", "This is expected: depviewer matches these references by name. Only calls on what the Kotlin code returns are not recorded.", ""},
 	"processor-crashed":      {"An annotation processor threw an exception", "Dependencies on generated members can be missing.", "Check that the project builds with the same JDK."},
 	"go-module-missing":      {"A module is not downloaded", lost, "Run go mod download in the module, or go get for a package that no module in go.mod provides."},
 	"go-too-old":             {"The module needs a newer Go", "It is not scanned.", "Install the version that its go.mod names, or let GOTOOLCHAIN switch to it."},

@@ -33,7 +33,7 @@ For every skipped input and every language with errors, the gaps that [[FR-145-r
 | Code | Cause | What to try |
 |---|---|---|
 | `java-library-missing` | A library is not on the classpath | Let the build write `target/classpath.txt` ([[FR-106-read-what-an-existing-build-wrote]]) or pass `--cp` |
-| `java-kotlin-references` | `javac` does not see the project's Kotlin code | Nothing, this is expected: depviewer matches these references by name |
+| `java-kotlin-references` | `javac` does not see the project's Kotlin code | Nothing, this is expected: depviewer matches these references by name, except calls on what Kotlin code returns |
 | `processor-crashed` | An annotation processor threw an exception ([[FR-147-use-the-project-s-toolchain-on-every-scan]]) | Check that the project builds with the same JDK. Calls to generated members can be missing |
 | `go-module-missing` | A module is not downloaded | `go mod download`, or `go get` for a package that no module in `go.mod` provides |
 | `go-too-old` | The module needs a newer Go | Install the version it names or let `GOTOOLCHAIN` switch |
@@ -47,7 +47,9 @@ For every skipped input and every language with errors, the gaps that [[FR-145-r
 - **Terminal.** Every scan prints one note per cause and module, with the suggestion.
 - **JSON.** Each skipped input and each language with errors in `gaps` carries its causes, each with `code`, `message` and `fix`. The reports of `query` get the same `gaps` as those of `check`, so MCP has them too.
 - **Viewer.** The tooltip of the *incomplete* mark names the causes and what to try.
-- **Docs.** A page "Incomplete results" explains each code. `docs/agents.md` tells agents that no violations on an incomplete scan prove nothing, to try the fix and scan again, and otherwise to report the gap. A scan whose only cause is `java-kotlin-references` is excepted.
+- **Docs.** A page "Incomplete results" explains each code. `docs/agents.md` tells agents that no violations on an incomplete scan prove nothing, to try the fix and scan again, and otherwise to report the gap. A scan whose only cause is `java-kotlin-references` is excepted: nothing can be fixed, and the reports name what is lost, calls on what Kotlin code returns, as a known limit.
+
+When a library or package is missing, the other errors of a file that uses it count towards that cause. An error counts as `java-kotlin-references` only when what it names is Kotlin code. Otherwise a file that uses Kotlin code would hide its real errors behind a cause that asks for nothing.
 
 depviewer only suggests a command and never runs it ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]). Causes do not change the exit code. [[FR-145-report-the-gaps-of-a-scan-in-check]] says which gaps do.
 
@@ -55,6 +57,8 @@ depviewer only suggests a command and never runs it ([[CON-015-a-scan-uses-the-p
 
 - [x] A scan of a Java file that imports a class of a missing library prints `--cp` as a suggestion, and `check --format json` has the code `java-library-missing`.
 - [x] A scan of `test/fixture/`, where Java uses Kotlin code, gives `java-kotlin-references` and suggests no command for it.
+- [x] With `java-kotlin-references`, the reports of `check` and `query` name calls on what Kotlin code returns as a known limit.
+- [x] A Java file that uses Kotlin code and has another error gives `other-errors` too.
 - [x] A scan of a copy of `test/fixture-dart/` without `.dart_tool/` gives `dart-packages-missing` in the JSON of `check` and `query`, and the viewer's tooltip names `dart pub get`.
 - [x] The Go fixture's missing module gives `go-module-missing`, and the scan downloads nothing with `GOPROXY=off`.
 - [x] Without a Dart SDK, a project with a Dart package gives `toolchain-missing` and names `DEPVIEWER_DART`.
