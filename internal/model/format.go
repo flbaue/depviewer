@@ -61,7 +61,7 @@ func LanguageOf(path string) string {
 	return ""
 }
 
-// AddSkipped records a module that is not in the model. The reason names no local path: models are shared.
+// AddSkipped records a module that was not scanned. The reason names no local path: models are shared.
 func (m *Model) AddSkipped(module, language, reason string) {
 	m.Skipped = append(m.Skipped, jsonv.NewObject().Set("module", module).Set("language", language).Set("reason", reason))
 }

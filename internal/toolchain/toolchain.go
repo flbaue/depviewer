@@ -240,7 +240,7 @@ func (t *Toolchain) home(parts ...string) string {
 	return filepath.Join(append([]string{t.dir}, parts...)...)
 }
 
-// leftOut lists a module that is not in the model, with a reason that names no local path (spec FR-160).
+// leftOut lists a module that is not scanned, with a reason that names no local path (spec FR-160).
 func (t *Toolchain) leftOut(m *discover.Module, why string) {
 	t.model.AddSkipped(m.Name, t.Language, why)
 }

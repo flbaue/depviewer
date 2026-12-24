@@ -36,7 +36,7 @@ The model is one JSON document:
 ```
 
 - `format` is the version of this document ([[FR-160-write-the-model-in-one-versioned-format]]). It rises when an earlier reader would misread the model, not when an optional field joins. A reader refuses a higher one. A model without it is from an earlier version. Its readers work out keys and languages from names and do not know what was skipped.
-- `skipped` lists each module that is not in the model, with the reason. It is there when it is empty. No reason names a local path.
+- `skipped` lists each module that was not scanned, with the reason. It is there when it is empty. No reason names a local path. A module that was scanned but whose own settings leave out all its files, such as Go build constraints, is not listed.
 - `key` is the [[DT-012-persisted-view-key]]. The core writes it on every element except members, and all readers take it from there.
 - `lang` is the language a file was scanned as. `eco` is the list of ecosystems an external package or type is from: `jvm`, `npm`, `go`, `dart`. Two ecosystems with one name share the element until [[FR-146-tell-external-packages-of-different-ecosystems-apart]].
 - Parents always come before children. The viewer relies on it.

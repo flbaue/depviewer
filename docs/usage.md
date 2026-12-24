@@ -488,7 +488,7 @@ build. For Java, which javac already resolves exactly, the classes change nothin
   file onto the page, or with `deps.html?data=deps.json` when the viewer is served over HTTP. The
   format is described in [AGENTS.md](../internal/AGENTS.md#data-model-scanner--viewer-contract). Its
   number is in `format`. An older model still works. One with a higher `format` than your depviewer
-  knows exits 2, and the viewer refuses it. `skipped` lists the modules left out, with the reason.
+  knows exits 2, and the viewer refuses it. `skipped` lists the modules that were not scanned, with the reason.
 
 ## URL parameters
 

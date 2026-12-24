@@ -24,6 +24,12 @@ cmp "$F/fixture.report" "$F/old.report" || fail "a model without format gives an
 python3 -I test/checks/format.py set "$M" "$F/newer.json" 2
 expect 2 'format 2, this depviewer reads up to format 1' --rules test/fixture-architecture.json --model "$F/newer.json"
 expect 2 'format 2, this depviewer reads up to format 1' --rules test/fixture-architecture.json --model "$M" --before "$F/newer.json"
+K=F:fixture:src/main/java/com/example/domain/Order.java
+python3 -I test/checks/format.py key "$M" "$F/key.json" "$K" F:fixture:changed
+rule='"groups": [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}], "rules": [{"id": "r", "kind": "forbid", "from": "a", "to": "b"}]'
+printf '{"views": [{"id": "v", %s, "assign": {"F:fixture:changed": "a", "P:fixture:com.example.service": "b"}}]}' "$rule" > "$F/key-rules.json"
+expect 1 'a -> b' --rules "$F/key-rules.json" --model "$F/key.json"
+expect 0 'errors: 0' --rules "$F/key-rules.json" --model "$M"
 }
 
 # The Go module is in the model, and the Dart module is listed with the reason.

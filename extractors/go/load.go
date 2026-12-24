@@ -251,7 +251,7 @@ func (e *extractor) failAll(ms []*module, err error) {
 	}
 }
 
-// skip lists a module that is not in the model with the reason, which names no local path (FR-160).
+// skip lists a module that is not scanned with the reason, which names no local path (FR-160).
 func (e *extractor) skip(module, why string) {
 	e.skipped = append(e.skipped, map[string]string{"module": module, "reason": why})
 }

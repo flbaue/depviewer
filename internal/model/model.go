@@ -45,7 +45,7 @@ type Model struct {
 	Edges    []*Edge
 	edgeAt   map[edgeKey]*Edge
 	Analysis []any // provenance entries, *jsonv.Object
-	Skipped  []any // modules that are not in the model, *jsonv.Object
+	Skipped  []any // modules that were not scanned, *jsonv.Object
 }
 
 // New returns an empty model.

@@ -53,8 +53,9 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   misread the model, not when an optional field joins. A model without `format` is from an earlier
   version: `arch.Key`, `Graph.language` and the viewer's `buildKey()` and `langOf()` then work out its
   keys and languages from names. A higher `format` exits 2 (`arch.FormatProblem`), and the viewer refuses it.
-- `skipped` lists each module that is not in the model, also when it is empty. The reason names no
-  local path. In a model without `format`, what was skipped is unknown.
+- `skipped` lists each module that was not scanned, also when it is empty. The reason names no local
+  path. A module that was scanned but has no file in the model, because its build constraints or its
+  `analysis_options.yaml` leave them all out, is not listed. The log has a note about it. In a model without `format`, what was skipped is unknown.
 - `key` is the persisted view key. The core builds it (`model.Key`). Everything else reads it, and in a
   model with a `format` a missing key is an error. Members have none.
 - `lang` is the language the extractor scanned the file as, with the names of `analysis`. `eco` is a
