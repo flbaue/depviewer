@@ -234,6 +234,8 @@ every capture (the `sys42-capture` skill).
 - [[FR-158-review-changes-to-the-architecture-one-by-one]] Review changes to the architecture one by one (requirement, Should, m13-edit-mode, draft)
 - [[FR-159-let-agents-edit-the-architecture-as-developers-do]] Let agents edit the architecture as developers do (requirement, Should, m13-edit-mode, draft)
 - [[FR-160-write-the-model-in-one-versioned-format]] Write the model in one versioned format (requirement, Should, m13-edit-mode, review)
+- [[FR-161-use-only-the-project-s-typescript]] Use only the project's TypeScript (requirement, Should, m7-more-languages, draft)
+- [[FR-162-analyse-projects-on-typescript-7]] Analyse projects on TypeScript 7 (requirement, Should, m7-more-languages, draft)
 
 ## Quality requirements
 
@@ -253,6 +255,7 @@ every capture (the `sys42-capture` skill).
 - [[QR-014-the-viewer-ci-and-agents-agree-on-groups-and-rule-violations]] The viewer, CI and agents agree on groups and rule violations (must, accepted)
 - [[QR-015-edit-mode-answers-only-its-own-browser-tab]] Edit mode answers only its own browser tab (must, draft)
 - [[QR-016-developers-and-agents-take-over-each-other-s-work-without-lo]] Developers and agents take over each other's work without loss (must, draft)
+- [[QR-017-every-supported-toolchain-version-is-tested]] Every supported toolchain version is tested (should, draft)
 
 ## Constraints
 
@@ -357,6 +360,7 @@ every capture (the `sys42-capture` skill).
 - [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
 - [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
 - [[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]] Viewing and editing are two modes of one viewer (draft)
+- [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] Kotlin is analysed by the project's Kotlin compiler (accepted)
 
 ## Issues
 
@@ -446,7 +450,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-084-private-kotlin-functions-of-the-same-name-link-to-the-wrong]] Private Kotlin functions of the same name link to the wrong file (gap, major, open)
 - [[ISS-085-a-kotlin-super-call-links-to-the-class-s-own-override]] A Kotlin super call links to the class's own override (gap, major, open)
 - [[ISS-086-kotlin-constructor-parameters-are-unknown-in-initialisers]] Kotlin constructor parameters are unknown in initialisers (gap, major, open)
-- [[ISS-087-java-loses-common-references-to-kotlin-declarations]] Java loses common references to Kotlin declarations (gap, major, open)
+- [[ISS-087-java-loses-common-references-to-kotlin-declarations]] Java loses common references to Kotlin declarations (gap, major, resolved)
 - [[ISS-088-long-java-call-chains-stop-the-scan-or-lose-dependencies]] Long Java call chains stop the scan or lose dependencies (gap, major, open)
 - [[ISS-089-some-kotlin-declaration-forms-lose-their-body-or-name]] Some Kotlin declaration forms lose their body or name (gap, major, open)
 - [[ISS-090-kotlin-operator-and-infix-calls-have-no-edge]] Kotlin operator and infix calls have no edge (gap, minor, open)
@@ -608,3 +612,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-069-chat-edit-patterns-in-the-viewer]] Chat: Edit patterns in the viewer (ingested)
 - [[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]] Chat: Use the project's toolchain without asking for trust (ingested)
 - [[SRC-071-chat-edit-mode-and-a-read-only-viewer]] Chat: Edit mode and a read-only viewer (ingested)
+- [[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]] Chat: Use only the project's toolchain, also for Kotlin (ingested)

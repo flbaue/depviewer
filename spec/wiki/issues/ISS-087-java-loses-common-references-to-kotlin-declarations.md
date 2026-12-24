@@ -2,18 +2,18 @@
 id: ISS-087
 type: issue
 title: Java loses common references to Kotlin declarations
-status: open
+status: resolved
 created: 2026-12-24
 updated: 2026-12-24
-sources: []
-related: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]"]
+sources: ["[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
+related: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-062-link-java-references-to-kotlin-declarations]]"]
 tags: [issue]
 severity: major
 kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-24
 ---
 
 # Java loses common references to Kotlin declarations
@@ -40,4 +40,4 @@ In reverse, Kotlin loses a member that a Java class inherits from a Kotlin class
 1. Resolve static imports and Kotlin supertypes by name, and carry the declared type of a Kotlin member along a chain. (Recommended.)
 2. Give the Java compiler generated stubs of the Kotlin declarations. All forms then resolve, but the stubs are a larger piece of work.
 
-**Resolution.** Open.
+**Resolution.** Option 2, decided by the maintainer on 2026-12-24, as part of [[FR-052-analyse-kotlin-with-the-kotlin-compiler]]: its analysis gives `javac` the types of the Kotlin declarations. FR-052 is planned soon, so option 1 would be work for a short time. A test with depviewer built from [PR 135](https://github.com/flbaue/depviewer/pull/135#issuecomment-8025079164) supports this: with classes from Kotlin 2.4.0 on `--cp`, a probe project went from 27 Java errors to 0, and calls on what Kotlin code returns were recorded. The same test shows a risk: some links went to the class instead of the member, such as `new KEx("x")` to `KEx` instead of its constructor, and FR-052 has a criterion against that. Whether the types can come without a build is open and a question of FR-052's trial. Until FR-052 is delivered, the references above stay unresolved.
