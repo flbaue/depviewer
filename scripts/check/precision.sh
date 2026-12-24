@@ -1,11 +1,14 @@
 # The step of the scan's precision (m5): compiled classes (FR-070).
 # Their tools are pinned here with their SHA-256 and downloaded into build/tools once, for the tests
-# only: the Kotlin compiler builds the fixture, Lombok is the annotation processor of FR-147's case.
-# The maintainer approved both (spec/wiki/constraints/CON-009-no-new-tooling-or-dependencies-without-the-maintainer.md).
+# only: the Kotlin compiler builds the fixture, Lombok is the annotation processor of FR-147's case and
+# TypeScript is the oldest version the extractor supports (step ts, QR-017).
+# The maintainer approved them (spec/wiki/constraints/CON-009-no-new-tooling-or-dependencies-without-the-maintainer.md).
 KOTLIN_VERSION=2.4.0
 KOTLIN_SHA256=ba1b9e6eb6ddc3275079224f2e9ea4a2b02eef7d59ce2d38404f04b22613c20a
 LOMBOK_VERSION=1.18.46
 LOMBOK_SHA256=01f7b1a015e33e2b62d5f5f37053306357ab1415fd181fcba7794f5d198c1126
+OLDEST_TS_VERSION=5.0.2   # the first release of the range in extractors/typescript/extract.mjs
+OLDEST_TS_SHA256=7cb7931fef6d42c03a22c0f73198ac28d678131c1977b05e99a6bcaf468ef65a
 
 # pinned <url> <file> <sha256>: downloads a pinned file into build/tools once and checks it. Without
 # the network the step is skipped with a note, and fails in CI.
@@ -44,6 +47,21 @@ need_lombok() {
   [ -z "${CI:-}" ] || fail "Lombok $LOMBOK_VERSION could not be downloaded, CI must run this step"
   skip "Lombok $LOMBOK_VERSION not downloaded (no network?): skipped"
   LOMBOK=
+}
+
+# need_oldest_ts: OLDEST_TS, the folder of the oldest supported TypeScript, or "" with a note.
+need_oldest_ts() {
+  OLDEST_TS="$(pwd -P)/$OUT/tools/typescript-$OLDEST_TS_VERSION/package"
+  if pinned "https://registry.npmjs.org/typescript/-/typescript-$OLDEST_TS_VERSION.tgz" \
+      "typescript-$OLDEST_TS_VERSION.tgz" "$OLDEST_TS_SHA256"; then
+    [ -f "$OLDEST_TS/package.json" ] && return 0
+    rm -rf "${OLDEST_TS%/*}" && mkdir -p "${OLDEST_TS%/*}"
+    tar -xzf "$OUT/tools/typescript-$OLDEST_TS_VERSION.tgz" -C "${OLDEST_TS%/*}"
+    return 0
+  fi
+  [ -z "${CI:-}" ] || fail "TypeScript $OLDEST_TS_VERSION could not be downloaded, CI must run this step"
+  skip "TypeScript $OLDEST_TS_VERSION not downloaded (no network?): skipped"
+  OLDEST_TS=
 }
 
 step_classes() {

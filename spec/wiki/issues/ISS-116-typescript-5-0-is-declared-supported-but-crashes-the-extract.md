@@ -2,7 +2,7 @@
 id: ISS-116
 type: issue
 title: TypeScript 5.0 is declared supported but crashes the extractor
-status: open
+status: resolved
 created: 2026-12-24
 updated: 2026-12-24
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-24
 ---
 
 # TypeScript 5.0 is declared supported but crashes the extractor
@@ -28,4 +28,4 @@ resolved: null
 1. Call the function only when it exists, and run the fixture with the oldest supported version in CI. (Recommended.)
 2. Raise the minimum to 5.1. Projects on 5.0 then use the next candidate, such as the pinned copy. Once [[FR-161-use-only-the-project-s-typescript]] removes that copy, they are skipped.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2026-12-24. The extractor calls the function only when it exists. The oldest supported version is 5.0.2, the first release of the 5.0 line. The `ts` step of `scripts/check.sh` scans the TypeScript fixtures and a project with undeclared names with it, also in CI.
