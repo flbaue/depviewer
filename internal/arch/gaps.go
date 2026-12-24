@@ -48,7 +48,7 @@ var knownLimits = map[string][]string{
 
 // kotlinReturns is a limit of Java code only where it refers to Kotlin code: javac does not know the types
 // of such code, so a call that needs one is lost (FR-148).
-const kotlinReturns = "calls on what Kotlin code returns or passes to a lambda, calls of members inherited from it"
+const kotlinReturns = "some calls and accesses in expressions that use Kotlin code or its types"
 
 // GapsOf reads the gaps from the model alone, so that check --model reports those of the scan.
 func GapsOf(root *jsonv.Object, g *Graph) *Gaps {

@@ -11,7 +11,7 @@ The text report lists them before its last line:
 ```
 gap  skipped  shop (dart): no supported Dart SDK found (install Dart 3.11 or later or set DEPVIEWER_DART) (toolchain-missing)
 gap  empty  example.com/tools (go): every file was left out, the messages of the scan say why
-gap  errors  java: 5 (java-library-missing, java-kotlin-references)
+gap  errors  java: 5 (java-kotlin-references, java-library-missing)
 gap  not recorded  go: side-effect imports
 errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 0
 ```
@@ -20,7 +20,7 @@ errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 0
 |---|---|---|
 | `skipped` | A module was not scanned, with the reason. | always, unless you pass `--allow-incomplete` |
 | `empty` | A module was scanned, but no file of the language is in the model. The usual reason is normal: Go build constraints leave every file out. Files that do not parse are another. The messages of the scan say which it was. | never |
-| `errors` | The errors that the language's tool reported, with their number. Some are expected, such as Java references to Kotlin code. The codes in parentheses are the [causes](#how-to-complete-a-scan). The dependencies of the code with errors can be missing. | only with `--require-complete` |
+| `errors` | The errors that the language's tool reported, with their number. Java references to Kotlin code give some until you [scan a build](#how-to-complete-a-scan). The codes in parentheses are the [causes](#how-to-complete-a-scan). The dependencies of the code with errors can be missing. | only with `--require-complete` |
 | `not recorded` | A kind of dependency that depviewer never records for the language ([languages](languages.md)). | never |
 
 A model that an earlier version of depviewer wrote does not say what was skipped. `check --model` then
@@ -44,7 +44,7 @@ marked *incomplete*. depviewer never runs a suggested command itself.
 | Code | What happened | What to try |
 |---|---|---|
 | `java-library-missing` | A Java file uses a library that is not on the classpath. | Let the build write `target/classpath.txt`, or pass the jars with `--cp` ([classpath](usage.md#libraries-and-the-classpath-java-kotlin)). |
-| `java-kotlin-references` | Java code refers to the project's Kotlin code, which `javac` does not see. | Build the project, then scan it with `--classes --cp` and the folder of the compiled classes, such as `depviewer --classes --cp target/classes .`. Then `javac` sees the Kotlin code as the build compiled it, so build again after a change. Without a build, depviewer matches these references by name, and some calls are not recorded: calls on what it returns, such as `run()` in `kotlinThing.make().run()`, calls on what it passes to a lambda, and calls of members that a Java class inherits from it. The report then names them as a known limit. |
+| `java-kotlin-references` | Java code refers to the project's Kotlin code, which `javac` does not see. | Build the project, then scan it with `--classes --cp` and the folder of the compiled classes, such as `depviewer --classes --cp target/classes .`. The folder is `build/classes/kotlin/main` with Gradle. Build again after each change: `javac` sees the Kotlin code as it was at the last build, and a scan with old classes looks complete. Without a build, depviewer matches these references by name. Some calls and accesses in expressions that use Kotlin code or its types are then not recorded, such as `run()` in `kotlinThing.make().run()` or in `javaThing.take(kotlinThing).run()`. The report then names them as a known limit. |
 | `processor-crashed` | An annotation processor of the project threw an exception. The code is scanned without the generated code, so dependencies on generated members can be missing. | Check that the project builds with the same JDK. |
 | `go-module-missing` | A Go module is not downloaded. | Run `go mod download` in the module. Run `go get` for a package that no module in `go.mod` provides. |
 | `go-too-old` | The Go module needs a newer Go than the one that loads it, or that Go could not be started. The module is not scanned. | Install the version that `go.mod` names, or let `GOTOOLCHAIN` switch to it. |
@@ -59,7 +59,8 @@ When a library or package is missing, the file's other errors count towards that
 `java-kotlin-references` only when what it names is Kotlin code. Some valid Java code next to Kotlin still shows as
 `other-errors`, for example code that throws a Kotlin exception, overrides `toString` in a subclass of a Kotlin class, or
 passes such an object or a lambda to a Java method. Such a call is not recorded either. The scan of a built project with
-`--classes --cp` has none of these errors.
+`--classes --cp` has none of these errors. If it reports the library `kotlin.jvm.functions`, add the jar of the Kotlin
+standard library to `--cp`.
 
 A model that an earlier version wrote names no causes.
 

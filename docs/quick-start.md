@@ -38,7 +38,7 @@ open example-fixture.html          # Linux: xdg-open example-fixture.html
 This is a small Java + Kotlin project with a deliberate cycle and an
 [architecture file](usage.md#checking-the-architecture): a "Layers" view with groups and three rules. So
 you can see every feature before scanning your own code. The scan prints a note about 13 Java
-compile errors: that is expected here (the example has no JUnit jars, and Java code refers to
+compile errors, because nothing is built here (the example has no JUnit jars, and Java code refers to
 Kotlin code, which is matched by name).
 
 ## 3. Scan your project

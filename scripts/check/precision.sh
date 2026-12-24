@@ -85,6 +85,7 @@ dv -o "$OUT/fixture-classes-stale.json" --classes "$C" > "$OUT/fixture-classes-s
 grep -q "^java: compiled classes: [0-9]* read, [1-9][0-9]* older than their source" "$OUT/fixture-classes-stale.log" || { cat "$OUT/fixture-classes-stale.log"; fail "stale classes are not reported"; }
 python3 -I test/checks/classes.py "$OUT/fixture-classes-stale.json" stale
 classes_java
+classes_kotlin
 classes_maven
 classes_same_name
 classes_one_line
@@ -118,6 +119,26 @@ dv -o "$OUT/same-name-off.json" "$K" > "$OUT/same-name.log" 2>&1 && dv -o "$OUT/
 grep -q "^java: compiled classes: 3 read, 0 older than their source and left out; 0 dependencies linked to the overload the compiler chose, 0 added$" "$OUT/same-name.log" \
   || { cat "$OUT/same-name.log"; fail "--classes mixes a main and a test file of the same name"; }
 python3 -I test/checks/same_data.py json "$OUT/same-name-off.json" "$OUT/same-name-on.json"
+}
+
+classes_kotlin() {
+# Calls that Java code next to Kotlin loses without a build are recorded with the compiled classes (FR-148).
+B="$OUT/next-to-kotlin"
+rm -rf "$B" && mkdir -p "$B/src/main/java/p" "$B/src/main/java/f" "$B/src/main/kotlin/k"
+printf 'package f;\n\npublic class Out {\n    public void run() { }\n    public static Out take(k.Base b) { return null; }\n}\n' > "$B/src/main/java/f/Out.java"
+printf 'package k\n\nopen class Base { open fun make(): f.Out = f.Out() }\n' > "$B/src/main/kotlin/k/Base.kt"
+printf 'package p;\n\nimport k.Base;\n\nclass Returned { void g(Base b) { b.make().run(); } }\nclass Inherited extends Base { void g() { make().run(); } }\nclass Argument { void g(Base b) { f.Out.take(b).run(); } }\n' > "$B/src/main/java/p/Returned.java"
+"$KOTLINC" -jvm-target 17 -d "$B/target/classes" "$B/src/main/kotlin" "$B/src/main/java" > "$OUT/kotlinc.log" 2>&1 || { cat "$OUT/kotlinc.log"; fail "kotlinc next to Java"; }
+javac --release 17 -cp "$B/target/classes" -d "$B/target/classes" $(find "$B/src/main/java" -name '*.java') || fail "javac next to Kotlin"
+dv -o "$OUT/next-off.json" "$B" > "$OUT/next.log" 2>&1 && dv -o "$OUT/next-on.json" --classes --cp "$B/target/classes" "$B" >> "$OUT/next.log" 2>&1 || { cat "$OUT/next.log"; fail "scan of Java next to Kotlin failed"; }
+python3 -I -c '
+import json, sys
+def callers(p):
+    d = json.load(open(p)); n = d["nodes"]
+    return sorted(n[f]["q"].split(".")[1] for f, t, *_ in d["edges"] if n[t].get("q") == "f.Out.run()")
+off, on = map(callers, sys.argv[1:])
+sys.exit((off, on) != ([], ["Argument", "Inherited", "Returned"]) and f"callers of Out.run: {off} without a build, {on} with it")
+' "$OUT/next-off.json" "$OUT/next-on.json" || fail "the calls of Java code next to Kotlin are not as the known limit says"
 }
 
 classes_maven() {

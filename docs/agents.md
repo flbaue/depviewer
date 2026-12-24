@@ -133,9 +133,10 @@ violations prove nothing:
 2. If you may run what `fix` suggests, such as `dart pub get`, do it and scan again. depviewer never runs it.
 3. If the gap stays, tell the human what the scan did not see, with its message.
 
-Java code next to Kotlin gives `java-kotlin-references` without a build. If you cannot build, tell the human what `limits`
-names: calls on what the Kotlin code returns or passes to a lambda, and calls of members inherited from it are not
-recorded, so a violation there does not show.
+Java code next to Kotlin gives `java-kotlin-references` until you build the project and pass the compiled classes, with
+`--classes --cp` or as `classpath` over MCP. Build again after each change, because a scan with old classes reports no
+gap. If you cannot build, tell the human what `limits` names: some calls and accesses in expressions that use Kotlin code
+or its types are not recorded, so a violation there does not show.
 
 The violations you added have `"baselined": false`:
 

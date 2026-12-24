@@ -46,7 +46,7 @@ printf 'package f;\n\npublic class F { public void run() { } }\n' > "$W/java/src
 printf 'package p.k\n\nopen class Base {\n    val size = 1\n    fun make(): f.F = f.F()\n}\n' > "$W/java/src/main/kotlin/p/k/Base.kt"
 printf 'package p;\n\nimport p.k.Base;\n\nclass D extends Base { void g(Base b) { b.make().run(); make(); int n = getSize(); } }\n' > "$J/D.java"
 causes_of returns "$W/java" java/java-kotlin-references
-grep -q '"limits":\[.*{"language":"java","kind":"calls on what Kotlin code returns or passes to a lambda, calls of members inherited from it"}' "$W/returns.check.json" || fail "the calls on what Kotlin code returns are no known limit"
+grep -q '"limits":\[.*{"language":"java","kind":"some calls and accesses in expressions that use Kotlin code or its types"}' "$W/returns.check.json" || fail "the calls on what Kotlin code returns are no known limit"
 dv query dependencies type:p.D --model "$W/returns.json" > "$W/returns.txt"
 grep -q 'p.k.Base.make' "$W/returns.txt" || { cat "$W/returns.txt"; fail "a call of a Kotlin method is lost"; }
 ! grep -q 'f.F' "$W/returns.txt" || fail "calls on what Kotlin code returns are recorded: no known limit any more, see internal/arch/gaps.go"
