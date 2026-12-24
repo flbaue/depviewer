@@ -33,5 +33,6 @@ The agent advised against preventing it, because each option is useful alone: `-
 7. Do the same rules hold for class folders that come through `--cp` or `target/classpath.txt`? → Yes. With `--classes`, old classes are left out there too. Without it, the note appears.
 8. What about a compiled class whose source file was deleted or renamed? → With `--classes` it is left out too.
 9. Do annotation processors run from a class folder that `--classes` adds? → No. A folder named with `--cp` or in `target/classpath.txt` works as today.
+10. Does answer 8 also hold for generated code, whose source lies in a folder that is not scanned? → No. A class is left out only when no source file for it exists in the project, also not in generated folders or excluded code.
 
-The agent asked 8 and 9 after an independent review of its draft.
+The agent asked 8 to 10 after an independent review of its draft.
