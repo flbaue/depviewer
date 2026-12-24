@@ -93,6 +93,7 @@ sys.exit(gone != {("com.example.notify.Channel.Companion.announce(Channel)", "co
 dv -o "$OUT/fixture-classes-cp.json" --classes --cp "$C/target/classes" "$C" > "$OUT/fixture-classes-cp.log" 2>&1 || { cat "$OUT/fixture-classes-cp.log"; fail "scan with --classes --cp failed"; }
 grep -q 'java-kotlin-references' "$OUT/fixture-classes-on.log" || fail "the built fixture has no java-kotlin-references without --cp"
 ! grep 'java-kotlin-references' "$OUT/fixture-classes-cp.log" || fail "--classes --cp does not fix java-kotlin-references"
+classes_mcp
 # The model without --classes is the model of the sources, also when the classes are there.
 need_model
 python3 -I -c 'import json,sys; a,b=(json.load(open(f)) for f in sys.argv[1:]); sys.exit(a["nodes"]!=b["nodes"] or a["edges"]!=b["edges"])' \
@@ -107,6 +108,21 @@ classes_kotlin
 classes_maven
 classes_same_name
 classes_one_line
+}
+
+classes_mcp() {
+# FR-163: the MCP tools read the classes as the command line does. test/checks/mcp_classes.py compares
+# them on the built fixture, with a rule whose report differs without --classes.
+MK="$OUT/mcp-classes"; rm -rf "$MK"; mkdir -p "$MK"
+cat > "$MK/rules.json" <<'EOF'
+{"version": 1, "views": [{"id": "v", "name": "V",
+  "groups": [{"id": "app", "name": "App", "match": ["package:com.example.app"]},
+             {"id": "notify", "name": "Notify", "match": ["package:com.example.notify"]}],
+  "rules": [{"id": "app-notify", "kind": "forbid", "from": "app", "to": "notify"}]}]}
+EOF
+set +e; dv check --classes --cp "$C/target/classes" --rules "$MK/rules.json" --format json "$C" > "$MK/check.json" 2> "$MK/check.err"; got=$?; set -e
+[ "$got" = 1 ] || { cat "$MK/check.err"; fail "check --classes --cp of the built fixture: exit $got, expected 1"; }
+dvenv python3 -I test/checks/mcp_classes.py "$MK" "$C" "$DV_GO" mcp
 }
 
 classes_one_line() {

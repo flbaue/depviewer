@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-24T17:50:12+00:00"
 ---
 
 # Read compiled classes over MCP
@@ -30,13 +30,13 @@ On the command line, `--classes` reads the compiled classes of a build ([[FR-070
 
 Every MCP tool with the option `classpath` also has the option `classes` ([[FR-047-serve-scan-query-and-check-over-mcp]]). It means the same as `--classes` on the command line and is off by default.
 
-Until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] is delivered, Java code next to Kotlin needs `classes` together with `classpath`, as on the command line ([[FR-148-say-how-to-complete-a-scan]]). `docs/agents.md` says so. Today it says that the tools have no such option.
+Until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] is delivered, Java code next to Kotlin needs `classes` together with `classpath`, as on the command line ([[FR-148-say-how-to-complete-a-scan]]). `docs/agents.md` says so.
 
 ## Acceptance criteria
 
-- [ ] Each MCP tool with `classpath` accepts `classes`.
-- [ ] On a built project with Java next to Kotlin, the MCP `check` with `classes` and `classpath` returns the same report as `check --classes --cp <folders> --format json`.
-- [ ] If this is built before [[FR-052-analyse-kotlin-with-the-kotlin-compiler]]: on such a project, an MCP query with both options finds a call from Java to a Kotlin method with a parameter that it does not find with `classpath` alone.
+- [x] Each MCP tool with `classpath` accepts `classes`.
+- [x] On a built project with Java next to Kotlin, the MCP `check` with `classes` and `classpath` returns the same report as `check --classes --cp <folders> --format json`.
+- [x] If this is built before [[FR-052-analyse-kotlin-with-the-kotlin-compiler]]: on such a project, an MCP query with both options finds a call from Java to a Kotlin method with a parameter that it does not find with `classpath` alone.
 
 ## Hierarchy
 
