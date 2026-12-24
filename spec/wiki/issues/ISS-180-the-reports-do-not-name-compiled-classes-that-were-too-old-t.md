@@ -22,9 +22,9 @@ resolved: null
 
 **Affects.** [[FR-070-read-dependencies-from-compiled-classes]], [[FR-145-report-the-gaps-of-a-scan-in-check]], [[FR-148-say-how-to-complete-a-scan]].
 
-**Context / evidence.** Tested on 2026-12-24 at commit `643c797` with JDK 21 and classes from Kotlin 2.4.0. After the build, one Java and one Kotlin file were changed. The scan with `--classes --cp target/classes` printed "compiled classes: 1 read, 3 older than their source and left out". For these files the scan lacks what only compiled classes show, such as the chosen overload. `check --require-complete` did not mention the old classes and exited 0. The number is only in the log.
+**Context / evidence.** Tested on 2026-12-24 at commit `643c797` with JDK 21 and classes from Kotlin 2.4.0. After the build, one Java and one Kotlin file were changed. The scan with `--classes --cp target/classes` printed "compiled classes: 1 read, 3 older than their source and left out". For the Kotlin file the scan lacks what only compiled classes show, such as the chosen overload. `check --require-complete` did not mention the old classes and exited 0. The number is only in the log.
 
-[PR 138](https://github.com/flbaue/depviewer/pull/138) proposes FR-163. It keeps old classes from `javac` and reports Java code that uses Kotlin code changed after the build. It does not cover old classes that no such Java code uses, for example in a project with only Java. The maintainer chose on 2026-12-24 to record the idea from the review of [PR 135](https://github.com/flbaue/depviewer/pull/135).
+[PR 138](https://github.com/flbaue/depviewer/pull/138) proposes FR-163. It keeps old classes from `javac` and reports Java code that uses Kotlin code changed after the build. It does not cover an old Kotlin class that no Java code uses, for example in a project with only Kotlin. The maintainer chose on 2026-12-24 to record the idea from the review of [PR 135](https://github.com/flbaue/depviewer/pull/135).
 
 **Options.**
 1. Name the number of old classes as a known limit in the reports, with the advice to build again. (Recommended: the scanner already counts them, and the exit code stays the same.) This could be part of FR-163.
