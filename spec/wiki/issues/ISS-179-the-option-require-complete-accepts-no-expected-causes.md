@@ -22,7 +22,7 @@ resolved: null
 
 **Affects.** [[FR-145-report-the-gaps-of-a-scan-in-check]], [[FR-148-say-how-to-complete-a-scan]].
 
-**Context / evidence.** Tested on 2026-12-24 at commit `643c797` with JDK 21. A project whose Java code uses its own Kotlin code gives `java-kotlin-references` in a scan without a build. `check --require-complete` then exits 2. A team with such a project can build first and scan with `--classes --cp`, or do without the option and miss all other errors too. The maintainer chose on 2026-12-24 to record this idea from the review of [PR 135](https://github.com/flbaue/depviewer/pull/135).
+**Context / evidence.** Tested on 2026-12-24 at commit `643c797` with JDK 21. A project whose Java code uses its own Kotlin code gives `java-kotlin-references` in a scan without a build. `check --require-complete` then exits 2. A team with such a project can build first and scan with `--classes --cp`, or do without the option, and then no other error fails the check either. The maintainer chose on 2026-12-24 to record this idea from the review of [PR 135](https://github.com/flbaue/depviewer/pull/135).
 
 **Options.**
 1. Leave it until [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] is delivered. (Recommended: its aim is that these errors disappear, and then no known cause is expected any more.)

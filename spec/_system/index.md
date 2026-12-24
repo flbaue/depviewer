@@ -543,7 +543,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-177-delivered-requirements-miss-what-later-changes-replaced]] Delivered requirements miss what later changes replaced (gap, minor, open)
 - [[ISS-178-the-causes-of-an-incomplete-scan-have-no-count-and-no-exampl]] The causes of an incomplete scan have no count and no example (gap, minor, open)
 - [[ISS-179-the-option-require-complete-accepts-no-expected-causes]] The option require-complete accepts no expected causes (gap, minor, open)
-- [[ISS-180-compiled-classes-older-than-their-sources-are-no-gap]] Compiled classes older than their sources are no gap (gap, major, open)
+- [[ISS-180-the-reports-do-not-name-compiled-classes-that-were-too-old-t]] The reports do not name compiled classes that were too old to use (gap, minor, open)
 - [[ISS-181-a-file-name-that-is-not-ascii-ends-the-scan-without-a-utf-8]] A file name that is not ASCII ends the scan without a UTF-8 locale (gap, major, open)
 
 ## Sources

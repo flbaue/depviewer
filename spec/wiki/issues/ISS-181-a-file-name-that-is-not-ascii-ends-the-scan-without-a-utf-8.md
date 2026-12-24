@@ -20,7 +20,7 @@ resolved: null
 
 **What's unresolved.** What should the `jvm` extractor do with a file name that Java cannot represent in the current locale?
 
-**Affects.** [[BB-011-jvm-extractor]], [[FR-004-analyse-kotlin-by-name]].
+**Affects.** [[BB-011-jvm-extractor]], [[CC-002-extractor-contract]], [[FR-003-analyse-java-with-the-jdk-compiler]], [[FR-004-analyse-kotlin-by-name]].
 
 **Context / evidence.** Tested on 2026-12-24 at commit `643c797` with JDK 21 on Linux. With `LC_ALL=C`, a project with the file `Café.java` ends the scan with `InvalidPathException` and no model is written for any language. The same happens with a `.kt` file. With `LC_ALL=C.UTF-8` the scan works. Containers often have no locale set. The exception comes from `JvmExtractor.run`, where it makes the path of each file. Found by the review of the fix for [[ISS-077-one-unreadable-kotlin-file-stops-the-whole-scan]].
 
