@@ -28,7 +28,7 @@ Requested in [[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-co
 
 ## Requirement
 
-Kotlin with the Kotlin compiler is analysed by an extractor inside the `jvm` extractor, for the project's Kotlin version, so Kotlin becomes exact, following the checklist "Adding a language" in `extractors/AGENTS.md`. The project's version is read from the Kotlin plugin in the `plugins` block from `gradle/libs.versions.toml` or, for Maven, from the Kotlin plugin in `pom.xml`, never by running Gradle or Maven. The compiler that runs is the project's own, and depviewer downloads none ([[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]]).
+Kotlin with the Kotlin compiler is analysed by an extractor inside the `jvm` extractor, for the project's Kotlin version, so Kotlin becomes exact, following the checklist "Adding a language" in `extractors/AGENTS.md`. The project's version is read from the Kotlin plugin in the `plugins` block, from `gradle/libs.versions.toml` or, for Maven, from the Kotlin plugin in `pom.xml`, never by running Gradle or Maven. The compiler that runs is the project's own, and depviewer downloads none ([[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]]).
 
 The compiler is chosen in the order of [[FR-010-choose-the-toolchain-in-a-fixed-order]], without a pinned download: the override, the project's version in the local caches of Gradle and Maven, where a build puts it, then `kotlinc` on the `PATH`. If the project declares no version that depviewer can read, `kotlinc` on the `PATH` is next ([[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]). Like any toolchain, it is used only in the range of versions the extractor supports.
 
