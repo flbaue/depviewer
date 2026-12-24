@@ -6,7 +6,7 @@ status: review
 created: 2026-11-27
 updated: 2026-12-24
 sources: ["[[SRC-024-github-issue-8-clean-up-readme-short-overview-and-goal-move-details-into-separate]]", "[[SRC-004-guide-for-ai-coding-agents]]"]
-related: ["[[ISS-074-the-readme-is-longer-than-its-constraint-allows]]"]
+related: ["[[ISS-074-the-readme-is-longer-than-its-constraint-allows]]", "[[ISS-176-three-links-and-references-name-headings-that-no-longer-exis]]"]
 tags: [constraint]
 category: organizational
 ---

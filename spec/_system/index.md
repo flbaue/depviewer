@@ -534,6 +534,9 @@ every capture (the `sys42-capture` skill).
 - [[ISS-172-the-dart-extractor-installs-packages-without-enforcing-its-l]] The Dart extractor installs packages without enforcing its lock file (risk, minor, open)
 - [[ISS-173-the-documentation-does-not-name-four-limits-of-dart]] The documentation does not name four limits of Dart (gap, minor, open)
 - [[ISS-174-packages-named-like-build-output-are-left-out]] Packages named like build output are left out (gap, major, open)
+- [[ISS-175-the-usage-guide-says-the-viewer-cannot-group-a-type-on-its-o]] The usage guide says the viewer cannot group a type on its own (contradiction, minor, open)
+- [[ISS-176-three-links-and-references-name-headings-that-no-longer-exis]] Three links and references name headings that no longer exist (gap, minor, open)
+- [[ISS-177-delivered-requirements-miss-what-later-changes-replaced]] Delivered requirements miss what later changes replaced (gap, minor, open)
 
 ## Sources
 

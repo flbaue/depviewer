@@ -4,9 +4,9 @@ type: issue
 title: Delivered requirements still state what later requirements changed
 status: resolved
 created: 2026-12-11
-updated: 2026-12-22
+updated: 2026-12-24
 sources: []
-related: ["[[FR-001-scan-a-code-base-into-one-model]]", "[[FR-051-analyse-more-languages]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-054-analyse-c]]", "[[FR-055-analyse-python]]", "[[FR-056-analyse-swift]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]"]
+related: ["[[FR-001-scan-a-code-base-into-one-model]]", "[[FR-051-analyse-more-languages]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-054-analyse-c]]", "[[FR-055-analyse-python]]", "[[FR-056-analyse-swift]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]", "[[ISS-018-do-the-drifted-requirements-still-describe-what-was-delivere]]", "[[ISS-177-delivered-requirements-miss-what-later-changes-replaced]]"]
 tags: [issue]
 severity: minor
 kind: gap

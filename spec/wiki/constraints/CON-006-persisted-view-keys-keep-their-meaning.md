@@ -4,9 +4,9 @@ type: constraint
 title: Persisted view keys keep their meaning
 status: review
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-24
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-064-chat-group-types-in-the-viewer]]"]
-related: ["[[FR-107-carry-saved-views-over-to-the-renamed-android-module]]", "[[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]", "[[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]]", "[[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]]", "[[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]]", "[[FR-146-tell-external-packages-of-different-ecosystems-apart]]", "[[ISS-063-modules-with-the-same-name-lose-code]]"]
+related: ["[[FR-107-carry-saved-views-over-to-the-renamed-android-module]]", "[[FR-118-name-a-plain-source-roots-module-after-its-project-folder]]", "[[ISS-022-is-the-t-key-a-persisted-view-key-and-does-the-viewer-group]]", "[[ISS-023-renaming-a-plain-source-root-s-module-without-a-migration-br]]", "[[ISS-035-should-external-packages-have-distinct-identities-by-ecosyst]]", "[[FR-146-tell-external-packages-of-different-ecosystems-apart]]", "[[ISS-063-modules-with-the-same-name-lose-code]]", "[[ISS-177-delivered-requirements-miss-what-later-changes-replaced]]"]
 tags: [constraint]
 category: technical
 ---
