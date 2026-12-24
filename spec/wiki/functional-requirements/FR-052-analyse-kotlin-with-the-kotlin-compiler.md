@@ -61,7 +61,7 @@ The compiler replaces the built-in Kotlin parser and the resolution by name ([[F
 >
 > 1. Can depviewer find the project's compiler reliably in the caches of Gradle and Maven?
 > 2. How wide a range of Kotlin versions can one extractor support? The compiler's internal interfaces change between versions.
-> 3. Can that compiler give `javac` usable types without a build of the current code and with libraries missing? If not, the alternative is to give `javac` the compiled classes of an existing build, which needs a requirement of its own.
+> 3. Can that compiler give `javac` usable types without a build of the current code and with libraries missing? If not, the alternative is to give `javac` the compiled classes of an existing build, which [[FR-163-make-classes-enough-for-java-next-to-kotlin]] does with `--classes`.
 > 4. How much slower is a scan?
 > 5. How do Java references to Kotlin appear when the Kotlin code is skipped?
 >

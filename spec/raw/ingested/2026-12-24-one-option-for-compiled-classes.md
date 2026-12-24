@@ -30,4 +30,8 @@ The agent advised against preventing it, because each option is useful alone: `-
 4. How does depviewer say that `--classes` is missing? → With a note in the terminal and a known limit in the reports. It never fails a check.
 5. Where in m13? → Next, before FR-150.
 6. When does the note appear? → Only when the project's own classes on the classpath come from Kotlin files.
-7. Do the same rules hold for class folders that come through `--cp` or `target/classpath.txt`? → Yes.
+7. Do the same rules hold for class folders that come through `--cp` or `target/classpath.txt`? → Yes. With `--classes`, old classes are left out there too. Without it, the note appears.
+8. What about a compiled class whose source file was deleted or renamed? → With `--classes` it is left out too.
+9. Do annotation processors run from a class folder that `--classes` adds? → No. A folder named with `--cp` or in `target/classpath.txt` works as today.
+
+The agent asked 8 and 9 after an independent review of its draft.
