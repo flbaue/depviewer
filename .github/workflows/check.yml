@@ -203,13 +203,14 @@ jobs:
           dart=$(dirname "$(command -v dart)")
           env -u JAVA_HOME PATH="$dart" /bin/sh -c '! command -v java && "$RUNNER_TEMP/depviewer" -o dart.json "$GITHUB_WORKSPACE/test/fixture-dart"'
           python3 -I "$GITHUB_WORKSPACE/test/checks/dart.py" dart.json
-      # The same JDK and the pinned TypeScript as the Windows job: only java, node and npm on the PATH.
+      # The same JDK, Kotlin compiler and pinned TypeScript as the Windows job: only java, node and npm on the PATH.
       - name: Scan test/fixture and test/fixture-ts
         shell: bash   # with pipefail, so tee keeps a failing scan's exit code
         run: |
           mkdir -p "$RUNNER_TEMP/tools" "$RUNNER_TEMP/linux"
           ln -s "$JAVA_HOME/bin/java" "$RUNNER_TEMP/tools/java"   # the same JDK build as the Windows job's
           for tool in node npm; do ln -s "$(command -v "$tool")" "$RUNNER_TEMP/tools/$tool"; done
+          export DEPVIEWER_KOTLIN="$PWD/build/tools/kotlinc-2.4.0/kotlinc"   # from the build of the binaries
           for p in fixture fixture-ts; do
             env -u DEPVIEWER_HOME PATH="$RUNNER_TEMP/tools:/usr/bin:/bin" "$RUNNER_TEMP/depviewer" -o "$RUNNER_TEMP/linux/$p.json" "test/$p" 2>&1 | tee "$RUNNER_TEMP/linux/$p.log"
           done
@@ -265,6 +266,11 @@ jobs:
           echo "python=$(command -v python3 || command -v python)" >> "$GITHUB_OUTPUT"
           cp -R test/fixture build/action-fixture
           cp test/fixture-architecture.json build/action-fixture/architecture.json
+          # The Kotlin compiler that the build of the binary downloaded, for every scan of the job.
+          kotlin=$PWD/build/tools/kotlinc-2.4.0/kotlinc
+          [ "$os" != windows ] || kotlin=$(cygpath -m "$kotlin")
+          export DEPVIEWER_KOTLIN="$kotlin"
+          echo "DEPVIEWER_KOTLIN=$kotlin" >> "$GITHUB_ENV"
           "$bin" check --baseline build/action-fixture/baseline.json --update-baseline build/action-fixture
       # The release binary scans test/fixture-go on each runner OS (FR-053, FR-110: the embedded
       # extractor compiles and starts, and the //go:build windows file stays out with a note).
@@ -361,8 +367,19 @@ jobs:
         with:
           name: linux-models
           path: build/linux
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      # FR-108: scripts/build.sh in Git Bash writes a Windows binary with .exe, which runs. It also downloads
+      # the Kotlin compiler for the scan below.
+      - name: Build it yourself in Git Bash
+        run: |
+          scripts/build.sh
+          build/depviewer.exe --version | grep '^dev'
       - name: Scan test/fixture and test/fixture-ts
         run: |
+          export DEPVIEWER_KOTLIN="$(cygpath -m "$PWD/build/tools/kotlinc-2.4.0/kotlinc")"
           cp build/bin/depviewer-windows-amd64.exe "$RUNNER_TEMP/depviewer.exe"
           for p in fixture fixture-ts; do
             env -u DEPVIEWER_HOME "$RUNNER_TEMP/depviewer.exe" -o "build/$p.json" "test/$p" 2>&1 | tee "build/$p.log"
@@ -371,15 +388,6 @@ jobs:
           for p in fixture fixture-ts; do
             python test/checks/same_data.py json-unordered "build/linux/$p.json" "build/$p.json"
           done
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: false
-      # FR-108: scripts/build.sh in Git Bash writes a Windows binary with .exe, which runs.
-      - name: Build it yourself in Git Bash
-        run: |
-          scripts/build.sh
-          build/depviewer.exe --version | grep '^dev'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
