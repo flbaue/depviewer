@@ -236,6 +236,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-160-write-the-model-in-one-versioned-format]] Write the model in one versioned format (requirement, Should, m13-edit-mode, review)
 - [[FR-161-use-only-the-project-s-typescript]] Use only the project's TypeScript (requirement, Should, m7-more-languages, draft)
 - [[FR-162-analyse-projects-on-typescript-7]] Analyse projects on TypeScript 7 (requirement, Should, m7-more-languages, draft)
+- [[FR-163-read-compiled-classes-over-mcp]] Read compiled classes over MCP (requirement, Should, m13-edit-mode, draft)
 
 ## Quality requirements
 
@@ -620,3 +621,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]] Chat: Use the project's toolchain without asking for trust (ingested)
 - [[SRC-071-chat-edit-mode-and-a-read-only-viewer]] Chat: Edit mode and a read-only viewer (ingested)
 - [[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]] Chat: Use only the project's toolchain, also for Kotlin (ingested)
+- [[SRC-073-chat-one-option-for-compiled-classes]] Chat: One option for compiled classes (ingested)
