@@ -220,9 +220,10 @@ act() {
   [ "$got" != 0 ] || [ ! -s "$A/$n/err" ] || { cat "$A/$n/log" "$A/$n/err"; fail "action $n: the check step wrote to stderr"; }
   cat "$A/$n/err" >> "$A/$n/log"
   CODE=$(sed -n 's/^exit-code=//p' "$A/$n/output") SARIF=$(sed -n 's/^sarif=//p' "$A/$n/output") UNSEEN=$(sed -n 's/^skipped=//p' "$A/$n/output")
-  if [ "$got" = 0 ]; then
+  if [ -n "$CODE" ]; then # as in action.yml, also after a check step that failed
     env CODE="$CODE" SARIF="$SARIF" SKIPPED="$UNSEEN" UPLOAD=false "$@" sh scripts/action.sh result >> "$A/$n/log" 2>&1
-    got=$?
+    st=$?
+    [ "$got" != 0 ] || got=$st
   fi
   set -e
   [ "$got" = "$want" ] || { cat "$A/$n/log"; fail "action $n: exit $got, expected $want"; }
@@ -277,6 +278,7 @@ act noview 2 ARGS="--view nope"
 grep -q 'no view "nope"' "$A/noview/log" || { cat "$A/noview/log"; fail "action: args not passed to check"; }
 act norules 2 RULES=nope.json
 [ -z "$SARIF" ] && [ -z "$UNSEEN" ] || fail "action: outputs for an invalid architecture file: sarif $SARIF, skipped $UNSEEN"
+! grep -q 'incomplete' "$A/norules/log" || { cat "$A/norules/log"; fail "action: invalid input is reported as an incomplete scan"; }
 action_gaps
 # A report jq cannot read fails the step, and the commands are resumed all the same.
 act helpargs 1 ARGS=--help

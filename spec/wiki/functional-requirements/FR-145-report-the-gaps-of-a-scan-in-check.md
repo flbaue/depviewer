@@ -17,7 +17,7 @@ lane: backbone
 order:
 goal: ["[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
 delivery: implemented
-delivery-checked: "2026-12-24T02:16:03+00:00"
+delivery-checked: "2026-12-24T02:28:24+00:00"
 ---
 
 # Report the gaps of a scan in check
@@ -51,7 +51,7 @@ Code that was not seen fails the check ([[ISS-065-should-check-fail-by-default-w
 
 > [!note] What MCP, the GitHub Action, `--update-baseline` and both options together do was the agent's proposal. The maintainer approved it with the plan on 2026-12-24.
 
-`scan`, `query` and `init` keep their exit codes. The release notes say that a CI job without the toolchain of a language now fails, and name `--allow-incomplete`. This changed [[FR-036-provide-the-check-command-and-its-exit-codes]], [[FR-039-accept-existing-violations-in-a-baseline]], [[FR-047-serve-scan-query-and-check-over-mcp]] and [[FR-079-run-the-check-in-a-github-action]]. Folders left out with `--exclude` or the `exclude` list of the architecture file ([[FR-116-exclude-folders-from-a-scan]]) are no gap.
+`scan`, `query` and `init` keep their exit codes. The release notes say that a CI job without the toolchain of a language now fails, and name `--allow-incomplete`. This changed [[FR-036-provide-the-check-command-and-its-exit-codes]], [[FR-039-accept-existing-violations-in-a-baseline]], [[FR-047-serve-scan-query-and-check-over-mcp]] and [[FR-079-run-the-check-in-a-github-action]]. Folders left out with `--exclude` or the `exclude` list of the architecture file ([[FR-116-exclude-folders-from-a-scan]]) are no gap. A module without any file to scan is none either, because it has none, its files are excluded, or it has only tests and the check runs with `--no-tests`.
 
 The viewer does not change.
 
@@ -70,6 +70,7 @@ The viewer does not change.
 - [x] `check --model` on a model written by an earlier version exits 2 and says that skipped inputs are unknown.
 - [x] On a scan with a skipped module, `check --fail-on never` exits 2.
 - [x] A check with `--exclude` lists no gap for the excluded folder and exits 0 with `--require-complete`.
+- [x] Without a Dart SDK, `check --require-complete` lists no gap and exits 0 for a project whose Dart package has no source file, only excluded ones, or only tests with `--no-tests`.
 - [x] A check of a Go project with a module whose only file is left out by its build constraints names that module, and exits 0 with `--require-complete`.
 
 ## Hierarchy

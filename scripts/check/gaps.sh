@@ -43,6 +43,9 @@ json_report() {
   [ "$got" = "$want" ] || { cat "$f.err"; fail "check --format json $*: exit $got, expected $want"; }
 }
 
+# no_gap <start of the gap's name> <case>: the last expect listed no such gap.
+no_gap() { ! grep -q "^gap  $1" "$OUT/check.log" || { cat "$OUT/check.log"; fail "$2: a gap for code left out on purpose"; }; }
+
 gaps_skipped() {
 gap_project "$GP/two"
 gap_rules fmt > "$GP/clean.json"
@@ -66,7 +69,20 @@ python3 -I test/checks/format.py old "$GP/two.json" "$GP/old.json"
 expect 2 'gap  skipped  unknown' --model "$GP/old.json" --rules "$GP/clean.json"
 # A folder left out on purpose is no gap.
 nodart 0 'errors: 0' --exclude app --require-complete --rules "$GP/clean.json" "$P"
-! grep -q 'gap  skipped' "$OUT/check.log" || { cat "$OUT/check.log"; fail "check --exclude: a gap for the excluded folder"; }
+no_gap 'skipped' "check --exclude"
+# Neither is a manifest without anything to scan: its code excluded, only tests, no source file.
+nodart 0 'errors: 0' --exclude app/lib --require-complete --rules "$GP/clean.json" "$P"
+no_gap '[se][km]' "check --exclude app/lib"
+mkdir -p "$P/tests/test" "$P/root"
+printf 'name: onlytests\n' > "$P/tests/pubspec.yaml"; printf 'void main() {}\n' > "$P/tests/test/a_test.dart"
+printf 'name: root\n' > "$P/root/pubspec.yaml"
+nodart 0 'errors: 0' --exclude app/lib --no-tests --require-complete --rules "$GP/clean.json" "$P"
+no_gap '[se][km]' "check of packages without code"
+if [ -n "$HAVE_DART" ]; then
+  expect 0 'errors: 0' --exclude app/lib --no-tests --require-complete --rules "$GP/clean.json" "$P"
+  no_gap '[se][km]' "check of packages without code, with a Dart SDK"
+fi
+rm -r "$P/tests" "$P/root"
 }
 
 gaps_baseline() {

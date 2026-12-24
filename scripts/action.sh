@@ -162,7 +162,8 @@ result() {
   case "${CODE:-}" in
     0) echo "depviewer check: no failing violations" ;;
     1) fail "depviewer check found failing violations" ;;
-    2) fail "the scan is incomplete, see the gaps above. Install what is missing, or set allow-incomplete: true if the scan skipped code on purpose" ;;
+    2) [ -n "${SARIF:-}" ] || fail "depviewer check could not run, its message is in the log of the step before"
+      fail "the scan is incomplete, see the gaps above. Install what is missing, or set allow-incomplete: true if the scan skipped code on purpose" ;;
     *) fail "depviewer check ended with exit code '${CODE:-}'" ;;
   esac
 }

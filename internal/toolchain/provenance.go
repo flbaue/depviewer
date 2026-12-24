@@ -1,6 +1,8 @@
 package toolchain
 
 import (
+	"slices"
+
 	"github.com/flbaue/depviewer/internal/discover"
 	"github.com/flbaue/depviewer/internal/jsonv"
 	"github.com/flbaue/depviewer/internal/model"
@@ -8,7 +10,7 @@ import (
 
 // provenance adds the analysis entries of a run (FR-011): one per source its modules found their
 // toolchain in and language of the fragment's `languages`, else the run's language. The entries'
-// errors add up to the run's (FR-119).
+// errors add up to the run's (FR-119). A module without a file to scan is not named: nothing of it was analysed.
 func (t *Toolchain) provenance(frag *jsonv.Object, r *run) {
 	langs, ok := frag.Get("languages").([]any)
 	if !ok {
@@ -28,7 +30,11 @@ func (t *Toolchain) provenance(frag *jsonv.Object, r *run) {
 		entries[0].Errors += count.left
 	}
 	for _, e := range entries {
-		t.model.AddProvenance(e)
+		named := len(e.Modules) > 0
+		e.Modules = slices.DeleteFunc(slices.Clone(e.Modules), func(m string) bool { return t.hollow[m] })
+		if len(e.Modules) > 0 || !named || e.Errors > 0 {
+			t.model.AddProvenance(e)
+		}
 	}
 }
 

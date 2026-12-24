@@ -23,7 +23,8 @@ func wantSkipped(t *testing.T, r *rig, want string) {
 // TestSkippedModules: every module that was not scanned is in the list, with a reason without local
 // paths (spec FR-160).
 func TestSkippedModules(t *testing.T) {
-	two := []discover.Module{module("a", "/a"), module("b", "/b")}
+	one := discover.File{Path: "x"}
+	two := []discover.Module{module("a", "/a", one), module("b", "/b", one)}
 	r := newRig(t, "dart", "Dart")
 	must(t, r.tc.Scan(two, true))
 	const none = `no supported Dart SDK found (install Dart 3.11 or later or set DEPVIEWER_DART)`
@@ -57,9 +58,33 @@ func TestSkippedRuns(t *testing.T) {
 		r.jvm(t, describeJSON("17.0.1", true, ""), c.fragment)
 		r.tc.Required = false
 		t.Setenv("RUN_EXIT", c.exit)
-		must(t, r.tc.Scan([]discover.Module{module("a", "/a"), module("b", "/b")}, true))
+		must(t, r.tc.Scan([]discover.Module{module("a", "/a", discover.File{Path: "x"}), module("b", "/b", discover.File{Path: "x"})}, true))
 		t.Log(name)
 		wantSkipped(t, r, `[{"module":"a","language":"jvm","reason":"`+c.reason+`"},{"module":"b","language":"jvm","reason":"`+c.reason+`"}]`)
+	}
+}
+
+// TestModulesWithoutFiles: a module with nothing to scan, such as one whose files are all excluded or
+// tests of a scan without them, is neither skipped nor analysed (spec FR-145).
+func TestModulesWithoutFiles(t *testing.T) {
+	mods := []discover.Module{module("a", "/a"), module("b", "/b", discover.File{Path: "b.dart"}), module("c", "/c", discover.File{Path: "c_test.dart", Test: true})}
+	r := newRig(t, "dart", "Dart")
+	must(t, r.tc.Scan(mods, false))
+	const b = `[{"module":"b","language":"dart","reason":"no supported Dart SDK found (install Dart 3.11 or later or set DEPVIEWER_DART)"}]`
+	wantSkipped(t, r, b)
+
+	for fragment, want := range map[string]struct{ skipped, analysis string }{
+		`{"contract": 1, "language": "java"}`:                                                          {`[]`, `"modules":["b"]`},
+		`{"contract": 1, "languages": [{"language": "java"}, {"language": "kotlin"}]}`:                 {`[]`, `{"language":"kotlin","modules":["b"]`},
+		`{"contract": 1, "skipped": [{"module": "a", "reason": "r"}, {"module": "b", "reason": "r"}]}`: {`[{"module":"b","language":"jvm","reason":"r"}]`, `"modules":["b"]`},
+	} {
+		r = newRig(t, "jvm", "Java/Kotlin")
+		r.jvm(t, describeJSON("17.0.1", true, ""), fragment)
+		must(t, r.tc.Scan(mods, false))
+		wantSkipped(t, r, want.skipped)
+		if got := jsonv.Write(r.m.Analysis); !strings.Contains(got, want.analysis) {
+			t.Errorf("analysis = %s, want %s", got, want.analysis)
+		}
 	}
 }
 

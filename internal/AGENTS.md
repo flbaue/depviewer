@@ -71,6 +71,8 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   an entry with no modules holds those of modules that did not load. It holds no local paths: models
   are shared. A scan uses the project's toolchain but never runs its build
   ([CON-015](../spec/wiki/constraints/CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build.md)).
+- A module without a file to scan (none, all excluded, or only tests with `--no-tests`) goes to the extractor but is
+  in neither `skipped` nor `analysis` (`hollow` in `internal/toolchain/toolchain.go`).
 - `knownLimits` in `internal/arch/gaps.go` lists the kinds of dependency an extractor never records. The step
   `gaps` scans an example of each. Change the list, the step and `docs/languages.md` together.
 - Keep the JSON compact; real projects have hundreds of thousands of edges.

@@ -188,3 +188,15 @@ func TestMCPIncompleteCheck(t *testing.T) {
 		t.Errorf("invalid: %v %s", isError, text)
 	}
 }
+
+// TestUnusableSkippedList: a model whose list of skipped modules cannot be read does not pass as complete.
+func TestUnusableSkippedList(t *testing.T) {
+	for _, list := range []string{``, `"skipped": null, `, `"skipped": {}, `, `"skipped": [1], `, `"skipped": [{"module": 5}], `} {
+		m := filepath.Join(t.TempDir(), "m.json")
+		writeFile(t, m, strings.Replace(formatModel, `"skipped": [], `, list, 1), 0o644)
+		code, out, _ := scanWith("check", "--rules", writeArch(t, forbidNone), "--model", m)
+		if code != 2 || !strings.Contains(out, "gap  skipped  unknown: ") {
+			t.Errorf("%s: exit %d\n%s", list, code, out)
+		}
+	}
+}

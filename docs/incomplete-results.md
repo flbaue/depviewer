@@ -26,7 +26,8 @@ errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 0
 A model that an earlier version of depviewer wrote does not say what was skipped. `check --model` then
 reports `gap  skipped  unknown` and exits 2 too. Scan again to get a model that says it.
 
-A folder you leave out with `--exclude` or the `"exclude"` list of the architecture file is no gap.
+A folder you leave out with `--exclude` or the `"exclude"` list of the architecture file is no gap. Neither is a package or module without any file to scan, such as
+one that has only tests when you pass `--no-tests`.
 
 The JSON report has the gaps in the field `gaps`, with the lists `skipped`, `empty`, `errors` and
 `limits` ([schema](schemas.md)). `skipped` is `null` when it is unknown. The SARIF report has them as

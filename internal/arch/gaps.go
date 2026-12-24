@@ -44,10 +44,13 @@ var knownLimits = map[string][]string{
 
 // GapsOf reads the gaps from the model alone, so that check --model reports those of the scan.
 func GapsOf(root *jsonv.Object, g *Graph) *Gaps {
-	out := &Gaps{Unknown: root.Get("format") == nil}
-	skipped, _ := root.Get("skipped").([]any)
+	skipped, ok := root.Get("skipped").([]any)
+	out := &Gaps{Unknown: root.Get("format") == nil || !ok}
 	for _, o := range skipped {
-		if s, ok := o.(*jsonv.Object); ok {
+		s, ok := o.(*jsonv.Object)
+		if !ok || text(s, "module") == "" {
+			out.Unknown = true // not a list depviewer wrote
+		} else {
 			out.Skipped = append(out.Skipped, Skipped{text(s, "module"), text(s, "language"), text(s, "reason")})
 		}
 	}
@@ -133,7 +136,7 @@ type gapLine struct{ id, level, text string }
 func (g *Gaps) lines() []gapLine {
 	var ls []gapLine
 	if g.Unknown {
-		ls = append(ls, gapLine{"skipped", "error", "unknown: the model is from an earlier version of depviewer, which did not record it"})
+		ls = append(ls, gapLine{"skipped", "error", "unknown: the model does not say it, like one from an earlier version of depviewer"})
 	}
 	for _, s := range g.Skipped {
 		ls = append(ls, gapLine{"skipped", "error", s.Module + " (" + s.Language + "): " + s.Reason})
