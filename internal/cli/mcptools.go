@@ -39,13 +39,14 @@ var mcpArgs = map[string]mcpArg{
 	"level":           {"string", "--level", "the level of the answer: module, package, file or type"},
 	"noTests":         {"boolean", "--no-tests", "leave test code out"},
 	"classpath":       {"string", "--cp", "scan option: extra classpath for Java and Kotlin libraries"},
+	"classes":         {"boolean", "--classes", "scan option: also read the compiled classes of a build; Java code next to Kotlin needs it together with classpath"},
 	"title":           {"string", "--title", "scan option: the model's title"},
 	"views":           {"string", "--views", "scan option: an architecture file whose views the viewer shows"},
 	"allowIncomplete": {"boolean", "--allow-incomplete", "write the baseline although the scan skipped code; it then loses the entries of that code"},
 	"exclude":         {"array", "--exclude", "scan option: globs of folders and files to leave out of the scan (FR-116)"},
 }
 
-var queryScan = []string{"model", "noTests", "classpath", "title", "exclude"}
+var queryScan = []string{"model", "noTests", "classpath", "classes", "title", "exclude"}
 
 // gapsHint tells an agent that an answer can miss code (FR-148).
 const gapsHint = "gaps says what the scan did not see, and its causes what to try: an answer can miss dependencies of that code."
@@ -53,15 +54,15 @@ const gapsHint = "gaps says what the scan did not see, and its causes what to tr
 var mcpTools = []*mcpTool{
 	{name: "scan", description: "Scans project folders into a model (.json) or the viewer (.html); returns the scan's log. " +
 		"Write the model once and pass it as model to check and the queries, so they need no scan.",
-		words: []string{"out"}, options: []string{"noTests", "classpath", "title", "views", "exclude"}, folders: "folders", failsAt: 1},
+		words: []string{"out"}, options: []string{"noTests", "classpath", "classes", "title", "views", "exclude"}, folders: "folders", failsAt: 1},
 	{name: "check", description: "Checks the code against the rules of the architecture file; returns the JSON report of " +
 		"check --format json. Violations with baselined false are not in the baseline. gaps says what the scan did not see, and its causes what to try: " +
 		"with skipped code, no violations prove nothing.",
-		command: []string{"check", "--format", "json"}, options: []string{"rules", "view", "baseline", "before", "failOn", "model", "noTests", "classpath", "title", "exclude"},
+		command: []string{"check", "--format", "json"}, options: []string{"rules", "view", "baseline", "before", "failOn", "model", "noTests", "classpath", "classes", "title", "exclude"},
 		folders: "folders", failsAt: 2, readOnly: true, reports: true},
 	{name: "update_baseline", description: "Records the violations there are now in a baseline file, so that check later " +
 		"reports only the new ones as not baselined (check --update-baseline). Call it before you change code.",
-		command: []string{"check", "--update-baseline"}, words: []string{"baseline"}, options: []string{"rules", "view", "model", "noTests", "classpath", "title", "exclude", "allowIncomplete"},
+		command: []string{"check", "--update-baseline"}, words: []string{"baseline"}, options: []string{"rules", "view", "model", "noTests", "classpath", "classes", "title", "exclude", "allowIncomplete"},
 		folders: "folders", failsAt: 2},
 	{name: "describe", description: "Describes the architecture file in a few lines: its groups, what puts code in them, and its rules.",
 		command: []string{"describe"}, options: []string{"rules", "view"}, folders: "folder", failsAt: 2, readOnly: true},

@@ -123,25 +123,71 @@ func TestMCPToolList(t *testing.T) {
 	}
 }
 
+// TestMCPClasses: every tool with classpath takes classes too (FR-163), and only those.
+func TestMCPClasses(t *testing.T) {
+	with := 0
+	for _, x := range toolList() {
+		tool := x.(*jsonv.Object)
+		props := tool.Get("inputSchema").(*jsonv.Object).Get("properties").(*jsonv.Object)
+		classes, ok := props.Get("classes").(*jsonv.Object)
+		if hasCP := props.Get("classpath") != nil; ok != hasCP {
+			t.Errorf("%s: classpath %v, classes %v", tool.Get("name"), hasCP, ok)
+		}
+		if ok {
+			with++
+			if classes.Get("type") != "boolean" {
+				t.Errorf("%s: classes is %v", tool.Get("name"), classes.Get("type"))
+			}
+		}
+	}
+	if with != 8 {
+		t.Errorf("%d tools with classes, want 8", with)
+	}
+}
+
+// TestMCPClassesWithModel: classes with a model is the command line's error (FR-163).
+func TestMCPClassesWithModel(t *testing.T) {
+	for _, c := range []struct{ tool, args, want string }{
+		{"check", `{"model": "m.json", "rules": "r.json", "classes": true}`, "--classes only applies when check scans project directories"},
+		{"query_cycles", `{"model": "m.json", "classes": true}`, "--classes only applies when query scans project directories"},
+	} {
+		args, err := jsonv.Parse(c.args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		line, err := findTool(c.tool).commandLine(args.(*jsonv.Object))
+		if err != nil {
+			t.Errorf("%s: %v", c.tool, err)
+			continue
+		}
+		if code, _, errOut := scanWith(line...); code != 2 || !strings.Contains(errOut, c.want) {
+			t.Errorf("%s with a model: %d %q", c.tool, code, errOut)
+		}
+	}
+}
+
 // TestMCPCommandLines: each tool runs the command line of the CLI that matches its arguments.
 func TestMCPCommandLines(t *testing.T) {
 	for _, c := range []struct {
 		tool, args string
 		want       []string
 	}{
-		{"scan", `{"out": "deps.json", "folders": ["a", "b"], "noTests": true, "classpath": "x.jar", "title": "T", "views": "v.json"}`,
-			[]string{"-o", "deps.json", "--no-tests", "--cp", "x.jar", "--title", "T", "--views", "v.json", "a", "b"}},
+		{"scan", `{"out": "deps.json", "folders": ["a", "b"], "noTests": true, "classpath": "x.jar", "classes": true, "title": "T", "views": "v.json"}`,
+			[]string{"-o", "deps.json", "--no-tests", "--cp", "x.jar", "--classes", "--title", "T", "--views", "v.json", "a", "b"}},
 		{"check", `{"rules": "r.json", "view": "v", "baseline": "b.json", "before": "old.json", "failOn": "warning", "model": "m.json", "noTests": false}`,
 			[]string{"check", "--format", "json", "--rules", "r.json", "--view", "v", "--baseline", "b.json", "--before", "old.json", "--fail-on", "warning", "--model", "m.json"}},
 		{"check", `{}`, []string{"check", "--format", "json"}},
+		{"check", `{"classpath": "c", "classes": true, "folders": ["p"]}`, []string{"check", "--format", "json", "--cp", "c", "--classes", "p"}},
+		{"check", `{"classpath": "c", "classes": false}`, []string{"check", "--format", "json", "--cp", "c"}},
 		{"update_baseline", `{"baseline": "b.json", "model": "m.json", "rules": "r.json", "view": "v"}`,
 			[]string{"check", "--update-baseline", "--baseline", "b.json", "--rules", "r.json", "--view", "v", "--model", "m.json"}},
+		{"update_baseline", `{"baseline": "b.json", "classpath": "c", "classes": true}`, []string{"check", "--update-baseline", "--baseline", "b.json", "--cp", "c", "--classes"}},
 		{"scan", `{"out": "-d.json", "title": "-T"}`, []string{"-o", "-d.json", "--title", "-T"}}, // an option's value may start with -
 		{"describe", `{"folder": "p", "view": "v"}`, []string{"describe", "--view", "v", "p"}},
 		{"query_dependents", `{"selector": "package:a", "level": "file", "folders": ["p"]}`, []string{"query", "dependents", "--format", "json", "package:a", "--level", "file", "p"}},
 		{"query_dependencies", `{"selector": "type:a.A", "model": "m.json", "noTests": true}`, []string{"query", "dependencies", "--format", "json", "type:a.A", "--model", "m.json", "--no-tests"}},
 		{"query_path", `{"from": "package:a", "to": "package:b", "model": "m.json"}`, []string{"query", "path", "--format", "json", "package:a", "package:b", "--model", "m.json"}},
-		{"query_cycles", `{"level": "type", "title": "T", "classpath": "c"}`, []string{"query", "cycles", "--format", "json", "--level", "type", "--cp", "c", "--title", "T"}},
+		{"query_cycles", `{"level": "type", "title": "T", "classpath": "c", "classes": true}`, []string{"query", "cycles", "--format", "json", "--level", "type", "--cp", "c", "--classes", "--title", "T"}},
 		{"is_allowed", `{"from": "package:a", "to": "ext:java.util", "rules": "r.json", "view": "v", "model": "m.json"}`,
 			[]string{"query", "allowed", "--format", "json", "package:a", "ext:java.util", "--rules", "r.json", "--view", "v", "--model", "m.json"}},
 	} {
@@ -188,6 +234,8 @@ func TestMCPBadArguments(t *testing.T) {
 		{"check", `{"selector": "package:a"}`, `check takes no argument "selector"`},
 		{"check", `{"rules": 5}`, "argument rules must be a string"},
 		{"check", `{"noTests": "yes"}`, "argument noTests must be true or false"},
+		{"check", `{"classes": "yes"}`, "argument classes must be true or false"},
+		{"describe", `{"classes": true}`, `describe takes no argument "classes"`},
 		{"check", `{"folders": "p"}`, "argument folders must be an array of strings"},
 		{"check", `{"folders": ["p", 1]}`, "argument folders must be an array of strings"},
 		{"query_path", `{"from": "package:a"}`, "argument to is required"},

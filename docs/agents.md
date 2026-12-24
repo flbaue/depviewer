@@ -133,9 +133,9 @@ violations prove nothing:
 2. If you may run what `fix` suggests, such as `dart pub get`, do it and scan again. depviewer never runs it.
 3. If the gap stays, tell the human what the scan did not see, with its message.
 
-Java code next to Kotlin gives `java-kotlin-references` until you build the project and scan it on the command line
-with `--classes --cp` and the compiled classes of all modules. The MCP tools have no option for `--classes`. With the
-classes only in `classpath`, some links go to the Kotlin class instead of its member, and no gap says so. Build again
+Java code next to Kotlin gives `java-kotlin-references` until you build the project and scan it with `--classes --cp`
+and the compiled classes of all modules. Over MCP, pass `classes: true` together with `classpath`. With the classes
+only in `--cp` or `classpath`, some links to Kotlin members are missing, and no gap says so. Build again
 after each change, because a scan with old classes reports no gap. If you cannot build, tell the human what `limits` names: some calls and accesses in expressions that use Kotlin code
 or its types are not recorded, so a violation there does not show.
 
@@ -400,15 +400,16 @@ root.
 | Tool | Runs | Arguments |
 |---|---|---|
 | `describe` | `describe` | `rules`, `view`, `folder` |
-| `scan` | `-o <out>` | `out` (required), `folders`, `noTests`, `classpath`, `title`, `views` |
-| `check` | `check --format json` | `folders` or `model`, `rules`, `view`, `baseline`, `before`, `failOn`, `noTests`, `classpath`, `title` |
-| `update_baseline` | `check --update-baseline` | `baseline` (required), `folders` or `model`, `rules`, `view`, `noTests`, `classpath`, `title`, `allowIncomplete` |
+| `scan` | `-o <out>` | `out` (required), `folders`, `noTests`, `classpath`, `classes`, `title`, `exclude`, `views` |
+| `check` | `check --format json` | `folders` or `model`, `rules`, `view`, `baseline`, `before`, `failOn`, `noTests`, `classpath`, `classes`, `title`, `exclude` |
+| `update_baseline` | `check --update-baseline` | `baseline` (required), `folders` or `model`, `rules`, `view`, `noTests`, `classpath`, `classes`, `title`, `exclude`, `allowIncomplete` |
 | `is_allowed` | `query allowed --format json` | `from`, `to` (required), `rules`, `view`, `folders` or `model`, `noTests` |
 | `query_dependents`, `query_dependencies` | `query dependents`, `query dependencies` | `selector` (required), `level`, `folders` or `model`, `noTests` |
 | `query_path` | `query path` | `from`, `to` (required), `level`, `folders` or `model`, `noTests` |
 | `query_cycles` | `query cycles` | `level`, `folders` or `model`, `noTests` |
 
-The queries also take `classpath` and `title`, which apply when they scan. A selector or folder must
+`is_allowed` and the queries also take `classpath`, `classes`, `title` and `exclude`. These four apply only when a tool
+scans: with `model` they are an error. A selector or folder must
 not start with `-`, which the command line would read as an option: name such a folder `./-x`. A tool's text is the JSON
 the command prints, the text of `describe`, or the log of `scan`. When the command fails, as on a
 selector that selects nothing, the result is an error whose text is the command's message. An
