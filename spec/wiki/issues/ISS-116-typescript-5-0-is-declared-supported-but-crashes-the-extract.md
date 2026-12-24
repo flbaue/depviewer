@@ -6,7 +6,7 @@ status: open
 created: 2026-12-24
 updated: 2026-12-24
 sources: []
-related: ["[[BB-009-typescript-extractor]]"]
+related: ["[[BB-009-typescript-extractor]]", "[[QR-017-every-supported-toolchain-version-is-tested]]"]
 tags: [issue]
 severity: major
 kind: gap

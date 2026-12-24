@@ -198,6 +198,7 @@ The extractors grow from name-based Kotlin to the Kotlin compiler, and to C#, Py
 
 - [FR-146 Tell external packages of different ecosystems apart](../spec/wiki/functional-requirements/FR-146-tell-external-packages-of-different-ecosystems-apart.md)
 - [FR-052 Analyse Kotlin with the Kotlin compiler](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md)
+- [FR-161 Use only the project's TypeScript](../spec/wiki/functional-requirements/FR-161-use-only-the-project-s-typescript.md)
 - [FR-054 Analyse C#](../spec/wiki/functional-requirements/FR-054-analyse-c.md)
 - [FR-055 Analyse Python](../spec/wiki/functional-requirements/FR-055-analyse-python.md)
 - [FR-056 Analyse Swift](../spec/wiki/functional-requirements/FR-056-analyse-swift.md)

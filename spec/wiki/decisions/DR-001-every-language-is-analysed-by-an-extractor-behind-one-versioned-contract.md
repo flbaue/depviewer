@@ -2,9 +2,9 @@
 id: DR-001
 type: decision-record
 title: Every language is analysed by an extractor behind one versioned contract
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-24
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-025-github-issue-9-evaluate-the-architecture-for-adding-new-languages]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
 related: ["[[CC-002-extractor-contract]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[FR-051-analyse-more-languages]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]", "[[ISS-014-does-this-wiki-replace-docs-specs-and-docs-adr]]", "[[SOL-002-each-language-is-analysed-by-its-own-toolchain]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]", "[[ISS-024-small-contradictions-between-pages]]"]
 tags: [decision-record]
@@ -74,3 +74,7 @@ Java- and Kotlin-only scans give identical JSON before and after the move, excep
 ## More Information
 
 Migration, one issue each: contract spec and conformance test ([[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor|issue #10]]), once-per-scan TypeScript ([[SRC-027-github-issue-11-run-extractors-once-per-scan-typescript-monorepo-links|issue #11]]), toolchain selection and provenance ([[SRC-028-github-issue-12-toolchain-selection-user-s-first-pinned-fallback-and-analysis-prov|issue #12]]), `jvm` extractor ([[SRC-029-github-issue-13-move-java-and-kotlin-into-a-jvm-extractor-behind-the-contract|issue #13]]), exact Kotlin ([[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv|issue #7]]), new languages ([[SRC-030-github-issue-14-language-go|issue #14]] to [[SRC-033-github-issue-17-language-swift|issue #17]]). Open questions: [[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]], [[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]], [[ISS-007-should-the-provenance-record-the-extractors-own-version]]. Original: `raw/ingested/docs-adr/0001-language-support.md`.
+
+### Amendment (2026-12-24)
+
+The order of toolchains loses its last step, the pinned download: a scan uses only what the project and its environment have ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]). [[FR-161-use-only-the-project-s-typescript]] removes it for TypeScript, and [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] plans none for Kotlin. The zero setup that spoke against option 4 no longer weighs more: TypeScript and JavaScript projects need a supported TypeScript, and Java projects still need only a JDK.

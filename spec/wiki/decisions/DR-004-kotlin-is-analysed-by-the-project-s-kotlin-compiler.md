@@ -2,7 +2,7 @@
 id: DR-004
 type: decision-record
 title: Kotlin is analysed by the project's Kotlin compiler
-status: draft
+status: accepted
 created: 2026-12-24
 updated: 2026-12-24
 sources: []

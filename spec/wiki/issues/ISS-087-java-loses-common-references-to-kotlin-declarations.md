@@ -6,7 +6,7 @@ status: resolved
 created: 2026-12-24
 updated: 2026-12-24
 sources: []
-related: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
+related: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-062-link-java-references-to-kotlin-declarations]]"]
 tags: [issue]
 severity: major
 kind: gap
