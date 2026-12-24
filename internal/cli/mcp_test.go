@@ -123,8 +123,7 @@ func TestMCPToolList(t *testing.T) {
 	}
 }
 
-// TestMCPClasses: every tool with classpath takes classes too (FR-163), and only those; with a model it is
-// the command line's error.
+// TestMCPClasses: every tool with classpath takes classes too (FR-163), and only those.
 func TestMCPClasses(t *testing.T) {
 	with := 0
 	for _, x := range toolList() {
@@ -144,6 +143,10 @@ func TestMCPClasses(t *testing.T) {
 	if with != 8 {
 		t.Errorf("%d tools with classes, want 8", with)
 	}
+}
+
+// TestMCPClassesWithModel: classes with a model is the command line's error (FR-163).
+func TestMCPClassesWithModel(t *testing.T) {
 	for _, c := range []struct{ tool, args, want string }{
 		{"check", `{"model": "m.json", "rules": "r.json", "classes": true}`, "--classes only applies when check scans project directories"},
 		{"query_cycles", `{"model": "m.json", "classes": true}`, "--classes only applies when query scans project directories"},
