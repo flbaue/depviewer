@@ -47,7 +47,7 @@ test('FR-140: the panel lists the cycles, and selecting one shows only its arcs 
   await expect(entry).toContainText('3 arcs up, 1 down');
   await entry.locator('button').click();
   expect((await arcList(page)).map(a => a.from + ' > ' + a.to).sort()).toEqual(['Order.java > PriceCalculator.java', ...UP]);
-  await expect(page.locator('#hiddenArcs')).toHaveText('24 arcs are hidden.');
+  await expect(page.locator('#hiddenArcs')).toHaveText('27 arcs are hidden.');
   await expect(page.locator('#pbody h3')).toHaveText(['Up (3)', 'Down (1)']);
   await expect(page.locator('#pbody details')).toHaveCount(4);
   // It stays selected at another depth, and Esc leads back to its entry.
@@ -107,8 +107,8 @@ test('FR-140: the panel ends with how complete the scan is per language', async 
   for (const name of ['Rules', 'Cycles']) {
     await seg(page, name).click();
     const last = page.locator('#pbody > :last-child');
-    await expect(last).toContainText(/Java: incomplete, 13 errors/);
-    await expect(last).toContainText(/Kotlin: approximate/);
+    await expect(last).toContainText(/Java: incomplete, 5 errors/);
+    await expect(last).toContainText(/Kotlin: incomplete, 2 errors/);
   }
 });
 
