@@ -280,7 +280,6 @@ s = json.load(open(sys.argv[1]))["skipped"]
 sys.exit(0 if [(x["module"], x["language"], x["causes"][0]["code"]) for x in s] == [("app", "kotlin", "toolchain-missing")] and "2.2 to 2.5" in s[0]["reason"] else str(s))
 ' "$L.old.json" || { cat "$L.old.log"; fail "Kotlin code is not skipped without a supported compiler"; }
 grep -q 'Kotlin 2.1.21 (path: .*) is not supported (needs 2.2 to 2.5), trying the next one' "$L.old.log" || { cat "$L.old.log"; fail "the unsupported Kotlin compiler is not named"; }
-chmod +x "$OUT/tools/kotlinc-2.4.0/kotlinc/bin/kotlinc"   # jar, which unpacked it, drops this
 (DV_KOTLIN="$H/new"; PATH="$(pwd -P)/$OUT/tools/kotlinc-2.4.0/kotlinc/bin:$PATH"; dv -o "$L.next.json" "$P/.." > "$L.next.log" 2>&1) || { cat "$L.next.log"; fail "scan with an unsupported DEPVIEWER_KOTLIN failed"; }
 grep -q 'Kotlin 9.0.0 (override: .*) is not supported' "$L.next.log" && grep -q '^java: Kotlin 2.4.0 (path: .*) for app$' "$L.next.log" || { cat "$L.next.log"; fail "the next Kotlin compiler is not used"; }
 }

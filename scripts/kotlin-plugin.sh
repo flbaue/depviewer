@@ -25,7 +25,8 @@ if [ "$(cat build/kotlin/sources 2>/dev/null)" = "$sources" ]; then exit 0; fi
 rm -rf build/kotlin
 mkdir -p build/kotlin "$tools"
 
-# download <version> <sha256>: the compiler, in build/tools/kotlinc-<version>/kotlinc.
+# download <version> <sha256>: the compiler, in build/tools/kotlinc-<version>/kotlinc. jar, which unpacks
+# it, drops the executable bit of kotlinc, without which a scan does not find the compiler on the PATH.
 download() {
   zip=$tools/kotlin-compiler-$1.zip
   if [ ! -f "$zip" ]; then
@@ -34,9 +35,9 @@ download() {
   fi
   got=$(sha "$zip")
   [ "${got%% *}" = "$2" ] || { rm -f "$zip"; echo "kotlin-plugin.sh: kotlin-compiler-$1.zip: SHA-256 ${got%% *}, expected $2" >&2; return 1; }
-  [ ! -f "$tools/kotlinc-$1/kotlinc/lib/kotlin-compiler.jar" ] || return 0
+  if [ -f "$tools/kotlinc-$1/kotlinc/lib/kotlin-compiler.jar" ]; then chmod +x "$tools/kotlinc-$1/kotlinc/bin/kotlinc"; return; fi
   rm -rf "$tools/kotlinc-$1.$$" "$tools/kotlinc-$1" && mkdir -p "$tools/kotlinc-$1.$$"
-  (cd "$tools/kotlinc-$1.$$" && "$JAR" xf "$zip") && mv "$tools/kotlinc-$1.$$" "$tools/kotlinc-$1"
+  (cd "$tools/kotlinc-$1.$$" && "$JAR" xf "$zip" && chmod +x kotlinc/bin/kotlinc) && mv "$tools/kotlinc-$1.$$" "$tools/kotlinc-$1"
 }
 
 # compile <group> <version>: build/kotlin/plugin-<group>.jar.
