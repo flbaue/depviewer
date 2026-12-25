@@ -2,9 +2,9 @@
 id: ISS-086
 type: issue
 title: Kotlin constructor parameters are unknown in initialisers
-status: open
+status: resolved
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 sources: []
 related: ["[[BB-008-kotlin-scanner]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-25
 ---
 
 # Kotlin constructor parameters are unknown in initialisers
@@ -28,4 +28,4 @@ resolved: null
 1. Add the parameters of the primary constructor to the scope of these three places. (Recommended.)
 2. Leave it to [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] and name the limit in `docs/languages.md`. No code changes, but the results stay wrong until then.
 
-**Resolution.** Open.
+**Resolution.** Outdated: it only concerned the analysis by name, which [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] replaced with the Kotlin compiler. The examples above give the right links in a scan with Kotlin 2.4.0 on 2026-12-25 at commit `3c0cb2b`. Closed on the maintainer's word of 2026-12-25 that such Issues are outdated.

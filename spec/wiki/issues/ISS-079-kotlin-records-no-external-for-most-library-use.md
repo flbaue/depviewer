@@ -2,9 +2,9 @@
 id: ISS-079
 type: issue
 title: Kotlin records no external for most library use
-status: open
+status: resolved
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 sources: []
 related: ["[[BB-008-kotlin-scanner]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-25
 ---
 
 # Kotlin records no external for most library use
@@ -34,4 +34,4 @@ A Kotlin function that calls an imported `transaction { }` and `DriverManager` f
 1. Record an import that matches no declaration of the project as an external when its name is used. For a star import, record the package when an unresolved capitalised name is used. Resolve JDK names against the running JDK. (Recommended.)
 2. Leave it to [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] and name the limit in `docs/languages.md`. No code changes, but the results stay wrong until then.
 
-**Resolution.** Open.
+**Resolution.** Outdated: it only concerned the analysis by name, which [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] replaced with the Kotlin compiler. The examples above give the right links in a scan with Kotlin 2.4.0 on 2026-12-25 at commit `3c0cb2b`. Closed on the maintainer's word of 2026-12-25 that such Issues are outdated.
