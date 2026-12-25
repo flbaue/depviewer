@@ -91,8 +91,10 @@ final class KotlinStubs {
         String type = key.substring(0, dot), head = all.get(type), same = key.substring(0, key.indexOf(')') + 1), name = key.substring(dot + 1, paren);
         if (!others.containsKey(type) || others.keySet().stream().anyMatch(k -> k.startsWith(same))) return false;
         int count = Type.getArgumentTypes(key.substring(paren)).length;
+        boolean open = all.get(key).contains("abstract ");
+        if (open && supers(head).anyMatch(t -> all.entrySet().stream().anyMatch(e -> e.getKey().startsWith(t + same.substring(dot)) && e.getValue().contains("abstract ")))) return true;
         boolean code = supers(head).anyMatch(t -> has(t, name, count, false, all)), any = code || supers(head).anyMatch(t -> has(t, name, count, true, all));
-        return all.get(key).contains("abstract ") ? any && !code : FINAL.matcher(head).find() ? any : code;
+        return open ? any && !code : FINAL.matcher(head).find() ? any : code;
     }
 
     private static Stream<String> supers(String head) {

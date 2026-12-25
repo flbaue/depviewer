@@ -33,6 +33,11 @@ const val PLUGIN = "depviewer"
  * stops after its analysis and writes nothing.
  */
 object Run {
+    private val version = org.jetbrains.kotlin.config.KotlinCompilerVersion.VERSION.split('.', '-').take(2).map { it.toIntOrNull() ?: 0 }
+
+    /** Whether the project's Kotlin is at least this one. */
+    fun since(major: Int, minor: Int) = version[0] > major || version[0] == major && version[1] >= minor
+
     /** Takes the rows KotlinModel reads: declarations, references and names for Java. */
     lateinit var rows: Consumer<Array<String>>
     /** Takes "file\nclass name" and the bytes of a class for javac. */

@@ -4,9 +4,12 @@
 package depviewer.kotlin
 
 import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.fir.FirSession
 import org.jetbrains.kotlin.fir.containingClassLookupTag
 import org.jetbrains.kotlin.fir.declarations.*
+import org.jetbrains.kotlin.fir.declarations.utils.isCompanion
+import org.jetbrains.kotlin.fir.declarations.utils.modality
 import org.jetbrains.kotlin.fir.resolve.ScopeSession
 import org.jetbrains.kotlin.fir.resolve.lookupSuperTypes
 import org.jetbrains.kotlin.fir.scopes.FirTypeScope
@@ -37,8 +40,10 @@ class Inherited(private val c: FirRegularClass, private val session: FirSession,
         members.overridesGeneric = ::overridesGeneric
     }
 
+    private val companion = c.declarations.firstOrNull { it is FirRegularClass && it.isCompanion }?.let { (it as FirRegularClass).symbol.toLookupTag() }
+
     private fun overridesGeneric(d: FirCallableDeclaration): Boolean {
-        if (d !in c.declarations && d.origin != FirDeclarationOrigin.Delegated && d.origin !is FirDeclarationOrigin.SubstitutionOverride) return false
+        if (d.symbol.containingClassLookupTag().let { it != null && it == companion }) return false
         var found = false
         fun look(s: FirCallableSymbol<*>): ProcessorAction {
             val type = s.unwrapFakeOverrides().fir.returnTypeRef.coneTypeOrNull?.lowerBoundIfFlexible()
@@ -82,17 +87,26 @@ class Inherited(private val c: FirRegularClass, private val session: FirSession,
     private fun renamed(r: Renamed) {
         val member = find(r) ?: return
         val d = member.fir
+        if (isInterface && d.modality == Modality.ABSTRACT && !Run.since(2, 4)) return
         val here = d in c.declarations || d.origin == FirDeclarationOrigin.Delegated && own(member)
-        if (!here && (isInterface || r.of in parents && parent?.fir?.origin !is FirDeclarationOrigin.Java && parent?.classId?.asFqNameString() != r.of)) return   // the superclass has them
+        if (!here && (isInterface || r.of in parents && parent?.fir?.origin !is FirDeclarationOrigin.Java && parent?.classId?.asFqNameString() != r.of && !narrowed(r, d))) return   // the superclass has them
         val params = r.params.map { Signatures.Mapped(it, it) }
         if (d is NamedFunction) {
             if (r.kotlin == r.java && d.valueParameters.map { types.parameter(it.returnTypeRef.coneType).descriptor } == r.params.toList()) return   // the same method
             if (!here) members.function(d, false)
-            members.added(r.java, params, types.result(d.returnTypeRef.coneType), d)
+            val type = d.returnTypeRef.coneType
+            members.added(r.java, params, if (type.isPrimitive && r.kotlin == r.java && overridesGeneric(d)) types.boxed(type) else types.result(type), d)
         } else if (d is FirProperty) {
             if (!here) members.accessors(d, false) { true }
             members.added(r.java, params, types.result(d.returnTypeRef.coneType), d)
         }
+    }
+
+    /** Whether the superclass has no method of its own for the member, as its parameter is still any object there. */
+    private fun narrowed(r: Renamed, d: FirCallableDeclaration): Boolean {
+        if (r.params.toList() != listOf(OBJECT) || d !is NamedFunction) return false
+        val argument = parent?.let { supertypes(it.fir) }?.get(r.of)?.typeArguments?.getOrNull(if (r.java == "containsValue") 1 else 0)?.type ?: return false
+        return types.parameter(argument).descriptor == OBJECT
     }
 
     private fun find(r: Renamed): FirCallableSymbol<*>? {
