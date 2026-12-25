@@ -1,0 +1,2 @@
+fun noPackage() {}
+class NoPackage

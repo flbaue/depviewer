@@ -38,7 +38,7 @@ class Inherited(private val c: FirRegularClass, private val session: FirSession,
     }
 
     private fun overridesGeneric(d: FirCallableDeclaration): Boolean {
-        if (d !in c.declarations && d.origin != FirDeclarationOrigin.Delegated) return false
+        if (d !in c.declarations && d.origin != FirDeclarationOrigin.Delegated && d.origin !is FirDeclarationOrigin.SubstitutionOverride) return false
         var found = false
         fun look(s: FirCallableSymbol<*>): ProcessorAction {
             val type = s.unwrapFakeOverrides().fir.returnTypeRef.coneTypeOrNull?.lowerBoundIfFlexible()
@@ -108,43 +108,58 @@ class Inherited(private val c: FirRegularClass, private val session: FirSession,
 
     private fun FirCallableSymbol<*>.isOf(r: Renamed) = containingClassLookupTag()?.classId?.asFqNameString() == r.of
 
-    private fun argument(of: String, i: Int): Signatures.Mapped = supers.getValue(of).typeArguments.getOrNull(i)?.type?.let(types::boxed) ?: ANY
+    private fun type(of: String, i: Int): ConeKotlinType? = supers.getValue(of).typeArguments.getOrNull(i)?.type
+
+    /** A type argument of a supertype, inside another type. */
+    private fun argument(of: String, i: Int): Signatures.Mapped = type(of, i)?.let(types::boxed) ?: ANY
+
+    /** The same as the type of a parameter, where a number is not an object. */
+    private fun parameter(of: String, i: Int): Signatures.Mapped = type(of, i)?.let { types.parameter(it) } ?: ANY
+
+    /** The same as the type of a result, which has no wildcards. */
+    private fun result(of: String, i: Int): Signatures.Mapped = type(of, i)?.let { if (it.isPrimitive || types.manglesResult(it)) types.boxed(it) else types.result(it) } ?: ANY
+
+    /** Whether Java code cannot write the name of a member with the type argument as a parameter or result. */
+    private fun mangled(of: String, i: Int) = type(of, i)?.let(types::manglesResult) == true
 
     /** Whether the class is the first to implement the type, and not the one that can be changed. */
     private fun first(type: String, mutable: String) = "kotlin.collections.$type" in supers && "kotlin.collections.$type" !in parents && "kotlin.collections.$mutable" !in supers
 
     /** The methods that change something, which Java's types have and Kotlin's do not. They only throw. */
     private fun readOnly() {
-        if (first("Iterable", "MutableIterable") && !first("List", "MutableList")) members.added("iterator", listOf(), of("java/util/Iterator", argument(ITERABLE, 0)))
+        if (first("Iterable", "MutableIterable") && !first("List", "MutableList")) members.added("iterator", listOf(), of("java/util/Iterator", result(ITERABLE, 0)))
         if (first("Collection", "MutableCollection")) {
-            val e = argument(COLLECTION, 0)
-            members.added("add", listOf(e), BOOLEAN)
+            if (!mangled(COLLECTION, 0)) members.added("add", listOf(parameter(COLLECTION, 0)), BOOLEAN)
             members.added("remove", listOf(ANY), BOOLEAN)
-            members.added("addAll", listOf(some(e)), BOOLEAN)
+            members.added("addAll", listOf(some(argument(COLLECTION, 0))), BOOLEAN)
             for (n in listOf("removeAll", "retainAll")) members.added(n, listOf(Signatures.Mapped("Ljava/util/Collection;", "Ljava/util/Collection<*>;")), BOOLEAN)
             members.added("clear", listOf(), VOID)
         }
         if (first("List", "MutableList")) {
-            val e = argument(LIST, 0)
-            members.added("add", listOf(INT, e), VOID)
-            members.added("addAll", listOf(INT, some(e)), BOOLEAN)
-            members.added("set", listOf(INT, e), e)
-            members.added("remove", listOf(INT), e)
+            val p = parameter(LIST, 0)
+            val e = result(LIST, 0)
+            if (!mangled(LIST, 0)) {
+                members.added("add", listOf(INT, p), VOID)
+                members.added("set", listOf(INT, p), e)
+                members.added("remove", listOf(INT), if (p.descriptor.length == 1) p else e)
+            }
+            members.added("addAll", listOf(INT, some(argument(LIST, 0))), BOOLEAN)
             for (ps in listOf(listOf(), listOf(INT))) members.added("listIterator", ps, of("java/util/ListIterator", e))
             members.added("subList", listOf(INT, INT), of("java/util/List", e))
         }
         if (first("Map", "MutableMap")) {
             val k = argument(MAP, 0)
             val v = argument(MAP, 1)
-            members.added("put", listOf(k, v), v)
-            members.added("remove", listOf(ANY), v)
+            if (!mangled(MAP, 0) && !mangled(MAP, 1)) members.added("put", listOf(parameter(MAP, 0), parameter(MAP, 1)), result(MAP, 1))
+            members.added("remove", listOf(ANY), if (mangled(MAP, 1)) types.result(type(MAP, 1)!!) else result(MAP, 1))
             members.added("putAll", listOf(Signatures.Mapped("Ljava/util/Map;", "Ljava/util/Map<+${k.signature}+${v.signature}>;")), VOID)
             members.added("clear", listOf(), VOID)
         }
-        if (first("Map.Entry", "MutableMap.MutableEntry")) argument("kotlin.collections.Map.Entry", 1).let { members.added("setValue", listOf(it), it) }
-        if (first("ListIterator", "MutableListIterator")) argument("kotlin.collections.ListIterator", 0).let {
-            members.added("set", listOf(it), VOID)
-            members.added("add", listOf(it), VOID)
+        if (first("Map.Entry", "MutableMap.MutableEntry") && !mangled(ENTRY, 1)) members.added("setValue", listOf(parameter(ENTRY, 1)), result(ENTRY, 1))
+        if (first("ListIterator", "MutableListIterator")) {
+            if (!mangled(ITERATOR, 0)) for (n in listOf("set", "add")) members.added(n, listOf(parameter(ITERATOR, 0)), VOID)
+            members.added("hasNext", listOf(), BOOLEAN)
+            members.added("next", listOf(), result(ITERATOR, 0))
         }
         if (first("Iterator", "MutableIterator")) members.added("remove", listOf(), VOID)
     }
@@ -169,6 +184,8 @@ class Inherited(private val c: FirRegularClass, private val session: FirSession,
         const val COLLECTION = "kotlin.collections.Collection"
         const val LIST = "kotlin.collections.List"
         const val MAP = "kotlin.collections.Map"
+        const val ENTRY = "kotlin.collections.Map.Entry"
+        const val ITERATOR = "kotlin.collections.ListIterator"
         const val OBJECT = "Ljava/lang/Object;"
         val RENAMED = listOf(
             Renamed(COLLECTION, "size", "size"), Renamed(COLLECTION, "contains", "contains", OBJECT),

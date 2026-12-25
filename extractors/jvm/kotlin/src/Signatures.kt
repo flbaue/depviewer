@@ -37,7 +37,8 @@ class Signatures(private val session: FirSession) {
     /** What the compiler could not resolve is Object, so that Java code can use the rest of a declaration. So is a local class. */
     private val known = object : AbstractConeSubstitutor(session.typeContext) {
         override fun substituteType(type: ConeKotlinType): ConeKotlinType? =
-            if (type is ConeErrorType || type.classId?.isLocal == true) session.builtinTypes.nullableAnyType.coneType else null
+            if (type is ConeErrorType || type.classId?.isLocal == true) session.builtinTypes.nullableAnyType.coneType
+            else (type as? ConeRawType)?.lowerBound?.withArguments(emptyArray())   // a type of Java code that leaves out its type arguments
     }
 
     /** With plain, type arguments have no wildcards; with false they have them wherever Kotlin's types allow it. */
@@ -87,7 +88,7 @@ class Signatures(private val session: FirSession) {
         if (own.isEmpty()) return ""
         return own.joinToString("", "<", ">") { p ->
             val bounds = p.symbol.resolvedBounds.map { it.coneType }.filter { it !is ConeErrorType }
-            val (interfaces, classes) = bounds.partition { kind(it) == ClassKind.INTERFACE }
+            val (interfaces, classes) = bounds.partition { kind(it) == ClassKind.INTERFACE || it is ConeTypeParameterType }
             val first = classes.firstOrNull()?.let { ":" + boxed(it).signature } ?: if (interfaces.isEmpty()) ":Ljava/lang/Object;" else ":"
             p.name.asString() + first + interfaces.joinToString("") { ":" + boxed(it).signature }
         }

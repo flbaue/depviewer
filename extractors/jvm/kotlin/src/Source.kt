@@ -118,6 +118,13 @@ fun List<org.jetbrains.kotlin.fir.expressions.FirAnnotation>.has(name: String, s
 fun List<org.jetbrains.kotlin.fir.expressions.FirAnnotation>.stringArgument(name: String, session: org.jetbrains.kotlin.fir.FirSession, argument: String = "name"): String? =
     firstOrNull { it.toAnnotationClassId(session)?.asFqNameString() == name }?.literal(argument) as? String
 
+/** The name of the constant an annotation has for an argument. */
+fun List<org.jetbrains.kotlin.fir.expressions.FirAnnotation>.constant(name: String, session: org.jetbrains.kotlin.fir.FirSession, argument: String): String? =
+    firstOrNull { it.toAnnotationClassId(session)?.asFqNameString() == name }?.let { a ->
+        val value = a.argumentMapping.mapping[org.jetbrains.kotlin.name.Name.identifier(argument)] as? org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression
+        (value?.calleeReference as? org.jetbrains.kotlin.fir.references.FirNamedReference)?.name?.asString()
+    }
+
 /** What an annotation with one Boolean says, which is true if it is not given; null without the annotation. */
 fun List<org.jetbrains.kotlin.fir.expressions.FirAnnotation>.flag(name: String, argument: String, session: org.jetbrains.kotlin.fir.FirSession): Boolean? =
     firstOrNull { it.toAnnotationClassId(session)?.asFqNameString() == name }?.let { it.literal(argument) != false }

@@ -65,6 +65,10 @@ class Members(private val source: Source, private val types: Signatures, private
     private fun exposes(annotations: List<FirAnnotation>) =
         annotations.has(EXPOSE_BOXED, session) || owner?.annotations?.has(EXPOSE_BOXED, session) == true
 
+    /** Whether the compiler hides a member from Java code. */
+    private fun unseen(annotations: List<FirAnnotation>, typeParameters: List<FirTypeParameterRef>) = annotations.has("kotlin.jvm.JvmSynthetic", session) ||
+        annotations.constant("kotlin.Deprecated", session, "level") == "HIDDEN" || typeParameters.any { it.symbol.fir.isReified }
+
     /** Whether type arguments have no wildcards: as the nearest `@JvmSuppressWildcards` around a declaration says. */
     private fun plain(annotations: List<FirAnnotation>): Boolean? = (listOf(annotations) + listOfNotNull(owner).map { it.annotations } + outers.map { it.annotations })
         .firstNotNullOfOrNull { it.flag(WILDCARDS, "suppress", session) }
@@ -104,7 +108,7 @@ class Members(private val source: Source, private val types: Signatures, private
     /** A function of the class, also one that the compiler adds. */
     fun function(d: NamedFunction, static: Boolean) {
         val access = access(d.visibility) ?: return
-        if (d.annotations.has("kotlin.jvm.JvmSynthetic", session)) return
+        if (unseen(d.annotations, d.typeParameters)) return
         val named = jvmName(d.annotations)
         val receiver = d.receiverParameter?.typeRef?.coneType
         val result = d.returnTypeRef.coneType
@@ -217,12 +221,14 @@ class Members(private val source: Source, private val types: Signatures, private
     private fun isJvmField(d: FirProperty) = d.annotations.has(JVM_FIELD, session) || d.backingField?.annotations?.has(JVM_FIELD, session) == true
 
     private fun property(d: FirProperty, static: Boolean) {
-        if (hasField(d) && owner?.isCompanion != true) fieldOf(d, static || isObject)
+        // The class around a companion object has its fields. An interface has only copies of the constants.
+        if (hasField(d) && (owner?.isCompanion != true || d.isConst && outers.first().classKind.let { it == ClassKind.INTERFACE || it == ClassKind.ANNOTATION_CLASS })) fieldOf(d, static || isObject)
         val all = isObject && owner?.isCompanion != true && d.annotations.has(JVM_STATIC, session)
         accessors(d, static || all) { true }
     }
 
     private fun fieldOf(d: FirProperty, static: Boolean) {
+        if (unseen(d.annotations + d.backingField?.annotations.orEmpty(), emptyList())) return
         val access = access(if (d.isLateInit) d.setter?.visibility ?: d.visibility else d.visibility) ?: return
         val t = types.result(d.returnTypeRef.coneType)
         val value = if (d.isConst) constant(d, t.descriptor) else null
@@ -237,9 +243,11 @@ class Members(private val source: Source, private val types: Signatures, private
 
     private fun constant(d: FirProperty, descriptor: String): Any? {
         val v = (constantOf(d, session) as? FirLiteralExpression)?.value
-        val n = v as? Number
+        val n = when (v) { is UInt -> v.toLong(); is ULong -> v.toLong(); is UShort -> v.toLong(); is UByte -> v.toLong(); else -> v as? Number }   // from Kotlin 2.5 on
         return when (descriptor) {
-            "I", "S", "B" -> n?.toInt()
+            "I" -> n?.toInt()
+            "S" -> n?.toShort()?.toInt()   // an unsigned number can be too big
+            "B" -> n?.toByte()?.toInt()
             "J" -> n?.toLong()
             "F" -> n?.toFloat()
             "D" -> n?.toDouble()
@@ -275,13 +283,13 @@ class Members(private val source: Source, private val types: Signatures, private
         val capital = name.replaceFirstChar { if (it in 'a'..'z') it.uppercaseChar() else it }
         val getter = d.getter
         val named = getter?.let { jvmName(it.annotations) }
-        if (wanted(getter) && (named != null || !boxed || exposed || part)) access(getter?.visibility ?: d.visibility)?.let { a ->
+        if (wanted(getter) && !unseen(d.annotations + getter?.annotations.orEmpty(), d.typeParameters) && (named != null || !boxed || exposed || part)) access(getter?.visibility ?: d.visibility)?.let { a ->
             val shown = if (boxed && !exposed) types.result(type, plain) else mapped
             val n = named ?: internal(if (is_ || isRecord) name else "get$capital", d, getter?.visibility ?: d.visibility)
             method(n, a or flags, "", emptyList(), receiver, shown.descriptor, shown.signature, formal, d, getter?.annotations.orEmpty(), plain = plain)
         }
         val setter = d.setter
-        if (!d.isVar || !wanted(setter)) return
+        if (!d.isVar || !wanted(setter) || unseen(d.annotations + setter?.annotations.orEmpty(), d.typeParameters)) return
         val setName = setter?.let { jvmName(it.annotations) }
         val unboxed = types.mangles(type) && exposes(d.annotations + setter?.annotations.orEmpty())
         if (setName == null && types.mangles(type) && !unboxed) return

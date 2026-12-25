@@ -198,6 +198,17 @@ dv -o "$OUT/kotlin-$v.json" test/fixture > "$OUT/kotlin-$v.log" 2>&1 || { cat "$
 grep -q "^java: Kotlin $v (override: " "$OUT/kotlin-$v.log" || { cat "$OUT/kotlin-$v.log"; fail "the scan does not use Kotlin $v"; }
 python3 -I test/checks/jvm.py "$OUT/kotlin-$v.json" || fail "test/fixture with Kotlin $v"
 exact_kotlin; exact_java; java_inherits; java_forms; java_made; java_diamond; java_setters; java_sealed
+exact_stubs
+}
+
+# exact_stubs: the classes that depviewer writes for javac are those of kotlinc, in what Java code sees of them.
+exact_stubs() {
+dir="$OUT/kotlin-stubs$K" cp="$OUT/classes:$DV_KOTLIN/lib/kotlin-compiler.jar"
+rm -rf "$dir"; mkdir -p "$dir"
+"$DV_JDK/bin/javac" -Xlint:all -Werror --release 17 -cp "$cp" -d "$dir" test/checks/kotlinstubs/KotlinStubs.java || fail "KotlinStubs.java does not compile with Kotlin $v"
+set -- test/checks/kotlinstubs/app
+for n in exact-java java-inherits java-forms java-made java-diamond java-setters java-sealed; do set -- "$@" "$OUT/sets/$n$K/app"; done
+"$DV_JDK/bin/java" -cp "$dir:$cp" depviewer.KotlinStubs "$v" "$DV_KOTLIN" "$@" > "$dir.log" 2>&1 || { cat "$dir.log"; fail "the classes for javac are not those of kotlinc $v"; }
 }
 
 # exact_modules: classes with one name in two modules, Kotlin and Kotlin (K) or Kotlin and Java (J).
