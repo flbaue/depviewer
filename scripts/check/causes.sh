@@ -59,8 +59,9 @@ causes_of own "$W/java" java/other-errors
 causes_broken_off
 }
 
-# javac throws an exception on a cast to an interface whose own interface is missing. The first one ends its analysis,
-# the others come while the scan reads the trees: each costs the rest of its class, not the scan.
+# javac throws an exception on a cast to an interface whose own interface is missing, and the first one ends its analysis.
+# Each costs the rest of its class, not the scan: every such file is named, a class loses nothing by those it extends,
+# and the errors in classes that javac had not reached count too.
 causes_broken_off() {
 B="$W/broken/src/main/java/p"; mkdir -p "$B"
 printf 'package p;\n\ninterface To<T> extends gone.lib.Gone<T> { }\n' > "$B/To.java"
@@ -68,16 +69,22 @@ printf 'package p;\n\ninterface From<T> { }\n' > "$B/From.java"
 for c in One Two Three; do
   printf 'package p;\n\nclass %s {\n    Object before() { return new Used(); }\n    To<String> cast(From<String> f) { return (To<String>) f; }\n}\n' $c > "$B/$c.java"
 done
+for c in "Deep extends Mid" "Mid extends Top" Top; do
+  printf 'package p;\n\nclass %s {\n    Object before() { return new Used(); }\n    To<String> cast(From<String> f) { return (To<String>) f; }\n}\n' "$c" > "$B/${c%% *}.java"
+done
+printf 'package p;\n\nclass Late { void f() { other.miss.Lib.go(); } }\n' > "$B/Late.java"
 printf 'package p;\n\nclass Used { Object other() { return new Whole(); } }\n' > "$B/Used.java"
 printf 'package p;\n\nclass Whole { Object make() { return new Used(); } }\n' > "$B/Whole.java"
-causes_of broken "$W/broken" java/java-library-missing/gone.lib java/other-errors
+causes_of broken "$W/broken" java/java-library-missing/gone.lib java/java-library-missing/other.miss java/other-errors
 grep -q "^java: warning: analysis stopped early" "$W/broken.log" || { cat "$W/broken.log"; fail "javac does not break off, so this case tests nothing"; }
-[ "$(grep -c "^java: javac broke off in .*\.java: java.lang.NullPointerException" "$W/broken.log")" = 2 ] || { cat "$W/broken.log"; fail "the files in which javac broke off are not named once each"; }
+for c in One Two Three; do
+  [ "$(grep -c "^java: javac broke off in .*/$c\\.java: java.lang.NullPointerException" "$W/broken.log")" = 1 ] || { cat "$W/broken.log"; fail "$c.java, in which javac broke off, is not named once"; }
+done
 python3 -I -c '
 import json, sys
 d = json.load(open(sys.argv[1])); n = d["nodes"]
 have = {(n[e[0]].get("q"), n[e[1]].get("q")) for e in d["edges"]}
-want = {(f"p.{c}.before()", "p.Used") for c in ("One", "Two", "Three")} | {("p.Used.other()", "p.Whole"), ("p.Whole.make()", "p.Used")}
+want = {(f"p.{c}.before()", "p.Used") for c in ("One", "Two", "Three", "Deep", "Mid", "Top")} | {("p.Used.other()", "p.Whole"), ("p.Whole.make()", "p.Used")}
 members = {f"p.{c}.cast(From<String>)" for c in ("One", "Two", "Three")}
 lost = sorted(want - have) + sorted(members - {x.get("q") for x in n})
 sys.exit(f"missing: {lost}" if lost else 0)' "$W/broken.json" || fail "javac breaking off loses more than the rest of a class"

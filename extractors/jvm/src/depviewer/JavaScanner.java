@@ -41,10 +41,8 @@ final class JavaScanner {
     List<String> processing = List.of();
     /** Whether processors could run in the javac run that is scanned: the trees may then hold what they generated. */
     boolean processed;
-    Errors errors;
 
     void scan(Map<Path, Root> rootOfFile, String classpath, Errors errors) throws IOException {
-        this.errors = errors;
         JavaCompiler jc = ToolProvider.getSystemJavaCompiler();
         if (jc == null) throw new Failed("no Java compiler available - run with a JDK, not a JRE");
         List<String> opts = new ArrayList<>(List.of("-encoding", "UTF-8", "-nowarn", "-Xlint:none",
@@ -81,6 +79,7 @@ final class JavaScanner {
         if (dups.isEmpty()) {
             if (!classes.isEmpty()) pass = parse(jc, classes.before(opts, null), rootOfFile.keySet(), Map.of());
             pass = analyze(jc, classes.before(opts, null), pass, errors);
+            BrokenOff.finish(pass, null, rootOfFile, errors);
             pass.count(null, true, errors, rootOfFile, d -> false);
             scanUnits(pass.units, pass.task, null, null, rootOfFile);
             return;
@@ -91,6 +90,7 @@ final class JavaScanner {
         for (JavaGroups.Group g : JavaGroups.groups(pass.units, rootOfFile, dups, Trees.instance(pass.task).getSourcePositions())) {
             List<String> seen = classes.before(opts, g.place);
             JavaGroups.Pass gp = analyze(jc, seen, parse(jc, seen, g.files, g.texts), errors);
+            BrokenOff.finish(gp, g.scanned, rootOfFile, errors);
             gp.count(g.scanned, first, errors, rootOfFile,
                     d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).place, dups));
             first = false;
@@ -245,25 +245,6 @@ final class JavaScanner {
             this.pos = trees.getSourcePositions();
         }
 
-        /** Whether javac broke off in the file, which counts as one error. */
-        boolean broken;
-
-        /**
-         * The element of the current tree. When its analysis stopped early, javac analyses a class here, and
-         * can throw an exception again. It then keeps what it knows, so it is asked once more.
-         */
-        Element element() {
-            for (int tries = 0; tries < 2; tries++) {
-                try {
-                    return trees.getElement(getCurrentPath());
-                } catch (RuntimeException | AssertionError e) {
-                    if (!broken) errors.brokenOff(file, root, e);
-                    broken = true;
-                }
-            }
-            return null;
-        }
-
         int line(Tree t) {
             long p = pos.getStartPosition(cu, t);
             return p < 0 ? 0 : (int) lines.getLineNumber(p);
@@ -319,7 +300,7 @@ final class JavaScanner {
 
         @Override
         public Void visitClass(ClassTree ct, Void v) {
-            Element e = element();
+            Element e = trees.getElement(getCurrentPath());
             if (!(e instanceof TypeElement) || !isNamed((TypeElement) e)) return super.visitClass(ct, v);
             if (generated(ct, ct.getSimpleName(), 'c')) return null;   // e.g. Lombok's @Builder class
             TypeElement te = (TypeElement) e;
@@ -357,7 +338,7 @@ final class JavaScanner {
         public Void visitMethod(MethodTree mt, Void v) {
             if (generated(mt)) return null; // default constructors, record accessors...
             if (generated(mt, mt.getName().contentEquals("<init>") ? ((ClassTree) getCurrentPath().getParentPath().getLeaf()).getSimpleName() : mt.getName(), 'm')) return null;
-            Element e = element();
+            Element e = trees.getElement(getCurrentPath());
             if (!(e instanceof ExecutableElement) || !(e.getEnclosingElement() instanceof TypeElement)
                     || !isNamed((TypeElement) e.getEnclosingElement())) return super.visitMethod(mt, v);
             Node n = node(memberId(e), memberName(e), e.getKind() == ElementKind.CONSTRUCTOR ? "ctor" : "method", ctx.peek());
@@ -374,7 +355,7 @@ final class JavaScanner {
         @Override
         public Void visitVariable(VariableTree vt, Void v) {
             if (getCurrentPath().getParentPath().getLeaf() instanceof ClassTree) {
-                Element e = element();
+                Element e = trees.getElement(getCurrentPath());
                 if (e != null && e.getEnclosingElement() instanceof TypeElement && isNamed((TypeElement) e.getEnclosingElement())) {
                     if (generated(vt, vt.getName(), 'f')) return null;
                     Node n = node(memberId(e), e.getSimpleName().toString(),
@@ -418,7 +399,7 @@ final class JavaScanner {
 
         void ref(Tree t) {
             if (ctx.size() <= 1 || generated(t)) return;
-            Element e = element();
+            Element e = trees.getElement(getCurrentPath());
             if (e == null) return;
             int from = ctx.peek(), line = line(t);
             ElementKind k = e.getKind();

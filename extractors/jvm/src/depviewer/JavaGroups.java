@@ -10,6 +10,8 @@ import com.sun.source.tree.ParameterizedTypeTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.SourcePositions;
+import com.sun.source.util.TaskEvent;
+import com.sun.source.util.TaskListener;
 import com.sun.source.util.TreeScanner;
 import com.sun.source.util.Trees;
 
@@ -73,6 +75,8 @@ final class JavaGroups {
         final Diags diags = new Diags();
         final JavacTask task;
         final List<CompilationUnitTree> units = new ArrayList<>();
+        Throwable stopped;   // what ended the analysis early, null if nothing did
+        CompilationUnitTree last;   // the file javac analysed last
         Throwable unloaded;   // why a run with annotation processors could not start, null if it did or had none
 
         Pass(JavaCompiler jc, List<String> opts, Collection<Path> files, Map<Path, String> texts) throws java.io.IOException {
@@ -93,12 +97,16 @@ final class JavaGroups {
 
         /** Runs the processors and attributes the trees; returns what ended the run early, else null. */
         Throwable analyze() {
+            task.addTaskListener(new TaskListener() {
+                @Override
+                public void started(TaskEvent e) { if (e.getKind() == TaskEvent.Kind.ANALYZE) last = e.getCompilationUnit(); }
+            });
             try {
                 task.analyze();
-                return null;
             } catch (Throwable t) {
-                return t;
+                stopped = t;
             }
+            return stopped;
         }
     }
 
