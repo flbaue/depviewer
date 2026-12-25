@@ -28,10 +28,10 @@ final class KotlinNames {
     private static final Pattern TYPE = Pattern.compile("\\b(class|interface|object|typealias)\\s+([\\w$]+|`[^`]+`)");
     private static final Pattern SUPER = Pattern.compile("\\b(?:class|interface|object)\\s+([\\w$]+)\\s*(?:<[^={:]*>\\s*)?:\\s*([\\w$]+)");
     private static final Pattern MEMBER = Pattern.compile("\\b(?:fun|va[lr])\\b\\s*(?:<[^={]*?>\\s*)?(?:[\\w.<>?,*\\s$]+\\.)?([\\w$]+|`[^`]+`)\\s*(?=[(:=\\n;]|by\\b|get\\b|$)");
-    private static final Pattern LOCAL = Pattern.compile("\\b(?:fun|va[lr])\\s+([\\w$]+)|[(,]\\s*([\\w$]+)\\s*:");
+    private static final Pattern LOCAL = Pattern.compile("\\bfun\\s+([\\w$]+)|(?:\\bva[lr]\\s+|[(,]\\s*(?=[\\w$]+\\s*:))([\\w$]+)");
     private static final Pattern CALL = Pattern.compile("(?<!\\bfun\\s{1,9})(?<![\\w$])([\\w$]+)\\s*\\(");
     // {0,9}: a long infix chain can follow such a word, and each further round takes stack.
-    private static final Pattern EXPECT = Pattern.compile("\\bexpect\\s+(?:[a-z]+\\s+){0,9}?(fun|va[lr]|class|interface|object)\\s+(?:<[^={]*?>\\s*)?(?:[\\w.<>?,*$]+\\.)?([\\w$]+|`[^`]+`)");
+    private static final Pattern EXPECT = Pattern.compile("\\bexpect\\s+(?:[a-z]+\\s+){0,9}?(fun(?!\\s+interface\\b)|va[lr]|class|interface|object)\\s+(?:<[^={]*?>\\s*)?(?:[\\w.<>?,*\\s$]+\\.)?([\\w$]+|`[^`]+`)");
     private static final Pattern ACTUAL = Pattern.compile("\\bactual\\s+(?:[a-z]+\\s+){0,9}?(?:fun|va[lr]|class|interface|object|typealias)\\b");
     private static final Pattern OPERATOR = Pattern.compile("\\boperator\\s+(?:[a-z]+\\s+){0,9}?fun\\b");
     // ++: without going back, which takes a call of the matcher for each part of a long chain.
@@ -87,8 +87,9 @@ final class KotlinNames {
         }
         actual = ACTUAL.matcher(top).find();
         operator = OPERATOR.matcher(top).find();
-        for (m = LOCAL.matcher(all); m.find(); ) locals.add(m.group(1) != null ? m.group(1) : m.group(2));
+        for (m = LOCAL.matcher(all); m.find(); ) if (m.group(2) != null) locals.add(m.group(2));
         for (m = CALL.matcher(all); m.find(); ) locals.remove(m.group(1));   // val logger = logger()
+        for (m = LOCAL.matcher(all); m.find(); ) if (m.group(1) != null) locals.add(m.group(1));
         for (m = WORD.matcher(all); m.find(); ) words.add(m.group());
         for (m = QUALIFIED.matcher(all); m.find(); ) {
             String q = m.group();
