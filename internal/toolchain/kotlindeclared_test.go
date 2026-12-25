@@ -28,6 +28,14 @@ func TestTheNearestDeclarationCounts(t *testing.T) {
 		"pom before parent pom": {map[string]string{
 			"pom.xml":     `<project><build><pluginManagement><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.4.0</version></plugin></plugins></pluginManagement></build></project>`,
 			"app/pom.xml": `<project><build><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.2.21</version></plugin></plugins></build></project>`}, "2.2.21"},
+		"version of the parent pom": {map[string]string{
+			"pom.xml":     `<project><properties><kotlin.version>2.2.21</kotlin.version></properties><build><pluginManagement><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.4.0</version></plugin></plugins></pluginManagement></build></project>`,
+			"app/pom.xml": `<project><build><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId></plugin></plugins></build></project>`}, "2.4.0"},
+		"property of Spring's parent": {map[string]string{
+			"pom.xml":     `<project><properties><kotlin.version>2.2.21</kotlin.version></properties></project>`,
+			"app/pom.xml": `<project><build><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId></plugin></plugins></build></project>`}, "2.2.21"},
+		"line break in a version":     {map[string]string{"app/pom.xml": "<project><build><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.2.0\n::error::x</version></plugin></plugins></build></project>"}, "2.2.0"},
+		"strict version":              {map[string]string{"app/build.gradle.kts": kotlinPlugin("2.2.21!!")}, "2.2.21"},
 		"root without a module's own": {map[string]string{"build.gradle.kts": kotlinPlugin("2.4.0"), "app/build.gradle.kts": `plugins { kotlin("jvm") }`}, "2.4.0"},
 		"unreadable, then root":       {map[string]string{"build.gradle.kts": kotlinPlugin("2.4.0"), "app/build.gradle.kts": `plugins { kotlin("jvm") version embedded }`}, "2.4.0"},
 		"newest of one folder":        {map[string]string{"app/build.gradle.kts": kotlinPlugin("2.2.21") + "\n" + `plugins { id("org.jetbrains.kotlin.plugin.spring") version "2.3.0" }`}, "2.3.0"},

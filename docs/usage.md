@@ -416,7 +416,8 @@ The model records it in `analysis`, one entry per language and set of modules
 extractor's JDK: `DEPVIEWER_JAVA` (`override`), else `java` on the `PATH` or `$JAVA_HOME/bin/java` (both
 `path`). `exact` is `false` only for Kotlin in a model of v0.6 or older, which resolved it by name. `errors` counts what the toolchain
 reported, so the result can be incomplete; it is left out at 0. An entry with an empty `modules`
-list counts Go modules that did not load.
+list counts Go modules that did not load. For Kotlin, `declared` lists the versions that the modules declare, with a `message`
+and a `fix` where [another version](incomplete-results.md#kotlin-read-with-another-version) read the code.
 
 ## Libraries and the classpath (Java, Kotlin)
 
