@@ -16,14 +16,14 @@ const inView = (page, name) => row(page, name).evaluate(e => {
 
 test('FR-135: selecting a row hides the arcs that do not belong to it, and the panel says how many', async ({ page }) => {
   await page.goto(page_('fixture.html'));
-  expect(await arcs(page)).toBe(28);
+  expect(await arcs(page)).toBe(31);
   await pick(page, 'Order.java');
-  await expect(hidden(page)).toHaveText('18 arcs are hidden.');
+  await expect(hidden(page)).toHaveText('21 arcs are hidden.');
   const list = await arcList(page);
   expect(list).toHaveLength(10);
   expect(list.every(a => [a.from, a.to].includes('Order.java'))).toBe(true);
   await overview(page).click();
-  expect(await arcs(page)).toBe(28);
+  expect(await arcs(page)).toBe(31);
   await expect(heading(page)).toHaveText('Overview');
   await expect(heading(page)).toBeFocused();
 });
@@ -31,7 +31,7 @@ test('FR-135: selecting a row hides the arcs that do not belong to it, and the p
 test('FR-135: to an open group belong the arcs that enter or leave it, and it lists the other groups with their rows', async ({ page }) => {
   await page.goto(page_('fixture.html'));
   await pick(page, 'Domain');
-  await expect(hidden(page)).toHaveText('16 arcs are hidden.');
+  await expect(hidden(page)).toHaveText('19 arcs are hidden.');
   const list = await arcList(page), inner = ['OrderPlaced.java', 'OrderRepository.java', 'Order.java', 'Status.java'];
   expect(list).toHaveLength(12);
   expect(list.every(a => inner.includes(a.from) !== inner.includes(a.to))).toBe(true);
@@ -80,14 +80,14 @@ test('FR-135: Esc and Overview show all arcs again from everywhere, and Esc firs
     await page.locator(focus).first().focus();
     await page.keyboard.press('Escape');
     await expect(hidden(page), focus).toHaveCount(0);
-    expect(await arcs(page)).toBe(28);
+    expect(await arcs(page)).toBe(31);
   }
   await pick(page, 'Order.java');
   await page.click('#showMenu > summary');
   await page.keyboard.press('Escape');
   expect(await arcs(page)).toBe(10);
   await page.keyboard.press('Escape');
-  expect(await arcs(page)).toBe(28);
+  expect(await arcs(page)).toBe(31);
 });
 
 test('FR-135: a reference opens both ends and selects the arc between them, and the list and the focus stay', async ({ page }) => {
@@ -142,7 +142,7 @@ test('FR-135: hovering thickens the arcs of a row and fades the others but not t
   expect(await width(page, own.i)).toBeGreaterThan(before.own + 0.5);
   expect(await colour(far.i)).not.toBe(before.far);
   expect(await colour(red.i)).toBe(before.red);
-  expect(await arcs(page)).toBe(28); // hovering hides nothing
+  expect(await arcs(page)).toBe(31); // hovering hides nothing
   const plain = await row(page, 'InMemoryOrderRepository.java').evaluate(e => getComputedStyle(e).backgroundColor);
   expect(await row(page, 'Order.java').evaluate(e => getComputedStyle(e).backgroundColor)).toBe(plain);
   expect(await row(page, 'Main.java').evaluate(e => getComputedStyle(e).backgroundColor)).not.toBe(plain);

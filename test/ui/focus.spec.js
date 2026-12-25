@@ -1,6 +1,6 @@
 // The focus Rules or Cycles (spec/wiki/functional-requirements/FR-140-switch-the-viewer-between-rules-and-cycles.md).
 const { test, expect } = require('@playwright/test');
-const { page_, row, openPhysical, arcList, clickArc } = require('./helpers');
+const { byName, page_, row, openPhysical, arcList, clickArc } = require('./helpers');
 
 const seg = (page, name) => page.locator('#focus button', { hasText: name });
 const red = async page => (await arcList(page)).filter(a => ['cyc', 'viol'].includes(a.cls)).map(a => a.from + ' > ' + a.to).sort();
@@ -47,7 +47,7 @@ test('FR-140: the panel lists the cycles, and selecting one shows only its arcs 
   await expect(entry).toContainText('3 arcs up, 1 down');
   await entry.locator('button').click();
   expect((await arcList(page)).map(a => a.from + ' > ' + a.to).sort()).toEqual(['Order.java > PriceCalculator.java', ...UP]);
-  await expect(page.locator('#hiddenArcs')).toHaveText('24 arcs are hidden.');
+  await expect(page.locator('#hiddenArcs')).toHaveText('27 arcs are hidden.');
   await expect(page.locator('#pbody h3')).toHaveText(['Up (3)', 'Down (1)']);
   await expect(page.locator('#pbody details')).toHaveCount(4);
   // It stays selected at another depth, and Esc leads back to its entry.
@@ -102,13 +102,15 @@ test('FR-140: without rules there is no switch, and cycles are red', async ({ pa
   await expect(seg(page, 'Rules')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('FR-140: the panel ends with how complete the scan is per language', async ({ page }) => {
-  await page.goto(page_('fixture-arch.html'));
-  for (const name of ['Rules', 'Cycles']) {
-    await seg(page, name).click();
-    const last = page.locator('#pbody > :last-child');
-    await expect(last).toContainText(/Java: incomplete, 13 errors/);
-    await expect(last).toContainText(/Kotlin: approximate/);
+test('FR-140: the panel ends with how complete the scan is per language', async ({ page }, info) => {
+  for (const [url, kotlin] of [[page_('fixture-arch.html'), 'incomplete, 2 errors'], [byName('fixture-arch.html', info), 'approximate, read by name']]) {
+    await page.goto(url);
+    for (const name of ['Rules', 'Cycles']) {
+      await seg(page, name).click();
+      const last = page.locator('#pbody > :last-child');
+      await expect(last).toContainText('Java: incomplete, 5 errors');
+      await expect(last).toContainText('Kotlin: ' + kotlin);
+    }
   }
 });
 

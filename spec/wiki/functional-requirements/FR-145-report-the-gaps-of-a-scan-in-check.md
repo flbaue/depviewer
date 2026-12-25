@@ -17,7 +17,7 @@ lane: backbone
 order:
 goal: ["[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
 delivery: implemented
-delivery-checked: "2026-12-24T02:28:24+00:00"
+delivery-checked: "2026-12-24T20:45:00+00:00"
 ---
 
 # Report the gaps of a scan in check
@@ -40,7 +40,7 @@ The text report lists them before its last line. The JSON report ([[FR-038-repor
 Code that was not seen fails the check ([[ISS-065-should-check-fail-by-default-when-the-scan-skipped-code]]):
 
 - **Skipped input:** `check` exits 2 when an input was skipped or skipped inputs are unknown, also when there are violations. With `--allow-incomplete` it does not.
-- **Errors** fail the check with exit code 2 only with `--require-complete`, because some are expected, such as Java references to Kotlin.
+- **Errors** fail the check with exit code 2 only with `--require-complete`, because a project can be scanned without its libraries.
 - **Both options** together exit 2 as misuse. Known limits never change the exit code.
 - **The report** is written in full first. This holds with `--fail-on never` too, which is about violations only.
 - **MCP:** the tool `check` returns the report with its gaps, not an error, so an agent sees what is missing. `update_baseline` takes `allowIncomplete`.

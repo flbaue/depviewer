@@ -1,6 +1,7 @@
 package toolchain
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -91,22 +92,23 @@ func (t *Toolchain) merge(module string, frag *jsonv.Object) {
 }
 
 // mergeSkipped adds the modules the extractor left out itself, an optional list (CC-002),
-// with the causes the extractor names for them.
+// with the causes the extractor names for them. It names the language when the module has another one that it scanned.
 func (t *Toolchain) mergeSkipped(frag *jsonv.Object, found []reported) {
 	for _, s := range list(frag, "skipped") {
 		m, ok1 := jsonv.Str(s.Get("module")).(string)
 		why, ok2 := jsonv.Str(s.Get("reason")).(string)
 		if ok1 && ok2 {
 			var causes []any
+			lang := str(s, "language")
 			for _, c := range found {
-				if c.module == m {
-					causes = append(causes, newCause(c.code, m, c.names, ""))
+				if c.module == m && (lang == "" || c.language == lang) {
+					causes = append(causes, reportedCause(c, m))
 				}
 			}
 			if causes == nil {
 				causes = []any{newCause("other-errors", m, nil, "")}
 			}
-			t.skipped(m, why, causes...)
+			t.skippedIn(m, cmp.Or(lang, t.Language), why, causes...)
 		}
 	}
 }

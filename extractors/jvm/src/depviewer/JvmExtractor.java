@@ -15,7 +15,7 @@ import java.util.Set;
 import static depviewer.Model.*;
 
 /**
- * The jvm extractor: Java with javac, Kotlin with the built-in parser, in one run so that Java and
+ * The jvm extractor: Java with javac, Kotlin with the Kotlin compiler, in one run so that Java and
  * Kotlin link to each other (spec BB-011). It runs in its own process and speaks the extractor
  * contract (spec CC-002) like the TypeScript and Dart extractors:
  *
@@ -115,14 +115,24 @@ final class JvmExtractor {
             (file.toString().endsWith(".kt") ? rootOfKt : rootOfFile).put(file, root);
         }
 
-        // Kotlin declarations first, so that Java references to Kotlin types (unresolvable for
-        // javac) can be matched by name when the Java references are resolved.
+        // Kotlin first: javac needs its classes, and its declarations come first in the model.
         KotlinScanner kotlin = new KotlinScanner();
         Errors errors = new Errors();
         JavaScanner java = new JavaScanner();
-        java.kotlin = () -> kotlin.declareAll(rootOfKt);   // once the names of the Java classes are known (spec FR-131)
-        if (rootOfFile.isEmpty()) java.kotlin.run();
-        else java.scan(rootOfFile, roots, cp, errors);
+        List<KotlinCompiler.Found> compilers = compilers(options);
+        String classpath = Classpath.build(cp, roots);
+        java.kotlin = () -> {   // once the names of the Java classes are known (spec FR-131)
+            kotlin.declareAll(rootOfKt, compilers, rootOfFile, classpath);
+            errors.outOfMemory = kotlin.outOfMemory;
+            if (kotlin.compiler == null) errors.kotlin = new SkippedKotlin(kotlin.files());
+        };
+        java.classes = kotlin.classes;
+        try {
+            if (rootOfFile.isEmpty()) java.kotlin.run();
+            else java.scan(rootOfFile, classpath, errors);
+        } finally {
+            kotlin.classes.delete();
+        }
         java.refs.resolve();
         kotlin.resolveAll();
         // With --classes: what the compiled classes use, linked to the model (spec FR-070).
@@ -144,44 +154,65 @@ final class JvmExtractor {
             System.err.printf("java: %d compile errors; unresolved references are listed under External > (unresolved).%n", errors.count);
             errors.first.forEach(e -> System.err.println("java:   " + e));
         }
-        int ktErrors = kotlin.bad.size();
+        int ktErrors = kotlin.errors.count;
         if (ktErrors > 0) {
-            System.err.printf("java: %d Kotlin files with errors; their dependencies can be missing.%n", ktErrors);
-            kotlin.bad.values().stream().limit(5).forEach(e -> System.err.println("java:   " + e));
+            System.err.printf("java: %d errors in the Kotlin code; dependencies on what is unresolved are missing.%n", ktErrors);
+            kotlin.errors.first.forEach(e -> System.err.println("java:   " + e));
         }
 
         List<Object> languages = new ArrayList<>();
-        Set<String> javaModules = new LinkedHashSet<>(), ktModules = new LinkedHashSet<>();
-        for (Root r : roots) {
-            if (rootOfFile.containsValue(r)) javaModules.add(r.module);
-            if (rootOfKt.containsValue(r)) ktModules.add(r.module);
+        Set<String> javaModules = new LinkedHashSet<>();
+        for (Root r : roots) if (rootOfFile.containsValue(r)) javaModules.add(r.module);
+        if (!javaModules.isEmpty()) languages.add(language("java", javaModules, "javac", System.getProperty("java.version"), null, errors.count));
+        List<Object> causes = errors.count > 0 ? errors.causes() : new ArrayList<>(), skipped = new ArrayList<>();
+        KotlinCompiler.Found used = kotlin.compiler;
+        if (used != null) languages.add(language("kotlin", kotlin.modules(), "kotlinc", used.version(), used.source(), ktErrors));
+        else for (String m : kotlin.modules()) {
+            Map<String, Object> s = new LinkedHashMap<>();
+            s.put("module", m);
+            s.put("language", "kotlin");
+            s.put("reason", kotlin.outOfMemory ? Errors.OUT_OF_MEMORY : "no supported Kotlin compiler found (" + KotlinCompiler.NEEDED + ")");
+            skipped.add(s);
+            causes.add(kotlin.outOfMemory ? Errors.cause("kotlin", m, Errors.FAILED, Set.of(Errors.OUT_OF_MEMORY)) : Errors.cause("kotlin", m, Errors.TOOLCHAIN, Set.of(KotlinCompiler.NEEDED)));
         }
-        if (!javaModules.isEmpty()) languages.add(language("java", javaModules, "javac", System.getProperty("java.version"), true, null, errors.count));
-        if (!ktModules.isEmpty()) languages.add(language("kotlin", ktModules, KotlinScanner.EXTRACTOR, KotlinScanner.VERSION, false, "pinned", ktErrors));
-        List<Object> causes = errors.count > 0 ? errors.causes() : new ArrayList<>();
-        kotlin.badModules.forEach(m -> causes.add(Errors.cause("kotlin", m, Errors.OTHER, Set.of())));
-        return fragment(errors.count + ktErrors, causes, languages);
+        causes.addAll(kotlin.errors.causes());
+        return fragment(errors.count + ktErrors, causes, languages, skipped);
     }
 
-    static Map<String, Object> language(String language, Set<String> modules, String tool, String version, boolean exact, String source, int errors) {
+    /** The Kotlin compilers the core found, the first choice first. */
+    private static List<KotlinCompiler.Found> compilers(Map<?, ?> options) {
+        List<KotlinCompiler.Found> out = new ArrayList<>();
+        if (options.get("kotlin") instanceof List) {
+            for (Object o : (List<?>) options.get("kotlin")) {
+                Map<?, ?> k = (Map<?, ?>) o;
+                List<Path> jars = new ArrayList<>();
+                for (Object j : (List<?>) k.get("jars")) jars.add(Path.of((String) j));
+                out.add(new KotlinCompiler.Found((String) k.get("version"), (String) k.get("source"), (String) k.get("path"), jars));
+            }
+        }
+        return out;
+    }
+
+    static Map<String, Object> language(String language, Set<String> modules, String tool, String version, String source, int errors) {
         Map<String, Object> a = new LinkedHashMap<>();
         a.put("language", language);
         a.put("modules", new ArrayList<Object>(modules));
         a.put("tool", tool);
         a.put("version", version);
-        a.put("exact", exact);
+        a.put("exact", true);
         if (source != null) a.put("source", source);
         if (errors > 0) a.put("errors", errors);
         return a;
     }
 
     /** The model of this process as a fragment, in an order the core's merge rebuilds exactly. */
-    static String fragment(int errors, List<Object> causes, List<Object> languages) {
+    static String fragment(int errors, List<Object> causes, List<Object> languages, List<Object> left) {
         Map<String, Object> f = new LinkedHashMap<>();
         f.put("contract", CONTRACT);
         f.put("language", "java");
         f.put("errors", errors);
         if (!causes.isEmpty()) f.put("causes", causes);
+        if (!left.isEmpty()) f.put("skipped", left);
         f.put("packageSep", ".");
         f.put("languages", languages);
         List<Object> ns = new ArrayList<>(), xs = new ArrayList<>(), es = new ArrayList<>();

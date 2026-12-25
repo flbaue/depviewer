@@ -5,7 +5,8 @@ From zero to "where are the cycles in my code?" in about five minutes. The refer
 
 ## 1. What you need
 
-- **The toolchain of your project's language**: a JDK 17 or newer for Java and Kotlin, Node.js
+- **The toolchain of your project's language**: a JDK 17 or newer for Java and Kotlin, for Kotlin also a
+  Kotlin compiler 2.2 to 2.5 (your build's own [is found](languages.md#kotlin) after a build), Node.js
   18+ for TypeScript/JavaScript, the Dart SDK 3.11+ (or Flutter) for Dart, Go 1.26+ for Go. Languages whose
   toolchain is missing are skipped with a note (then [`check` fails](incomplete-results.md)), so a mixed repository still works. Java and Kotlin
   are the exception: without a JDK the scan stops with an error.
@@ -37,9 +38,8 @@ open example-fixture.html          # Linux: xdg-open example-fixture.html
 
 This is a small Java + Kotlin project with a deliberate cycle and an
 [architecture file](usage.md#checking-the-architecture): a "Layers" view with groups and three rules. So
-you can see every feature before scanning your own code. The scan prints a note about 13 Java
-compile errors, because nothing is built here (the example has no JUnit jars, and Java code refers to
-Kotlin code, which is matched by name).
+you can see every feature before scanning your own code. The scan prints a few compile
+errors, because the example has no JUnit jars. Without a Kotlin compiler it leaves the Kotlin code out.
 
 ## 3. Scan your project
 
@@ -149,8 +149,7 @@ groups and rules from the code, and edit it ([drafting](drafting.md)). Scan with
 ## Tips
 
 - Add `?level=0` … `?level=4` to the HTML's URL to open it at Groups, Packages, Files, Types or Members.
-- Kotlin references are resolved by name, so a few can be missing; Java, TypeScript, Dart and Go are
-  resolved by their compilers. Details are in the [requirements wiki](../spec/).
+- Every language is resolved by its own compiler or analyzer. Details are in the [requirements wiki](../spec/).
 - Something looks wrong? Please open an issue with a small snippet that reproduces it.
 
 ## Build it yourself
@@ -167,5 +166,7 @@ build/depviewer --version
 `scripts/build.sh` builds the binary for your machine into `build/depviewer`, like a release, with
 the viewer and the extractors inside. It takes the JDK from `javac` on the `PATH`, else from
 `JAVA_HOME`. Without a JDK it prints a note and builds a binary without the Java and Kotlin
-extractor: that binary scans every other language and stops on a project with Java or Kotlin.
+extractor: that binary scans every other language and stops on a project with Java or Kotlin. The first
+build downloads three Kotlin compilers (250 MB) into `build/tools`. If it cannot, it prints a note, and
+the binary skips Kotlin code.
 On Windows, run it in Git Bash, where it writes `build/depviewer.exe`, or in WSL, where it builds the Linux binary `build/depviewer`.

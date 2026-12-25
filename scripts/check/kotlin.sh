@@ -2,7 +2,7 @@
 # parser must read alike. The helpers sets_* are in sets.sh.
 
 step_kotlin() {
-step "Kotlin declarations and type aliases (spec/wiki/functional-requirements/FR-060-map-kotlin-declarations-to-model-elements.md, FR-061)"
+step "Kotlin declarations and type aliases (spec/wiki/functional-requirements/FR-060-map-kotlin-declarations-to-model-elements.md)"
 kotlin_property_ends
 kotlin_next_line
 kotlin_ambiguous
@@ -158,8 +158,8 @@ sets_facts 'main:a.C.a > main:a.Ann' 'main:a.C.member > main:a.Face.v' '!main:a.
   'main:a.C.sameLine > main:a.Face.v' '!main:a.C.sameLine > main:a.Ann.v'
 }
 
-# A member that matches several types a declaration uses gives no edge, also not to the type of a
-# property of the class (ISS-052). Without a match there, the property types still count.
+# A member that several types in a declaration have links to that of the type it is called on, and to none
+# when that type has no such member (ISS-052).
 kotlin_ambiguous() {
 sets_tree ambiguous
 sets_src main/kotlin/a/Amb.kt 'package a
@@ -177,9 +177,9 @@ class Amb(val r: R) {
     fun none(p: List<P>, q: List<Q>) { p.map { it.only }; q.first() }
 }'
 A=main:a.Amb
-sets_facts "!$A.property > main:a.R.size" "!$A.property > main:a.P.size" "!$A.property > main:a.Q.size" \
-  "!$A.call > main:a.R.go" "!$A.call > main:a.P.go" "!$A.call > main:a.Q.go" \
-  "$A.one > main:a.P.size" "$A.none > main:a.R.only"
+sets_facts "!$A.property > main:a.R.size" "$A.property > main:a.P.size" "!$A.property > main:a.Q.size" \
+  "!$A.call > main:a.R.go" "$A.call > main:a.P.go" "!$A.call > main:a.Q.go" \
+  "$A.one > main:a.P.size" "!$A.none > main:a.R.only"
 }
 
 # An extension on an alias of a project class is one on the class (ISS-048).
@@ -227,8 +227,8 @@ class U { fun u(p: Platform) { p.ext() }
 sets_facts 'jvmMain:a.U.u > commonMain:a.PKt.P.ext' 'jvmMain:a.U.v > commonMain:a.PKt.P.ext'
 }
 
-# An extension on an alias of a library class: only a use through the alias or an import of the
-# extension links to it, not every call of that name on the class (ISS-048).
+# An extension on an alias of a library class: a call on the class links to it where the extension is visible,
+# in its package or with an import, not every call of that name (ISS-048).
 kotlin_library_alias() {
 sets_tree library-alias
 sets_src main/kotlin/a/Lib.kt 'package a
@@ -287,7 +287,7 @@ class I {
 E=main:a.LibKt.Doc
 sets_facts "main:a.U.alias > $E.ext" "main:a.U.ctor > $E.ext" "main:a.U.local > $E.ext" "main:a.U.result > $E.ext" \
   "main:a.U.inferred > $E.ext" "main:a.U.own > $E.ext" "main:a.U.prop > $E.size" "main:a.U.element > $E.ext" \
-  'main:a.U.chain > main:a.LibKt.Page.turn' 'main:a.U.middle > main:a.LibKt.Page.turn' "!main:a.U.library > $E.ext" "!main:a.U.text > $E.ext" "main:a.U.unknown > $E.ext" \
+  'main:a.U.chain > main:a.LibKt.Page.turn' 'main:a.U.middle > main:a.LibKt.Page.turn' "main:a.U.library > $E.ext" "!main:a.U.text > $E.ext" "main:a.U.unknown > $E.ext" \
   'main:a.U.items > main:a.LibKt.Items.all' 'main:a.U.saved > main:a.Item.save' '!main:a.U.item > main:a.LibKt.Items.all' \
   'main:a.U.hook > main:a.LibKt.Hook.fire' '!main:a.U.noHook > main:a.LibKt.Hook.fire' 'main:a.U.block > main:a.LibKt.Block.run' '!main:a.U.noBlock > main:a.LibKt.Block.run' \
   "main:b.I.imported > $E.ext" "main:b.I.renamed > $E.path" "main:b.I.prop > $E.size" \
@@ -392,17 +392,18 @@ class Other { fun o() { } }'
   sets_src main/java/a/J.java 'package a; class J { K k; } class K { }'
   D="$P/src/main/kotlin/a"
 }
-# bad_facts <errors> <text of the log, "" for none> <fact...>: also with --classes, which reads the files' dates.
+# bad_facts <errors, + for one or more> <text of the log, "" for none> <fact...>: also with --classes, which reads the files' dates.
 bad_facts() {
   n=$1 text=$2; shift 2
   for opt in "" --classes; do
-    sets_facts $opt "errors=$n" 'main:a.Good.g > main:a.Other.o' 'main:a.J.k > main:a.K' "$@"
+    sets_facts $opt "$([ "$n" = + ] && echo "errors>0" || echo "errors=$n")" 'main:a.Good.g > main:a.Other.o' 'main:a.J.k > main:a.K' "$@"
     [ -z "$text" ] || grep -qF "$text" "$L.log" || { cat "$L.log"; fail "the scan does not name the bad file: $text"; }
     ! grep -q 'Exception in thread' "$L.log" || { cat "$L.log"; fail "a bad Kotlin file ends the extractor"; }
     python3 -I -c '
 import json, sys
 found = {a["language"]: a.get("errors", 0) for a in json.load(open(sys.argv[1]))["analysis"]}
-sys.exit(found != {"java": 0, "kotlin": int(sys.argv[2])} and str(found))' "$L.json" "$n" || fail "the errors of $P do not count for Kotlin"
+ok = found.get("java") == 0 and (found["kotlin"] > 0 if sys.argv[2] == "+" else found["kotlin"] == int(sys.argv[2]))
+sys.exit(not ok and str(found))' "$L.json" "$n" || fail "the errors of $P do not count for Kotlin"
   done
 }
 bad_tree latin1; printf 'package a\n// caf\351\nclass Bad { fun b(o: Other) { o.o() } }\n' > "$D/Bad.kt"
@@ -411,38 +412,32 @@ if ln -s nobody@host.1 "$P/link" 2>/dev/null && [ -L "$P/link" ]; then
   rm "$P/link"; bad_tree symlink; ln -s nobody@host.1 "$D/.#Bad.kt"
   bad_facts 1 'java:   src/main/kotlin/a/.#Bad.kt: cannot be read'
 fi
-# Code that is not finished, and names without a letter, are no errors: the parser takes what it knows.
+# Code that is not finished, and names without a letter, are errors that cost nothing else in the file. Their number depends on the compiler.
 bad_tree constructor; printf 'package a\nclass Bad { fun b(o: Other) { o.o() }\n  constructor() :' > "$D/Bad.kt"
-bad_facts 0 "" main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+bad_facts + 'java:   src/main/kotlin/a/Bad.kt:3: ' main:a.Bad 'main:a.Bad.b > main:a.Other.o'
 bad_tree backtick; printf 'package a\nclass Bad { fun b(o: Other) { ``; ``.x(); o.o() } }\n' > "$D/Bad.kt"
-bad_facts 0 "" main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+bad_facts + 'java:   src/main/kotlin/a/Bad.kt:2: ' main:a.Bad 'main:a.Bad.b > main:a.Other.o'
 bad_tree name; printf 'package a\nclass Bad\nfun top() { }\n' > "$D/.kt"
 bad_facts 0 "" main:a.Bad
 bad_tree property; printf 'package a\nclass Bad { fun b(o: Other) { o.o() } }\nval' > "$D/Bad.kt"
-bad_facts 0 "" main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+bad_facts + 'java:   src/main/kotlin/a/Bad.kt:3: ' main:a.Bad 'main:a.Bad.b > main:a.Other.o'
 # An import with a dot too many, used by a type and by an extension on an alias of it.
 bad_tree import; printf 'package a\nimport java.util. .UUID\ntypealias L = UUID\nfun L.ext() = 1\nclass Bad { fun b(o: Other) { o.o() } }\n' > "$D/Bad.kt"
-bad_facts 0 "" main:a.Bad 'main:a.Bad.b > main:a.Other.o'
-# What no case above foresees: a file the parser gives up on, while it reads the text and while it reads the declarations.
+bad_facts + 'java:   src/main/kotlin/a/Bad.kt:2: ' main:a.Bad 'main:a.Bad.b > main:a.Other.o'
+# Files the compiler would break off in, or need minutes for: they are left out and named.
 bad_tree lexer; python3 -I -c 'print("package a\nval s = " + "\"${" * 20000 + "1" + "}\"" * 20000)' > "$D/Bad.kt"
-bad_facts 1 'java:   src/main/kotlin/a/Bad.kt: not read in full'
-# One that it gives up on while it resolves names, for Kotlin and for Java code that uses it.
+bad_facts 1 'java:   src/main/kotlin/a/Bad.kt: not read: nested too deep' '!main:a.Bad'
+# A long chain of classes, which Java code uses.
 bad_tree chain; python3 -I -c '
 print("package a\nclass Bad { fun b(o: Other) { o.o() } }\nobject Deep : C0()")
 for i in range(20000): print(f"open class C{i} : C{i + 1}()")' > "$D/Bad.kt"
 sets_src main/java/a/U.java 'package a; class U { void u() { Deep.INSTANCE.x(); } }'
 for opt in "" --classes; do
-  sets_facts $opt main:a.Bad 'main:a.Good.g > main:a.Other.o' 'main:a.J.k > main:a.K' main:a.U.u
-  grep -qF 'java:   src/main/kotlin/a/Bad.kt: not read in full' "$L.log" || { cat "$L.log"; fail "the scan does not name the file with the chain"; }
+  sets_facts $opt '!main:a.Bad' 'main:a.Good.g > main:a.Other.o' 'main:a.J.k > main:a.K' main:a.U.u
+  grep -qF 'java:   src/main/kotlin/a/Bad.kt: not read: too long a chain of supertypes' "$L.log" || { cat "$L.log"; fail "the scan does not name the file with the chain"; }
 done
-# What the parser read before it gave up stays, with the lines the contract asks for.
-bad_tree partial; python3 -I -c 'print("package a\nclass Bad { fun b(o: Other) { o.o() } }\n" + "class A { " * 20000 + "}" * 20000)' > "$D/Bad.kt"
-bad_facts 1 'java:   src/main/kotlin/a/Bad.kt: not read in full' main:a.Bad 'main:a.Bad.b > main:a.Other.o'
-python3 -I -c '
-import json, sys
-sys.exit(any(n["k"] not in ("module", "package", "file") and not n["k"].startswith("ext") and not n.get("l") for n in json.load(open(sys.argv[1]))["nodes"]))' "$L.json" \
-  || fail "a declaration of a file that was not read in full has no line"
-[ "$(grep -o '"n":"A"' "$L.json" | wc -l)" -eq 200 ] || fail "a file with deeply nested classes does not give 200 of them"
+bad_tree nested; python3 -I -c 'print("package a\nclass Bad { fun b(o: Other) { o.o() } }\n" + "class A { " * 20000 + "}" * 20000)' > "$D/Bad.kt"
+bad_facts 1 'java:   src/main/kotlin/a/Bad.kt: not read: nested too deep' '!main:a.Bad'
 # Each module with a bad file gets its cause, and Java's errors in one of them keep their own (FR-148).
 sets_tree bad-modules
 for m in app lib good; do

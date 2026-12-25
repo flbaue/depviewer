@@ -27,45 +27,90 @@ done
 [ -n "$*" ] || ! grep '^note: ' "$W/$n.log" || fail "$n: a complete scan has a note"
 }
 
+# without_kotlinc <folder>: the PATH without kotlinc. It can be next to all other tools, as in /usr/bin of the
+# runner, so links to these, in the folder, replace a folder of the PATH that has it.
+without_kotlinc() {
+i=0
+printf '%s\n' "$PATH" | tr : '\n' | while read -r d; do
+  if [ -e "$d/kotlinc" ]; then
+    i=$((i + 1)); mkdir -p "$1/$i"; ln -s "$d"/* "$1/$i/"; rm "$1/$i/kotlinc"; d="$(cd "$1/$i" && pwd -P)"
+  fi
+  printf '%s:' "$d"
+done | sed 's/:$//'
+}
+
 causes_java() {
-# The fixture has no JUnit jar, and its Java code refers to Kotlin.
-causes_of fixture test/fixture java/java-library-missing/--cp java/java-library-missing/org.junit.jupiter.api "java/java-kotlin-references/--classes --cp"
+# The fixture has no JUnit jar, for either language.
+causes_of fixture test/fixture java/java-library-missing/--cp java/java-library-missing/org.junit.jupiter.api kotlin/kotlin-library-missing/--cp kotlin/kotlin-library-missing/org.junit.jupiter.api
+causes_next_to_kotlin
+(PATH=$(without_kotlinc "$W/path"); DV_KOTLIN=; causes_skipped)
+# A library that another one needs.
+mkdir -p "$W/lib/src/y" "$W/lib/src/z" "$W/lib/classes" "$W/needs/src/main/java/p"
+printf 'package z;\n\npublic class Base { }\n' > "$W/lib/src/z/Base.java"
+printf 'package y;\n\npublic class Mid extends z.Base { public void m() { } }\n' > "$W/lib/src/y/Mid.java"
+javac --release 17 -d "$W/lib/classes" "$W"/lib/src/*/*.java; rm -r "$W/lib/classes/z"
+printf 'package p;\n\nimport y.Mid;\n\nclass A { void g(Mid m) { m.m(); } }\n' > "$W/needs/src/main/java/p/A.java"
+(CP="$W/lib/classes"; causes_of needs "$W/needs" java/java-library-missing/z)
+# A mistake in the project's own code is neither.
+J="$W/java/src/main/java/p"
+printf 'package p;\n\nimport p.q.Gone;\n\nclass C { Gone g; int x = "s"; }\n' > "$J/C.java"
+printf 'package p.q;\n\npublic class Here { }\n' > "$J/q/Here.java"
+causes_of own "$W/java" java/other-errors
+}
+
+# Java code that uses Kotlin code has no errors of its own, and its calls are recorded (FR-052).
+causes_next_to_kotlin() {
+N="$W/next"; mkdir -p "$N/src/main/java/p" "$N/src/main/java/f" "$N/src/main/kotlin/k"
+printf 'package f;\n\npublic class F { public void run() { } }\n' > "$N/src/main/java/f/F.java"
+printf 'package p;\n\npublic interface JI { }\n' > "$N/src/main/java/p/JI.java"
+printf 'package k\n\nopen class Base {\n    val size = 1\n    open fun make(): f.F = f.F()\n}\nopen class Sub : Base()\nfun interface Job { fun run(x: f.F) }\nobject Jobs { @JvmStatic fun start(j: Job) {} }\nopen class KEx(m: String) : RuntimeException(m)\ninterface KJ : p.JI\nfun top() = 1\n' > "$N/src/main/kotlin/k/K.kt"
+printf 'package p;\n\nimport k.*;\nimport static k.KKt.*;\n\nclass D extends Sub {\n    @Override public f.F make() { return super.make(); }\n    void ret(Base b) { b.make().run(); int n = getSize() + top(); }\n    void lam() { Jobs.start(x -> x.run()); }\n    void ex() { throw new KEx("x"); }\n    Object an = new Base() { void h() { make(); } };\n}\nclass T { void take(JI j) { } }\nclass E implements KJ { void f(T t) { t.take(new E()); } }\n' > "$N/src/main/java/p/D.java"
+causes_of next "$N"
+python3 -I -c '
+import json, sys
+d = json.load(open(sys.argv[1])); n = d["nodes"]
+have = {(n[e[0]].get("q"), n[e[1]].get("q")) for e in d["edges"]}
+want = {("p.D.make()", "k.Base.make()"), ("p.D.ret(Base)", "f.F.run()"), ("p.D.ret(Base)", "k.Base.size"), ("p.D.ret(Base)", "k.KKt.top()"), ("p.D.lam()", "f.F.run()"),
+        ("p.D.lam()", "k.Jobs.start(Job)"), ("p.D.ex()", "k.KEx.KEx(String)"), ("p.D.an", "k.Base.make()"), ("p.E.f(T)", "p.T.take(JI)")}
+sys.exit(f"missing: {sorted(want - have)}" if want - have else 0)' "$W/next.json" || fail "Java code next to Kotlin loses calls"
+# Errors of the Java code itself stay errors.
+printf 'package p;\n\nimport k.Base;\n\nclass G extends GeneratedBase { Base b; int x = "s"; void g() { b.gone().run(); } }\n' > "$N/src/main/java/p/G.java"
+causes_of own "$N" java/other-errors
+}
+
+# Without a supported Kotlin compiler the Kotlin code is skipped, and the errors of Java code that uses it have the
+# same cause (FR-052).
+causes_skipped() {
 J="$W/java/src/main/java/p"; mkdir -p "$J/q" "$W/java/src/main/kotlin/p/k"
 printf 'package p.k\n\nclass K\nobject O { @JvmField val N = 1 }\nfun top() = 1\n' > "$W/java/src/main/kotlin/p/k/K.kt"
 printf 'package p\n\nclass Near\n' > "$W/java/src/main/kotlin/p/Near.kt"
 printf 'package p;\n\nimport java.util.List;\n\npublic class Ok { List<String> l; }\n' > "$J/Ok.java"
-causes_of complete "$W/java"
+causes_of complete "$W/java" kotlin/toolchain-missing
 printf 'package p;\n\nimport p.k.K;\nimport p.k.*;\nimport static p.k.KKt.top;\nimport static p.k.O.*;\n\nclass A { K k; int t = top() + N; Near n; p.k.K q; }\n' > "$J/A.java"
-causes_of kotlin "$W/java" java/java-kotlin-references
+causes_of kotlin "$W/java" kotlin/toolchain-missing java/toolchain-missing
 printf 'package p;\n\nimport org.lib.Thing;\nimport static org.other.Tool.run;\n\nclass B { Thing t; Object o = run(t); org.third.X x; }\n' > "$J/B.java"
-causes_of library "$W/java" java/java-kotlin-references java/java-library-missing/org.lib java/java-library-missing/org.other java/java-library-missing/org.third
+causes_of library "$W/java" kotlin/toolchain-missing java/toolchain-missing java/java-library-missing/org.lib java/java-library-missing/org.other java/java-library-missing/org.third
 rm "$J/B.java"
-# Java code that uses what Kotlin code returns: the errors are expected, and the lost call is a known limit.
+# Java code that uses what Kotlin code returns.
 mkdir -p "$W/java/src/main/java/f"
 printf 'package f;\n\npublic class F { public void run() { } }\n' > "$W/java/src/main/java/f/F.java"
 printf 'package p.k\n\nopen class Base {\n    val size = 1\n    fun make(): f.F = f.F()\n}\n' > "$W/java/src/main/kotlin/p/k/Base.kt"
 printf 'package p;\n\nimport p.k.Base;\n\nclass D extends Base { void g(Base b) { b.make().run(); make(); int n = getSize(); } }\n' > "$J/D.java"
-causes_of returns "$W/java" java/java-kotlin-references
-grep -q '"limits":\[.*{"language":"java","kind":"some calls and accesses in expressions that use Kotlin code or its types"}' "$W/returns.check.json" || fail "the calls on what Kotlin code returns are no known limit"
-dv query dependencies type:p.D --model "$W/returns.json" > "$W/returns.txt"
-grep -q 'p.k.Base.make' "$W/returns.txt" || { cat "$W/returns.txt"; fail "a call of a Kotlin method is lost"; }
-! grep -q 'f.F' "$W/returns.txt" || fail "calls on what Kotlin code returns are recorded: no known limit any more, see internal/arch/gaps.go"
+causes_of returns "$W/java" kotlin/toolchain-missing java/toolchain-missing
 # What Java code inherits from Kotlin, overrides of it and lambdas for its interfaces.
 printf 'package p.k\n\nopen class Sub : Base()\nfun interface Job { fun run(x: f.F) }\nobject Jobs { @JvmStatic fun start(j: Job) {} }\n' > "$W/java/src/main/kotlin/p/k/Sub.kt"
 printf 'package p;\n\nimport p.k.*;\n\nclass D extends Sub {\n    @Override public f.F make() { return super.make(); }\n    void use(Job j) { }\n    void g() { int n = getSize(); this.make(); use(x -> x.run()); Jobs.start(x -> x.run()); }\n    class In { void h() { make(); D.this.make(); } }\n    Object an = new Base() { void h() { make(); this.make(); } };\n    void local() { class L extends Base { void h() { make(); } } }\n}\nclass G { void g(D d) { d.make(); } }\n' > "$J/D.java"
-causes_of inherits "$W/java" java/java-kotlin-references
-dv query dependencies type:p.D --model "$W/inherits.json" > "$W/inherits.txt"
-! grep 'Base.make\|F.run' "$W/inherits.txt" || fail "calls of inherited Kotlin members or on lambda parameters are recorded: no known limit any more, see internal/arch/gaps.go"
+causes_of inherits "$W/java" kotlin/toolchain-missing java/toolchain-missing
 printf 'package p.k\n\nopen class KEx(m: String) : RuntimeException(m)\nopen class Q { class Nested }\ninterface KJ : p.JI\nfun interface Act { fun go() }\n' > "$W/java/src/main/kotlin/p/k/Supers.kt"
 printf 'package p;\n\npublic interface JI { }\n' > "$J/JI.java"
-# javac loses a call with an argument that needs a Kotlin supertype. No known limit names it, so the scan is not complete.
+# An argument that needs a Kotlin supertype, and a lambda for a Kotlin interface.
 printf 'package p;\n\nimport p.k.*;\n\nclass T { void take(JI j) { } }\nclass E implements KJ { void f(T t) { t.take(new E()); } }\n' > "$J/E.java"
-causes_of argument "$W/java" java/java-kotlin-references java/other-errors
-dv query dependencies type:p.E --model "$W/argument.json" > "$W/argument.txt"
-! grep 'p.T.take(JI)' "$W/argument.txt" || fail "a call with an argument of a Kotlin supertype is recorded: it needs no other-errors any more"
+causes_of argument "$W/java" kotlin/toolchain-missing java/toolchain-missing
 printf 'package p;\n\nimport p.k.*;\n\nclass T { void lam(Act a) { } }\nclass E { void f(T t) { t.lam(() -> { }); } }\n' > "$J/E.java"
-causes_of lambda "$W/java" java/java-kotlin-references java/other-errors
-# Errors that Kotlin does not explain stay errors, also in a file that imports Kotlin code.
+causes_of lambda "$W/java" kotlin/toolchain-missing java/toolchain-missing
+# The other errors of a file that uses the Kotlin code count for it too, as they do for a missing library. One in another file does not.
+printf 'package p;\n\nclass E extends GeneratedBase { }\n' > "$J/E.java"
+causes_of alone "$W/java" kotlin/toolchain-missing java/toolchain-missing java/other-errors
 for body in 'class E extends GeneratedBase { Base b; void g() { gone().run(); } }' 'class E { Base b; int x = "s"; }' 'class E { Base b; void f( { } }' \
   'class E { Base b; void g(f.F o) { o.make(); } }' 'class E { Base b; void g() { getSize(); } }' 'class E { Base b; void g() { size.trim(); } }' \
   'class E { Base b; void g() { this.make().run(); } }' 'class E { Base b; int g() { return this.size; } }' 'class E { Base b; Object g() { return new Object() { void h() { make(); } }; } }' \
@@ -75,43 +120,32 @@ for body in 'class E extends GeneratedBase { Base b; void g() { gone().run(); } 
   'class E implements p.k.KJ { Base b; JI[] a = new E(); }' \
   'class E extends Base { make m; }' 'class E extends p.k.Q { Base b; Gone m; }'; do
   printf 'package p;\n\nimport p.k.Base;\n\n%s\n' "$body" > "$J/E.java"
-  causes_of mixed "$W/java" java/java-kotlin-references java/other-errors
+  causes_of mixed "$W/java" kotlin/toolchain-missing java/toolchain-missing
 done
-# A wildcard import brings only what the Kotlin type or file has.
+# The same with a wildcard import.
 for body in 'class E extends GeneratedBase { void g() { top(); } }' 'class E { void g() { top(); missing.run(); } }' 'class J { } class E extends J { @Override public int top() { return 1; } int g() { return top(); } }' \
   'class E { K c; int g() { return top(); } }' 'class E { int g() { notify.send(); return top(); } }'; do
   printf 'package p;\n\nimport static p.k.KKt.*;\n\n%s\n' "$body" > "$J/E.java"
-  causes_of wildcard "$W/java" java/java-kotlin-references java/other-errors
+  causes_of wildcard "$W/java" kotlin/toolchain-missing java/toolchain-missing
 done
 printf 'package p;\n\nimport p.k.Base.*;\n\nclass E { Gone g; }\n' > "$J/E.java"
-causes_of nested "$W/java" java/java-kotlin-references java/other-errors
+causes_of nested "$W/java" kotlin/toolchain-missing java/toolchain-missing
 printf 'package p.k\n\nclass Comp {\n    class In\n    companion object {\n        @JvmStatic fun of(): Comp = Comp()\n        const val MAX = 1\n    }\n}\n' > "$W/java/src/main/kotlin/p/k/Comp.kt"
 printf 'package p;\n\nimport p.k.Comp.*;\nimport p.k.Comp.Companion;\nimport static p.k.Comp.of;\nimport static p.k.Comp.*;\nimport static p.k.KKt.*;\n\nclass E { In in; int g() { of(); top(); return MAX + p.k.Comp.Companion.of().hashCode(); } }\n' > "$J/E.java"
-causes_of companion "$W/java" java/java-kotlin-references
+causes_of companion "$W/java" kotlin/toolchain-missing java/toolchain-missing
 printf 'package p.k\n\nobject Obj {\n    fun go() {}\n}\n' > "$W/java/src/main/kotlin/p/k/Obj.kt"
 printf 'package p;\n\nimport static p.k.Obj.INSTANCE;\n\nclass E { void g() { INSTANCE.go(); } }\n' > "$J/E.java"
-causes_of instance "$W/java" java/java-kotlin-references
+causes_of instance "$W/java" kotlin/toolchain-missing java/toolchain-missing
 # A class that a Kotlin type of the project does not have is no library.
 for name in 'p.k.Base.Gone' 'static p.k.Base.Gone.x'; do
   printf 'package p;\n\nimport %s;\n\nclass E { int x = "s"; }\n' "$name" > "$J/E.java"
-  causes_of nolibrary "$W/java" java/java-kotlin-references java/other-errors
+  causes_of nolibrary "$W/java" kotlin/toolchain-missing java/toolchain-missing
 done
 rm "$J/A.java" "$J/D.java"
 # A class that the project's own Kotlin package does not have is no library.
 printf 'package p;\n\nimport p.k.Gone;\n\nclass E { Gone g; }\n' > "$J/E.java"
-causes_of gone "$W/java" java/other-errors
+causes_of gone "$W/java" kotlin/toolchain-missing java/other-errors
 rm "$J/E.java"
-# A library that another one needs.
-mkdir -p "$W/lib/src/y" "$W/lib/src/z" "$W/lib/classes" "$W/needs/src/main/java/p"
-printf 'package z;\n\npublic class Base { }\n' > "$W/lib/src/z/Base.java"
-printf 'package y;\n\npublic class Mid extends z.Base { public void m() { } }\n' > "$W/lib/src/y/Mid.java"
-javac --release 17 -d "$W/lib/classes" "$W"/lib/src/*/*.java; rm -r "$W/lib/classes/z"
-printf 'package p;\n\nimport y.Mid;\n\nclass A { void g(Mid m) { m.m(); } }\n' > "$W/needs/src/main/java/p/A.java"
-(CP="$W/lib/classes"; causes_of needs "$W/needs" java/java-library-missing/z)
-# A mistake in the project's own code is neither.
-printf 'package p;\n\nimport p.q.Gone;\n\nclass C { Gone g; int x = "s"; }\n' > "$J/C.java"
-printf 'package p.q;\n\npublic class Here { }\n' > "$J/q/Here.java"
-causes_of own "$W/java" java/other-errors
 }
 
 causes_go() {

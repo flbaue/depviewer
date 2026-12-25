@@ -92,7 +92,7 @@ step "the JDK and the resources the core finds (spec/wiki/functional-requirement
 G="$(pwd -P)/$OUT/go"; rm -rf "$G"; mkdir -p "$G/empty"
 JH=$DV_JDK
 # goenv [VAR=value...] <command>: the Go core's environment in a clone, with no JDK chosen yet
-goenv() { env -u DEPVIEWER_JAVA -u JAVA_HOME -u DEPVIEWER_JAVA_OPTS DEPVIEWER_HOME="$(pwd -P)" DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$@"; }
+goenv() { env -u DEPVIEWER_JAVA -u JAVA_HOME -u DEPVIEWER_JAVA_OPTS DEPVIEWER_KOTLIN="$DV_KOTLIN" DEPVIEWER_HOME="$(pwd -P)" DEPVIEWER_JVM_EXTRACTOR="$(pwd -P)/$OUT/classes" "$@"; }
 # a java that logs its name and runs the real one: logjdk <folder> <name>
 logjdk() { mkdir -p "$1/bin" && printf '#!/bin/sh\necho %s >> "%s"\nexec "%s" "$@"\n' "$2" "$G/which-java.log" "$DV_JAVA" > "$1/bin/java" && chmod +x "$1/bin/java"; }
 # With no java on the PATH, the JDK in JAVA_HOME is used, recorded as source path.
@@ -190,7 +190,7 @@ rel() {
   c=$1 d=$2; shift 2
   set -- PATH="$X/tools:/usr/bin:/bin" "$REL" "$@"
   if [ "$(uname)" = Darwin ]; then set -- HOME="$c" npm_config_cache="$NPMC" PUB_CACHE="$PUBC" "$@"; else set -- XDG_CACHE_HOME="$c" "$@"; fi
-  (cd "$d" && env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR -u DEPVIEWER_TYPESCRIPT -u DEPVIEWER_DART -u DEPVIEWER_GO -u DEPVIEWER_NODE GOPROXY=off GOTOOLCHAIN=local CGO_ENABLED=0 "$@")
+  (cd "$d" && env -u DEPVIEWER_HOME -u DEPVIEWER_JVM_EXTRACTOR -u DEPVIEWER_TYPESCRIPT -u DEPVIEWER_DART -u DEPVIEWER_GO -u DEPVIEWER_NODE DEPVIEWER_KOTLIN="$DV_KOTLIN" GOPROXY=off GOTOOLCHAIN=local CGO_ENABLED=0 "$@")
 }
 root=$(pwd -P)
 for p in fixture ${REL_TS:+fixture-ts} ${HAVE_DART:+fixture-dart} ${HAVE_GO:+fixture-go}; do

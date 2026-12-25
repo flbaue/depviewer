@@ -6,7 +6,7 @@ tooling allows; the [requirements wiki](../spec/) has the details and known limi
 | Language | How it is analysed | Exactness | Needs |
 |---|---|---|---|
 | Java | JDK compiler (`javac` Trees API): parses and attributes | Exact: overloads, inherited members, static imports… | JDK 17+ |
-| Kotlin (`.kt`) | Built-in parser, references resolved by name | Approximate (see below) | JDK 17+ |
+| Kotlin (`.kt`) | Kotlin compiler (K2) | Exact: overloads, inferred types, operators, extensions… | JDK 17+ and a Kotlin compiler 2.2 to 2.5 ([which one](#kotlin)) |
 | TypeScript / JavaScript | TypeScript compiler API and type checker | Exact: imports, re-exports, default exports | Node.js 18+ |
 | Dart (incl. Flutter) | Official Dart analyzer | Exact | Dart SDK 3.11+ |
 | Go | `go/packages` and `go/types` | Exact | Go 1.26+ |
@@ -32,14 +32,13 @@ for the other modules, each time with all files, one run after the other: the sc
 many times as long, while it needs no more memory than one run. Errors a module without a copy would
 only get from another module's copy are not counted
 ([spec](../spec/wiki/functional-requirements/FR-099-keep-classes-with-the-same-name-in-different-modules.md)).
-Kotlin references are resolved by name and leave such a class out. Not kept apart yet: a Java class
-and a Kotlin class with the same qualified name in two modules, and two such Kotlin classes; each pair
-becomes one node.
+The same goes for Kotlin classes, and for a Java class and a Kotlin class with one name. In Kotlin, a module
+can lose a call when it has a class with the name of one in a module it uses, and the errors the compiler
+reports for such classes are counted.
 
-`javac` does not see the project's Kotlin code. depviewer matches Java references to it by name, but some calls and
-accesses in expressions that use Kotlin code or its types are not recorded, such as `run()` in
-`kotlinThing.make().run()`. The reports name them as a [known limit](incomplete-results.md). After a build,
-`--classes --cp` with the compiled classes records them.
+The Kotlin compiler gives `javac` the declarations of the project's Kotlin code, so Java references to it are
+as exact as those to Java, without a build. They are missing only when the Kotlin code is
+[not scanned](#kotlin).
 
 In Java, a `permits` clause counts as a use of each type it names, so a sealed type and its subtypes in
 other files form a cycle at type and file level. A type argument of a base type, such as `Payload` in
@@ -88,33 +87,47 @@ source sets declare the same Java class is compiled once more for each set with 
 
 ## Kotlin
 
-There is no Kotlin compiler in the JDK, so Kotlin is read by a built-in parser. References are
-resolved by name: imports, the same package, declared types of parameters, variables and
-properties, and call chains like `event.order.total()`. When a name is ambiguous it is left out
-rather than guessed. Java ↔ Kotlin references are included in both directions.
-A file that cannot be read, is not valid UTF-8 or makes the parser give up is named and counts as one
-error of Kotlin. The scan goes on with the other files.
+Kotlin is read by the Kotlin compiler, which depviewer runs in its own process with a plugin that records what
+each reference resolves to. Java and Kotlin references are included in both directions. depviewer takes the
+first compiler it supports, 2.2 to 2.5:
 
-An extension declared on a type alias counts as one on the class the alias names. If the alias names a
-library class, only a call through the alias links to the extension, or one in a file that imports the
-extension by name. Another call on the library class is left out: every call of that name would link to the
-extension otherwise. If the alias names a function type, or a library type of one of your own types such as
-`List<Item>`, only a call through the alias links.
+1. `DEPVIEWER_KOTLIN`, a `kotlinc` folder or its `bin/kotlinc`.
+2. The version that the build files of the project declare, from the cache of Gradle or Maven. It is there
+   once you have built the project. With several versions the newest supported one reads all modules.
+   Maven's repository is the one that `localRepository` in `~/.m2/settings.xml` names, or
+   `-Dmaven.repo.local=…` in the variable `MAVEN_ARGS` or `MAVEN_OPTS`, else `~/.m2/repository`.
+3. The `kotlinc` on the `PATH`.
 
-A nested class of a library, such as `Map.Entry`, is an external type of its own. In an expression such as
-`Dispatchers.Default`, where the name may be a property, only the outer class counts. A name in capitals
-only, such as `RegexOption.IGNORE_CASE`, is read as a constant and counts for its class. 
+The third choice depends on the machine: the same code can give other results with another `kotlinc`. For
+stable baselines set `DEPVIEWER_KOTLIN`, or keep the build's cache.
 
-Not resolved: calls of `operator` and `infix` functions such as `a + b` (`check` names them as a
-[known limit](incomplete-results.md)), overloads (an overloaded name links to the first match), generics, smart casts and
-other type inference; `.kts` files are not scanned. After an ambiguous call, the scanner guesses no more
-in the same declaration. The references of an `object` or `fun` that starts on the line after an operator,
-a condition or `else` are left out. A property of an anonymous `object` is not known outside it. After a
-build, `--classes` reads the compiled classes, which link an overloaded call to the right overload
-and add calls the names miss ([usage](usage.md#compiled-classes-java-kotlin)). Exact
-resolution with the Kotlin compiler is planned in
-[#7](https://github.com/flbaue/depviewer/issues/7).
-Details: [spec](../spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md).
+depviewer downloads no compiler. A scan prints which one it uses, and names each one it cannot use or find. If there is
+none, the Kotlin code is skipped, the reports name the module under `toolchain-missing`, and
+[`check` exits with 2](incomplete-results.md). Java code is still scanned. A project with Kotlin 2.1 or older
+needs a newer `kotlinc` on the `PATH`, which reads its code with the rules of the newer version.
+
+The compiler needs the libraries like `javac` does; see [usage](usage.md#libraries-and-the-classpath-java-kotlin).
+What it cannot resolve is counted as an error, and the scan goes on. Errors that depend only on settings of
+the build are not counted: missing opt-ins, experimental features, explicit API mode, the JVM target,
+deprecations raised to an error, and an `expect` without its `actual`.
+
+- An `operator` or `infix` call such as `a + b`, a destructuring and a delegate count as a call of the
+  function that declares them.
+- An extension belongs to the file that declares it and is named after its receiver, such as
+  `List<Item>.total`.
+- Compiler plugins do not run, so what they generate, such as `serializer()` of kotlinx.serialization, is
+  unresolved.
+- `.kts` files are not scanned.
+- A file that cannot be read, nests code deeper than 200 levels or declares a class with more than 200
+  supertypes in a chain is left out, named and counted as an error. A file that is not valid UTF-8 is scanned,
+  named and counted too.
+- A Java class that `--exclude` leaves out is unresolved in Kotlin code too.
+- A module that names a Java class with copies in several modules is compiled once more for each module or
+  source set with a copy, which takes longer.
+- A chain of more than a hundred `else if` branches that call generic functions can take the compiler many
+  seconds.
+
+Details: [spec](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md).
 
 ## TypeScript / JavaScript
 

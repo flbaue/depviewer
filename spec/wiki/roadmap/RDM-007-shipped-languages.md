@@ -4,7 +4,7 @@ type: roadmap-entry
 title: "shipped: languages"
 status: draft
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-24
 sources: ["[[SRC-059-chat-roadmap-by-topic-and-a-tag-per-release]]"]
 related: ["[[ISS-025-goal-horizons-and-roadmap-entries-name-no-existing-release-o]]"]
 tags: [roadmap-entry]
@@ -18,4 +18,4 @@ uses: []
 
 # shipped: languages
 
-**Deliverable.** Java through the JDK compiler, Kotlin by name, TypeScript and JavaScript through the TypeScript compiler, Dart through the Dart analyzer and Go through its type checker, each extractor behind the one versioned contract.
+**Deliverable.** Java through the JDK compiler, Kotlin, first by name and since v0.7.0 through the Kotlin compiler, TypeScript and JavaScript through the TypeScript compiler, Dart through the Dart analyzer and Go through its type checker, each extractor behind the one versioned contract.

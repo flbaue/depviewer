@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Count errors per language and mark incomplete languages"
 status: draft
 created: 2026-12-10
-updated: 2026-12-24
+updated: 2026-12-25
 sources: ["[[SRC-058-findings-from-scanning-depviewer-with-itself]]"]
 related: ["[[DT-026-complete]]"]
 tags: [functional-requirement]
@@ -30,7 +30,7 @@ A Dart package without `.dart_tool/package_config.json` gave 108 errors for 2 fi
 
 Each entry of the `analysis` list ([[FR-011-record-the-provenance-of-every-language-and-module]]) carries `errors`: the errors its toolchain reported for its language and modules. The field is left out at 0, as every default is. The model's overall `errors` stays the sum. An extractor that covers several languages reports its errors per language through the extractor contract ([[CC-002-extractor-contract]]): the jvm extractor counts the errors of `.kt` files for Kotlin and all others, also those without a source file, for Java. Errors of modules that are not in the model, such as a Go module whose load fails, are in an entry of their language with an empty `modules` list, also when no module loaded.
 
-The viewer's header marks a language with errors as incomplete and shows the count, next to the mark for name-based languages. The tooltip names the causes and what to try ([[FR-148-say-how-to-complete-a-scan]]). For Java code that refers to Kotlin code it says that the errors are expected, because `javac` does not see Kotlin. Whether a language is [[DT-024-exact|exact]] does not change.
+The viewer's header marks a language with errors as incomplete and shows the count, next to the mark for name-based languages. The tooltip names the causes and what to try ([[FR-148-say-how-to-complete-a-scan]]). In a model of v0.6 or older, whose Java errors have no causes, it says that those for references to Kotlin code are expected, because `javac` did not see Kotlin. Whether a language is [[DT-024-exact|exact]] does not change.
 
 ## Acceptance criteria
 

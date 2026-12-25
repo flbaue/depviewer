@@ -7,49 +7,45 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import static depviewer.Model.*;
 
 /**
  * The errors of the javac runs that count, and what causes them (spec FR-148): a library that is not on the
- * classpath, from which the file's other errors follow, or the project's Kotlin code, which javac does not
- * see. Nothing has to be done about Kotlin, so an error counts towards it only when what it names is Kotlin.
- * Any other error has no known cause.
+ * classpath, or Kotlin code that was skipped for want of a compiler (spec FR-052). The file's other errors follow
+ * from these. Any other error has no known cause.
  */
 final class Errors {
 
-    static final String LIBRARY = "java-library-missing", KOTLIN = "java-kotlin-references",
+    static final String LIBRARY = "java-library-missing", TOOLCHAIN = "toolchain-missing", FAILED = "extractor-failed",
             PROCESSOR = "processor-crashed", OTHER = "other-errors";
+    /** What a cause names then. */
+    static final String OUT_OF_MEMORY = "the Kotlin compiler ran out of memory, set DEPVIEWER_JAVA_OPTS=-Xmx4g or more";
 
-    private static final Pattern PACKAGE = Pattern.compile("(?m)^\\s*package\\s+([\\w$.]+)\\s*;");
     private static final Pattern IMPORT = Pattern.compile("^\\s*import\\s+(static\\s+)?([\\w$]+(?:\\.[\\w$]+)*)(\\.\\*)?\\s*;.*");
     private static final Pattern NO_PACKAGE = Pattern.compile("package ([\\w$.]+) does not exist");
     private static final Pattern SYMBOL = Pattern.compile("symbol:\\s+(\\w+) ([\\w$]+)");
-    /** The type in which javac looked for a name: a class, or the type of a variable. */
-    private static final Pattern LOCATION = Pattern.compile("location:\\s+\\w+ (?:\\w+ of type )?([\\w$.]+)");
     private static final Pattern NO_CLASS_FILE = Pattern.compile("class file for ([\\w$.]+) not found");
 
     int count;
     /** The first errors, as the scan prints them. */
     final List<String> first = new ArrayList<>();
+    /** The Kotlin code that no compiler analysed; without any, no error comes from it. */
+    SkippedKotlin kotlin = new SkippedKotlin(List.of());
+    /** Whether that is so because the Kotlin compiler ran out of memory. */
+    boolean outOfMemory;
 
-    /** The files with an error that has no known cause, with their roots, and those that miss a library. */
+    /** The files with an error that has no known cause, with their roots, and those that miss a library or skipped Kotlin code. */
     private final Map<Path, Root> others = new LinkedHashMap<>();
-    private final Set<Path> libraries = new HashSet<>();
-    /** The Kotlin types and facades of which it imports static members. */
-    private final Map<Path, Set<Node>> statics = new HashMap<>();
-    private final List<Member> members = new ArrayList<>();
-
-    /** A member that javac does not find, and the types in which it looked: Kotlin ones, and names of others. */
-    private record Member(ErrorSite.Site site, Set<Node> kotlin, Path src, Root root) { }
+    private final Set<Path> known = new HashSet<>();
+    /** What the errors without a cause in those files say, to tell once every file is scanned whether skipped Kotlin code is behind them. */
+    private final Map<Path, List<String>> unclear = new HashMap<>();
 
     /** Module (null if not known) and code, with what is missing. */
     private final Map<List<String>, Set<String>> causes = new LinkedHashMap<>();
     private final Map<Path, List<String>> lines = new HashMap<>();
-    private Set<String> kotlinPackages, javaPackages;
-    private Map<Integer, Set<Integer>> bases;
+    private Set<String> packages;
 
-    /** Counts an error; src is its file, null without one, and root its source root, null if it has none. sites: where in the run's code it is. */
-    void add(Diagnostic<? extends JavaFileObject> d, Path src, Root root, ErrorSite sites) {
+    /** Counts an error; src is its file, null without one, and root its source root, null if it has none. */
+    void add(Diagnostic<? extends JavaFileObject> d, Path src, Root root) {
         String message = d.getMessage(Locale.ENGLISH);
         add((src == null ? "" : src.getFileName() + ":" + d.getLineNumber() + ": ") + message.lines().findFirst().orElse(""));
         if (src == null || root == null) {
@@ -60,111 +56,40 @@ final class Errors {
         int at = (int) Math.max(0, Math.min(d.getLineNumber() - 1, text.size()));
         String line = at < text.size() ? text.get(at) : "";
         Matcher imp = IMPORT.matcher(line), missing = NO_PACKAGE.matcher(message), symbol = SYMBOL.matcher(message), needed = NO_CLASS_FILE.matcher(message);
-        Matcher location = LOCATION.matcher(message);
+        boolean explained = false;
         if (needed.find()) {   // a library needs another one
-            reference(needed.group(1), false, src, root);
+            explained = reference(needed.group(1), false, src, root);
         } else if (imp.matches()) {
             boolean isStatic = imp.group(1) != null, all = imp.group(3) != null;
-            Node owner = isStatic ? kotlin(all ? imp.group(2) : packageOf(imp.group(2)), root) : null;
-            if (owner != null) statics.computeIfAbsent(src, k -> new HashSet<>()).add(owner);
-            reference(isStatic && !all ? packageOf(imp.group(2)) : imp.group(2), all && !isStatic, src, root);
+            explained = reference(isStatic && !all ? packageOf(imp.group(2)) : imp.group(2), all && !isStatic, src, root);
         } else if (missing.find()) {
             String name = missing.group(1);
-            if (name.indexOf('.') > 0 && !Character.isUpperCase(name.charAt(0))) reference(name, true, src, root);   // a qualified name in the code
-            else if (!type(name.split("\\.")[0], text, src, root)) others.put(src, root);
+            if (name.indexOf('.') > 0 && !Character.isUpperCase(name.charAt(0))) explained = reference(name, true, src, root);   // a qualified name in the code
+            else explained = (kotlin.isType(name.split("\\.")[0]) || kotlin.declares(name, true)) && skipped(src, root);
         } else if (symbol.find()) {
             String kind = symbol.group(1), name = symbol.group(2);
-            if (!kind.equals("method") && type(name, text, src, root) || name.equals("super")) return;   // super: its class has an error of its own
-            if (kind.equals("class")) others.put(src, root);
-            else member(sites.member(src, d.getPosition(), name, location.find() ? location.group(1) : null), text, src, root);
-        } else if (d.getCode().endsWith("does.not.override.superclass")) {
-            member(sites.override(src, d.getPosition()), text, src, root);
-        } else {   // also a call with an argument that needs a Kotlin supertype: it is lost, and no known limit names it
-            others.put(src, root);
+            if (name.equals("super")) return;   // its class has an error of its own
+            explained = (kotlin.isType(name) || !kind.equals("class") && kotlin.isMember(name)) && skipped(src, root);
         }
+        if (explained) return;
+        others.put(src, root);
+        unclear.computeIfAbsent(src, k -> new ArrayList<>()).add(line + "\n" + message);
     }
 
-    /** A class or package that an import, a qualified name or a library names and javac does not find. */
-    private void reference(String name, boolean isPackage, Path src, Root root) {
-        Node n = kotlin(name, root);
-        if (n != null || isPackage && kotlinPackages().contains(name)) {
-            cause(root.module, KOTLIN, null);
-        } else if (ours(name, isPackage, root)) {
-            others.put(src, root);
-        } else {
-            libraries.add(src);
-            cause(root.module, LIBRARY, isPackage ? name : packageOf(name));
-        }
-    }
-
-    /** Whether a name in the code is a Kotlin type that the file imports or has in its package, which is then the cause. */
-    private boolean type(String name, List<String> text, Path src, Root root) {
-        if (imported(name, text, root) == null) return false;
-        cause(root.module, KOTLIN, null);
+    /** Whether a class or package that an import, a qualified name or a library names and javac does not find has a known cause. */
+    private boolean reference(String name, boolean isPackage, Path src, Root root) {
+        if (kotlin.declares(name, isPackage)) return skipped(src, root);
+        if (ours(name, isPackage) || kotlin.declares(isPackage ? name : packageOf(name), true)) return false;
+        known.add(src);
+        cause(root.module, LIBRARY, isPackage ? name : packageOf(name));
         return true;
     }
 
-    /** The Kotlin type that a name in the code stands for, or null. */
-    private static Node imported(String name, List<String> text, Root root) {
-        Node n = kotlin(qual(packageOf(text), name), root);
-        String top = name.split("\\.")[0];
-        for (String line : text) {
-            Matcher imp = IMPORT.matcher(line);
-            if (n != null || !imp.matches()) continue;
-            if (imp.group(3) != null) n = kotlin(imp.group(2) + "." + name, root);
-            else if (imp.group(2).endsWith("." + top)) n = kotlin(packageOf(imp.group(2)) + "." + name, root);
-        }
-        return n != null || name.equals(top) ? n : kotlin(name, root);
-    }
-
-    private void member(ErrorSite.Site site, List<String> text, Path src, Root root) {
-        Set<Node> found = new HashSet<>();
-        for (String type : site.types()) {
-            Node n = imported(type, text, root);
-            if (n != null) found.add(n);
-        }
-        members.add(new Member(site, found, src, root));
-    }
-
-    /** Whether the project's Kotlin code has the member: one that the types inherit, or a static one that the file imports. */
-    private boolean kotlin(Member m) {
-        Set<Node> found = new HashSet<>(), seen = new HashSet<>();
-        if (m.site.bare()) found.addAll(statics.getOrDefault(m.src, Set.of()));
-        for (Node n : m.kotlin) supertypes(n, true, found, seen);
-        for (String type : m.site.types()) {
-            Node n = Copies.type(type, m.root.place);
-            if (n != null) supertypes(n, false, found, seen);
-        }
-        return declares(found, m.site.member());
-    }
-
-    /** Adds the Kotlin types among a type and its supertypes, and all supertypes of those. */
-    private void supertypes(Node n, boolean below, Set<Node> found, Set<Node> seen) {
-        below = below || isKotlin(n);
-        if (below ? !found.add(n) : !seen.add(n)) return;
-        for (int s : bases().getOrDefault(n.idx, Set.of())) supertypes(nodes.get(s), below, found, seen);
-    }
-
-    /** The direct supertypes of each type; the edges are complete once every file is scanned. */
-    private Map<Integer, Set<Integer>> bases() {
-        if (bases == null) {
-            bases = new HashMap<>();
-            for (Edge e : edges.values()) if (EDGE_KINDS.get(e.kind).matches("extends|implements")) bases.computeIfAbsent(e.from, k -> new LinkedHashSet<>()).add(e.to);
-        }
-        return bases;
-    }
-
-    /** Whether one of the types, or its companion, declares a member that Java code calls by this name. */
-    private static boolean declares(Set<Node> types, String name) {
-        if (types.isEmpty()) return false;
-        if (name.equals("INSTANCE") && types.stream().anyMatch(n -> n.kind.equals("object"))) return true;   // what Java calls a Kotlin object
-        for (Node n : nodes) {
-            Node in = n.parent < 0 ? null : nodes.get(n.parent);
-            if (in == null || !types.contains(in) && !(in.kind.equals("object") && in.parent >= 0 && types.contains(nodes.get(in.parent)))) continue;
-            String member = n.name.replaceFirst("\\(.*", "");
-            if (member.equals(name) || name.matches("(get|set|is)" + Pattern.quote(member.isEmpty() ? "" : Character.toUpperCase(member.charAt(0)) + member.substring(1)))) return true;
-        }
-        return false;
+    private boolean skipped(Path src, Root root) {
+        if (kotlin.isEmpty()) return false;
+        known.add(src);
+        cause(root.module, outOfMemory ? FAILED : TOOLCHAIN, outOfMemory ? OUT_OF_MEMORY : KotlinCompiler.NEEDED);
+        return true;
     }
 
     /** Counts the crash of an annotation processor, which is of no one module. */
@@ -183,45 +108,21 @@ final class Errors {
         if (name != null) names.add(name);
     }
 
-    /** Whether a class or package that is no Kotlin code belongs to the project, or would if it existed. */
-    private boolean ours(String name, boolean isPackage, Root root) {
-        for (String q = name; !q.isEmpty(); q = packageOf(q)) if (Copies.java.containsKey(q) || kotlin(q, root) != null) return true;   // a member of a class of the project
-        String p = isPackage ? name : packageOf(name);
-        return javaPackages().contains(p) || kotlinPackages().contains(p);
+    /** Whether a class or package belongs to the project, or would if it existed. */
+    private boolean ours(String name, boolean isPackage) {
+        for (String q = name; !q.isEmpty(); q = packageOf(q)) if (Copies.all.containsKey(q)) return true;   // a member of a class of the project
+        return packages().contains(isPackage ? name : packageOf(name));
     }
 
-    /** The Kotlin type or file facade of the project with exactly this name, else null. A companion without a name of its own is "Companion". */
-    private static Node kotlin(String name, Root root) {
-        Node n = Copies.type(name, root.place);
-        if (n == null) n = Copies.any(name);
-        if (n == null && name.endsWith(".Companion")) return kotlin(packageOf(name), root);
-        return n != null && isKotlin(n) ? n : null;
-    }
-
-    private static boolean isKotlin(Node n) { return n.kotlin || n.path != null && n.path.endsWith(".kt"); }
-
-    private Set<String> kotlinPackages() {
-        if (kotlinPackages == null) {
-            kotlinPackages = new HashSet<>();
-            for (Node n : nodes) if (n.kind.equals("file") && n.path.endsWith(".kt")) kotlinPackages.add(String.valueOf(nodes.get(n.parent).q));
+    private Set<String> packages() {
+        if (packages == null) {
+            packages = new HashSet<>();
+            for (String q : Copies.all.keySet()) packages.add(packageOf(q));
         }
-        return kotlinPackages;
-    }
-
-    private Set<String> javaPackages() {
-        if (javaPackages == null) {
-            javaPackages = new HashSet<>();
-            for (String q : Copies.java.keySet()) javaPackages.add(packageOf(q));
-        }
-        return javaPackages;
+        return packages;
     }
 
     private static String packageOf(String q) { return q.substring(0, Math.max(0, q.lastIndexOf('.'))); }
-
-    private static String packageOf(List<String> text) {
-        Matcher m = PACKAGE.matcher(String.join("\n", text));
-        return m.find() ? m.group(1) : "";
-    }
 
     private static List<String> read(JavaFileObject source) {
         try {
@@ -233,12 +134,12 @@ final class Errors {
 
     /** The causes as the contract has them (CC-002). */
     List<Object> causes() {
-        for (Member m : members) {
-            if (libraries.contains(m.src) || others.containsKey(m.src)) continue;   // the file's cause is known
-            if (kotlin(m)) cause(m.root.module, KOTLIN, null);
-            else others.put(m.src, m.root);
-        }
-        others.forEach((src, root) -> { if (!libraries.contains(src)) cause(root.module, OTHER, null); });
+        Set<String> heirs = kotlin.isEmpty() || others.isEmpty() ? Set.of() : kotlin.heirs();
+        others.forEach((src, root) -> {
+            if (known.contains(src)) return;
+            if (unclear.get(src).stream().allMatch(e -> SkippedKotlin.names(e, heirs))) skipped(src, root);
+            else cause(root.module, OTHER, null);
+        });
         List<Object> out = new ArrayList<>();
         causes.forEach((key, names) -> out.add(cause("java", key.get(0), key.get(1), names)));
         return out;

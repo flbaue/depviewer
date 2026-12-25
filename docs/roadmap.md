@@ -40,7 +40,7 @@ A scan finds the modules of a mixed repository, chooses each language's toolchai
 
 ### Languages
 
-Java through the JDK compiler, Kotlin by name, TypeScript and JavaScript through the TypeScript compiler, Dart through the Dart analyzer and Go through its type checker, each extractor behind the one versioned contract. ([Roadmap entry](../spec/wiki/roadmap/RDM-007-shipped-languages.md))
+Java through the JDK compiler, Kotlin, first by name and since v0.7.0 through the Kotlin compiler, TypeScript and JavaScript through the TypeScript compiler, Dart through the Dart analyzer and Go through its type checker, each extractor behind the one versioned contract. ([Roadmap entry](../spec/wiki/roadmap/RDM-007-shipped-languages.md))
 
 - [FR-003 Analyse Java with the JDK compiler](../spec/wiki/functional-requirements/FR-003-analyse-java-with-the-jdk-compiler.md)
 - [FR-004 Analyse Kotlin by name](../spec/wiki/functional-requirements/FR-004-analyse-kotlin-by-name.md)

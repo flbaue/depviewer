@@ -1,10 +1,16 @@
 package depviewer;
 
+import com.sun.source.tree.AnnotatedTypeTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.NewClassTree;
+import com.sun.source.tree.ParameterizedTypeTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.SourcePositions;
+import com.sun.source.util.TreeScanner;
 import com.sun.source.util.Trees;
 
 import javax.lang.model.util.Elements;
@@ -78,11 +84,10 @@ final class JavaGroups {
         /** Counts the errors in the given files (all with null), and those without a file if asked, but none the predicate ignores. */
         void count(Set<Path> files, boolean sourceless, Errors errors, Map<Path, Root> rootOfFile,
                    java.util.function.Predicate<Diagnostic<? extends JavaFileObject>> ignore) {
-            ErrorSite sites = new ErrorSite(task, units);
             for (Diagnostic<? extends JavaFileObject> d : diags.errors) {
                 Path src = d.getSource() == null ? null : Paths.get(d.getSource().toUri()).toAbsolutePath().normalize();
                 if (src == null ? files != null && !sourceless : files != null && !files.contains(src)) continue;
-                if (!ignore.test(d)) errors.add(d, src, rootOfFile.get(src), sites);
+                if (!ignore.test(d)) errors.add(d, src, rootOfFile.get(src));
             }
         }
 
@@ -133,6 +138,49 @@ final class JavaGroups {
             Root r = rootOfFile.get(path(cu));
             if (r != null) for (String q : declared(cu)) Copies.add(q, r.place, true);
         }
+    }
+
+    /** The simple names of the types that the classes of the files extend or implement. */
+    static Set<String> extended(List<CompilationUnitTree> units) {
+        Set<String> out = new HashSet<>();
+        TreeScanner<Void, Void> scanner = new TreeScanner<>() {
+            @Override
+            public Void visitClass(ClassTree c, Void v) {
+                add(c.getExtendsClause());
+                c.getImplementsClause().forEach(this::add);
+                return super.visitClass(c, v);
+            }
+
+            @Override
+            public Void visitNewClass(NewClassTree n, Void v) {
+                if (n.getClassBody() != null) add(n.getIdentifier());
+                return super.visitNewClass(n, v);
+            }
+
+            private void add(Tree type) {
+                if (type instanceof AnnotatedTypeTree a) type = a.getUnderlyingType();
+                if (type instanceof ParameterizedTypeTree p) type = p.getType();
+                if (type instanceof AnnotatedTypeTree a) type = a.getUnderlyingType();
+                if (type instanceof MemberSelectTree m) out.add(m.getIdentifier().toString());
+                if (type instanceof IdentifierTree i) out.add(i.getName().toString());
+            }
+        };
+        units.forEach(u -> scanner.scan(u, null));
+        return out;
+    }
+
+    /** The words of the files, to tell which Kotlin classes they can name. */
+    static Set<String> words(List<CompilationUnitTree> units) {
+        Set<String> out = new HashSet<>();
+        for (CompilationUnitTree cu : units) {
+            try {
+                var m = java.util.regex.Pattern.compile("[\\p{javaJavaIdentifierStart}][\\p{javaJavaIdentifierPart}]*").matcher(cu.getSourceFile().getCharContent(true));
+                while (m.find()) out.add(m.group());
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        return out;
     }
 
     /** The groups to compile, given the names with copies: the places with copies first, in file order. */
@@ -230,7 +278,7 @@ final class JavaGroups {
     /** The place whose copy of q the group of a place compiles: the one it sees, else the first. */
     static Root.Place chosen(String q, Root.Place place) {
         Root.Place p = Copies.seen(q, place);
-        return p != null ? p : Copies.java.get(q).get(0);
+        return p != null ? p : Copies.all.get(q).get(0);
     }
 
     static List<String> declared(CompilationUnitTree cu) {

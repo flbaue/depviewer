@@ -1,12 +1,12 @@
 """JSON report checks for `depviewer check` on the fixture (spec/wiki/functional-requirements/FR-036-provide-the-check-command-and-its-exit-codes.md,
 FR-038-report-violations-as-versioned-json.md).
 
-Usage: rules.py <dir.json> <model.json> <moved.json> <kotlin.json> <kotlin-exact.json>
+Usage: rules.py <dir.json> <model.json> <moved.json> <kotlin.json> <kotlin-by-name.json>
   dir.json     check of test/fixture with test/fixture-architecture.json
   model.json   the same check on build/fixture.json (--model)
   moved.json   the same check on a copy with a blank line above Order.total()
   kotlin.json  a forbid rule from the Kotlin notify package to the domain
-  kotlin-exact.json  the same on a model whose provenance says Kotlin is exact (FR-011)
+  kotlin-by-name.json  the same on a model whose provenance says Kotlin is resolved by name (FR-011)
 """
 import json
 import sys
@@ -29,7 +29,7 @@ def layering(report):
     return vs[0] if vs else {}
 
 
-d, m, moved, kt, kt_exact = (load(p) for p in sys.argv[1:6])
+d, m, moved, kt, kt_by_name = (load(p) for p in sys.argv[1:6])
 
 # FR-038: the format.
 check(d.get("format") == 1, "format must be 1")
@@ -67,13 +67,13 @@ check(mv.get("fingerprint") == v.get("fingerprint"), f"fingerprint changed: {v.g
 check(v.get("fingerprint") == "layers|layering|T:fixture:com.example.domain.Order#total()|T:fixture:com.example.service.PriceCalculator#gross(double)",
       f"fingerprint: {v.get('fingerprint')}")
 
-# FR-038: Kotlin violations are name-based.
+# FR-038: Kotlin violations are exact since FR-052.
 kv = [x for x in kt["violations"] if x["rule"] == "notify-no-domain"]
-check(kv and all(x["exact"] is False and x["from"]["path"].endswith(".kt") for x in kv), f"Kotlin violations must have exact false: {kv}")
+check(kv and all(x["exact"] is True and x["from"]["path"].endswith(".kt") for x in kv), f"Kotlin violations must have exact true: {kv}")
 
 # FR-011: exact comes from the provenance of the source's language and module.
-kv = [x for x in kt_exact["violations"] if x["rule"] == "notify-no-domain"]
-check(kv and all(x["exact"] is True for x in kv), f"exact must follow the provenance: {kv}")
+kv = [x for x in kt_by_name["violations"] if x["rule"] == "notify-no-domain"]
+check(kv and all(x["exact"] is False for x in kv), f"exact must follow the provenance: {kv}")
 
 if failures:
     print("FAIL rules.py:\n  " + "\n  ".join(failures))

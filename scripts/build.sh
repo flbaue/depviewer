@@ -6,6 +6,8 @@
 #                              and the copy of the Go extractor (scripts/build-binaries.sh)
 # Needs Go. The jar needs a JDK 17+: javac on the PATH, else in JAVA_HOME. Without one, the build
 # leaves the jvm extractor out, and the binary stops on a project with Java or Kotlin; --embed fails.
+# Kotlin needs three Kotlin compilers, which the first build downloads (scripts/kotlin-plugin.sh). When
+# they cannot be downloaded, the binary skips Kotlin code; --embed fails.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -21,6 +23,16 @@ if [ -n "$JAVAC" ]; then
   rm -rf build/jar-classes
   # UTF-8 sources also where the platform encoding differs (Windows)
   "$JAVAC" --release 17 -encoding UTF-8 -nowarn -d build/jar-classes extractors/jvm/src/depviewer/*.java
+  got=0; JAVAC=$JAVAC scripts/kotlin-plugin.sh || got=$?
+  if [ "$got" = 0 ]; then
+    mkdir -p build/jar-classes/kotlin
+    cp build/kotlin/plugin-*.jar build/jar-classes/kotlin/
+  elif [ "$got" != 3 ] || [ "${1:-}" = --embed ]; then
+    echo "build.sh: the Kotlin part of the jvm extractor could not be built" >&2
+    exit 1
+  else
+    echo "build.sh: no Kotlin compiler could be downloaded: building without Kotlin, so Kotlin code is skipped" >&2
+  fi
   JAR=$(dirname "$JAVAC")/jar
   [ -x "$JAR" ] || JAR=jar   # a javac linked alone into a folder: jar from the PATH
   "$JAR" --create --file build/depviewer.jar -C build/jar-classes .

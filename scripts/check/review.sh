@@ -192,8 +192,8 @@ else
   echo "action.yml not read: PyYAML missing"
 fi
 # $A/depviewer runs the core of this clone, as the binary the action installs would.
-printf '#!/bin/sh\nexec env DEPVIEWER_HOME="%s" DEPVIEWER_JVM_EXTRACTOR="%s" JAVA_HOME="%s" "%s" "$@"\n' "$here" "${DV_JVM:-$here/$OUT/classes}" \
-  "$DV_JDK" "$DV_GO" > "$A/depviewer"
+printf '#!/bin/sh\nexec env DEPVIEWER_HOME="%s" DEPVIEWER_JVM_EXTRACTOR="%s" DEPVIEWER_KOTLIN="%s" JAVA_HOME="%s" "%s" "$@"\n' "$here" "${DV_JVM:-$here/$OUT/classes}" \
+  "$DV_KOTLIN" "$DV_JDK" "$DV_GO" > "$A/depviewer"
 chmod +x "$A/depviewer"
 # The criterion on a repository with a copy of the fixture, its architecture file and a committed baseline.
 R="$A/repo"

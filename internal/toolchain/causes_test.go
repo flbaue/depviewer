@@ -39,7 +39,7 @@ func TestCausesOfErrors(t *testing.T) {
 	for name, c := range map[string]struct{ fragment, want string }{
 		"by module":        {`"errors": 3, ` + two + `, "causes": [{"code": "java-library-missing", "language": "java", "module": "a"}, {"code": "other-errors", "language": "kotlin", "module": "b"}]`, "java a java-library-missing, kotlin b other-errors"},
 		"twice":            {`"errors": 1, "causes": [{"code": "other-errors", "module": "a"}, {"code": "other-errors", "module": "a"}]`, "jvm a other-errors"},
-		"in one order":     {`"errors": 9, "causes": [{"code": "other-errors", "module": "a"}, {"code": "processor-crashed", "module": "a"}, {"code": "java-library-missing", "module": "a"}, {"code": "java-kotlin-references", "module": "a"}]`, "jvm a java-kotlin-references, jvm a java-library-missing, jvm a processor-crashed, jvm a other-errors"},
+		"in one order":     {`"errors": 9, "causes": [{"code": "other-errors", "module": "a"}, {"code": "processor-crashed", "module": "a"}, {"code": "java-library-missing", "module": "a"}, {"code": "go-too-old", "module": "a"}]`, "jvm a go-too-old, jvm a java-library-missing, jvm a processor-crashed, jvm a other-errors"},
 		"no module":        {`"errors": 1, "causes": [{"code": "processor-crashed"}]`, "jvm  processor-crashed"},
 		"none":             {`"errors": 3, ` + two, "java a other-errors, kotlin b other-errors"},
 		"none, two":        {`"errors": 3`, "jvm  other-errors"},
@@ -61,14 +61,36 @@ func TestCausesOfErrors(t *testing.T) {
 func TestCauseTexts(t *testing.T) {
 	r := newRig(t, "jvm", "Java/Kotlin")
 	r.jvm(t, describeJSON("17.0.1", true, ""), `{"contract": 1, "errors": 2, "causes": [
-	  {"code": "java-library-missing", "module": "a", "names": ["org.x", 1, "org.y"]}, {"code": "java-kotlin-references", "module": "a"}]}`)
+	  {"code": "java-library-missing", "module": "a", "names": ["org.x", 1, "org.y"]}, {"code": "processor-crashed", "module": "a"}]}`)
 	must(t, r.tc.Scan([]discover.Module{module("a", "/a", discover.File{Path: "A.java"})}, true))
 	got := jsonv.Write(r.m.Analysis)
 	for _, want := range []string{`"code":"java-library-missing","module":"a","message":"A library is not on the classpath: org.x, org.y.`, `--cp`,
-		`"code":"java-kotlin-references","module":"a","message":"`, `"fix":"Build the project`} {
+		`"code":"processor-crashed","module":"a","message":"`, `"fix":"Check that the project`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %s in %s", want, got)
 		}
+	}
+}
+
+// TestSkippedKotlin: the jvm extractor leaves Kotlin out without a supported compiler and scans the Java code
+// next to it. The errors of that code have the same cause, with a text of its own (FR-052).
+func TestSkippedKotlin(t *testing.T) {
+	r := newRig(t, "jvm", "Java/Kotlin")
+	r.jvm(t, describeJSON("17.0.1", true, ""), `{"contract": 1, "errors": 2, "languages": [{"language": "java", "modules": ["a"], "errors": 2}],
+	  "skipped": [{"module": "a", "language": "kotlin", "reason": "no compiler"}],
+	  "causes": [{"code": "toolchain-missing", "language": "java", "module": "a", "names": ["Kotlin 2.2 is needed"]}, {"code": "toolchain-missing", "language": "kotlin", "module": "a"}]}`)
+	must(t, r.tc.Scan([]discover.Module{module("a", "/a", discover.File{Path: "A.java"}, discover.File{Path: "B.kt"})}, true))
+	skipped := jsonv.Write(r.m.Skipped)
+	if !strings.HasPrefix(skipped, `[{"module":"a","language":"kotlin","reason":"no compiler","causes":[{"code":"toolchain-missing"`) || strings.Count(skipped, `"code"`) != 1 ||
+		!strings.Contains(skipped, "The module's Kotlin code is not scanned.") {
+		t.Errorf("skipped = %s", skipped)
+	}
+	if got := codes(r.m.Analysis); got != "java a toolchain-missing" {
+		t.Errorf("causes of the errors = %q", got)
+	}
+	if got := jsonv.Write(r.m.Analysis); !strings.Contains(got, "No supported Kotlin compiler was found: Kotlin 2.2 is needed. References to the project's Kotlin code are unresolved.") ||
+		!strings.Contains(got, "DEPVIEWER_KOTLIN") {
+		t.Errorf("analysis = %s", got)
 	}
 }
 

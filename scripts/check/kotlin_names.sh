@@ -363,7 +363,7 @@ class E {
     fun branch(x: Any) = when (x) { is Int -> TimeUnit.Seconds; else -> 1 }
     fun passed() = object : Wide(TimeUnit.Seconds) { }
     fun cast2(x: Any) = x as Any to TimeUnit.Seconds
-    fun test2(x: Any) = x is Int or TimeUnit.Seconds
+    fun test2(x: Any) = (x is Int) or TimeUnit.Seconds
     fun list2(x: Any) = x as List<Int> to TimeUnit.Seconds
     fun loop2() { for (x: Int in TimeUnit.Seconds) { } }
     fun text2(x: Any) = "${x as Int} ${TimeUnit.Seconds}"
@@ -400,7 +400,7 @@ open class Box2<T>
 fun <T : Comparable<List<Item>>> bound(x: T) = Item()'
 E='*:kotlin.collections.Map.Entry'
 for i in 1 2; do
-  for f in E.parameter E.later E.result E.optional 'E.Entry<String,Int>.receiver' E.Map.Entry E.member E.inner E.annotated E.listed E.suppressed E.anonymous E.generic E.marked4 E.labelled 'E.@receiver:Entry<String,Int>.targeted' Fun; do sets_facts "main:c.$f > $E"; done
+  for f in E.parameter E.later E.result E.optional 'E.Entry<String,Int>.receiver' 'E.Entry<String,Int>.property' E.member E.inner E.annotated E.listed E.suppressed E.anonymous E.generic E.marked4 E.labelled 'E.Entry<String,Int>.targeted' Fun; do sets_facts "main:c.$f > $E"; done
   for f in arrow branch passed cast2 test2 list2 loop2 text2 object2 next2 marked2 marked3 compared2 branch2; do sets_facts "main:c.E.$f > *:java.util.concurrent.TimeUnit" "!main:c.E.$f > *:java.util.concurrent.TimeUnit.Seconds"; done
   [ $i = 2 ] || sets_facts '!*:java.util.concurrent.TimeUnit.Seconds'
   sets_facts 'main:c.E.lazy2 > *:java.util.AbstractMap.SimpleEntry' '!main:c.Body > *:java.util.concurrent.TimeUnit.Seconds' '!main:c.E > *:kotlin.Any.small' 'main:c.E.lambda > *:java.util.AbstractMap.SimpleEntry' main:c.Header.own 'main:c.Header.own > main:c.Item' \

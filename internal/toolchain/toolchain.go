@@ -249,8 +249,13 @@ func (t *Toolchain) leftOut(m *discover.Module, why, code, fix string) {
 
 // skipped lists a module by its name, unless it has nothing to scan: no code is missing then (spec FR-145).
 func (t *Toolchain) skipped(module, why string, causes ...any) {
+	t.skippedIn(module, t.Language, why, causes...)
+}
+
+// skippedIn is skipped for one language of an extractor that reads several.
+func (t *Toolchain) skippedIn(module, language, why string, causes ...any) {
 	if !t.hollow[module] {
-		t.model.AddSkipped(module, t.Language, why, causes...)
+		t.model.AddSkipped(module, language, why, causes...)
 	}
 }
 

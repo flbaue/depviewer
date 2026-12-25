@@ -85,6 +85,7 @@ Each resource can come from elsewhere, and then the embedded one is not used:
 | `DEPVIEWER_HOME` | A depviewer folder, e.g. a clone: takes its viewer and extractors, and `build/depviewer.jar` as the jvm extractor, instead of the binary's. |
 | `DEPVIEWER_JVM_EXTRACTOR` | A jar or a classes folder: the Java and Kotlin extractor instead of the binary's. |
 | `DEPVIEWER_JAVA` | The `java` to use. Without it, the JDK is chosen from the `java` on the `PATH` and `$JAVA_HOME/bin/java`, in this order ([languages](languages.md)). |
+| `DEPVIEWER_KOTLIN` | The Kotlin compiler to use: a `kotlinc` folder or its `bin/kotlinc`, version 2.2 to 2.5. Without it, depviewer looks for the version of the project, then for `kotlinc` on the `PATH` ([languages](languages.md#kotlin)). |
 | `DEPVIEWER_JAVA_OPTS` | Options for that JDK, such as `-Xmx4g`. |
 
 ## Checking the architecture
@@ -219,7 +220,6 @@ violation, at the member:
 src/main/java/com/example/domain/Order.java:25  error  layering  dom -> svc
     com.example.domain.Order.total() -> com.example.service.PriceCalculator.gross(double) (call)
     com.example.domain.Order.total() -> com.example.service.PriceCalculator (uses)
-gap  not recorded  kotlin: operator and infix calls that no compiled class shows
 errors: 3, warnings: 0, baselined: 0, resolved: 0, overlaps: 0
 ```
 
@@ -233,9 +233,9 @@ fingerprints. A violation has `rule`, `view`, `severity`, `kind` (the rule's kin
 `no-cycles` violation has `members` instead of `from` and `to`, and its `refs` name `from`, `to` and
 `path`. A `no-ungrouped` violation has only `from`.
 
-`exact` comes from the `analysis` entry of the source's language and module. It is `false` for
-violations from Kotlin code, which is resolved by name: such a violation can be wrong. It still
-fails the check. Accept a wrong one into the baseline, or give the rule `"severity": "warning"`.
+`exact` comes from the `analysis` entry of the source's language and module. It is `true` for every
+language. It is `false` only for violations from Kotlin code in a model of v0.6 or older, which resolved
+Kotlin by name: such a violation can be wrong.
 
 ### A grown cycle
 
@@ -355,8 +355,8 @@ level only groups the answer: dependencies still start or end in the selected el
 the default package counts as its module, a top-level function as its file. An external stays at
 package level, at type level it is its type. Dependencies inside the selection are left out. An
 element or dependency that comes only from test code is marked `test`: in a path or a cycle, an
-element is `test` when it is test code or all its dependencies there are. A dependency from Kotlin
-code is marked `by name`. In the text of `path` and `cycles`, a test element is followed by
+element is `test` when it is test code or all its dependencies there are. In a model of v0.6 or older,
+a dependency from Kotlin code is marked `by name`. In the text of `path` and `cycles`, a test element is followed by
 `(test)`.
 
 ```
@@ -398,8 +398,8 @@ names, so a package in `build/` or `out/` is scanned:
 `<set>` is any name. One with `test` or `Test` in it, such as `integrationTest`, holds test code. Java
 and Kotlin files outside these folders are [scanned too](languages.md#java-and-kotlin-files-outside-srcsetjavakotlin).
 Several markers in one tree (a monorepo, a Flutter app next to a backend) give several modules in one
-model. A language whose toolchain is missing is skipped with a note; the others are still scanned. Java
-and Kotlin are the exception: if their extractor cannot run, the scan stops with an error. Which
+model. A language whose toolchain is missing is skipped with a note; the others are still scanned. The JDK
+is the exception: if the extractor for Java and Kotlin cannot run, the scan stops with an error. Which
 toolchain each language uses is described in [languages](languages.md).
 
 The model records it in `analysis`, one entry per language and set of modules
@@ -412,15 +412,15 @@ The model records it in `analysis`, one entry per language and set of modules
 ```
 
 `source` is `override` (a `DEPVIEWER_<TOOL>` variable), `project` (the project's own),
-`path` or `pinned` (shipped with depviewer, like the Kotlin parser). Java uses the
+`path` or `pinned` (shipped with depviewer). Java uses the
 extractor's JDK: `DEPVIEWER_JAVA` (`override`), else `java` on the `PATH` or `$JAVA_HOME/bin/java` (both
-`path`). `exact` is `false` for a language resolved by name (Kotlin). `errors` counts what the toolchain
+`path`). `exact` is `false` only for Kotlin in a model of v0.6 or older, which resolved it by name. `errors` counts what the toolchain
 reported, so the result can be incomplete; it is left out at 0. An entry with an empty `modules`
 list counts Go modules that did not load.
 
 ## Libraries and the classpath (Java, Kotlin)
 
-Java references to library types resolve when the jars are on the classpath.
+References to library types resolve when the jars are on the classpath.
 `target/dependency/*.jar`, `lib/` and `libs/` are picked up automatically, so for Maven projects
 running `mvn dependency:copy-dependencies` first is enough. A classpath file in `target/classpath.txt`
 of a module is read as if passed with `--cp`, so this works too, without copying the jars:
@@ -447,6 +447,8 @@ a `pull_request_target` workflow, which has the repository's secrets. A scan nev
 tool such as Maven, Gradle or npm in the project, and does not change `go.mod`, `go.sum` or `go.work.sum`.
 
 - The project's own TypeScript and Flutter SDK are used, as [languages](languages.md) describes.
+- The Kotlin compiler that the project's own build put into the cache of Gradle or Maven runs in the scan
+  ([languages](languages.md#kotlin)). The project's compiler plugins do not.
 - javac runs the annotation processors on the classpath, so a call of a getter Lombok generates
   links to its class. Generated members stay out of the model, and so do classes a processor writes
   as new files (such as MapStruct's or Dagger's): a reference to one is left out. When a processor
@@ -458,9 +460,8 @@ tool such as Maven, Gradle or npm in the project, and does not change `go.mod`, 
 
 ## Compiled classes (Java, Kotlin)
 
-Kotlin is read by name, so a call of an overloaded function links to the first function of that
-name, and some calls are missed (see [languages](languages.md#kotlin)). After a build, `--classes`
-also reads the compiled classes, where the compiler resolved every call:
+Without some libraries on the classpath a scan can miss a call, because the type of an argument is unknown.
+After a build, `--classes` also reads the compiled classes, where the compiler resolved every call:
 
 ```sh
 mvn compile            # or: gradle classes
@@ -475,8 +476,7 @@ wrong overload is linked to the overload the compiler chose, and a use between t
 the project that the scan of the sources missed is added. Uses inside one top-level declaration are
 not added, because the compiler generates many of them, and uses of libraries stay as the sources
 give them. A class whose source file is newer than the class is left out, as its lines would not
-match. Code inlined from another file is left out. depviewer only reads the classes; it runs no
-build. For Java, which javac already resolves exactly, the classes change nothing
+match. Code inlined from another file is left out. Where the scan resolved everything, the classes change nothing
 ([spec](../spec/wiki/functional-requirements/FR-070-read-dependencies-from-compiled-classes.md)).
 
 ## Output

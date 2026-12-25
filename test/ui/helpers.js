@@ -8,6 +8,16 @@ const build = process.env.DEPVIEWER_BUILD || path.resolve(__dirname, '../../buil
 const page_ = name => 'file://' + path.join(build, name);
 const row = (page, name) => page.locator('.row', { has: page.locator('.nm', { hasText: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) });
 
+// A copy of a page as v0.6 wrote it, with Kotlin resolved by name. No extractor does that any more, but older models
+// and other extractors do. info: of the running test, whose folder gets the copy.
+function byName(name, info) {
+  const kotlin = /("language":"kotlin",[^{]*?)"tool":"kotlinc",[^{]*?"exact":true,"errors":\d+,"causes":\[.*?\],"extractor"/;
+  const html = fs.readFileSync(path.join(build, name), 'utf8'), file = info.outputPath('by-name.html');
+  expect(html).toMatch(kotlin);
+  fs.writeFileSync(file, html.replace(kotlin, '$1"tool":"depviewer-kotlin","version":"1.1.0","source":"pinned","exact":false,"extractor"'));
+  return 'file://' + file;
+}
+
 // Opens a viewer in the physical structure. build/fixture.html opens in its embedded "Layers" view.
 async function openPhysical(page, name, query = '') {
   await page.goto(page_(name) + query);
@@ -85,4 +95,4 @@ async function openChecked(page, info, { rules, model, accept, query = '', name 
 const noCycleRule = v => { v.rules = v.rules.filter(r => r.id !== 'no-pkg-cycles'); };
 const strict = v => { noCycleRule(v); v.rules.find(r => r.id === 'layering').strict = true; };
 
-module.exports = { openChecked, noCycleRule, strict, page_, row, reach, openPhysical, arcList, clickArc, tree, iconText };
+module.exports = { byName, openChecked, noCycleRule, strict, page_, row, reach, openPhysical, arcList, clickArc, tree, iconText };

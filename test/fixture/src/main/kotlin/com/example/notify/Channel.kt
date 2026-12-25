@@ -6,7 +6,7 @@ enum class Channel(val label: String) {
 
     fun describe(): String = "via $label"
 
-    // An overload: by name, a call links to the first describe (FR-061); compiled classes tell (FR-070).
+    // An overload: the scan by name linked a call to the first describe. Compiled classes tell too (FR-070).
     fun describe(prefix: String): String = "$prefix $label"
 
     // Both overloads in one function: by name both calls link to the first one.

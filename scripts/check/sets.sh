@@ -9,7 +9,12 @@ sets_src() { mkdir -p "$P/src/$(dirname "$1")" && printf '%s\n' "$2" > "$P/src/$
 sets_facts() {
   opt=; [ "$1" != --classes ] || { opt=--classes; shift; }
   L="$(dirname "$P")/deps"
-  dv -o "$L.json" $opt "$(dirname "$P")" > "$L.log" 2>&1 || { cat "$L.log"; fail "scan of $P failed"; }
+  # A tree that did not change since its last scan gives the same model: only the facts are checked again.
+  state="$opt $(find "$(dirname "$P")" -type f ! -name 'deps.*' -exec cksum {} + 2>&1 | sort | cksum)"
+  if [ "$(cat "$L.state" 2>/dev/null)" != "$state" ]; then
+    dv -o "$L.json" $opt "$(dirname "$P")" > "$L.log" 2>&1 || { cat "$L.log"; fail "scan of $P failed"; }
+    printf '%s\n' "$state" > "$L.state"
+  fi
   python3 -I test/checks/sets.py "$L.json" "$@" || { cat "$L.log"; fail "wrong copies in $P"; }
 }
 
@@ -170,7 +175,7 @@ sets_facts errors=0 main:a.F test:a.F 'test:a.T.t > main:a.G.g' 'main:a.G.f > ma
 sets_values() {
 sets_tree values
 sets_src commonMain/kotlin/a/Platform.kt 'package a
-expect class Platform { fun name(): Int }
+expect open class Platform() { fun name(): Int }
 expect class Lock { fun lock() }
 fun Lock.withLock() { }
 fun make(): Platform = Platform()
@@ -181,7 +186,7 @@ fun Platform.ext() { }'
 sets_src jvmMain/kotlin/a/Platform.kt 'package a
 class JvmLock { fun lock() { } }
 actual typealias Lock = JvmLock
-actual class Platform { actual fun name(): Int = 1
+actual open class Platform actual constructor() { actual fun name(): Int = 1
   fun jvm() = 2 }
 class U { fun a() { make().name() }
   fun b(h: Holder) { h.p.name() }
@@ -189,14 +194,14 @@ class U { fun a() { make().name() }
   fun d(l: Lock) { l.withLock() }
   fun e() { Lock().withLock() }
   fun f() { Sub().jvm() }
-  fun g() { all().jvm() } }'
+  fun g() { all().first().jvm() } }'
 sets_src jvmTest/kotlin/a/T.kt 'package a
 class Other { fun name() = 1 }
 class T { fun s(o: Other, q: Platform) { q.name() }
   fun t(o: Other) { make().name() }
   fun u(o: Other) { Platform().name() }
   fun v(o: Other, q: a.Platform) { q.name() }
-  fun w(o: Other, q: List<Platform>) { q.name() }
+  fun w(o: Other, q: List<Platform>) { q.first().name() }
   fun x(o: Other) { o.name() }
   fun y() { val o = Other()
     val p = make()
@@ -231,7 +236,8 @@ class Use$s { fun a() { Maker.make().$s() }
   fun b(m: Maker.Sub) { m.$s() }
   fun c(c: Config) { c.ext() } }"
 done
-sets_facts errors=0 'debug:a.Usedebug.a > debug:a.Config.debug' 'release:a.Userelease.a > release:a.Config.release' 'debug:a.Usedebug.b > debug:a.Config.debug' \
+# main uses a function that only debug and release have: an error for each of the two uses.
+sets_facts errors=2 'debug:a.Usedebug.a > debug:a.Config.debug' 'release:a.Userelease.a > release:a.Config.release' 'debug:a.Usedebug.b > debug:a.Config.debug' \
   'release:a.Userelease.b > release:a.Config.release' 'debug:a.Usedebug.c > main:a.ExtKt.Config.ext' 'release:a.Userelease.c > main:a.ExtKt.Config.ext' '!debug:a > release:a.Config' \
   '!main:a.M > debug:a' '!main:a.M > release:a' '!main:a.M.a > main:a.Other.name' '!main:a.M.b > main:a.Other.name' '!main:a.M.c > main:a.Other.log' '!main:a.M.d > main:a.Other.log' \
   'main:a.M.e > main:a.ExtKt.Config.ext' 'main:a.M.f > main:a.Base.base' 'main:a.M.g > main:a.Other.name'

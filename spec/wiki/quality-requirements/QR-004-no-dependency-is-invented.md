@@ -4,7 +4,7 @@ type: quality-requirement
 title: No dependency is invented
 status: accepted
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-25
 sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-008-usage-reference]]"]
 related: ["[[ISS-063-modules-with-the-same-name-lose-code]]"]
 tags: [quality-requirement]
@@ -27,4 +27,4 @@ depviewer prefers missing a dependency over reporting a wrong one, because a wro
 - **Measure.** The model checks of every fixture (`test/checks/*.py`) find no edge that the fixture does not contain.
 
 **Applies to.** [[FR-001-scan-a-code-base-into-one-model]] and every language requirement.
-**Tensions.** Completeness: name-based Kotlin misses some dependencies ([[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]).
+**Tensions.** Completeness: Kotlin in a model of v0.6 or older, resolved by name, misses some dependencies ([[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]).

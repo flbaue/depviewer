@@ -4,17 +4,21 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { byName } = require('./helpers');
 
 const build = process.env.DEPVIEWER_BUILD || path.resolve(__dirname, '../../build');
 const page_ = name => 'file://' + path.join(build, name);
 const row = (page, name) => page.locator('.row', { has: page.locator('.nm', { hasText: new RegExp('^' + name.replace(/\./g, '\\.') + '$') }) });
 
-test('FR-011: the header lists each language and marks name-based ones as approximate', async ({ page }) => {
-  await page.goto(page_('fixture.html'));
+test('FR-011: the header lists each language and marks name-based ones as approximate', async ({ page }, info) => {
+  await page.goto(byName('fixture.html', info));
   const langs = page.locator('#langs');
   await expect(langs).toHaveText(/^Java \(incomplete: \d+ errors\) · Kotlin \(approximate\)$/);
   await expect(langs.locator('.approx')).toHaveText('Kotlin (approximate)');
   await expect(langs).toHaveAttribute('title', /Kotlin is resolved by name/);
+  await page.locator('#viewSel').selectOption('');
+  await row(page, 'fixture').click();
+  await expect(page.locator('#pbody .kv')).toContainText(/Kotlin\s*depviewer-kotlin 1\.1\.0 · pinned · extractor depviewer-jvm-extractor \d[\w.]* · by name/);
 });
 
 test('FR-011: a module row shows tool, version, source and extractor', async ({ page }) => {
@@ -23,7 +27,8 @@ test('FR-011: a module row shows tool, version, source and extractor', async ({ 
   await row(page, 'fixture').click();
   const kv = page.locator('#pbody .kv');
   await expect(kv).toContainText(/Java\s*javac \d[\w.+-]* · from the PATH · extractor depviewer-jvm-extractor \d/);
-  await expect(kv).toContainText(/Kotlin\s*depviewer-kotlin \d[\w.]* · pinned · extractor depviewer-jvm-extractor \d[\w.]* · by name/);
+  await expect(kv).toContainText(/Kotlin\s*kotlinc \d[\w.]* · (override|from the project|from the PATH) · extractor depviewer-jvm-extractor \d/);
+  await expect(kv).not.toContainText('by name');
 });
 
 test('FR-011: a TypeScript module shows the chosen TypeScript', async ({ page }) => {
@@ -41,12 +46,13 @@ const errorsOf = (page, lang) => page.evaluate(l => {
 
 test('FR-119: a language with errors is marked as incomplete with their number', async ({ page }) => {
   await page.goto(page_('fixture.html'));
-  const langs = page.locator('#langs'), errors = await errorsOf(page, 'java');
+  const langs = page.locator('#langs'), errors = await errorsOf(page, 'java'), kotlin = await errorsOf(page, 'kotlin');
   expect(errors.one).toBeGreaterThan(0);
-  expect(errors.one).toBe(errors.all);
-  await expect(langs.locator('.incomplete')).toHaveText(`Java (incomplete: ${errors.one} errors)`);
-  await expect(langs).toHaveAttribute('title', new RegExp(`Java reported ${errors.one} errors`));
-  await expect(langs).toHaveAttribute('title', /javac does not see the project's Kotlin code\..*--classes --cp.*org\.junit\.jupiter\.api.*--cp/);
+  expect(kotlin.one).toBeGreaterThan(0);
+  expect(errors.one + kotlin.one).toBe(errors.all);
+  await expect(langs.locator('.incomplete')).toHaveText([`Java (incomplete: ${errors.one} errors)`, `Kotlin (incomplete: ${kotlin.one} errors)`]);
+  await expect(langs).toHaveAttribute('title', new RegExp(`Java reported ${errors.one} errors.*org\\.junit\\.jupiter\\.api.*--cp.*Kotlin reported`));
+  await expect(langs).toHaveAttribute('title', new RegExp(`Kotlin reported ${kotlin.one} errors.*org\\.junit\\.jupiter\\.api.*--cp`));
 });
 
 test('FR-119, FR-148: Dart is incomplete before dart pub get and unmarked after it', async ({ page }) => {

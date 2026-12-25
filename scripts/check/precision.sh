@@ -76,33 +76,32 @@ rm -rf "$C" && cp -R test/fixture "$C"
 javac --release 17 -cp "$C/target/classes" -d "$C/target/classes" $(find "$C/src/main/java" -name '*.java') \
   || fail "javac could not build the fixture"
 dv -o "$OUT/fixture-classes.json" "$C" > "$OUT/fixture-classes.log" 2>&1 || { cat "$OUT/fixture-classes.log"; fail "scan of the built fixture failed"; }
-python3 -I test/checks/classes.py "$OUT/fixture-classes.json" names > /dev/null || fail "without --classes, the overload is not linked by name"
+python3 -I test/checks/classes.py "$OUT/fixture-classes.json" > /dev/null || fail "without --classes, the overload is not the one the compiler chose"
 dv -o "$OUT/fixture-classes-on.json" --classes "$C" > "$OUT/fixture-classes-on.log" 2>&1 || { cat "$OUT/fixture-classes-on.log"; fail "scan with --classes failed"; }
 grep -q "^java: compiled classes: [1-9][0-9]* read, 0 older than their source" "$OUT/fixture-classes-on.log" || { cat "$OUT/fixture-classes-on.log"; fail "--classes does not report the classes it read"; }
 python3 -I test/checks/classes.py "$OUT/fixture-classes-on.json"
-# Every dependency of the sources stays, apart from the one linked to the wrong overload.
+# The classes tell nothing that the sources do not: the same dependencies.
 python3 -I -c '
 import json, sys
 def deps(p):
     d = json.load(open(p)); n = d["nodes"]
     return {(n[f].get("q"), n[t].get("q"), d["edgeKinds"][k]) for f, t, k, c, l in d["edges"]}
-gone = deps(sys.argv[1]) - deps(sys.argv[2])
-sys.exit(gone != {("com.example.notify.Channel.Companion.announce(Channel)", "com.example.notify.Channel.describe()", "call")} and str(gone))
-' "$OUT/fixture-classes.json" "$OUT/fixture-classes-on.json" || fail "--classes removes dependencies of the sources"
-# With the classes on --cp too, javac sees the Kotlin code (FR-148): its cause is gone.
+other = deps(sys.argv[1]) ^ deps(sys.argv[2])
+sys.exit(str(other) if other else 0)
+' "$OUT/fixture-classes.json" "$OUT/fixture-classes-on.json" || fail "--classes changes the dependencies of the built fixture"
+# The project's own classes on --cp do not replace its sources.
 dv -o "$OUT/fixture-classes-cp.json" --classes --cp "$C/target/classes" "$C" > "$OUT/fixture-classes-cp.log" 2>&1 || { cat "$OUT/fixture-classes-cp.log"; fail "scan with --classes --cp failed"; }
-grep -q 'java-kotlin-references' "$OUT/fixture-classes-on.log" || fail "the built fixture has no java-kotlin-references without --cp"
-! grep 'java-kotlin-references' "$OUT/fixture-classes-cp.log" || fail "--classes --cp does not fix java-kotlin-references"
+python3 -I test/checks/same_data.py json "$OUT/fixture-classes-on.json" "$OUT/fixture-classes-cp.json"
 classes_mcp
 # The model without --classes is the model of the sources, also when the classes are there.
 need_model
 python3 -I -c 'import json,sys; a,b=(json.load(open(f)) for f in sys.argv[1:]); sys.exit(a["nodes"]!=b["nodes"] or a["edges"]!=b["edges"])' \
   "$OUT/fixture.json" "$OUT/fixture-classes.json" || fail "classes in target/ change the model without --classes"
-# A source newer than its classes: its classes are left out, and its call stays linked by name.
+# A source newer than its classes: its classes are left out, and its calls stay as the sources give them.
 touch "$C/src/main/kotlin/com/example/notify/Channel.kt"
 dv -o "$OUT/fixture-classes-stale.json" --classes "$C" > "$OUT/fixture-classes-stale.log" 2>&1 || { cat "$OUT/fixture-classes-stale.log"; fail "scan with stale classes failed"; }
 grep -q "^java: compiled classes: [0-9]* read, [1-9][0-9]* older than their source" "$OUT/fixture-classes-stale.log" || { cat "$OUT/fixture-classes-stale.log"; fail "stale classes are not reported"; }
-python3 -I test/checks/classes.py "$OUT/fixture-classes-stale.json" stale
+python3 -I test/checks/classes.py "$OUT/fixture-classes-stale.json"
 classes_java
 classes_kotlin
 classes_maven
@@ -112,17 +111,23 @@ classes_one_line
 
 classes_mcp() {
 # FR-163: the MCP tools read the classes as the command line does. test/checks/mcp_classes.py compares
-# them on the built fixture, with a rule whose report differs without --classes.
-MK="$OUT/mcp-classes"; rm -rf "$MK"; mkdir -p "$MK"
+# them on a built project that uses a library the scan does not see: only the classes have the call on its result.
+MK="$OUT/mcp-classes"; rm -rf "$MK"; mkdir -p "$MK/lib" "$MK/app/src/main/kotlin/app" "$MK/app/src/main/kotlin/notify"
+printf 'package lib\n\nfun <T> same(x: T): T = x\n' > "$MK/lib/Lib.kt"
+printf 'package notify\n\nclass Service { fun register() { } }\n' > "$MK/app/src/main/kotlin/notify/Service.kt"
+printf 'package app\n\nimport lib.same\nimport notify.Service\n\nclass Main { fun main() { same(make()).register() } }\n' > "$MK/app/src/main/kotlin/app/Main.kt"
+printf 'package app\n\nimport notify.Service\n\nfun make() = Service()\n' > "$MK/app/src/main/kotlin/app/Make.kt"
+"$KOTLINC" -jvm-target 17 -d "$MK/lib.jar" "$MK/lib" > "$OUT/kotlinc.log" 2>&1 && "$KOTLINC" -jvm-target 17 -cp "$MK/lib.jar" -d "$MK/app/target/classes" "$MK/app/src/main/kotlin" >> "$OUT/kotlinc.log" 2>&1 \
+  || { cat "$OUT/kotlinc.log"; fail "kotlinc could not build the project for MCP"; }
 cat > "$MK/rules.json" <<'EOF'
 {"version": 1, "views": [{"id": "v", "name": "V",
-  "groups": [{"id": "app", "name": "App", "match": ["package:com.example.app"]},
-             {"id": "notify", "name": "Notify", "match": ["package:com.example.notify"]}],
+  "groups": [{"id": "app", "name": "App", "match": ["package:app"]},
+             {"id": "notify", "name": "Notify", "match": ["package:notify"]}],
   "rules": [{"id": "app-notify", "kind": "forbid", "from": "app", "to": "notify"}]}]}
 EOF
-set +e; dv check --classes --cp "$C/target/classes" --rules "$MK/rules.json" --format json "$C" > "$MK/check.json" 2> "$MK/check.err"; got=$?; set -e
-[ "$got" = 1 ] || { cat "$MK/check.err"; fail "check --classes --cp of the built fixture: exit $got, expected 1"; }
-dvenv python3 -I test/checks/mcp_classes.py "$MK" "$C" "$DV_GO" mcp
+set +e; dv check --classes --cp "$MK/app/target/classes" --rules "$MK/rules.json" --format json "$MK/app" > "$MK/check.json" 2> "$MK/check.err"; got=$?; set -e
+[ "$got" = 1 ] || { cat "$MK/check.err"; fail "check --classes --cp of a built project: exit $got, expected 1"; }
+dvenv python3 -I test/checks/mcp_classes.py "$MK" "$MK/app" "$DV_GO" mcp
 }
 
 classes_one_line() {
@@ -156,7 +161,7 @@ python3 -I test/checks/same_data.py json "$OUT/same-name-off.json" "$OUT/same-na
 }
 
 classes_kotlin() {
-# Calls that Java code next to Kotlin loses without a build are recorded with the compiled classes (FR-148).
+# Java code next to Kotlin has its calls with and without a build (FR-052).
 B="$OUT/next-to-kotlin"
 rm -rf "$B" && mkdir -p "$B/src/main/java/p" "$B/src/main/java/f" "$B/src/main/kotlin/k"
 printf 'package f;\n\npublic class Out {\n    public void run() { }\n    public static Out take(k.Base b) { return null; }\n}\n' > "$B/src/main/java/f/Out.java"
@@ -171,8 +176,8 @@ def callers(p):
     d = json.load(open(p)); n = d["nodes"]
     return sorted(n[f]["q"].split(".")[1] for f, t, *_ in d["edges"] if n[t].get("q") == "f.Out.run()")
 off, on = map(callers, sys.argv[1:])
-sys.exit((off, on) != ([], ["Argument", "Inherited", "Returned"]) and f"callers of Out.run: {off} without a build, {on} with it")
-' "$OUT/next-off.json" "$OUT/next-on.json" || fail "the calls of Java code next to Kotlin are not as the known limit says"
+sys.exit((off, on) != (["Argument", "Inherited", "Returned"],) * 2 and f"callers of Out.run: {off} without a build, {on} with it")
+' "$OUT/next-off.json" "$OUT/next-on.json" || fail "Java code next to Kotlin loses calls"
 }
 
 classes_maven() {

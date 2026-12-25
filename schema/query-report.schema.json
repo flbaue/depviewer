@@ -356,7 +356,7 @@
         "tool": { "type": ["string", "null"] },
         "version": { "type": ["string", "null"] },
         "source": { "description": "Where the tool was found: override, project, path or pinned.", "type": ["string", "null"] },
-        "exact": { "description": "false for a language that is resolved by name, such as Kotlin.", "type": "boolean" },
+        "exact": { "description": "false for a language that is resolved by name, as Kotlin is in a model of v0.6 or older.", "type": "boolean" },
         "errors": { "description": "The errors the tool reported. Left out at 0.", "type": "integer", "minimum": 1 },
         "causes": { "description": "Why there are errors. Left out without errors.", "allOf": [{ "$ref": "#/definitions/causes" }] },
         "extractor": {

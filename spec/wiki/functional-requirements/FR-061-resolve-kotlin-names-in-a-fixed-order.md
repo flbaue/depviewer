@@ -2,9 +2,9 @@
 id: FR-061
 type: functional-requirement
 title: "Resolve Kotlin names in a fixed order"
-status: review
+status: deprecated
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-24
 sources: ["[[SRC-012-spec-kotlin-support]]"]
 related: ["[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[ISS-048-kotlin-loses-calls-to-an-extension-on-a-type-alias]]"]
 tags: [functional-requirement]
@@ -16,11 +16,13 @@ priority: Must
 lane: backbone
 order: 2
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-22T04:20:43Z"
+delivery: removed
+delivery-checked: "2026-12-24T20:45:00+00:00"
 ---
 
 # Resolve Kotlin names in a fixed order
+
+**Deprecated** on 2026-12-24: the Kotlin compiler resolves the names ([[FR-052-analyse-kotlin-with-the-kotlin-compiler]]).
 
 ## Rationale
 

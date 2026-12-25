@@ -171,6 +171,6 @@ test('FR-134: New group is quiet and stands out only while the guide shows', asy
 
 test('FR-134: the overview has the numbers of the scan', async ({ page }) => {
   await page.goto(page_('fixture.html'));
-  await expect(page.locator('#pbody')).toContainText('10 files · 15 types · 45 members · 124 deps');
+  await expect(page.locator('#pbody')).toContainText('10 files · 15 types · 45 members · 132 deps');
   await expect(page.locator('#pbody')).toContainText('cycles: 1 group');
 });

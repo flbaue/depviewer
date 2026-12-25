@@ -28,14 +28,15 @@ root=$(pwd -P)
 cp "$OUT/depviewer" "$B/depviewer"
 # The JDK's own java, not the one on the PATH: a version manager's shim does not run from this PATH.
 mkdir -p "$B/jdk" && ln -sf "$DV_JAVA" "$B/jdk/java"
-(cd "$B" && userenv "$B/with" PATH="$B/jdk:/usr/bin:/bin" ./depviewer -o "$B/fixture.json" "$root/test/fixture") > "$B/fixture.log" 2>&1 \
+(cd "$B" && userenv "$B/with" PATH="$B/jdk:$DV_KOTLIN/bin:/usr/bin:/bin" ./depviewer -o "$B/fixture.json" "$root/test/fixture") > "$B/fixture.log" 2>&1 \
   || { cat "$B/fixture.log"; fail "build.sh: build/depviewer outside the clone did not scan test/fixture"; }
 python3 -I test/checks/jvm.py "$B/fixture.json" >/dev/null
 # Without a JDK, in a copy of the clone that holds a jar from an earlier build: a binary without the jar.
 W="$B/clone"; mkdir -p "$W/build"
-tar -cf - --exclude node_modules --exclude .dart_tool go.mod $(ls go.sum 2>/dev/null) files.go embed*.go cmd internal viewer extractors scripts/build.sh | (cd "$W" && tar -xf -)
+tar -cf - --exclude node_modules --exclude .dart_tool go.mod $(ls go.sum 2>/dev/null) files.go embed*.go cmd internal viewer extractors scripts/build.sh scripts/kotlin-plugin.sh | (cd "$W" && tar -xf -)
 cp "$OUT/depviewer.jar" "$W/build/depviewer.jar"
-tools "$B/nojdk" uname dirname rm mkdir cp mv tar
+cp -R "$OUT/kotlin" "$W/build/kotlin"; ln -s "$root/$OUT/tools" "$W/build/tools"   # no second download
+tools "$B/nojdk" shasum sha256sum cat uname dirname rm mkdir cp mv tar
 ln -s "$(go env GOROOT)/bin/go" "$B/nojdk/go"   # the go binary itself, not a shim of a version manager
 (cd "$W" && env -u JAVA_HOME PATH="$B/nojdk" /bin/sh scripts/build.sh) > "$B/nojdk-build.log" 2>&1 \
   || { cat "$B/nojdk-build.log"; fail "build.sh without a JDK failed"; }

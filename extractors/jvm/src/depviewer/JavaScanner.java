@@ -5,6 +5,8 @@ import com.sun.source.util.*;
 
 import javax.lang.model.element.*;
 import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 import javax.tools.*;
@@ -30,20 +32,21 @@ final class JavaScanner {
     /** Classes several modules or source sets declare (spec FR-099, FR-131), and the place whose copies a javac run compiles. */
     Set<String> dups = Set.of();
     Root.Place runPlace;
-    /** Declares the Kotlin files, once the names of the Java classes are known. */
+    /** Analyses the Kotlin files, once the names of the Java classes are known. */
     interface Declare { void run() throws IOException; }
     Declare kotlin = () -> { };
+    /** The classes of the Kotlin code, which javac needs to see. */
+    KotlinClasses classes = new KotlinClasses();
     /** The options with which a javac run looks for annotation processors, empty when there is no classpath to look on. */
     List<String> processing = List.of();
     /** Whether processors could run in the javac run that is scanned: the trees may then hold what they generated. */
     boolean processed;
 
-    void scan(Map<Path, Root> rootOfFile, List<Root> roots, String cp, Errors errors) throws IOException {
+    void scan(Map<Path, Root> rootOfFile, String classpath, Errors errors) throws IOException {
         JavaCompiler jc = ToolProvider.getSystemJavaCompiler();
         if (jc == null) throw new Failed("no Java compiler available - run with a JDK, not a JRE");
         List<String> opts = new ArrayList<>(List.of("-encoding", "UTF-8", "-nowarn", "-Xlint:none",
                 "-Xmaxerrs", "1000000", "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW"));
-        String classpath = Classpath.build(cp, roots);
         if (!classpath.isEmpty()) { opts.add("-classpath"); opts.add(classpath); }
         // As in the build, the annotation processors on the classpath run (spec FR-147). They are named as the
         // processor path, as JDK 23 and later no longer look for them on the classpath. Without a
@@ -70,10 +73,12 @@ final class JavaScanner {
     void compile(JavaCompiler jc, List<String> opts, Map<Path, Root> rootOfFile, Errors errors) throws IOException {
         JavaGroups.Pass pass = parse(jc, opts, rootOfFile.keySet(), Map.of());
         JavaGroups.names(pass.units, rootOfFile);
+        classes.extended = JavaGroups.extended(pass.units);
         kotlin.run();   // before any Java declaration, whose nodes follow
-        dups = Copies.inJava();
+        dups = Copies.inJava(classes.isEmpty() ? Set.of() : JavaGroups.words(pass.units));
         if (dups.isEmpty()) {
-            pass = analyze(jc, opts, pass, errors);
+            if (!classes.isEmpty()) pass = parse(jc, classes.before(opts, null), rootOfFile.keySet(), Map.of());
+            pass = analyze(jc, classes.before(opts, null), pass, errors);
             pass.count(null, true, errors, rootOfFile, d -> false);
             scanUnits(pass.units, pass.task, null, null, rootOfFile);
             return;
@@ -82,7 +87,8 @@ final class JavaScanner {
         // one run is in memory. The model then lists the groups' files in turn.
         boolean first = true;
         for (JavaGroups.Group g : JavaGroups.groups(pass.units, rootOfFile, dups, Trees.instance(pass.task).getSourcePositions())) {
-            JavaGroups.Pass gp = analyze(jc, opts, parse(jc, opts, g.files, g.texts), errors);
+            List<String> seen = classes.before(opts, g.place);
+            JavaGroups.Pass gp = analyze(jc, seen, parse(jc, seen, g.files, g.texts), errors);
             gp.count(g.scanned, first, errors, rootOfFile,
                     d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).place, dups));
             first = false;
@@ -163,9 +169,8 @@ final class JavaScanner {
 
     /** For a class with copies, what the ids of the copy this run compiles hold, else "". */
     String copy(TypeElement te) {
-        if (dups.isEmpty()) return "";
         String q = top(te).getQualifiedName().toString();
-        return dups.contains(q) ? Copies.prefix(JavaGroups.chosen(q, runPlace)) : "";
+        return Copies.has(q) ? Copies.prefix(JavaGroups.chosen(q, runPlace)) : "";
     }
 
     /** The folder processors write into, null when none can run (spec FR-147). */
@@ -173,9 +178,8 @@ final class JavaScanner {
 
     /** Whether a class has copies and the place sees none of them: a reference to it is ambiguous. */
     boolean ambiguous(TypeElement te, Root.Place place) {
-        if (dups.isEmpty()) return false;
         String q = top(te).getQualifiedName().toString();
-        return dups.contains(q) && Copies.seen(q, place) == null;
+        return Copies.has(q) && Copies.seen(q, place) == null && !Copies.facade(q);
     }
 
     static TypeElement top(TypeElement te) {
@@ -299,14 +303,7 @@ final class JavaScanner {
             TypeElement te = (TypeElement) e;
             Node n = node(typeId(te), te.getSimpleName().toString(), typeKind(te), ctx.peek());
             n.q = te.getQualifiedName().toString();
-            n.copy = copy(te);
             n.simple = n.name;
-            n.java = true;
-            n.supers = new ArrayList<>();
-            for (var st : types.directSupertypes(te.asType())) {
-                String q = typeName(st);
-                if (q != null) n.supers.add(q);
-            }
             modifiers(n, te);
             place(n, ct);
             ctx.push(n.idx);
@@ -344,8 +341,6 @@ final class JavaScanner {
             Node n = node(memberId(e), memberName(e), e.getKind() == ElementKind.CONSTRUCTOR ? "ctor" : "method", ctx.peek());
             n.q = ((TypeElement) e.getEnclosingElement()).getQualifiedName() + "." + n.name;
             n.simple = e.getSimpleName().toString();
-            n.valueType = typeName(((ExecutableElement) e).getReturnType());
-            n.java = true;
             modifiers(n, e);
             place(n, mt);
             ctx.push(n.idx);
@@ -364,8 +359,6 @@ final class JavaScanner {
                             e.getKind() == ElementKind.ENUM_CONSTANT ? "enumconst" : "field", ctx.peek());
                     n.q = ((TypeElement) e.getEnclosingElement()).getQualifiedName() + "." + n.name;
                     n.simple = n.name;
-                    n.valueType = typeName(e.asType());
-                    n.java = true;
                     modifiers(n, e);
                     place(n, vt);
                     ctx.push(n.idx);
@@ -401,21 +394,6 @@ final class JavaScanner {
             return super.visitNewClass(t, v);
         }
 
-        /** Qualified names an unresolvable simple type name may stand for, from this file's imports and package. */
-        List<String> guesses(String simple) {
-            List<String> out = new ArrayList<>();
-            if (simple.isEmpty()) return out;
-            for (ImportTree it : cu.getImports()) {
-                if (it.isStatic()) continue;
-                String q = it.getQualifiedIdentifier().toString();
-                if (q.endsWith("." + simple)) out.add(q);
-                else if (q.endsWith(".*")) out.add(q.substring(0, q.length() - 1) + simple);
-            }
-            String pkg = cu.getPackageName() == null ? "" : cu.getPackageName().toString();
-            out.add(qual(pkg, simple));
-            return out;
-        }
-
         void ref(Tree t) {
             if (ctx.size() <= 1 || generated(t)) return;
             Element e = trees.getElement(getCurrentPath());
@@ -426,25 +404,16 @@ final class JavaScanner {
             if (owner instanceof TypeElement && ambiguous((TypeElement) owner, root.place)) return;   // spec FR-099, FR-131
             if (owner instanceof TypeElement && JavaGroups.written(trees, top((TypeElement) owner), generated)) return;   // spec FR-147
             if (k.isClass() || k.isInterface()) {
-                Raw r = new Raw(from, null, target((TypeElement) e), kind, line, root.place);
-                if (e.asType().getKind() == TypeKind.ERROR) {
-                    // javac reports a chain on an unknown type as one error symbol: Foo.INSTANCE.bar
-                    String q = ((TypeElement) e).getQualifiedName().toString();
-                    if (q.isEmpty()) q = e.getSimpleName().toString();
-                    List<String> parts = Arrays.asList(q.split("\\."));
-                    int head = 0;   // first segment that looks like a type name (skip a package prefix)
-                    while (head < parts.size() - 1 && !parts.get(head).isEmpty() && Character.isLowerCase(parts.get(head).charAt(0))) head++;
-                    String type = String.join(".", parts.subList(0, head + 1));
-                    r.guesses = head > 0 ? List.of(type) : guesses(type);
-                    r.tail = new ArrayList<>(parts.subList(head + 1, parts.size()));
-                }
-                refs.raws.add(r);
+                refs.raws.add(new Raw(from, null, target((TypeElement) e), kind, line, root.place));
             } else if (k == ElementKind.METHOD || k == ElementKind.CONSTRUCTOR) {
                 if (!(e.getEnclosingElement() instanceof TypeElement)) return;
                 if (k == ElementKind.CONSTRUCTOR && ((TypeElement) e.getEnclosingElement()).getQualifiedName()
                         .contentEquals("java.lang.Object")) return; // implicit super()
                 int rk =k == ElementKind.CONSTRUCTOR ? K_NEW : K_CALL;
-                refs.raws.add(new Raw(from, memberId(e), target((TypeElement) e.getEnclosingElement()), rk, line, root.place));
+                Raw raw = new Raw(from, memberId(e), target((TypeElement) e.getEnclosingElement()), rk, line, root.place);
+                ExecutableElement original = rk == K_CALL && classes.has(top((TypeElement) owner)) ? original((ExecutableElement) e, (TypeElement) owner) : null;
+                if (original != null) raw.original = new Raw(from, memberId(original), target((TypeElement) original.getEnclosingElement()), rk, line, root.place);
+                refs.raws.add(raw);
             } else if (k == ElementKind.FIELD || k == ElementKind.ENUM_CONSTANT) {
                 String name = e.getSimpleName().toString();
                 if (name.equals("this") || name.equals("super") || name.equals("class")) return;
@@ -456,12 +425,17 @@ final class JavaScanner {
         }
     }
 
-    /** Qualified name of a declared (class/interface) type after erasure, else null. */
-    String typeName(javax.lang.model.type.TypeMirror t) {
-        if (t == null) return null;
-        var erased = types.erasure(t);
-        if (erased.getKind() != TypeKind.DECLARED) return null;
-        return ((TypeElement) ((javax.lang.model.type.DeclaredType) erased).asElement()).getQualifiedName().toString();
+    /** The method of the nearest Java supertype that a method of a Kotlin class overrides, or null. */
+    private ExecutableElement original(ExecutableElement e, TypeElement owner) {
+        Deque<TypeMirror> open = new ArrayDeque<>(types.directSupertypes(owner.asType()));
+        Set<TypeElement> seen = new HashSet<>();
+        while (!open.isEmpty()) {
+            TypeMirror t = open.poll();
+            if (!(types.asElement(t) instanceof TypeElement s) || !seen.add(s)) continue;
+            if (!classes.has(top(s))) for (ExecutableElement m : ElementFilter.methodsIn(s.getEnclosedElements())) if (elements.overrides(e, m, owner)) return m;
+            open.addAll(types.directSupertypes(t));
+        }
+        return null;
     }
 
     final Map<TypeElement, Target> targets = new HashMap<>();
