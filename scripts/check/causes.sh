@@ -65,6 +65,9 @@ printf 'package f;\n\npublic class F { public void run() { } }\n' > "$N/src/main
 printf 'package p;\n\npublic interface JI { }\n' > "$N/src/main/java/p/JI.java"
 printf 'package k\n\nopen class Base {\n    val size = 1\n    open fun make(): f.F = f.F()\n}\nopen class Sub : Base()\nfun interface Job { fun run(x: f.F) }\nobject Jobs { @JvmStatic fun start(j: Job) {} }\nopen class KEx(m: String) : RuntimeException(m)\ninterface KJ : p.JI\nfun top() = 1\n' > "$N/src/main/kotlin/k/K.kt"
 printf 'package p;\n\nimport k.*;\nimport static k.KKt.*;\n\nclass D extends Sub {\n    @Override public f.F make() { return super.make(); }\n    void ret(Base b) { b.make().run(); int n = getSize() + top(); }\n    void lam() { Jobs.start(x -> x.run()); }\n    void ex() { throw new KEx("x"); }\n    Object an = new Base() { void h() { make(); } };\n}\nclass T { void take(JI j) { } }\nclass E implements KJ { void f(T t) { t.take(new E()); } }\n' > "$N/src/main/java/p/D.java"
+# It declares the version that reads it: without one the scan has a note on that (FR-164).
+mkdir -p "$N/gradle"
+printf '[plugins]\nkotlin = "org.jetbrains.kotlin.jvm:%s"\n' "$(cut -d- -f1 "$DV_KOTLIN/build.txt")" > "$N/gradle/libs.versions.toml"
 causes_of next "$N"
 python3 -I -c '
 import json, sys
