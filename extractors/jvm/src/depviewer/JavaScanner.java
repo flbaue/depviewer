@@ -42,7 +42,10 @@ final class JavaScanner {
     /** Whether processors could run in the javac run that is scanned: the trees may then hold what they generated. */
     boolean processed;
 
+    Errors errors;
+
     void scan(Map<Path, Root> rootOfFile, String classpath, Errors errors) throws IOException {
+        this.errors = errors;
         JavaCompiler jc = ToolProvider.getSystemJavaCompiler();
         if (jc == null) throw new Failed("no Java compiler available - run with a JDK, not a JRE");
         List<String> opts = new ArrayList<>(List.of("-encoding", "UTF-8", "-nowarn", "-Xlint:none",
@@ -245,6 +248,16 @@ final class JavaScanner {
             this.pos = trees.getSourcePositions();
         }
 
+        /** The element of the current tree. BrokenOff has javac analyse every class before; should one be left, an exception costs only this tree. */
+        Element element() {
+            try {
+                return trees.getElement(getCurrentPath());
+            } catch (RuntimeException | AssertionError | StackOverflowError e) {
+                errors.brokenOff(file, root, e);
+                return null;
+            }
+        }
+
         int line(Tree t) {
             long p = pos.getStartPosition(cu, t);
             return p < 0 ? 0 : (int) lines.getLineNumber(p);
@@ -300,7 +313,7 @@ final class JavaScanner {
 
         @Override
         public Void visitClass(ClassTree ct, Void v) {
-            Element e = trees.getElement(getCurrentPath());
+            Element e = element();
             if (!(e instanceof TypeElement) || !isNamed((TypeElement) e)) return super.visitClass(ct, v);
             if (generated(ct, ct.getSimpleName(), 'c')) return null;   // e.g. Lombok's @Builder class
             TypeElement te = (TypeElement) e;
@@ -338,7 +351,7 @@ final class JavaScanner {
         public Void visitMethod(MethodTree mt, Void v) {
             if (generated(mt)) return null; // default constructors, record accessors...
             if (generated(mt, mt.getName().contentEquals("<init>") ? ((ClassTree) getCurrentPath().getParentPath().getLeaf()).getSimpleName() : mt.getName(), 'm')) return null;
-            Element e = trees.getElement(getCurrentPath());
+            Element e = element();
             if (!(e instanceof ExecutableElement) || !(e.getEnclosingElement() instanceof TypeElement)
                     || !isNamed((TypeElement) e.getEnclosingElement())) return super.visitMethod(mt, v);
             Node n = node(memberId(e), memberName(e), e.getKind() == ElementKind.CONSTRUCTOR ? "ctor" : "method", ctx.peek());
@@ -355,7 +368,7 @@ final class JavaScanner {
         @Override
         public Void visitVariable(VariableTree vt, Void v) {
             if (getCurrentPath().getParentPath().getLeaf() instanceof ClassTree) {
-                Element e = trees.getElement(getCurrentPath());
+                Element e = element();
                 if (e != null && e.getEnclosingElement() instanceof TypeElement && isNamed((TypeElement) e.getEnclosingElement())) {
                     if (generated(vt, vt.getName(), 'f')) return null;
                     Node n = node(memberId(e), e.getSimpleName().toString(),
@@ -399,7 +412,7 @@ final class JavaScanner {
 
         void ref(Tree t) {
             if (ctx.size() <= 1 || generated(t)) return;
-            Element e = trees.getElement(getCurrentPath());
+            Element e = element();
             if (e == null) return;
             int from = ctx.peek(), line = line(t);
             ElementKind k = e.getKind();

@@ -2,8 +2,9 @@ package depviewer;
 
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
-import com.sun.source.tree.MethodTree;
-import com.sun.source.tree.VariableTree;
+import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import com.sun.source.util.Trees;
@@ -25,7 +26,7 @@ final class BrokenOff extends TreePathScanner<Void, Void> {
     private final Map<Path, Root> rootOfFile;
     private final Errors errors;
     private final Set<Element> done = new HashSet<>();
-    private final Set<Path> named = new HashSet<>();
+    private final Set<Path> threw = new HashSet<>();
 
     private BrokenOff(Trees trees, Map<Path, Root> rootOfFile, Errors errors) {
         this.trees = trees; this.rootOfFile = rootOfFile; this.errors = errors;
@@ -35,9 +36,33 @@ final class BrokenOff extends TreePathScanner<Void, Void> {
     static void finish(JavaGroups.Pass pass, Set<Path> scanned, Map<Path, Root> rootOfFile, Errors errors) {
         if (pass.stopped == null) return;
         BrokenOff b = new BrokenOff(Trees.instance(pass.task), rootOfFile, errors);
-        // The exception does not say which file it is about: it is this one or that of a class it extends.
-        if (pass.last != null && (scanned == null || scanned.contains(JavaGroups.path(pass.last)))) b.name(pass.last, pass.stopped);
-        for (CompilationUnitTree u : pass.units) if (scanned == null || scanned.contains(JavaGroups.path(u))) b.scan(new TreePath(u), null);
+        List<CompilationUnitTree> units = pass.units.stream().filter(u -> scanned == null || scanned.contains(JavaGroups.path(u))).toList();
+        for (CompilationUnitTree u : units) b.scan(new TreePath(u), null);
+        // The first exception does not say which file it is about: the one javac was at or that of a class it extends.
+        // It is one that lacks something without an exception of its own, else nothing is lost and it is the former.
+        List<CompilationUnitTree> lacking = units.stream().filter(u -> !b.threw.contains(JavaGroups.path(u)) && b.lacks(u)).toList();
+        for (CompilationUnitTree u : lacking) b.name(u, pass.stopped);
+        if (lacking.isEmpty() && pass.last != null) b.name(pass.last, pass.stopped);
+    }
+
+    /** Whether javac did not get to a name in the classes of the file. One it cannot resolve has an element too, but super has none when the superclass is missing. */
+    private boolean lacks(CompilationUnitTree unit) {
+        boolean[] lacks = {false};
+        TreePathScanner<Void, Void> names = new TreePathScanner<>() {
+            @Override
+            public Void visitMethodInvocation(MethodInvocationTree t, Void v) {
+                boolean missing = t.getMethodSelect() instanceof IdentifierTree i && i.getName().contentEquals("super") && trees.getElement(getCurrentPath()) == null;
+                return missing ? null : super.visitMethodInvocation(t, v);   // nor have the arguments of its constructor
+            }
+
+            @Override
+            public Void visitIdentifier(IdentifierTree t, Void v) {
+                if (!t.getName().contentEquals("super") && !t.getName().contentEquals("this")) lacks[0] |= trees.getElement(getCurrentPath()) == null;
+                return null;
+            }
+        };
+        for (Tree t : unit.getTypeDecls()) names.scan(new TreePath(new TreePath(unit), t), null);
+        return lacks[0];
     }
 
     @Override
@@ -45,13 +70,6 @@ final class BrokenOff extends TreePathScanner<Void, Void> {
         analyse(getCurrentPath());
         return super.visitClass(c, v);
     }
-
-    /** The classes in a method or an initializer are analysed with the class around it. */
-    @Override
-    public Void visitMethod(MethodTree m, Void v) { return null; }
-
-    @Override
-    public Void visitVariable(VariableTree t, Void v) { return null; }
 
     /** Analyses a class after those javac would analyse first, so that an exception is about this one. */
     private void analyse(TreePath path) {
@@ -64,6 +82,7 @@ final class BrokenOff extends TreePathScanner<Void, Void> {
         } catch (OutOfMemoryError e) {
             throw e;
         } catch (RuntimeException | Error e) {
+            threw.add(JavaGroups.path(path.getCompilationUnit()));
             name(path.getCompilationUnit(), e);
         }
     }
@@ -76,7 +95,6 @@ final class BrokenOff extends TreePathScanner<Void, Void> {
     private void name(CompilationUnitTree unit, Throwable why) {
         Path file = JavaGroups.path(unit);
         Root root = rootOfFile.get(file);
-        while (why.getCause() != null && why.getCause() != why) why = why.getCause();
-        if (root != null && named.add(file)) errors.brokenOff(file, root, why);
+        if (root != null) errors.brokenOff(file, root, why);
     }
 }

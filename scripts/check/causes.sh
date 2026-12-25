@@ -66,19 +66,18 @@ causes_broken_off() {
 B="$W/broken/src/main/java/p"; mkdir -p "$B"
 printf 'package p;\n\ninterface To<T> extends gone.lib.Gone<T> { }\n' > "$B/To.java"
 printf 'package p;\n\ninterface From<T> { }\n' > "$B/From.java"
-for c in One Two Three; do
-  printf 'package p;\n\nclass %s {\n    Object before() { return new Used(); }\n    To<String> cast(From<String> f) { return (To<String>) f; }\n}\n' $c > "$B/$c.java"
+for c in One Two Three "Deep extends Mid" "Mid extends Top" Top; do
+  printf 'package p;\n\nclass %s {\n    Object before() { return new Used(); }\n    To<String> cast(From<String> f) { return (To<String>) f; }\n    Object after() { return new Used(); }\n}\n' "$c" > "$B/${c%% *}.java"
 done
-for c in "Deep extends Mid" "Mid extends Top" Top; do
-  printf 'package p;\n\nclass %s {\n    Object before() { return new Used(); }\n    To<String> cast(From<String> f) { return (To<String>) f; }\n}\n' "$c" > "$B/${c%% *}.java"
-done
+# javac analyses a class in a method or an initializer apart from the one around it when its superclass is broken.
+printf 'package p;\n\nclass Inner {\n    Object a = new Top() { To<String> own(From<String> f) { return (To<String>) f; } };\n    void m() { class L extends Mid { To<String> own(From<String> f) { return (To<String>) f; } } }\n}\n' > "$B/Inner.java"
 printf 'package p;\n\nclass Late { void f() { other.miss.Lib.go(); } }\n' > "$B/Late.java"
 printf 'package p;\n\nclass Used { Object other() { return new Whole(); } }\n' > "$B/Used.java"
 printf 'package p;\n\nclass Whole { Object make() { return new Used(); } }\n' > "$B/Whole.java"
 causes_of broken "$W/broken" java/java-library-missing/gone.lib java/java-library-missing/other.miss java/other-errors
 grep -q "^java: warning: analysis stopped early" "$W/broken.log" || { cat "$W/broken.log"; fail "javac does not break off, so this case tests nothing"; }
-for c in One Two Three; do
-  [ "$(grep -c "^java: javac broke off in .*/$c\\.java: java.lang.NullPointerException" "$W/broken.log")" = 1 ] || { cat "$W/broken.log"; fail "$c.java, in which javac broke off, is not named once"; }
+for c in One Two Three Deep Mid Top; do
+  [ "$(grep -c "^java: javac broke off in .*/$c\\.java: java.lang.NullPointerException" "$W/broken.log")" = 1 ] || { cat "$W/broken.log"; fail "$c.java is not named once as a file javac broke off in"; }
 done
 python3 -I -c '
 import json, sys
