@@ -4,9 +4,9 @@ type: runtime-scenario
 title: Check a change in CI against the baseline
 status: accepted
 created: 2026-11-27
-updated: 2026-12-06
+updated: 2026-12-25
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: []
+related: ["[[ISS-184-two-pages-do-not-mention-the-gaps-of-a-scan]]"]
 tags: [runtime-scenario]
 steps:
   - {from: "[[EIF-005-ci-pipeline]]", to: "[[BB-016-go-scanner-core]]", message: depviewer check --rules architecture.json --baseline baseline.json .}

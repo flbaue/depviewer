@@ -546,6 +546,9 @@ every capture (the `sys42-capture` skill).
 - [[ISS-179-the-option-require-complete-accepts-no-expected-causes]] The option require-complete accepts no expected causes (gap, minor, open)
 - [[ISS-180-the-reports-do-not-name-compiled-classes-that-were-too-old-t]] The reports do not name compiled classes that were too old to use (gap, minor, open)
 - [[ISS-181-a-file-name-that-is-not-ascii-ends-the-scan-without-a-utf-8]] A file name that is not ASCII ends the scan without a UTF-8 locale (gap, major, open)
+- [[ISS-182-nothing-plans-the-tests-that-qr-017-asks-for]] Nothing plans the tests that QR-017 asks for (gap, minor, open)
+- [[ISS-183-the-text-answers-of-query-do-not-say-that-code-was-skipped]] The text answers of query do not say that code was skipped (gap, minor, open)
+- [[ISS-184-two-pages-do-not-mention-the-gaps-of-a-scan]] Two pages do not mention the gaps of a scan (gap, minor, open)
 
 ## Sources
 

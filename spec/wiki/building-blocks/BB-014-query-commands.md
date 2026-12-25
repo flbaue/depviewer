@@ -4,9 +4,9 @@ type: building-block
 title: Query commands
 status: review
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-25
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]"]
-related: []
+related: ["[[ISS-183-the-text-answers-of-query-do-not-say-that-code-was-skipped]]"]
 tags: [building-block]
 parent: "[[BB-016-go-scanner-core]]"
 drivers: ["[[FR-045-query-dependents-dependencies-paths-and-cycles]]", "[[FR-081-ask-whether-a-dependency-is-allowed]]", "[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]
