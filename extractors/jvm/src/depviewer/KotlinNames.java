@@ -28,6 +28,7 @@ final class KotlinNames {
     private static final Pattern TYPE = Pattern.compile("\\b(class|interface|object|typealias)\\s+([\\w$]+|`[^`]+`)");
     private static final Pattern SUPER = Pattern.compile("\\b(?:class|interface|object)\\s+([\\w$]+)\\s*(?:<[^={:]*>\\s*)?:\\s*([\\w$]+)");
     private static final Pattern MEMBER = Pattern.compile("\\b(?:fun|va[lr])\\b\\s*(?:<[^={]*?>\\s*)?(?:[\\w.<>?,*\\s$]+\\.)?([\\w$]+|`[^`]+`)\\s*(?=[(:=\\n;]|by\\b|get\\b|$)");
+    private static final Pattern OPERATOR = Pattern.compile("\\boperator\\s+(?:[a-z]+\\s+)*?fun\\b");
     // ++: without going back, which takes a call of the matcher for each part of a long chain.
     private static final Pattern QUALIFIED = Pattern.compile("[\\w$]+(?:\\s*\\.\\s*[\\w`$]+)++");
     private static final Pattern QUOTED = Pattern.compile("`([^`\\n]+)`");
@@ -40,6 +41,8 @@ final class KotlinNames {
     /** Names with dots in the code, which can be those of a class with its package. */
     private final Set<String> qualified = new HashSet<>();
     final Set<String> imports = new LinkedHashSet<>(), stars = new LinkedHashSet<>();
+    /** Whether it declares an operator outside classes, which code uses without its name. */
+    boolean operator;
     int lines;
     /** Why the compiler does not get the file, or null. */
     String problem;
@@ -67,6 +70,7 @@ final class KotlinNames {
         for (m = IMPORT.matcher(top); m.find(); ) (m.group(2) == null ? imports : stars).add(m.group(1).replace("`", ""));
         for (m = TYPE.matcher(top); m.find(); ) types.add(m.group(2).replace("`", ""));
         for (m = MEMBER.matcher(top); m.find(); ) members.add(m.group(1).replace("`", ""));
+        operator = OPERATOR.matcher(top).find();
         for (m = WORD.matcher(all); m.find(); ) words.add(m.group());
         for (m = QUALIFIED.matcher(all); m.find(); ) {
             String q = m.group();

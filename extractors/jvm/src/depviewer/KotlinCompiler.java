@@ -90,6 +90,15 @@ final class KotlinCompiler {
         }
     }
 
+    private Path end() throws Unusable {
+        Path file = dir.resolve("depviewer-end.kt");
+        try {
+            return Files.write(file, new byte[0]);
+        } catch (IOException e) {
+            throw new Unusable("no temporary file can be written", e);
+        }
+    }
+
     /** Analyses the fragments. Java classes extend types with the names in extended. */
     List<Problem> run(List<KotlinFragments.Fragment> fragments, List<Path> javaRoots, String classpath, Function<Path, String> module, Set<String> extended, Output out) throws Unusable, OutOfMemory {
         List<String> args = new ArrayList<>(List.of("-no-stdlib", "-no-reflect", "-nowarn", "-Xrender-internal-diagnostic-names",
@@ -103,11 +112,17 @@ final class KotlinCompiler {
         List<String> names = new ArrayList<>(), refines = new ArrayList<>(), sources = new ArrayList<>();
         if (fragments.size() > 1) {
             args.add("-Xmulti-platform");
-            for (int i = 0; i < fragments.size(); i++) {
+            // The compiler checks what classes inherit with the view of the last fragment, so an empty one that sees all of them ends the run.
+            int last = fragments.size();
+            for (int i = 0; i < last; i++) {
+                refines.add("f" + last + ":f" + i);
                 names.add("f" + i);
                 for (int j : fragments.get(i).uses()) refines.add("f" + i + ":f" + j);
                 for (KotlinNames f : fragments.get(i).files()) sources.add("f" + i + ":" + f.file);
             }
+            names.add("f" + last);
+            sources.add("f" + last + ":" + end());
+            args.add(end().toString());
         }
         for (KotlinFragments.Fragment f : fragments) for (KotlinNames n : f.files()) args.add(n.file.toString());
         // The command line would split these at each comma, which a path can have.

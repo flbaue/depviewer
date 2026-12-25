@@ -253,10 +253,12 @@ sets_facts 'mingwX64Main:o.Windows.w > nativeMain:o.NKt.toError' 'mingwX64Main:o
   'unixMain:o.Unix.u > nativeMain:o.NKt.toError' 'unixMain:o.Unix.u > nativeMain:o.Failure.n' 'unixMain:o.Unix.u > unixMain:o.UKt.variant' 'commonMain:o.Common.c > commonMain:o.Path.up'
 }
 
+# in_module <module> <file> <text>: a file of the main code of a module in the folder $A.
+in_module() { P="$A/$1"; mkdir -p "$P"; sets_src "main/kotlin/$2" "$3"; }
+
 # exact_apart: names that two other modules both declare change nothing for the rest.
 exact_apart() {
 sets_tree apart; P1=$P L="$OUT/sets/apart/deps"; A="$(dirname "$P1")"; rm -r "$P1"
-in_module() { P="$A/$1"; mkdir -p "$P"; sets_src "main/kotlin/$2" "$3"; }
 in_module base V.kt 'package c
 class V(val n: Int)'
 in_module ops Ops.kt 'package b
@@ -298,6 +300,78 @@ in_module other Main.kt 'package a
 class Main'
 apart "with copies" 'main:p.LastKt.last > main:p.MainKt.V.minus'
 }
+# exact_views: source sets of one package, of which each sees only its own copy of a name.
+exact_views() {
+sets_tree views; P1=$P L="$OUT/sets/views/deps"; A="$(dirname "$P1")"; rm -r "$P1"
+views() { dv -o "$L.json" "$A" > "$L.log" 2>&1 || { cat "$L.log"; fail "scan of views failed"; }
+  python3 -I test/checks/sets.py "$L.json" errors=0 "$@" || { cat "$L.log"; fail "a source set sees the wrong copy of a name"; }; rm -rf "$A"/*/; }
+for m in a b; do
+  in_module $m Main.kt "package p
+class Config { fun $m() = 1 }
+fun main() { }"
+  P="$A/$m"; sets_src test/kotlin/T.kt "package p
+class T$m { fun t() { main(); Config().$m() } }"
+done
+in_module c Main.kt 'package p
+class Lone'
+views 'test:p.Ta.t > main:p.Config.a' 'test:p.Tb.t > main:p.Config.b'
+P="$A/variants"; mkdir -p "$P"
+for v in Debug Release; do
+  sets_src "$(echo $v | tr DR dr)/kotlin/F.kt" "package a
+object Flags { fun is$v() = 1 }"
+  sets_src "test$v/kotlin/T.kt" "package a
+class Test$v { fun t() = Flags.is$v() }"
+done
+views 'testDebug:a.TestDebug.t > debug:a.Flags.isDebug' 'testRelease:a.TestRelease.t > release:a.Flags.isRelease'
+for pkg in o o.t; do
+  P="$A/kmp"; mkdir -p "$P"
+  sets_src commonMain/kotlin/C.kt 'package o
+expect fun plat(): Int'
+  for s in jvm ios; do sets_src ${s}Main/kotlin/$s.kt 'package o
+actual fun plat() = 1'; done
+  for s in common jvm ios; do sets_src ${s}Test/kotlin/T.kt "package $pkg
+$([ $pkg = o ] || echo import o.plat)
+class T$s { fun t() = plat() }"; done
+  views "commonTest:$pkg.Tcommon.t > commonMain:o.CKt.plat" "jvmTest:$pkg.Tjvm.t > jvmMain:o.JvmKt.plat" "iosTest:$pkg.Tios.t > iosMain:o.IosKt.plat"
+done
+in_module fake F.kt 'package net
+class Client { fun go() = 1 }
+class FakeOnly { fun x() = Client().go() }'
+in_module real R.kt 'package net
+class Client { fun go() = 1 }
+class RealOnly { fun x() = Client().go() }'
+in_module app A.kt 'package app
+import net.*
+class App { fun a() = RealOnly().x() }'
+views 'main:app.App.a > main:net.RealOnly.x' '!main:app.App.a > main:net.FakeOnly'
+in_module api A.kt 'package p
+interface Api { fun go(): Int }
+class Dup
+fun api(impl: Api): Int { val handler = impl.go(); val runner = 2; return handler + runner }'
+in_module impl I.kt 'package p
+class Impl : Api { override fun go() = api(this) }
+fun handler() = 1
+fun runner() = 1
+class Dup2'
+in_module x X.kt 'package p
+class Dup'
+in_module y Y.kt 'package p
+class Dup2'
+views 'main:p.Impl.go > main:p.AKt.api'
+# A class overrides the members of the copy its module sees, also if other modules follow.
+for i in 1 2; do
+  in_module api$i A.kt "package p
+interface Api { fun go$i(): Int }
+open class Base { open val b$i get() = 1 }"
+  P="$A/api$i"; sets_src test/kotlin/T.kt "package p
+class T$i : Api { override fun go$i() = 1
+    fun use(a: Api) = a.go$i() }
+class S$i : Base() { override val b$i get() = 2 }"
+done
+in_module last L.kt 'package l
+class Last'
+views 'test:p.T1.use > main:p.Api.go1' 'test:p.T2.use > main:p.Api.go2'
+}
 # exact_choice: which compiler a scan takes.
 exact_choice() {
 H="$(pwd -P)/$OUT/kotlin-home"; rm -rf "$H"
@@ -325,6 +399,7 @@ exact_versions
 exact_modules
 exact_between
 exact_apart
+exact_views
 exact_choice
 K=
 java_places

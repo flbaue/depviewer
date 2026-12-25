@@ -18,10 +18,11 @@ final class KotlinFragments {
     private final Map<Root.Place, List<KotlinNames>> files = new LinkedHashMap<>();
     /** The places that declare a name; a name of a Java class counts too. */
     private final Map<String, Set<Root.Place>> declared = new HashMap<>();
-    private final Map<String, Set<Integer>> packages = new HashMap<>();
+    /** The places with an operator in a package. */
+    private final Map<String, Set<Integer>> operators = new HashMap<>();
 
-    /** The weights of a use: of a name with one declaration, of one with copies, and of a package, whose operators the text does not name. */
-    private static final int SURE = 1000, COPY = 5, PACKAGE = 1;
+    /** The weights of a use: of a name with one declaration and of one with copies. */
+    private static final int SURE = 1000, COPY = 5;
 
     /** The fragments, each after those it refines; only one if nothing has to be kept apart. */
     static List<Fragment> of(List<KotlinNames> names, Map<String, List<Root.Place>> java) {
@@ -50,7 +51,7 @@ final class KotlinFragments {
             for (String d : n.declared()) declared.computeIfAbsent(d, k -> new LinkedHashSet<>()).add(n.root.place);
         }
         places.addAll(files.keySet());
-        for (int i = 0; i < places.size(); i++) for (KotlinNames n : files.get(places.get(i))) packages.computeIfAbsent(n.pkg, k -> new TreeSet<>()).add(i);
+        for (int i = 0; i < places.size(); i++) for (KotlinNames n : files.get(places.get(i))) if (n.operator) operators.computeIfAbsent(n.pkg, k -> new TreeSet<>()).add(i);
         java.forEach((name, in) -> { if (declared.containsKey(name)) declared.get(name).addAll(in); });
     }
 
@@ -59,15 +60,17 @@ final class KotlinFragments {
             return List.of(new Fragment(files.values().stream().flatMap(List::stream).toList(), Set.of()));
         }
         int n = places.size();
-        boolean[][] copies = new boolean[n][n];   // the places that declare the same name
+        BitSet[] copies = new BitSet[n], unsure = new BitSet[n];   // the places that declare the same name, and those with a copy the first one uses, but maybe not that one
+        for (int a = 0; a < n; a++) { copies[a] = new BitSet(); unsure[a] = new BitSet(); }
         BitSet apart = new BitSet();
         for (Set<Root.Place> in : declared.values()) {
             if (in.size() == 1) continue;
             int[] of = in.stream().mapToInt(places::indexOf).filter(i -> i >= 0).toArray();
-            for (int a : of) { apart.set(a); for (int b : of) copies[a][b] = true; }
+            for (int a : of) { apart.set(a); for (int b : of) if (a != b) copies[a].set(b); }
         }
         int[][] weight = new int[n][n];   // how surely, and how often, the first one uses the second one
-        for (int a = 0; a < n; a++) for (KotlinNames f : files.get(places.get(a))) uses(a, f, weight, copies);
+        for (int a = 0; a < n; a++) for (KotlinNames f : files.get(places.get(a))) uses(a, f, weight, unsure[a]);
+        operators(weight, order(weight), copies, unsure);
         List<Integer> order = order(weight);
         for (int a : order) for (int b = apart.nextSetBit(0); b >= 0; b = apart.nextSetBit(b + 1)) if (weight[a][b] > 0) apart.set(a);
         List<Fragment> out = new ArrayList<>();
@@ -85,10 +88,7 @@ final class KotlinFragments {
         return out;
     }
 
-    private void uses(int a, KotlinNames f, int[][] weight, boolean[][] copies) {
-        Set<String> seen = new HashSet<>(f.stars);
-        seen.add(f.pkg);
-        for (String p : seen) for (int b : packages.getOrDefault(p, Set.of())) if (b != a && !copies[a][b]) weight[a][b] += PACKAGE;
+    private void uses(int a, KotlinNames f, int[][] weight, BitSet unsure) {
         for (Map.Entry<String, Integer> use : f.used().entrySet()) {
             Set<Root.Place> in = declared.getOrDefault(use.getKey(), Set.of());
             // A copy of its own is meant, except by an actual declaration, whose expect one it refines.
@@ -97,9 +97,39 @@ final class KotlinFragments {
                 int b = places.indexOf(p);
                 if (b < 0 || b == a || own && !(p.set().equals("commonMain") && p.module().equals(places.get(a).module()))) continue;
                 if (in.size() == 1 || own || sees(places.get(a), p, in) || tested(places.get(a).set()).equals(p.set()) && p.module().equals(places.get(a).module())) weight[a][b] += in.size() == 1 ? SURE * use.getValue() : COPY;
+                else unsure.set(b);
             }
         }
     }
+
+    /**
+     * Adds the uses of operators, which the text does not name: of the places that declare some in a package the files import
+     * with a star or are in. Only a guess, so none that closes a cycle or lets a place see another copy of a name than before.
+     */
+    private void operators(int[][] weight, List<Integer> order, BitSet[] copies, BitSet[] unsure) {
+        int n = places.size();
+        BitSet[] seen = new BitSet[n];   // by each place, with itself, directly or through others
+        for (int a : order) {
+            seen[a] = new BitSet();
+            seen[a].set(a);
+            for (int b = 0; b < n; b++) if (weight[a][b] > 0) seen[a].or(seen[b]);
+        }
+        for (int a = 0; a < n; a++) {
+            Set<String> names = new TreeSet<>();
+            for (KotlinNames f : files.get(places.get(a))) { names.add(f.pkg); names.addAll(f.stars); }
+            for (String name : names) for (int b : operators.getOrDefault(name, Set.of())) {
+                if (seen[a].get(b) || seen[b].get(a) || base(places.get(b), places.get(a)) || test(places.get(b))) continue;
+                List<Integer> users = new ArrayList<>();
+                for (int u = 0; u < n; u++) if (seen[u].get(a)) users.add(u);
+                boolean clear = users.stream().allMatch(u -> seen[b].stream().filter(x -> !seen[u].get(x)).noneMatch(x -> unsure[u].get(x) || copies[x].intersects(seen[u])));
+                if (!clear) continue;
+                weight[a][b] = 1;
+                for (int u : users) seen[u].or(seen[b]);
+            }
+        }
+    }
+
+    private static boolean test(Root.Place p) { return p.set().toLowerCase(Locale.ROOT).contains("test"); }
 
     /** Whether a name with copies is the one of the given place: the only copy of the module, or none of them is in the module. */
     private static boolean sees(Root.Place from, Root.Place to, Set<Root.Place> in) {
@@ -148,8 +178,7 @@ final class KotlinFragments {
 
     /** Whether place a uses nothing of b by the rules of the build tools: main code no tests, common code no platform's of any module. */
     private static boolean base(Root.Place b, Root.Place a) {
-        boolean test = b.set().toLowerCase(Locale.ROOT).contains("test");
-        if (test != a.set().toLowerCase(Locale.ROOT).contains("test")) return test;
+        if (test(a) != test(b)) return test(b);
         if (a.set().equals("commonMain") || a.set().equals("commonTest")) return !b.set().startsWith("common");
         return a.module().equals(b.module()) && !a.set().equals(b.set()) && (a.set().equals("main") || a.set().equals("test"));
     }

@@ -32,6 +32,8 @@ final class KotlinClasses {
 
     void clear() { classes.clear(); }
 
+    void clear(Root.Place place) { classes.remove(place); }
+
     /** The options of a javac run for the place, null for one that sees no copies: these classes come before the project's libraries. */
     List<String> before(List<String> opts, Root.Place place) throws IOException {
         if (isEmpty()) return opts;

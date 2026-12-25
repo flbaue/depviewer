@@ -5,6 +5,7 @@ import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import static depviewer.Model.*;
 
 /** Kotlin: analysed by the project's own compiler, so references are resolved exactly (spec FR-052). */
@@ -88,11 +89,19 @@ final class KotlinScanner {
             List<KotlinCompiler.Problem> problems = new ArrayList<>();
             List<Root.Place> runs = new ArrayList<>(alone);
             if (good.stream().anyMatch(f -> !alone.contains(f.root.place))) runs.add(null);
-            for (Root.Place place : runs) {
+            for (int i = 0; i < runs.size(); i++) {
+                Root.Place place = runs.get(i);
                 Predicate<Path> counts = f -> files.containsKey(f) && (place == null ? !alone.contains(files.get(f).root.place) : files.get(f).root.place.equals(place));
                 List<KotlinFragments.Fragment> needed = KotlinFragments.needed(fragments, f -> counts.test(f.file));
                 for (KotlinCompiler.Problem p : compiler.run(needed, javaRoots(java, place), classpath, f -> module(files.get(f)), classes.extended, output(counts))) {
                     if (p.name().equals(KotlinCompiler.CRASH) || (p.file() == null ? place == runs.get(0) : counts.test(p.file()))) problems.add(p);
+                }
+                if (place != null) continue;
+                for (Root.Place again : inherited(problems, fragments)) {
+                    problems.removeIf(p -> p.file() != null && files.get(p.file()).root.place.equals(again));
+                    files.values().stream().filter(f -> f.root.place.equals(again)).forEach(f -> rows.remove(f.file));
+                    classes.clear(again);
+                    runs.add(again);
                 }
             }
             boolean again = false;
@@ -111,6 +120,21 @@ final class KotlinScanner {
             problems.forEach(errors::add);
             return;
         }
+    }
+
+    /** The compiler's names of errors in what a class inherits. */
+    private static final Pattern INHERITED = Pattern.compile("OVERRID|NOT_IMPLEMENTED|INHERITED|ACCESS_PRIVILEGE|VIRTUAL_MEMBER");
+
+    /**
+     * The places with an error in what a class inherits. The compiler checks that with one view for all places, which has only one
+     * of the copies of a type. So a place that is a fragment of its own needs a run of its own to tell.
+     */
+    private Set<Root.Place> inherited(List<KotlinCompiler.Problem> problems, List<KotlinFragments.Fragment> fragments) {
+        Set<Root.Place> out = new LinkedHashSet<>();
+        if (fragments.size() == 1 || problems.stream().anyMatch(p -> p.name().equals(KotlinCompiler.CRASH))) return out;
+        for (KotlinCompiler.Problem p : problems) if (p.file() != null && INHERITED.matcher(p.name()).find()) out.add(files.get(p.file()).root.place);
+        for (KotlinFragments.Fragment f : fragments) if (f.files().stream().map(k -> k.root.place).distinct().count() > 1) f.files().forEach(k -> out.remove(k.root.place));
+        return out;
     }
 
     /** Whether the Java class has copies of which the place sees a certain one. The compiler takes the first it finds, so the place needs a run of its own. */
