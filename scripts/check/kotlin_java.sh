@@ -120,6 +120,9 @@ java_errors 0 0
 # java_made: members the compiler makes up or changes: of enums, for type arguments, delegates and value classes.
 java_made() {
 sets_tree "java-made$K"
+# Kotlin 2.4 and newer repeat the exceptions on the methods that Java names in another way.
+renamed='l.remove(0); t.length();'
+case $DV_KOTLIN in *kotlinc-2.[23].*) ;; *) renamed="try { $renamed } catch (java.io.IOException e) { } try { t.length(); } catch (java.io.IOException e) { }" ;; esac
 mkdir -p "$P/lib"; cp "${DV_KOTLIN:?}/lib/kotlin-stdlib.jar" "$P/lib/"
 sets_src main/kotlin/k/U.kt '@file:OptIn(ExperimentalStdlibApi::class)
 package k
@@ -133,6 +136,10 @@ class DSets(s: Sets) : Sets by s
 abstract class ThList : AbstractMutableList<String>() { @Throws(IOException::class) override fun removeAt(index: Int) = "" }
 class ThSize : AbstractList<String>() { override val size: Int @Throws(IOException::class) get() = 0
     override fun get(index: Int) = "" }
+class ThText : CharSequence { override val length: Int @Throws(IOException::class) get() = 0
+    override fun get(index: Int) = name[index]
+    val name = "a"
+    override fun subSequence(startIndex: Int, endIndex: Int) = this }
 class Own { annotation class Throws(val c: kotlin.reflect.KClass<*>)
     @Throws(IOException::class) fun f() {}
     @kotlin.Throws(IOException::class) fun g() {} }
@@ -172,7 +179,7 @@ class J {
   void th(DApi a) { a.th(); }
   void set(Sets s, Thrown t, DSets d) { d.setS(1); try { s.setS(1); } catch (java.io.IOException e) { }
     try { t.setT(1); } catch (java.io.IOException e) { } try { t.getT(); } catch (java.io.IOException e) { } }
-  void more(ThList l, ThSize s, Own o) { try { l.remove(0); } catch (java.io.IOException e) { } s.size(); o.f();
+  void more(ThList l, ThSize s, ThText t, Own o) { '"$renamed"' s.size(); o.f();
     try { o.g(); } catch (java.io.IOException e) { } }
   int remove(MuList a) { a.remove(Integer.valueOf(3)); return a.remove(0) + 1; }
   static class A extends GI { @Override public Integer getP() { return 2; } @Override public Integer f() { return 2; } }

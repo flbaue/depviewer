@@ -179,7 +179,11 @@ class Members(private val source: Source, private val types: Signatures, private
         val descriptor = "(" + params.joinToString("") { it.descriptor } + ")"
         if (!done.add(name + descriptor.dropLast(1))) return
         w.visitMethod(ACC_PUBLIC, name, descriptor + result.descriptor, typeParameters + "(" + params.joinToString("") { it.signature } + ")" + result.signature,
-            if (d is NamedFunction) thrown(d, d.annotations) else null)
+            when {
+                !RENAMED_THROWS || d == null -> null
+                d is NamedFunction -> thrown(d, d.annotations)
+                else -> if (name == "length") thrown(d, (d as? FirProperty)?.getter?.annotations.orEmpty()) else null   // size() has none
+            })
         if (d != null) report(name + "(" + Type.getArgumentTypes(descriptor + "V").joinToString(",") { it.className } + ")", d)
     }
 
