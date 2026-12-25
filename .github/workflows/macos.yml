@@ -1,0 +1,39 @@
+name: macos
+
+# The GitHub Action and the release binary on macOS, apart from check.yml: GitHub often assigns no
+# macOS runner within 15 minutes, which fails the job. Here that does not fail the other checks.
+# A failure with "The job was not acquired by Runner" says nothing about the code: run it again.
+# It runs on every push to main, by hand, and on a pull request that changes a file listed here:
+# most of what the action, the build of the binary and this test consist of, not the scanner itself.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - action.yml
+      - scripts/action.sh
+      - scripts/build-binaries.sh
+      - scripts/build.sh
+      - scripts/kotlin-plugin.sh
+      - go.mod
+      - embed.go
+      - test/checks/go.py
+      - test/checks/sarif.py
+      - .github/workflows/action.yml
+      - .github/workflows/macos.yml
+  workflow_dispatch:
+
+# macOS runners are scarce, and the free plan runs few of these jobs at a time. So a new push cancels
+# the run before it, also on main (unlike check.yml): only the newest commit needs the test.
+concurrency:
+  group: macos-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  action:
+    uses: ./.github/workflows/action.yml
+    with:
+      os: macos-latest

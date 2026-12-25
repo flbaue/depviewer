@@ -23,7 +23,8 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
    `scripts/check/` (skip with a note when the toolchain is missing) and a `need_<language>` in
    `needs.sh` for the scan that other steps (`contract`, `release`, `browser`) use; `browser`
    renders the fixture and finds its file badge. Add the toolchain to the CI workflow, and scan the
-   fixture with the release binary on Linux, macOS and Windows (the `action` job). A behaviour that
+   fixture with the release binary on Linux, macOS and Windows (`.github/workflows/action.yml`; start
+   the workflow `macos` by hand, as a pull request rarely runs it). A behaviour that
    needs the network gets a case behind `DEPVIEWER_CHECK_NETWORK=1`, which CI sets. Watch the
    checks fail.
 3. Extractor in `extractors/<language>/`, written against the language's official tooling, with
