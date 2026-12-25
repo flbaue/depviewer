@@ -198,7 +198,7 @@ func (r *checkRun) report(m *checkModel, f *checkFound, gaps *arch.Gaps, stdout 
 func (r *checkRun) text(vs []*arch.Violation, f *checkFound, m *checkModel, resolved []string, gaps *arch.Gaps, stdout io.Writer) error {
 	var sb strings.Builder
 	if len(r.checked) == 0 {
-		sb.WriteString("no rules in " + r.rules + "\n")
+		sb.WriteString(jsonv.OneLine("no rules in "+r.rules) + "\n")
 	}
 	sb.WriteString(arch.Text(vs, m.graph, f.groups))
 	for _, fp := range resolved {

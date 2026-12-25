@@ -15,10 +15,16 @@ func TestTextOutputInOneLine(t *testing.T) {
 	writeFile(t, rules, `{"views": [{"id": "v\n::error::y", "name": "V", "groups": [{"id": "g\n::error::y", "name": "G\n::error::y", "match": ["package:a"]}],
 	  "rules": [{"id": "r\n::error::y", "kind": "no-cycles", "level": "package"}]}]}`, 0o644)
 	none := filepath.Join(dir, x)
+	// Groups with match need a model, so check does not stop before its report.
+	noRules := filepath.Join(dir, x+".json")
+	writeFile(t, noRules, `{"views": [{"id": "v", "groups": [{"id": "g", "match": ["package:a"]}]}]}`, 0o644)
+	model := filepath.Join(dir, "m.json")
+	writeFile(t, model, `{"nodes": [{"n": "m", "k": "module"}], "edges": [], "edgeKinds": []}`, 0o644)
 	for _, args := range [][]string{
 		{"describe", "--rules", rules},
 		{"describe", "--rules", none},
 		{"check", "--rules", none, dir},
+		{"check", "--rules", noRules, "--model", model},
 		{"init", none},
 		{"query", "dependents", "type:A", "--model", none},
 		{"--" + x},

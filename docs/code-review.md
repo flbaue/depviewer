@@ -135,21 +135,6 @@ annotations. A problem matcher that an earlier step registered, such as the ESLi
 annotation. If pull requests come from people you do not trust, remove such a matcher before the
 action, e.g. with `echo "::remove-matcher owner=eslint-compact::"`.
 
-### A job that runs depviewer itself
-
-GitHub reads a line that starts with `::` as a command, also after spaces. A line of the text report can
-start with a path, so a file in a folder named `::error::x` could start one. A line break in a name cannot:
-it is a space in depviewer's text output. If pull requests come from people you do not trust, stop the
-commands while depviewer runs, with a token that nobody can guess:
-
-```sh
-token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
-echo "::stop-commands::$token"
-code=0; depviewer check . 2>&1 || code=$?
-echo "::$token::"
-exit $code
-```
-
 Code scanning is free for public repositories. A private one needs GitHub Code Security; without
 it, set `upload: false`. The action then writes an annotation per violation not in the baseline,
 and GitHub shows at most 10 error and 10 warning annotations of a step on the pull request.
@@ -159,3 +144,19 @@ changes, so a cycle whose first reference is elsewhere shows in the repository's
 alerts instead. With the upload, leave `changed-only` off: code scanning compares the whole report
 with the one of the base branch, so a report of only the changed files makes the alerts of the
 other files look fixed. The action warns when both are on.
+
+### A job that runs depviewer itself
+
+GitHub reads a line that starts with `::` as a command, also after spaces. A line of the text of `check`
+and `query` can start with a path, so a file in a folder named `::error::x` could start one. It also reads
+older commands, which start with `##[`, anywhere in a line. A line break in
+a name cannot start one: it is a space in depviewer's text output. If pull requests come from people you do not trust, stop the
+commands while depviewer runs, with a token that nobody can guess:
+
+```sh
+token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+echo "::stop-commands::$token"
+code=0; depviewer check . 2>&1 || code=$?
+echo "::$token::"
+exit $code
+```
