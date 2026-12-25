@@ -172,6 +172,7 @@ final class JvmExtractor {
             Set<Object> supported = new LinkedHashSet<>();
             for (KotlinCompiler.Found c : compilers) if (KotlinCompiler.inRange(c.version())) supported.add(c.version());
             l.put("supported", new ArrayList<>(supported));
+            l.put("read", new ArrayList<Object>(kotlin.readModules()));
             languages.add(l);
         } else for (String m : kotlin.modules()) {
             Map<String, Object> s = new LinkedHashMap<>();

@@ -40,6 +40,9 @@ type kotlinUse struct {
 // modules, and where another minor version read them, what a report says and what to try
 // (spec/wiki/functional-requirements/FR-164-report-when-kotlin-is-read-with-another-version.md).
 func (t *Toolchain) declaredIn(language *jsonv.Object, modules []string) []any {
+	if read, ok := language.Get("read").([]any); ok {
+		modules = retain(modules, read)
+	}
 	supported, _ := language.Get("supported").([]any)
 	use := kotlinUse{str(language, "version"), str(language, "source"), str(language, "range"), supported}
 	var versions []string
@@ -76,13 +79,14 @@ func orNil(s string) any {
 var placeOf = map[string]string{"override": "the override DEPVIEWER_KOTLIN", "project": "the project's build cache", "path": "the PATH"}
 
 // otherVersion says that another compiler read the code than the declared one, "" if that is unknown, and what
-// to try, "" for nothing. The first case that applies counts.
+// to try, "" for nothing. The first case that applies counts. DEPVIEWER_JVM_EXTRACTOR can bring an extractor that
+// names no range.
 func (t *Toolchain) otherVersion(declared string, use kotlinUse) (message, fix string) {
 	read := "its code was read with Kotlin " + use.version + " from " + placeOf[use.source] + "."
 	differs := "The project declares Kotlin " + declared + ", but " + read
 	unknown := "depviewer cannot read which Kotlin version the project declares, and " + read
 	switch {
-	case declared != "" && !slices.Contains(use.supported, any(declared)):
+	case declared != "" && use.supportedRange != "" && !slices.Contains(use.supported, any(declared)):
 		return differs + " depviewer supports Kotlin " + use.supportedRange + ".", ""
 	case declared == "" && use.source == "override":
 		return unknown + " So it cannot compare the versions.", ""

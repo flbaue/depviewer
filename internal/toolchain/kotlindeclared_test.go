@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
+	"github.com/flbaue/depviewer/internal/model"
 )
 
 // The Kotlin version a module declares, and what a report says when another one read its code
@@ -34,6 +35,14 @@ func TestTheNearestDeclarationCounts(t *testing.T) {
 		"property of Spring's parent": {map[string]string{
 			"pom.xml":     `<project><properties><kotlin.version>2.2.21</kotlin.version></properties></project>`,
 			"app/pom.xml": `<project><build><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId></plugin></plugins></build></project>`}, "2.2.21"},
+		"used before managed": {map[string]string{
+			"app/pom.xml": `<project><build><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.2.21</version></plugin></plugins><pluginManagement><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.4.0</version></plugin></plugins></pluginManagement></build></project>`}, "2.2.21"},
+		"used in the parent before managed": {map[string]string{
+			"pom.xml":     `<project><build><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.2.21</version></plugin></plugins></build></project>`,
+			"app/pom.xml": `<project><build><pluginManagement><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.4.0</version></plugin></plugins></pluginManagement></build></project>`}, "2.2.21"},
+		"nearest managed": {map[string]string{
+			"pom.xml":     `<project><build><pluginManagement><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.4.0</version></plugin></plugins></pluginManagement></build></project>`,
+			"app/pom.xml": `<project><build><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId></plugin></plugins><pluginManagement><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.2.21</version></plugin></plugins></pluginManagement></build></project>`}, "2.2.21"},
 		"line break in a version":     {map[string]string{"app/pom.xml": "<project><build><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.2.0\n::error::x</version></plugin></plugins></build></project>"}, "2.2.0"},
 		"strict version":              {map[string]string{"app/build.gradle.kts": kotlinPlugin("2.2.21!!")}, "2.2.21"},
 		"root without a module's own": {map[string]string{"build.gradle.kts": kotlinPlugin("2.4.0"), "app/build.gradle.kts": `plugins { kotlin("jvm") }`}, "2.4.0"},
@@ -114,11 +123,46 @@ func isEntry(e *jsonv.Object, want []string) bool {
 		strings.Contains(str(e, "message"), want[2]) && e.Has("message") == (want[2] != "") && str(e, "fix") == want[3]
 }
 
-// TestDeclaredOnlyOfReadModules: a module whose Kotlin code no compiler read has no entry.
+// TestDeclaredOnlyOfReadModules: the provenance names the declared version of the modules whose Kotlin code a compiler
+// read. One without a file to scan, or whose files were all rejected, has none.
 func TestDeclaredOnlyOfReadModules(t *testing.T) {
-	tc := &Toolchain{kotlin: []kotlinModule{{"app", "2.2.0"}, {"lib", "2.2.0"}}}
-	lang := jsonv.NewObject().Set("version", "2.4.0").Set("source", "path").Set("range", "2.2 to 2.5").Set("supported", []any{"2.2.0"})
-	if got := jsonv.Write(tc.declaredIn(lang, []string{"lib"})); !strings.Contains(got, `"modules":["lib"]`) {
+	kotlin := func(read ...any) *jsonv.Object {
+		return jsonv.NewObject().Set("language", "kotlin").Set("version", "2.4.0").Set("source", "path").
+			Set("range", "2.2 to 2.5").Set("supported", []any{"2.2.0"}).Set("read", read)
+	}
+	for name, c := range map[string]struct {
+		language *jsonv.Object
+		entry    model.Provenance
+		want     string // the modules with a declared version, "none" for no field
+	}{
+		"read":        {kotlin("app", "lib"), model.Provenance{Language: "kotlin", Modules: []string{"app", "lib"}}, `["app","lib"]`},
+		"no file":     {kotlin("app", "empty"), model.Provenance{Language: "kotlin", Modules: []string{"app", "empty"}}, `["app"]`},
+		"rejected":    {kotlin("app"), model.Provenance{Language: "kotlin", Modules: []string{"app", "lib"}}, `["app"]`},
+		"none read":   {kotlin(), model.Provenance{Language: "kotlin", Modules: []string{"lib"}}, `[]`},
+		"not Kotlin":  {kotlin("app"), model.Provenance{Language: "java", Modules: []string{"app"}}, "none"},
+		"old, silent": {kotlin("app").Set("read", nil), model.Provenance{Language: "kotlin", Modules: []string{"lib"}}, `["lib"]`},
+	} {
+		tc := &Toolchain{model: model.New(), hollow: map[string]bool{"empty": true}, kotlin: []kotlinModule{{"app", "2.2.0"}, {"empty", "2.2.0"}, {"lib", "2.2.0"}}}
+		tc.addEntries([]model.Provenance{c.entry}, c.language)
+		got := "none"
+		if p, ok := tc.model.Analysis[0].(*jsonv.Object).Get("declared").([]any); ok {
+			got = "[]"
+			if len(p) > 0 {
+				got = jsonv.Write(p[0].(*jsonv.Object).Get("modules"))
+			}
+		}
+		if len(tc.model.Analysis) != 1 || got != c.want {
+			t.Errorf("%s: %s, want %s", name, got, c.want)
+		}
+	}
+}
+
+// TestNoSupportedRange: an extractor that does not name its range, which DEPVIEWER_JVM_EXTRACTOR can bring, leaves
+// the advice to build.
+func TestNoSupportedRange(t *testing.T) {
+	tc := &Toolchain{kotlin: []kotlinModule{{"app", "2.2.21"}}}
+	got := jsonv.Write(tc.declaredIn(jsonv.NewObject().Set("version", "2.4.0").Set("source", "path"), []string{"app"}))
+	if strings.Contains(got, "supports") || !strings.Contains(got, "Build the project once") {
 		t.Error(got)
 	}
 }

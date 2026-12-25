@@ -108,6 +108,8 @@ The switch changes only what you see, not the rules or the result of `check`. It
   One whose toolchain reported errors is marked *incomplete* with their number: references can be
   missing or unresolved, for example before `dart pub get` or without the jars. Its tooltip names the
   [causes and what to try](incomplete-results.md#how-to-complete-a-scan).
+  It also says when [another Kotlin version](incomplete-results.md#kotlin-read-with-another-version) read the code than
+  the project declares. That adds no mark, because all code was read.
   A module's details show, per language, the tool and version, where it came from (override,
   the project, the `PATH` or pinned), the extractor and its version.
 - **Find…** highlights the rows whose name matches, at the depth shown. A closed row says how many

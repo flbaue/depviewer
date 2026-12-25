@@ -6,7 +6,7 @@ step_kotlin_version() {
 step "Kotlin read with another version (spec/wiki/functional-requirements/FR-164-report-when-kotlin-is-read-with-another-version.md)"
 KV="$(pwd -P)/$OUT/kotlin-version"; rm -rf "$KV"; mkdir -p "$KV"
 printf '{"views": [{"id": "v", "groups": [], "rules": [{"id": "c", "kind": "no-cycles", "level": "type"}]}]}\n' > "$KV/rules.json"
-KV_JAVA_PATH="$DV_JDK/bin:/usr/bin:/bin" KV_24="$(pwd -P)/$OUT/tools/kotlinc-2.4.0/kotlinc"
+KV_JAVA_PATH=$(PATH="$DV_JDK/bin:/usr/bin:/bin"; without_kotlinc "$KV/path-without") KV_24="$(pwd -P)/$OUT/tools/kotlinc-2.4.0/kotlinc"
 chmod +x "$KV_24/bin/kotlinc"   # jar, which unpacked it, drops this
 version_path
 version_override
@@ -58,7 +58,7 @@ kv_module path app 2.2.21
 kv_is path "$KV_24" 2.4.0 '2.2.21|path|app|Build the project once'
 E='app (kotlin): The project declares Kotlin 2.2.21, but its code was read with Kotlin 2.4.0 from the PATH. Build the project once'
 kv "$KV_24" dv -o "$KV/path.json" "$KV/path" > "$KV/path.log" 2>&1 || { cat "$KV/path.log"; fail "scan"; }
-grep -qF "note: $E" "$KV/path.log" || { cat "$KV/path.log"; fail "the scan does not name the version"; }
+[ "$(grep -cF "note: $E" "$KV/path.log")" = 1 ] || { cat "$KV/path.log"; fail "the scan does not name the version"; }
 kv "$KV_24" expect 0 "gap  version  $E" --require-complete --rules "$KV/rules.json" "$KV/path"
 kv "$KV_24" expect 0 "\"id\":\"version\"},\"level\":\"note\",\"message\":{\"text\":\"version $E" --format sarif --rules "$KV/rules.json" "$KV/path"
 kv "" dv check --format json --rules "$KV/rules.json" --model "$KV/path.json" > "$KV/path-model.report"
@@ -115,4 +115,9 @@ set +e; kv "" dv check --format json --rules "$KV/rules.json" "$KV/old" > "$KV/s
 python3 -I test/checks/versions.py is "$KV/skipped.report" none
 mkdir -p "$KV/java/app/src/main/java/a"; printf 'package a; class A { }\n' > "$KV/java/app/src/main/java/a/A.java"
 kv_is java "$KV_24" none
+# Every file of a module is rejected before the compiler reads it.
+kv_module rejected app 2.2.21; kv_module rejected bad 2.2.21
+python3 -I -c 'print("package bad\nclass A " + "{ class A " * 20000 + "}" * 20000)' > "$KV/rejected/bad/src/main/kotlin/bad/A.kt"
+kv "$KV_24" dv check --format json --rules "$KV/rules.json" "$KV/rejected" > "$KV/rejected.report" 2> "$KV/rejected.log" || { cat "$KV/rejected.log"; fail "check of rejected"; }
+python3 -I test/checks/versions.py is "$KV/rejected.report" 2.4.0 '2.2.21|path|app|Build the project once'
 }

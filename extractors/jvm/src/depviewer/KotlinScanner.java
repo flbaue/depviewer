@@ -77,6 +77,13 @@ final class KotlinScanner {
         return out;
     }
 
+    /** Those with a file the compiler read. */
+    Set<String> readModules() {
+        Set<String> out = new LinkedHashSet<>();
+        for (KotlinNames f : files.values()) if (f.problem == null) out.add(f.root.module);
+        return out;
+    }
+
     private void compile(KotlinCompiler compiler, Map<Path, Root> java, String classpath) throws IOException, KotlinCompiler.Unusable, KotlinCompiler.OutOfMemory {
         Set<Root.Place> alone = new LinkedHashSet<>();
         for (KotlinNames f : files.values()) if (f.problem == null && f.used().keySet().stream().anyMatch(n -> javaCopy(n, f.root.place))) alone.add(f.root.place);

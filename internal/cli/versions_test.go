@@ -60,3 +60,10 @@ func TestVersionsAreUnknown(t *testing.T) {
 		}
 	}
 }
+
+// TestVersionInOneLine: a module's name comes from a folder, which can have a line break in it.
+func TestVersionInOneLine(t *testing.T) {
+	m := gapModel(t, "", strings.ReplaceAll(otherVersion, `"m"`, `"m\r\n::error::x"`))
+	_, out, _ := scanWith("check", "--rules", writeArch(t, forbidNone), "--model", m)
+	hasAll(t, "text", out, "gap  version  m  ::error::x (kotlin): M. F.\n")
+}

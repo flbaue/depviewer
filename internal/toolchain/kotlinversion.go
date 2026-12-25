@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 )
@@ -26,7 +25,8 @@ func declaredBy(projects []KotlinProject) []kotlinModule {
 func nearestKotlin(dir string, read map[string]kotlinBuild) string {
 	var props []string // of all folders: a parent can declare a version that a variable of the project sets
 	var wanted [][]string
-	var managed []string // counts last: a parent pom can name the version of a plugin that has none
+	var managed [][]string // of Maven: these count after the plugins in use
+	unversioned := false
 	for ; ; dir = filepath.Dir(dir) {
 		b, ok := read[dir]
 		if !ok {
@@ -34,17 +34,20 @@ func nearestKotlin(dir string, read map[string]kotlinBuild) string {
 			read[dir] = b
 		}
 		props, wanted = append(props, b.props...), append(wanted, b.own, b.shared)
-		managed = append(managed, b.managed...)
+		managed, unversioned = append(managed, b.managed), unversioned || b.unversioned
 		if b.root || filepath.Dir(dir) == dir {
 			break
 		}
 	}
-	for _, near := range wanted {
+	for _, near := range append(wanted, managed...) {
 		if v := newestOf(near, props); v != "" {
 			return v
 		}
 	}
-	return newestOf(managed, props)
+	if unversioned {
+		return newestOf([]string{"kotlin.version"}, props) // the property of Spring Boot's parent
+	}
+	return ""
 }
 
 // newestOf is the newest version among what files declare, "" if none can be read.
@@ -61,10 +64,10 @@ func newestOf(wanted, props []string) string {
 // kotlinBuild is what the build files of a folder say: their texts, which can set variables, what they declare
 // as the version of the Kotlin plugin, a version or the name of a variable, in the folder's own build file and in
 // the files it shares with the projects below it, and whether the folder is the root of a build or of a repository.
-// managed is the property of Spring Boot's parent, for a pom whose plugin has no version.
+// managed is what the pluginManagement of a pom declares, unversioned that its plugin has no version.
 type kotlinBuild struct {
 	props, own, shared, managed []string
-	root                        bool
+	unversioned, root           bool
 }
 
 var gradleFiles = []string{"build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle",
@@ -111,11 +114,10 @@ func kotlinIn(dir string) kotlinBuild {
 		b.props, b.shared = append(b.props, s), append(b.shared, inCatalog(s)...)
 	}
 	if file := filepath.Join(dir, "pom.xml"); isRegular(file) {
-		p, w, managed := inPom(readPom(file))
-		b.props, b.own = append(b.props, p), append(b.own, w...)
-		if managed {
-			b.managed = []string{"kotlin.version"}
-		}
+		p := readPom(file)
+		used, unversioned := pluginVersions(p.Plugins)
+		managed, _ := pluginVersions(p.Managed)
+		b.props, b.own, b.managed, b.unversioned = append(b.props, propsOf(p)), append(b.own, used...), managed, unversioned
 	}
 	for _, name := range []string{"settings.gradle.kts", "settings.gradle", ".git"} {
 		b.root = b.root || exists(filepath.Join(dir, name))
@@ -183,21 +185,27 @@ func inCatalogTables(s string) (wanted []string) {
 	return wanted
 }
 
-func inPom(p pom) (props string, wanted []string, managed bool) {
+// propsOf are the properties of a pom, one in a line.
+func propsOf(p pom) (props string) {
 	for _, e := range p.Properties.All {
 		props += e.XMLName.Local + "=" + strings.TrimSpace(e.Value) + "\n"
 	}
-	for _, a := range slices.Concat(p.Plugins, p.Managed) {
+	return props
+}
+
+// pluginVersions are the versions of the Kotlin plugin among the plugins of a pom, and whether one has none.
+func pluginVersions(plugins []pomArtifact) (wanted []string, unversioned bool) {
+	for _, a := range plugins {
 		if a.Artifact != "kotlin-maven-plugin" {
 			continue
 		}
 		if v := strings.TrimSpace(a.Version); v != "" {
 			wanted = append(wanted, v)
 		} else {
-			managed = true
+			unversioned = true
 		}
 	}
-	return props, wanted, managed
+	return wanted, unversioned
 }
 
 // resolved is a version, or that of the variable it names: `name = "2.2.0"`, `name=2.2.0` or `set("name", "2.2.0")`
