@@ -95,12 +95,12 @@ in_module app A.kt 'package app
 import net.*
 class App { fun a() = RealOnly().x() }'
 views 'main:app.App.a > main:net.RealOnly.x' '!main:app.App.a > main:net.FakeOnly'
-for names in 'a b' 'b a'; do   # the order of the modules must not matter
-in_module ${names% *} A.kt 'package p
+for pair in 'a b' 'b a'; do   # the order of the modules must not matter
+in_module ${pair% *} A.kt 'package p
 interface Api { fun go(): Int }
 class Dup
 fun api(impl: Api): Int { val handler = impl.go(); val runner = 2; return handler + runner }'
-in_module ${names#* } I.kt 'package p
+in_module ${pair#* } I.kt 'package p
 class Impl : Api { override fun go() = api(this) }
 fun handler() = 1
 fun runner() = 1
@@ -195,25 +195,25 @@ actual fun String.open() = Handle()
 fun lin() = Box().nat()'
 views 'linuxMain:o.LKt.lin > nativeMain:o.Box.nat'
 # A function of a class with the name of one in the module that uses it.
-for names in 'a b' 'b a'; do
-  in_module ${names% *} B.kt 'package p
+for pair in 'a b' 'b a'; do
+  in_module ${pair% *} B.kt 'package p
 interface Api
 class Runner { fun handler() = 1
     fun r() = handler() }'
-  in_module ${names#* } A.kt 'package p
+  in_module ${pair#* } A.kt 'package p
 class Impl : Api
 fun handler() = 1'
   twice a x; twice b y
   views 'main:p.Impl > main:p.Api'
 done
 # A variable named after the function that makes it.
-for names in 'a b' 'b a'; do
-  in_module ${names% *} Log.kt 'package p
+for pair in 'a b' 'b a'; do
+  in_module ${pair% *} Log.kt 'package p
 class Logger { fun log() = 1 }
 fun logger() = Logger()
 class Queue { fun f(size: Int) { val limit = 1; println(limit + size) } }
 class Dup'
-  in_module ${names#* } Svc.kt 'package p
+  in_module ${pair#* } Svc.kt 'package p
 class Svc { val logger = logger()
     fun f() = 1 }
 fun limit() = 1

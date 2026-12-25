@@ -378,7 +378,7 @@ class K { fun k(j: j.J) = j.name }'
   sets_src main/java/j/J.java 'package j; public class J { public String getName() { return new k.K().k(this); } }'
   if [ $tool = gradle ]; then echo 'plugins { kotlin("jvm") version "2.2.21" }' > "$P/build.gradle.kts"
   else echo '<project><artifactId>app</artifactId><build><plugins><plugin><artifactId>kotlin-maven-plugin</artifactId><version>2.2.21</version></plugin></plugins></build></project>' > "$P/pom.xml"; fi
-  (DV_KOTLIN=; HOME="$R/$tool" GRADLE_USER_HOME='' PATH="$(dirname "$(command -v java)"):/usr/bin:/bin" dv -o "$L.json" "$P/.." > "$L.log" 2>&1) || { cat "$L.log"; fail "scan after a build with $tool failed"; }
+  (DV_KOTLIN=; HOME="$R/$tool" GRADLE_USER_HOME='' PATH="$DV_JDK/bin:/usr/bin:/bin" dv -o "$L.json" "$P/.." > "$L.log" 2>&1) || { cat "$L.log"; fail "scan after a build with $tool failed"; }
   grep -q '^java: Kotlin 2.2.21 (project: .*kotlin-compiler-embeddable-2.2.21.jar) for app$' "$L.log" || { cat "$L.log"; fail "the compiler of a build with $tool is not used"; }
   python3 -I test/checks/sets.py "$L.json" errors=0 'main:k.K.k > main:j.J.getName' 'main:j.J.getName > main:k.K.k' || fail "wrong model with the compiler of a build with $tool"
 done
