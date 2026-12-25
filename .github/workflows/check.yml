@@ -28,7 +28,7 @@ jobs:
       go: ${{ steps.classify.outputs.go }}
       binaries: ${{ steps.classify.outputs.binaries }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2   # the merge commit of a pull request and its first parent, the base
       - id: classify
@@ -48,12 +48,12 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.code == 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -66,15 +66,15 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # JDK 17 for every step (the last version listed is the default), JDK 25 for its stricter lint.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: |
             25
             17
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - uses: dart-lang/setup-dart@v1
@@ -82,7 +82,7 @@ jobs:
           sdk: "3.12.0"
       # The Go core (spec/wiki/functional-requirements/FR-071-ship-the-scanner-core-as-one-go-binary.md) on the Go
       # version go.mod names, linted with the golangci-lint version scripts/check.sh pins (QR-011).
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false   # no dependencies, no go.sum
@@ -129,12 +129,12 @@ jobs:
       matrix:
         go-version: ["1.26.0", "stable"]   # the oldest supported release exactly, and the latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: ${{ matrix.go-version }}
           cache: false
@@ -142,7 +142,7 @@ jobs:
         run: |
           echo "DEPVIEWER_GO=$(go env GOROOT)/bin/go" >> "$GITHUB_ENV"
           go version
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -155,8 +155,8 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.go != 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -172,21 +172,21 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.binaries != 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
           # The newest 17 from Adoptium, not the runner image's cached one: the Linux and the Windows
           # images update theirs on separate days, and the model records the version (FR-076 criterion 10).
           check-latest: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: "3.12.0"
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -217,11 +217,11 @@ jobs:
           grep -F "(pinned: " "$RUNNER_TEMP/linux/fixture-ts.log"
           python3 -I test/checks/jvm.py "$RUNNER_TEMP/linux/fixture.json"
           python3 -I test/checks/typescript.py "$RUNNER_TEMP/linux/fixture-ts.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: binaries
           path: build/bin
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-models
           path: ${{ runner.temp }}/linux/*.json
@@ -246,12 +246,12 @@ jobs:
     steps:
       - name: Check out the files as they are in Git, without CRLF
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -341,7 +341,7 @@ jobs:
     steps:
       - name: Check out the files as they are in Git, without CRLF
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fail if the checkout has CRLF anyway
         run: |
           if grep -rlq $'\r' test/fixture test/fixture-ts test/fixture-go; then
@@ -349,25 +349,25 @@ jobs:
             grep -rl $'\r' test/fixture test/fixture-ts test/fixture-go >&2
             exit 1
           fi
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
           # The newest 17 from Adoptium, not the runner image's cached one: the Linux and the Windows
           # images update theirs on separate days, and the model records the version (FR-076 criterion 10).
           check-latest: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: binaries
           path: build/bin
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: linux-models
           path: build/linux
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -388,7 +388,7 @@ jobs:
           for p in fixture fixture-ts; do
             python test/checks/same_data.py json-unordered "build/linux/$p.json" "build/$p.json"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: windows-models
