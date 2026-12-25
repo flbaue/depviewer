@@ -53,7 +53,7 @@ The core computes the file lists and test flags; paths are relative to the file'
 
 The core rejects a fragment whose `contract` is not 1 and skips the run's modules with a note. It ignores unknown fields. A node with a missing parent or name, a file without a path, or an edge with a missing endpoint is dropped with a warning.
 
-**Diagnostics.** Lines on stderr start with the fragment's language, e.g. `dart: shop_app: 1 file(s) skipped`. Errors the toolchain reports are counted in the fragment's `errors`. A non-zero exit skips the run with a note. A fragment the core cannot read (not an object; `packages`, `nodes`, `externals`, `edges`, `skipped` or `causes` present but not a list of objects; `lines` that are not numbers) is skipped whole, so nothing of it enters the model.
+**Diagnostics.** Lines on stderr start with the fragment's language, e.g. `dart: shop_app: 1 file(s) skipped`. A line break in a name is written as a space ([[CC-004-names-from-scanned-code-are-untrusted]]). Errors the toolchain reports are counted in the fragment's `errors`. A non-zero exit skips the run with a note. A fragment the core cannot read (not an object; `packages`, `nodes`, `externals`, `edges`, `skipped` or `causes` present but not a list of objects; `lines` that are not numbers) is skipped whole, so nothing of it enters the model.
 
 **Required extractor.** The jvm extractor ([[BB-011-jvm-extractor]]) is the exception to every "skipped" above: a scan or `check` without Java and Kotlin would look clean. If no JDK can run it, the binary was built without it ([[FR-108-build-depviewer-from-a-clone-like-a-release]]), it speaks another contract, fails or prints a fragment the core rejects, the scan stops with an error and writes no model, and `check` exits 2.
 
