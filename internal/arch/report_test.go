@@ -181,10 +181,24 @@ src/main/java/com/example/service/OrderService.java  error  x  (ungrouped) -> do
 	}
 }
 
+// TestTextReportLines: a file's name can have a line break in it, and its violation still has its own lines only.
+func TestTextReportLines(t *testing.T) {
+	g := NewGraph(parseModelObject(t, strings.NewReplacer("Order.java", `Order\n::error::x\r.java`, `Order.total()`, `Order.to\ntal()`).Replace(miniModel)))
+	vs := []*Violation{{View: "v", Rule: "c", Severity: "error", Members: []int{16, 24}, Fingerprint: "f", Refs: []*Ref{{From: 24, To: 16, Kind: "uses"}}}}
+	got := Text(vs, g, map[string][]string{})
+	if strings.Count(got, "\n") != 2 || strings.Contains(got, "\r") || !strings.Contains(got, "Order ::error::x .java") {
+		t.Errorf("%q", got)
+	}
+}
+
 func TestOverlapMessage(t *testing.T) {
 	direct := Overlap{Key: "P:m:a", Groups: []string{"x", "y", "z"}}
 	if got := direct.Message("v"); got != "warning  overlap  P:m:a  selected by x and y and z, goes to x (view v)" {
 		t.Errorf("direct: %s", got)
+	}
+	broken := Overlap{Key: "F:m:a\n.B", Groups: []string{"x", "y"}}
+	if got := broken.Message("v"); strings.Contains(got, "\n") {
+		t.Errorf("line break: %q", got)
 	}
 	via := Overlap{Key: "T:m:a.B", Groups: []string{"x", "y"}, Via: "F:m:a/B.java"}
 	if got := via.Message("v"); got != "warning  overlap  T:m:a.B  selected by x and by y through F:m:a/B.java, goes to x (view v)" {
