@@ -15,7 +15,7 @@ import java.util.Set;
 import static depviewer.Model.*;
 
 /**
- * The jvm extractor: Java with javac, Kotlin with the built-in parser, in one run so that Java and
+ * The jvm extractor: Java with javac, Kotlin with the Kotlin compiler, in one run so that Java and
  * Kotlin link to each other (spec BB-011). It runs in its own process and speaks the extractor
  * contract (spec CC-002) like the TypeScript and Dart extractors:
  *

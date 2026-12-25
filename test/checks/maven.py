@@ -56,6 +56,9 @@ def main():
     edge(run, help_["app"], "call", False, what="impl Service.run -> app Helper.help")
     edge(start, help_["app"], "call", what="app Main.start -> app Helper.help")
     edge(start, help_["impl"], "call", False, what="app Main.start -> impl Helper.help")
+    banner = find("ex.app.BannerKt.banner()", "app")
+    edge(banner, help_["app"], "call", what="app banner -> app Helper.help")
+    edge(banner, help_["impl"], "call", False, what="app banner -> impl Helper.help")
     # References between modules still resolve exactly.
     edge(start, run, "call", what="app Main.start -> impl Service.run")
 

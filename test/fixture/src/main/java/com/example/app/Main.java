@@ -14,7 +14,7 @@ public class Main {
         OrderService service = new OrderService(new InMemoryOrderRepository());
         Order order = service.place("alice");
         System.out.println(order.total());
-        // Java -> Kotlin (javac cannot see these; depviewer matches them by name)
+        // Java -> Kotlin (javac gets the classes of the Kotlin code from the Kotlin compiler)
         NotificationService.INSTANCE.register(new EmailNotifier("shop"));
         System.out.println(NotificationsKt.format(new OrderEvent(order, Status.PLACED), order.total()));
     }

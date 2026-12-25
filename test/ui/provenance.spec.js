@@ -4,25 +4,21 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { byName } = require('./helpers');
 
 const build = process.env.DEPVIEWER_BUILD || path.resolve(__dirname, '../../build');
 const page_ = name => 'file://' + path.join(build, name);
 const row = (page, name) => page.locator('.row', { has: page.locator('.nm', { hasText: new RegExp('^' + name.replace(/\./g, '\\.') + '$') }) });
 
-// No extractor resolves by name since v0.7.0, but older models and other extractors do.
 test('FR-011: the header lists each language and marks name-based ones as approximate', async ({ page }, info) => {
-  const kotlin = /("language":"kotlin",.*?"exact":)true,"errors":\d+,"causes":\[.*?\],"extractor"/;
-  const html = fs.readFileSync(path.join(build, 'fixture.html'), 'utf8'), file = info.outputPath('by-name.html');
-  expect(html).toMatch(kotlin);
-  fs.writeFileSync(file, html.replace(kotlin, '$1false,"extractor"'));
-  await page.goto('file://' + file);
+  await page.goto(byName('fixture.html', info));
   const langs = page.locator('#langs');
   await expect(langs).toHaveText(/^Java \(incomplete: \d+ errors\) · Kotlin \(approximate\)$/);
   await expect(langs.locator('.approx')).toHaveText('Kotlin (approximate)');
   await expect(langs).toHaveAttribute('title', /Kotlin is resolved by name/);
   await page.locator('#viewSel').selectOption('');
   await row(page, 'fixture').click();
-  await expect(page.locator('#pbody .kv')).toContainText(/Kotlin\s*kotlinc .* · extractor depviewer-jvm-extractor \d[\w.]* · by name/);
+  await expect(page.locator('#pbody .kv')).toContainText(/Kotlin\s*depviewer-kotlin 1\.1\.0 · pinned · extractor depviewer-jvm-extractor \d[\w.]* · by name/);
 });
 
 test('FR-011: a module row shows tool, version, source and extractor', async ({ page }) => {
@@ -55,7 +51,7 @@ test('FR-119: a language with errors is marked as incomplete with their number',
   expect(kotlin.one).toBeGreaterThan(0);
   expect(errors.one + kotlin.one).toBe(errors.all);
   await expect(langs.locator('.incomplete')).toHaveText([`Java (incomplete: ${errors.one} errors)`, `Kotlin (incomplete: ${kotlin.one} errors)`]);
-  await expect(langs).toHaveAttribute('title', new RegExp(`Java reported ${errors.one} errors.*org\\.junit\\.jupiter\\.api.*--cp`));
+  await expect(langs).toHaveAttribute('title', new RegExp(`Java reported ${errors.one} errors.*org\\.junit\\.jupiter\\.api.*--cp.*Kotlin reported`));
   await expect(langs).toHaveAttribute('title', new RegExp(`Kotlin reported ${kotlin.one} errors.*org\\.junit\\.jupiter\\.api.*--cp`));
 });
 
