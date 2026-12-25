@@ -122,7 +122,7 @@ func (r *checkRun) updateBaseline(all []*arch.Violation, info io.Writer) error {
 	if kept > 0 {
 		msg += fmt.Sprintf(" (kept %d of other views)", kept)
 	}
-	_, err := fmt.Fprintln(info, msg)
+	_, err := fmt.Fprintln(info, jsonv.OneLine(msg))
 	return err
 }
 
@@ -202,7 +202,7 @@ func (r *checkRun) text(vs []*arch.Violation, f *checkFound, m *checkModel, reso
 	}
 	sb.WriteString(arch.Text(vs, m.graph, f.groups))
 	for _, fp := range resolved {
-		sb.WriteString("resolved  " + arch.OneLine(fp) + "\n")
+		sb.WriteString("resolved  " + jsonv.OneLine(fp) + "\n")
 	}
 	sb.WriteString(gaps.Text())
 	s := arch.Summarize(vs, len(resolved), f.overlaps)

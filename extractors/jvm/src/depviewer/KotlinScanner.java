@@ -36,12 +36,12 @@ final class KotlinScanner {
         for (KotlinCompiler.Found c : found) {
             String where = "java: Kotlin " + c.version() + " (" + c.source() + ": " + c.path() + ")";
             if (c.jars().isEmpty()) {
-                System.err.println(c.source().equals("override") ? "java: DEPVIEWER_KOTLIN names no Kotlin compiler: " + c.path()
+                Log.line(c.source().equals("override") ? "java: DEPVIEWER_KOTLIN names no Kotlin compiler: " + c.path()
                         : "java: Kotlin " + c.version() + " (project) is not in the caches of Gradle and Maven, or not completely");
                 continue;
             }
             if (KotlinCompiler.build(c.version()) == null) {
-                System.err.println(where + " is not supported (needs " + KotlinCompiler.RANGE + "), trying the next one");
+                Log.line(where + " is not supported (needs " + KotlinCompiler.RANGE + "), trying the next one");
                 continue;
             }
             try {
@@ -52,14 +52,14 @@ final class KotlinScanner {
                     k.close();
                 }
             } catch (KotlinCompiler.Unusable e) {
-                System.err.println(where + " cannot be used: " + e.getMessage() + ", trying the next one");
+                Log.line(where + " cannot be used: " + e.getMessage() + ", trying the next one");
                 continue;
             } catch (KotlinCompiler.OutOfMemory e) {
-                System.err.println(where + " ran out of memory");
+                Log.line(where + " ran out of memory");
                 outOfMemory = true;
                 break;
             }
-            System.err.println(where + " for " + String.join(", ", modules()));
+            Log.line(where + " for " + String.join(", ", modules()));
             compiler = c;
             break;
         }
@@ -118,7 +118,7 @@ final class KotlinScanner {
             for (KotlinCompiler.Problem p : problems) {
                 KotlinNames f = p.file() == null ? null : files.get(p.file());
                 if (!p.name().equals(KotlinCompiler.CRASH) || f == null || f.problem != null) continue;
-                System.err.println("java: the Kotlin compiler broke off in " + f.path() + ": " + cause(p.message()));
+                Log.line("java: the Kotlin compiler broke off in " + f.path() + ": " + cause(p.message()));
                 f.problem = "not read: the compiler broke off";
                 again = true;
             }

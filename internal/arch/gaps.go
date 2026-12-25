@@ -189,7 +189,7 @@ func (g *Gaps) lines() []gapLine {
 		ls = append(ls, gapLine{"version", "note", v.String()})
 	}
 	for i := range ls {
-		ls[i].text = OneLine(ls[i].text)
+		ls[i].text = jsonv.OneLine(ls[i].text)
 	}
 	return ls
 }

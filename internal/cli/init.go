@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/flbaue/depviewer/internal/arch"
+	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
 // initOptions are the command line of depviewer init
@@ -35,7 +36,7 @@ func runInit(args []string, stdout, stderr io.Writer) int {
 	if err == nil {
 		return 0
 	}
-	_, _ = fmt.Fprintln(stderr, "depviewer init: "+err.Error())
+	_, _ = fmt.Fprintln(stderr, "depviewer init: "+jsonv.OneLine(err.Error()))
 	var inv *invalid
 	if errors.As(err, &inv) {
 		return 2
@@ -205,12 +206,12 @@ func draftSummary(file string, d *arch.Draft) string {
 		per += " below " + d.Below
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "wrote %s: %s, one per %s, and the rules layers and no-cycles\n", file, groups, per)
+	logf(&b, "wrote %s: %s, one per %s, and the rules layers and no-cycles", file, groups, per)
 	if d.Ungrouped != "" {
-		fmt.Fprintf(&b, "note: the files directly in %s are in no group\n", d.Ungrouped)
+		logf(&b, "note: the files directly in %s are in no group", d.Ungrouped)
 	}
 	for _, c := range d.Cycles {
-		fmt.Fprintf(&b, "note: %s depend on each other and share a layer\n", strings.Join(c, ", "))
+		logf(&b, "note: %s depend on each other and share a layer", strings.Join(c, ", "))
 	}
 	b.WriteString("next: name the groups, correct their order, then run depviewer check\n")
 	return b.String()

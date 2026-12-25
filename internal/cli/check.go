@@ -59,7 +59,7 @@ func check(args []string, template string, stdout, stderr io.Writer) int {
 		code, err = c.run(stdout, stderr)
 	}
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "depviewer check: "+err.Error())
+		_, _ = fmt.Fprintln(stderr, "depviewer check: "+jsonv.OneLine(err.Error()))
 		return 2
 	}
 	return code
@@ -239,7 +239,7 @@ func (c *checkOptions) run(stdout, stderr io.Writer) (int, error) {
 	}
 	if r.changed != nil && len(r.changed.paths) == 0 {
 		// An empty list is mostly a git diff that failed in a pipe: then nothing would be checked.
-		_, _ = fmt.Fprintln(stderr, "note: --changed "+c.changed+" lists no file, so no violation is reported")
+		_, _ = fmt.Fprintln(stderr, "note: --changed "+jsonv.OneLine(c.changed)+" lists no file, so no violation is reported")
 	}
 	if r.nothingToDo() {
 		return 0, r.nothing(stdout)
@@ -350,7 +350,7 @@ func (r *checkRun) nothing(stdout io.Writer) error {
 		_, err := fmt.Fprintln(stdout, jsonv.Write((&arch.SARIF{Version: version()}).Report(nil)))
 		return err
 	}
-	_, err := fmt.Fprintln(stdout, "no rules in "+r.rules)
+	_, err := fmt.Fprintln(stdout, jsonv.OneLine("no rules in "+r.rules))
 	return err
 }
 

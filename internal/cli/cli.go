@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/flbaue/depviewer/internal/bundle"
+	"github.com/flbaue/depviewer/internal/jsonv"
 	"github.com/flbaue/depviewer/internal/toolchain"
 )
 
@@ -39,12 +40,12 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	case err == nil:
 		return 0
 	case errors.As(err, &inv): // invalid arguments: exit 2 (spec FR-078)
-		_, _ = fmt.Fprintln(stderr, "depviewer: "+inv.msg)
+		_, _ = fmt.Fprintln(stderr, "depviewer: "+jsonv.OneLine(inv.msg))
 		return 2
 	case errors.As(err, &f):
-		_, _ = fmt.Fprintln(stderr, "depviewer: "+f.Msg)
+		_, _ = fmt.Fprintln(stderr, "depviewer: "+jsonv.OneLine(f.Msg))
 	default:
-		_, _ = fmt.Fprintln(stderr, "depviewer: "+err.Error())
+		_, _ = fmt.Fprintln(stderr, "depviewer: "+jsonv.OneLine(err.Error()))
 	}
 	return 1
 }

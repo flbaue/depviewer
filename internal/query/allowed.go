@@ -31,12 +31,12 @@ func (q *Query) marks(s *Selection) []bool {
 func (q *Query) allowedText(a *Answer) string {
 	dep := a.Selectors[0] + " -> " + a.Selectors[1]
 	if len(a.Breaches) == 0 {
-		return "allowed: " + dep + " breaks no rule\n"
+		return jsonv.OneLine("allowed: "+dep+" breaks no rule") + "\n"
 	}
 	var sb strings.Builder
-	sb.WriteString("not allowed: " + dep + "\n")
+	line(&sb, "not allowed: "+dep)
 	for _, b := range a.Breaches {
-		sb.WriteString("  " + b.Rule + " (" + strings.Join(breachTraits(b), ", ") + "): " + q.breachText(b) + "\n")
+		line(&sb, "  "+b.Rule+" ("+strings.Join(breachTraits(b), ", ")+"): "+q.breachText(b))
 	}
 	return sb.String()
 }

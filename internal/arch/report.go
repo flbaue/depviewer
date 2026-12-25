@@ -209,9 +209,9 @@ func Text(vs []*Violation, g *Graph, groups map[string][]string) string {
 	for _, v := range Sorted(vs, g) {
 		header(&sb, v, g, groups[v.View])
 		for _, r := range textRefs(v, g) {
-			sb.WriteString(OneLine("    " + g.Name(r.From) + " -> " + g.Name(r.To) + " (" + r.Kind + ")"))
+			sb.WriteString(jsonv.OneLine("    " + g.Name(r.From) + " -> " + g.Name(r.To) + " (" + r.Kind + ")"))
 			if p := g.Path(r.From); v.Members != nil && p != "" {
-				sb.WriteString("  " + OneLine(p))
+				sb.WriteString("  " + jsonv.OneLine(p))
 				if len(r.Lines) > 0 {
 					sb.WriteString(":" + joinLines(r.Lines))
 				}
@@ -236,7 +236,7 @@ func header(sb *strings.Builder, v *Violation, g *Graph, group []string) {
 	} else if l > 0 {
 		at = ":" + strconv.Itoa(l)
 	}
-	sb.WriteString(OneLine(p + at + "  " + v.Severity + "  " + v.Rule + "  " + what(v, g, group)))
+	sb.WriteString(jsonv.OneLine(p + at + "  " + v.Severity + "  " + v.Rule + "  " + what(v, g, group)))
 	if v.Baselined {
 		sb.WriteString("  baselined")
 	}

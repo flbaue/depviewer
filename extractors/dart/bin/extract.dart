@@ -35,6 +35,9 @@ final kindOf = <String, String>{};
 final externalIds = <String>{};
 late Set<String> ourFiles;                 // absolute paths
 
+/// Writes a line to the log of the scan. A name in it can have a line break (CC-004).
+void note(String text) => stderr.writeln('dart: $text'.replaceAll(RegExp(r'[\r\n]'), ' '));
+
 Future<void> main(List<String> args) async {
   if (args.isNotEmpty && args.first == '--describe') {
     stdout.writeln(jsonEncode(describe(args.length > 1 ? args[1] : 'path')));
@@ -67,17 +70,17 @@ Future<void> main(List<String> args) async {
         out['errors'] = (out['errors'] as int) + n;
         if (n > 0) failing.add(files[path]!.root);
       } else {
-        stderr.writeln('dart: could not resolve ${p.relative(path, from: root)}, skipped');
+        note('could not resolve ${p.relative(path, from: root)}, skipped');
       }
     } on StateError {
       // excluded by analysis_options.yaml: the analyzer has no context for it
       excluded.update(files[path]!.module, (n) => n + 1, ifAbsent: () => 1);
     } catch (e) {
-      stderr.writeln('dart: ${p.relative(path, from: root)} failed to analyse ($e), skipped');
+      note('${p.relative(path, from: root)} failed to analyse ($e), skipped');
     }
   }
   for (final e in excluded.entries) {
-    stderr.writeln('dart: ${e.key}: ${e.value} file(s) skipped - excluded from analysis by analysis_options.yaml');
+    note('${e.key}: ${e.value} file(s) skipped - excluded from analysis by analysis_options.yaml');
   }
   // Why there are errors; the core has the texts (FR-148).
   out['causes'] = [

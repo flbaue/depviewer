@@ -48,18 +48,13 @@ func textsOf(o *jsonv.Object, field string) []string {
 	return out
 }
 
-var lineBreaks = strings.NewReplacer("\r", " ", "\n", " ")
-
-// OneLine keeps a name of the scanned code in its line: a folder's name can have a line break.
-func OneLine(s string) string { return lineBreaks.Replace(s) }
-
 // String is the entry in a line: its modules, what happened and what to try.
 func (v OtherVersion) String() string {
 	names := slices.Clone(v.Modules)
 	for i, n := range names {
 		names[i] = or(n, "(no name)")
 	}
-	return strings.TrimSpace(OneLine(strings.Join(names, ", ") + " (" + v.Language + "): " + v.Message + " " + v.Fix))
+	return strings.TrimSpace(jsonv.OneLine(strings.Join(names, ", ") + " (" + v.Language + "): " + v.Message + " " + v.Fix))
 }
 
 // VersionNotes are the lines a scan prints about code that another version read.

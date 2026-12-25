@@ -15,6 +15,12 @@ import (
 	"strings"
 )
 
+var lineBreaks = strings.NewReplacer("\r", " ", "\n", " ")
+
+// OneLine keeps a line of text output in one line: a name of the scanned code can have a line break
+// (spec/wiki/crosscutting-concepts/CC-004-names-from-scanned-code-are-untrusted.md).
+func OneLine(s string) string { return lineBreaks.Replace(s) }
+
 // Object is a JSON object that keeps the order of its keys. A repeated key keeps its first place
 // and its last value.
 type Object struct {

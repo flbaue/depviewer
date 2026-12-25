@@ -45,7 +45,7 @@ func runQuery(args []string, stdout, stderr io.Writer) int {
 		code, err = o.run(stdout, stderr)
 	}
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "depviewer query: "+err.Error())
+		_, _ = fmt.Fprintln(stderr, "depviewer query: "+jsonv.OneLine(err.Error()))
 		return 2
 	}
 	return code

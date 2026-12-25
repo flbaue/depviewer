@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/flbaue/depviewer/internal/discover"
 	"github.com/flbaue/depviewer/internal/jsonv"
@@ -127,7 +128,10 @@ func Env(name, def string) string {
 	return def
 }
 
-func (t *Toolchain) printf(format string, a ...any) { _, _ = fmt.Fprintf(t.log, format, a...) }
+// printf writes one line to the log. The format ends with the line break, and a name in it can have others.
+func (t *Toolchain) printf(format string, a ...any) {
+	_, _ = fmt.Fprintln(t.log, jsonv.OneLine(strings.TrimSuffix(fmt.Sprintf(format, a...), "\n")))
+}
 
 // Scan analyses the modules. A language whose toolchain is missing is skipped with a note, unless it is required.
 func (t *Toolchain) Scan(modules []discover.Module, tests bool) error {
