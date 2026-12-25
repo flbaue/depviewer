@@ -27,12 +27,23 @@ done
 [ -n "$*" ] || ! grep '^note: ' "$W/$n.log" || fail "$n: a complete scan has a note"
 }
 
+# without_kotlinc <folder>: the PATH without kotlinc. It can be next to all other tools, as in /usr/bin of the
+# runner, so links to these, in the folder, replace a folder of the PATH that has it.
+without_kotlinc() {
+i=0
+printf '%s\n' "$PATH" | tr : '\n' | while read -r d; do
+  if [ -e "$d/kotlinc" ]; then
+    i=$((i + 1)); mkdir -p "$1/$i"; ln -s "$d"/* "$1/$i/"; rm "$1/$i/kotlinc"; d="$(cd "$1/$i" && pwd -P)"
+  fi
+  printf '%s:' "$d"
+done | sed 's/:$//'
+}
+
 causes_java() {
 # The fixture has no JUnit jar, for either language.
 causes_of fixture test/fixture java/java-library-missing/--cp java/java-library-missing/org.junit.jupiter.api kotlin/kotlin-library-missing/--cp kotlin/kotlin-library-missing/org.junit.jupiter.api
 causes_next_to_kotlin
-(NOKOTLIN=$(printf %s "$PATH" | tr : '\n' | while read -r d; do [ -e "$d/kotlinc" ] || printf '%s:' "$d"; done)
- PATH=${NOKOTLIN%:} DV_KOTLIN=; causes_skipped)
+(PATH=$(without_kotlinc "$W/path"); DV_KOTLIN=; causes_skipped)
 # A library that another one needs.
 mkdir -p "$W/lib/src/y" "$W/lib/src/z" "$W/lib/classes" "$W/needs/src/main/java/p"
 printf 'package z;\n\npublic class Base { }\n' > "$W/lib/src/z/Base.java"
