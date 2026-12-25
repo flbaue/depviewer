@@ -102,8 +102,9 @@ jobs:
 ```
 
 A runner has no Kotlin compiler in the cache of Gradle or Maven. For Kotlin code, build the project in a step
-before, restore that cache, or set `DEPVIEWER_KOTLIN` ([which compiler](languages.md#kotlin)). Otherwise the step
-fails, because the scan skipped code.
+before, restore that cache, or set `DEPVIEWER_KOTLIN` ([which compiler](languages.md#kotlin)). Otherwise the scan
+takes the `kotlinc` on the `PATH`. GitHub's Ubuntu image has one, whose version changes with the image and need not
+be the project's. Without a supported one the step fails, because the scan skipped code.
 
 Use the trigger `pull_request`, never `pull_request_target`: a scan can run code of the project, such
 as an annotation processor ([what a scan runs](usage.md#what-a-scan-runs)), and `pull_request_target`

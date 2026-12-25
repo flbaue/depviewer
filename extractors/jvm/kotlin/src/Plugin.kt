@@ -39,13 +39,15 @@ object Run {
     lateinit var classes: BiConsumer<String, ByteArray>
     /** The name a build gives the module of a file: it is part of the JVM name of an internal member. */
     lateinit var module: Function<String, String>
+    /** The simple names of the types that Java classes extend. */
+    lateinit var extended: Set<String>
     /** Set once the analysis is done with a file. No code is wanted, and an error keeps the compiler from generating it. */
     @Volatile var analysed = false
     /** What this plugin's build does not find in the compiler: it does not fit this version. */
     @Volatile var unfit: LinkageError? = null
     private lateinit var errors: Consumer<Array<String>>
 
-    /** Runs the compiler. The lists are the plugin, the Java sources, and the names, uses and files of the fragments. Errors go to [errors] as {file or "", line, message}. Returns why the compiler cannot be used, or "". */
+    /** Runs the compiler. The lists are the plugin, the Java sources, the names, uses and files of the fragments, and the names of the types that Java classes extend. Errors go to [errors] as {file or "", line, message}. Returns why the compiler cannot be used, or "". */
     @JvmStatic
     fun run(args: Array<String>, lists: List<List<String>>, rows: Consumer<Array<String>>, classes: BiConsumer<String, ByteArray>,
             errors: Consumer<Array<String>>, module: Function<String, String>): String {
@@ -53,6 +55,7 @@ object Run {
         this.classes = classes
         this.module = module
         this.errors = errors
+        extended = lists[5].toSet()
         analysed = false
         unfit = null
         val facades = Facades()

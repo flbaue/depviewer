@@ -90,8 +90,8 @@ final class KotlinCompiler {
         }
     }
 
-    /** Analyses the fragments. */
-    List<Problem> run(List<KotlinFragments.Fragment> fragments, List<Path> javaRoots, String classpath, Function<Path, String> module, Output out) throws Unusable, OutOfMemory {
+    /** Analyses the fragments. Java classes extend types with the names in extended. */
+    List<Problem> run(List<KotlinFragments.Fragment> fragments, List<Path> javaRoots, String classpath, Function<Path, String> module, Set<String> extended, Output out) throws Unusable, OutOfMemory {
         List<String> args = new ArrayList<>(List.of("-no-stdlib", "-no-reflect", "-nowarn", "-Xrender-internal-diagnostic-names",
                 "-Xcontext-parameters", "-Xexpect-actual-classes", "-Xskip-metadata-version-check", "-Xskip-prerelease-check",
                 "-d", dir.resolve("out").toString()));   // nothing is written there
@@ -111,7 +111,7 @@ final class KotlinCompiler {
         }
         for (KotlinFragments.Fragment f : fragments) for (KotlinNames n : f.files()) args.add(n.file.toString());
         // The command line would split these at each comma, which a path can have.
-        List<List<String>> lists = List.of(List.of(plugin.toString()), javaRoots.stream().map(Path::toString).toList(), names, refines, sources);
+        List<List<String>> lists = List.of(List.of(plugin.toString()), javaRoots.stream().map(Path::toString).toList(), names, refines, sources, List.copyOf(extended));
         return run(args, lists, module, out);
     }
 

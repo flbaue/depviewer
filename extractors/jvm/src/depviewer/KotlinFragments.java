@@ -5,8 +5,9 @@ import java.util.function.Predicate;
 
 /**
  * Splits the Kotlin files into fragments (spec FR-052). The compiler sees all files of a fragment and of those it
- * refines. Without names that several source sets or modules declare, no split is needed. Else each source
- * set is a fragment and refines those whose names it uses, as depviewer does not read the dependencies of the build.
+ * refines. All source sets are one fragment, except those that declare a name another one has too, and those that use
+ * them. Each of these is a fragment and refines the common one and those whose names it uses, as depviewer does not
+ * read the dependencies of the build.
  */
 final class KotlinFragments {
 
@@ -17,6 +18,10 @@ final class KotlinFragments {
     private final Map<Root.Place, List<KotlinNames>> files = new LinkedHashMap<>();
     /** The places that declare a name; a name of a Java class counts too. */
     private final Map<String, Set<Root.Place>> declared = new HashMap<>();
+    private final Map<String, Set<Integer>> packages = new HashMap<>();
+
+    /** The weights of a use: of a name with one declaration, of one with copies, and of a package, whose operators the text does not name. */
+    private static final int SURE = 1000, COPY = 5, PACKAGE = 1;
 
     /** The fragments, each after those it refines; only one if nothing has to be kept apart. */
     static List<Fragment> of(List<KotlinNames> names, Map<String, List<Root.Place>> java) {
@@ -45,6 +50,7 @@ final class KotlinFragments {
             for (String d : n.declared()) declared.computeIfAbsent(d, k -> new LinkedHashSet<>()).add(n.root.place);
         }
         places.addAll(files.keySet());
+        for (int i = 0; i < places.size(); i++) for (KotlinNames n : files.get(places.get(i))) packages.computeIfAbsent(n.pkg, k -> new TreeSet<>()).add(i);
         java.forEach((name, in) -> { if (declared.containsKey(name)) declared.get(name).addAll(in); });
     }
 
@@ -53,13 +59,25 @@ final class KotlinFragments {
             return List.of(new Fragment(files.values().stream().flatMap(List::stream).toList(), Set.of()));
         }
         int n = places.size();
-        int[][] weight = new int[n][n];   // how many names of the second one the first one uses
-        for (int a = 0; a < n; a++) for (KotlinNames f : files.get(places.get(a))) uses(a, f, weight);
+        boolean[][] copies = new boolean[n][n];   // the places that declare the same name
+        BitSet apart = new BitSet();
+        for (Set<Root.Place> in : declared.values()) {
+            if (in.size() == 1) continue;
+            int[] of = in.stream().mapToInt(places::indexOf).filter(i -> i >= 0).toArray();
+            for (int a : of) { apart.set(a); for (int b : of) copies[a][b] = true; }
+        }
+        int[][] weight = new int[n][n];   // how surely, and how often, the first one uses the second one
+        for (int a = 0; a < n; a++) for (KotlinNames f : files.get(places.get(a))) uses(a, f, weight, copies);
         List<Integer> order = order(weight);
+        for (int a : order) for (int b = apart.nextSetBit(0); b >= 0; b = apart.nextSetBit(b + 1)) if (weight[a][b] > 0) apart.set(a);
         List<Fragment> out = new ArrayList<>();
+        List<KotlinNames> common = order.stream().filter(a -> !apart.get(a)).sorted().flatMap(a -> files.get(places.get(a)).stream()).toList();
+        if (!common.isEmpty()) out.add(new Fragment(common, Set.of()));
         Map<Integer, Integer> at = new HashMap<>();
         for (int a : order) {
+            if (!apart.get(a)) continue;
             Set<Integer> refined = new TreeSet<>();
+            if (!common.isEmpty()) refined.add(0);
             for (int b : at.keySet()) if (weight[a][b] > 0) refined.add(at.get(b));
             at.put(a, out.size());
             out.add(new Fragment(files.get(places.get(a)), refined));
@@ -67,15 +85,18 @@ final class KotlinFragments {
         return out;
     }
 
-    private void uses(int a, KotlinNames f, int[][] weight) {
-        for (String name : f.used()) {
-            Set<Root.Place> in = declared.getOrDefault(name, Set.of());
+    private void uses(int a, KotlinNames f, int[][] weight, boolean[][] copies) {
+        Set<String> seen = new HashSet<>(f.stars);
+        seen.add(f.pkg);
+        for (String p : seen) for (int b : packages.getOrDefault(p, Set.of())) if (b != a && !copies[a][b]) weight[a][b] += PACKAGE;
+        for (Map.Entry<String, Integer> use : f.used().entrySet()) {
+            Set<Root.Place> in = declared.getOrDefault(use.getKey(), Set.of());
             // A copy of its own is meant, except by an actual declaration, whose expect one it refines.
             boolean own = in.contains(places.get(a));
             for (Root.Place p : in) {
                 int b = places.indexOf(p);
                 if (b < 0 || b == a || own && !(p.set().equals("commonMain") && p.module().equals(places.get(a).module()))) continue;
-                if (in.size() == 1 || own || sees(places.get(a), p, in) || tested(places.get(a).set()).equals(p.set()) && p.module().equals(places.get(a).module())) weight[a][b] += in.size() == 1 ? 1000 : 1;
+                if (in.size() == 1 || own || sees(places.get(a), p, in) || tested(places.get(a).set()).equals(p.set()) && p.module().equals(places.get(a).module())) weight[a][b] += in.size() == 1 ? SURE * use.getValue() : COPY;
             }
         }
     }
@@ -92,7 +113,7 @@ final class KotlinFragments {
         return set.startsWith("test") && set.length() > 4 ? set.substring(4, 5).toLowerCase(Locale.ROOT) + set.substring(5) : "";   // testDebug
     }
 
-    /** An order in which each place comes after those it uses. In a cycle, the use of the fewest names is dropped. */
+    /** An order in which each place comes after those it uses. In a cycle, the least sure use is dropped. */
     private List<Integer> order(int[][] weight) {
         int n = places.size();
         for (int a = 0; a < n; a++) for (int b = 0; b < n; b++) if (base(places.get(a), places.get(b))) weight[b][a] = 0;
@@ -122,7 +143,7 @@ final class KotlinFragments {
         weight[cycle.get(least)][cycle.get((least + 1) % cycle.size())] = 0;
     }
 
-    /** How many names the i-th place of a cycle uses of the next one. */
+    /** How surely the i-th place of a cycle uses the next one. */
     private static int weight(int[][] weight, List<Integer> cycle, int i) { return weight[cycle.get(i)][cycle.get((i + 1) % cycle.size())]; }
 
     /** Whether place a uses nothing of b by the rules of the build tools: main code no tests, common code no platform's of any module. */

@@ -197,7 +197,7 @@ DV_KOTLIN="$(pwd -P)/$OUT/tools/kotlinc-$v/kotlinc"
 dv -o "$OUT/kotlin-$v.json" test/fixture > "$OUT/kotlin-$v.log" 2>&1 || { cat "$OUT/kotlin-$v.log"; fail "scan with Kotlin $v failed"; }
 grep -q "^java: Kotlin $v (override: " "$OUT/kotlin-$v.log" || { cat "$OUT/kotlin-$v.log"; fail "the scan does not use Kotlin $v"; }
 python3 -I test/checks/jvm.py "$OUT/kotlin-$v.json" || fail "test/fixture with Kotlin $v"
-exact_kotlin; exact_java; java_inherits; java_forms; java_made; java_diamond; java_setters
+exact_kotlin; exact_java; java_inherits; java_forms; java_made; java_diamond; java_setters; java_sealed
 }
 
 # exact_modules: classes with one name in two modules, Kotlin and Kotlin (K) or Kotlin and Java (J).
@@ -253,6 +253,51 @@ sets_facts 'mingwX64Main:o.Windows.w > nativeMain:o.NKt.toError' 'mingwX64Main:o
   'unixMain:o.Unix.u > nativeMain:o.NKt.toError' 'unixMain:o.Unix.u > nativeMain:o.Failure.n' 'unixMain:o.Unix.u > unixMain:o.UKt.variant' 'commonMain:o.Common.c > commonMain:o.Path.up'
 }
 
+# exact_apart: names that two other modules both declare change nothing for the rest.
+exact_apart() {
+sets_tree apart; P1=$P L="$OUT/sets/apart/deps"; A="$(dirname "$P1")"; rm -r "$P1"
+in_module() { P="$A/$1"; mkdir -p "$P"; sets_src "main/kotlin/$2" "$3"; }
+in_module base V.kt 'package c
+class V(val n: Int)'
+in_module ops Ops.kt 'package b
+import c.V
+operator fun V.plus(o: V) = V(1)'
+in_module app App.kt 'package a
+import b.*
+import c.V
+fun f(x: V) = x + x'
+in_module lib Lib.kt 'package p
+class Lib { fun go(): Int { val render = 1; return render } }'
+in_module ui Ui.kt 'package p
+fun render() = Lib().go()'
+apart() { dv -o "$L.json" "$A" > "$L.log" 2>&1 || { cat "$L.log"; fail "scan of modules $1 failed"; }
+  shift; python3 -I test/checks/sets.py "$L.json" errors=0 'main:a.AppKt.f > main:b.OpsKt.V.plus' 'main:p.UiKt.render > main:p.Lib.go' "$@" || { cat "$L.log"; fail "a duplicate name costs other modules links"; }; }
+apart "without a duplicate"
+in_module z1 Main.kt 'package z
+class Main'
+in_module z2 Main.kt 'package z
+class Main'
+apart "with a duplicate"
+# The users of a copy are apart. They see an operator of a star import and of their package.
+in_module base Main.kt 'package c
+class Twice'
+in_module ops Main.kt 'package b
+class Main
+class Uses(val m: Main)'
+in_module app Main.kt 'package a
+class Main'
+in_module ui Main.kt 'package p
+import c.V
+class Main
+operator fun V.minus(o: V) = this'
+in_module last Last.kt 'package p
+import c.V
+class Main2
+fun last(x: V) = x - x'
+in_module other Main.kt 'package a
+class Main'
+apart "with copies" 'main:p.LastKt.last > main:p.MainKt.V.minus'
+}
 # exact_choice: which compiler a scan takes.
 exact_choice() {
 H="$(pwd -P)/$OUT/kotlin-home"; rm -rf "$H"
@@ -279,6 +324,7 @@ step "Kotlin and Java through the Kotlin compiler (spec/wiki/functional-requirem
 exact_versions
 exact_modules
 exact_between
+exact_apart
 exact_choice
 K=
 java_places

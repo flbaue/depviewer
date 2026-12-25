@@ -293,6 +293,28 @@ sys.exit(0 if found["java"] > 0 and found["kotlin"] > 0 else str(found))' "$L.js
 }
 
 # java_copies: a Java class with a copy in each of many modules, named with its package or imported.
+# java_sealed: a switch over all subclasses needs no default. A Java class may extend a sealed type below JVM target 17.
+java_sealed() {
+sets_tree "java-sealed$K"
+sets_src main/kotlin/k/S.kt 'package k
+sealed interface S { class C(val c: Int) : S }
+class A(val a: Int) : S
+sealed class T
+class T1 : T()
+object T2 : T()
+sealed interface Open
+class O1 : Open
+class Out { sealed interface Free }
+class F1 : Out.Free'
+sets_src main/java/j/J.java 'package j; import k.*;
+class J implements Open { Object o = new Out.Free() { };
+  int f(S s) { return s instanceof A a ? a.getA() : 0; } }'
+if java -version 2>&1 | grep -q 'version "\(2[1-9]\|[3-9][0-9]\)'; then sets_src main/java/j/Sw.java 'package j; import k.*;
+class Sw { int f(S s) { return switch (s) { case A a -> a.getA(); case S.C c -> c.getC(); }; }
+  int g(T t) { return switch (t) { case T1 x -> 1; case T2 y -> 2; }; } }'; else rm -f "$P/src/main/java/j/Sw.java"; skip "switch over sealed types: needs JDK 21"; fi
+sets_facts 'main:j.J.f > main:k.A.a'
+java_errors 0 0
+}
 java_copies() {
 sets_tree java-copies; P1=$P L="$OUT/sets/java-copies/deps"
 for i in 1 2 3 4 5 6 7 8 9 10 11 12; do

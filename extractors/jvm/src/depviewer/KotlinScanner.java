@@ -78,7 +78,7 @@ final class KotlinScanner {
 
     private void compile(KotlinCompiler compiler, Map<Path, Root> java, String classpath) throws IOException, KotlinCompiler.Unusable, KotlinCompiler.OutOfMemory {
         Set<Root.Place> alone = new LinkedHashSet<>();
-        for (KotlinNames f : files.values()) if (f.problem == null && f.used().stream().anyMatch(n -> javaCopy(n, f.root.place))) alone.add(f.root.place);
+        for (KotlinNames f : files.values()) if (f.problem == null && f.used().keySet().stream().anyMatch(n -> javaCopy(n, f.root.place))) alone.add(f.root.place);
         for (int left = MAX_CRASHES; ; left--) {
             List<KotlinNames> good = files.values().stream().filter(f -> f.problem == null).toList();
             if (good.isEmpty()) return;
@@ -91,7 +91,7 @@ final class KotlinScanner {
             for (Root.Place place : runs) {
                 Predicate<Path> counts = f -> files.containsKey(f) && (place == null ? !alone.contains(files.get(f).root.place) : files.get(f).root.place.equals(place));
                 List<KotlinFragments.Fragment> needed = KotlinFragments.needed(fragments, f -> counts.test(f.file));
-                for (KotlinCompiler.Problem p : compiler.run(needed, javaRoots(java, place), classpath, f -> module(files.get(f)), output(counts))) {
+                for (KotlinCompiler.Problem p : compiler.run(needed, javaRoots(java, place), classpath, f -> module(files.get(f)), classes.extended, output(counts))) {
                     if (p.name().equals(KotlinCompiler.CRASH) || (p.file() == null ? place == runs.get(0) : counts.test(p.file()))) problems.add(p);
                 }
             }

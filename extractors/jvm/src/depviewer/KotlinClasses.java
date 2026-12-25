@@ -17,6 +17,8 @@ final class KotlinClasses {
     private final Map<Root.Place, Map<String, byte[]>> classes = new LinkedHashMap<>();
     private final Map<Root.Place, Path> jars = new LinkedHashMap<>();
     private Path dir;
+    /** The simple names of the types that the project's Java classes extend. */
+    Set<String> extended = Set.of();
 
     void add(Root.Place place, String name, byte[] bytes) { classes.computeIfAbsent(place, k -> new LinkedHashMap<>()).putIfAbsent(name, bytes); }
 

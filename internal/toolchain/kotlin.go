@@ -98,7 +98,30 @@ type repositories struct{ gradle, maven string }
 func localRepositories() repositories {
 	home, _ := os.UserHomeDir()
 	return repositories{filepath.Join(Env("GRADLE_USER_HOME", filepath.Join(home, ".gradle")), "caches", "modules-2", "files-2.1"),
-		filepath.Join(home, ".m2", "repository")}
+		mavenRepository(home)}
+}
+
+var (
+	mavenOption   = regexp.MustCompile(`-Dmaven\.repo\.local=(?:"([^"]+)"|'([^']+)'|(\S+))`)
+	mavenVariable = regexp.MustCompile(`\$\{(user\.home|env\.\w+)\}`)
+)
+
+// mavenRepository is Maven's local repository, as the variables with its options and the user's settings place it.
+func mavenRepository(home string) string {
+	if m := mavenOption.FindStringSubmatch(os.Getenv("MAVEN_ARGS") + " " + os.Getenv("MAVEN_OPTS")); m != nil {
+		return m[1] + m[2] + m[3]
+	}
+	var settings struct {
+		Repository string `xml:"localRepository"`
+	}
+	readXML(filepath.Join(home, ".m2", "settings.xml"), &settings)
+	set := mavenVariable.ReplaceAllStringFunc(strings.TrimSpace(settings.Repository), func(v string) string {
+		if name, ok := strings.CutPrefix(v[2:len(v)-1], "env."); ok {
+			return os.Getenv(name)
+		}
+		return home
+	})
+	return cmp.Or(set, filepath.Join(home, ".m2", "repository"))
 }
 
 // file is the file of an artifact, "" if no build left it there.
@@ -188,11 +211,16 @@ type pomArtifact struct {
 
 func readPom(path string) pom {
 	var p pom
+	readXML(path, &p)
+	return p
+}
+
+// readXML reads what a file has of the value, a broken one up to the fault.
+func readXML(path string, into any) {
 	if f, err := os.Open(path); err == nil {
 		d := xml.NewDecoder(f)
 		d.Strict = false
-		_ = d.Decode(&p) // what a broken file has up to the fault
+		_ = d.Decode(into)
 		_ = f.Close()
 	}
-	return p
 }

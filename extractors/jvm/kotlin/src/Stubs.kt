@@ -2,6 +2,7 @@
 
 package depviewer.kotlin
 
+import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.descriptors.Visibilities
@@ -96,7 +97,9 @@ class Stubs(private val source: Source, private val facades: Facades, private va
         }
         val access = access(c)
         val signature = types.typeParameters(c.typeParameters) + base.signature + mapped.joinToString("") { it.signature }
-        val w = newClass(name, access and ACC_STATIC.inv() and ACC_PROTECTED.inv() or (if (isInterface) 0 else ACC_SUPER) or (if (isRecord) ACC_RECORD else 0), signature, base.internalName, mapped.map { it.internalName }, if (isRecord) V16 else V1_8)
+        val permitted = permitted(c)
+        val w = newClass(name, access and ACC_STATIC.inv() and ACC_PROTECTED.inv() or (if (isInterface) 0 else ACC_SUPER) or (if (isRecord) ACC_RECORD else 0), signature, base.internalName, mapped.map { it.internalName }, if (isRecord) V16 else if (permitted.isEmpty()) V1_8 else V17)
+        for (p in permitted) w.visitPermittedSubclass(p.asString().replace('.', '$'))
         for (o in outers) w.visitInnerClass(o.name, o.outer, o.simple, o.access)
         val nested = c.declarations.filterIsInstance<FirRegularClass>()
         for (n in nested) {
@@ -124,6 +127,13 @@ class Stubs(private val source: Source, private val facades: Facades, private va
         w.visitEnd()
         Run.classes.accept(source.path + "\n" + name, w.toByteArray())
     }
+
+    /**
+     * The subclasses of a sealed type, so that a Java switch over them is complete. The compiler names them from JVM
+     * target 17 on, which depviewer does not read. Below it a Java class may extend the type, which then has none.
+     */
+    private fun permitted(c: FirRegularClass): List<ClassId> =
+        if (c.modality != Modality.SEALED || c.name.asString() in Run.extended) emptyList() else c.getSealedClassInheritors(session)
 
     private fun field(w: ClassWriter, name: String, descriptor: String) {
         w.visitField(ACC_PUBLIC or ACC_STATIC or ACC_FINAL, name, descriptor, null, null)

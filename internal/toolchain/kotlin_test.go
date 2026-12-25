@@ -48,6 +48,8 @@ func TestDeclaredKotlin(t *testing.T) {
 		"catalog library":      {map[string]string{"gradle/libs.versions.toml": "[versions]\nk = { strictly = \"2.2.20\" }\n[libraries]\np = { module = \"org.jetbrains.kotlin:kotlin-gradle-plugin\", version.ref = \"k\" }\n"}, []string{"2.2.20"}},
 		"another library":      {map[string]string{"gradle/libs.versions.toml": "[plugins]\nx = { id = \"org.jetbrains.kotlinx.kover\", version = \"0.9.0\" }\n"}, nil},
 		"commented out":        {map[string]string{"app/build.gradle.kts": "plugins {\n  // kotlin(\"jvm\") version \"2.0.0\"\n  /* kotlin(\"jvm\") version \"2.1.0\" */\n}"}, nil},
+		"property comment":     {map[string]string{"build.gradle": "plugins { id 'org.jetbrains.kotlin.jvm' version \"${kv}\" }", "gradle.properties": "#kv=2.1.0\n ! kv=2.1.10\nkv=2.3.0\n"}, []string{"2.3.0"}},
+		"catalog comment":      {map[string]string{"gradle/libs.versions.toml": "[versions]\n# kotlin = \"2.1.0\"\nkotlin = \"2.3.0\"\n[plugins]\njvm = { id = \"org.jetbrains.kotlin.jvm\", version.ref = \"kotlin\" }\n"}, []string{"2.3.0"}},
 		"Maven":                {map[string]string{"app/pom.xml": pom("", "<version>2.2.21</version>")}, []string{"2.2.21"}},
 		"Maven property":       {map[string]string{"app/pom.xml": pom("", "<version>${kotlin.version}</version>"), "pom.xml": `<project><properties><kotlin.version>2.3.10</kotlin.version></properties></project>`}, []string{"2.3.10"}},
 		"Maven parent":         {map[string]string{"app/pom.xml": pom("<kotlin.version>2.3.0</kotlin.version>", "")}, []string{"2.3.0"}},
@@ -114,6 +116,29 @@ func caches(tool string) map[string]string {
 	}
 }
 
+func TestMavenRepository(t *testing.T) {
+	const args = "-B -Dmaven.repo.local="
+	for name, c := range map[string]struct{ settings, args, want string }{
+		"default":        {"", "", "HOME/.m2/repository"},
+		"settings":       {"<settings><localRepository>/a/repo</localRepository></settings>", "", "/a/repo"},
+		"home":           {"<settings><localRepository>${user.home}/r</localRepository></settings>", "", "HOME/r"},
+		"environment":    {"<settings><localRepository>${env.REPO_DIR}/r</localRepository></settings>", "", "/env/r"},
+		"empty":          {"<settings><localRepository> </localRepository></settings>", "", "HOME/.m2/repository"},
+		"command line":   {"<settings><localRepository>/a/repo</localRepository></settings>", args + "/b/repo -q", "/b/repo"},
+		"quoted options": {"", args + `"/b c/repo" -q`, "/b c/repo"},
+	} {
+		home := tree(t, map[string]string{".m2/settings.xml": c.settings})
+		t.Setenv("HOME", home)
+		t.Setenv("USERPROFILE", home)
+		t.Setenv("REPO_DIR", "/env")
+		t.Setenv("MAVEN_OPTS", "")
+		t.Setenv("MAVEN_ARGS", c.args)
+		if got, want := filepath.ToSlash(localRepositories().maven), strings.Replace(c.want, "HOME", filepath.ToSlash(home), 1); got != want {
+			t.Errorf("%s: %q, want %q", name, got, want)
+		}
+	}
+}
+
 func TestKotlinCompilers(t *testing.T) {
 	project := func(version string) string {
 		return tree(t, map[string]string{".git/HEAD": "", "build.gradle.kts": `plugins { kotlin("jvm") version "` + version + `" }`})
@@ -147,6 +172,8 @@ func TestKotlinCompilers(t *testing.T) {
 		t.Setenv("HOME", home)
 		t.Setenv("USERPROFILE", home)
 		t.Setenv("GRADLE_USER_HOME", "")
+		t.Setenv("MAVEN_OPTS", "")
+		t.Setenv("MAVEN_ARGS", "")
 		t.Setenv("PATH", c.path)
 		t.Setenv("DEPVIEWER_KOTLIN", c.override)
 		var got []string

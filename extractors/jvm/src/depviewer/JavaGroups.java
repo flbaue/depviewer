@@ -1,10 +1,16 @@
 package depviewer;
 
+import com.sun.source.tree.AnnotatedTypeTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.NewClassTree;
+import com.sun.source.tree.ParameterizedTypeTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.SourcePositions;
+import com.sun.source.util.TreeScanner;
 import com.sun.source.util.Trees;
 
 import javax.lang.model.util.Elements;
@@ -132,6 +138,35 @@ final class JavaGroups {
             Root r = rootOfFile.get(path(cu));
             if (r != null) for (String q : declared(cu)) Copies.add(q, r.place, true);
         }
+    }
+
+    /** The simple names of the types that the classes of the files extend or implement. */
+    static Set<String> extended(List<CompilationUnitTree> units) {
+        Set<String> out = new HashSet<>();
+        TreeScanner<Void, Void> scanner = new TreeScanner<>() {
+            @Override
+            public Void visitClass(ClassTree c, Void v) {
+                add(c.getExtendsClause());
+                c.getImplementsClause().forEach(this::add);
+                return super.visitClass(c, v);
+            }
+
+            @Override
+            public Void visitNewClass(NewClassTree n, Void v) {
+                if (n.getClassBody() != null) add(n.getIdentifier());
+                return super.visitNewClass(n, v);
+            }
+
+            private void add(Tree type) {
+                if (type instanceof AnnotatedTypeTree a) type = a.getUnderlyingType();
+                if (type instanceof ParameterizedTypeTree p) type = p.getType();
+                if (type instanceof AnnotatedTypeTree a) type = a.getUnderlyingType();
+                if (type instanceof MemberSelectTree m) out.add(m.getIdentifier().toString());
+                if (type instanceof IdentifierTree i) out.add(i.getName().toString());
+            }
+        };
+        units.forEach(u -> scanner.scan(u, null));
+        return out;
     }
 
     /** The words of the files, to tell which Kotlin classes they can name. */

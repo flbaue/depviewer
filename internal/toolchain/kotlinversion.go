@@ -52,7 +52,8 @@ var gradleFiles = []string{"build.gradle.kts", "build.gradle", "settings.gradle.
 const text = `["']([^"'\s]+)["']`
 
 var (
-	comments = regexp.MustCompile(`(?s)/\*.*?\*/|(?m:(?:^|\s)//.*$)`)
+	comments     = regexp.MustCompile(`(?s)/\*.*?\*/|(?m:(?:^|\s)//.*$)`)
+	hashComments = regexp.MustCompile(`(?m)^[ \t]*[#!].*$`) // of properties and catalogs
 	// The version of a Kotlin plugin: a text, or the name of a variable.
 	pluginVersion = regexp.MustCompile(`(?:\bkotlin\s*\(\s*["'][\w.-]+["']\s*\)|\bid\s*\(?\s*["']org\.jetbrains\.kotlin\.[\w.-]+["']\s*\)?)\s*\.?version\s*\(?\s*(?:` + text + `|([A-Za-z_][\w.]*))`)
 	pluginLibrary = regexp.MustCompile(`["']org\.jetbrains\.kotlin:kotlin-gradle-plugin:([^"'\s]+)["']`)
@@ -76,10 +77,10 @@ func kotlinIn(dir string) kotlinBuild {
 			props, wanted = append(props, s), append(wanted, inGradle(s)...)
 		}
 	}
-	if s := textOf(dir, "gradle.properties"); s != "" {
+	if s := hashComments.ReplaceAllString(textOf(dir, "gradle.properties"), ""); s != "" {
 		props = append(props, s)
 	}
-	if s := textOf(dir, "gradle/libs.versions.toml"); s != "" {
+	if s := hashComments.ReplaceAllString(textOf(dir, "gradle/libs.versions.toml"), ""); s != "" {
 		props, wanted = append(props, s), append(wanted, inCatalog(s)...)
 	}
 	if file := filepath.Join(dir, "pom.xml"); isRegular(file) {

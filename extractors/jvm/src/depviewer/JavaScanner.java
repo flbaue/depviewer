@@ -73,6 +73,7 @@ final class JavaScanner {
     void compile(JavaCompiler jc, List<String> opts, Map<Path, Root> rootOfFile, Errors errors) throws IOException {
         JavaGroups.Pass pass = parse(jc, opts, rootOfFile.keySet(), Map.of());
         JavaGroups.names(pass.units, rootOfFile);
+        classes.extended = JavaGroups.extended(pass.units);
         kotlin.run();   // before any Java declaration, whose nodes follow
         dups = Copies.inJava(classes.isEmpty() ? Set.of() : JavaGroups.words(pass.units));
         if (dups.isEmpty()) {

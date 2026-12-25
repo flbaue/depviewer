@@ -154,19 +154,23 @@ final class KotlinNames {
         return out;
     }
 
-    /** The names of declarations outside classes that the file may use, as declared() has them: those of its imports, its packages and full names. */
-    Set<String> used() {
-        Set<String> out = new HashSet<>(), named = new HashSet<>(imports);
+    /** How sure the use of a name is: a word can also be a local variable. */
+    private static final int WORD_USE = 1, NAMED_USE = 50;
+
+    /** The names of declarations outside classes that the file may use, as declared() has them, and how sure that is: those of its imports, its packages and full names. */
+    Map<String, Integer> used() {
+        Map<String, Integer> out = new HashMap<>();
+        Set<String> named = new HashSet<>(imports);
         named.addAll(qualified);
         for (String i : named) {
             int dot = i.lastIndexOf('.');
-            out.add(i);
-            out.add(i.substring(0, Math.max(0, dot)) + "#" + i.substring(dot + 1));
-            for (int d = dot; d > 0; d = i.lastIndexOf('.', d - 1)) out.add(i.substring(0, d));   // a member of an object or a nested class
+            out.put(i, NAMED_USE);
+            out.put(i.substring(0, Math.max(0, dot)) + "#" + i.substring(dot + 1), NAMED_USE);
+            for (int d = dot; d > 0; d = i.lastIndexOf('.', d - 1)) out.put(i.substring(0, d), NAMED_USE);   // a member of an object or a nested class
         }
         Set<String> packages = new LinkedHashSet<>(stars);
         packages.add(pkg);
-        for (String w : words) for (String p : packages) { out.add(Model.qual(p, w)); out.add(p + "#" + w); }
+        for (String w : words) for (String p : packages) { out.putIfAbsent(Model.qual(p, w), WORD_USE); out.putIfAbsent(p + "#" + w, WORD_USE); }
         return out;
     }
 
