@@ -4,9 +4,9 @@ type: crosscutting-concept
 title: Names from scanned code are untrusted
 status: accepted
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-25
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]"]
-related: []
+related: ["[[ISS-185-scanned-names-can-add-lines-and-commands-to-text-output]]"]
 tags: [crosscutting-concept]
 category: safety-security
 applies-to: ["[[BB-013-viewer]]", "[[BB-016-go-scanner-core]]"]
