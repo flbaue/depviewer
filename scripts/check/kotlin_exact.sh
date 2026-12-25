@@ -344,11 +344,12 @@ in_module app A.kt 'package app
 import net.*
 class App { fun a() = RealOnly().x() }'
 views 'main:app.App.a > main:net.RealOnly.x' '!main:app.App.a > main:net.FakeOnly'
-in_module api A.kt 'package p
+for names in 'a b' 'b a'; do   # the order of the modules must not matter
+in_module ${names% *} A.kt 'package p
 interface Api { fun go(): Int }
 class Dup
 fun api(impl: Api): Int { val handler = impl.go(); val runner = 2; return handler + runner }'
-in_module impl I.kt 'package p
+in_module ${names#* } I.kt 'package p
 class Impl : Api { override fun go() = api(this) }
 fun handler() = 1
 fun runner() = 1
@@ -358,6 +359,7 @@ class Dup'
 in_module y Y.kt 'package p
 class Dup2'
 views 'main:p.Impl.go > main:p.AKt.api'
+done
 # A class overrides the members of the copy its module sees, also if other modules follow.
 for i in 1 2; do
   in_module api$i A.kt "package p

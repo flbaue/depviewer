@@ -21,8 +21,11 @@ final class KotlinFragments {
     /** The places with an operator in a package. */
     private final Map<String, Set<Integer>> operators = new HashMap<>();
 
-    /** The weights of a use: of a name with one declaration and of one with copies. */
-    private static final int SURE = 1000, COPY = 5;
+    /** The places that declare a name with expect. */
+    private final Map<String, Set<Root.Place>> expected = new HashMap<>();
+
+    /** The weights of a use: of a name with copies, and of the expect declaration by the actual one. */
+    private static final int COPY = 5, ACTUAL = 50_000;
 
     /** The fragments, each after those it refines; only one if nothing has to be kept apart. */
     static List<Fragment> of(List<KotlinNames> names, Map<String, List<Root.Place>> java) {
@@ -49,8 +52,10 @@ final class KotlinFragments {
         for (KotlinNames n : names) {
             files.computeIfAbsent(n.root.place, k -> new ArrayList<>()).add(n);
             for (String d : n.declared()) declared.computeIfAbsent(d, k -> new LinkedHashSet<>()).add(n.root.place);
+            if (n.expects) for (String d : n.declared()) expected.computeIfAbsent(d, k -> new HashSet<>()).add(n.root.place);
         }
         places.addAll(files.keySet());
+        places.sort(Comparator.comparing(Root.Place::module).thenComparing(Root.Place::set));   // the scan has them in the order of the file system
         for (int i = 0; i < places.size(); i++) for (KotlinNames n : files.get(places.get(i))) if (n.operator) operators.computeIfAbsent(n.pkg, k -> new TreeSet<>()).add(i);
         java.forEach((name, in) -> { if (declared.containsKey(name)) declared.get(name).addAll(in); });
     }
@@ -95,8 +100,12 @@ final class KotlinFragments {
             boolean own = in.contains(places.get(a));
             for (Root.Place p : in) {
                 int b = places.indexOf(p);
+                if (b >= 0 && b != a && own && f.actual && p.module().equals(places.get(a).module()) && expected.getOrDefault(use.getKey(), Set.of()).contains(p)) {
+                    weight[a][b] += ACTUAL;
+                    continue;
+                }
                 if (b < 0 || b == a || own && !(p.set().equals("commonMain") && p.module().equals(places.get(a).module()))) continue;
-                if (in.size() == 1 || own || sees(places.get(a), p, in) || tested(places.get(a).set()).equals(p.set()) && p.module().equals(places.get(a).module())) weight[a][b] += in.size() == 1 ? SURE * use.getValue() : COPY;
+                if (in.size() == 1 || own || sees(places.get(a), p, in) || tested(places.get(a).set()).equals(p.set()) && p.module().equals(places.get(a).module())) weight[a][b] += in.size() == 1 ? use.getValue() : COPY;
                 else unsure.set(b);
             }
         }
