@@ -256,6 +256,10 @@ sets_facts 'mingwX64Main:o.Windows.w > nativeMain:o.NKt.toError' 'mingwX64Main:o
 # in_module <module> <file> <text>: a file of the main code of a module in the folder $A.
 in_module() { P="$A/$1"; mkdir -p "$P"; sets_src "main/kotlin/$2" "$3"; }
 
+# views <fact>...: scans the modules in $A, which must give these facts and no error, and removes them.
+views() { dv -o "$L.json" "$A" > "$L.log" 2>&1 || { cat "$L.log"; fail "scan of views failed"; }
+  python3 -I test/checks/sets.py "$L.json" errors=0 "$@" || { cat "$L.log"; fail "a source set sees the wrong copy of a name"; }; rm -rf "$A"/*/; }
+
 # exact_apart: names that two other modules both declare change nothing for the rest.
 exact_apart() {
 sets_tree apart; P1=$P L="$OUT/sets/apart/deps"; A="$(dirname "$P1")"; rm -r "$P1"
@@ -303,8 +307,6 @@ apart "with copies" 'main:p.LastKt.last > main:p.MainKt.V.minus'
 # exact_views: source sets of one package, of which each sees only its own copy of a name.
 exact_views() {
 sets_tree views; P1=$P L="$OUT/sets/views/deps"; A="$(dirname "$P1")"; rm -r "$P1"
-views() { dv -o "$L.json" "$A" > "$L.log" 2>&1 || { cat "$L.log"; fail "scan of views failed"; }
-  python3 -I test/checks/sets.py "$L.json" errors=0 "$@" || { cat "$L.log"; fail "a source set sees the wrong copy of a name"; }; rm -rf "$A"/*/; }
 for m in a b; do
   in_module $m Main.kt "package p
 class Config { fun $m() = 1 }
@@ -383,6 +385,57 @@ in_module last L.kt 'package l
 class Last'
 views 'test:p.T1 > main:p.A' 'test:p.T2 > main:p.B'
 }
+# exact_guess: which module uses which, where the words of the text mislead.
+exact_guess() {
+sets_tree guess; P1=$P L="$OUT/sets/guess/deps"; A="$(dirname "$P1")"; rm -r "$P1"
+twice() { for m; do in_module $m Twice$1.kt "package m
+class Twice$1"; done; }
+# Many imports: 900 files with 50 each.
+in_module lib L.kt "package lib
+$(seq 50 | sed 's/.*/class C&/')"
+P="$A/app"; mkdir -p "$P/src/main/kotlin"
+imports="$(seq 50 | sed 's/.*/import lib.C&/')"
+i=0; while [ $i -lt 900 ]; do i=$((i + 1)); printf 'package app\n%s\nclass A%s { val c = C1() }\n' "$imports" $i > "$P/src/main/kotlin/A$i.kt"; done
+twice lib other; twice app another
+views 'main:app.A900.c > main:lib.C1'
+# A word before thousands of others.
+in_module infix I.kt "package i
+class B { infix fun expect(b: B) = this; infix fun actual(b: B) = this; infix fun operator(b: B) = this; infix fun or(b: B) = this }
+val b = B()
+$(for w in expect actual operator; do printf 'val %s1 = b %s b' $w $w; i=0; while [ $i -lt 1500 ]; do printf ' or b'; i=$((i + 1)); done; echo; done)"
+twice infix other
+views 'main:i.IKt.expect1 > main:i.B.expect'
+# A file with an actual declaration and an expect one of another name.
+P="$A/kmp"; mkdir -p "$P"
+sets_src commonMain/kotlin/C.kt 'package o
+expect fun plat(): Int'
+sets_src nativeMain/kotlin/N.kt 'package o
+actual fun plat() = 1
+expect fun leaf(): Int'
+sets_src jvmMain/kotlin/J.kt 'package o
+actual fun plat() = 2
+fun j() = plat()'
+views 'jvmMain:o.JKt.j > jvmMain:o.JKt.plat'
+# A variable named after the function that makes it.
+for names in 'a b' 'b a'; do
+  in_module ${names% *} Log.kt 'package p
+class Logger { fun log() = 1 }
+fun logger() = Logger()
+class Queue { fun f(size: Int) { val limit = 1; println(limit + size) } }
+class Dup'
+  in_module ${names#* } Svc.kt 'package p
+class Svc { val logger = logger()
+    fun f() = 1 }
+fun limit() = 1
+fun size() = 1
+class Dup2'
+  in_module x X.kt 'package p
+class Dup'
+  in_module y Y.kt 'package p
+class Dup2'
+  views 'main:p.Svc.logger > main:p.LogKt.logger'
+done
+}
 # exact_choice: which compiler a scan takes.
 exact_choice() {
 H="$(pwd -P)/$OUT/kotlin-home"; rm -rf "$H"
@@ -411,6 +464,7 @@ exact_modules
 exact_between
 exact_apart
 exact_views
+exact_guess
 exact_choice
 K=
 java_places

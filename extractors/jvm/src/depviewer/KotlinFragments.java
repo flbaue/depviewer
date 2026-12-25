@@ -52,7 +52,7 @@ final class KotlinFragments {
         for (KotlinNames n : names) {
             files.computeIfAbsent(n.root.place, k -> new ArrayList<>()).add(n);
             for (String d : n.declared()) declared.computeIfAbsent(d, k -> new LinkedHashSet<>()).add(n.root.place);
-            if (n.expects) for (String d : n.declared()) expected.computeIfAbsent(d, k -> new HashSet<>()).add(n.root.place);
+            for (String d : n.expected) expected.computeIfAbsent(d, k -> new HashSet<>()).add(n.root.place);
         }
         places.addAll(files.keySet());
         places.sort(Comparator.comparing(Root.Place::module).thenComparing(Root.Place::set));   // the scan has them in the order of the file system
@@ -101,11 +101,11 @@ final class KotlinFragments {
             for (Root.Place p : in) {
                 int b = places.indexOf(p);
                 if (b >= 0 && b != a && own && f.actual && p.module().equals(places.get(a).module()) && expected.getOrDefault(use.getKey(), Set.of()).contains(p)) {
-                    weight[a][b] += ACTUAL;
+                    add(weight, a, b, ACTUAL);
                     continue;
                 }
                 if (b < 0 || b == a || own && !(p.set().equals("commonMain") && p.module().equals(places.get(a).module()))) continue;
-                if (in.size() == 1 || own || sees(places.get(a), p, in) || tested(places.get(a).set()).equals(p.set()) && p.module().equals(places.get(a).module())) weight[a][b] += in.size() == 1 ? use.getValue() : COPY;
+                if (in.size() == 1 || own || sees(places.get(a), p, in) || tested(places.get(a).set()).equals(p.set()) && p.module().equals(places.get(a).module())) add(weight, a, b, in.size() == 1 ? use.getValue() : COPY);
                 else unsure.set(b);
             }
         }
@@ -139,6 +139,8 @@ final class KotlinFragments {
     }
 
     private static boolean test(Root.Place p) { return p.set().toLowerCase(Locale.ROOT).contains("test"); }
+
+    private static void add(int[][] weight, int a, int b, int use) { weight[a][b] = Math.min(weight[a][b] + use, Integer.MAX_VALUE / 2); }
 
     /** Whether a name with copies is the one of the given place: the only copy of the module, or none of them is in the module. */
     private static boolean sees(Root.Place from, Root.Place to, Set<Root.Place> in) {

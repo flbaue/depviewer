@@ -29,9 +29,11 @@ final class KotlinNames {
     private static final Pattern SUPER = Pattern.compile("\\b(?:class|interface|object)\\s+([\\w$]+)\\s*(?:<[^={:]*>\\s*)?:\\s*([\\w$]+)");
     private static final Pattern MEMBER = Pattern.compile("\\b(?:fun|va[lr])\\b\\s*(?:<[^={]*?>\\s*)?(?:[\\w.<>?,*\\s$]+\\.)?([\\w$]+|`[^`]+`)\\s*(?=[(:=\\n;]|by\\b|get\\b|$)");
     private static final Pattern LOCAL = Pattern.compile("\\b(?:fun|va[lr])\\s+([\\w$]+)|[(,]\\s*([\\w$]+)\\s*:");
-    private static final Pattern EXPECT = Pattern.compile("\\bexpect\\s+(?:[a-z]+\\s+)*?(?:fun|va[lr]|class|interface|object)\\b");
-    private static final Pattern ACTUAL = Pattern.compile("\\bactual\\s+(?:[a-z]+\\s+)*?(?:fun|va[lr]|class|interface|object|typealias)\\b");
-    private static final Pattern OPERATOR = Pattern.compile("\\boperator\\s+(?:[a-z]+\\s+)*?fun\\b");
+    private static final Pattern CALL = Pattern.compile("(?<!\\bfun\\s{1,9})(?<![\\w$])([\\w$]+)\\s*\\(");
+    // {0,9}: a long infix chain can follow such a word, and each further round takes stack.
+    private static final Pattern EXPECT = Pattern.compile("\\bexpect\\s+(?:[a-z]+\\s+){0,9}?(fun|va[lr]|class|interface|object)\\s+(?:<[^={]*?>\\s*)?(?:[\\w.<>?,*$]+\\.)?([\\w$]+|`[^`]+`)");
+    private static final Pattern ACTUAL = Pattern.compile("\\bactual\\s+(?:[a-z]+\\s+){0,9}?(?:fun|va[lr]|class|interface|object|typealias)\\b");
+    private static final Pattern OPERATOR = Pattern.compile("\\boperator\\s+(?:[a-z]+\\s+){0,9}?fun\\b");
     // ++: without going back, which takes a call of the matcher for each part of a long chain.
     private static final Pattern QUALIFIED = Pattern.compile("[\\w$]+(?:\\s*\\.\\s*[\\w`$]+)++");
     private static final Pattern QUOTED = Pattern.compile("`([^`\\n]+)`");
@@ -48,8 +50,10 @@ final class KotlinNames {
     final Set<String> imports = new LinkedHashSet<>(), stars = new LinkedHashSet<>();
     /** Whether it declares an operator outside classes, which code uses without its name. */
     boolean operator;
-    /** Whether it has declarations with expect or with actual. */
-    boolean expects, actual;
+    /** Whether it has actual declarations. */
+    boolean actual;
+    /** The names it declares with expect, as declared() has them. */
+    final Set<String> expected = new HashSet<>();
     int lines;
     /** Why the compiler does not get the file, or null. */
     String problem;
@@ -77,10 +81,14 @@ final class KotlinNames {
         for (m = IMPORT.matcher(top); m.find(); ) (m.group(2) == null ? imports : stars).add(m.group(1).replace("`", ""));
         for (m = TYPE.matcher(top); m.find(); ) types.add(m.group(2).replace("`", ""));
         for (m = MEMBER.matcher(top); m.find(); ) members.add(m.group(1).replace("`", ""));
-        expects = EXPECT.matcher(top).find();
+        for (m = EXPECT.matcher(top); m.find(); ) {
+            String name = m.group(2).replace("`", "");
+            expected.add(m.group(1).equals("fun") || m.group(1).startsWith("va") ? pkg + "#" + name : Model.qual(pkg, name));
+        }
         actual = ACTUAL.matcher(top).find();
         operator = OPERATOR.matcher(top).find();
         for (m = LOCAL.matcher(all); m.find(); ) locals.add(m.group(1) != null ? m.group(1) : m.group(2));
+        for (m = CALL.matcher(all); m.find(); ) locals.remove(m.group(1));   // val logger = logger()
         for (m = WORD.matcher(all); m.find(); ) words.add(m.group());
         for (m = QUALIFIED.matcher(all); m.find(); ) {
             String q = m.group();
