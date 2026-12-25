@@ -183,6 +183,7 @@ An architect shapes the architecture in the browser: `depviewer edit` opens a pr
 - [FR-148 Say how to complete a scan](../spec/wiki/functional-requirements/FR-148-say-how-to-complete-a-scan.md)
 - [FR-163 Read compiled classes over MCP](../spec/wiki/functional-requirements/FR-163-read-compiled-classes-over-mcp.md)
 - [FR-052 Analyse Kotlin with the Kotlin compiler](../spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md)
+- [FR-164 Report when Kotlin is read with another version](../spec/wiki/functional-requirements/FR-164-report-when-kotlin-is-read-with-another-version.md)
 - [FR-150 Open a project in edit mode](../spec/wiki/functional-requirements/FR-150-open-a-project-in-edit-mode.md)
 - [FR-157 Show the architecture on every scan](../spec/wiki/functional-requirements/FR-157-show-the-architecture-on-every-scan.md)
 - [FR-151 Group code on a draft](../spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md)

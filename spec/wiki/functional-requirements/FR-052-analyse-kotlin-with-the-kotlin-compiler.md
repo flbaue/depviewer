@@ -4,7 +4,7 @@ type: functional-requirement
 title: Analyse Kotlin with the Kotlin compiler
 status: review
 created: 2026-11-27
-updated: 2026-12-24
+updated: 2026-12-25
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv]]", "[[SRC-054-chat-the-open-gaps-of-m5]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
 related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-087-java-loses-common-references-to-kotlin-declarations]]"]
 tags: [functional-requirement]
@@ -17,7 +17,7 @@ lane: backbone
 order: 1
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-24T23:20:37+00:00"
+delivery-checked: "2026-12-25T18:22:01+00:00"
 ---
 
 # Analyse Kotlin with the Kotlin compiler
@@ -91,4 +91,4 @@ Running the compiler without a plugin, into a temporary folder, worked the same 
 >
 > Each new Kotlin release can need another build of the extractor.
 >
-> The open Issues about analysis by name are still decided one by one. Their examples are test cases of the step `kotlin-exact` in `scripts/check.sh`.
+> The examples of the Issues about analysis by name are test cases of the step `kotlin-exact` in `scripts/check.sh`.
