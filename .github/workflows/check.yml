@@ -28,7 +28,7 @@ jobs:
       go: ${{ steps.classify.outputs.go }}
       binaries: ${{ steps.classify.outputs.binaries }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2   # the merge commit of a pull request and its first parent, the base
       - id: classify
@@ -48,12 +48,12 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.code == 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -66,15 +66,15 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # JDK 17 for every step (the last version listed is the default), JDK 25 for its stricter lint.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: |
             25
             17
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - uses: dart-lang/setup-dart@v1
@@ -82,7 +82,7 @@ jobs:
           sdk: "3.12.0"
       # The Go core (spec/wiki/functional-requirements/FR-071-ship-the-scanner-core-as-one-go-binary.md) on the Go
       # version go.mod names, linted with the golangci-lint version scripts/check.sh pins (QR-011).
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false   # no dependencies, no go.sum
@@ -129,20 +129,22 @@ jobs:
       matrix:
         go-version: ["1.26.0", "stable"]   # the oldest supported release exactly, and the latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: ${{ matrix.go-version }}
           cache: false
       - name: Scan with the Go of the matrix
+        env:
+          GOTOOLCHAIN: local   # else an older Go switches to the one go.mod names, and the scans test that
         run: |
           echo "DEPVIEWER_GO=$(go env GOROOT)/bin/go" >> "$GITHUB_ENV"
           go version
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -155,8 +157,8 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.go != 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -172,21 +174,21 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.binaries != 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
           # The newest 17 from Adoptium, not the runner image's cached one: the Linux and the Windows
           # images update theirs on separate days, and the model records the version (FR-076 criterion 10).
           check-latest: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: "3.12.0"
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -217,115 +219,27 @@ jobs:
           grep -F "(pinned: " "$RUNNER_TEMP/linux/fixture-ts.log"
           python3 -I test/checks/jvm.py "$RUNNER_TEMP/linux/fixture.json"
           python3 -I test/checks/typescript.py "$RUNNER_TEMP/linux/fixture-ts.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: binaries
           path: build/bin
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-models
           path: ${{ runner.temp }}/linux/*.json
 
-  # The GitHub Action of action.yml (spec/wiki/functional-requirements/FR-079-run-the-check-in-a-github-action.md)
-  # on each runner OS, with the binary of this commit, on a copy of the fixture with a baseline: it
-  # passes without a change and fails with an annotation at OrderService.java:21 after
-  # OrderService.place starts to call InMemoryOrderRepository.save. Without the upload it writes the
-  # annotations itself, so the test leaves no code scanning alerts in this repository. Then the
-  # install of the latest release.
+  # The GitHub Action of action.yml on Linux and Windows. macOS runs in macos.yml: GitHub often has no
+  # macOS runner, and the missing job made this workflow fail.
   action:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.binaries != 'false' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - name: Check out the files as they are in Git, without CRLF
-        run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: The binary for this runner and a copy of the fixture with its architecture file and a baseline
-        id: build
-        run: |
-          os=$(go env GOOS) arch=$(go env GOARCH)
-          scripts/build-binaries.sh build/bin "" "$os/$arch"
-          bin=build/bin/depviewer-$os-$arch
-          [ "$os" != windows ] || bin=$bin.exe
-          echo "bin=$bin" >> "$GITHUB_OUTPUT"
-          echo "python=$(command -v python3 || command -v python)" >> "$GITHUB_OUTPUT"
-          cp -R test/fixture build/action-fixture
-          cp test/fixture-architecture.json build/action-fixture/architecture.json
-          # The Kotlin compiler that the build of the binary downloaded, for every scan of the job.
-          kotlin=$PWD/build/tools/kotlinc-2.4.0/kotlinc
-          [ "$os" != windows ] || kotlin=$(cygpath -m "$kotlin")
-          export DEPVIEWER_KOTLIN="$kotlin"
-          echo "DEPVIEWER_KOTLIN=$kotlin" >> "$GITHUB_ENV"
-          "$bin" check --baseline build/action-fixture/baseline.json --update-baseline build/action-fixture
-      # The release binary scans test/fixture-go on each runner OS (FR-053, FR-110: the embedded
-      # extractor compiles and starts, and the //go:build windows file stays out with a note).
-      - name: Scan test/fixture-go
-        env:
-          PYTHON: ${{ steps.build.outputs.python }}
-          BIN: ${{ steps.build.outputs.bin }}
-          # A scan follows Go's settings (FR-147). These give the same model on every runner.
-          CGO_ENABLED: "0"
-          GOPROXY: "off"
-          GOTOOLCHAIN: local
-        run: |
-          env -u DEPVIEWER_HOME "$BIN" -o build/fixture-go.json test/fixture-go 2>&1 | tee build/fixture-go.log
-          "$PYTHON" -I test/checks/go.py build/fixture-go.json
-          grep -q "^go: example.com/shop: 1 file(s) skipped - excluded by build constraints" build/fixture-go.log
-      - name: The action without a change
-        id: clean
-        uses: ./
-        with:
-          binary: ${{ steps.build.outputs.bin }}
-          projects: build/action-fixture
-          baseline: build/action-fixture/baseline.json
-          upload: "false"
-      - name: OrderService.place calls InMemoryOrderRepository.save
-        env:
-          PYTHON: ${{ steps.build.outputs.python }}
-        run: |
-          "$PYTHON" -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("        repository.save(order);\n", "        repository.save(order);\n        new com.example.infra.InMemoryOrderRepository().save(order);\n"))' \
-            build/action-fixture/src/main/java/com/example/service/OrderService.java
-      - name: The action with the change
-        id: grown
-        continue-on-error: true
-        uses: ./
-        with:
-          binary: ${{ steps.build.outputs.bin }}
-          projects: build/action-fixture
-          baseline: build/action-fixture/baseline.json
-          upload: "false"
-      - name: It passed without the change and failed with an error at OrderService.java:21
-        env:
-          CLEAN: ${{ steps.clean.outputs.exit-code }}
-          GROWN: ${{ steps.grown.outputs.exit-code }}
-          OUTCOME: ${{ steps.grown.outcome }}
-          SARIF: ${{ steps.grown.outputs.sarif }}
-          PYTHON: ${{ steps.build.outputs.python }}
-        run: |
-          test "$CLEAN" = 0
-          test "$GROWN" = 1
-          test "$OUTCOME" = failure
-          "$PYTHON" -I test/checks/sarif.py "$SARIF" --exists . --at 'build/action-fixture/src/main/java/com/example/service/OrderService.java:21 layers/layering'
-      - name: Install the latest release as the action does
-        env:
-          VERSION: latest
-        run: sh scripts/action.sh install
-      - run: depviewer --version
+        os: [ubuntu-latest, windows-latest]
+    uses: ./.github/workflows/action.yml
+    with:
+      os: ${{ matrix.os }}
 
   # The Windows amd64 binary scans test/fixture and test/fixture-ts (FR-076) and writes the data the
   # Linux amd64 binary writes, ignoring only "generated" and the scan order (the core walks the files
@@ -341,7 +255,7 @@ jobs:
     steps:
       - name: Check out the files as they are in Git, without CRLF
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fail if the checkout has CRLF anyway
         run: |
           if grep -rlq $'\r' test/fixture test/fixture-ts test/fixture-go; then
@@ -349,25 +263,25 @@ jobs:
             grep -rl $'\r' test/fixture test/fixture-ts test/fixture-go >&2
             exit 1
           fi
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
           # The newest 17 from Adoptium, not the runner image's cached one: the Linux and the Windows
           # images update theirs on separate days, and the model records the version (FR-076 criterion 10).
           check-latest: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: binaries
           path: build/bin
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: linux-models
           path: build/linux
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -388,7 +302,7 @@ jobs:
           for p in fixture fixture-ts; do
             python test/checks/same_data.py json-unordered "build/linux/$p.json" "build/$p.json"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: windows-models
