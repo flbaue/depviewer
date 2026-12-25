@@ -61,7 +61,7 @@ final class KotlinStubs {
         for (String key : all) {
             String r = real.get(key), w = written.get(key);
             if (Objects.equals(r, w) || r != null && w != null && lessFinal(r, w)) continue;
-            if ((r == null || w == null) && (r == null ? inherited(key, written, real) : inherited(key, real, written))) continue;
+            if ((r == null || w == null) && (r == null ? inherited(key, written, real, false) : inherited(key, real, written, true))) continue;
             out.add(key + "\n    kotlinc:   " + (r == null ? "-" : r) + "\n    depviewer: " + (w == null ? "-" : w));
         }
         System.out.println((out.isEmpty() ? "OK " : "DIFFERENT ") + project.getParent().getFileName() + ": " + real.size() + " classes and members");
@@ -83,16 +83,17 @@ final class KotlinStubs {
 
     /**
      * Whether a supertype has the member too, so that a caller finds it and a subclass has to write the same methods.
+     * With missing the extractor does not write it: an abstract one of a supertype then asks a subclass for the same.
      * A member of the other side with the same parameters has another result, which is a difference.
      */
-    private static boolean inherited(String key, Map<String, String> all, Map<String, String> others) {
+    private static boolean inherited(String key, Map<String, String> all, Map<String, String> others, boolean missing) {
         int paren = key.indexOf('('), dot = paren < 0 ? -1 : key.lastIndexOf('.', paren);
         if (dot < 0 || all.get(key).contains("static ") || key.startsWith("<init>", dot + 1)) return false;
         String type = key.substring(0, dot), head = all.get(type), same = key.substring(0, key.indexOf(')') + 1), name = key.substring(dot + 1, paren);
         if (!others.containsKey(type) || others.keySet().stream().anyMatch(k -> k.startsWith(same))) return false;
         int count = Type.getArgumentTypes(key.substring(paren)).length;
         boolean open = all.get(key).contains("abstract ");
-        if (open && supers(head).anyMatch(t -> all.entrySet().stream().anyMatch(e -> e.getKey().startsWith(t + same.substring(dot)) && e.getValue().contains("abstract ")))) return true;
+        if (open && missing && supers(head).anyMatch(t -> all.entrySet().stream().anyMatch(e -> e.getKey().startsWith(t + same.substring(dot)) && e.getValue().contains("abstract ")))) return true;
         boolean code = supers(head).anyMatch(t -> has(t, name, count, false, all)), any = code || supers(head).anyMatch(t -> has(t, name, count, true, all));
         return open ? any && !code : FINAL.matcher(head).find() ? any : code;
     }

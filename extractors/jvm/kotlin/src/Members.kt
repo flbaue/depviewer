@@ -126,7 +126,7 @@ class Members(private val source: Source, private val types: Signatures, private
         val boxed = (mangled || inValue) && exposes(d.annotations) && !suspend
         if (!boxed && (inValue || mangled && named == null)) return
         val plain = plain(d.annotations)
-        val mapped = if (boxed && types.manglesResult(result) || result.isPrimitive && overridesGeneric(d)) types.boxed(result)
+        val mapped = if (boxed && types.manglesResult(result) || result.isPrimitive && overridesObject(d)) types.boxed(result)
             else types.result(result, d.returnTypeRef.annotations.flag(WILDCARDS, "suppress", session) ?: plain)
         val (descriptor, signature) = when {
             suspend -> "Ljava/lang/Object;" to "Ljava/lang/Object;"
@@ -138,14 +138,14 @@ class Members(private val source: Source, private val types: Signatures, private
             !suspend -> null
             plain == true && !result.isPrimitive && !result.isUnit -> "Lkotlin/coroutines/Continuation<" + types.argument(result).signature + ">;"
             plain == true -> "Lkotlin/coroutines/Continuation<" + types.boxed(result).signature + ">;"
-            else -> "Lkotlin/coroutines/Continuation<-" + types.boxed(result).signature + ">;"
+            else -> "Lkotlin/coroutines/Continuation<" + types.boxed(result).signature.let { if (it == "Ljava/lang/Object;") it else "-$it" } + ">;"
         }
         val n = (if (boxed) d.annotations.stringArgument(EXPOSE_BOXED, session, "jvmName") else null) ?: named ?: internal(d.name.asString(), d)
         method(n, flags, "", ps, d.receiverParameter?.typeRef?.coneType, descriptor, signature, types.typeParameters(d.typeParameters), d, d.annotations, continuation, plain, boxed)
     }
 
-    /** Whether a member overrides one that gives a type parameter: the JVM type of the result is then boxed. */
-    var overridesGeneric: (FirCallableDeclaration) -> Boolean = { false }
+    /** Whether a member overrides one whose result is no number on the JVM, such as Any or a type parameter: its own is then an object too. */
+    var overridesObject: (FirCallableDeclaration) -> Boolean = { false }
 
     private fun method(name: String, access: Int, outer: String, ps: List<FirValueParameter>, receiver: ConeKotlinType?, result: String, resultSignature: String,
                        typeParameters: String, d: FirDeclaration, annotations: List<FirAnnotation>, continuation: String? = null,
@@ -276,7 +276,7 @@ class Members(private val source: Source, private val types: Signatures, private
         val formal = types.typeParameters(d.typeParameters)
         val plain = plain(d.annotations)
         val boxed = types.manglesResult(type) && owner != null
-        val mapped = if (boxed || type.isPrimitive && overridesGeneric(d)) types.boxed(type) else types.result(type, plain)
+        val mapped = if (boxed || type.isPrimitive && overridesObject(d)) types.boxed(type) else types.result(type, plain)
         val part = isRecord && d.source?.kind == KtFakeSourceElementKind.PropertyFromParameter
         if (owner?.classKind == ClassKind.ANNOTATION_CLASS) {
             val default = owner!!.declarations.filterIsInstance<FirConstructor>().flatMap { it.valueParameters }.any { it.name == d.name && it.defaultValue != null }

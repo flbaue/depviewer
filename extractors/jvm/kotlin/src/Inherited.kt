@@ -37,17 +37,16 @@ class Inherited(private val c: FirRegularClass, private val session: FirSession,
 
     init {
         members.supers = supers.keys
-        members.overridesGeneric = ::overridesGeneric
+        members.overridesObject = ::overridesObject
     }
 
     private val companion = c.declarations.firstOrNull { it is FirRegularClass && it.isCompanion }?.let { (it as FirRegularClass).symbol.toLookupTag() }
 
-    private fun overridesGeneric(d: FirCallableDeclaration): Boolean {
+    private fun overridesObject(d: FirCallableDeclaration): Boolean {
         if (d.symbol.containingClassLookupTag().let { it != null && it == companion }) return false
         var found = false
         fun look(s: FirCallableSymbol<*>): ProcessorAction {
-            val type = s.unwrapFakeOverrides().fir.returnTypeRef.coneTypeOrNull?.lowerBoundIfFlexible()
-            found = ((type as? ConeDefinitelyNotNullType)?.original ?: type) is ConeTypeParameterType
+            found = s.unwrapFakeOverrides().fir.returnTypeRef.coneTypeOrNull?.isPrimitive == false
             return if (found) ProcessorAction.STOP else ProcessorAction.NEXT
         }
         when (val s = d.symbol) {   // the scope knows what a member overrides once it was asked for the name
@@ -95,7 +94,7 @@ class Inherited(private val c: FirRegularClass, private val session: FirSession,
             if (r.kotlin == r.java && d.valueParameters.map { types.parameter(it.returnTypeRef.coneType).descriptor } == r.params.toList()) return   // the same method
             if (!here) members.function(d, false)
             val type = d.returnTypeRef.coneType
-            members.added(r.java, params, if (type.isPrimitive && r.kotlin == r.java && overridesGeneric(d)) types.boxed(type) else types.result(type), d)
+            members.added(r.java, params, if (type.isPrimitive && r.kotlin == r.java && overridesObject(d)) types.boxed(type) else types.result(type), d)
         } else if (d is FirProperty) {
             if (!here) members.accessors(d, false) { true }
             members.added(r.java, params, types.result(d.returnTypeRef.coneType), d)
@@ -179,9 +178,22 @@ class Inherited(private val c: FirRegularClass, private val session: FirSession,
     }
 
     private fun arrays() {
-        if (COLLECTION !in supers || COLLECTION in parents) return
-        members.added("toArray", listOf(), ANYS)
-        members.added("toArray", listOf(Signatures.Mapped(ANYS.descriptor, "[TT;")), Signatures.Mapped(ANYS.descriptor, "[TT;"), typeParameters = "<T:Ljava/lang/Object;>")
+        if (COLLECTION !in supers) return
+        val there = arraysOfParent() ?: return
+        if (0 !in there) members.added("toArray", listOf(), ANYS)
+        if (1 !in there) members.added("toArray", listOf(Signatures.Mapped(ANYS.descriptor, "[TT;")), Signatures.Mapped(ANYS.descriptor, "[TT;"), typeParameters = "<T:Ljava/lang/Object;>")
+    }
+
+    /** How many parameters the methods toArray have that the superclasses in Java write, or null if one in Kotlin has both. */
+    private fun arraysOfParent(): Set<Int>? {
+        val there = HashSet<Int>()
+        var p = parent
+        while (p != null && COLLECTION in supertypes(p.fir)) {
+            if (p.fir.origin !is FirDeclarationOrigin.Java) return null
+            p.fir.declarations.forEach { if (it is NamedFunction && it.name.asString() == "toArray") there += it.valueParameters.size }
+            p = p.resolvedSuperTypes.mapNotNull(types::regular).firstOrNull { it.classKind != ClassKind.INTERFACE }
+        }
+        return there
     }
 
     private fun of(type: String, argument: Signatures.Mapped) = Signatures.Mapped("L$type;", "L$type<${argument.signature}>;")
