@@ -107,6 +107,8 @@ function languages() {
   }
   return langs;
 }
+// Code that another version read than its modules declare. All of it was read, so there is no mark (spec FR-164).
+const versionLines = langs => [...langs].flatMap(([l, { versions }]) => versions.map(d => `${(d.modules || []).join(', ')} (${langLabel(l)}): ${d.message}${d.fix ? ` ${d.fix}` : ''}`));
 function showLanguages() {
   const el = $('#langs'), langs = languages();
   const count = n => `${n} error${n === 1 ? '' : 's'}`;
@@ -120,11 +122,9 @@ function showLanguages() {
   // The causes and what to try, as the core writes them (spec FR-148).
   const why = causes => new Set(causes.map(c => ` ${c.module ? `${c.module}: ` : ''}${c.message}${c.fix ? ` ${c.fix}` : ''}`));
   const failed = [...langs].filter(([, l]) => l.errors).map(([l, { errors, causes }]) => `${langLabel(l)} reported ${count(errors)}, so references can be missing or unresolved.${[...why(causes)].join('')}`);
-  // Code that another version read than its modules declare. All of it was read, so there is no mark (spec FR-164).
-  const versions = [...langs].flatMap(([l, { versions }]) => versions.map(d => `${(d.modules || []).join(', ')} (${langLabel(l)}): ${d.message}${d.fix ? ` ${d.fix}` : ''}`));
   // A model of an earlier version names no causes.
   if (langs.has('kotlin') && langs.has('java') && langs.get('java').errors && !langs.get('java').causes.length) failed.push('Java errors for references to Kotlin are expected: javac does not see Kotlin, and depviewer matches those references by name.');
-  el.title = ['Analysed languages' + (approx.length ? `. ${approx.join(', ')} ${approx.length > 1 ? 'are' : 'is'} resolved by name: a few references can be missing.` : failed.length ? '.' : ', all resolved exactly.'), ...failed, ...versions].join(' ');
+  el.title = ['Analysed languages' + (approx.length ? `. ${approx.join(', ')} ${approx.length > 1 ? 'are' : 'is'} resolved by name: a few references can be missing.` : failed.length ? '.' : ', all resolved exactly.'), ...failed, ...versionLines(langs)].join(' ');
 }
 
 // One details line per language of a module: tool, version, source and extractor.
