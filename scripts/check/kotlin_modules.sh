@@ -181,6 +181,19 @@ sets_src macosMain/kotlin/M.kt 'package o
 actual fun interface Leaf { actual fun go(): Int }
 fun mac() = Box().apple()'
 views 'linuxMain:o.LKt.Map<String,Int>.leaf > nativeMain:o.Box.nat' 'macosMain:o.MKt.mac > appleMain:o.Box.apple'
+# An expect class without a body before a function with a receiver.
+P="$A/kmp"; mkdir -p "$P"
+sets_src commonMain/kotlin/C.kt 'package o
+expect class Box()'
+sets_src nativeMain/kotlin/N.kt 'package o
+actual class Box { fun nat() = 1 }
+expect class Handle
+expect fun String.open(): Handle'
+sets_src linuxMain/kotlin/L.kt 'package o
+actual class Handle
+actual fun String.open() = Handle()
+fun lin() = Box().nat()'
+views 'linuxMain:o.LKt.lin > nativeMain:o.Box.nat'
 # A function of a class with the name of one in the module that uses it.
 for names in 'a b' 'b a'; do
   in_module ${names% *} B.kt 'package p

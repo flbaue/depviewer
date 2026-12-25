@@ -31,7 +31,8 @@ final class KotlinNames {
     private static final Pattern LOCAL = Pattern.compile("\\bfun\\s+([\\w$]+)|(?:\\bva[lr]\\s+|[(,]\\s*(?=[\\w$]+\\s*:))([\\w$]+)");
     private static final Pattern CALL = Pattern.compile("(?<!\\bfun\\s{1,9})(?<![\\w$])([\\w$]+)\\s*\\(");
     // {0,9}: a long infix chain can follow such a word, and each further round takes stack.
-    private static final Pattern EXPECT = Pattern.compile("\\bexpect\\s+(?:[a-z]+\\s+){0,9}?(fun(?!\\s+interface\\b)|va[lr]|class|interface|object)\\s+(?:<[^={]*?>\\s*)?(?:[\\w.<>?,*\\s$]+\\.)?([\\w$]+|`[^`]+`)");
+    private static final Pattern EXPECT_TYPE = Pattern.compile("\\bexpect\\s+(?:[a-z]+\\s+){0,9}?(?:class|interface|object)\\s+([\\w$]+|`[^`]+`)");
+    private static final Pattern EXPECT_MEMBER = Pattern.compile("\\bexpect\\s+(?:[a-z]+\\s+){0,9}?(?:fun(?!\\s+interface\\b)|va[lr])\\s+(?:<[^={]*?>\\s*)?(?:[\\w.<>?,*\\s$]+\\.)?([\\w$]+|`[^`]+`)");
     private static final Pattern ACTUAL = Pattern.compile("\\bactual\\s+(?:[a-z]+\\s+){0,9}?(?:fun|va[lr]|class|interface|object|typealias)\\b");
     private static final Pattern OPERATOR = Pattern.compile("\\boperator\\s+(?:[a-z]+\\s+){0,9}?fun\\b");
     // ++: without going back, which takes a call of the matcher for each part of a long chain.
@@ -81,10 +82,8 @@ final class KotlinNames {
         for (m = IMPORT.matcher(top); m.find(); ) (m.group(2) == null ? imports : stars).add(m.group(1).replace("`", ""));
         for (m = TYPE.matcher(top); m.find(); ) types.add(m.group(2).replace("`", ""));
         for (m = MEMBER.matcher(top); m.find(); ) members.add(m.group(1).replace("`", ""));
-        for (m = EXPECT.matcher(top); m.find(); ) {
-            String name = m.group(2).replace("`", "");
-            expected.add(m.group(1).equals("fun") || m.group(1).startsWith("va") ? pkg + "#" + name : Model.qual(pkg, name));
-        }
+        for (m = EXPECT_TYPE.matcher(top); m.find(); ) expected.add(Model.qual(pkg, m.group(1).replace("`", "")));
+        for (m = EXPECT_MEMBER.matcher(top); m.find(); ) expected.add(pkg + "#" + m.group(1).replace("`", ""));
         actual = ACTUAL.matcher(top).find();
         operator = OPERATOR.matcher(top).find();
         for (m = LOCAL.matcher(all); m.find(); ) if (m.group(2) != null) locals.add(m.group(2));
