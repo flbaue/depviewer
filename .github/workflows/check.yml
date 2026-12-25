@@ -139,6 +139,8 @@ jobs:
           go-version: ${{ matrix.go-version }}
           cache: false
       - name: Scan with the Go of the matrix
+        env:
+          GOTOOLCHAIN: local   # else an older Go switches to the one go.mod names, and the scans test that
         run: |
           echo "DEPVIEWER_GO=$(go env GOROOT)/bin/go" >> "$GITHUB_ENV"
           go version
