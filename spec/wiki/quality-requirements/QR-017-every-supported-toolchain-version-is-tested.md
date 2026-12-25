@@ -4,9 +4,9 @@ type: quality-requirement
 title: Every supported toolchain version is tested
 status: accepted
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 sources: ["[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
-related: ["[[ISS-116-typescript-5-0-is-declared-supported-but-crashes-the-extract]]"]
+related: ["[[ISS-116-typescript-5-0-is-declared-supported-but-crashes-the-extract]]", "[[ISS-182-nothing-plans-the-tests-that-qr-017-asks-for]]"]
 tags: [quality-requirement]
 dimensions: [reliable, maintainable]
 priority: should
