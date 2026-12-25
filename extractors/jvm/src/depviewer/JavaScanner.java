@@ -96,6 +96,7 @@ final class JavaScanner {
             first = false;
             scanUnits(gp.units, gp.task, g.place, g.scanned, rootOfFile);
             targets.clear();   // its keys hold the run's elements
+            written.clear();
         }
     }
 
@@ -423,7 +424,7 @@ final class JavaScanner {
             ElementKind k = e.getKind();
             Element owner = k.isClass() || k.isInterface() ? e : e.getEnclosingElement();
             if (owner instanceof TypeElement && ambiguous((TypeElement) owner, root.place)) return;   // spec FR-099, FR-131
-            if (owner instanceof TypeElement && JavaGroups.written(trees, top((TypeElement) owner), generated)) return;   // spec FR-147
+            if (owner instanceof TypeElement && written.computeIfAbsent(top((TypeElement) owner), c -> JavaGroups.written(trees, c, generated))) return;   // spec FR-147
             if (k.isClass() || k.isInterface()) {
                 refs.raws.add(new Raw(from, null, target((TypeElement) e), kind, line, root.place));
             } else if (k == ElementKind.METHOD || k == ElementKind.CONSTRUCTOR) {
@@ -460,6 +461,8 @@ final class JavaScanner {
     }
 
     final Map<TypeElement, Target> targets = new HashMap<>();
+    /** Whether a processor wrote a top-level type: asked for each reference, and the answer reads the file system. */
+    final Map<TypeElement, Boolean> written = new HashMap<>();
 
     Target target(TypeElement te) {
         return targets.computeIfAbsent(te, this::makeTarget);
