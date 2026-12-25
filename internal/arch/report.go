@@ -203,15 +203,15 @@ func joinLines(ls []int) string {
 }
 
 // Text is the text report (spec FR-037): one header line per violation, then one indented line per
-// reference with its kind. groups holds each checked view's Resolution.Group by view id.
+// reference with its kind. A line break in a name becomes a space. groups holds each checked view's Resolution.Group by view id.
 func Text(vs []*Violation, g *Graph, groups map[string][]string) string {
 	var sb strings.Builder
 	for _, v := range Sorted(vs, g) {
 		header(&sb, v, g, groups[v.View])
 		for _, r := range textRefs(v, g) {
-			sb.WriteString("    " + g.Name(r.From) + " -> " + g.Name(r.To) + " (" + r.Kind + ")")
+			sb.WriteString(OneLine("    " + g.Name(r.From) + " -> " + g.Name(r.To) + " (" + r.Kind + ")"))
 			if p := g.Path(r.From); v.Members != nil && p != "" {
-				sb.WriteString("  " + p)
+				sb.WriteString("  " + OneLine(p))
 				if len(r.Lines) > 0 {
 					sb.WriteString(":" + joinLines(r.Lines))
 				}
@@ -236,7 +236,7 @@ func header(sb *strings.Builder, v *Violation, g *Graph, group []string) {
 	} else if l > 0 {
 		at = ":" + strconv.Itoa(l)
 	}
-	sb.WriteString(p + at + "  " + v.Severity + "  " + v.Rule + "  " + what(v, g, group))
+	sb.WriteString(OneLine(p + at + "  " + v.Severity + "  " + v.Rule + "  " + what(v, g, group)))
 	if v.Baselined {
 		sb.WriteString("  baselined")
 	}

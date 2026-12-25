@@ -257,3 +257,21 @@ func TestKotlinReturnsAreALimit(t *testing.T) {
 		}
 	}
 }
+
+// TestGapsInOneLine: a module's name comes from a folder, which can have a line break in it.
+func TestGapsInOneLine(t *testing.T) {
+	m := gapModel(t, `{"module": "s\n::error::x", "language": "java", "reason": "r"}`, `{"language": "java", "modules": ["e\r\n::error::y"], "tool": "javac"}`)
+	_, out, _ := scanWith("check", "--rules", writeArch(t, forbidNone), "--model", m)
+	hasAll(t, "text", out, "gap  skipped  s ::error::x (java): r", "gap  empty  e  ::error::y (java): ")
+	if strings.Contains(out, "\n::error::") {
+		t.Error(out)
+	}
+}
+
+// TestResolvedInOneLine: a baseline names elements, and the name of one can have a line break in it.
+func TestResolvedInOneLine(t *testing.T) {
+	b := filepath.Join(t.TempDir(), "b.json")
+	writeFile(t, b, `["v|x|R:m\n::error::y"]`, 0o644)
+	_, out, _ := scanWith("check", "--rules", writeArch(t, forbidNone), "--model", gapModel(t, "", ""), "--baseline", b)
+	hasAll(t, "text", out, "resolved  v|x|R:m ::error::y\n")
+}

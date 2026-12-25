@@ -4,6 +4,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/flbaue/depviewer/internal/arch"
+	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
 // TestCauseNotes: a scan prints one note per cause and module, once, with what to try
@@ -33,5 +36,16 @@ func TestCauseNotes(t *testing.T) {
 		if strings.Count(errOut, want) != 1 {
 			t.Errorf("not once: %q\n%s", want, errOut)
 		}
+	}
+}
+
+// TestCauseNoteInOneLine: a module's name comes from a folder, which can have a line break in it.
+func TestCauseNoteInOneLine(t *testing.T) {
+	v, err := jsonv.Parse(`[{"language": "java", "causes": [{"code": "other-errors", "module": "m\n::error::x", "message": "M.", "fix": "F."}]}]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := arch.CauseNotes(nil, v.([]any)); len(got) != 1 || got[0] != "note: m ::error::x (java): other-errors: M. F." {
+		t.Errorf("%q", got)
 	}
 }

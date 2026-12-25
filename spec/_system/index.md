@@ -550,6 +550,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-182-nothing-plans-the-tests-that-qr-017-asks-for]] Nothing plans the tests that QR-017 asks for (gap, minor, open)
 - [[ISS-183-the-text-answers-of-query-do-not-say-that-code-was-skipped]] The text answers of query do not say that code was skipped (gap, minor, open)
 - [[ISS-184-two-pages-do-not-mention-the-gaps-of-a-scan]] Two pages do not mention the gaps of a scan (gap, minor, open)
+- [[ISS-185-scanned-names-can-add-lines-and-commands-to-text-output]] Scanned names can add lines and commands to text output (gap, minor, open)
 
 ## Sources
 

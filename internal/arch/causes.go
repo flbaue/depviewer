@@ -64,7 +64,7 @@ func CauseNotes(skipped, analysis []any) []string {
 				if c.Module != "" {
 					line = c.Module + " (" + text(e, "language") + "): "
 				}
-				line = strings.TrimSpace("note: " + line + c.Code + ": " + c.Message + " " + c.Fix)
+				line = OneLine(strings.TrimSpace("note: " + line + c.Code + ": " + c.Message + " " + c.Fix))
 				if !slices.Contains(out, line) {
 					out = append(out, line)
 				}

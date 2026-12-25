@@ -202,7 +202,7 @@ func (r *checkRun) text(vs []*arch.Violation, f *checkFound, m *checkModel, reso
 	}
 	sb.WriteString(arch.Text(vs, m.graph, f.groups))
 	for _, fp := range resolved {
-		sb.WriteString("resolved  " + fp + "\n")
+		sb.WriteString("resolved  " + arch.OneLine(fp) + "\n")
 	}
 	sb.WriteString(gaps.Text())
 	s := arch.Summarize(vs, len(resolved), f.overlaps)

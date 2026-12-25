@@ -188,6 +188,9 @@ func (g *Gaps) lines() []gapLine {
 	for _, v := range g.Versions {
 		ls = append(ls, gapLine{"version", "note", v.String()})
 	}
+	for i := range ls {
+		ls[i].text = OneLine(ls[i].text)
+	}
 	return ls
 }
 
