@@ -1,9 +1,11 @@
 #!/bin/sh
 # Checks for depviewer. Run from anywhere:
 #
-#   scripts/check.sh               every step, as CI runs it
+#   scripts/check.sh               every step
 #   scripts/check.sh <step>...     only the named steps, in the order of the list below
 #   scripts/check.sh --list        the steps
+#   scripts/check.sh --steps <part>   the names of the steps in a part, kotlin, output or rest: CI runs the
+#                                  parts at the same time, scripts/check.sh $(scripts/check.sh --steps kotlin)
 #
 # Every run first compiles the jvm extractor (extractors/jvm, javac -Xlint:all -Werror), builds the Go
 # core and joins the viewer from viewer/. A step builds the rest it needs itself, such as the
@@ -56,19 +58,33 @@ mcp|the MCP server
 review|the SARIF report and the check of changed files
 action|the GitHub Action
 browser|the viewer in headless Chrome, with the performance check
-ui|the UI scenarios in test/ui'
+ui|the UI scenarios in test/ui
+self|check.sh itself'
 names=$(printf '%s\n' "$STEPS" | cut -d'|' -f1)
 
-usage() { printf 'usage: scripts/check.sh [--list] [step...]\n'; }
+# The parts CI runs at the same time, of about the same duration. A step that neither list names is in the
+# part rest, so CI runs a new step without a change here.
+PART_KOTLIN='plain sets java kotlin kotlin-exact'
+PART_OUTPUT='build release html arch rules query describe init schema misuse agents mcp review action browser ui'
+part_steps() {
+  case "$1" in
+    kotlin) printf '%s\n' $PART_KOTLIN ;;
+    output) printf '%s\n' $PART_OUTPUT ;;
+    rest) printf '%s\n' "$names" | grep -vxF -e "$(printf '%s\n' $PART_KOTLIN $PART_OUTPUT)" ;;
+    *) return 1 ;;
+  esac
+}
+
+usage() { printf 'usage: scripts/check.sh [--list | --steps kotlin|output|rest] [step...]\n'; }
 case "${1:-}" in
   --list) printf '%s\n' "$STEPS" | sed 's/|/	/'; exit 0 ;;
+  --steps) part_steps "${2:-}" || { usage >&2; exit 2; }; exit 0 ;;
   -h|--help) usage; printf '\nSteps:\n'; printf '%s\n' "$STEPS" | sed 's/^/  /; s/|/	/'; exit 0 ;;
 esac
 for a in "$@"; do
   printf '%s\n' "$names" | grep -qxF -- "$a" || { usage >&2; echo "check.sh: unknown step '$a'; scripts/check.sh --list shows the steps" >&2; exit 2; }
 done
-ALL=; [ $# -gt 0 ] || ALL=1
-WANT=$(if [ -n "$ALL" ]; then printf '%s\n' "$names"; else printf '%s\n' "$@"; fi)
+WANT=$(if [ $# -eq 0 ]; then printf '%s\n' "$names"; else printf '%s\n' "$@"; fi)
 
 OUT=build
 mkdir -p "$OUT"
@@ -112,7 +128,7 @@ step "compile the jvm extractor"
 javac -Xlint:all -Werror --release 17 -d "$OUT/classes" extractors/jvm/src/depviewer/*.java
 # The steps that scan no Kotlin code do without its compiler, a download of 250 MB.
 DV_KOTLIN=${DEPVIEWER_KOTLIN:-$(pwd -P)/$OUT/tools/kotlinc-2.4.0/kotlinc}   # scans Kotlin code, unless a case is about the choice (FR-052)
-if printf '%s\n' "$WANT" | grep -qvxF -e go -e template -e wiki -e sizes -e same-data -e golang; then
+if printf '%s\n' "$WANT" | grep -qvxF -e go -e template -e wiki -e sizes -e same-data -e golang -e self; then
   scripts/kotlin-plugin.sh || fail "the Kotlin part of the jvm extractor could not be built (it needs three Kotlin compilers, see scripts/kotlin-plugin.sh)"
   rm -rf "$OUT/classes/kotlin" && mkdir "$OUT/classes/kotlin" && cp "$OUT"/kotlin/plugin-*.jar "$OUT/classes/kotlin/"
   [ -f "$DV_KOTLIN/lib/kotlin-compiler.jar" ] || fail "no Kotlin compiler in $DV_KOTLIN; delete build/kotlin to download it again"
@@ -190,6 +206,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/schema.sh
 . scripts/check/review.sh
 . scripts/check/viewer.sh
+. scripts/check/self.sh
 
 for n in $names; do
   f=step_$(printf %s "$n" | tr - _)
@@ -197,28 +214,4 @@ for n in $names; do
   # Not in an && list: there sh ignores set -e in the step's commands.
   if printf '%s\n' "$WANT" | grep -qxF -- "$n"; then "$f"; fi
 done
-if [ -n "$ALL" ]; then
-  step "check.sh itself"
-  [ "$(scripts/check.sh --list | cut -f1)" = "$names" ] || fail "check.sh --list does not show the steps"
-  # A step function that STEPS does not list would never run.
-  defined=$(sed -n 's/^step_\([a-z0-9_]*\)() {$/\1/p' scripts/check/*.sh | sort)
-  [ "$defined" = "$(printf '%s\n' "$names" | tr - _ | sort)" ] || fail "the step functions in scripts/check/ and STEPS in check.sh differ: $(echo $defined)"
-  for bad in 'j.m' '.*'; do   # a name is a name, not a pattern
-    set +e; scripts/check.sh "$bad" > "$OUT/steps.log" 2>&1; got=$?; set -e
-    [ "$got" = 2 ] || { cat "$OUT/steps.log"; fail "check.sh '$bad': exit $got, expected 2"; }
-  done
-  set +e; scripts/check.sh no-such-step > "$OUT/steps.log" 2>&1; got=$?; set -e
-  [ "$got" = 2 ] && grep -q "unknown step 'no-such-step'" "$OUT/steps.log" || { cat "$OUT/steps.log"; fail "check.sh with an unknown step: exit $got, expected 2"; }
-  # A version manager's shim (jenv, asdf) first on the PATH, a script that runs the JDK's java: the JDK is found.
-  mkdir -p "$OUT/shim" && printf '#!/bin/sh\nexec "%s" "$@"\n' "$DV_JAVA" > "$OUT/shim/java" && chmod +x "$OUT/shim/java"
-  [ "$(PATH="$(pwd -P)/$OUT/shim:$PATH"; jdk_home)" = "$DV_JDK" ] || fail "check.sh: the JDK behind a shim java on the PATH is not found"
-  # No step looks up java, javac, jlink or jar on the PATH (command -v, which, type -p, tools, readlink -f):
-  # one there may be a shim that picks another JDK, or that does not run from the narrow PATH a step sets
-  # (scripts/check/build.sh). A step takes them from DV_JDK, or calls javac or jar by name with the full PATH.
-  git grep -nE "(command -v|which|type -p)( --)? [\"']?(java|javac|jlink|jar)([^a-z]|\$)|readlink -f|^[[:space:]]*tools .* (java|javac|jlink|jar)([^a-z]|\$)" \
-    -- scripts/check > "$OUT/java-path.log" \
-    && { cat "$OUT/java-path.log"; fail "check.sh: a step looks up java, javac, jlink or jar on the PATH instead of using DV_JDK"; }
-  echo ok
-fi
-
 finish_checks
