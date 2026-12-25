@@ -10,40 +10,58 @@ import (
 	"strings"
 )
 
-// declaredKotlin are the versions of the Kotlin plugin that the builds of the projects declare, the newest
-// first. They are read from the text of the build files. No build tool runs (ISS-006).
-func declaredKotlin(dirs []string) []string {
-	var out []string
+// declaredBy reads the version of the Kotlin plugin that each project's build declares: the nearest one to its
+// folder that can be read, up to the root of the build. In a folder its own build file comes before what it
+// shares with other projects. They are read from the text of the build files. No build tool runs (ISS-006).
+func declaredBy(projects []KotlinProject) []kotlinModule {
+	out := make([]kotlinModule, len(projects))
 	read := map[string]kotlinBuild{} // projects share the folders above them
-	for _, dir := range dirs {
-		var props, wanted []string
-		for ; ; dir = filepath.Dir(dir) {
-			b, ok := read[dir]
-			if !ok {
-				b = kotlinIn(dir)
-				read[dir] = b
-			}
-			props, wanted = append(props, b.props...), append(wanted, b.wanted...)
-			if b.root || filepath.Dir(dir) == dir {
-				break
-			}
-		}
-		for _, w := range wanted {
-			if v := resolved(w, props, map[string]bool{}); v != "" && !slices.Contains(out, v) {
-				out = append(out, v)
-			}
-		}
+	for i, p := range projects {
+		out[i] = kotlinModule{p.Module, nearestKotlin(p.Dir, read)}
 	}
-	slices.SortStableFunc(out, func(a, b string) int { return compareVersions(b, a) })
 	return out
 }
 
+// nearestKotlin is the version a project declares, "" if none can be read. read keeps the folders read before.
+func nearestKotlin(dir string, read map[string]kotlinBuild) string {
+	var props []string // of all folders: a parent can declare a version that a variable of the project sets
+	var wanted [][]string
+	for ; ; dir = filepath.Dir(dir) {
+		b, ok := read[dir]
+		if !ok {
+			b = kotlinIn(dir)
+			read[dir] = b
+		}
+		props, wanted = append(props, b.props...), append(wanted, b.own, b.shared)
+		if b.root || filepath.Dir(dir) == dir {
+			break
+		}
+	}
+	for _, near := range wanted {
+		if v := newestOf(near, props); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// newestOf is the newest version among what files declare, "" if none can be read.
+func newestOf(wanted, props []string) string {
+	newest := ""
+	for _, w := range wanted {
+		if v := resolved(w, props, map[string]bool{}); v != "" && (newest == "" || compareVersions(v, newest) > 0) {
+			newest = v
+		}
+	}
+	return newest
+}
+
 // kotlinBuild is what the build files of a folder say: their texts, which can set variables, what they declare
-// as the version of the Kotlin plugin, a version or the name of a variable, and whether the folder is the root
-// of a build or of a repository.
+// as the version of the Kotlin plugin, a version or the name of a variable, in the folder's own build file and in
+// the files it shares with the projects below it, and whether the folder is the root of a build or of a repository.
 type kotlinBuild struct {
-	props, wanted []string
-	root          bool
+	props, own, shared []string
+	root               bool
 }
 
 var gradleFiles = []string{"build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle",
@@ -70,27 +88,31 @@ var (
 
 // kotlinIn reads the build files of a folder.
 func kotlinIn(dir string) kotlinBuild {
-	var props, wanted []string
-	root := false
+	var b kotlinBuild
 	for _, name := range gradleFiles {
 		if s := comments.ReplaceAllString(textOf(dir, name), " "); s != "" {
-			props, wanted = append(props, s), append(wanted, inGradle(s)...)
+			b.props = append(b.props, s)
+			if strings.HasPrefix(name, "build.gradle") {
+				b.own = append(b.own, inGradle(s)...)
+			} else {
+				b.shared = append(b.shared, inGradle(s)...)
+			}
 		}
 	}
 	if s := hashComments.ReplaceAllString(textOf(dir, "gradle.properties"), ""); s != "" {
-		props = append(props, s)
+		b.props = append(b.props, s)
 	}
 	if s := hashComments.ReplaceAllString(textOf(dir, "gradle/libs.versions.toml"), ""); s != "" {
-		props, wanted = append(props, s), append(wanted, inCatalog(s)...)
+		b.props, b.shared = append(b.props, s), append(b.shared, inCatalog(s)...)
 	}
 	if file := filepath.Join(dir, "pom.xml"); isRegular(file) {
 		p, w := inPom(readPom(file))
-		props, wanted = append(props, p), append(wanted, w...)
+		b.props, b.own = append(b.props, p), append(b.own, w...)
 	}
 	for _, name := range []string{"settings.gradle.kts", "settings.gradle", ".git"} {
-		root = root || exists(filepath.Join(dir, name))
+		b.root = b.root || exists(filepath.Join(dir, name))
 	}
-	return kotlinBuild{props, wanted, root}
+	return b
 }
 
 // textOf is the text of a file in a folder, "" if there is none.

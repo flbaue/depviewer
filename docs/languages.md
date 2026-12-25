@@ -93,13 +93,15 @@ first compiler it supports, 2.2 to 2.5:
 
 1. `DEPVIEWER_KOTLIN`, a `kotlinc` folder or its `bin/kotlinc`.
 2. The version that the build files of the project declare, from the cache of Gradle or Maven. It is there
-   once you have built the project. With several versions the newest supported one reads all modules.
+   once you have built the project. For each module the declaration nearest to its folder counts, and in one folder the
+   build file or `pom.xml` comes before the settings, the version catalog and `buildSrc`. Of these versions the newest supported one reads all modules.
    Maven's repository is the one that `localRepository` in `~/.m2/settings.xml` names, or
    `-Dmaven.repo.local=…` in the variable `MAVEN_ARGS` or `MAVEN_OPTS`, else `~/.m2/repository`.
 3. The `kotlinc` on the `PATH`.
 
 The third choice depends on the machine: the same code can give other results with another `kotlinc`. For
-stable baselines set `DEPVIEWER_KOTLIN`, or keep the build's cache.
+stable baselines set `DEPVIEWER_KOTLIN`, or keep the build's cache. The reports name the modules that were
+read with [another version than they declare](incomplete-results.md#kotlin-read-with-another-version).
 
 depviewer downloads no compiler. A scan prints which one it uses, and names each one it cannot use or find. If there is
 none, the Kotlin code is skipped, the reports name the module under `toolchain-missing`, and

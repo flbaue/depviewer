@@ -36,6 +36,7 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   "analysis": [ { "language": "java|kotlin|typescript|dart|go", "modules": ["name"], "tool": "javac", "version": "21.0.5",
                   "source": "override|project|path|pinned", "exact": true, "errors": 3 /* left out at 0 */,
                   "causes": [ { "code": "java-library-missing", "module": "name", "message": "…", "fix": "…|null" } ] /* with errors */,
+                  "declared": [ { "version": "2.2.21|null", "modules": ["name"], "message": "…", "fix": "…|null" } ] /* kotlin; message and fix only when another minor version read them */,
                   "extractor": { "name": "…", "version": "…" } } ],
   "edgeKinds": ["uses", "extends", "implements", "call", "new", "access"],
   "nodes": [ { "n": "name", "k": "kind", "p": parentIndex, "l": line, "loc": lines,
@@ -61,6 +62,8 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 - `causes` say why a module was skipped or a language has errors ([FR-148](../spec/wiki/functional-requirements/FR-148-say-how-to-complete-a-scan.md)). An extractor names only the
   code. The texts are in one table, `internal/toolchain/causes.go`, and `docs/incomplete-results.md` explains each
   code (`TestEveryCauseIsDocumented`). A code that is in use keeps its meaning: agents read it.
+- `declared` ([FR-164](../spec/wiki/functional-requirements/FR-164-report-when-kotlin-is-read-with-another-version.md)) has the Kotlin version each module declares, `null` when none can be read. `internal/toolchain/kotlindeclared.go` compares it
+  with the one used and writes the texts. `internal/arch/versions.go` reads them for the reports. A Kotlin entry without it is from before FR-164.
 - `key` is the persisted view key. The core builds it (`model.Key`). Everything else reads it, and in a
   model with a `format` a missing key is an error. Members have none.
 - `lang` is the language the extractor scanned the file as, with the names of `analysis`. `eco` is a

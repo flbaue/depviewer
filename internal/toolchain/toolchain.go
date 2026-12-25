@@ -64,6 +64,7 @@ type Toolchain struct {
 	pinnedReady *bool
 	pubGet      map[string]bool // Dart: SDK -> extractor dependencies installed
 	nextEnv     []string        // the extra environment extractorCommand set up, which try moves into the choice
+	kotlin      []kotlinModule  // the modules with Kotlin code and the versions they declare
 	kept        int
 	incompat    bool   // the extractor speaks another contract
 	why         string // why the last --describe could not run

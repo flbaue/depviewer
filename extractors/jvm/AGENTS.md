@@ -7,7 +7,7 @@ The jvm extractor ([BB-011](../../spec/wiki/building-blocks/BB-011-jvm-extractor
 
 ## Kotlin
 
-`KotlinCompiler` takes the first supported compiler of the request's option `kotlin` and loads its jars and the plugin of its version group into a class loader of its own. The supported range is only there. The core finds the candidates (`internal/toolchain/kotlin.go`) and does not know the range.
+`KotlinCompiler` takes the first supported compiler of the request's option `kotlin` and loads its jars and the plugin of its version group into a class loader of its own. The supported range is only there. The core finds the candidates (`internal/toolchain/kotlin.go`) and does not know the range. For the reports on another version the extractor names the range and the declared versions in it (`range`, `supported` in the entry of `languages`).
 
 - The plugin is Kotlin code in `extractors/jvm/kotlin/`. `scripts/kotlin-plugin.sh` compiles `src/` once with the oldest compiler of each version group (2.2.0, 2.3.20, 2.4.0). What differs between them is in `v2.2/`, `v2.3/` and `v2.4/`, in a `Compat.kt` each. It uses the compiler's internal interfaces, which change without notice: for a new Kotlin release add it to `exact_versions` in `scripts/check/kotlin_exact.sh`, and a group if the newest plugin does not link.
 - It writes rows of text (`file`, `decl`, `ref`, `jvm`) and class files of the declarations. `KotlinScanner` turns the rows into the model, `KotlinClasses` gives the class files to javac.

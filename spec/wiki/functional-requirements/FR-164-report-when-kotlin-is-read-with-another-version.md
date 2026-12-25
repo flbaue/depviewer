@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-25
 updated: 2026-12-25
 sources: ["[[SRC-074-chat-report-when-kotlin-is-read-with-another-version]]"]
-related: []
+related: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -38,7 +38,7 @@ The reports say when the Kotlin code of a module was read with another minor ver
   - An override chose the compiler: unset or change `DEPVIEWER_KOTLIN`.
   - Otherwise: build the project once.
 - **Several declarations** for one module, such as 2.2 in its own build file and 2.4 in the root or `buildSrc`: the nearest one to the module's folder counts.
-- **The scan chooses by the same rule.** Of the nearest declarations of all modules, the newest supported one reads the code. Until this is built, the scan takes the newest of all declarations up to the root of the project. This changes [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], which gets a sentence on it when this is built.
+- **The scan chooses by the same rule.** Of the nearest declarations of all modules, the newest supported one reads the code. This changed [[FR-052-analyse-kotlin-with-the-kotlin-compiler]].
 - **Several modules:** one compiler reads all of them. Each declared version that differs is one entry with its modules. Modules that declare the version used are not listed.
 - **An override** is listed like any other choice, and named as the source.
 - **Unknown version:** when depviewer can read no declared version for a module, the entry says so and names the version used. This is the case when a Gradle convention plugin or a parent POM outside the project sets it, or when there is no build file at all.

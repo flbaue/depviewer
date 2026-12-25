@@ -31,6 +31,7 @@ sets|classes several source sets of a module declare
 java|the kinds of the dependencies in the head of a Java type
 kotlin|Kotlin declarations and references
 kotlin-exact|references between Kotlin and Java, each supported Kotlin compiler and the choice of one
+kotlin-version|Kotlin code that another version read than the project declares
 ts|scans of the TypeScript fixtures and the choice of TypeScript
 dart|scan of the Dart fixture and the choice of the Dart SDK
 golang|scan of the Go fixture and the choice of the go toolchain
@@ -174,6 +175,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/kotlin_names.sh
 . scripts/check/kotlin_exact.sh
 . scripts/check/kotlin_java.sh
+. scripts/check/kotlin_version.sh
 . scripts/check/kotlin_modules.sh
 . scripts/check/java_types.sh
 . scripts/check/golang.sh

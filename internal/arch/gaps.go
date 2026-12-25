@@ -16,6 +16,9 @@ type Gaps struct {
 	Empty   []ScannedEmpty // the modules that were scanned, without any file of the language in the model
 	Errors  []LanguageErrors
 	Limits  []Limit
+	// Versions are no missing code: another version than the declared one read it.
+	Versions        []OtherVersion
+	VersionsUnknown bool // the model does not carry the declared versions
 }
 
 // Skipped is a module of a language that was not scanned.
@@ -69,6 +72,8 @@ func GapsOf(root *jsonv.Object, g *Graph) *Gaps {
 	}
 	analysis, _ := root.Get("analysis").([]any)
 	files := g.filesByModule()
+	versions, known := otherVersions(analysis)
+	out.Versions, out.VersionsUnknown = versions, !known || root.Get("format") == nil
 	for _, o := range analysis {
 		if a, ok := o.(*jsonv.Object); ok {
 			out.addEntry(a, files)
@@ -180,6 +185,9 @@ func (g *Gaps) lines() []gapLine {
 	for _, l := range g.Limits {
 		ls = append(ls, gapLine{"not recorded", "note", l.Language + ": " + l.Kind})
 	}
+	for _, v := range g.Versions {
+		ls = append(ls, gapLine{"version", "note", v.String()})
+	}
 	return ls
 }
 
@@ -215,7 +223,7 @@ func (g *Gaps) JSON() any {
 	if g.Unknown {
 		out.Set("skipped", nil)
 	}
-	return out.Set("empty", empty).Set("errors", errors).Set("limits", limits)
+	return out.Set("empty", empty).Set("errors", errors).Set("limits", limits).Set("versions", g.versionsJSON())
 }
 
 // notifications are the gaps in SARIF: messages of the run, not results, so they annotate no line of code.

@@ -12,12 +12,12 @@ import (
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
-// KotlinCompilers are the Kotlin compilers for the projects in dirs as the jvm extractor's option `kotlin`, the first
-// choice first: DEPVIEWER_KOTLIN, those of the versions the projects declare, from the caches of Gradle and
+// kotlinCompilers are the Kotlin compilers for projects that declare these versions as the jvm extractor's option `kotlin`, the first
+// choice first: DEPVIEWER_KOTLIN, those of the declared versions, from the caches of Gradle and
 // Maven, and the kotlinc on the PATH. The extractor takes the first one it supports. One without jars was not
 // found, which the extractor says. Nothing is downloaded
 // (spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md).
-func KotlinCompilers(dirs []string) []any {
+func kotlinCompilers(declared []string) []any {
 	out := []any{}
 	add := func(source, version, path string, jars []string) {
 		out = append(out, jsonv.NewObject().Set("version", version).Set("source", source).Set("path", path).Set("jars", anyList(jars)))
@@ -27,7 +27,7 @@ func KotlinCompilers(dirs []string) []any {
 		add("override", version, cmp.Or(home, o), jars)
 	}
 	repos := localRepositories()
-	for _, v := range declaredKotlin(dirs) {
+	for _, v := range declared {
 		jars := repos.kotlinCompiler(v)
 		path := ""
 		if len(jars) > 0 {

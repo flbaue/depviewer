@@ -62,7 +62,7 @@ nodart 2 '"id":"skipped"},"level":"error","message":{"text":"skipped shop (dart)
 (export PATH="$NODART" DEPVIEWER_DART=; json_report "$GP/skipped.json" 2 "$P"
  dv -o "$GP/two.json" "$P" > "$GP/two.log" 2>&1 || { cat "$GP/two.log"; fail "scan without a Dart SDK failed"; })
 python3 -I test/checks/gaps.py report "$GP/skipped.json" \
-  '{"skipped": [{"module": "shop", "language": "dart", "reason": "no supported Dart SDK found", "causes": [{"code": "toolchain-missing", "module": "shop", "message": "No supported toolchain was found. The module is not scanned.", "fix": "Install Dart 3.11 or later or set DEPVIEWER_DART."}]}], "empty": [], "errors": [], "limits": [{"language": "go", "kind": "side-effect imports"}]}'
+  '{"skipped": [{"module": "shop", "language": "dart", "reason": "no supported Dart SDK found", "causes": [{"code": "toolchain-missing", "module": "shop", "message": "No supported toolchain was found. The module is not scanned.", "fix": "Install Dart 3.11 or later or set DEPVIEWER_DART."}]}], "empty": [], "errors": [], "limits": [{"language": "go", "kind": "side-effect imports"}], "versions": []}'
 json_report "$GP/model-report.json" 2 --model "$GP/two.json" --rules "$P/architecture.json"
 python3 -I test/checks/gaps.py same "$GP/skipped.json" "$GP/model-report.json"
 python3 -I test/checks/format.py old "$GP/two.json" "$GP/old.json"

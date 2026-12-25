@@ -5,6 +5,7 @@ Usage: python3 -I test/checks/format.py old <deps.json> <old.json>              
        python3 -I test/checks/format.py key <deps.json> <new.json> <old> <new>  writes the model with one key changed
        python3 -I test/checks/format.py skipped <deps.json> <module>=<language>=<text in the reason> ...
        python3 -I test/checks/format.py eco <deps.json> <external package or type> <ecosystem,...>
+       python3 -I test/checks/format.py reports <old.report> <new.report>       a model without format gives the same report but for what it does not say
 """
 import json
 import sys
@@ -22,6 +23,17 @@ if what == "old":
     for n in data["nodes"]:
         for field in ("key", "lang", "eco"):
             n.pop(field, None)
+    for a in data["analysis"]:
+        a.pop("declared", None)
+elif what == "reports":
+    new = json.load(open(args[0], encoding="utf-8"))
+    if data["gaps"]["skipped"] is not None or data["gaps"]["versions"] is not None:
+        fail(f"the report of a model without format has the gaps {data['gaps']}")
+    data["gaps"].update(skipped=[], versions=new["gaps"]["versions"])
+    for a in new["model"]["analysis"]:
+        a.pop("declared", None)
+    if data != new:
+        fail("a model without format gives another report")
 elif what == "set":
     data["format"] = int(args[1])
 elif what == "key":

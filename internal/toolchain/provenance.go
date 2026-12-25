@@ -30,13 +30,32 @@ func (t *Toolchain) provenance(frag *jsonv.Object, r *run, found []reported) {
 		entries[0].Errors += count.left
 	}
 	t.place(entries, found)
+	t.addEntries(entries, entryNamed(langs, "kotlin"))
+}
+
+// addEntries adds the entries to the model, without the modules that have no file to scan. kotlin is the extractor's
+// entry for Kotlin, whose declared versions join the provenance (FR-164).
+func (t *Toolchain) addEntries(entries []model.Provenance, kotlin *jsonv.Object) {
 	for _, e := range entries {
 		named := len(e.Modules) > 0
 		e.Modules = slices.DeleteFunc(slices.Clone(e.Modules), func(m string) bool { return t.hollow[m] })
+		if e.Language == "kotlin" && len(t.kotlin) > 0 {
+			e.Declared = t.declaredIn(kotlin, e.Modules)
+		}
 		if len(e.Modules) > 0 || !named || e.Errors > 0 {
 			t.model.AddProvenance(e)
 		}
 	}
+}
+
+// entryNamed is the entry of `languages` for a language, an empty one if there is none.
+func entryNamed(langs []any, language string) *jsonv.Object {
+	for _, o := range langs {
+		if a, ok := o.(*jsonv.Object); ok && a.Get("language") == language {
+			return a
+		}
+	}
+	return jsonv.NewObject()
 }
 
 // entriesOf is one entry per language for the modules mods, which found their toolchain in one source.

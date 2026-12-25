@@ -38,7 +38,7 @@ func TestQueryAnswers(t *testing.T) {
 	code, out, _ = queryWith(t, "cycles", "--level", "type")
 	wantRun(t, "cycles", code, out, 0, "cycle: a.A, b.B\n  a.A -> b.B  uses  src/a/A.java:3\n  b.B -> a.A  call  src/b/B.java:4\n")
 	code, out, _ = queryWith(t, "cycles", "--format", "json")
-	if code != 0 || !strings.HasPrefix(out, `{"format":1,"title":"q","generated":"2026-12-06 10:00","analysis":null,"gaps":{"skipped":null,"empty":[],"errors":[],"limits":[]},"command":"cycles","selectors":[],"level":"package","cycles":[{"members":[`) {
+	if code != 0 || !strings.HasPrefix(out, `{"format":1,"title":"q","generated":"2026-12-06 10:00","analysis":null,"gaps":{"skipped":null,"empty":[],"errors":[],"limits":[],"versions":null},"command":"cycles","selectors":[],"level":"package","cycles":[{"members":[`) {
 		t.Errorf("cycles json: %d %s", code, out)
 	}
 }

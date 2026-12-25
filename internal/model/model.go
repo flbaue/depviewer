@@ -170,6 +170,7 @@ type Provenance struct {
 	Exact                       bool
 	Errors                      int
 	Causes                      []any // why there are errors (FR-148), *jsonv.Object
+	Declared                    []any // the versions its modules declare (FR-164), *jsonv.Object; nil when that is not read
 	Extractor, ExtractorVersion any
 }
 
@@ -180,6 +181,9 @@ func (m *Model) AddProvenance(p Provenance) {
 		Set("tool", p.Tool).Set("version", p.Version).Set("source", p.Source).Set("exact", p.Exact)
 	if p.Errors > 0 { // left out at 0, as every default is
 		a.Set("errors", p.Errors).Set("causes", p.Causes)
+	}
+	if p.Declared != nil {
+		a.Set("declared", p.Declared)
 	}
 	a.Set("extractor", jsonv.NewObject().Set("name", p.Extractor).Set("version", p.ExtractorVersion))
 	m.Analysis = append(m.Analysis, a)

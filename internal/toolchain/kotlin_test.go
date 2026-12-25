@@ -72,7 +72,7 @@ func TestDeclaredKotlin(t *testing.T) {
 	} {
 		c.files[".git/HEAD"] = ""
 		dir := tree(t, c.files)
-		if got := declaredKotlin([]string{filepath.Join(dir, "app"), filepath.Join(dir, "lib")}); !slices.Equal(got, c.want) {
+		if got := versionsOf(declaredBy([]KotlinProject{{"app", filepath.Join(dir, "app")}, {"lib", filepath.Join(dir, "lib")}})); !slices.Equal(got, c.want) {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
 		}
 	}
@@ -140,9 +140,6 @@ func TestMavenRepository(t *testing.T) {
 }
 
 func TestKotlinCompilers(t *testing.T) {
-	project := func(version string) string {
-		return tree(t, map[string]string{".git/HEAD": "", "build.gradle.kts": `plugins { kotlin("jvm") version "` + version + `" }`})
-	}
 	dist := tree(t, map[string]string{"kotlinc/build.txt": "2.4.0-release-540\n", "kotlinc/bin/kotlinc": "", "kotlinc/lib/kotlin-compiler.jar": "", "kotlinc/lib/kotlin-stdlib.jar": "", "kotlinc/lib/kotlin-test.jar": ""})
 	brew := tree(t, map[string]string{"libexec/build.txt": "2.5.0-Beta1-release-1", "bin/kotlinc": "", "libexec/lib/kotlin-compiler.jar": ""})
 	for _, k := range []string{filepath.Join(dist, "kotlinc", "bin", "kotlinc"), filepath.Join(brew, "bin", "kotlinc")} {
@@ -177,7 +174,7 @@ func TestKotlinCompilers(t *testing.T) {
 		t.Setenv("PATH", c.path)
 		t.Setenv("DEPVIEWER_KOTLIN", c.override)
 		var got []string
-		for _, o := range KotlinCompilers([]string{project(c.version)}) {
+		for _, o := range kotlinCompilers([]string{c.version}) {
 			k := o.(*jsonv.Object)
 			s := str(k, "source") + " " + str(k, "version")
 			for _, j := range k.Get("jars").([]any) {
