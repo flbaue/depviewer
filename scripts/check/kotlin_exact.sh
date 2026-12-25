@@ -276,6 +276,11 @@ grep -q 'Kotlin 9.0.0 (override: .*) is not supported' "$L.next.log" && grep -q 
 
 step_kotlin_exact() {
 step "Kotlin and Java through the Kotlin compiler (spec/wiki/functional-requirements/FR-052-analyse-kotlin-with-the-kotlin-compiler.md)"
+# java_sealed has a switch that needs JDK 21. CI runs with 17 and has 25 too. The skip is here, as exact_versions
+# runs that check in the background, where it would not reach the list at the end.
+newer=
+java -version 2>&1 | grep -q 'version "\(2[1-9]\|[3-9][0-9]\)' || newer="${JAVA_HOME_25_X64:-none}/bin/java"
+[ -z "$newer" ] || [ -x "$newer" ] || skip "switch over sealed types: needs JDK 21"
 exact_versions
 exact_modules
 exact_between

@@ -309,12 +309,9 @@ class F1 : Out.Free'
 sets_src main/java/j/J.java 'package j; import k.*;
 class J implements Open { Object o = new Out.Free() { };
   int f(S s) { return s instanceof A a ? a.getA() : 0; } }'
-# The switch needs JDK 21. CI runs with 17 and has 25 too.
-newer=
-java -version 2>&1 | grep -q 'version "\(2[1-9]\|[3-9][0-9]\)' || newer="${JAVA_HOME_25_X64:-none}/bin/java"
 if [ -z "$newer" ] || [ -x "$newer" ]; then sets_src main/java/j/Sw.java 'package j; import k.*;
 class Sw { int f(S s) { return switch (s) { case A a -> a.getA(); case S.C c -> c.getC(); }; }
-  int g(T t) { return switch (t) { case T1 x -> 1; case T2 y -> 2; }; } }'; else rm -f "$P/src/main/java/j/Sw.java"; skip "switch over sealed types: needs JDK 21"; fi
+  int g(T t) { return switch (t) { case T1 x -> 1; case T2 y -> 2; }; } }'; else rm -f "$P/src/main/java/j/Sw.java"; fi   # step_kotlin_exact says so
 [ ! -x "$newer" ] || export DEPVIEWER_JAVA="$newer"
 sets_facts 'main:j.J.f > main:k.A.a'
 java_errors 0 0
