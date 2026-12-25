@@ -9,7 +9,7 @@ tags: [source]
 source-type: transcript
 origin: "raw/ingested/2026-12-25-kotlin-version-mismatch.md"
 captured: "2026-12-25"
-sha256: a283df7dcaf1ecefad7dc7675edcbe6088b6c608327f7fc6ae6f2c01b1acb9f2
+sha256: 8f3cd870157c9a926dee2cc9b2fdd677301a283afdad6ea80f452307cfbce359
 ingested-pages: ["[[FR-164-report-when-kotlin-is-read-with-another-version]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[RDM-020-m13-edit-mode]]"]
 ---
 
@@ -22,6 +22,7 @@ The maintainer's answers on what the reports say when Kotlin is read with anothe
 2. Which version counts when a module finds several? → The nearest one to its folder (recommended option).
 3. What does `check --model` say for a model of v0.6 or earlier? → Nothing in the text report, `null` in the JSON (recommended option).
 4. Are the entry in the scan's output, in the JSON of `query`, over MCP and in the model, none for skipped Kotlin code, and "unknown" for a folder without any build file wanted? → Yes, all (recommended option).
+5. The scan takes the newest of all declarations up to the root. How does that fit answer 2? → The scan uses the nearest declaration of each module too, and the newest supported one among the modules reads the code (recommended option).
 
 ## Decisions in the opening round
 - When is it listed? → When the minor version differs, such as 2.2 and 2.4 (recommended option).
