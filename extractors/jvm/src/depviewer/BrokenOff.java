@@ -3,6 +3,7 @@ package depviewer;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
@@ -53,6 +54,12 @@ final class BrokenOff extends TreePathScanner<Void, Void> {
             public Void visitMethodInvocation(MethodInvocationTree t, Void v) {
                 boolean missing = t.getMethodSelect() instanceof IdentifierTree i && i.getName().contentEquals("super") && trees.getElement(getCurrentPath()) == null;
                 return missing ? null : super.visitMethodInvocation(t, v);   // nor have the arguments of its constructor
+            }
+
+            /** Without its target type, which can be of a missing library, a method reference is not resolved. */
+            @Override
+            public Void visitMemberReference(MemberReferenceTree t, Void v) {
+                return trees.getElement(getCurrentPath()) == null ? null : super.visitMemberReference(t, v);
             }
 
             @Override

@@ -71,6 +71,9 @@ for c in One Two Three "Deep extends Mid" "Mid extends Top" Top; do
 done
 # javac analyses a class in a method or an initializer apart from the one around it when its superclass is broken.
 printf 'package p;\n\nclass Inner {\n    Object a = new Top() { To<String> own(From<String> f) { return (To<String>) f; } };\n    void m() { class L extends Mid { To<String> own(From<String> f) { return (To<String>) f; } } }\n}\n' > "$B/Inner.java"
+# Names without an element in a file that javac analysed in full, as the types around them are missing.
+printf 'package p;\n\nclass Fine extends gone.lib.Sup {\n    Fine(Used u) { super(u); }\n}\n' > "$B/Fine.java"
+printf 'package p;\n\nclass FineToo {\n    gone.lib.Fun f = FineToo::help;\n    static void help() { }\n}\n' > "$B/FineToo.java"
 printf 'package p;\n\nclass Late { void f() { other.miss.Lib.go(); } }\n' > "$B/Late.java"
 printf 'package p;\n\nclass Used { Object other() { return new Whole(); } }\n' > "$B/Used.java"
 printf 'package p;\n\nclass Whole { Object make() { return new Used(); } }\n' > "$B/Whole.java"
@@ -79,6 +82,7 @@ grep -q "^java: warning: analysis stopped early" "$W/broken.log" || { cat "$W/br
 for c in One Two Three Deep Mid Top; do
   [ "$(grep -c "^java: javac broke off in .*/$c\\.java: java.lang.NullPointerException" "$W/broken.log")" = 1 ] || { cat "$W/broken.log"; fail "$c.java is not named once as a file javac broke off in"; }
 done
+! grep "^java: javac broke off in .*/Fine[^/]*\.java:" "$W/broken.log" || fail "a file that javac analysed in full is named as one it broke off in"
 python3 -I -c '
 import json, sys
 d = json.load(open(sys.argv[1])); n = d["nodes"]
