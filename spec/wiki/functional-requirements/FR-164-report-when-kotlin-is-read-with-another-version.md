@@ -30,11 +30,19 @@ Another Kotlin version than the project's can resolve the same code to other dec
 
 The reports say when the Kotlin code of a module was read with another minor version than the module declares, such as 2.4 instead of 2.2. A difference only in the patch version, such as 2.2.0 and 2.2.21, is not reported.
 
-- **What it says:** the declared version, the version used with its source ([[FR-011-record-the-provenance-of-every-language-and-module]]), the modules, and how to get the declared one: build the project once, or set `DEPVIEWER_KOTLIN`. For a declared version outside the supported range it names the range instead, because depviewer cannot read the code with that version.
+- **What it says:** the declared version, the version used, its source ([[FR-011-record-the-provenance-of-every-language-and-module]]) and the modules.
+- **What to try** depends on the case, and the first that applies counts:
+  - An override chose the compiler: unset or change `DEPVIEWER_KOTLIN`.
+  - The declared version is unknown: set `DEPVIEWER_KOTLIN` to the project's version.
+  - The declared version is outside the supported range: nothing. The entry names the range.
+  - The compiler is the declared version of another module: nothing. The entry says that one compiler reads all modules.
+  - Otherwise: build the project once.
+- **Several declarations** for one module, such as 2.2 in its own build file and 2.4 in the root or `buildSrc`: the nearest one to the module's folder counts.
 - **Several modules:** one compiler reads all of them. Each declared version that differs is one entry with its modules. Modules that declare the version used are not listed.
 - **An override** is listed like any other choice, and named as the source.
-- **Unknown version:** when depviewer can read no declared version for a module, the entry says so and names the version used. This is the case when a Gradle convention plugin or a parent POM outside the project sets it.
-- **Where:** the output of the scan, the text, JSON and SARIF reports of `check` and the reports of `query`, next to the gaps of [[FR-145-report-the-gaps-of-a-scan-in-check]], so MCP has it too. The model carries it, so `check --model` reports the same.
+- **Unknown version:** when depviewer can read no declared version for a module, the entry says so and names the version used. This is the case when a Gradle convention plugin or a parent POM outside the project sets it, or when there is no build file at all.
+- **Where:** the output of the scan, the text, JSON and SARIF reports of `check` and the JSON of `query`, so MCP has it too. In JSON it is a list of its own in `gaps` ([[FR-145-report-the-gaps-of-a-scan-in-check]]), and `format` stays 1. It is no cause of an incomplete scan ([[FR-148-say-how-to-complete-a-scan]]).
+- **Model:** it carries the declared versions, so `check --model` reports the same. For a model of v0.6 or earlier, which has none, the list is `null` in JSON, and the text report says nothing.
 - **Viewer:** the tooltip of Kotlin in the header says it. The language gets no incomplete mark, because all of its code was read.
 - **Exit code:** it never changes, also not with `--require-complete`.
 
@@ -47,9 +55,12 @@ Kotlin code that was skipped has no such entry, because no version read it.
 - [ ] A project that declares 2.2.0 and is read with 2.2.21 has no entry.
 - [ ] The same project as in the first criterion, read with 2.4.0 from `DEPVIEWER_KOTLIN`, has the entry with the override as the source.
 - [ ] In a project whose module `app` declares 2.4.0 and whose module `legacy` declares 2.2.21, read with 2.4.0, the entry names `legacy` and not `app`.
-- [ ] A project whose build files name no Kotlin version has an entry that says the declared version is unknown and names the one used.
+- [ ] In a project whose root declares 2.4.0 and whose module declares 2.2.21, the module's declared version is 2.2.21.
+- [ ] A project whose build files name no Kotlin version, and a folder of Kotlin files without any build file, each have an entry that says the declared version is unknown and names the one used.
 - [ ] A project on Kotlin 2.1 that is read with 2.4.0 has an entry that names the supported range.
 - [ ] `check --model` on a model of the first project gives the same entry, and so do a `query` with `--format json` and the MCP tool `check`.
+- [ ] Each case under "What to try" gives its own advice, and an override never gets the advice to build.
+- [ ] For a model of v0.6, the JSON of `check --model` has `null`, and the text report does not mention it.
 - [ ] The viewer's tooltip of Kotlin names both versions, and the header shows no incomplete mark.
 - [ ] A project without Kotlin, and one whose Kotlin code was skipped, has no entry.
 

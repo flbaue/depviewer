@@ -18,4 +18,11 @@ The agent suggested to report the difference as a follow-up of FR-052. The maint
 6. Should the viewer show it? → In the tooltip of Kotlin in the header only, without the incomplete mark.
 7. How important is it, and for which milestone? → Should, in m13.
 
+After an independent review of the draft the agent asked four more questions:
+
+8. What does the entry advise? → What fits the case. With an override: unset or change `DEPVIEWER_KOTLIN`. With different versions in one project: that one compiler reads all modules, without a suggestion. For an unknown version: set `DEPVIEWER_KOTLIN` to the project's version. Otherwise: build once.
+9. Which version counts when a module finds several, such as 2.2 in its own build file and 2.4 in the root or `buildSrc`? → The nearest one to the module's folder.
+10. What does `check --model` say for a model of v0.6 or earlier? → The text report says nothing. The JSON has `null` for "not recorded".
+11. Are the agent's additions wanted: the entry in the scan's output, the JSON of `query`, MCP and the model, none for skipped Kotlin code, and "version unknown" for a folder of Kotlin files without any build file? → Yes, all.
+
 On the same day the maintainer agreed to remove the sentence "The open Issues about analysis by name are still decided one by one" from the page of FR-052, because these Issues are closed, and confirmed that the requirement itself has not changed.
