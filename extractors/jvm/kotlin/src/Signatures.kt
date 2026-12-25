@@ -30,14 +30,17 @@ class Signatures(private val session: FirSession) {
 
     private fun map(type: ConeKotlinType, mode: TypeMappingMode): Mapped {
         val writer = BothSignatureWriter(BothSignatureWriter.Mode.TYPE)
-        val descriptor = mapper.mapType(known.substituteOrSelf(type), mode, writer).descriptor
+        // A type of Java code is a range. Its lower end has the wildcards. A number stays a range, as it is an object.
+        val given = type.lowerBoundIfFlexible().takeIf { it.typeArguments.isNotEmpty() } ?: type
+        val descriptor = mapper.mapType(known.substituteOrSelf(given), mode, writer).descriptor
         return Mapped(descriptor, writer.makeJavaGenericSignature() ?: descriptor)
     }
 
     /** What the compiler could not resolve is Object, so that Java code can use the rest of a declaration. So is a local class. */
     private val known = object : AbstractConeSubstitutor(session.typeContext) {
         override fun substituteType(type: ConeKotlinType): ConeKotlinType? =
-            if (type is ConeErrorType || type.classId?.isLocal == true) session.builtinTypes.nullableAnyType.coneType else null
+            if (type is ConeErrorType || type.classId?.isLocal == true) session.builtinTypes.nullableAnyType.coneType
+            else type.lowerBoundIfFlexible().takeIf { CompilerConeAttributes.RawType in it.attributes }?.withArguments(emptyArray())   // a type of Java code that leaves out its type arguments
     }
 
     /** With plain, type arguments have no wildcards; with false they have them wherever Kotlin's types allow it. */
@@ -87,7 +90,7 @@ class Signatures(private val session: FirSession) {
         if (own.isEmpty()) return ""
         return own.joinToString("", "<", ">") { p ->
             val bounds = p.symbol.resolvedBounds.map { it.coneType }.filter { it !is ConeErrorType }
-            val (interfaces, classes) = bounds.partition { kind(it) == ClassKind.INTERFACE }
+            val (interfaces, classes) = bounds.partition { kind(it) == ClassKind.INTERFACE || it is ConeTypeParameterType }
             val first = classes.firstOrNull()?.let { ":" + boxed(it).signature } ?: if (interfaces.isEmpty()) ":Ljava/lang/Object;" else ":"
             p.name.asString() + first + interfaces.joinToString("") { ":" + boxed(it).signature }
         }

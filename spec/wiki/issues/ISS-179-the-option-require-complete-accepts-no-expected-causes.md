@@ -2,9 +2,9 @@
 id: ISS-179
 type: issue
 title: The option require-complete accepts no expected causes
-status: open
+status: resolved
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 sources: []
 related: []
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-25
 ---
 
 # The option require-complete accepts no expected causes
@@ -29,4 +29,4 @@ resolved: null
 2. Let the option take the codes to accept, such as `--accept java-kotlin-references`. The report still lists them.
 3. Accept `java-kotlin-references` always. The option then no longer means that the scan saw everything.
 
-**Resolution.** Open.
+**Resolution.** Option 1. [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] is delivered: Java gets the types of the Kotlin code without a build, and the extractor no longer reports `java-kotlin-references`, the only cause this Issue wanted to accept. The maintainer suggested on 2026-12-25 to close Issues of the old analysis as outdated.

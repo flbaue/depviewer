@@ -2,9 +2,9 @@
 id: ISS-082
 type: issue
 title: Kotlin ignores the receiver of an extension function
-status: open
+status: resolved
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 sources: []
 related: ["[[BB-008-kotlin-scanner]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-25
 ---
 
 # Kotlin ignores the receiver of an extension function
@@ -28,4 +28,4 @@ resolved: null
 1. Make the declared receiver type the innermost scope of an extension's body. Name the limit for lambdas in `docs/languages.md`, because their receiver needs type inference. (Recommended.)
 2. Leave it to [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] and name the limit in `docs/languages.md`. No code changes, but the results stay wrong until then.
 
-**Resolution.** Open.
+**Resolution.** Outdated: it only concerned the analysis by name, which [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] replaced with the Kotlin compiler. The examples above give the right links in a scan with Kotlin 2.4.0 on 2026-12-25 at commit `3c0cb2b`. The maintainer suggested on 2026-12-25 to close such Issues as outdated.

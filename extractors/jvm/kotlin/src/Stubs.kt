@@ -3,6 +3,7 @@
 package depviewer.kotlin
 
 import org.jetbrains.kotlin.name.ClassId
+import org.jetbrains.kotlin.name.StandardClassIds
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.descriptors.Visibilities
@@ -82,7 +83,7 @@ class Stubs(private val source: Source, private val facades: Facades, private va
     private class Inner(val name: String, val outer: String, val simple: String, val access: Int)
 
     private fun type(c: FirRegularClass, name: String, outers: List<Inner>, around: List<FirRegularClass>) {
-        val supers = c.superTypeRefs.mapNotNull { it.coneTypeOrNull }.filter { it !is ConeErrorType && !it.isAny }
+        val supers = c.superTypeRefs.mapNotNull { it.coneTypeOrNull }.filter { it !is ConeErrorType && !it.isAny && it.classId != StandardClassIds.Annotation }
         val isInterface = c.classKind == ClassKind.INTERFACE || c.classKind == ClassKind.ANNOTATION_CLASS
         val (interfaces, classes) = supers.partition { types.kind(it) == ClassKind.INTERFACE }
         val superClass = if (isInterface) null else classes.firstOrNull()?.let(types::superType)
@@ -98,12 +99,12 @@ class Stubs(private val source: Source, private val facades: Facades, private va
         val access = access(c)
         val signature = types.typeParameters(c.typeParameters) + base.signature + mapped.joinToString("") { it.signature }
         val permitted = permitted(c)
-        val w = newClass(name, access and ACC_STATIC.inv() and ACC_PROTECTED.inv() or (if (isInterface) 0 else ACC_SUPER) or (if (isRecord) ACC_RECORD else 0), signature, base.internalName, mapped.map { it.internalName }, if (isRecord) V16 else if (permitted.isEmpty()) V1_8 else V17)
+        val w = newClass(name, (if (access and ACC_PROTECTED == 0) access else access xor ACC_PROTECTED or ACC_PUBLIC) or (if (isInterface) 0 else ACC_SUPER) or (if (isRecord) ACC_RECORD else 0), signature, base.internalName, mapped.map { it.internalName }, if (isRecord) V16 else if (permitted.isEmpty()) V1_8 else V17)
         for (p in permitted) w.visitPermittedSubclass(p.asString().replace('.', '$'))
         for (o in outers) w.visitInnerClass(o.name, o.outer, o.simple, o.access)
         val nested = c.declarations.filterIsInstance<FirRegularClass>()
         for (n in nested) {
-            val inner = Inner(name + "$" + n.name.asString(), name, n.name.asString(), access(n) or (if (n.status.isInner) 0 else ACC_STATIC))
+            val inner = Inner(name + "$" + n.name.asString(), name, n.name.asString(), access(n) or (if (n.status.isInner) 0 else ACC_STATIC) or (if (n.visibility == Visibilities.Private) ACC_PRIVATE else 0))
             w.visitInnerClass(inner.name, inner.outer, inner.simple, inner.access)
             type(n, inner.name, outers + inner, listOf(c) + around)
         }
@@ -121,7 +122,7 @@ class Stubs(private val source: Source, private val facades: Facades, private va
             w.visitMethod(ACC_PUBLIC or ACC_STATIC, "valueOf", "(Ljava/lang/String;)$self", null, null)
             w.visitMethod(ACC_PUBLIC or ACC_STATIC, "getEntries", "()Lkotlin/enums/EnumEntries;", "()Lkotlin/enums/EnumEntries<$self>;", null)
         }
-        if (c.isData) members.data(c)
+        if (c.isData && c.classKind != ClassKind.OBJECT) members.data(c)
         inherited.add()
         if (c.classKind == ClassKind.ANNOTATION_CLASS) AnnotationClass(c, session, types).write(w, name) { Run.classes.accept(source.path + "\n" + it.first, it.second) }
         w.visitEnd()
