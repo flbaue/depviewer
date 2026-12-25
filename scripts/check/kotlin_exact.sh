@@ -371,6 +371,15 @@ done
 in_module last L.kt 'package l
 class Last'
 views 'test:p.T1.use > main:p.Api.go1' 'test:p.T2.use > main:p.Api.go2'
+for i in 1 2; do   # in both orders
+  in_module m$i K.kt "package p
+$([ $i = 1 ] && echo 'open class A; class B' || echo 'class A; open class B')"
+  P="$A/m$i"; sets_src test/kotlin/T.kt "package p
+class T$i : $([ $i = 1 ] && echo A || echo B)()"
+done
+in_module last L.kt 'package l
+class Last'
+views 'test:p.T1 > main:p.A' 'test:p.T2 > main:p.B'
 }
 # exact_choice: which compiler a scan takes.
 exact_choice() {

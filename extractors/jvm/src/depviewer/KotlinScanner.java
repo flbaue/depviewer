@@ -123,7 +123,7 @@ final class KotlinScanner {
     }
 
     /** The compiler's names of errors in what a class inherits. */
-    private static final Pattern INHERITED = Pattern.compile("OVERRID|NOT_IMPLEMENTED|INHERITED|ACCESS_PRIVILEGE|VIRTUAL_MEMBER");
+    private static final Pattern INHERITED = Pattern.compile("SUPERTYPE|OVERRID|NOT_IMPLEMENTED|INHERITED|ACCESS_PRIVILEGE|VIRTUAL_MEMBER");
 
     /**
      * The places with an error in what a class inherits. The compiler checks that with one view for all places, which has only one
