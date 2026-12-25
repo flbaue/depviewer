@@ -629,3 +629,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-073-chat-one-option-for-compiled-classes]] Chat: One option for compiled classes (ingested)
 - [[SRC-074-chat-report-when-kotlin-is-read-with-another-version]] Chat: Report when Kotlin is read with another version (ingested)
 - [[SRC-075-chat-show-the-kotlin-versions-without-a-mouse]] Chat: Show the Kotlin versions without a mouse (ingested)
+- [[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]] Chat: Show the causes of an incomplete scan without a mouse (ingested)

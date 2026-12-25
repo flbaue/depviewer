@@ -4,8 +4,8 @@ type: functional-requirement
 title: Say how to complete a scan
 status: review
 created: 2026-12-23
-updated: 2026-12-24
-sources: ["[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]
+updated: 2026-12-25
+sources: ["[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]]"]
 related: ["[[FR-145-report-the-gaps-of-a-scan-in-check]]", "[[DT-026-complete]]", "[[FR-147-use-the-project-s-toolchain-on-every-scan]]", "[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]", "[[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]", "[[CC-002-extractor-contract]]", "[[ISS-087-java-loses-common-references-to-kotlin-declarations]]"]
 tags: [functional-requirement]
 stereotype: prose
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-24T23:20:37+00:00"
 ---
 
@@ -46,7 +46,7 @@ For every skipped input and every language with errors, the gaps that [[FR-145-r
 
 - **Terminal.** Every scan prints one note per cause and module, with the suggestion.
 - **JSON.** Each skipped input and each language with errors in `gaps` carries its causes, each with `code`, `message` and `fix`. The reports of `query` get the same `gaps` as those of `check`, so MCP has them too.
-- **Viewer.** The tooltip of the *incomplete* mark names the causes and what to try.
+- **Viewer.** The tooltip of the *incomplete* mark names the causes and what to try. The section Scan of the overview has the same text, so that it can be read without a mouse, and lists each skipped module with its language, the reason and what to try ([[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]]).
 - **Docs.** A page "Incomplete results" explains each code. `docs/agents.md` tells agents that no violations on an incomplete scan prove nothing, to try the fix and scan again, and otherwise to report the gap. The code `java-kotlin-references` of v0.6 is gone, because `javac` now knows the project's Kotlin code ([[FR-052-analyse-kotlin-with-the-kotlin-compiler]]).
 
 When a library or package is missing, the other errors of a file that uses it count towards that cause. The same goes for a file that uses skipped Kotlin code. A file that uses none keeps `other-errors`.
@@ -67,6 +67,9 @@ depviewer only suggests a command and never runs it ([[CON-015-a-scan-uses-the-p
 - [x] With a Dart SDK but a failing `dart pub get` for the extractor, a project with a Dart package gives `extractor-not-prepared`, not `toolchain-missing`.
 - [x] When depviewer's extractor crashes or prints a broken result, its modules give `extractor-failed`.
 - [x] A complete scan has no cause in any report.
+- [ ] The section Scan of the overview shows the causes of a language with errors, with the module and what to try, as visible text.
+- [ ] It lists each skipped module with its language, the reason and what to try, also when nothing of that language was scanned.
+- [ ] It names no cause and no skipped module for a complete scan, and shows HTML in a name as text.
 - [x] A check fails when a code of the core is missing in the docs page.
 
 ## Hierarchy
