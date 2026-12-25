@@ -48,14 +48,17 @@ final class KotlinCompiler {
         Unusable(String message, Throwable cause) { super(message, cause); }
     }
 
+    /** Whether a version is in the range; its patch does not count. */
+    static boolean inRange(String version) { return version.matches("2\\.[2-5](\\D.*)?"); }
+
     /** The build of the plugin for a version, or null if it is outside the range. */
     static String build(String version) {
+        if (!inRange(version)) return null;
         String[] p = version.split("[.-]");
         try {
-            int major = Integer.parseInt(p[0]), minor = Integer.parseInt(p[1]), patch = p.length > 2 ? Integer.parseInt(p[2]) : 0;
-            if (major != 2 || minor < 2 || minor > 5) return null;
+            int minor = Integer.parseInt(p[1]), patch = p.length > 2 ? Integer.parseInt(p[2]) : 0;
             return minor >= 4 ? "2.4" : minor == 3 && patch >= 20 ? "2.3" : "2.2";
-        } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+        } catch (NumberFormatException e) {
             return null;
         }
     }

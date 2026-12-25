@@ -13,6 +13,7 @@ gap  skipped  shop (dart): no supported Dart SDK found (install Dart 3.11 or lat
 gap  empty  example.com/tools (go): every file was left out, the messages of the scan say why
 gap  errors  java: 5 (java-library-missing)
 gap  not recorded  go: side-effect imports
+gap  version  legacy (kotlin): The project declares Kotlin 2.2.21, but its code was read with Kotlin 2.4.0 from the PATH. Build the project once, …
 errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 0
 ```
 
@@ -22,6 +23,7 @@ errors: 0, warnings: 0, baselined: 0, resolved: 0, overlaps: 0
 | `empty` | A module was scanned, but no file of the language is in the model. The usual reason is normal: Go build constraints leave every file out. Files that do not parse are another. The messages of the scan say which it was. | never |
 | `errors` | The errors that the language's tool reported, with their number. The codes in parentheses are the [causes](#how-to-complete-a-scan). The dependencies of the code with errors can be missing. | only with `--require-complete` |
 | `not recorded` | A kind of dependency that depviewer never records for the language ([languages](languages.md)). | never |
+| `version` | Kotlin code that was read with [another version](#kotlin-read-with-another-version) than its modules declare. No code is missing. | never |
 
 A model that an earlier version of depviewer wrote does not say what was skipped. `check --model` then
 reports `gap  skipped  unknown` and exits 2 too. Scan again to get a model that says it.
@@ -29,8 +31,8 @@ reports `gap  skipped  unknown` and exits 2 too. Scan again to get a model that 
 A folder you leave out with `--exclude` or the `"exclude"` list of the architecture file is no gap. Neither is a package or module without any file to scan, such as
 one that has only tests when you pass `--no-tests`.
 
-The JSON report has the gaps in the field `gaps`, with the lists `skipped`, `empty`, `errors` and
-`limits` ([schema](schemas.md)). `skipped` is `null` when it is unknown. The JSON answers of `query` and the
+The JSON report has the gaps in the field `gaps`, with the lists `skipped`, `empty`, `errors`,
+`limits` and `versions` ([schema](schemas.md)). `skipped` and `versions` are `null` when they are unknown. The JSON answers of `query` and the
 tools of the MCP server have the same field. The SARIF report has them as
 notifications of the run (`invocations[0].toolExecutionNotifications`), so they annotate no line of code.
 
@@ -58,6 +60,24 @@ marked *incomplete*. depviewer never runs a suggested command itself.
 When a library or package is missing, the file's other errors count towards that cause.
 
 A model that an earlier version wrote names no causes.
+
+## Kotlin read with another version
+
+One Kotlin compiler reads all modules of a scan ([which one](languages.md#kotlin)). It can resolve the same code to
+other declarations than the project's own version does. The scan, the reports and the tooltip of Kotlin in the viewer
+therefore name each module whose declared version differs from the one used, such as 2.2 and 2.4. A difference only in
+the patch version, such as 2.2.0 and 2.2.21, is not reported. The exit code never changes because of it.
+
+| Case | What to try |
+|---|---|
+| depviewer does not support the declared version. The entry names the supported range. | Nothing. |
+| depviewer can read no declared version, for example because a convention plugin or a parent POM outside the project sets it. | Set `DEPVIEWER_KOTLIN` to a compiler of the project's version. If it is set already, there is nothing to do: depviewer cannot compare the versions. |
+| Another module declares a newer supported version. | Nothing, because one compiler reads all modules. |
+| `DEPVIEWER_KOTLIN` chose another version. | Unset it, or set it to a compiler of the declared version. |
+| The declared compiler is not in the cache of Gradle or Maven. | Build the project once and scan again. |
+
+In the JSON reports each entry of `gaps.versions` has the fields `language`, `declared` (`null` when it is unknown), `used`, `source`
+(`override`, `project` or `path`), `modules`, `message` and `fix`. The list is `null` for a model of v0.6 or earlier.
 
 ## Exit code 2 with a report
 

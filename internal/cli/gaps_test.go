@@ -68,7 +68,7 @@ func TestSkippedInputFailsTheCheck(t *testing.T) {
 	if code != 2 {
 		t.Errorf("json: exit %d", code)
 	}
-	hasAll(t, "json", out, `"gaps":{"skipped":[{"module":"app","language":"dart","reason":"no supported Dart SDK found","causes":[]}],"empty":[],"errors":[],"limits":[]}`, `"summary":{"error":1,`)
+	hasAll(t, "json", out, `"gaps":{"skipped":[{"module":"app","language":"dart","reason":"no supported Dart SDK found","causes":[]}],"empty":[],"errors":[],"limits":[],"versions":[]}`, `"summary":{"error":1,`)
 	code, out, _ = scanWith("check", "--rules", broken, "--model", m, "--format", "sarif")
 	if code != 2 {
 		t.Errorf("sarif: exit %d", code)
@@ -235,7 +235,7 @@ func TestCausesInTheReports(t *testing.T) {
 	m := gapModel(t, `{"module": "app", "language": "dart", "reason": "r", "causes": [`+cause+`, 7, {"code": 1}]}, {"module": "b", "language": "go", "reason": "r"}`,
 		`{"language": "java", "modules": ["m"], "errors": 2, "causes": [`+cause+`]}, {"language": "java", "modules": ["m"], "errors": 1, "causes": [`+cause+`]}`)
 	const gaps = `"gaps":{"skipped":[{"module":"app","language":"dart","reason":"r","causes":[` + cause + `]},{"module":"b","language":"go","reason":"r","causes":[]}],` +
-		`"empty":[],"errors":[{"language":"java","count":3,"causes":[` + cause + `]}],"limits":[]}`
+		`"empty":[],"errors":[{"language":"java","count":3,"causes":[` + cause + `]}],"limits":[],"versions":[]}`
 	_, out, _ := scanWith("check", "--rules", writeArch(t, forbidNone), "--model", m, "--format", "json")
 	hasAll(t, "check", out, gaps)
 	for _, q := range [][]string{{"dependents", "package:b"}, {"path", "package:a", "package:b"}, {"cycles"}, {"allowed", "package:a", "package:b", "--rules", writeArch(t, forbidNone)}} {

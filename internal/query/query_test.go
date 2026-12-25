@@ -352,7 +352,7 @@ func TestJSON(t *testing.T) {
 	a := &Answer{Command: "dependencies", Selectors: []string{"type:a.A"}, Level: "type", Elements: q.Dependencies(sel(t, q, "type:a.A"), "")}
 	got := jsonv.Write(q.JSON(model, a))
 	for _, want := range []string{
-		`{"format":1,"title":"t","generated":"2026-12-06 10:00","analysis":[{"language":"java","modules":["m"],"exact":true}],"gaps":{"skipped":null,"empty":[],"errors":[],"limits":[]},"command":"dependencies","selectors":["type:a.A"],"level":"type","elements":[`,
+		`{"format":1,"title":"t","generated":"2026-12-06 10:00","analysis":[{"language":"java","modules":["m"],"exact":true}],"gaps":{"skipped":null,"empty":[],"errors":[],"limits":[],"versions":null},"command":"dependencies","selectors":["type:a.A"],"level":"type","elements":[`,
 		`{"key":"T:m:a.sub.S","q":"a.sub.S","path":"src/a/sub/S.java","kind":"class","test":false,"dependencies":[{"from":{"q":"a.A","path":"src/a/A.java"},"to":{"q":"a.sub.S","path":"src/a/sub/S.java"},"kind":"uses","lines":[9],"count":1,"exact":true,"test":false}]}`,
 		`{"key":"XT:java.util.List","q":"java.util.List","kind":"ext-type","test":false,"dependencies":[{"from":{"q":"a.A.run()","path":"src/a/A.java"},"to":{"q":"java.util.List"},"kind":"uses","lines":[6,8],"count":2,"exact":true,"test":false}]}`,
 	} {

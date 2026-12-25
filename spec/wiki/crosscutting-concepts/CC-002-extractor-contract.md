@@ -4,7 +4,7 @@ type: crosscutting-concept
 title: Extractor contract
 status: review
 created: 2026-11-27
-updated: 2026-12-24
+updated: 2026-12-25
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]
 related: ["[[CC-009-fragment-format]]", "[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]", "[[BB-005-json-reader]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]", "[[FR-148-say-how-to-complete-a-scan]]"]
 tags: [crosscutting-concept]
@@ -57,6 +57,6 @@ The core rejects a fragment whose `contract` is not 1 and skips the run's module
 
 **Required extractor.** The jvm extractor ([[BB-011-jvm-extractor]]) is the exception to every "skipped" above: a scan or `check` without Java and Kotlin would look clean. If no JDK can run it, the binary was built without it ([[FR-108-build-depviewer-from-a-clone-like-a-release]]), it speaks another contract, fails or prints a fragment the core rejects, the scan stops with an error and writes no model, and `check` exits 2.
 
-**Kotlin's compiler.** The jvm extractor needs a second toolchain for Kotlin code. The core passes its candidates, the first choice first, as the option `kotlin`: `[{version, source, path, jars}]`. The extractor takes the first one it supports and names the others on stderr. `languages` records the one it took. Without one it leaves the Kotlin code out, with `skipped` and the cause `toolchain-missing` for `kotlin`, and Java is still scanned ([[FR-052-analyse-kotlin-with-the-kotlin-compiler]]).
+**Kotlin's compiler.** The jvm extractor needs a second toolchain for Kotlin code. The core passes its candidates, the first choice first, as the option `kotlin`: `[{version, source, path, jars}]`. The extractor takes the first one it supports and names the others on stderr. `languages` records the one it took, with three more fields: `range`, the supported versions as text, `supported`, the versions among the candidates that are in it, and `read`, the modules with a file that the compiler read. The core compares the declared versions with them ([[FR-164-report-when-kotlin-is-read-with-another-version]]). Without one it leaves the Kotlin code out, with `skipped` and the cause `toolchain-missing` for `kotlin`, and Java is still scanned ([[FR-052-analyse-kotlin-with-the-kotlin-compiler]]).
 
 **Conformance.** `DEPVIEWER_FRAGMENTS=<folder>` keeps every run's request and raw fragment. `test/checks/contract.py <request> <fragment>` checks one run without knowing its language: the contract version, the shape, unique ids, parents before children, allowed node and edge kinds, every edge endpoint known, lines inside their file, and every file in a module and a file of the request. `scripts/check.sh` runs it on every extractor's run over its fixture, and first on broken fragments it must reject.

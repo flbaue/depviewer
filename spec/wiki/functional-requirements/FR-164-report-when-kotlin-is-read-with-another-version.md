@@ -5,8 +5,8 @@ title: Report when Kotlin is read with another version
 status: draft
 created: 2026-12-25
 updated: 2026-12-25
-sources: ["[[SRC-074-chat-report-when-kotlin-is-read-with-another-version]]"]
-related: []
+sources: ["[[SRC-074-chat-report-when-kotlin-is-read-with-another-version]]", "[[SRC-075-chat-show-the-kotlin-versions-without-a-mouse]]"]
+related: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: []
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-25T20:51:00+00:00"
 ---
 
 # Report when Kotlin is read with another version
@@ -38,13 +38,13 @@ The reports say when the Kotlin code of a module was read with another minor ver
   - An override chose the compiler: unset or change `DEPVIEWER_KOTLIN`.
   - Otherwise: build the project once.
 - **Several declarations** for one module, such as 2.2 in its own build file and 2.4 in the root or `buildSrc`: the nearest one to the module's folder counts.
-- **The scan chooses by the same rule.** Of the nearest declarations of all modules, the newest supported one reads the code. Until this is built, the scan takes the newest of all declarations up to the root of the project. This changes [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], which gets a sentence on it when this is built.
+- **The scan chooses by the same rule.** Of the nearest declarations of all modules, the newest supported one reads the code. This changed [[FR-052-analyse-kotlin-with-the-kotlin-compiler]].
 - **Several modules:** one compiler reads all of them. Each declared version that differs is one entry with its modules. Modules that declare the version used are not listed.
 - **An override** is listed like any other choice, and named as the source.
 - **Unknown version:** when depviewer can read no declared version for a module, the entry says so and names the version used. This is the case when a Gradle convention plugin or a parent POM outside the project sets it, or when there is no build file at all.
 - **Where:** the output of the scan, the text, JSON and SARIF reports of `check` and the JSON of `query`, so MCP has it too. In JSON it is a list of its own in `gaps` ([[FR-145-report-the-gaps-of-a-scan-in-check]]), and `format` stays 1. It is no cause of an incomplete scan ([[FR-148-say-how-to-complete-a-scan]]).
 - **Model:** it carries the declared versions, so `check --model` reports the same. For a model of v0.6 or earlier, which has none, the list is `null` in JSON, and the text report says nothing.
-- **Viewer:** the tooltip of Kotlin in the header says it. The language gets no incomplete mark, because all of its code was read.
+- **Viewer:** the tooltip of Kotlin in the header says it, and so does the section Scan of the overview, as text, so that it can be read without a mouse ([[SRC-075-chat-show-the-kotlin-versions-without-a-mouse]]). The language gets no incomplete mark, because all of its code was read.
 - **Exit code:** it never changes, also not with `--require-complete`.
 
 Kotlin code that was skipped has no such entry, because no version read it.
@@ -65,6 +65,7 @@ Kotlin code that was skipped has no such entry, because no version read it.
 - [ ] When `app` declares 2.4.0 and `legacy` 2.2.21, and only 2.2.21 is in the cache, the entry of `app` advises to build. When neither is and the `PATH` has 2.5, `app` gets that advice and `legacy` gets none.
 - [ ] For a model of v0.6, the JSON of `check --model` has `null`, and the text report does not mention it.
 - [ ] The viewer's tooltip of Kotlin names both versions, and the header shows no incomplete mark.
+- [ ] The section Scan of the overview names the declared version, the version used, the modules and what to try as visible text, and nothing when no version differs.
 - [ ] A project without Kotlin, and one whose Kotlin code was skipped, has no entry.
 
 ## Hierarchy

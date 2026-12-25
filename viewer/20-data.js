@@ -101,11 +101,14 @@ const langLabel = l => LANG_LABEL[l] || String(l);
 function languages() {
   const langs = new Map();
   for (const a of D.analysis) {
-    const l = langs.get(a.language) || { exact: true, errors: 0, causes: [] };
-    langs.set(a.language, { exact: l.exact && a.exact !== false, errors: l.errors + (Number(a.errors) || 0), causes: [...l.causes, ...(Array.isArray(a.causes) ? a.causes : [])] });
+    const l = langs.get(a.language) || { exact: true, errors: 0, causes: [], versions: [] };
+    langs.set(a.language, { exact: l.exact && a.exact !== false, errors: l.errors + (Number(a.errors) || 0), causes: [...l.causes, ...(Array.isArray(a.causes) ? a.causes : [])],
+      versions: [...l.versions, ...(Array.isArray(a.declared) ? a.declared.filter(d => d && d.message) : [])] });
   }
   return langs;
 }
+// Code that another version read than its modules declare. All of it was read, so there is no mark (spec FR-164).
+const versionLines = langs => [...langs].flatMap(([l, { versions }]) => versions.map(d => `${(d.modules || []).join(', ')} (${langLabel(l)}): ${d.message}${d.fix ? ` ${d.fix}` : ''}`));
 function showLanguages() {
   const el = $('#langs'), langs = languages();
   const count = n => `${n} error${n === 1 ? '' : 's'}`;
@@ -121,7 +124,7 @@ function showLanguages() {
   const failed = [...langs].filter(([, l]) => l.errors).map(([l, { errors, causes }]) => `${langLabel(l)} reported ${count(errors)}, so references can be missing or unresolved.${[...why(causes)].join('')}`);
   // A model of an earlier version names no causes.
   if (langs.has('kotlin') && langs.has('java') && langs.get('java').errors && !langs.get('java').causes.length) failed.push('Java errors for references to Kotlin are expected: javac does not see Kotlin, and depviewer matches those references by name.');
-  el.title = ['Analysed languages' + (approx.length ? `. ${approx.join(', ')} ${approx.length > 1 ? 'are' : 'is'} resolved by name: a few references can be missing.` : failed.length ? '.' : ', all resolved exactly.'), ...failed].join(' ');
+  el.title = ['Analysed languages' + (approx.length ? `. ${approx.join(', ')} ${approx.length > 1 ? 'are' : 'is'} resolved by name: a few references can be missing.` : failed.length ? '.' : ', all resolved exactly.'), ...failed, ...versionLines(langs)].join(' ');
 }
 
 // One details line per language of a module: tool, version, source and extractor.

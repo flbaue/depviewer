@@ -62,7 +62,8 @@ func scan(o *options, log io.Writer) error {
 }
 
 // summary prints the size of the model, the file it went to unless that is temporary (spec FR-078),
-// the errors the toolchains other than the jvm one reported, and why the scan is not complete (spec FR-148).
+// the errors the toolchains other than the jvm one reported, why the scan is not complete (spec FR-148)
+// and which Kotlin code another version read than the declared one (spec FR-164).
 func summary(log io.Writer, m *model.Model, out string, tcs []*toolchain.Toolchain) {
 	types, members, deps := m.Counts()
 	to := ""
@@ -76,7 +77,7 @@ func summary(log io.Writer, m *model.Model, out string, tcs []*toolchain.Toolcha
 		}
 		_, _ = fmt.Fprintf(log, "note: %d %s errors reported by the %s toolchain\n", tc.Errors, tc.Label, tc.Label)
 	}
-	for _, note := range arch.CauseNotes(m.Skipped, m.Analysis) {
+	for _, note := range append(arch.CauseNotes(m.Skipped, m.Analysis), arch.VersionNotes(m.Analysis)...) {
 		_, _ = fmt.Fprintln(log, note)
 	}
 }
@@ -290,15 +291,16 @@ func (f *found) sourceRoots() []any {
 	return l
 }
 
-// kotlinProjects are the folders of the projects with a Kotlin file.
-func (f *found) kotlinProjects() []string {
-	var dirs []string
+// kotlinProjects are the modules with a Kotlin file.
+func (f *found) kotlinProjects() []toolchain.KotlinProject {
+	var out []toolchain.KotlinProject
 	for _, path := range f.kotlin {
-		if d := f.roots[f.rootOf[path]].ProjectDir; !slices.Contains(dirs, d) {
-			dirs = append(dirs, d)
+		r := f.roots[f.rootOf[path]]
+		if p := (toolchain.KotlinProject{Module: r.Module, Dir: r.ProjectDir}); !slices.Contains(out, p) {
+			out = append(out, p)
 		}
 	}
-	return dirs
+	return out
 }
 
 // leftOutFiles are the files left out for another one with their path, for the jvm extractor: a compiled
@@ -325,8 +327,8 @@ func toolchains(o *options, f *found, res toolchain.Resources, m *model.Model, l
 	jvm := toolchain.New("jvm", "Java/Kotlin", res, m, log)
 	jvm.Required = true
 	jvm.Options.Set("sourceRoots", f.sourceRoots())
-	if dirs := f.kotlinProjects(); len(dirs) > 0 {
-		jvm.Options.Set("kotlin", toolchain.KotlinCompilers(dirs))
+	if projects := f.kotlinProjects(); len(projects) > 0 {
+		jvm.UseKotlin(projects)
 	}
 	if o.hasCP {
 		jvm.Options.Set("classpath", o.cp)

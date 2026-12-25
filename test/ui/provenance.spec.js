@@ -66,3 +66,35 @@ test('FR-119, FR-148: Dart is incomplete before dart pub get and unmarked after 
   await expect(page.locator('#langs')).toHaveText('Dart');
   await expect(page.locator('#langs')).toHaveAttribute('title', 'Analysed languages, all resolved exactly.');
 });
+
+// A copy of the fixture's page whose Kotlin code has no errors and was read with the given declared versions.
+function declaring(info, declared) {
+  const entry = /("language":"kotlin",[^{]*?)"version":"[^"]*","source":"\w+","exact":true,"errors":\d+,"causes":\[.*?\],"declared":\[.*?\],"extractor"/;
+  const html = fs.readFileSync(path.join(build, 'fixture.html'), 'utf8'), file = info.outputPath('declaring.html');
+  expect(html).toMatch(entry);
+  fs.writeFileSync(file, html.replace(entry, (_, start) => `${start}"version":"2.4.0","source":"path","exact":true,"declared":${JSON.stringify(declared)},"extractor"`));
+  return 'file://' + file;
+}
+
+test('FR-164: the tooltip of Kotlin names the declared and the used version, without a mark', async ({ page }, info) => {
+  const message = 'The project declares Kotlin 2.2.21, but its code was read with Kotlin 2.4.0 from the PATH.';
+  await page.goto(declaring(info, [{ version: '2.4.0', modules: ['app'] }, { version: '2.2.21', modules: ['fixture', 'legacy'], message, fix: 'Build it.' }]));
+  const langs = page.locator('#langs');
+  await expect(langs).toHaveText(/^Java \(incomplete: \d+ errors\) · Kotlin$/);
+  await expect(langs).toHaveAttribute('title', new RegExp(`fixture, legacy \\(Kotlin\\): ${message.replace(/\./g, '\\.')} Build it\\.$`));
+  await page.goto(declaring(info, [{ version: '2.4.0', modules: ['fixture'] }]));
+  await expect(langs).toHaveText(/· Kotlin$/);
+  expect(await langs.getAttribute('title')).not.toContain('declares');
+});
+
+test('FR-164: the section Scan names the versions as text', async ({ page }, info) => {
+  const message = 'The project declares Kotlin 2.2.21, but its code was read with Kotlin 2.4.0 from the PATH.';
+  await page.goto(declaring(info, [{ version: '2.4.0', modules: ['app'] }, { version: '2.2.21', modules: ['fixture', '<b>x</b>'], message, fix: 'Build it.' }]));
+  const scan = page.locator('#pbody .scan');
+  await expect(scan.getByText(`fixture, <b>x</b> (Kotlin): ${message} Build it.`, { exact: true })).toBeVisible();
+  await expect(scan.locator('b')).toHaveCount(0);
+  await expect(scan.locator('li', { hasText: 'Kotlin: complete' })).toBeVisible();
+  await page.goto(declaring(info, [{ version: '2.4.0', modules: ['fixture'] }]));
+  await expect(scan.locator('li', { hasText: 'Kotlin: complete' })).toBeVisible();
+  await expect(scan).not.toContainText('declares');
+});

@@ -135,6 +135,8 @@ violations prove nothing:
 
 Kotlin code needs a Kotlin compiler. Without one its modules are in `skipped` with the cause `toolchain-missing`:
 build the project once, so that its compiler is in the cache of Gradle or Maven, or set `DEPVIEWER_KOTLIN`.
+`gaps.versions` lists Kotlin code that another version read than its modules declare. No code is missing then, but some
+dependencies can differ from what the project's own compiler finds. Each entry has a `message` and a `fix`.
 
 The violations you added have `"baselined": false`:
 

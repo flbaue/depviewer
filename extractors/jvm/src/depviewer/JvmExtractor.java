@@ -166,8 +166,15 @@ final class JvmExtractor {
         if (!javaModules.isEmpty()) languages.add(language("java", javaModules, "javac", System.getProperty("java.version"), null, errors.count));
         List<Object> causes = errors.count > 0 ? errors.causes() : new ArrayList<>(), skipped = new ArrayList<>();
         KotlinCompiler.Found used = kotlin.compiler;
-        if (used != null) languages.add(language("kotlin", kotlin.modules(), "kotlinc", used.version(), used.source(), ktErrors));
-        else for (String m : kotlin.modules()) {
+        if (used != null) {
+            Map<String, Object> l = language("kotlin", kotlin.modules(), "kotlinc", used.version(), used.source(), ktErrors);
+            l.put("range", KotlinCompiler.RANGE);   // the core compares the declared versions with it (spec FR-164)
+            Set<Object> supported = new LinkedHashSet<>();
+            for (KotlinCompiler.Found c : compilers) if (KotlinCompiler.inRange(c.version())) supported.add(c.version());
+            l.put("supported", new ArrayList<>(supported));
+            l.put("read", new ArrayList<Object>(kotlin.readModules()));
+            languages.add(l);
+        } else for (String m : kotlin.modules()) {
             Map<String, Object> s = new LinkedHashMap<>();
             s.put("module", m);
             s.put("language", "kotlin");

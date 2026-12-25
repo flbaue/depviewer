@@ -171,5 +171,6 @@ function scanHtml() {
   const old = !langs.size && D.errors ? `<p class="help">The scan reported ${D.errors} compile errors.</p>` : '';
   if (!list.length && !old) return '';
   return `<section class="scan"><h3>Scan</h3>${list.length ? `<ul>${list.join('')}</ul>` : old}` +
+    versionLines(langs).map(v => `<p class="help">${esc(v)}</p>`).join('') +
     `${D.errors ? '<p class="help">References that could not be resolved are listed under External › (unresolved).</p>' : ''}</section>`;
 }

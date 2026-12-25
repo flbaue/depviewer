@@ -39,7 +39,7 @@
     "gaps": {
       "description": "What the scan did not see. null when no view has rules or patterns, because then no code is read.",
       "type": ["object", "null"],
-      "required": ["skipped", "empty", "errors", "limits"],
+      "required": ["skipped", "empty", "errors", "limits", "versions"],
       "properties": {
         "skipped": {
           "description": "The modules that were not scanned. null when the model does not say, because an earlier version wrote it.",
@@ -75,6 +75,23 @@
             "type": "object",
             "required": ["language", "kind"],
             "properties": { "language": {"type": "string"}, "kind": {"type": "string"} }
+          }
+        },
+        "versions": {
+          "description": "Kotlin code that a compiler of another minor version read than its modules declare. No code is missing because of it. null when the model does not say, because an earlier version wrote it.",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "required": ["language", "declared", "used", "source", "modules", "message", "fix"],
+            "properties": {
+              "language": {"type": "string"},
+              "declared": { "description": "The version the modules declare. null when depviewer can read none.", "type": ["string", "null"] },
+              "used": { "description": "The version that read the code.", "type": "string" },
+              "source": { "description": "Where that compiler was found: override, project or path.", "type": "string" },
+              "modules": { "type": "array", "items": {"type": "string"}, "minItems": 1 },
+              "message": { "description": "What happened.", "type": "string" },
+              "fix": { "description": "What to try. null when there is nothing to do.", "type": ["string", "null"] }
+            }
           }
         }
       }
@@ -234,6 +251,20 @@
         "exact": { "description": "false for a language that is resolved by name, as Kotlin is in a model of v0.6 or older.", "type": "boolean" },
         "errors": { "description": "The errors the tool reported. Left out at 0.", "type": "integer", "minimum": 1 },
         "causes": { "description": "Why there are errors. Left out without errors.", "allOf": [{ "$ref": "#/definitions/causes" }] },
+        "declared": {
+          "description": "The versions the modules declare, for Kotlin. Left out when the model does not say.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["version", "modules"],
+            "properties": {
+              "version": { "description": "null when depviewer can read none.", "type": ["string", "null"] },
+              "modules": { "type": "array", "items": {"type": "string"} },
+              "message": { "description": "Only when another minor version read the code.", "type": "string" },
+              "fix": { "type": ["string", "null"] }
+            }
+          }
+        },
         "extractor": {
           "type": "object",
           "required": ["name", "version"],

@@ -5,45 +5,69 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 )
 
-// declaredKotlin are the versions of the Kotlin plugin that the builds of the projects declare, the newest
-// first. They are read from the text of the build files. No build tool runs (ISS-006).
-func declaredKotlin(dirs []string) []string {
-	var out []string
+// declaredBy reads the version of the Kotlin plugin that each project's build declares: the nearest one to its
+// folder that can be read, up to the root of the build. In a folder its own build file comes before what it
+// shares with other projects. They are read from the text of the build files. No build tool runs (ISS-006).
+func declaredBy(projects []KotlinProject) []kotlinModule {
+	out := make([]kotlinModule, len(projects))
 	read := map[string]kotlinBuild{} // projects share the folders above them
-	for _, dir := range dirs {
-		var props, wanted []string
-		for ; ; dir = filepath.Dir(dir) {
-			b, ok := read[dir]
-			if !ok {
-				b = kotlinIn(dir)
-				read[dir] = b
-			}
-			props, wanted = append(props, b.props...), append(wanted, b.wanted...)
-			if b.root || filepath.Dir(dir) == dir {
-				break
-			}
-		}
-		for _, w := range wanted {
-			if v := resolved(w, props, map[string]bool{}); v != "" && !slices.Contains(out, v) {
-				out = append(out, v)
-			}
-		}
+	for i, p := range projects {
+		out[i] = kotlinModule{p.Module, nearestKotlin(p.Dir, read)}
 	}
-	slices.SortStableFunc(out, func(a, b string) int { return compareVersions(b, a) })
 	return out
 }
 
+// nearestKotlin is the version a project declares, "" if none can be read. read keeps the folders read before.
+func nearestKotlin(dir string, read map[string]kotlinBuild) string {
+	var props []string // of all folders: a parent can declare a version that a variable of the project sets
+	var wanted [][]string
+	var managed [][]string // of Maven: these count after the plugins in use
+	unversioned := false
+	for ; ; dir = filepath.Dir(dir) {
+		b, ok := read[dir]
+		if !ok {
+			b = kotlinIn(dir)
+			read[dir] = b
+		}
+		props, wanted = append(props, b.props...), append(wanted, b.own, b.shared)
+		managed, unversioned = append(managed, b.managed), unversioned || b.unversioned
+		if b.root || filepath.Dir(dir) == dir {
+			break
+		}
+	}
+	for _, near := range append(wanted, managed...) {
+		if v := newestOf(near, props); v != "" {
+			return v
+		}
+	}
+	if unversioned {
+		return newestOf([]string{"kotlin.version"}, props) // the property of Spring Boot's parent
+	}
+	return ""
+}
+
+// newestOf is the newest version among what files declare, "" if none can be read.
+func newestOf(wanted, props []string) string {
+	newest := ""
+	for _, w := range wanted {
+		if v := resolved(w, props, map[string]bool{}); v != "" && (newest == "" || compareVersions(v, newest) > 0) {
+			newest = v
+		}
+	}
+	return newest
+}
+
 // kotlinBuild is what the build files of a folder say: their texts, which can set variables, what they declare
-// as the version of the Kotlin plugin, a version or the name of a variable, and whether the folder is the root
-// of a build or of a repository.
+// as the version of the Kotlin plugin, a version or the name of a variable, in the folder's own build file and in
+// the files it shares with the projects below it, and whether the folder is the root of a build or of a repository.
+// managed is what the pluginManagement of a pom declares, unversioned that its plugin has no version.
 type kotlinBuild struct {
-	props, wanted []string
-	root          bool
+	props, own, shared, managed []string
+	unversioned, root           bool
 }
 
 var gradleFiles = []string{"build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle",
@@ -66,31 +90,39 @@ var (
 	catalogVersion = regexp.MustCompile(`version\s*=\s*` + text)
 	variable       = regexp.MustCompile(`^\$?\{?([A-Za-z_][\w.-]*)\}?$`)
 	number         = regexp.MustCompile(`^\d+\.\d+`)
+	// A version up to a character none has: the reports print it, and Gradle has 2.2.21!! for a strict one.
+	wholeVersion = regexp.MustCompile(`^\d+\.\d+[\w.+-]*`)
 )
 
 // kotlinIn reads the build files of a folder.
 func kotlinIn(dir string) kotlinBuild {
-	var props, wanted []string
-	root := false
+	var b kotlinBuild
 	for _, name := range gradleFiles {
 		if s := comments.ReplaceAllString(textOf(dir, name), " "); s != "" {
-			props, wanted = append(props, s), append(wanted, inGradle(s)...)
+			b.props = append(b.props, s)
+			if strings.HasPrefix(name, "build.gradle") {
+				b.own = append(b.own, inGradle(s)...)
+			} else {
+				b.shared = append(b.shared, inGradle(s)...)
+			}
 		}
 	}
 	if s := hashComments.ReplaceAllString(textOf(dir, "gradle.properties"), ""); s != "" {
-		props = append(props, s)
+		b.props = append(b.props, s)
 	}
 	if s := hashComments.ReplaceAllString(textOf(dir, "gradle/libs.versions.toml"), ""); s != "" {
-		props, wanted = append(props, s), append(wanted, inCatalog(s)...)
+		b.props, b.shared = append(b.props, s), append(b.shared, inCatalog(s)...)
 	}
 	if file := filepath.Join(dir, "pom.xml"); isRegular(file) {
-		p, w := inPom(readPom(file))
-		props, wanted = append(props, p), append(wanted, w...)
+		p := readPom(file)
+		used, unversioned := pluginVersions(p.Plugins)
+		managed, _ := pluginVersions(p.Managed)
+		b.props, b.own, b.managed, b.unversioned = append(b.props, propsOf(p)), append(b.own, used...), managed, unversioned
 	}
 	for _, name := range []string{"settings.gradle.kts", "settings.gradle", ".git"} {
-		root = root || exists(filepath.Join(dir, name))
+		b.root = b.root || exists(filepath.Join(dir, name))
 	}
-	return kotlinBuild{props, wanted, root}
+	return b
 }
 
 // textOf is the text of a file in a folder, "" if there is none.
@@ -153,23 +185,34 @@ func inCatalogTables(s string) (wanted []string) {
 	return wanted
 }
 
-func inPom(p pom) (props string, wanted []string) {
+// propsOf are the properties of a pom, one in a line.
+func propsOf(p pom) (props string) {
 	for _, e := range p.Properties.All {
 		props += e.XMLName.Local + "=" + strings.TrimSpace(e.Value) + "\n"
 	}
-	for _, a := range slices.Concat(p.Plugins, p.Managed) {
-		if a.Artifact == "kotlin-maven-plugin" {
-			wanted = append(wanted, cmp.Or(strings.TrimSpace(a.Version), "kotlin.version")) // the property of Spring Boot's parent
+	return props
+}
+
+// pluginVersions are the versions of the Kotlin plugin among the plugins of a pom, and whether one has none.
+func pluginVersions(plugins []pomArtifact) (wanted []string, unversioned bool) {
+	for _, a := range plugins {
+		if a.Artifact != "kotlin-maven-plugin" {
+			continue
+		}
+		if v := strings.TrimSpace(a.Version); v != "" {
+			wanted = append(wanted, v)
+		} else {
+			unversioned = true
 		}
 	}
-	return props, wanted
+	return wanted, unversioned
 }
 
 // resolved is a version, or that of the variable it names: `name = "2.2.0"`, `name=2.2.0` or `set("name", "2.2.0")`
 // in one of the texts. A variable can name another one; tried are those that were looked up.
 func resolved(wanted string, props []string, tried map[string]bool) string {
-	if number.MatchString(wanted) {
-		return wanted
+	if v := wholeVersion.FindString(wanted); v != "" {
+		return v
 	}
 	m := variable.FindStringSubmatch(wanted)
 	if m == nil || tried[wanted] {

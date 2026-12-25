@@ -5,8 +5,8 @@ title: Analyse Kotlin with the Kotlin compiler
 status: review
 created: 2026-11-27
 updated: 2026-12-25
-sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv]]", "[[SRC-054-chat-the-open-gaps-of-m5]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
-related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-087-java-loses-common-references-to-kotlin-declarations]]"]
+sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv]]", "[[SRC-054-chat-the-open-gaps-of-m5]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]", "[[SRC-074-chat-report-when-kotlin-is-read-with-another-version]]"]
+related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-087-java-loses-common-references-to-kotlin-declarations]]", "[[FR-164-report-when-kotlin-is-read-with-another-version]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -17,7 +17,7 @@ lane: backbone
 order: 1
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-25T18:22:01+00:00"
+delivery-checked: "2026-12-25T19:56:24+00:00"
 ---
 
 # Analyse Kotlin with the Kotlin compiler
@@ -30,7 +30,7 @@ Requested in [[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-co
 
 Kotlin with the Kotlin compiler is analysed by an extractor inside the `jvm` extractor, for the project's Kotlin version, so Kotlin becomes exact, following the checklist "Adding a language" in `extractors/AGENTS.md`. The project's version is read from the Kotlin plugin in the `plugins` block, from `gradle/libs.versions.toml` or, for Maven, from the Kotlin plugin in `pom.xml`, never by running Gradle or Maven. The compiler that runs is the project's own, and depviewer downloads none ([[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]]).
 
-The compiler is chosen in the order of [[FR-010-choose-the-toolchain-in-a-fixed-order]], without a pinned download: the override, the project's version in the local caches of Gradle and Maven, where a build puts it, then `kotlinc` on the `PATH`. If the project declares no version that depviewer can read or the extractor supports, `kotlinc` on the `PATH` is next ([[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]). Like any toolchain, it is used only in the range of versions the extractor supports. That range starts with Kotlin 2.2 to 2.5 (decided by the maintainer on 2026-12-24). When the modules of a scan declare several versions, the newest supported one reads all of them.
+The compiler is chosen in the order of [[FR-010-choose-the-toolchain-in-a-fixed-order]], without a pinned download: the override, the project's version in the local caches of Gradle and Maven, where a build puts it, then `kotlinc` on the `PATH`. If the project declares no version that depviewer can read or the extractor supports, `kotlinc` on the `PATH` is next ([[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]). Like any toolchain, it is used only in the range of versions the extractor supports. That range starts with Kotlin 2.2 to 2.5 (decided by the maintainer on 2026-12-24). When the modules of a scan declare several versions, the newest supported one reads all of them. The version of a module is the one declared nearest to its folder ([[FR-164-report-when-kotlin-is-read-with-another-version]]).
 
 Without a supported compiler, the Kotlin code is skipped with the cause `toolchain-missing` ([[FR-148-say-how-to-complete-a-scan]]), which suggests to build the project once and scan again. For a version outside the range it names the range. Java is still scanned. Its errors that come from the skipped Kotlin code count towards the same cause and not towards `other-errors`, whose advice would be wrong here.
 
