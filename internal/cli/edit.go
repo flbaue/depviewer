@@ -133,6 +133,9 @@ func (o *editOptions) open() (*checkRun, error) {
 
 // rulesExist tells whether there is an architecture file. It fails when none could be written there either.
 func rulesExist(file string) (bool, error) {
+	if file == "" { // such as an unset variable
+		return false, bad("--rules needs a file name")
+	}
 	_, err := os.Stat(file)
 	if !errors.Is(err, fs.ErrNotExist) {
 		return true, nil // reading it names any other error

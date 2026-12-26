@@ -14,6 +14,8 @@ const startHtml = () => `<section class="guide" id="start" aria-label="Start an 
       ${EDIT.start.draft ? '' : '<p class="help">The scan found no code outside tests to draft from.</p>'}<p id="startError" role="alert"></p></section>`;
 
 async function startWith(how) {
+  // The page loads again with the start, and with it go the groups made or imported before.
+  if (V.views.length && !confirm('Your groups and views in this page are lost with a start. To keep them, cancel and use Export views first. Start anyway?')) return;
   const buttons = pbody.querySelectorAll('[data-start]');
   buttons.forEach(b => { b.disabled = true; });
   let problem;

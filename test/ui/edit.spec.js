@@ -93,6 +93,23 @@ test('FR-150: views in the browser storage neither show nor change', async ({ pa
   await expect(page.locator('#pbody')).not.toContainText('saved in this browser');
 });
 
+test('FR-150: a start asks before it drops groups that were made in the page', async ({ page }, info) => {
+  const e = await edit(info), asked = [];
+  let answer = false;
+  page.on('dialog', d => { asked.push(d.message()); return answer ? d.accept() : d.dismiss(); });
+  await page.goto(e.url);
+  await page.click('#addGroup');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Start with an empty view' }).click();
+  await expect(row(page, 'Group 1')).toBeVisible();
+  expect(asked).toEqual([expect.stringContaining('Export views')]);
+  answer = true;
+  await page.getByRole('button', { name: 'Start with an empty view' }).click();
+  await expect(start(page)).toHaveCount(0);
+  await expect(row(page, 'Group 1')).toHaveCount(0);
+  expect(asked.length).toBe(2);
+});
+
 test('FR-150: a start says so when depviewer has ended', async ({ page }, info) => {
   const e = await edit(info);
   await page.goto(e.url);

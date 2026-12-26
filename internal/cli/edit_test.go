@@ -214,6 +214,7 @@ func TestEditInvalid(t *testing.T) {
 		"not a directory: /nonexistent":                   {p, "/nonexistent"},
 		"cannot listen on port " + port:                   {"--port", port, p},
 		broken + ": ":                                     {"--rules", broken, p},
+		"--rules needs a file name":                       {"--rules", "", p},
 		"/nonexistent/a.json: no such folder":             {"--rules", "/nonexistent/a.json", p},
 		link + " is a link to a file that cannot be read": {"--rules", link, p},
 		"/nonexistent.json: cannot read":                  {"--baseline", "/nonexistent.json", p},
@@ -229,6 +230,75 @@ func TestEditInvalid(t *testing.T) {
 	writeFile(t, file, `{"views": [`, 0o644)
 	if code, _, _ := scanWith("edit", "--no-browser", p); code != 2 || read(t, file) != `{"views": [` {
 		t.Errorf("a malformed file: %d %s", code, read(t, file))
+	}
+}
+
+// TestEditBaseline: what the baseline lists shows as accepted, also after a start (FR-150, FR-143).
+func TestEditBaseline(t *testing.T) {
+	e, p, file := editProject(t)
+	writeFile(t, file, strings.Replace(editRules, "package:a", "package:b", 1), 0o644) // nothing is in the group
+	base := filepath.Join(e.dir, "base.json")
+	if code, _, errOut := scanWith("check", "--allow-incomplete", "--baseline", base, "--update-baseline", p); code != 0 {
+		t.Fatal(errOut)
+	}
+	accepted := func(want bool, args ...string) {
+		t.Helper()
+		if code, errOut := editWith(t, func(e *editing) {
+			if html := e.page(); strings.Contains(html, `"baselined":true`) != want || !strings.Contains(html, `"violations":[{`) {
+				t.Errorf("accepted, want %v: %s", want, html)
+			}
+		}, append(args, "--no-browser", p)...); code != 0 {
+			t.Error(errOut)
+		}
+	}
+	accepted(true, "--baseline", base)
+	accepted(false)
+}
+
+// TestEditStartKeepsTheBaseline: the baseline also counts for the rules of a draft (FR-150).
+func TestEditStartKeepsTheBaseline(t *testing.T) {
+	r := &checkRun{checkOptions: &checkOptions{rules: "a.json"}, inBaseline: map[string]bool{"x": true}}
+	a := &editApp{run: r, draft: emptyArchitecture(nil)}
+	must(t, a.start("draft"))
+	if !a.run.inBaseline["x"] || a.run.arch == nil {
+		t.Errorf("the baseline is lost: %v", a.run.inBaseline)
+	}
+}
+
+// TestEditOnlyTests: with no code outside tests there is no draft, only the empty view (FR-150).
+func TestEditOnlyTests(t *testing.T) {
+	e, _, _ := editProject(t)
+	fragment := filepath.Join(e.dir, "fragment-java.json")
+	writeFile(t, fragment, strings.Replace(read(t, fragment), `"src/main/java/A.java",`, `"src/test/java/A.java", "test": true,`, 1), 0o644)
+	p := e.project(t, "tests", "src/test/java/A.java")
+	if code, errOut := editWith(t, func(e *editing) {
+		if html := e.page(); !strings.Contains(html, `"draft":false`) {
+			t.Errorf("the page offers a draft: %s", html)
+		}
+		e.start("draft", 404)
+		e.start("empty", 204)
+	}, "--no-browser", p); code != 0 {
+		t.Error(errOut)
+	}
+}
+
+// TestEditOpensAnIncompleteScan: skipped code does not keep the app from opening, unlike check, and the page
+// says what was skipped (FR-150).
+func TestEditOpensAnIncompleteScan(t *testing.T) {
+	e, p, file := editProject(t)
+	writeFile(t, file, editRules, 0o644)
+	t.Setenv("DEPVIEWER_GO", filepath.Join(e.dir, "nogo"))
+	writeFile(t, filepath.Join(p, "tool", "go.mod"), "module example.com/tool\n", 0o644)
+	writeFile(t, filepath.Join(p, "tool", "a.go"), "package tool\n", 0o644)
+	if code, out, _ := scanWith("check", p); code != 2 {
+		t.Fatalf("check: %d %s", code, out)
+	}
+	if code, errOut := editWith(t, func(e *editing) {
+		if html := e.page(); !strings.Contains(html, `"skipped":[{`) {
+			t.Errorf("the page does not name what was skipped: %s", html)
+		}
+	}, "--no-browser", p); code != 0 {
+		t.Error(errOut)
 	}
 }
 
