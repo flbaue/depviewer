@@ -6,7 +6,22 @@ import (
 	"path/filepath"
 
 	"github.com/flbaue/depviewer/internal/arch"
+	"github.com/flbaue/depviewer/internal/toolchain"
 )
+
+// checkViewer reads what the viewer needs besides the model: the architecture file and the template.
+func (o *options) checkViewer(res toolchain.Resources) error {
+	if !o.internal { // check and query read the file themselves
+		if err := o.loadArchitecture(); err != nil {
+			return err
+		}
+	}
+	if isJSON(o.out) {
+		return nil
+	}
+	_, err := o.templatePath(res)
+	return err
+}
 
 // loadArchitecture reads the architecture file a scan shows: --rules, else architecture.json in the first
 // folder, which may be missing. An invalid one ends the scan as it ends check, whatever the output

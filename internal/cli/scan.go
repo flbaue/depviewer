@@ -26,16 +26,9 @@ type found struct {
 }
 
 func scan(o *options, log io.Writer) error {
-	if !o.internal { // check and query read the file themselves
-		if err := o.loadArchitecture(); err != nil {
-			return err
-		}
-	}
 	res := resources()
-	if !isJSON(o.out) {
-		if _, err := o.templatePath(res); err != nil {
-			return err // before the scan, which would be for nothing
-		}
+	if err := o.checkViewer(res); err != nil {
+		return err // before the scan, which would be for nothing
 	}
 	f, err := discoverAll(o, log)
 	if err != nil {
