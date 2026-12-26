@@ -95,7 +95,7 @@ final class JavaScanner {
             JavaGroups.Pass gp = analyze(jc, seen, parse(jc, seen, g.files, g.texts), errors);
             BrokenOff.finish(gp, g.scanned, rootOfFile, errors);
             gp.count(g.scanned, first, errors, rootOfFile,
-                    d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).place, dups));
+                    d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(JavaGroups.path(d.getSource())).place, dups));
             first = false;
             scanUnits(gp.units, gp.task, g.place, g.scanned, rootOfFile);
             targets.clear();   // its keys hold the run's elements

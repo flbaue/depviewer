@@ -19,6 +19,7 @@ import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 
 import javax.tools.*;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -89,7 +90,7 @@ final class JavaGroups {
         void count(Set<Path> files, boolean sourceless, Errors errors, Map<Path, Root> rootOfFile,
                    java.util.function.Predicate<Diagnostic<? extends JavaFileObject>> ignore) {
             for (Diagnostic<? extends JavaFileObject> d : diags.errors) {
-                Path src = d.getSource() == null ? null : Paths.get(d.getSource().toUri()).toAbsolutePath().normalize();
+                Path src = d.getSource() == null ? null : path(d.getSource());
                 if (src == null ? files != null && !sourceless : files != null && !files.contains(src)) continue;
                 if (!ignore.test(d)) errors.add(d, src, rootOfFile.get(src));
             }
@@ -313,7 +314,12 @@ final class JavaGroups {
         return Model.qual(cu.getPackageName() == null ? "" : cu.getPackageName().toString(), t.getSimpleName().toString());
     }
 
-    static Path path(CompilationUnitTree cu) {
-        return Paths.get(cu.getSourceFile().toUri()).toAbsolutePath().normalize();
+    static Path path(CompilationUnitTree cu) { return path(cu.getSourceFile()); }
+
+    /** The path of a source file. One in a jar on the classpath gets a path below that of the jar, which no file of the project has. */
+    static Path path(JavaFileObject file) {
+        String uri = file.toUri().toString();
+        if (uri.startsWith("jar:")) uri = uri.substring("jar:".length()).replace("!/", "/");
+        return Paths.get(URI.create(uri)).toAbsolutePath().normalize();
     }
 }

@@ -57,6 +57,28 @@ printf 'package p;\n\nimport p.q.Gone;\n\nclass C { Gone g; int x = "s"; }\n' > 
 printf 'package p.q;\n\npublic class Here { }\n' > "$J/q/Here.java"
 causes_of own "$W/java" java/other-errors
 causes_broken_off
+causes_source_jar
+}
+
+# A jar with Java files, such as one of sources: javac compiles those that the code uses. An error in one counts as it
+# does in a folder of sources, with one javac run and with several (FR-099).
+causes_source_jar() {
+B="$W/sources"; mkdir -p "$B/l"
+printf 'package l;\n\npublic class Src {\n    Missing m;\n    public static int go() { return 1; }\n}\n' > "$B/l/Src.java"
+(cd "$B" && jar cf "../l sources.jar" l)
+mkdir -p "$W/usesjar/src/main/java/p"
+printf 'package p;\n\nclass Use { int a() { return l.Src.go(); } }\n' > "$W/usesjar/src/main/java/p/Use.java"
+cp -R test/fixture-maven "$W/usesjars"
+printf 'package ex.app;\n\nclass Use { int a() { return l.Src.go(); } }\n' > "$W/usesjars/app/src/main/java/ex/app/Use.java"
+for p in usesjar usesjars; do
+  for cp in "$B" "$W/l sources.jar"; do
+    dv -o "$W/$p.json" --cp "$cp" "$W/$p" > "$W/$p.log" 2>&1 || { cat "$W/$p.log"; fail "$p: a scan with Java files on the classpath fails ($cp)"; }
+    grep "^java: " "$W/$p.log" > "$W/$p.errors" || true
+    [ "$cp" != "$B" ] || cp "$W/$p.errors" "$W/$p.folder"
+  done
+  cmp "$W/$p.folder" "$W/$p.errors" || fail "$p: an error in a Java file counts differently in a jar"
+done
+grep -q "^java:   Src.java:4: cannot find symbol" "$W/usesjar.errors" || { cat "$W/usesjar.log"; fail "the error in a Java file of a jar is not named"; }
 }
 
 # javac throws an exception on a cast to an interface whose own interface is missing, and the first one ends its analysis.
