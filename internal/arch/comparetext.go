@@ -44,8 +44,7 @@ func details(base, file, draft version, both bool) []Detail {
 func detail(what, k string, base, file, draft version, both bool) Detail {
 	b, f, d := fieldsOf(base.entry), fieldsOf(file.entry), fieldsOf(draft.entry)
 	x := Detail{what, shown(b, k, base.view), shown(f, k, file.view), shown(d, k, draft.view)}
-	kf := fieldKey(f, k)
-	if looksSame(x.File, x.Was, kf, fieldKey(b, k)) || both && (looksSame(x.File, x.Draft, kf, fieldKey(d, k)) || hasNames[k]) {
+	if hides(x, fieldKey(b, k), fieldKey(f, k), fieldKey(d, k), both) || both && file.view == nil && hasNames[k] {
 		x = Detail{what, inFull(b, k), inFull(f, k), inFull(d, k)}
 	}
 	return x
@@ -53,6 +52,11 @@ func detail(what, k string, base, file, draft version, both bool) Detail {
 
 // hasNames are the lists of a view that stand as names, since an added or deleted view has them whole.
 var hasNames = map[string]bool{"groups": true, "rules": true}
+
+// hides tells whether the text of a detail hides that the file differs from base, or from a draft that counts.
+func hides(x Detail, base, file, draft string, both bool) bool {
+	return looksSame(x.File, x.Was, file, base) || both && looksSame(x.File, x.Draft, file, draft)
+}
 
 // looksSame tells whether two values that differ have the same text, such as groups with the same names.
 func looksSame(a, b any, keyA, keyB string) bool { return a == b && keyA != keyB }
@@ -111,8 +115,8 @@ func asText(v any, groups *itemList) string {
 
 func item(v any, groups *itemList) string {
 	if groups != nil {
-		if g := groups.at["id "+valueKey(v)+" 1"]; g != nil {
-			return entryName(g)
+		if id := "id " + valueKey(v) + " 1"; groups.at[id] != nil {
+			return groups.name(id)
 		}
 	}
 	return jsonv.Show(v)

@@ -268,6 +268,40 @@ func TestCompareValues(t *testing.T) {
 	}
 }
 
+// TestCompareSameText: names say which group or view is meant, else ids do, so no two versions read the same (FR-153).
+func TestCompareSameText(t *testing.T) {
+	rule := func(groups string) string {
+		return `{"id": "v", "groups": [{"id": "1", "name": "api"}, {"id": "2", "name": "api"}, {"id": "3", "name": "db"}], "rules": [{"id": "r", "groups": [` + groups + `]}]}`
+	}
+	placed := func(id string) string {
+		return `{"id": "v", "groups": [{"id": "1", "name": "api"}, {"id": "2", "name": "api"}], "assign": {"P:m:x": "` + id + `"}}`
+	}
+	order := func(groups string) string { return `{"id": "v", "groups": [` + groups + `]}` }
+	one, two, last := `{"id": "1", "name": "V"}`, `{"id": "2", "name": "V"}`, `{"id": "3", "name": "W"}`
+	for name, x := range map[string][4]string{
+		"a rule both changed": {rule(`"3"`), rule(`"3", "1"`), rule(`"1", "3"`), `changed rule r (both); groups: db > api (id 1),db | db,api (id 1)`},
+		"an assignment":       {placed("1"), placed("1"), placed("2"), `changed group api (id 2); assignment P:m:x: api (id 1) > api (id 2)`},
+		"order of groups":     {order(one + "," + two), order(one + "," + two), order(two + "," + one), `changed view v; order of the groups: V (id 1),V (id 2) > V (id 2),V (id 1)`},
+		"order of views":      {one + "," + two, one + "," + two, two + "," + one, `changed field order of the views; value: V (id 1),V (id 2) > V (id 2),V (id 1)`},
+		"names that moved":    {order(one + "," + last), order(one + "," + last), order(`{"id": "3", "name": "V"}, {"id": "1", "name": "W"}`), `order of the groups: 1,3 > 3,1`},
+		"a group made anew": {`{"id": "v", "groups": [{"id": "1", "name": "api"}], "assign": {"P:m:x": "1"}}`, `{"id": "v", "groups": [{"id": "1", "name": "api"}], "assign": {"P:m:x": "1"}}`,
+			`{"id": "v", "groups": [{"id": "2", "name": "api"}], "assign": {"P:m:x": "2"}}`, `assignment P:m:x: 1 > 2`},
+	} {
+		file := func(views string) *jsonv.Object { return object(t, `{"views": [`+views+`]}`) }
+		if got := listed(Compare(file(x[0]), file(x[1]), file(x[2])).Changes); !strings.Contains(got, x[3]) {
+			t.Errorf("%s: %s, want %s", name, got, x[3])
+		}
+	}
+	views := func(order ...string) string {
+		file := func(views []string) *jsonv.Object { return object(t, `{"views": [`+strings.Join(views, ",")+`]}`) }
+		b := file([]string{one, two, last})
+		return Compare(b, b, file(order)).Changes[0].Values
+	}
+	if views(last, one, two) == views(last, two, one) {
+		t.Error("the values of the order of the views")
+	}
+}
+
 // TestCompareMixedPicks: an element both sides moved goes where the picked entry has it (FR-153).
 func TestCompareMixedPicks(t *testing.T) {
 	mine := based(t, `"P:m:y": "b"`, `"P:m:y": "c"`)

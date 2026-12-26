@@ -2,7 +2,6 @@ package arch
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
@@ -95,8 +94,7 @@ func (v *viewMerge) compareOwn() {
 		b, m, t *itemList
 	}{{"order of the groups", v.b.groups, v.m.groups, v.t.groups}, {"order of the rules", v.b.rules, v.m.rules, v.t.rules}} {
 		if reordered(l.b, l.t) || x.Both && reordered(l.b, l.m) {
-			x.Details = append(x.Details, Detail{l.what, l.b.names(), l.t.names(), l.m.names()})
-			x.Values += "\x00" + l.what + values(x.Both, strings.Join(l.b.order, "\x00"), strings.Join(l.t.order, "\x00"), strings.Join(l.m.order, "\x00"))
+			x.addOrder(l.what, l.b, l.t, l.m)
 		}
 	}
 	x.ID, x.Name = "view "+v.id, v.viewName(v.id)
@@ -152,8 +150,7 @@ func (v *viewMerge) entry(kind, owner string, b, m, t any, mineToo bool) *Change
 	}
 	x.Values = values(x.Both, itemKey(b), itemKey(t), itemKey(m))
 	for _, k := range keys {
-		x.Values += "\x00" + k + values(x.Both, fieldKey(v.b.assign, k), fieldKey(v.t.assign, k), fieldKey(v.m.assign, k))
-		x.Details = append(x.Details, Detail{"assignment " + k, v.b.place(k), v.t.place(k), v.m.place(k)})
+		v.addPlace(x, k)
 	}
 	x.undo = func() {
 		v.taken = true
@@ -169,6 +166,17 @@ func (v *viewMerge) entry(kind, owner string, b, m, t any, mineToo bool) *Change
 		}
 	}
 	return x
+}
+
+// addPlace adds where the three versions have an element.
+func (v *viewMerge) addPlace(x *Change, k string) {
+	b, t, m := fieldKey(v.b.assign, k), fieldKey(v.t.assign, k), fieldKey(v.m.assign, k)
+	x.Values += "\x00" + k + values(x.Both, b, t, m)
+	d := Detail{"assignment " + k, v.b.place(k), v.t.place(k), v.m.place(k)}
+	if hides(d, b, t, m, x.Both) {
+		d = Detail{d.What, shown(v.b.assign, k, v.b), shown(v.t.assign, k, v.t), shown(v.m.assign, k, v.m)}
+	}
+	x.Details = append(x.Details, d)
 }
 
 // finish puts the view together. A view of which nothing was taken stays as it is in the draft.

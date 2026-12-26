@@ -50,8 +50,9 @@ func Compare(base, mine, theirs *jsonv.Object) *Comparison {
 		c.view(id, b.at[id], c.views.at[id], t.at[id])
 	}
 	if m := c.views; reordered(b, t) && reordered(m, t) {
-		c.add(&Change{Kind: "field", Name: "order of the views", What: "changed", Both: reordered(b, m),
-			Details: []Detail{{"value", b.names(), t.names(), m.names()}}, take: func() { c.viewOrder = t.order }})
+		x := &Change{Kind: "field", Name: "order of the views", What: "changed", Both: reordered(b, m), take: func() { c.viewOrder = t.order }}
+		x.addOrder("value", b, t, m)
+		c.add(x)
 	}
 	return c
 }
@@ -233,9 +234,28 @@ func (l *itemList) name(id string) string {
 func (l *itemList) names() any {
 	names := make([]any, len(l.order))
 	for i, id := range l.order {
-		names[i] = entryName(l.at[id])
+		names[i] = l.name(id)
 	}
 	return asText(names, nil)
+}
+
+func (l *itemList) ids() any {
+	ids := make([]any, len(l.order))
+	for i, id := range l.order {
+		ids[i] = fieldsOf(l.at[id]).Get("id")
+	}
+	return asText(ids, nil)
+}
+
+// addOrder adds the order of a list in the three versions.
+func (x *Change) addOrder(what string, b, t, m *itemList) {
+	key := func(l *itemList) string { return strings.Join(l.order, "\x00") }
+	x.Values += "\x00" + what + values(x.Both, key(b), key(t), key(m))
+	d := Detail{what, b.names(), t.names(), m.names()}
+	if hides(d, key(b), key(t), key(m), x.Both) {
+		d = Detail{what, b.ids(), t.ids(), m.ids()}
+	}
+	x.Details = append(x.Details, d)
 }
 
 // reordered tells whether the items both lists have come in another order.
