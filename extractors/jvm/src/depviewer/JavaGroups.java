@@ -19,7 +19,6 @@ import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 
 import javax.tools.*;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -318,8 +317,9 @@ final class JavaGroups {
 
     /** The path of a source file. One in a jar on the classpath gets a path below that of the jar, which no file of the project has. */
     static Path path(JavaFileObject file) {
-        String uri = file.toUri().toString();
-        if (uri.startsWith("jar:")) uri = uri.substring("jar:".length()).replace("!/", "/");
-        return Paths.get(URI.create(uri)).toAbsolutePath().normalize();
+        if ("file".equals(file.toUri().getScheme())) return Paths.get(file.toUri()).toAbsolutePath().normalize();
+        String name = file.getName();   // l.jar(/p/A.java), as its address is not always a valid one
+        int entry = name.lastIndexOf('(');
+        return (entry < 0 ? Path.of(name) : Path.of(name.substring(0, entry), name.substring(entry + 1, name.length() - 1))).toAbsolutePath().normalize();
     }
 }

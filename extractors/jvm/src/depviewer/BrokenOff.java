@@ -28,6 +28,7 @@ final class BrokenOff extends TreePathScanner<Void, Void> {
     private final Errors errors;
     private final Set<Element> done = new HashSet<>();
     private final Set<Path> threw = new HashSet<>();
+    private boolean named;   // whether a file of the project was
 
     private BrokenOff(Trees trees, Map<Path, Root> rootOfFile, Errors errors) {
         this.trees = trees; this.rootOfFile = rootOfFile; this.errors = errors;
@@ -44,6 +45,7 @@ final class BrokenOff extends TreePathScanner<Void, Void> {
         List<CompilationUnitTree> lacking = units.stream().filter(u -> !b.threw.contains(JavaGroups.path(u)) && b.lacks(u)).toList();
         for (CompilationUnitTree u : lacking) b.name(u, pass.stopped);
         if (lacking.isEmpty() && pass.last != null) b.name(pass.last, pass.stopped);
+        if (!b.named) errors.brokenOff(pass.stopped);
     }
 
     /** Whether javac did not get to a name in the classes of the file. One it cannot resolve has an element too, but super has none when the superclass is missing. */
@@ -102,6 +104,8 @@ final class BrokenOff extends TreePathScanner<Void, Void> {
     private void name(CompilationUnitTree unit, Throwable why) {
         Path file = JavaGroups.path(unit);
         Root root = rootOfFile.get(file);
-        if (root != null) errors.brokenOff(file, root, why);
+        if (root == null) return;
+        named = true;
+        errors.brokenOff(file, root, why);
     }
 }
