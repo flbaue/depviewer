@@ -71,8 +71,16 @@ public class Gen extends AbstractProcessor {
         if (MODE.equals("process")) throw new IllegalStateException("gen broke in process");
         if (MODE.equals("error")) throw new NoClassDefFoundError("gen/Missing");
         System.out.println("a processor may print");   // not into the extractor's fragment
+        // A processor can also work on the analysed classes, and code it generated can end the analysis.
+        if (MODE.equals("listener")) com.sun.source.util.JavacTask.instance(processingEnv).addTaskListener(new com.sun.source.util.TaskListener() {
+            @Override
+            public void finished(com.sun.source.util.TaskEvent e) {
+                if (e.getKind() == com.sun.source.util.TaskEvent.Kind.ANALYZE) throw new IllegalStateException("gen broke in its listener");
+            }
+        });
+        String body = MODE.equals("cast") ? "Object cast(com.example.app.From<String> f) { return (com.example.app.To<String>) f; }" : "";
         try (Writer w = processingEnv.getFiler().createSourceFile("gen.Generated").openWriter()) {
-            w.write("package gen; public class Generated {}");
+            w.write("package gen; public class Generated { " + body + " }");
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -101,13 +109,17 @@ grep -q "^java: javac broke off in .*/Broken\.java: " "$B.log" || { cat "$B.log"
 ! grep "annotation processor crashed" "$B.log" || fail "a processor is blamed for an exception of javac"
 errors() { sed -n 's/^java: \([0-9]*\) compile errors.*/\1/p' "$1"; }
 [ "$(errors "$B.log")" = "$(($(errors "$W/proc.log") + 2))" ] || { cat "$B.log"; fail "what a processor generated is lost when javac breaks off"; }
+# Javac breaks off in the generated class: the run is repeated without it, and that counts as an error.
+rm "$B/src/main/java/com/example/app/Broken.java"; for f in To From; do sed 's/^interface/public interface/' "$B/src/main/java/com/example/app/$f.java" > "$W/$f" && mv "$W/$f" "$B/src/main/java/com/example/app/$f.java"; done
+GEN_MODE=cast dv -o "$B.json" "$B" > "$B.log" 2>&1 || { cat "$B.log"; fail "a scan in which javac breaks off in generated code fails"; }
+grep -q "^java: an annotation processor crashed" "$B.log" || { cat "$B.log"; fail "javac breaking off in generated code is not counted"; }
 # The crash: the model is that of the same project without a processor in its jar, with one more error.
 processor crash
 need_model
 # Two modules that declare one class are read in several javac runs (FR-099): each goes on alone.
 M="$W/crash-maven"; cp -R test/fixture-maven "$M" && mkdir -p "$M/app/lib" && cp "$W/crash/lib/gen.jar" "$M/app/lib/"
 dv -o "$M-none.json" test/fixture-maven > "$M-none.log" 2>&1 || { cat "$M-none.log"; fail "scan of the Maven fixture failed"; }
-for mode in process error init constructor; do
+for mode in process error init constructor listener; do
   GEN_MODE=$mode dv -o "$W/crash.json" "$W/crash" > "$W/crash.log" 2>&1 || { cat "$W/crash.log"; fail "a processor that crashes ($mode) fails the scan"; }
   grep -q "^java: an annotation processor crashed, so its javac run is repeated without processors: .*gen" "$W/crash.log" \
     || { cat "$W/crash.log"; fail "the crash of a processor ($mode) is not named"; }

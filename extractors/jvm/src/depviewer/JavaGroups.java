@@ -108,6 +108,14 @@ final class JavaGroups {
             }
             return stopped;
         }
+
+        /**
+         * Whether javac itself ended the run while it analysed one of the files: every processor has run by then.
+         * It wraps its own exceptions in this type, and those of a processor's listener in another one.
+         */
+        boolean brokeOffInProject() {
+            return stopped instanceof IllegalStateException && last != null && files.contains(path(last));
+        }
     }
 
     /** What an annotation processor threw and where: javac wraps it in exceptions of its own. */

@@ -132,12 +132,12 @@ final class JavaScanner {
     /**
      * Attributes the run. An exception of an annotation processor ends the whole run: then this one is
      * repeated without processors, and the crash counts as an error (spec FR-147). No processor is to blame
-     * when javac also breaks off without processors, or once it analyses a class: they have all run by then, and
+     * when javac also breaks off without processors, or when it does so by itself in a file of the project: then
      * what they generated stays.
      */
     JavaGroups.Pass analyze(JavaCompiler jc, List<String> opts, JavaGroups.Pass pass, Errors errors) throws IOException {
         Throwable crash = pass.unloaded, stopped = pass.analyze();
-        if (stopped != null && processed && pass.last == null) {
+        if (stopped != null && processed && !pass.brokeOffInProject()) {
             crash = stopped;
             pass = plain(jc, opts, pass.files, pass.texts);
             stopped = pass.analyze();
