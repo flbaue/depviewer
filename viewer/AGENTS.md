@@ -3,7 +3,7 @@
 This file is for AI agents and extends the [AGENTS.md](../AGENTS.md) at the root, whose workflow,
 rules and invariants still apply. Paths in code spans are relative to the repository root unless a list names the files of one folder; links are relative to this file.
 
-Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `29-patterns.js` (editing patterns, and what differs from the architecture file), `30-analysis.js`, `31-draw.js`, `32-rows.js`, `33-selection.js`, `34-focus.js`, `36-rules.js`, `39-overview.js` (the broken rules in the panel), `35-keyboard.js`, `37-header.js`, `38-search.js` and `40-panel.js` (one IIFE across them, whose last lines load the data, so every `const` comes before them) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
+Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `25-edit.js` (edit mode, [FR-150](../spec/wiki/functional-requirements/FR-150-open-a-project-in-edit-mode.md)), `29-patterns.js` (editing patterns, and what differs from the architecture file), `30-analysis.js`, `31-draw.js`, `32-rows.js`, `33-selection.js`, `34-focus.js`, `36-rules.js`, `39-overview.js` (the broken rules in the panel), `35-keyboard.js`, `37-header.js`, `38-search.js` and `40-panel.js` (one IIFE across them, whose last lines load the data, so every `const` comes before them) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `depviewer edit` also replaces `/*DEPS_EDIT*/null`, which a viewer file keeps. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
 
 ## Invariants
 
@@ -28,7 +28,9 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
   node indices of this model; `no-ungrouped` has `keys` instead of `edges`). They never go into localStorage or an export, and a manual `assign`
   entry wins over a `matched` entry on the same element (`decide()`, which mirrors
   `arch.Resolve` in `internal/arch`).
-- The two template markers must stay in `viewer/` exactly once each (`check.sh` enforces it).
+- In edit mode (`EDIT`) views never come from browser storage and never go there: the server has them.
+  Its requests carry the key of the page's address in a header ([QR-015](../spec/wiki/quality-requirements/QR-015-edit-mode-answers-only-its-own-browser-tab.md)).
+- The three template markers must stay in `viewer/` exactly once each (`check.sh` enforces it).
 - The license notice at the top of `viewer/10-page.html` must stay in the first lines: the license, the
   copyright holder, the repository and that the license does not cover the embedded data
   ([CON-008](../spec/wiki/constraints/CON-008-depviewer-is-open-source-under-the-agpl.md); `check.sh` enforces it).

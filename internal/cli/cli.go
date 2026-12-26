@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -50,7 +51,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	return 1
 }
 
-// runCommand runs query, describe, init or mcp when the command line starts with it; ok is false otherwise.
+// runCommand runs query, describe, init, edit or mcp when the command line starts with it; ok is false otherwise.
 func runCommand(args []string, stdout, stderr io.Writer) (code int, ok bool) {
 	if len(args) == 0 {
 		return 0, false
@@ -62,6 +63,8 @@ func runCommand(args []string, stdout, stderr io.Writer) (code int, ok bool) {
 		return runDescribe(args[1:], stdout, stderr), true
 	case "init":
 		return runInit(args[1:], stdout, stderr), true
+	case "edit":
+		return runEdit(args[1:], stdout, stderr), true
 	case "mcp":
 		return runMCP(args[1:], os.Stdin, stdout, stderr), true
 	}
@@ -140,16 +143,19 @@ func (o *options) validate() error {
 	return checkInputs(o.inputs)
 }
 
+// commands are the words that start a command line other than a scan's.
+var commands = []string{"check", "query", "describe", "init", "edit", "mcp"}
+
 // checkInputs: the first input is a folder, else a command in the wrong place or an unknown one;
 // every later input is a folder.
 func checkInputs(inputs []string) error {
 	first := inputs[0]
 	switch {
 	case isDir(first):
-	case first == "check" || first == "query" || first == "describe" || first == "init" || first == "mcp":
+	case slices.Contains(commands, first):
 		return bad(first + " comes first, before the options (" + first + " --help)")
 	default:
-		return bad(fmt.Sprintf("unknown command %q (check, query, describe, init, mcp, or a folder to scan)", first))
+		return bad(fmt.Sprintf("unknown command %q (%s, or a folder to scan)", first, strings.Join(commands, ", ")))
 	}
 	for _, in := range inputs[1:] {
 		if !isDir(in) {
@@ -355,6 +361,11 @@ func viewerHTML(template, json, views string, embed bool) (string, error) {
 	if err != nil {
 		return "", fail("viewer template not found: " + template + " (use --template, or -o file.json)")
 	}
+	return fillTemplate(template, html, json, views, embed)
+}
+
+// fillTemplate embeds the model and, when embed is set, the views in the text of a template.
+func fillTemplate(template, html, json, views string, embed bool) (string, error) {
 	const marker = "/*DEPS_DATA*/null"
 	if !strings.Contains(html, marker) {
 		return "", fail("template has no data marker: " + template)

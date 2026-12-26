@@ -4,7 +4,7 @@ type: building-block
 title: Go scanner core
 status: review
 created: 2026-11-27
-updated: 2026-12-24
+updated: 2026-12-26
 sources: ["[[SRC-036-chat-a-go-scanner-core-and-playwright-ui-tests-for-the-viewer]]", "[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-039-chat-grilling-the-direction-of-the-go-core-rewrite]]", "[[SRC-040-chat-decisions-on-the-fourth-review-of-the-go-core-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]", "[[SRC-056-chat-go-support]]"]
 related: ["[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[FR-071-ship-the-scanner-core-as-one-go-binary]]", "[[ISS-064-the-order-of-folders-on-disk-decides-the-order-of-the-model]]", "[[ISS-067-the-core-reads-back-the-model-it-wrote-as-untyped-json]]", "[[ISS-068-adding-a-language-changes-many-places-in-the-core]]", "[[ISS-110-valid-module-lines-in-go-mod-are-misread]]", "[[ISS-114-one-unreadable-folder-may-fail-the-scan-of-every-language]]", "[[ISS-130-a-scan-reads-vendored-tools-and-built-javascript]]", "[[ISS-145-a-byte-order-mark-hides-the-name-in-package-json]]", "[[ISS-162-dart-packages-inside-test-lose-the-test-flag]]", "[[ISS-174-packages-named-like-build-output-are-left-out]]"]
 tags: [building-block]
@@ -27,7 +27,7 @@ The static `depviewer` binary that replaced [[BB-002-scanner-core]] ([[FR-075-re
 
 ## Interfaces
 
-- **Provides:** the command line of [[FR-009-write-the-viewer-or-the-model]], [[FR-036-provide-the-check-command-and-its-exit-codes]] with [[FR-080-mark-the-new-dependencies-of-a-grown-cycle]], [[FR-049-report-violations-as-sarif]] and [[FR-050-check-only-the-files-a-change-touches]], [[FR-045-query-dependents-dependencies-paths-and-cycles]] (through [[BB-014-query-commands]]), [[FR-082-describe-the-architecture-in-a-few-lines]], [[FR-085-propose-a-draft-architecture-file]] and [[FR-047-serve-scan-query-and-check-over-mcp]] (through [[BB-015-mcp-server]]). The files in `schema/` describe the architecture file and the JSON reports ([[FR-086-validate-the-architecture-file-with-a-json-schema]]).
+- **Provides:** the command line of [[FR-009-write-the-viewer-or-the-model]], [[FR-036-provide-the-check-command-and-its-exit-codes]] with [[FR-080-mark-the-new-dependencies-of-a-grown-cycle]], [[FR-049-report-violations-as-sarif]] and [[FR-050-check-only-the-files-a-change-touches]], [[FR-045-query-dependents-dependencies-paths-and-cycles]] (through [[BB-014-query-commands]]), [[FR-082-describe-the-architecture-in-a-few-lines]], [[FR-085-propose-a-draft-architecture-file]], [[FR-150-open-a-project-in-edit-mode]] (through [[BB-018-edit-server]]) and [[FR-047-serve-scan-query-and-check-over-mcp]] (through [[BB-015-mcp-server]]). The files in `schema/` describe the architecture file and the JSON reports ([[FR-086-validate-the-architecture-file-with-a-json-schema]]).
 - **Needs:** the extractors, started as child processes. Embeds `viewer/`, the jar of [[BB-011-jvm-extractor]], which it runs with the chosen JDK, and the TypeScript, Dart and Go extractors ([[FR-076-build-release-binaries-for-six-platforms]]). Each resource is looked up as [[FR-072-scan-with-the-go-core]] says, and an embedded file is the last fallback. The Go extractor ([[BB-017-go-extractor]]) is compiled with the chosen `go` into the user cache before its first run ([[FR-053-analyse-go]]).
 
 ## Quality / Performance
