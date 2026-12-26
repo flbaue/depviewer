@@ -90,7 +90,8 @@ final class JavaScanner {
         // One group at a time, each scanned right after its javac run and then let go, so that only
         // one run is in memory. The model then lists the groups' files in turn.
         boolean first = true;
-        for (JavaGroups.Group g : JavaGroups.groups(pass.units, rootOfFile, dups, Trees.instance(pass.task).getSourcePositions())) {
+        SourcePositions positions = Trees.instance(pass.task).getSourcePositions();
+        for (JavaGroups.Group g : JavaGroups.groups(pass.units, rootOfFile, dups, positions, Bodies.of(pass, positions, processing.isEmpty() ? "" : processing.get(1)))) {
             List<String> seen = classes.before(opts, g.place);
             JavaGroups.Pass gp = analyze(jc, seen, parse(jc, seen, g.files, g.texts), errors);
             BrokenOff.finish(gp, g.scanned, rootOfFile, errors);

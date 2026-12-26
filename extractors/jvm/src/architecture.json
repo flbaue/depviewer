@@ -12,7 +12,7 @@
           "match": ["path:depviewer/JavaScanner.java", "path:depviewer/KotlinScanner.java",
                     "path:depviewer/ClassMode.java"] },
         { "id": "support", "name": "Scanner support", "color": "#577590",
-          "match": ["path:depviewer/JavaGroups.java", "path:depviewer/JavaRefs.java", "path:depviewer/BrokenOff.java", "path:depviewer/Errors.java",
+          "match": ["path:depviewer/JavaGroups.java", "path:depviewer/JavaRefs.java", "path:depviewer/BrokenOff.java", "path:depviewer/Bodies.java", "path:depviewer/Errors.java",
                     "path:depviewer/Copies.java", "path:depviewer/Kotlin*.java", "path:depviewer/SkippedKotlin.java",
                     "path:depviewer/ClassFiles.java", "path:depviewer/SourceText.java", "path:depviewer/Classpath.java"] },
         { "id": "base", "name": "Model and shared types", "color": "#8e5cd9",

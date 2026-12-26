@@ -91,6 +91,21 @@ want = {(f"p.{c}.before()", "p.Used") for c in ("One", "Two", "Three", "Deep", "
 members = {f"p.{c}.cast(From<String>)" for c in ("One", "Two", "Three")}
 lost = sorted(want - have) + sorted(members - {x.get("q") for x in n})
 sys.exit(f"missing: {lost}" if lost else 0)' "$W/broken.json" || fail "javac breaking off loses more than the rest of a class"
+# Two modules declare p.Dup, so each has a javac run. That of a leaves out the body in which javac breaks off, as it
+# is not scanned from there: javac breaks off only in the run of b, and only the file with that body is named.
+B="$W/apart"; mkdir -p "$B/a/src/main/java/p" "$B/b/src/main/java/p"
+printf '<project>\n  <groupId>p</groupId><artifactId>all</artifactId><version>1</version><packaging>pom</packaging>\n  <modules><module>b</module><module>a</module></modules>\n</project>\n' > "$B/pom.xml"
+for m in a b; do
+  dep=; [ $m = b ] || dep='<dependencies><dependency><groupId>p</groupId><artifactId>b</artifactId><version>1</version></dependency></dependencies>'
+  printf '<project>\n  <parent><groupId>p</groupId><artifactId>all</artifactId><version>1</version></parent>\n  <artifactId>%s</artifactId>%s\n</project>\n' $m "$dep" > "$B/$m/pom.xml"
+  printf 'package p;\n\nclass Dup { }\n' > "$B/$m/src/main/java/p/Dup.java"
+done
+cp "$W/broken/src/main/java/p/To.java" "$W/broken/src/main/java/p/From.java" "$B/b/src/main/java/p/"
+printf 'package p;\n\npublic class Sup {\n    To<String> cast(From<String> f) { return (To<String>) f; }\n    public Object after() { return new Dup(); }\n}\n' > "$B/b/src/main/java/p/Sup.java"
+printf 'package p;\n\nclass Heir extends Sup {\n    Object own() { return after(); }\n}\n' > "$B/a/src/main/java/p/Heir.java"
+causes_of apart "$B" java/java-library-missing/gone.lib java/other-errors
+[ "$(grep -c "^java: warning: analysis stopped early" "$W/apart.log")" = 1 ] || { cat "$W/apart.log"; fail "a javac run reads a body of a file that it does not scan"; }
+[ "$(grep -o "^java: javac broke off in [^:]*" "$W/apart.log")" = "java: javac broke off in src/main/java/p/Sup.java" ] || { cat "$W/apart.log"; fail "not only the file javac broke off in is named"; }
 }
 
 # Java code that uses Kotlin code has no errors of its own, and its calls are recorded (FR-052).

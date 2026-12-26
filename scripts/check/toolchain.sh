@@ -70,6 +70,7 @@ public class Gen extends AbstractProcessor {
         done = true;
         if (MODE.equals("process")) throw new IllegalStateException("gen broke in process");
         if (MODE.equals("error")) throw new NoClassDefFoundError("gen/Missing");
+        if (MODE.equals("bodies")) env.getRootElements().forEach(this::readBody);
         System.out.println("a processor may print");   // not into the extractor's fragment
         try (Writer w = processingEnv.getFiler().createSourceFile("gen.Generated").openWriter()) {
             w.write("package gen; public class Generated {}");
@@ -77,6 +78,12 @@ public class Gen extends AbstractProcessor {
             throw new RuntimeException(e);
         }
         return false;
+    }
+
+    /** Every javac run gives a processor the bodies of all files, also of those it does not scan. */
+    private void readBody(javax.lang.model.element.Element type) {
+        String body = String.valueOf(com.sun.source.util.Trees.instance(processingEnv).getTree(type));
+        if (body.contains("throw null")) throw new IllegalStateException("gen misses a body");
     }
 }
 JAVA
@@ -105,6 +112,8 @@ for mode in process error init constructor; do
   GEN_MODE=$mode dv -o "$M.json" "$M" > "$M.log" 2>&1 || { cat "$M.log"; fail "a crash ($mode) in several javac runs fails the scan"; }
   python3 -I test/checks/crashed.py "$M-none.json" "$M.json" some || { cat "$M.log"; fail "a crash ($mode) in several javac runs changes the model"; }
 done
+GEN_MODE=bodies dv -o "$M.json" "$M" > "$M.log" 2>&1 || { cat "$M.log"; fail "a processor that reads bodies in several javac runs fails the scan"; }
+! grep "gen misses a body" "$M.log" || fail "a processor does not see every method body in several javac runs"
 }
 
 # javac loads the processor classes before it reads the sources: a class that does not load costs no more

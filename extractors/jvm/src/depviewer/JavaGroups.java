@@ -38,7 +38,7 @@ final class JavaGroups {
         final Root.Place place;   // one of those whose files are scanned and whose copies this group holds, null if they see none
         final List<Path> files = new ArrayList<>();
         final Set<Path> scanned = new HashSet<>();
-        final Map<Path, String> texts = new HashMap<>();   // what javac reads for a file that also declares a copy it leaves out
+        final Map<Path, String> texts = new HashMap<>();   // what javac reads instead of a file: without a copy it also declares, or without bodies
 
         Group(Root.Place place) { this.place = place; }
     }
@@ -192,7 +192,7 @@ final class JavaGroups {
     }
 
     /** The groups to compile, given the names with copies: the places with copies first, in file order. */
-    static List<Group> groups(List<CompilationUnitTree> units, Map<Path, Root> rootOfFile, Set<String> dups, SourcePositions positions) {
+    static List<Group> groups(List<CompilationUnitTree> units, Map<Path, Root> rootOfFile, Set<String> dups, SourcePositions positions, Bodies bodies) {
         Map<Root.Place, List<Object>> views = new LinkedHashMap<>();   // what the places see, those with a copy first
         for (CompilationUnitTree cu : units) {
             List<String> names = new ArrayList<>(declared(cu));
@@ -202,9 +202,9 @@ final class JavaGroups {
         }
         for (CompilationUnitTree cu : units) views.computeIfAbsent(rootOfFile.get(path(cu)).place, p -> view(p, dups));
         Map<List<Object>, Group> out = new LinkedHashMap<>();
-        views.forEach((p, v) -> { if (!v.isEmpty()) out.computeIfAbsent(v, k -> group(p, units, rootOfFile, views, dups, positions)); });
+        views.forEach((p, v) -> { if (!v.isEmpty()) out.computeIfAbsent(v, k -> group(p, units, rootOfFile, views, dups, positions, bodies)); });
         List<Group> groups = new ArrayList<>(out.values());
-        Group rest = group(null, units, rootOfFile, views, dups, positions);
+        Group rest = group(null, units, rootOfFile, views, dups, positions, bodies);
         if (!rest.scanned.isEmpty()) groups.add(rest);
         return groups;
     }
@@ -225,7 +225,7 @@ final class JavaGroups {
      * first one is compiled: the files then still compile, though their references to it are left out.
      */
     static Group group(Root.Place place, List<CompilationUnitTree> units, Map<Path, Root> rootOfFile,
-                       Map<Root.Place, List<Object>> views, Set<String> dups, SourcePositions positions) {
+                       Map<Root.Place, List<Object>> views, Set<String> dups, SourcePositions positions, Bodies bodies) {
         Group g = new Group(place);
         List<Object> view = place == null ? List.of() : views.get(place);
         for (CompilationUnitTree cu : units) {
@@ -242,6 +242,7 @@ final class JavaGroups {
             }
             g.files.add(file);
             if (view.equals(views.get(p))) g.scanned.add(file);
+            else bodies.leaveOut(cu, g);
         }
         return g;
     }
@@ -305,7 +306,9 @@ final class JavaGroups {
         return Model.qual(cu.getPackageName() == null ? "" : cu.getPackageName().toString(), t.getSimpleName().toString());
     }
 
-    static Path path(CompilationUnitTree cu) {
-        return Paths.get(cu.getSourceFile().toUri()).toAbsolutePath().normalize();
+    static Path path(CompilationUnitTree cu) { return path(cu.getSourceFile()); }
+
+    static Path path(JavaFileObject file) {
+        return Paths.get(file.toUri()).toAbsolutePath().normalize();
     }
 }
