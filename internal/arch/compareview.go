@@ -174,7 +174,8 @@ func (v *viewMerge) addPlace(x *Change, k string) {
 	x.Values += "\x00" + k + values(x.Both, b, t, m)
 	d := Detail{"assignment " + k, v.b.place(k), v.t.place(k), v.m.place(k)}
 	if hides(d, b, t, m, x.Both) {
-		d = Detail{d.What, shown(v.b.assign, k, v.b), shown(v.t.assign, k, v.t), shown(v.m.assign, k, v.m)}
+		id := func(p *viewParts) any { return (&viewParts{assign: p.assign}).place(k) }
+		d = Detail{d.What, id(v.b), id(v.t), id(v.m)}
 	}
 	x.Details = append(x.Details, d)
 }

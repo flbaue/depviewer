@@ -284,6 +284,8 @@ func TestCompareSameText(t *testing.T) {
 		"order of groups":     {order(one + "," + two), order(one + "," + two), order(two + "," + one), `changed view v; order of the groups: V (id 1),V (id 2) > V (id 2),V (id 1)`},
 		"order of views":      {one + "," + two, one + "," + two, two + "," + one, `changed field order of the views; value: V (id 1),V (id 2) > V (id 2),V (id 1)`},
 		"names that moved":    {order(one + "," + last), order(one + "," + last), order(`{"id": "3", "name": "V"}, {"id": "1", "name": "W"}`), `order of the groups: 1,3 > 3,1`},
+		"two new groups": {`{"id": "v", "assign": {"P:m:x": ""}}`, `{"id": "v", "groups": [{"id": "1", "name": "api"}], "assign": {"P:m:x": "1"}}`,
+			`{"id": "v", "groups": [{"id": "2", "name": "api"}], "assign": {"P:m:x": "2"}}`, `assignment P:m:x: not in a group > 2 | 1`},
 		"a group made anew": {`{"id": "v", "groups": [{"id": "1", "name": "api"}], "assign": {"P:m:x": "1"}}`, `{"id": "v", "groups": [{"id": "1", "name": "api"}], "assign": {"P:m:x": "1"}}`,
 			`{"id": "v", "groups": [{"id": "2", "name": "api"}], "assign": {"P:m:x": "2"}}`, `assignment P:m:x: 1 > 2`},
 	} {
