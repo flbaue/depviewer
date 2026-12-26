@@ -186,9 +186,10 @@ func exists(path string) bool {
 }
 
 var (
-	tsFile = regexp.MustCompile(`^.*\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$`)
-	tsDecl = regexp.MustCompile(`^.*\.d\.[cm]?ts$`)
-	tsTest = regexp.MustCompile(`^(?:(?:^|.*/)(?:__tests__|tests?)/.*|.*\.(?:test|spec)\.[^/]+)$`)
+	// (?s): the name of a folder can have a line break.
+	tsFile = regexp.MustCompile(`(?s)^.*\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$`)
+	tsDecl = regexp.MustCompile(`(?s)^.*\.d\.[cm]?ts$`)
+	tsTest = regexp.MustCompile(`(?s)^(?:(?:^|.*/)(?:__tests__|tests?)/.*|.*\.(?:test|spec)\.[^/]+)$`)
 )
 
 func tsModule(dir string, excludes *Excludes) (Module, error) {
