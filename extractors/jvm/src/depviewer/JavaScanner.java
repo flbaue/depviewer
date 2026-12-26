@@ -95,7 +95,7 @@ final class JavaScanner {
             JavaGroups.Pass gp = analyze(jc, seen, parse(jc, seen, g.files, g.texts), errors);
             BrokenOff.finish(gp, g.scanned, rootOfFile, errors);
             gp.count(g.scanned, first, errors, rootOfFile,
-                    d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).place, dups));
+                    d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(JavaGroups.path(d.getSource())).place, dups));
             first = false;
             scanUnits(gp.units, gp.task, g.place, g.scanned, rootOfFile);
             targets.clear();   // its keys hold the run's elements
@@ -131,12 +131,13 @@ final class JavaScanner {
 
     /**
      * Attributes the run. An exception of an annotation processor ends the whole run: then this one is
-     * repeated without processors, and the crash counts as an error (spec FR-147). When javac also breaks
-     * off without processors, no processor is to blame.
+     * repeated without processors, and the crash counts as an error (spec FR-147). No processor is to blame
+     * when javac also breaks off without processors, or when it does so by itself in a file of the project: then
+     * what they generated stays.
      */
     JavaGroups.Pass analyze(JavaCompiler jc, List<String> opts, JavaGroups.Pass pass, Errors errors) throws IOException {
         Throwable crash = pass.unloaded, stopped = pass.analyze();
-        if (stopped != null && processed) {
+        if (stopped != null && processed && !pass.brokeOffInProject()) {
             crash = stopped;
             pass = plain(jc, opts, pass.files, pass.texts);
             stopped = pass.analyze();

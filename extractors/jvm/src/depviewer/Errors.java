@@ -103,12 +103,24 @@ final class Errors {
     /** Counts once a file in which javac threw an exception: what follows there can be missing (spec FR-148). */
     void brokenOff(Path src, Root root, Throwable why) {
         if (!broken.add(src)) return;
-        while (why.getCause() != null && why.getCause() != why) why = why.getCause();
-        String text = root.projectDir.relativize(src).toString().replace('\\', '/') + ": " + String.valueOf(why).lines().findFirst().orElse("");
+        String text = root.projectDir.relativize(src).toString().replace('\\', '/') + ": " + first(why);
         System.err.println("java: javac broke off in " + text);
         add(text);
         others.put(src, root);
         unclear.computeIfAbsent(src, k -> new ArrayList<>()).add("");
+    }
+
+    /** Counts once that javac broke off in no file of the project, such as in a Java file on the classpath: errors can be missing. */
+    void brokenOff(Throwable why) {
+        if (!broken.add(null)) return;
+        add("javac broke off outside the project's files: " + first(why));
+        cause(null, OTHER, null);
+    }
+
+    /** The first line of the innermost cause. */
+    private static String first(Throwable why) {
+        while (why.getCause() != null && why.getCause() != why) why = why.getCause();
+        return String.valueOf(why).lines().findFirst().orElse("");
     }
 
     private void add(String text) {

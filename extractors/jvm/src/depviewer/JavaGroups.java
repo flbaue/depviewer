@@ -89,7 +89,7 @@ final class JavaGroups {
         void count(Set<Path> files, boolean sourceless, Errors errors, Map<Path, Root> rootOfFile,
                    java.util.function.Predicate<Diagnostic<? extends JavaFileObject>> ignore) {
             for (Diagnostic<? extends JavaFileObject> d : diags.errors) {
-                Path src = d.getSource() == null ? null : Paths.get(d.getSource().toUri()).toAbsolutePath().normalize();
+                Path src = d.getSource() == null ? null : path(d.getSource());
                 if (src == null ? files != null && !sourceless : files != null && !files.contains(src)) continue;
                 if (!ignore.test(d)) errors.add(d, src, rootOfFile.get(src));
             }
@@ -107,6 +107,14 @@ final class JavaGroups {
                 stopped = t;
             }
             return stopped;
+        }
+
+        /**
+         * Whether javac itself ended the run while it analysed one of the files: every processor has run by then.
+         * It wraps its own exceptions in this type, and those of a processor's listener in another one.
+         */
+        boolean brokeOffInProject() {
+            return stopped instanceof IllegalStateException && last != null && files.contains(path(last));
         }
     }
 
@@ -305,7 +313,13 @@ final class JavaGroups {
         return Model.qual(cu.getPackageName() == null ? "" : cu.getPackageName().toString(), t.getSimpleName().toString());
     }
 
-    static Path path(CompilationUnitTree cu) {
-        return Paths.get(cu.getSourceFile().toUri()).toAbsolutePath().normalize();
+    static Path path(CompilationUnitTree cu) { return path(cu.getSourceFile()); }
+
+    /** The path of a source file. One in a jar on the classpath gets a path below that of the jar, which no file of the project has. */
+    static Path path(JavaFileObject file) {
+        if ("file".equals(file.toUri().getScheme())) return Paths.get(file.toUri()).toAbsolutePath().normalize();
+        String name = file.getName();   // l.jar(/p/A.java), as its address is not always a valid one
+        int entry = name.lastIndexOf('(');
+        return (entry < 0 ? Path.of(name) : Path.of(name.substring(0, entry), name.substring(entry + 1, name.length() - 1))).toAbsolutePath().normalize();
     }
 }
