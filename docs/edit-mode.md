@@ -15,16 +15,33 @@ edit mode: http://127.0.0.1:41873/?key=GX3V…
 press Ctrl+C to end it
 ```
 
-Edit mode is being built. Saving to the architecture file comes next (see the [roadmap](roadmap.md)). Until then
-you can try groups in the page, but a reload loses them. *⋯ › Export views* keeps them.
+You change views, groups, assignments and patterns as in the viewer, on a draft. Edit mode is being built: saving to
+the architecture file comes next (see the [roadmap](roadmap.md)). Until then *⋯ › Export views* keeps your work.
 
 - **Architecture file:** `--rules`, else `architecture.json` in the first folder. When it does not exist, choose
-  a start in the page: the draft that [`depviewer init`](drafting.md) would write, or an empty view.
-  Neither writes a file. An invalid file exits 2.
+  a start in the page: the draft that [`depviewer init`](drafting.md) would write, or an empty view. You can also
+  just make a group. None of these writes a file. An invalid file exits 2.
 - **Baseline:** `--baseline` shows the violations listed in that file as accepted. The file must exist.
 - **Skipped code:** a scan that skipped code opens too. The section Scan of the overview says what is missing.
 - **Views in the browser storage** do not count here. The architecture file does.
 - **Browser:** `--no-browser` only prints the address. When no browser can be opened, a note says so.
+
+## The draft
+
+After each step depviewer resolves the patterns and checks the rules, without a new scan. The bar above the tree says
+how many violations the step added and removed. Violations the baseline accepts do not count.
+
+- **Undo, Redo:** also with Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac), step by step back to the architecture as it was
+  opened. *Discard changes* goes back at once, and *Redo* leads forth again. A start is a step too. Choosing another
+  view is none.
+- **Patterns** of a group count once you leave the field. A line that is no selector is named and stays out of the
+  draft. The other lines count.
+- **Reload and leave:** a reload shows the draft. The browser asks before you reload or leave with unsaved changes.
+  Ending `depviewer edit` loses the draft.
+- **Groups that rules name** cannot be deleted. The page names the rules: change them in the architecture file first.
+- **Two tabs** share one draft. A step in a tab that shows an old state is not taken, and the tab then shows the draft.
+- **Another model** opened with *⋯ › Open* only shows. Groups you make on it are no part of the draft. Reload the page to
+  get back.
 
 ## Who can open it
 

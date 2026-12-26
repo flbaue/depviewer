@@ -2,26 +2,27 @@ package edit
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
-// ask sends a request to a server with the key "k" and returns the answer and the starts it took.
+// ask sends a request to a server with the key "k" and returns the answer and the steps it took.
 func ask(method, target string, change func(*http.Request)) (*http.Response, string, []string) {
-	var starts []string
-	s := &Server{Key: "k", Page: func() (string, error) { return "<p>page</p>", nil }, Start: func(how string) error {
-		starts = append(starts, how)
-		return nil
+	var steps []string
+	s := &Server{Key: "k", Page: func() (string, error) { return "<p>page</p>", nil }, Do: func(st Step) (string, error) {
+		steps = append(steps, fmt.Sprintf("%s %s %d %s", st.What, st.How, st.At, st.Body))
+		return `{"at":1}`, nil
 	}}
-	r := httptest.NewRequest(method, "http://127.0.0.1:4000"+target, nil)
+	r := httptest.NewRequest(method, "http://127.0.0.1:4000"+target, strings.NewReader("body"))
 	if change != nil {
 		change(r)
 	}
 	w := httptest.NewRecorder()
 	s.ServeHTTP(w, r)
-	return w.Result(), w.Body.String(), starts
+	return w.Result(), w.Body.String(), steps
 }
 
 func withKey(key string) func(*http.Request) {
@@ -30,7 +31,7 @@ func withKey(key string) func(*http.Request) {
 
 // TestKey: only a request with the key of the session gets an answer, on every path (QR-015).
 func TestKey(t *testing.T) {
-	for _, path := range []string{"/", "/start/draft", "/favicon.ico", "/other"} {
+	for _, path := range []string{"/", "/start/draft", "/draft", "/undo", "/redo", "/discard", "/favicon.ico", "/other"} {
 		for _, method := range []string{"GET", "POST", "OPTIONS"} {
 			for _, key := range []string{"", "x", "kk", "K"} {
 				res, body, starts := ask(method, path, withKey(key))
@@ -49,8 +50,10 @@ func TestKeyInTheAddress(t *testing.T) {
 			t.Errorf("%s: %d", q, res.StatusCode)
 		}
 	}
-	if res, _, starts := ask("POST", "/start/draft?key=k", nil); res.StatusCode != 403 || len(starts) != 0 {
-		t.Errorf("a start with the key in the address: %d %v", res.StatusCode, starts)
+	for _, path := range []string{"/start/draft", "/draft", "/undo", "/redo", "/discard"} {
+		if res, _, steps := ask("POST", path+"?at=0&key=k", nil); res.StatusCode != 403 || len(steps) != 0 {
+			t.Errorf("%s with the key in the address: %d %v", path, res.StatusCode, steps)
+		}
 	}
 	if res, body, _ := ask("GET", "/?level=1&key=k", nil); res.StatusCode != 200 || body != "<p>page</p>" {
 		t.Errorf("the address: %d %q", res.StatusCode, body)
@@ -61,9 +64,6 @@ func TestKeyInTheAddress(t *testing.T) {
 func TestKeyInTheHeader(t *testing.T) {
 	if res, _, _ := ask("GET", "/", func(r *http.Request) { r.Header[KeyHeader] = []string{"k", "x"} }); res.StatusCode != 403 {
 		t.Errorf("two keys: %d", res.StatusCode)
-	}
-	if res, _, starts := ask("POST", "/start/draft", withKey("k")); res.StatusCode != 204 || len(starts) != 1 || starts[0] != "draft" {
-		t.Errorf("a start: %d %v", res.StatusCode, starts)
 	}
 	if (&Server{}).allowed(httptest.NewRequest("GET", "http://127.0.0.1/?key=", nil)) {
 		t.Error("a server without a key answers")
@@ -121,26 +121,59 @@ func TestHeaders(t *testing.T) {
 	}
 }
 
-// TestAnswers: an unknown path and method, and the errors of the app.
-func TestAnswers(t *testing.T) {
-	for want, req := range map[int][2]string{404: {"GET", "/other"}, 405: {"GET", "/start/draft"}} {
-		if res, _, _ := ask(req[0], req[1], withKey("k")); res.StatusCode != want {
-			t.Errorf("%v: %d, want %d", req, res.StatusCode, want)
+// TestSteps: each path hands its step to the app and answers with the draft (FR-151).
+func TestSteps(t *testing.T) {
+	for target, want := range map[string]string{
+		"/start/draft?at=0": "start draft 0 body",
+		"/draft?at=12":      "draft  12 body",
+		"/undo?at=3":        "undo  3 body",
+		"/redo?at=3":        "redo  3 body",
+		"/discard?at=3":     "discard  3 body",
+		"/undo":             "undo  -1 body", // no state has this number, so the app refuses it
+		"/undo?at=x":        "undo  -1 body",
+	} {
+		res, body, steps := ask("POST", target, withKey("k"))
+		if res.StatusCode != 200 || body != `{"at":1}` || res.Header.Get("Content-Type") != "application/json" || len(steps) != 1 || steps[0] != want {
+			t.Errorf("%s: %d %q %q, want %q", target, res.StatusCode, body, steps, want)
 		}
 	}
-	s := &Server{Key: "k", Page: func() (string, error) { return "", errors.New("no template") }, Start: func(how string) error {
-		if how == "draft" {
-			return ErrStarted
+}
+
+// TestAnswers: an unknown path and method, and the errors of the app. A refusal carries the draft as it is (FR-151).
+func TestAnswers(t *testing.T) {
+	for path, want := range map[string]int{"/other": 404, "/start/draft": 405, "/draft": 405, "/undo": 405} {
+		if res, _, steps := ask("GET", path, withKey("k")); res.StatusCode != want || len(steps) != 0 {
+			t.Errorf("GET %s: %d, want %d", path, res.StatusCode, want)
 		}
-		return ErrUnknown
+	}
+	errs := map[string]error{"draft": ErrStarted, "x": ErrUnknown, "old": ErrStale, "bad": &Refused{errors.New("no selector")}, "broken": errors.New("oops")}
+	s := &Server{Key: "k", Page: func() (string, error) { return "", errors.New("no template") }, Do: func(st Step) (string, error) {
+		return `{"at":7}`, errs[st.How]
 	}}
-	for want, req := range map[int][2]string{500: {"GET", "/"}, 409: {"POST", "/start/draft"}, 404: {"POST", "/start/x"}} {
+	for req, want := range map[[2]string]int{{"GET", "/"}: 500, {"POST", "/start/draft"}: 409, {"POST", "/start/x"}: 404,
+		{"POST", "/start/old"}: 409, {"POST", "/start/bad"}: 422, {"POST", "/start/broken"}: 500} {
 		r, w := httptest.NewRequest(req[0], "http://localhost"+req[1], nil), httptest.NewRecorder()
 		r.Header.Set(KeyHeader, "k")
 		s.ServeHTTP(w, r)
 		if w.Code != want || strings.TrimSpace(w.Body.String()) == "" {
 			t.Errorf("%v: %d %q, want %d", req, w.Code, w.Body, want)
 		}
+		if state := strings.Contains(w.Body.String(), `"at":7`); state != (want == 409 || want == 422) {
+			t.Errorf("%v: the draft in the answer: %v", req, state)
+		}
+	}
+}
+
+// TestBodyTooLarge: a body above the limit is refused before the app sees it (FR-151).
+func TestBodyTooLarge(t *testing.T) {
+	defer func(n int64) { maxBody = n }(maxBody)
+	maxBody = 3
+	if res, _, steps := ask("POST", "/draft?at=0", withKey("k")); res.StatusCode != 413 || len(steps) != 0 {
+		t.Errorf("%d %v", res.StatusCode, steps)
+	}
+	maxBody = 4
+	if res, _, _ := ask("POST", "/draft?at=0", withKey("k")); res.StatusCode != 200 {
+		t.Errorf("at the limit: %d", res.StatusCode)
 	}
 }
 

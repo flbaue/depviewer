@@ -217,8 +217,8 @@ const editHelp = `Usage: depviewer edit [options] [<project-dir>...]
   The server answers only on this machine (127.0.0.1) and only the address it prints, which
   holds a key made new at each start. It runs until Ctrl+C.
 
-  You can try groups in the page. They are not saved yet and a reload loses them: use Export
-  views to keep them.
+  You change groups and patterns on a draft, with undo and redo. depviewer checks the rules after
+  each step. The draft cannot be saved yet and ends with the command: use Export views to keep it.
 
 Options:
   --rules <file>       the architecture file (default: architecture.json in the first folder);

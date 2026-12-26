@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs depviewer edit and checks what it serves, whom it answers and how it ends (FR-150, QR-015).
+"""Runs depviewer edit and checks what it serves, whom it answers and how it ends (FR-150, FR-151, QR-015).
 
 Usage: edit.py <dir> <depviewer>
 
@@ -7,6 +7,7 @@ Usage: edit.py <dir> <depviewer>
 with test/fixture-architecture.json, and ruled.html, the viewer check --out wrote; and broken.json.
 """
 import http.client
+import json
 import os
 import re
 import signal
@@ -53,12 +54,14 @@ class Edit:
         at = urlsplit(self.url)
         self.host, self.port, self.key = at.hostname, at.port, parse_qs(at.query)["key"][0]
 
-    def ask(self, method, path, **headers):
+    def ask(self, method, path, body=None, **headers):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         c.putrequest(method, path, skip_host="Host" in headers)
         for k, v in headers.items():
             c.putheader(k.replace("_", "-"), v)
-        c.endheaders()
+        if body is not None:
+            c.putheader("Content-Length", str(len(body.encode())))
+        c.endheaders(body.encode() if body is not None else None)
         r = c.getresponse()
         body = r.read().decode()
         c.close()
@@ -87,7 +90,7 @@ before = snapshot("ruled")
 e = Edit("--no-browser", os.path.join(DIR, "ruled"))
 check(e.host == "127.0.0.1", f"the address is {e.url}")
 status, html = e.ask("GET", "/?key=" + e.key)
-want = read("ruled.html").decode().replace("/*DEPS_EDIT*/null", "{}")
+want = read("ruled.html").decode().replace("/*DEPS_EDIT*/null", '{"at":0,"undo":false,"redo":false,"unsaved":false}')
 check(status == 200 and without_date(html) == without_date(want), "the page differs from the viewer of check --out")
 
 # Whom it answers (QR-015).
@@ -101,10 +104,25 @@ for what, args, headers in [
     ("a foreign Host for a start", ("POST", "/start/empty"), {"Host": "evil.example", **header}),
     ("a foreign Origin", ("GET", page), {"Origin": "https://evil.example"}),
     ("a foreign Origin for a start", ("POST", "/start/empty"), {"Origin": "null", **header}),
+    *((f"{what} for {path}", ("POST", path + "?at=0" + more), headers) for path in ("/draft", "/undo", "/redo", "/discard") for what, more, headers in [
+        ("no key", "", {}), ("the key in the address", "&key=" + e.key, {}), ("a foreign Host", "", {"Host": "evil.example", **header}),
+        ("a foreign Origin", "", {"Origin": "https://evil.example", **header})]),
     ("an unknown path", ("GET", "/etc/passwd"), {}),
 ]:
     status, body = e.ask(*args, **headers)
     check(status == 403 and "<script>" not in body, f"{what}: {status} {body[:80]!r}")
+
+# A change of the draft shows after a reload and in no file (FR-151).
+rules = json.loads(read("ruled", "architecture.json"))
+rules["views"][0]["assign"]["P:fixture:com.example.notify"] = "svc"
+status, body = e.ask("POST", "/draft?at=0", json.dumps(rules), **header)
+check(status == 200 and json.loads(body)["edit"] == {"at": 1, "undo": True, "redo": False, "unsaved": True}, f"a change: {status} {body[:200]}")
+_, html = e.ask("GET", page)
+check('"P:fixture:com.example.notify":"svc"' in html, "a reload does not show the draft")
+status, _ = e.ask("POST", "/draft?at=0", json.dumps(rules), **header)
+check(status == 409, f"a change on an old state: {status}")
+check(snapshot("ruled") == before, "a change of the draft wrote a file")
+
 status, _ = e.ask("GET", page, Host="localhost:9999", Origin="http://127.0.0.1:9999")
 check(status == 200, f"a forwarded port: {status}")
 others = {i[4][0] for i in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
@@ -130,8 +148,8 @@ for how, names in {"draft": '"id":"no-cycles"', "empty": '"groups":[]'}.items():
     e = Edit("--no-browser", os.path.join(DIR, "shop"))
     _, html = e.ask("GET", "/?key=" + e.key)
     check('"start":{"file":"' in html and "/*DEPS_VIEWS*/null" in html, f"{how}: the page offers no start")
-    status, _ = e.ask("POST", "/start/" + how, X_Depviewer_Key=e.key)
-    check(status == 204, f"{how}: {status}")
+    status, _ = e.ask("POST", "/start/" + how + "?at=0", X_Depviewer_Key=e.key)
+    check(status == 200, f"{how}: {status}")
     _, html = e.ask("GET", "/?key=" + e.key)
     check(names in html and '"start":{"file":"' not in html, f"{how}: the page does not show the start")
     e.end()

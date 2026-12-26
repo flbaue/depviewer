@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"io"
 	"strings"
 	"sync"
 
@@ -13,26 +12,29 @@ import (
 // editMarker is where the viewer learns that it runs in edit mode. A viewer file keeps null.
 const editMarker = "/*DEPS_EDIT*/null"
 
-// editApp is what depviewer edit serves: the scanned model and the architecture, nil until the user made a start.
+// editApp is what depviewer edit serves: the scanned model and the draft with its undo steps. No step writes a file.
 type editApp struct {
 	mu       sync.Mutex
-	run      *checkRun
 	model    *checkModel
 	template string
-	draft    *jsonv.Object // what init would write, nil when there is no code to draft from
+	proposal *jsonv.Object // what init would write, nil when there is no code to draft from
+	steps    []*checkRun   // the states of the draft, from the opened one on. Without an architecture arch is nil
+	pos      int           // the state that counts
+	at       int           // its number in the session. Each step gives a new one, also an undo
+	shown    *shownDraft   // of the state that counts, nil until it is needed
 }
 
 func newEditApp(r *checkRun, m *checkModel, template string) *editApp {
-	a := &editApp{run: r, model: m, template: template}
+	a := &editApp{model: m, template: template, steps: []*checkRun{r}}
 	if r.arch == nil {
 		if d := arch.NewDraft(m.graph, r.scan.exclude); d != nil {
-			a.draft = d.Root
+			a.proposal = d.Root
 		}
 	}
 	return a
 }
 
-// page is the viewer that check --out writes, in edit mode.
+// page is the viewer that check --out writes, in edit mode, with the draft as it is.
 func (a *editApp) page() (string, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -40,48 +42,43 @@ func (a *editApp) page() (string, error) {
 	if err != nil {
 		return "", fail("viewer template not found: " + a.template)
 	}
-	mode, views := jsonv.NewObject(), ""
-	if a.run.arch == nil {
-		mode.Set("start", jsonv.NewObject().Set("file", a.run.rules).Set("draft", a.draft != nil))
-	} else {
-		found := a.run.check(a.model, io.Discard)
-		a.run.markAccepted(found.all)
-		views = arch.Embed(a.run.arch.Root, a.model.nodes, found.byView, a.model.graph)
-	}
 	// Before the model is in the page, which could have the marker in a name.
-	html = strings.Replace(html, editMarker, jsonv.Write(mode), 1)
-	return fillTemplate(a.template, html, a.model.text, views, a.run.arch != nil)
+	html = strings.Replace(html, editMarker, jsonv.Write(a.mode()), 1)
+	return fillTemplate(a.template, html, a.model.text, a.show().views, a.run().arch != nil)
 }
 
-// start takes the draft or an empty view as the architecture. It writes no file.
-func (a *editApp) start(how string) error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if how != "empty" && (how != "draft" || a.draft == nil) {
-		return edit.ErrUnknown
+// mode is what the page knows about the draft: the number of its state, whether there is a step back and forth, and
+// the starts while there is no architecture.
+func (a *editApp) mode() *jsonv.Object {
+	m := jsonv.NewObject().Set("at", float64(a.at)).Set("undo", a.pos > 0).Set("redo", a.pos < len(a.steps)-1).Set("unsaved", a.pos > 0)
+	if r := a.run(); r.arch == nil {
+		m.Set("start", jsonv.NewObject().Set("file", r.rules).Set("draft", a.proposal != nil))
 	}
-	if a.run.arch != nil {
-		return edit.ErrStarted
+	return m
+}
+
+// started is the architecture of one of the two starts.
+func (a *editApp) started(how string) (*jsonv.Object, error) {
+	switch {
+	case how != "empty" && (how != "draft" || a.proposal == nil):
+		return nil, edit.ErrUnknown
+	case a.run().arch != nil:
+		return nil, edit.ErrStarted
+	case how == "empty":
+		return emptyArchitecture(a.run().scan.exclude), nil
 	}
-	root := a.draft
-	if how == "empty" {
-		root = emptyArchitecture(a.run.scan.exclude)
-	}
-	ar, err := arch.FromJSON(a.run.rules, jsonv.Write(root), root)
-	if err != nil {
-		return err
-	}
-	r := &checkRun{checkOptions: a.run.checkOptions, arch: ar, inBaseline: a.run.inBaseline, baselineIn: a.run.baselineIn,
-		checked: map[*jsonv.Object]bool{}, patterned: map[*jsonv.Object]bool{}}
-	if err := r.pickViews(); err != nil {
-		return err
-	}
-	a.run = r
-	return nil
+	return a.proposal, nil
 }
 
 // emptyArchitecture has one view without groups, and the globs of --exclude, as a draft has them.
 func emptyArchitecture(exclude []string) *jsonv.Object {
+	root := newArchitecture(exclude)
+	view := jsonv.NewObject().Set("id", "architecture").Set("name", "Architecture").Set("groups", []any{}).Set("assign", jsonv.NewObject())
+	return root.Set("current", "architecture").Set("views", []any{view})
+}
+
+// newArchitecture is an architecture file without views.
+func newArchitecture(exclude []string) *jsonv.Object {
 	root := jsonv.NewObject().Set("version", float64(arch.Version))
 	if len(exclude) > 0 {
 		globs := make([]any, len(exclude))
@@ -90,6 +87,5 @@ func emptyArchitecture(exclude []string) *jsonv.Object {
 		}
 		root.Set("exclude", globs)
 	}
-	view := jsonv.NewObject().Set("id", "architecture").Set("name", "Architecture").Set("groups", []any{}).Set("assign", jsonv.NewObject())
-	return root.Set("current", "architecture").Set("views", []any{view})
+	return root
 }

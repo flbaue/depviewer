@@ -26,6 +26,8 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 - `internal/edit` is the server of `depviewer edit` ([BB-018](../spec/wiki/building-blocks/BB-018-edit-server.md)). `ServeHTTP` checks the key, `Host` and
   `Origin` before it looks at the path: add a path only behind that check, and a row to `internal/edit/server_test.go`
   ([QR-015](../spec/wiki/quality-requirements/QR-015-edit-mode-answers-only-its-own-browser-tab.md)). It listens on `127.0.0.1` only, and no option changes that.
+  The draft is in `internal/cli/editdraft.go` ([FR-151](../spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md)): each state is a `checkRun` that never changes, and each step names the
+  number of the state its page shows (`at`), so that an old tab cannot overwrite a newer draft.
 - `schema/` holds the JSON Schemas of the architecture file and of the JSON reports of `check` and
   `query` ([FR-086](../spec/wiki/functional-requirements/FR-086-validate-the-architecture-file-with-a-json-schema.md)). Change them
   with the format: `internal/arch/schema_test.go` compares their values with the code, and the step

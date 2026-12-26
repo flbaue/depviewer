@@ -1,0 +1,138 @@
+// ------------------------------------------------------------------ the draft of edit mode
+// spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md
+//
+// depviewer edit holds the draft and its undo steps. What the user changes shows at once. The page then sends its
+// views, and the answer brings them back with what the core resolved and checked.
+
+const draftEl = $('#draft');
+let sentViews = '';      // the views as the server has them or gets them, null when that is not known
+let queue = [], asking = false;   // the steps still to send, in their order
+let answered = null;     // the latest answer that the page does not show yet
+let problem = '', effect = '';
+
+// Another model that the user opened in this page is not the project's: its groups are no draft.
+const drafting = () => !!(EDIT && D && D.own);
+const viewsText = () => JSON.stringify(exportFile());
+
+// Sends the views once the present action is done, so that each action is one step.
+function saveDraft() { queueMicrotask(sendDraft); }
+function sendDraft() {
+  if (!drafting() || st.editing) return;   // a new group is sent with its name
+  const text = viewsText();
+  if (text === sentViews) return settle();
+  sentViews = text;
+  ask('draft', text);
+}
+function ask(what, body = '') { queue.push({ what, body }); if (!asking) answerAll(); }
+
+async function answerAll() {
+  asking = true;
+  const slow = setTimeout(() => { draftEl.setAttribute('aria-busy', 'true'); $('#draftText').textContent = 'Checking the rules…'; }, 400);
+  let moved = false;   // by a step that is no change of this page
+  while (queue.length) {
+    const { what, body } = queue.shift();
+    try {
+      const r = await fetch(`/${what}?at=${EDIT.at}`, { method: 'POST', body, headers: { 'X-Depviewer-Key': new URLSearchParams(location.search).get('key') || '' } });
+      if (!/json/.test(r.headers.get('Content-Type'))) throw new Error(capital(await r.text()));
+      answered = await r.json();
+      moved = moved || what !== 'draft' || !r.ok;
+      answered.moved = moved;
+      if (!r.ok) queue = [];   // the later steps build on this one
+      problem = r.ok ? '' : r.status === 422 ? `The draft does not take this: ${answered.problem}` : `${capital(answered.problem)}.`;
+      effect = r.ok ? effectText(answered) : '';
+      for (const k of Object.keys(EDIT)) delete EDIT[k];
+      Object.assign(EDIT, answered.edit);
+    } catch (e) {
+      // The views in the page can have more than the server, so they stay, and the next step takes them along.
+      queue = []; answered = null; sentViews = null; effect = '';
+      problem = `${e instanceof TypeError ? 'No answer. Is depviewer edit still running?' : e.message} Your last step is only in this page.`;
+    }
+  }
+  clearTimeout(slow);
+  asking = false;
+  settle();
+}
+function effectText({ added, removed }) {
+  const n = (x, word) => x ? [`${word} ${x} violation${x === 1 ? '' : 's'}`] : [];
+  return ` The last step ${[...n(added, 'added'), ...n(removed, 'removed')].join(' and ') || 'changed no violation'}.`;
+}
+
+// Is the user writing or dragging? What the answer changes then waits.
+const writing = () => { const e = document.activeElement; return !!e && !!e.dataset.patterns && e.value !== e.defaultValue; };
+const occupied = () => !!st.editing || writing() || document.body.classList.contains('dragging');
+
+// Shows the latest answer.
+function settle() {
+  if (answered && !asking && !occupied() && drafting()) {
+    const { views, moved } = answered, was = V.current, old = new Map(V.views.map(v => [v.id, JSON.stringify(scanFree(v))]));
+    answered = null;
+    EMBEDDED_VIEWS = views;
+    loadViews();
+    if (moved) {   // an undo shows what it changed
+      wrongLines.clear();
+      const other = V.views.filter(v => old.get(v.id) !== JSON.stringify(scanFree(v)));
+      if (other.length && !other.some(v => v.id === V.current)) V.current = other[0].id;
+      renderViewSel();
+    }
+    sentViews = viewsText();
+    if (V.current !== was) { st.pick = null; startFocus(); build(); expandTo(st.level); } else rebuildOpen();
+    keepView();
+    refresh();
+  }
+  showDraft();
+}
+
+// Builds the tree anew and opens the rows that have code only now, as far as the depth shows it.
+function rebuildOpen() {
+  const had = new Set(M.nodes.filter(n => n.children.length).map(n => n.key));
+  rebuild();
+  if (!st.bare) for (const n of M.nodes) if (n.children.length && !n.ext && !had.has(n.key) && LEVEL[n.k] < st.level) st.expanded.add(n.key);
+}
+
+function showDraft() {
+  draftEl.hidden = !drafting();
+  if (draftEl.hidden) return;
+  const off = (id, is) => { if (is) $(id).setAttribute('aria-disabled', 'true'); else $(id).removeAttribute('aria-disabled'); };
+  const unsent = sentViews === null;
+  off('#undo', !EDIT.undo && !unsent); off('#redo', !EDIT.redo); off('#discard', !EDIT.unsaved && !unsent);
+  if (asking) return;
+  draftEl.removeAttribute('aria-busy');
+  const text = (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect;
+  if ($('#draftText').textContent !== text) $('#draftText').textContent = text;
+  if ($('#draftProblem').textContent !== problem) $('#draftProblem').textContent = problem;
+}
+
+function draftStep(what) { sendDraft(); ask(what); }
+draftEl.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (b && !b.hasAttribute('aria-disabled')) draftStep(b.id);
+});
+document.addEventListener('keydown', ev => {
+  if (!drafting() || !(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.target.matches('textarea, input:not([type=checkbox])')) return;
+  const key = ev.key.toLowerCase(), what = key === 'z' ? ev.shiftKey ? 'redo' : 'undo' : key === 'y' && !ev.shiftKey ? 'redo' : '';
+  if (!what) return;
+  ev.preventDefault();
+  if (!$('#' + what).hasAttribute('aria-disabled')) draftStep(what);
+});
+// The server keeps the draft until it ends, also when this asks in vain: a browser does not tell a reload from leaving.
+window.addEventListener('beforeunload', ev => {
+  if (EDIT && (EDIT.unsaved || sentViews === null || asking || st.editing || writing())) ev.preventDefault();
+});
+
+// The address names the view that shows, so that a reload shows it too.
+function keepView() {
+  if (!drafting()) return;
+  const u = new URL(location.href);
+  u.searchParams.set('view', V.current || '');
+  history.replaceState(null, '', u);
+}
+function keptView(first) {
+  const id = new URLSearchParams(location.search).get('view');
+  return id === null || (id && !V.views.some(v => v.id === id)) ? first : id || null;
+}
+
+// The rules of the view that name a group. The core takes no rule that names a missing one.
+function rulesNaming(v, gid) {
+  const names = r => [...['order', 'groups', 'within'].flatMap(f => r[f] || []), ...['from', 'to'].flatMap(f => r[f] || []).filter(x => !String(x).startsWith('ext:'))];
+  return rulesOf(v).filter(r => names(r).includes(gid)).map(r => r.id || r.kind);
+}

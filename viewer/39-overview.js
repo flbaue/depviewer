@@ -26,6 +26,7 @@ function ungroupedOf(v, accepted) {
 // Do files, types or external packages have another group than in the scan? The rules were checked with those.
 let changed = { gen: -1, is: false };
 function groupsChanged(v) {
+  if (drafting()) return false;   // the core checks each change
   if (changed.gen === gen) return changed.is;
   const file = EMBEDDED_VIEWS && Array.isArray(EMBEDDED_VIEWS.views) && EMBEDDED_VIEWS.views.find(x => x.id === v.id);
   let is = false;

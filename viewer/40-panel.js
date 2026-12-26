@@ -53,7 +53,7 @@ function renderPanel() {
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
       <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
         : guide ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages, files or types onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
-      <p>${EDIT ? 'Changes to groups and views are lost when you reload this page.' : 'Views are saved in this browser.'} Use ⋯ › Export views to keep or share them.</p>
+      <p>${EDIT ? 'Changes go to a draft that lasts until depviewer edit ends. No file is written.' : 'Views are saved in this browser.'} Use ⋯ › Export views to keep or share them.</p>
       <h3>How to use</h3>
       <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
       <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; in the focus Cycles, a red bar marks elements that are part of a cycle.</p>
@@ -147,6 +147,7 @@ function commitEdit(input, save) {
   const n = M.byKey.get(st.editing);
   st.editing = null;
   if (save && n) renameGroup(n.gid, input.value);
+  if (EDIT) saveDraft();   // a new group that keeps its name
   build(); refresh();
 }
 
@@ -216,12 +217,10 @@ for (const el of [rowsEl, pinsEl]) el.addEventListener('drop', ev => {
   ev.preventDefault(); ev.stopPropagation();
   const n = nodeAt(ev.target), key = dragKey, gid = dragGroup;
   endDrag();
-  if (!n) return;
-  const target = n.group ? n.group.gid : null;
-  if (gid) moveGroup(gid, target);
-  else assign(key, target);
+  if (n) { const target = n.group ? n.group.gid : null; if (gid) moveGroup(gid, target); else assign(key, target); }
+  settle();
 });
-rowsEl.addEventListener('dragend', endDrag);
+rowsEl.addEventListener('dragend', () => { endDrag(); settle(); });
 
 svg.addEventListener('mouseover', ev => {
   const t = ev.target;
@@ -278,11 +277,17 @@ pbody.addEventListener('change', ev => {
 });
 
 pbody.addEventListener('input', ev => {
-  if (!ev.target.dataset.patterns) return;
+  if (EDIT || !ev.target.dataset.patterns) return;
   const g = curView().groups.find(x => x.id === ev.target.dataset.patterns);
   editPatterns(g, ev.target.value); renderNote(g);
 });
-pbody.addEventListener('change', ev => { if (ev.target.dataset.patterns) announce($('#patNote').textContent || 'As in the file'); });
+pbody.addEventListener('change', ev => { if (!EDIT && ev.target.dataset.patterns) announce($('#patNote').textContent || 'As in the file'); });
+pbody.addEventListener('focusout', ev => {
+  const t = ev.target, g = EDIT && t.isConnected && t.dataset.patterns && curView().groups.find(x => x.id === t.dataset.patterns);
+  if (!g) return;
+  draftPatterns(g, t.value); renderNote(g);
+  if (wrongLines.get(g)) announce($('#patNote').textContent);
+});
 
 // In a closed list a key such as ArrowDown chooses at once. "New group…" then waits for Enter, so that nobody
 // creates a group in passing.

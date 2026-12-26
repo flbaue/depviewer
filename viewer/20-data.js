@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const EMBEDDED = /*DEPS_DATA*/null;
-const EMBEDDED_VIEWS = /*DEPS_VIEWS*/null;
+let EMBEDDED_VIEWS = /*DEPS_VIEWS*/null;
 
 const IND = 16;
 const phone = () => window.innerWidth < 700;   // the width in the CSS, too
@@ -85,6 +85,8 @@ function load(data) {
   $('#empty').hidden = true;
   st.pick = st.active = st.hover = null; activeAt = 0;
   loadViews();
+  if (drafting()) sentViews = viewsText();
+  if (EDIT) showDraft();
   startFocus();
   build();
   // ?level=0..4 opens the tree at Groups / Packages / Files / Types / Members (default: Files, on a phone Groups)
@@ -170,6 +172,7 @@ function loadViews() {
   if (ended.length) forgetEdits(ended);
   V.views.forEach(complete);
   if (!V.views.some(v => v.id === V.current)) V.current = null;
+  if (drafting()) V.current = keptView(V.current);
   renderViewSel();
 }
 // The Android code of a Flutter app was the module "app" before it became "android (<app>)"
@@ -190,7 +193,7 @@ function migrateAndroid(v) {
 }
 // What the scanner resolved is tied to one scan (violations name edges by index), so it is not stored.
 const scanFree = x => { const c = Object.assign({}, x); delete c.matched; delete c.excluded; delete c.violations; return c; };
-function saveViews() { if (!EDIT) try { localStorage.setItem(storeKey(), JSON.stringify(Object.assign({}, V, { views: V.views.map(scanFree) }))); } catch (e) { /* storage unavailable */ } }
+function saveViews() { if (EDIT) saveDraft(); else try { localStorage.setItem(storeKey(), JSON.stringify(Object.assign({}, V, { views: V.views.map(scanFree) }))); } catch (e) { /* storage unavailable */ } }
 // The architecture file Export views writes: fields the viewer does not know stay (FR-026), and `current` is
 // the embedded file's, not the view selected now.
 function exportFile() {
@@ -207,7 +210,7 @@ function renderViewSel() {
 }
 
 function switchView(id) {
-  V.current = id || null; saveViews(); renderViewSel();
+  V.current = id || null; saveViews(); keepView(); renderViewSel();
   st.pick = null;
   startFocus();
   build(); expandTo(st.level); refresh();
@@ -265,7 +268,8 @@ function moveGroup(gid, parentId) {
 
 function deleteGroup(gid) {
   const v = curView(); if (!v) return;
-  const g = v.groups.find(x => x.id === gid);
+  const g = v.groups.find(x => x.id === gid), named = EDIT ? rulesNaming(v, gid) : [];
+  if (named.length) return alert(`The group "${g.name}" cannot be deleted, because rules name it: ${named.join(', ')}. Change them in the architecture file first.`);
   const n = Object.values(v.assign).filter(x => x === gid).length;
   const subs = v.groups.filter(x => x.parent === gid);
   const parts = [];
