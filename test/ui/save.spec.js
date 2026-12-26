@@ -145,6 +145,18 @@ test('FR-153: answers stay when the draft or the file changes, and what is new i
   expect(read().views[0].assign['P:fixture:' + NOTIFY]).toBe('svc');
 });
 
+test('FR-153: a field with a list of objects shows its values, and an answer does not count for other values', async ({ page }, info) => {
+  const { write } = await project(page, info);
+  write(a => { a.metadata = [{ enabled: false }]; });
+  await button(page, 'Save').click();
+  await expect(change(page, 'metadata')).toContainText('{"enabled":false}');
+  await change(page, 'metadata').getByLabel('Take').check();
+  write(a => { a.metadata = [{ enabled: true }]; });
+  await decided(page).click();
+  await expect(change(page, 'metadata')).toContainText('{"enabled":true}');
+  await expect(change(page, 'metadata').getByLabel('Take')).not.toBeChecked();
+});
+
 test('FR-153: answers that make no valid file are refused and can be corrected, and later is possible too', async ({ page }, info) => {
   const { raw, write } = await project(page, info);
   const outside = write((a, v) => { v.groups.push({ id: 'n', name: 'New' }); v.rules.push({ ...RULE, to: 'n' }); });

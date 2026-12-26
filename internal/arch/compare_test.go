@@ -223,6 +223,51 @@ func TestCompareSameName(t *testing.T) {
 	}
 }
 
+// TestCompareShowsValues: a list of objects is not cut to their names where that hides what changed (FR-153).
+func TestCompareShowsValues(t *testing.T) {
+	file := func(meta string) *jsonv.Object { return object(t, `{"metadata": `+meta+`}`) }
+	for _, x := range [][3]string{
+		{`[{"enabled": false}]`, `[{"enabled": true}]`, `changed field metadata; value: {"enabled":false} > {"enabled":true}`},
+		{`[{"id": "a", "n": 1}, {"id": "b"}]`, `[{"id": "a", "n": 2}, {"id": "c"}]`, `changed field metadata; value: {"id":"a","n":1},{"id":"b"} > {"id":"a","n":2},{"id":"c"}`},
+		{`[1]`, `["1"]`, `changed field metadata; value: [1] > ["1"]`},
+	} {
+		if got := listed(Compare(file(x[0]), file(x[0]), file(x[1])).Changes); got != x[2] {
+			t.Errorf("%s, want %s", got, x[2])
+		}
+	}
+	if got := listed(Compare(nil, jsonv.NewObject(), object(t, `{"rules": [{"id": "a", "n": 1}]}`)).Changes); !strings.Contains(got, `"n":1`) {
+		t.Errorf("a field of the file with the name of a list of a view: %s", got)
+	}
+	view := func(color, name string) *jsonv.Object {
+		return object(t, `{"views": [{"id": "v", "groups": [{"id": "g", "name": "G", "color": "`+color+`"}, {"id": "h", "name": "`+name+`"}]}]}`)
+	}
+	if got := listed(Compare(nil, view("#111", "H"), view("#222", "I")).Changes); !strings.Contains(got, "#111") || !strings.Contains(got, "#222") {
+		t.Errorf("a view both added: %s", got)
+	}
+}
+
+// TestCompareValues: entries with the same text have other Values when the file has, also where the text hides it (FR-153).
+func TestCompareValues(t *testing.T) {
+	added := func(color string) string {
+		c := Compare(nil, jsonv.NewObject(), object(t, `{"views": [{"id": "v", "groups": [{"id": "g", "name": "G", "color": "`+color+`"}]}]}`)).Changes
+		return listed(c) + c[0].Values
+	}
+	if added("#111") == added("#222") {
+		t.Error("the values of an added view")
+	}
+	rule := func(from string) string {
+		file := func(rule string) *jsonv.Object {
+			return object(t, `{"views": [{"id": "v", "groups": [{"id": "1", "name": "api"}, {"id": "2", "name": "api"}, {"id": "3", "name": "db"}], "rules": [`+rule+`]}]}`)
+		}
+		b := file(`{"id": "r", "from": ["3"]}`)
+		c := Compare(b, b, file(`{"id": "r", "from": ["`+from+`"]}`)).Changes
+		return listed(c) + c[0].Values
+	}
+	if rule("1") == rule("2") {
+		t.Error("the values of a rule")
+	}
+}
+
 // TestCompareMixedPicks: an element both sides moved goes where the picked entry has it (FR-153).
 func TestCompareMixedPicks(t *testing.T) {
 	mine := based(t, `"P:m:y": "b"`, `"P:m:y": "c"`)

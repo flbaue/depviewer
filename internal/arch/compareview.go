@@ -2,6 +2,7 @@ package arch
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
@@ -95,6 +96,7 @@ func (v *viewMerge) compareOwn() {
 	}{{"order of the groups", v.b.groups, v.m.groups, v.t.groups}, {"order of the rules", v.b.rules, v.m.rules, v.t.rules}} {
 		if reordered(l.b, l.t) || x.Both && reordered(l.b, l.m) {
 			x.Details = append(x.Details, Detail{l.what, l.b.names(), l.t.names(), l.m.names()})
+			x.Values += "\x00" + l.what + values(x.Both, strings.Join(l.b.order, "\x00"), strings.Join(l.t.order, "\x00"), strings.Join(l.m.order, "\x00"))
 		}
 	}
 	x.ID, x.Name = "view "+v.id, v.viewName(v.id)
@@ -148,7 +150,9 @@ func (v *viewMerge) entry(kind, owner string, b, m, t any, mineToo bool) *Change
 	if x.Both {
 		keys = union(file, mine)
 	}
+	x.Values = values(x.Both, itemKey(b), itemKey(t), itemKey(m))
 	for _, k := range keys {
+		x.Values += "\x00" + k + values(x.Both, fieldKey(v.b.assign, k), fieldKey(v.t.assign, k), fieldKey(v.m.assign, k))
 		x.Details = append(x.Details, Detail{"assignment " + k, v.b.place(k), v.t.place(k), v.m.place(k)})
 	}
 	x.undo = func() {

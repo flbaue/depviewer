@@ -199,7 +199,8 @@ func changeList(now knownFile, c *arch.Comparison) *jsonv.Object {
 		for j, d := range x.Details {
 			fields[j] = jsonv.NewObject().Set("what", d.What).Set("was", d.Was).Set("file", d.File).Set("draft", d.Draft)
 		}
-		list[i] = jsonv.NewObject().Set("id", x.ID).Set("kind", x.Kind).Set("name", x.Name).Set("view", x.View).Set("what", x.What).Set("both", x.Both).Set("details", fields)
+		list[i] = jsonv.NewObject().Set("id", x.ID).Set("kind", x.Kind).Set("name", x.Name).Set("view", x.View).Set("what", x.What).Set("both", x.Both).Set("details", fields).
+			Set("values", fmt.Sprintf("%x", sha256.Sum256([]byte(x.Values))))
 	}
 	id := sha256.Sum256([]byte(now.text + "\x00" + jsonv.Write(list)))
 	return jsonv.NewObject().Set("id", fmt.Sprintf("%x", id)).Set("list", list)

@@ -32,19 +32,27 @@ func details(base, file, draft version, both bool) []Detail {
 		d = b // its fields do not count
 	}
 	for _, k := range union(union(f.Keys(), b.Keys()), d.Keys()) {
-		kb, kf, kd := fieldKey(b, k), fieldKey(f, k), fieldKey(d, k)
-		if k == "id" || kb == kf && kb == kd {
+		if kb := fieldKey(b, k); k == "id" || kb == fieldKey(f, k) && kb == fieldKey(d, k) {
 			continue
 		}
-		x := Detail{k, shown(b, k, base.view), shown(f, k, file.view), shown(d, k, draft.view)}
-		if looksSame(x.File, x.Was, kf, kb) || both && looksSame(x.File, x.Draft, kf, kd) {
-			x = Detail{k, inFull(b, k), inFull(f, k), inFull(d, k)}
-		}
-		x.What = fieldLabel(k)
-		out = append(out, x)
+		out = append(out, detail(fieldLabel(k), k, version{b, base.view}, version{f, file.view}, version{d, draft.view}, both))
 	}
 	return out
 }
+
+// detail is field k of three objects, in full where the text would hide a difference.
+func detail(what, k string, base, file, draft version, both bool) Detail {
+	b, f, d := fieldsOf(base.entry), fieldsOf(file.entry), fieldsOf(draft.entry)
+	x := Detail{what, shown(b, k, base.view), shown(f, k, file.view), shown(d, k, draft.view)}
+	kf := fieldKey(f, k)
+	if looksSame(x.File, x.Was, kf, fieldKey(b, k)) || both && (looksSame(x.File, x.Draft, kf, fieldKey(d, k)) || hasNames[k]) {
+		x = Detail{what, inFull(b, k), inFull(f, k), inFull(d, k)}
+	}
+	return x
+}
+
+// hasNames are the lists of a view that stand as names, since an added or deleted view has them whole.
+var hasNames = map[string]bool{"groups": true, "rules": true}
 
 // looksSame tells whether two values that differ have the same text, such as groups with the same names.
 func looksSame(a, b any, keyA, keyB string) bool { return a == b && keyA != keyB }
@@ -76,6 +84,13 @@ func shown(o *jsonv.Object, k string, view *viewParts) any {
 	if !o.Has(k) {
 		return nil
 	}
+	if l, ok := o.Get(k).([]any); ok && view == nil && hasNames[k] {
+		names := make([]any, len(l))
+		for i, x := range l {
+			names[i] = entryName(x)
+		}
+		return asText(names, nil)
+	}
 	if view == nil || !namesGroups[k] {
 		return asText(o.Get(k), nil)
 	}
@@ -90,9 +105,6 @@ func asText(v any, groups *itemList) string {
 	lines := make([]string, len(l))
 	for i, x := range l {
 		lines[i] = item(x, groups)
-		if _, ok := x.(*jsonv.Object); ok {
-			lines[i] = entryName(x)
-		}
 	}
 	return strings.Join(lines, "\n")
 }

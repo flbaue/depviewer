@@ -3,6 +3,7 @@ package arch
 import (
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
@@ -16,6 +17,7 @@ type Change struct {
 	What       string // added, changed or deleted
 	Both       bool   // the draft changed the same entry in another way
 	Details    []Detail
+	Values     string // what the versions have, also where the text does not show it
 
 	undo, take func() // drop what the draft changed in the entry, and take the file's version
 }
@@ -93,8 +95,10 @@ func (c *Comparison) fields() {
 		if k == "views" || b == t || m == t {
 			continue
 		}
+		root := func(o *jsonv.Object) version { return version{o, &viewParts{}} } // no view: its lists stand in full
 		c.add(&Change{Kind: "field", Name: k, What: happened(c.base.Has(k), c.theirs.Has(k)), Both: b != m,
-			Details: []Detail{{"value", shown(c.base, k, nil), shown(c.theirs, k, nil), shown(c.mine, k, nil)}},
+			Details: []Detail{detail("value", k, root(c.base), root(c.theirs), root(c.mine), b != m)},
+			Values:  values(b != m, b, t, m),
 			take:    func() { setAs(c.out, k, c.theirs) }})
 	}
 }
@@ -111,6 +115,7 @@ func (c *Comparison) view(id string, base, mine, theirs any) {
 	}
 	c.add(&Change{ID: "view " + id, Kind: "view", Name: c.viewName(id), What: happened(b != "", t != ""), Both: b != m,
 		Details: details(version{base, nil}, version{theirs, nil}, version{mine, nil}, b != m),
+		Values:  values(b != m, b, t, m),
 		take:    func() { c.views.set(id, theirs) }})
 }
 
@@ -121,6 +126,14 @@ func (c *Comparison) viewName(id string) string {
 		l = listOf(c.base, "views")
 	}
 	return l.name(id)
+}
+
+// values are the keys of what base, the file and the draft have. The draft counts when both changed the entry.
+func values(both bool, base, file, draft string) string {
+	if !both {
+		draft = ""
+	}
+	return strings.Join([]string{base, file, draft}, "\x00")
 }
 
 func happened(before, after bool) string {
