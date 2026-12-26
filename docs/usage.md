@@ -8,6 +8,7 @@ What do you want to do?
 - [Scan a project and open the viewer](#scan-a-project)
 - [Check the code against my architecture rules](#checking-the-architecture), also [in CI](#baseline)
 - [Show violations on pull requests](code-review.md), with the [GitHub Action](code-review.md#the-github-action)
+- [Shape the architecture in the browser](edit-mode.md)
 - [Read the architecture rules in a few lines](#describing-the-architecture)
 - [Ask a question about dependencies](#querying-dependencies), also whether a new one is allowed
 - [Give an AI agent the check and the queries as MCP tools](agents.md#mcp)
@@ -40,13 +41,13 @@ Without a folder, the scan reads the current folder. Each language needs its too
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--classes` | Also read the compiled classes of a build for the Java/Kotlin dependencies they hold (see [below](#compiled-classes-java-kotlin)). |
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in `DEPVIEWER_HOME/viewer/`, or the binary's own). |
-| `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help`, `init --help` and `mcp --help` show the page of that command. |
+| `-h`, `--help` | Show the commands, the options, the exit codes and links to these docs. `check --help`, `query --help`, `describe --help`, `init --help`, `edit --help` and `mcp --help` show the page of that command. |
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The file was written. |
 | 1 | The scan failed: the jvm extractor failed or no JDK was found for Java and Kotlin, no source files were found, or the output file cannot be written (`cannot write <file>: <reason>`). |
-| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query`, `describe`, `init`, `mcp` or a folder (`unknown command "<argument>"`). A command wins over a folder of the same name: scan such a folder as `./mcp`. |
+| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query`, `describe`, `init`, `edit`, `mcp` or a folder (`unknown command "<argument>"`). A command wins over a folder of the same name: scan such a folder as `./mcp`. |
 
 ### The release binary and a clone
 

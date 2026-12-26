@@ -2,9 +2,9 @@
 id: FR-150
 type: functional-requirement
 title: Open a project in edit mode
-status: draft
+status: review
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-26
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -28,14 +28,14 @@ One command must lead from a project to an app that can edit its architecture.
 
 ## Requirement
 
-`depviewer edit [options] [<project-dir>...]` scans the folders, starts a web server on `127.0.0.1` with a free port, prints its address and opens it in the browser. It runs until Ctrl+C. It takes the scan options of `check`, `--rules <file>` (default: `architecture.json` in the first folder) and `--baseline <file>`. [[FR-158-review-changes-to-the-architecture-one-by-one]] adds the options for the base of a comparison.
+`depviewer edit [options] [<project-dir>...]` scans the folders, starts a web server on `127.0.0.1` with a free port, prints its address and opens it in the browser. It runs until Ctrl+C. It takes the scan options of `check`, `--rules <file>` (default: `architecture.json` in the first folder), `--baseline <file>`, `--port <n>` for a fixed port and `--no-browser`, which only prints the address. [[FR-158-review-changes-to-the-architecture-one-by-one]] adds the options for the base of a comparison.
 
-- **The app** is the viewer with its functions, plus editing. A scan that fails ends the command with the exit code of `check`.
-- **Without an architecture file** the app offers two starts: the draft `depviewer init` would write ([[FR-085-propose-a-draft-architecture-file]]), or an empty view. Neither writes a file.
+- **The app** is the viewer with its functions, plus editing. A scan that fails ends the command with the exit code of `check`. A scan that skipped code opens, and the section Scan says what is missing. Views in the browser storage do not count.
+- **Without an architecture file** the app offers two starts: the draft `depviewer init` would write ([[FR-085-propose-a-draft-architecture-file]]), or an empty view. Neither writes a file. This also holds for a file that `--rules` names and that does not exist yet.
 - **With an invalid file** the command exits 2, as `check` does, and changes nothing.
 - **One user, one machine.** No option opens the server to the network. On a remote machine a user forwards the port. [[QR-015-edit-mode-answers-only-its-own-browser-tab]] says who may talk to it.
 
-> [!assumption] `--port <n>` for a fixed port and `--no-browser` are the agent's proposal, for port forwarding.
+The maintainer confirmed `--port` and `--no-browser` on 2026-12-26. They serve port forwarding.
 
 ## Acceptance criteria
 
