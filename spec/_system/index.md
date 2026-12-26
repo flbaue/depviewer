@@ -551,6 +551,9 @@ every capture (the `sys42-capture` skill).
 - [[ISS-183-the-text-answers-of-query-do-not-say-that-code-was-skipped]] The text answers of query do not say that code was skipped (gap, minor, open)
 - [[ISS-184-two-pages-do-not-mention-the-gaps-of-a-scan]] Two pages do not mention the gaps of a scan (gap, minor, open)
 - [[ISS-185-scanned-names-can-add-lines-and-commands-to-text-output]] Scanned names can add lines and commands to text output (gap, minor, resolved)
+- [[ISS-186-pages-still-describe-kotlin-as-it-was-before-the-compiler]] Pages still describe Kotlin as it was before the compiler (contradiction, minor, open)
+- [[ISS-187-the-context-has-no-external-interface-for-the-kotlin-compiler]] The context has no external interface for the Kotlin compiler (gap, minor, open)
+- [[ISS-188-architecture-pages-do-not-know-edit-mode]] Architecture pages do not know edit mode (gap, minor, open)
 
 ## Sources
 
