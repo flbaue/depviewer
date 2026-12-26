@@ -165,12 +165,17 @@ function backInOverview(focused) {
 
 // ------------------------------------------------------------------ how complete the scan is
 
+// Each language with the causes of its errors, then the skipped modules, as text for those without a mouse (spec FR-148, FR-164).
 function scanHtml() {
-  const langs = languages();
-  const list = [...langs].map(([l, { exact, errors }]) => `<li>${esc(langLabel(l))}: ${[...(errors ? [`incomplete, ${errors} error${errors === 1 ? '' : 's'}`] : exact ? ['complete'] : []), ...(exact ? [] : ['approximate, read by name'])].join(', ')}</li>`);
-  const old = !langs.size && D.errors ? `<p class="help">The scan reported ${D.errors} compile errors.</p>` : '';
-  if (!list.length && !old) return '';
-  return `<section class="scan"><h3>Scan</h3>${list.length ? `<ul>${list.join('')}</ul>` : old}` +
-    versionLines(langs).map(v => `<p class="help">${esc(v)}</p>`).join('') +
-    `${D.errors ? '<p class="help">References that could not be resolved are listed under External › (unresolved).</p>' : ''}</section>`;
+  const langs = languages(), skipped = D.skipped, help = t => `<p class="help">${esc(t)}</p>`;
+  const list = [...langs].map(([l, { exact, errors, causes }]) => {
+    const state = errors ? [`incomplete, ${errors} error${errors === 1 ? '' : 's'}`] : exact ? [skipped.some(s => s.language === l) ? 'complete except for skipped modules' : 'complete'] : [];
+    return `<li>${esc(langLabel(l))}: ${[...state, ...(exact ? [] : ['approximate, read by name'])].join(', ')}${(errors ? whyOf(causes) : []).map(help).join('')}</li>`;
+  });
+  list.push(...skipped.map(s => `<li>${esc(s.module || '(no name)')} (${esc(langLabel(s.language || 'unknown language'))}): skipped${s.reason ? `, ${esc(s.reason)}` : ''}${whyOf(s.causes, s.module).map(help).join('')}</li>`));
+  const old = !langs.size && D.errors ? help(`The scan reported ${D.errors} compile errors.`) : '';
+  if (!list.length && !old && D.skipsKnown) return '';
+  return `<section class="scan"><h3>Scan</h3>${old}${list.length ? `<ul>${list.join('')}</ul>` : ''}` +
+    (D.skipsKnown ? '' : help('This model does not say whether modules were skipped.')) + [...kotlinByName(langs), ...versionLines(langs)].map(help).join('') +
+    `${D.errors ? help('References that could not be resolved are listed under External › (unresolved).') : ''}</section>`;
 }

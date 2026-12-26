@@ -98,6 +98,17 @@ const noCall = m => {
   const at = n => m.nodes.findIndex(x => x.n === n), total = at('total()'), gross = at('gross(double)');
   m.edges = m.edges.filter(e => !(e[0] === total && (e[1] === gross || e[1] === m.nodes[gross].p)));
 };
+test('FR-142: a skipped module makes the scan incomplete, also without errors', async ({ page }, info) => {
+  const clean = skipped => m => { noCall(m); m.errors = 0; m.skipped = skipped; for (const a of m.analysis) { delete a.errors; delete a.causes; } };
+  const hint = page.locator('#pbody', { hasText: 'The scan is incomplete, so a violation could be missing' });
+  await openChecked(page, info, { rules: noCycleRule, model: clean([]) });
+  await expect(title(page)).toHaveText('No rule is broken');
+  await expect(hint).toHaveCount(0);
+  await openChecked(page, info, { rules: noCycleRule, model: clean([{ module: 'app', language: 'dart', reason: 'no SDK' }]) });
+  await expect(title(page)).toHaveText('No rule is broken');
+  await expect(hint).toBeVisible();
+});
+
 test('FR-142: without a violation it says so, until a group differs from the scan', async ({ page }, info) => {
   await openChecked(page, info, { rules: noCycleRule, model: noCall });
   await expect(title(page)).toHaveText('No rule is broken');

@@ -57,7 +57,7 @@ func compileGlob(glob string) (*regexp.Regexp, error) {
 		segments = append(segments, s)
 	}
 	var b strings.Builder
-	b.WriteString("^")
+	b.WriteString("(?s)^") // . matches also a line break, which a name can have
 	for i, seg := range segments {
 		afterLiteral := i > 0 && segments[i-1] != "**"
 		b.WriteString(segmentRegex(seg, i == 0, i == len(segments)-1, afterLiteral))
