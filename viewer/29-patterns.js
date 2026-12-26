@@ -9,7 +9,7 @@ const sameList = (a, b) => JSON.stringify(listOf(a)) === JSON.stringify(listOf(b
 
 // A copy of the embedded architecture file.
 function embeddedFile() {
-  const emb = EMBEDDED_VIEWS && Array.isArray(EMBEDDED_VIEWS.views) ? JSON.parse(JSON.stringify(EMBEDDED_VIEWS)) : null;
+  const emb = fileViews && Array.isArray(fileViews.views) ? JSON.parse(JSON.stringify(fileViews)) : null;
   // What the scanner found belongs to its own model, not to another one loaded into the page: it names nodes by index.
   if (emb && !D.own) for (const e of emb.views) {
     delete e.violations;
@@ -27,7 +27,7 @@ function fileView(id) {
   return e ? complete(e) : null;
 }
 function fileGroup(v, gid) {
-  const e = EMBEDDED_VIEWS && listOf(EMBEDDED_VIEWS.views).find(x => x.id === v.id), g = e && listOf(e.groups).find(x => x.id === gid);
+  const e = fileViews && listOf(fileViews.views).find(x => x.id === v.id), g = e && listOf(e.groups).find(x => x.id === gid);
   return g ? JSON.parse(JSON.stringify(g)) : null;
 }
 
@@ -57,7 +57,7 @@ function setMatch(g, match, from) {
 // Imported patterns that differ from the embedded file's count as edited here.
 function markImported(v) {
   const e = fileView(v.id);
-  for (const g of v.groups) {
+  if (!drafting()) for (const g of v.groups) {
     delete g[MARK];
     const eg = e && e.groups.find(x => x.id === g.id);
     if (e && !sameList(g.match, eg && eg.match)) g[MARK] = listOf(eg && eg.match);
@@ -87,15 +87,25 @@ function selectorError(text) {
   return (at >= 0 ? m[2].slice(0, at) : m[2]) ? '' : 'has no pattern';
 }
 
-const drafts = new WeakMap();   // the text of a group's field while a line in it is wrong: { text, error }
+// The text of a group's field while a line in it is wrong: { text, error }. Edit mode gets new groups with each answer.
+const wrongLines = { at: new Map(), key: g => drafting() ? JSON.stringify([V.current, g.id]) : g,
+  get(g) { return this.at.get(this.key(g)); }, set(g, x) { this.at.set(this.key(g), x); }, delete(g) { this.at.delete(this.key(g)); }, clear() { this.at.clear(); } };
+// In edit mode the lines that are selectors go to the draft, where the core resolves them.
+function draftPatterns(g, text) {
+  const lines = text.split('\n').map(l => listOf(g.match).includes(l) ? l : l.trim()), errors = lines.map(l => l && selectorError(l));
+  const match = lines.filter((l, i) => l && !errors[i]), wrong = errors.flatMap((e, i) => e ? [`Line ${i + 1} ${e}.`] : []);
+  if (wrong.length) wrongLines.set(g, { text, error: `${wrong.join(' ')} Not in the draft.` }); else wrongLines.delete(g);
+  if (!sameList(match, g.match)) { if (match.length) g.match = match; else delete g.match; }
+  saveViews();
+}
 function editPatterns(g, text) {
   const lines = text.split('\n'), match = [];
-  drafts.delete(g);
+  wrongLines.delete(g);
   for (const [i, l] of lines.entries()) {
     const s = listOf(g.match).includes(l) ? l : l.trim();
     if (!s) continue;
     const error = selectorError(s);
-    if (error) { drafts.set(g, { text, error: `Line ${i + 1} ${error}. Not saved yet.` }); return; }
+    if (error) { wrongLines.set(g, { text, error: `Line ${i + 1} ${error}. Not saved yet.` }); return; }
     match.push(s);
   }
   const v = curView(), eg = fileGroup(v, g.id), from = g[MARK] || listOf(g.match);
@@ -106,13 +116,13 @@ function editPatterns(g, text) {
   saveViews();
 }
 function takeFilePatterns(g, match) {
-  drafts.delete(g);
+  wrongLines.delete(g);
   if (match) g.match = match; else delete g.match;
   delete g[MARK];
 }
 
 function noteHtml(g) {
-  const d = drafts.get(g), eg = fileGroup(curView(), g.id);
+  const d = wrongLines.get(g), eg = fileGroup(curView(), g.id);
   if (d) return `<b class="red">${esc(d.error)}</b>`;
   if (!g[MARK]) return '';
   const theirs = eg && !sameList(eg.match, g[MARK]);
@@ -120,16 +130,16 @@ function noteHtml(g) {
     ? `now: <ul>${eg.match.map(m => `<li><code>${esc(m)}</code></li>`).join('')}</ul>` : 'no pattern now.'}` : ''}`;
 }
 function patternsHtml(g) {
-  const d = drafts.get(g), text = d ? d.text : listOf(g.match).join('\n');
+  const d = wrongLines.get(g), text = d ? d.text : listOf(g.match).join('\n');
   return `<h3 id="patName">Patterns</h3><textarea data-patterns="${esc(g.id)}" rows="${Math.min(10, listOf(g.match).length + 3)}" spellcheck="false" autocapitalize="off" aria-labelledby="patName" aria-describedby="patHelp patNote"${d ? ' aria-invalid="true"' : ''}>\n${esc(text)}</textarea>
     <div id="patNote" class="help">${noteHtml(g)}</div>
     <button data-file="patterns"${canTake(g) ? '' : ' hidden'}>Take the file’s patterns</button>
-    <p id="patHelp" class="help">One per line, such as <code>package:com.example.**</code>. They place code at the next scan with the exported file (⋯ › Export views).</p>`;
+    <p id="patHelp" class="help">One per line, such as <code>package:com.example.**</code>. ${drafting() ? 'They place code once you leave the field.' : 'They place code at the next scan with the exported file (⋯ › Export views).'}</p>`;
 }
-const canTake = g => !!(g[MARK] || drafts.has(g)) && !!fileGroup(curView(), g.id);
+const canTake = g => !drafting() && !!(g[MARK] || wrongLines.get(g)) && !!fileGroup(curView(), g.id);
 // While the user writes, only the note changes, so the field keeps the focus and leaving it moves nothing.
 function renderNote(g) {
-  const bad = drafts.has(g), field = pbody.querySelector('[data-patterns]');
+  const bad = !!wrongLines.get(g), field = pbody.querySelector('[data-patterns]');
   if (bad) field.setAttribute('aria-invalid', 'true'); else field.removeAttribute('aria-invalid');
   $('#patNote').innerHTML = noteHtml(g);
   pbody.querySelector('[data-file=patterns]').hidden = !canTake(g);
@@ -156,7 +166,7 @@ function differences(v) {
   return out;
 }
 function differsHtml(v) {
-  const l = v ? differences(v) : [];
+  const l = v && !drafting() ? differences(v) : [];   // the draft has undo and discard
   if (!l.length) return '';
   return `<section class="differs"><h3>Not as in the architecture file (${l.length})</h3><ul>${l.map(d => `<li${d.key ? ` data-k="${esc(d.key)}"` : ''}>${
     d.key ? `<button class="ref">${esc(d.name)}</button>` : `<span class="ref">${esc(d.name)}</span>`}<span class="where">${d.what.join(', ')}</span></li>`).join('')}</ul>

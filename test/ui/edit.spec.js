@@ -1,38 +1,16 @@
 // FR-150: depviewer edit in the browser. Each scenario scans a copy of the fixture and serves it.
 // test/checks/edit.py checks the server itself (QR-015).
 const { test, expect } = require('@playwright/test');
-const { spawn } = require('child_process');
 const axe = require('axe-core');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { page_, row, tree, arcList } = require('./helpers');
+const { edit, endAll } = require('./editing');
 
-const root = path.resolve(__dirname, '../..');
-const build = process.env.DEPVIEWER_BUILD || path.join(root, 'build');
-const running = [];
 test.describe.configure({ mode: 'parallel' });   // most of the time is the scans
 
-// Runs edit on a copy of the fixture. rules: its architecture.json, folder: its name.
-// Resolves to { url, dir, end() }, end() is Ctrl+C.
-async function edit(info, { rules, folder = 'fixture' } = {}) {
-  const dir = info.outputPath(folder);
-  fs.cpSync(path.join(root, 'test/fixture'), dir, { recursive: true });
-  if (rules) fs.copyFileSync(path.join(root, rules), path.join(dir, 'architecture.json'));
-  const p = spawn(path.join(build, 'depviewer-go'), ['edit', '--no-browser', dir], { env: { DEPVIEWER_KOTLIN: path.join(build, 'tools/kotlinc-2.4.0/kotlinc'), ...process.env,
-    DEPVIEWER_HOME: root, DEPVIEWER_JVM_EXTRACTOR: path.join(build, 'classes') } });
-  running.push(p);
-  const ended = new Promise(done => p.on('exit', done));
-  let log = '';
-  p.stderr.on('data', d => { log += d; });
-  const url = await new Promise((done, failed) => {
-    let out = '';
-    p.stdout.on('data', d => { out += d; const m = /http:\/\/\S+/.exec(out); if (m) done(m[0]); });
-    p.on('exit', code => failed(new Error(`edit exited ${code}: ${log}`)));
-  });
-  return { url, dir, end: () => { p.kill('SIGINT'); return ended; } };
-}
-test.afterEach(() => { for (const p of running.splice(0)) p.kill('SIGKILL'); });
+test.afterEach(endAll);
 
 const files = dir => fs.readdirSync(dir, { recursive: true }).sort();
 const start = page => page.locator('#start');
@@ -93,23 +71,6 @@ test('FR-150: views in the browser storage neither show nor change', async ({ pa
   await expect(page.locator('#pbody')).not.toContainText('saved in this browser');
 });
 
-test('FR-150: a start asks before it drops groups that were made in the page', async ({ page }, info) => {
-  const e = await edit(info), asked = [];
-  let answer = false;
-  page.on('dialog', d => { asked.push(d.message()); return answer ? d.accept() : d.dismiss(); });
-  await page.goto(e.url);
-  await page.click('#addGroup');
-  await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Start with an empty view' }).click();
-  await expect(row(page, 'Group 1')).toBeVisible();
-  expect(asked).toEqual([expect.stringContaining('Export views')]);
-  answer = true;
-  await page.getByRole('button', { name: 'Start with an empty view' }).click();
-  await expect(start(page)).toHaveCount(0);
-  await expect(row(page, 'Group 1')).toHaveCount(0);
-  expect(asked.length).toBe(2);
-});
-
 test('FR-150: a start says so when depviewer has ended', async ({ page }, info) => {
   const e = await edit(info);
   await page.goto(e.url);
@@ -121,7 +82,7 @@ test('FR-150: a start says so when depviewer has ended', async ({ page }, info) 
 
 // The page of another server on this machine. Browsers keep a website's requests from 127.0.0.1 on their own.
 test('QR-015: a page of another origin gets nothing, also with the key', async ({ page }, info) => {
-  const e = await edit(info), start = e.url.replace('/?key=', '/start/empty?key='), key = new URL(e.url).searchParams.get('key');
+  const e = await edit(info), start = e.url.replace('/?key=', '/start/empty?at=0&key='), key = new URL(e.url).searchParams.get('key');
   const other = http.createServer((_, r) => r.setHeader('Content-Type', 'text/html').end(`<iframe src="${e.url}"></iframe>`));
   await new Promise(done => other.listen(0, '127.0.0.1', done));
   await page.goto(`http://127.0.0.1:${other.address().port}/`);

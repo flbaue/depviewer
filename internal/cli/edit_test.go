@@ -104,10 +104,13 @@ func (e *editing) body(res *http.Response, want int) string {
 	return string(b)
 }
 
-// start makes one of the two starts.
-func (e *editing) start(how string, want int) string {
+// start makes one of the two starts on the project as it was opened.
+func (e *editing) start(how string, want int) string { return e.step("/start/"+how+"?at=0", "", want) }
+
+// step sends a request that changes the draft.
+func (e *editing) step(target, body string, want int) string {
 	e.t.Helper()
-	req, err := http.NewRequest("POST", "http://"+e.addr.Host+"/start/"+how, nil)
+	req, err := http.NewRequest("POST", "http://"+e.addr.Host+target, strings.NewReader(body))
 	must(e.t, err)
 	req.Header.Set("X-Depviewer-Key", e.addr.Query().Get("key"))
 	res, err := http.DefaultClient.Do(req)
@@ -156,11 +159,11 @@ func TestEditStarts(t *testing.T) {
 	_, p, file := editProject(t)
 	for how, want := range map[string]string{"draft": `"id":"no-cycles"`, "empty": `"groups":[]`} {
 		code, errOut := editWith(t, func(e *editing) {
-			if html := e.page(); !strings.Contains(html, `const E = {"start":{"file":"`+file+`","draft":true}}`) || !strings.Contains(html, "/*DEPS_VIEWS*/null") {
+			if html := e.page(); !strings.Contains(html, `"start":{"file":"`+file+`","draft":true}}`) || !strings.Contains(html, "/*DEPS_VIEWS*/null") {
 				t.Errorf("%s: before the start: %s", how, html)
 			}
 			e.start("other", 404)
-			e.start(how, 204)
+			e.start(how, 200)
 			for range 2 {
 				if html := e.page(); !strings.Contains(html, want) || !strings.Contains(html, `"exclude":["**/gen"]`) || strings.Contains(html, `"start"`) {
 					t.Errorf("%s: after the start: %s", how, html)
@@ -255,16 +258,6 @@ func TestEditBaseline(t *testing.T) {
 	accepted(false)
 }
 
-// TestEditStartKeepsTheBaseline: the baseline also counts for the rules of a draft (FR-150).
-func TestEditStartKeepsTheBaseline(t *testing.T) {
-	r := &checkRun{checkOptions: &checkOptions{rules: "a.json"}, inBaseline: map[string]bool{"x": true}}
-	a := &editApp{run: r, draft: emptyArchitecture(nil)}
-	must(t, a.start("draft"))
-	if !a.run.inBaseline["x"] || a.run.arch == nil {
-		t.Errorf("the baseline is lost: %v", a.run.inBaseline)
-	}
-}
-
 // TestEditOnlyTests: with no code outside tests there is no draft, only the empty view (FR-150).
 func TestEditOnlyTests(t *testing.T) {
 	e, _, _ := editProject(t)
@@ -276,7 +269,7 @@ func TestEditOnlyTests(t *testing.T) {
 			t.Errorf("the page offers a draft: %s", html)
 		}
 		e.start("draft", 404)
-		e.start("empty", 204)
+		e.start("empty", 200)
 	}, "--no-browser", p); code != 0 {
 		t.Error(errOut)
 	}

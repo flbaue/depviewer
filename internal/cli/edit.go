@@ -111,7 +111,7 @@ func (o *editOptions) run(stdout, stderr io.Writer) error {
 		return err
 	}
 	app := newEditApp(r, m, template)
-	return o.serve(l, &edit.Server{Key: edit.NewKey(), Page: app.page, Start: app.start}, stdout, stderr)
+	return o.serve(l, &edit.Server{Key: edit.NewKey(), Page: app.page, Do: app.do}, stdout, stderr)
 }
 
 // open reads the architecture file and the baseline as check does. Without an architecture file, arch is nil.

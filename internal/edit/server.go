@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -18,18 +19,35 @@ import (
 // asks the server first, which refuses. It is no cookie, because servers on other ports would get that too.
 const KeyHeader = "X-Depviewer-Key"
 
-// The errors of Server.Start with a status of their own.
+// The errors of Server.Do with a status of their own.
 var (
-	ErrStarted = errors.New("the project has an architecture already: reload the page")
+	ErrStarted = errors.New("the project has an architecture already")
+	ErrStale   = errors.New("the draft changed in another tab, so this step was not taken. This page shows the draft now")
 	ErrUnknown = errors.New("unknown start")
 )
 
-// Server serves the app. Page and Start can be called at the same time.
-type Server struct {
-	Key   string
-	Page  func() (string, error)
-	Start func(how string) error // how the user starts an architecture: draft or empty (spec FR-150)
+// Refused is a change the draft does not take, because it would be no valid architecture file.
+type Refused struct{ Err error }
+
+func (e *Refused) Error() string { return e.Err.Error() }
+
+// Step is one request to change the draft (spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md).
+type Step struct {
+	What string // start, draft, undo, redo or discard
+	How  string // of a start: draft or empty
+	At   int    // the number of the state the page shows, -1 for none
+	Body string // of draft: the architecture as the page has it
 }
+
+// Server serves the app. Page and Do can be called at the same time.
+type Server struct {
+	Key  string
+	Page func() (string, error)
+	Do   func(Step) (state string, err error) // state is JSON, also with ErrStarted, ErrStale and Refused
+}
+
+// maxBody is the largest draft the server reads.
+var maxBody int64 = 256 << 20
 
 // NewKey is the secret of one session.
 func NewKey() string { return rand.Text() }
@@ -47,7 +65,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.page)
-	mux.HandleFunc("POST /start/{how}", s.start)
+	mux.HandleFunc("POST /start/{how}", s.step("start"))
+	for _, what := range []string{"draft", "undo", "redo", "discard"} {
+		mux.HandleFunc("POST /"+what, s.step(what))
+	}
 	mux.ServeHTTP(w, r)
 }
 
@@ -99,16 +120,41 @@ func (s *Server) page(w http.ResponseWriter, _ *http.Request) {
 	_, _ = io.WriteString(w, html)
 }
 
-func (s *Server) start(w http.ResponseWriter, r *http.Request) {
-	err := s.Start(r.PathValue("how"))
+// step answers a request to change the draft with the draft as it is then.
+func (s *Server) step(what string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
+		if err != nil {
+			http.Error(w, "the draft cannot be read: "+err.Error(), http.StatusRequestEntityTooLarge)
+			return
+		}
+		at, err := strconv.Atoi(r.URL.Query().Get("at"))
+		if err != nil {
+			at = -1
+		}
+		state, err := s.Do(Step{What: what, How: r.PathValue("how"), At: at, Body: string(body)})
+		code := status(err)
+		if code == http.StatusNotFound || code == http.StatusInternalServerError {
+			http.Error(w, err.Error(), code)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(code)
+		_, _ = io.WriteString(w, state)
+	}
+}
+
+func status(err error) int {
+	var refused *Refused
 	switch {
 	case err == nil:
-		w.WriteHeader(http.StatusNoContent)
-	case errors.Is(err, ErrStarted):
-		http.Error(w, err.Error(), http.StatusConflict)
+		return http.StatusOK
+	case errors.Is(err, ErrStarted), errors.Is(err, ErrStale):
+		return http.StatusConflict
+	case errors.As(err, &refused):
+		return http.StatusUnprocessableEntity
 	case errors.Is(err, ErrUnknown):
-		http.Error(w, err.Error(), http.StatusNotFound)
-	default:
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return http.StatusNotFound
 	}
+	return http.StatusInternalServerError
 }
