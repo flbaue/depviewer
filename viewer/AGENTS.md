@@ -30,9 +30,10 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
   `arch.Resolve` in `internal/arch`).
 - In edit mode (`EDIT`) views never come from browser storage and never go there: the server has them.
   Change `V` and call `saveViews()` as in the viewer: once the action is done, `26-draft.js` sends the views as one step.
-  The answer replaces `EMBEDDED_VIEWS` and `V`, so keep no view or group object between actions. `settle()` waits while the
+  The answer replaces `fileViews` and `V`, so keep no view or group object between actions. `settle()` waits while the
   user writes or drags (`occupied()`): what ends such a state must call `settle()` or `saveViews()`.
-  `drafting()` is false for another model opened in the page.
+  A change of views that an undo or a refusal has already replaced is dropped and the page says so (`replaced()`).
+  Test `drafting()`, not `EDIT`: it is false for another model opened in the page.
   Its requests carry the key of the page's address in a header ([QR-015](../spec/wiki/quality-requirements/QR-015-edit-mode-answers-only-its-own-browser-tab.md)).
 - The three template markers must stay in `viewer/` exactly once each (`check.sh` enforces it).
 - The license notice at the top of `viewer/10-page.html` must stay in the first lines: the license, the

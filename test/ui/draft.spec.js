@@ -334,6 +334,91 @@ test('FR-151: a late answer does not disturb what the user writes or changes mea
   await expect(field(page)).toHaveValue('package:com.example.domain.**\ntype:**Repository@interface');
 });
 
+// What the server has: a new tab shows it.
+async function serverDraft(page) {
+  const tab = await page.context().newPage();
+  await tab.goto(page.url().replace(/&view=[^&]*/, ''));
+  const file = await exported(tab);
+  await tab.close();
+  return file.views[0];
+}
+const slow = (page, path) => page.route(path, async r => { await new Promise(done => setTimeout(done, 800)); await r.continue(); });
+async function rename(page, name, to) {
+  await select(page, name);
+  await page.locator('#pbody [data-act=rename]').click();
+  await page.keyboard.type(to);
+}
+
+for (const answered of [false, true]) {
+  test(`FR-151: a change ${answered ? 'begun' : 'made'} before the answer to an undo does not bring the undone step back`, async ({ page }, info) => {
+    await open(page, info);
+    await row(page, NOTIFY).dragTo(row(page, 'Service'));
+    await expect(text(page)).toContainText('Not saved.');
+    await slow(page, '**/undo?*');
+    const answer = page.waitForResponse('**/undo?*');
+    await button(page, 'Undo').click();
+    await rename(page, 'Domain', 'Heart');
+    if (answered) await answer;
+    await page.keyboard.press('Enter');
+    await expect(problem(page)).toContainText('What you changed meanwhile is not in the draft');
+    await expect(button(page, 'Undo')).toHaveAttribute('aria-disabled', 'true');
+    await expect(row(page, 'Domain')).toBeVisible();
+    const v = await serverDraft(page);
+    expect([v.assign['P:fixture:' + NOTIFY], v.groups.find(g => g.id === 'dom').name]).toEqual([undefined, 'Domain']);
+    await button(page, 'Redo').click();
+    await expect.poll(() => groupOf(page, IN_NOTIFY)).toBe('Service');
+    await expect(problem(page)).toBeEmpty();
+  });
+}
+
+test('FR-151: a change in an old tab never overwrites the draft, also before the refusal shows', async ({ page }, info) => {
+  await open(page, info);
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await row(page, NOTIFY).dragTo(row(page, 'Service'));
+  await expect(text(page)).toContainText('Not saved.');
+  await slow(other, '**/draft?*');
+  const refused = other.waitForResponse('**/draft?*');
+  await row(other, NOTIFY).dragTo(row(other, 'Infrastructure'));
+  await rename(other, 'Domain', 'Heart');
+  await refused;
+  await other.keyboard.press('Enter');
+  await expect(problem(other)).toContainText('The draft changed in another tab');
+  await expect(problem(other)).toContainText('What you changed meanwhile is not in the draft');
+  const v = await serverDraft(page);
+  expect([v.assign['P:fixture:' + NOTIFY], v.groups.find(g => g.id === 'dom').name]).toEqual(['svc', 'Domain']);
+  expect(await groupOf(other, IN_NOTIFY)).toBe('Service');
+});
+
+test('FR-151: a start, an undo and a redo without an answer work when tried again', async ({ page }, info) => {
+  await open(page, info, {});
+  const again = async (url, press) => {
+    await page.route(url, r => r.abort(), { times: 1 });
+    await press();
+    await expect(problem(page)).toContainText('Is depviewer edit still running?');
+    await expect(problem(page)).not.toContainText('last step');
+    await press();
+    await expect(problem(page)).toBeEmpty();
+  };
+  await again('**/start/draft?*', () => page.getByRole('button', { name: 'Start with a draft' }).click());
+  const started = await exported(page);
+  expect(started.views[0].groups.length).toBeGreaterThan(0);
+  await again('**/undo?*', () => button(page, 'Undo').click());
+  await expect(page.getByRole('button', { name: 'Start with a draft' })).toBeVisible();
+  await again('**/redo?*', () => button(page, 'Redo').click());
+  expect(await exported(page)).toEqual(started);
+  await expect(button(page, 'Redo')).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('FR-151: without an architecture file, an imported file keeps the view it opens first', async ({ page }, info) => {
+  await open(page, info, {});
+  const view = id => ({ id, name: id, groups: [], assign: {} });
+  await page.locator('#viewFile').setInputFiles({ name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, current: 'b', views: [view('a'), view('b')] })) });
+  await expect(text(page)).toContainText('Not saved.');
+  await expect(page.locator('#viewSel')).toHaveValue('a');
+  expect((await exported(page)).current).toBe('b');
+});
+
 test('FR-151: another model opened in the page never changes the draft', async ({ page }, info) => {
   await open(page, info);
   const file = await exported(page), sent = [];
@@ -347,6 +432,11 @@ test('FR-151: another model opened in the page never changes the draft', async (
   await row(page, NOTIFY).dragTo(row(page, 'Service'));
   await page.keyboard.press('Control+z');
   expect(await groupOf(page, IN_NOTIFY)).toBe('Service');
+  await select(page, 'Service');
+  await expect(page.locator('#patHelp')).toContainText('at the next scan');
+  await field(page).fill('foo');
+  await expect(page.locator('#patNote')).toContainText('Line 1');
+  await expect(page.locator('#patNote')).not.toContainText('draft');
   await page.reload();
   expect(sent).toEqual([]);
   expect(await exported(page)).toEqual(file);

@@ -1,7 +1,8 @@
 (() => {
 'use strict';
 const EMBEDDED = /*DEPS_DATA*/null;
-let EMBEDDED_VIEWS = /*DEPS_VIEWS*/null;
+const EMBEDDED_VIEWS = /*DEPS_VIEWS*/null;
+let fileViews = EMBEDDED_VIEWS;   // edit mode puts the draft here (26-draft.js)
 
 const IND = 16;
 const phone = () => window.innerWidth < 700;   // the width in the CSS, too
@@ -197,7 +198,7 @@ function saveViews() { if (EDIT) saveDraft(); else try { localStorage.setItem(st
 // The architecture file Export views writes: fields the viewer does not know stay (FR-026), and `current` is
 // the embedded file's, not the view selected now.
 function exportFile() {
-  const out = Object.assign({}, V, { views: V.views.map(scanFree).map(withoutMarks) }), first = EMBEDDED_VIEWS && EMBEDDED_VIEWS.current;
+  const out = Object.assign({}, V, { views: V.views.map(scanFree).map(withoutMarks) }), first = fileViews ? fileViews.current : drafting() && firstView;
   if (V.views.some(v => v.id === first)) out.current = first; else delete out.current;
   return out;
 }
@@ -268,7 +269,7 @@ function moveGroup(gid, parentId) {
 
 function deleteGroup(gid) {
   const v = curView(); if (!v) return;
-  const g = v.groups.find(x => x.id === gid), named = EDIT ? rulesNaming(v, gid) : [];
+  const g = v.groups.find(x => x.id === gid), named = drafting() ? rulesNaming(v, gid) : [];
   if (named.length) return alert(`The group "${g.name}" cannot be deleted, because rules name it: ${named.join(', ')}. Change them in the architecture file first.`);
   const n = Object.values(v.assign).filter(x => x === gid).length;
   const subs = v.groups.filter(x => x.parent === gid);

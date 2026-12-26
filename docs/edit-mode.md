@@ -33,7 +33,7 @@ how many violations the step added and removed. Violations the baseline accepts 
 
 - **Undo, Redo:** also with Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac), step by step back to the architecture as it was
   opened. *Discard changes* goes back at once, and *Redo* leads forth again. A start is a step too. Choosing another
-  view is none.
+  view is none. A change you make before the page shows the undo is not taken, and the page says so.
 - **Patterns** of a group count once you leave the field. A line that is no selector is named and stays out of the
   draft. The other lines count.
 - **Reload and leave:** a reload shows the draft. The browser asks before you reload or leave with unsaved changes.

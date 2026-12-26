@@ -6,9 +6,15 @@
 
 const draftEl = $('#draft');
 let sentViews = '';      // the views as the server has them or gets them, null when that is not known
-let queue = [], asking = false;   // the steps still to send, in their order
+let queue = [], asking = '';   // the steps still to send, in their order, and the one that waits for its answer
 let answered = null;     // the latest answer that the page does not show yet
 let problem = '', effect = '';
+let lost = false;        // did the user change views that an undo or a refusal had already replaced?
+let firstView;           // `current` of a file imported where there is no architecture
+
+// Will the page get views that are not its own with more? A change of the old ones must not go to the server then:
+// it would bring back what was undone, or what another tab changed.
+const replaced = () => !!(answered && answered.moved) || [asking, ...queue.map(q => q.what)].some(w => w && w !== 'draft');
 
 // Another model that the user opened in this page is not the project's: its groups are no draft.
 const drafting = () => !!(EDIT && D && D.own);
@@ -20,36 +26,42 @@ function sendDraft() {
   if (!drafting() || st.editing) return;   // a new group is sent with its name
   const text = viewsText();
   if (text === sentViews) return settle();
+  if (replaced()) { lost = true; return settle(); }
   sentViews = text;
   ask('draft', text);
 }
 function ask(what, body = '') { queue.push({ what, body }); if (!asking) answerAll(); }
 
 async function answerAll() {
-  asking = true;
   const slow = setTimeout(() => { draftEl.setAttribute('aria-busy', 'true'); $('#draftText').textContent = 'Checking the rules…'; }, 400);
   let moved = false;   // by a step that is no change of this page
   while (queue.length) {
     const { what, body } = queue.shift();
+    asking = what;
     try {
       const r = await fetch(`/${what}?at=${EDIT.at}`, { method: 'POST', body, headers: { 'X-Depviewer-Key': new URLSearchParams(location.search).get('key') || '' } });
       if (!/json/.test(r.headers.get('Content-Type'))) throw new Error(capital(await r.text()));
       answered = await r.json();
       moved = moved || what !== 'draft' || !r.ok;
       answered.moved = moved;
-      if (!r.ok) queue = [];   // the later steps build on this one
+      if (!r.ok) { lost = lost || queue.some(q => q.what === 'draft'); queue = []; }   // the later steps build on this one
       problem = r.ok ? '' : r.status === 422 ? `The draft does not take this: ${answered.problem}` : `${capital(answered.problem)}.`;
       effect = r.ok ? effectText(answered) : '';
       for (const k of Object.keys(EDIT)) delete EDIT[k];
       Object.assign(EDIT, answered.edit);
     } catch (e) {
-      // The views in the page can have more than the server, so they stay, and the next step takes them along.
-      queue = []; answered = null; sentViews = null; effect = '';
-      problem = `${e instanceof TypeError ? 'No answer. Is depviewer edit still running?' : e.message} Your last step is only in this page.`;
+      effect = '';
+      problem = e instanceof TypeError ? 'No answer. Is depviewer edit still running?' : e.message;
+      // Views that have more than the server's stay, and the next step takes them along.
+      if (lost || [what, ...queue.map(q => q.what)].includes('draft')) {
+        answered = null; sentViews = null; lost = false;
+        problem += ' Your last step is only in this page.';
+      }
+      queue = [];
     }
   }
   clearTimeout(slow);
-  asking = false;
+  asking = '';
   settle();
 }
 function effectText({ added, removed }) {
@@ -66,7 +78,9 @@ function settle() {
   if (answered && !asking && !occupied() && drafting()) {
     const { views, moved } = answered, was = V.current, old = new Map(V.views.map(v => [v.id, JSON.stringify(scanFree(v))]));
     answered = null;
-    EMBEDDED_VIEWS = views;
+    if (lost) problem = `${problem} What you changed meanwhile is not in the draft. Do it again.`.trim();
+    lost = false;
+    fileViews = views;
     loadViews();
     if (moved) {   // an undo shows what it changed
       wrongLines.clear();
