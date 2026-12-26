@@ -75,9 +75,10 @@ function load(data) {
   }
   const edges = data.edges.map(([f, t, k, c, l], i) => ({ i, f: nodes[f], t: nodes[t], k: kinds[k] || 'uses', c: c || 1, lines: l || [] }));
   const analysis = Array.isArray(data.analysis) ? data.analysis.filter(a => a && typeof a === 'object') : [];
-  // null when the model does not say it: one without a format is of an earlier version (spec FR-148).
-  const skipped = keyed && Array.isArray(data.skipped) ? data.skipped.filter(s => s && typeof s === 'object') : null;
-  D = { title: data.title || 'Dependencies', generated: data.generated || '', errors: data.errors || 0, nodes, edges, byOKey, analysis, skipped, own: data === EMBEDDED };
+  // As the core reads it: a model without a format, or with a list depviewer did not write, does not say what was skipped (spec FR-148).
+  const all = Array.isArray(data.skipped) ? data.skipped : [], skipped = all.filter(s => s && typeof s.module === 'string');
+  const skipsKnown = keyed && Array.isArray(data.skipped) && skipped.length === all.length;
+  D = { title: data.title || 'Dependencies', generated: data.generated || '', errors: data.errors || 0, nodes, edges, byOKey, analysis, skipped, skipsKnown, own: data === EMBEDDED };
   $('#title').textContent = D.title;
   showLanguages();
   document.title = D.title + ' – Dependencies';
@@ -112,7 +113,10 @@ function languages() {
 // Code that another version read than its modules declare. All of it was read, so there is no mark (spec FR-164).
 const versionLines = langs => [...langs].flatMap(([l, { versions }]) => versions.map(d => `${(d.modules || []).join(', ')} (${langLabel(l)}): ${d.message}${d.fix ? ` ${d.fix}` : ''}`));
 // The causes and what to try, as the core writes them (spec FR-148). mod: a module that is named already.
-const whyOf = (causes, mod) => [...new Set((Array.isArray(causes) ? causes : []).map(c => `${c.module && c.module !== mod ? `${c.module}: ` : ''}${c.message}${c.fix ? ` ${c.fix}` : ''}`))];
+const whyOf = (causes, mod) => [...new Set((Array.isArray(causes) ? causes : []).filter(c => c && c.message).map(c => `${c.module && c.module !== mod ? `${c.module}: ` : ''}${c.message}${c.fix ? ` ${c.fix}` : ''}`))];
+// A model of an earlier version names no causes.
+const kotlinByName = langs => langs.has('kotlin') && langs.has('java') && langs.get('java').errors && !langs.get('java').causes.length
+  ? ['Java errors for references to Kotlin are expected: javac does not see Kotlin, and depviewer matches those references by name.'] : [];
 function showLanguages() {
   const el = $('#langs'), langs = languages();
   const count = n => `${n} error${n === 1 ? '' : 's'}`;
@@ -124,8 +128,7 @@ function showLanguages() {
   }).join(' · ');
   const approx = [...langs].filter(([, l]) => !l.exact).map(([l]) => langLabel(l));
   const failed = [...langs].filter(([, l]) => l.errors).map(([l, { errors, causes }]) => `${langLabel(l)} reported ${count(errors)}, so references can be missing or unresolved.${whyOf(causes).map(w => ` ${w}`).join('')}`);
-  // A model of an earlier version names no causes.
-  if (langs.has('kotlin') && langs.has('java') && langs.get('java').errors && !langs.get('java').causes.length) failed.push('Java errors for references to Kotlin are expected: javac does not see Kotlin, and depviewer matches those references by name.');
+  failed.push(...kotlinByName(langs));
   el.title = ['Analysed languages' + (approx.length ? `. ${approx.join(', ')} ${approx.length > 1 ? 'are' : 'is'} resolved by name: a few references can be missing.` : failed.length ? '.' : ', all resolved exactly.'), ...failed, ...versionLines(langs)].join(' ');
 }
 

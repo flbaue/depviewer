@@ -144,3 +144,21 @@ test('FR-148: the section Scan says when an older model does not tell what was s
   await page.goto(scanned(info, { analysis: [complete], format: '' }));
   await expect(page.locator('#pbody .scan')).toContainText('This model does not say whether modules were skipped.');
 });
+
+test('FR-148: the section Scan reads a model that depviewer did not write', async ({ page }, info) => {
+  const scan = page.locator('#pbody .scan'), unknown = 'This model does not say whether modules were skipped.';
+  const broken = { ...noSdk, causes: [null, {}, ...noSdk.causes] };
+  await page.goto(scanned(info, { skipped: [null, {}, broken], analysis: [{ ...complete, causes: [null, ...noSdk.causes] }] }));
+  await expect(scan.locator('li')).toHaveText(['Java: complete', /^app \(Dart\): skipped, no supported Dart SDK found\s*The module is not scanned\. Install Dart <b>3\.11<\/b>\.$/]);
+  await expect(scan).toContainText(unknown);
+  await page.goto(scanned(info, { skipped: [noSdk], analysis: [] }));
+  await expect(scan).toContainText(/The scan reported \d+ compile errors\./);
+});
+
+test('FR-148: the section Scan explains Java errors next to Kotlin read by name', async ({ page }, info) => {
+  const kotlin = { ...complete, language: 'kotlin', tool: 'depviewer-kotlin', exact: false };
+  await page.goto(scanned(info, { analysis: [{ ...complete, errors: 3 }, kotlin], format: '' }));
+  const expected = 'Java errors for references to Kotlin are expected: javac does not see Kotlin, and depviewer matches those references by name.';
+  await expect(page.locator('#pbody .scan').getByText(expected, { exact: true })).toBeVisible();
+  await expect(page.locator('#langs')).toHaveAttribute('title', new RegExp(expected.replace(/\./g, '\\.')));
+});
