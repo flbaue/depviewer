@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs depviewer edit and checks what it serves, whom it answers and how it ends (FR-150, FR-151, QR-015).
+"""Runs depviewer edit and checks what it serves, whom it answers and how it ends (FR-150, FR-151, FR-153, QR-015).
 
 Usage: edit.py <dir> <depviewer>
 
@@ -104,7 +104,7 @@ for what, args, headers in [
     ("a foreign Host for a start", ("POST", "/start/empty"), {"Host": "evil.example", **header}),
     ("a foreign Origin", ("GET", page), {"Origin": "https://evil.example"}),
     ("a foreign Origin for a start", ("POST", "/start/empty"), {"Origin": "null", **header}),
-    *((f"{what} for {path}", ("POST", path + "?at=0" + more), headers) for path in ("/draft", "/undo", "/redo", "/discard") for what, more, headers in [
+    *((f"{what} for {path}", ("POST", path + "?at=0" + more), headers) for path in ("/draft", "/undo", "/redo", "/discard", "/save", "/save/anew", "/take") for what, more, headers in [
         ("no key", "", {}), ("the key in the address", "&key=" + e.key, {}), ("a foreign Host", "", {"Host": "evil.example", **header}),
         ("a foreign Origin", "", {"Origin": "https://evil.example", **header})]),
     ("an unknown path", ("GET", "/etc/passwd"), {}),
@@ -141,6 +141,17 @@ if not others:
     print("note: this machine has no other address to try")
 e.end()
 check(snapshot("ruled") == before, "edit changed a file of the project")
+
+# A save writes the architecture file and nothing else (FR-153).
+e = Edit("--no-browser", os.path.join(DIR, "ruled"))
+e.ask("POST", "/draft?at=0", json.dumps(rules), X_Depviewer_Key=e.key)
+status, body = e.ask("POST", "/save?at=1", X_Depviewer_Key=e.key)
+check(status == 200 and "saved" in json.loads(body), f"a save: {status} {body[:200]}")
+e.end()
+after = snapshot("ruled")
+check(json.loads(after.pop("architecture.json")) == rules, "the saved file is not the draft")
+del before["architecture.json"]
+check(after == before, "a save changed another file")
 
 # Both starts, and no file is written.
 before = snapshot("shop")

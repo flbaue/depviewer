@@ -1,8 +1,6 @@
 package arch
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 	"sort"
 	"strconv"
@@ -357,11 +355,7 @@ func matchesAny(selectors []Selector, node *jsonv.Object) bool {
 }
 
 // Text is the file's text, indented for a reader who edits it.
-func (d *Draft) Text() string {
-	var b bytes.Buffer
-	_ = json.Indent(&b, []byte(jsonv.Write(d.Root)), "", "  ") // what jsonv writes is valid JSON
-	return b.String() + "\n"
-}
+func (d *Draft) Text() string { return FileText(d.Root) }
 
 func containsInt(l []int, x int) bool {
 	for _, y := range l {

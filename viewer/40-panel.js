@@ -53,7 +53,7 @@ function renderPanel() {
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
       <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
         : guide ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages, files or types onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
-      <p>${drafting() ? 'Changes go to a draft that lasts until depviewer edit ends. No file is written.' : EDIT ? 'This is another model: a reload loses its groups and views.' : 'Views are saved in this browser.'} Use ⋯ › Export views to keep or share them.</p>
+      <p>${drafting() ? 'Changes go to a draft that lasts until depviewer edit ends. Only Save writes them to the architecture file.' : EDIT ? 'This is another model: a reload loses its groups and views.' : 'Views are saved in this browser.'} Use ⋯ › Export views to keep or share them.</p>
       <h3>How to use</h3>
       <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
       <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; in the focus Cycles, a red bar marks elements that are part of a cycle.</p>

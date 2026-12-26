@@ -28,6 +28,10 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   ([QR-015](../spec/wiki/quality-requirements/QR-015-edit-mode-answers-only-its-own-browser-tab.md)). It listens on `127.0.0.1` only, and no option changes that.
   The draft is in `internal/cli/editdraft.go` ([FR-151](../spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md)): each state is a `checkRun` that never changes, and each step names the
   number of the state its page shows (`at`), so that an old tab cannot overwrite a newer draft.
+  A state also has the architecture file as the user knew it then. `internal/cli/editsave.go` writes the file only when it is still
+  that one ([FR-153](../spec/wiki/functional-requirements/FR-153-save-the-draft-to-the-architecture-file.md)). Else `arch.Compare` lists what the file changed, and `Merge` takes
+  what the user picked. Two rules hold there: rejecting all gives the draft, and taking all without own changes gives the file.
+  A new field that `Embed` adds to a view also goes into `resolvedFields`, or a save writes it.
 - `schema/` holds the JSON Schemas of the architecture file and of the JSON reports of `check` and
   `query` ([FR-086](../spec/wiki/functional-requirements/FR-086-validate-the-architecture-file-with-a-json-schema.md)). Change them
   with the format: `internal/arch/schema_test.go` compares their values with the code, and the step

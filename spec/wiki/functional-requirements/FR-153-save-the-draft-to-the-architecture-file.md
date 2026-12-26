@@ -4,7 +4,7 @@ type: functional-requirement
 title: Save the draft to the architecture file
 status: draft
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-26
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -31,6 +31,14 @@ CI and agents read the architecture file, so it must change only on purpose and 
 Only *Save* writes the draft, to the file given with `--rules` or `architecture.json` in the first folder. It writes the whole file or nothing. The file stays a valid architecture file ([[CON-004-the-architecture-file-is-json-and-a-superset-of-the-views-format]]): fields the app does not know, such as those of a later version, and `exclude` are kept, and what the core resolved is left out.
 
 When the file changed since it was opened or saved, by an agent or an editor, *Save* does not write. It lists what changed in the file, `exclude` and other fields included, as [[FR-158-review-changes-to-the-architecture-one-by-one]] shows changes, and the user takes or rejects each one. The user's own changes stay in the draft. Where both changed the same entry, the app shows both versions and the user picks one. Nothing is merged without the user's choice.
+
+The maintainer decided on 2026-12-26, when the plan was approved:
+
+- **Format.** The whole file is written with an indent of two spaces, as `depviewer init` does. A file that has the draft's values already is not written.
+- **The answers are a step** of the draft, with undo and with their effect on the violations. A second *Save* writes the file.
+- **An invalid mix** of answers is refused with the message `check` gives, and the list stays, until [[FR-158-review-changes-to-the-architecture-one-by-one]] names the entries that belong together.
+- **A deleted file** is written anew only after the user confirms.
+- **A changed `exclude`** needs a new scan. The app says so and advises to start edit mode again, until [[FR-155-rescan-in-edit-mode]].
 
 ## Acceptance criteria
 

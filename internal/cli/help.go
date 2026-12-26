@@ -218,7 +218,8 @@ const editHelp = `Usage: depviewer edit [options] [<project-dir>...]
   holds a key made new at each start. It runs until Ctrl+C.
 
   You change groups and patterns on a draft, with undo and redo. depviewer checks the rules after
-  each step. The draft cannot be saved yet and ends with the command: use Export views to keep it.
+  each step. Only Save writes it to the architecture file. If that changed meanwhile, you take or
+  reject each change first. A draft that is not saved ends with the command.
 
 Options:
   --rules <file>       the architecture file (default: architecture.json in the first folder);

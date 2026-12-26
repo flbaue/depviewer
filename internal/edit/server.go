@@ -23,7 +23,7 @@ const KeyHeader = "X-Depviewer-Key"
 var (
 	ErrStarted = errors.New("the project has an architecture already")
 	ErrStale   = errors.New("the draft changed in another tab, so this step was not taken. This page shows the draft now")
-	ErrUnknown = errors.New("unknown start")
+	ErrUnknown = errors.New("unknown step")
 )
 
 // Refused is a change the draft does not take, because it would be no valid architecture file.
@@ -33,10 +33,10 @@ func (e *Refused) Error() string { return e.Err.Error() }
 
 // Step is one request to change the draft (spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md).
 type Step struct {
-	What string // start, draft, undo, redo or discard
-	How  string // of a start: draft or empty
+	What string // start, draft, undo, redo, discard, save or take
+	How  string // of a start: draft or empty. Of a save: anew, when the file is gone
 	At   int    // the number of the state the page shows, -1 for none
-	Body string // of draft: the architecture as the page has it
+	Body string // of draft: the architecture as the page has it. Of take: the answers to the changes of the file
 }
 
 // Server serves the app. Page and Do can be called at the same time.
@@ -66,7 +66,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.page)
 	mux.HandleFunc("POST /start/{how}", s.step("start"))
-	for _, what := range []string{"draft", "undo", "redo", "discard"} {
+	mux.HandleFunc("POST /save/{how}", s.step("save"))
+	for _, what := range []string{"draft", "undo", "redo", "discard", "save", "take"} {
 		mux.HandleFunc("POST /"+what, s.step(what))
 	}
 	mux.ServeHTTP(w, r)

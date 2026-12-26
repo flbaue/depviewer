@@ -19,7 +19,7 @@ type shownDraft struct {
 }
 
 // run is the state of the draft that counts.
-func (a *editApp) run() *checkRun { return a.steps[a.pos] }
+func (a *editApp) run() *draftState { return a.steps[a.pos] }
 
 // show resolves and checks the state that counts, once.
 func (a *editApp) show() *shownDraft {
@@ -47,13 +47,14 @@ func (a *editApp) do(s edit.Step) (string, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	before := a.show()
-	err := a.step(s)
+	state := jsonv.NewObject()
+	err := a.step(s, state)
 	var refused *edit.Refused
 	if err != nil && !errors.Is(err, edit.ErrStale) && !errors.Is(err, edit.ErrStarted) && !errors.As(err, &refused) {
 		return "", err
 	}
 	now := a.show()
-	state := jsonv.NewObject().Set("edit", a.mode()).Set("views", nil)
+	state.Set("edit", a.mode()).Set("views", nil)
 	if now.views != "" {
 		views, e := jsonv.Parse(now.views)
 		if e != nil {
@@ -78,7 +79,8 @@ func more(a, b map[string]int) int {
 	return n
 }
 
-func (a *editApp) step(s edit.Step) error {
+// step changes the draft. What the page has to know besides the draft goes into the answer.
+func (a *editApp) step(s edit.Step, answer *jsonv.Object) error {
 	if s.At != a.at {
 		return edit.ErrStale
 	}
@@ -89,6 +91,10 @@ func (a *editApp) step(s edit.Step) error {
 		a.move(min(len(a.steps)-1, a.pos+1))
 	case "discard":
 		a.move(0) // the later states stay, so redo leads back to them
+	case "save":
+		return a.save(s, answer)
+	case "take":
+		return a.take(s, answer)
 	case "start":
 		root, err := a.started(s.How)
 		if err != nil {
@@ -115,11 +121,17 @@ func (a *editApp) move(to int) {
 
 // change adds a state after the one that counts, and drops those that were undone.
 func (a *editApp) change(root *jsonv.Object) error {
-	was, text := a.run(), jsonv.Write(root)
-	if was.arch != nil && jsonv.Write(was.arch.Root) == text {
+	was := a.run()
+	if was.arch != nil && jsonv.Write(was.arch.Root) == jsonv.Write(root) {
 		return nil
 	}
-	ar, err := arch.FromJSON(was.rules, text, root)
+	return a.add(root, was.file)
+}
+
+// add makes root the next state, with the file that is known then.
+func (a *editApp) add(root *jsonv.Object, file knownFile) error {
+	was := a.run()
+	ar, err := arch.FromJSON(was.rules, jsonv.Write(root), root)
 	if err != nil {
 		return &edit.Refused{Err: err}
 	}
@@ -128,7 +140,7 @@ func (a *editApp) change(root *jsonv.Object) error {
 	if err := r.pickViews(); err != nil {
 		return err
 	}
-	a.steps = append(a.steps[:a.pos+1:a.pos+1], r)
+	a.steps = append(a.steps[:a.pos+1:a.pos+1], &draftState{r, file})
 	a.move(a.pos + 1)
 	return nil
 }
