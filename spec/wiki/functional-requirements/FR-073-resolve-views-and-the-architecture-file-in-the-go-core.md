@@ -17,14 +17,14 @@ lane: backbone
 order: 17
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-26T16:12:07+00:00"
+delivery-checked: "2026-12-26T16:13:48+00:00"
 ---
 
 # Resolve views and the architecture file in the Go core
 
 ## Rationale
 
-Selectors are resolved only in the core ([[CON-005-selectors-are-resolved-only-in-the-scanner-core]]), so the core must put every element in the group that the architecture file gives it. The viewer, `check` and `query` all build on that result.
+Selectors are resolved only in the core ([[CON-005-selectors-are-resolved-only-in-the-scanner-core]]), so the core must put every element in the group that the architecture file gives it. The viewer, `check` and `query allowed` build on that result.
 
 ## Requirement
 
