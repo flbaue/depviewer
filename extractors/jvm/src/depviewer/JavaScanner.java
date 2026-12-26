@@ -145,7 +145,6 @@ final class JavaScanner {
             stopped = pass.analyze();
             if (stopped != null) crash = null;
         }
-        if (stopped != null) Log.line("java: warning: analysis stopped early: " + stopped);
         if (crash == null) return pass;
         String what = JavaGroups.crash(crash);
         Log.line("java: an annotation processor crashed, so its javac run is repeated without processors: " + what);

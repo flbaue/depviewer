@@ -5,6 +5,8 @@ import com.sun.source.tree.MethodTree;
 import com.sun.source.util.SourcePositions;
 import com.sun.source.util.TreeScanner;
 
+import javax.tools.Diagnostic;
+import javax.tools.JavaFileObject;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URL;
@@ -65,11 +67,18 @@ final class Bodies {
         return out;
     }
 
-    /** Whether the run has to be repeated with all bodies, which then stay in the next ones too. */
+    /**
+     * Whether the run has to be repeated with all bodies, which then stay in the next ones too. When javac broke
+     * off, a missing class can be behind what it did not reach.
+     */
     boolean missed(JavaGroups.Pass pass) {
-        if (whole == null || pass.diags.errors.stream().noneMatch(d -> "compiler.err.cant.access".equals(d.getCode()) || d.getMessage(Locale.ENGLISH).contains("class file for "))) return false;
+        if (whole == null || pass.stopped == null && pass.diags.errors.stream().noneMatch(Bodies::missing)) return false;
         whole = null;
         return true;
+    }
+
+    private static boolean missing(Diagnostic<? extends JavaFileObject> d) {
+        return "compiler.err.cant.access".equals(d.getCode()) || d.getMessage(Locale.ENGLISH).contains("class file for ");
     }
 
     private static String read(CompilationUnitTree cu) {

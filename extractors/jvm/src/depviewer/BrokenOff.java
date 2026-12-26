@@ -36,6 +36,7 @@ final class BrokenOff extends TreePathScanner<Void, Void> {
     /** Analyses what the run has left of the scanned files, all with null, and does nothing for a run that was not ended. */
     static void finish(JavaGroups.Pass pass, Set<Path> scanned, Map<Path, Root> rootOfFile, Errors errors) {
         if (pass.stopped == null) return;
+        Log.line("java: warning: analysis stopped early: " + pass.stopped);
         BrokenOff b = new BrokenOff(Trees.instance(pass.task), rootOfFile, errors);
         List<CompilationUnitTree> units = pass.units.stream().filter(u -> scanned == null || scanned.contains(JavaGroups.path(u))).toList();
         for (CompilationUnitTree u : units) b.scan(new TreePath(u), null);
