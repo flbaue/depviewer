@@ -172,7 +172,7 @@ changing it. Each view is an independent set of groups; keep as many as you like
 - The **⋯** menu creates, duplicates, renames, deletes, exports and imports views.
 
 Views are stored in the browser (localStorage, per project title). *⋯ › Export views* saves them as
-JSON, which can be imported again or embedded when scanning with `depviewer --views views.json …`,
+JSON, which can be imported again or embedded when scanning with `depviewer --rules views.json …`,
 so a team can share one agreed architecture next to the code. An export also keeps the
 other fields of the file imported last, such as `exclude`, but not `current`. A view saved for the module `app`
 of a Flutter app's Android code moves to its new name `android (<app>)` when the viewer loads or
@@ -181,7 +181,7 @@ imports it, unless the model still has a module `app` or several `android (…)`
 
 ## Architecture files
 
-Scanned with `--views architecture.json` (or `check --out`), a view with `match` patterns and
+A scan shows the `architecture.json` in the first folder, or the file given with `--rules`. A view with `match` patterns and
 `rules` shows what `depviewer check` sees ([usage](usage.md#checking-the-architecture)):
 
 - An element placed by a pattern says **by pattern** next to its group in the details. Dragging it

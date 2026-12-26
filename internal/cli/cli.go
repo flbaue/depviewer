@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/flbaue/depviewer/internal/arch"
 	"github.com/flbaue/depviewer/internal/bundle"
 	"github.com/flbaue/depviewer/internal/jsonv"
 	"github.com/flbaue/depviewer/internal/toolchain"
@@ -75,10 +76,11 @@ func runCommand(args []string, stdout, stderr io.Writer) (code int, ok bool) {
 type options struct {
 	inputs                             []string
 	out, cp, title, template           string
-	views                              string
-	exclude                            []string      // --exclude globs from the command line (FR-116)
-	arch                               *archExcludes // the architecture file's excludes, once check or query read it
-	hasCP, hasTitle, hasViews, noTests bool
+	rules                              string             // --rules, the architecture file to show (FR-157)
+	shown                              *arch.Architecture // the architecture file the viewer shows, nil without one
+	exclude                            []string           // --exclude globs from the command line (FR-116)
+	arch                               *archExcludes      // the architecture file's excludes, once the scan, check or query read it
+	hasCP, hasTitle, hasRules, noTests bool
 	classes                            bool // read the compiled classes (FR-070)
 	help, version                      bool
 	internal                           bool                  // a scan for check or query into a temporary model
@@ -135,7 +137,7 @@ func (o *options) validate() error {
 	for _, f := range []struct {
 		given      bool
 		name, file string
-	}{{o.hasViews, "--views", o.views}, {o.template != "", "--template", o.template}} {
+	}{{o.hasRules, "--rules", o.rules}, {o.template != "", "--template", o.template}} {
 		if f.given && !exists(f.file) {
 			return bad(f.name + " " + f.file + ": no such file")
 		}
@@ -214,7 +216,7 @@ func (o *options) option(args []string, i int) (int, error) {
 		*v = args[i+1]
 		o.hasCP = o.hasCP || v == &o.cp
 		o.hasTitle = o.hasTitle || v == &o.title
-		o.hasViews = o.hasViews || v == &o.views
+		o.hasRules = o.hasRules || v == &o.rules
 		return 1, nil
 	}
 	return 0, o.word(a)
@@ -233,6 +235,9 @@ func (o *options) word(a string) error {
 	case "--version":
 		o.version = true
 	default:
+		if a == "--views" { // scripts written for a version before FR-157
+			return bad(a + " is gone: use --rules <file>")
+		}
 		if strings.HasPrefix(a, "-") {
 			return unknownOption(a)
 		}
@@ -264,8 +269,8 @@ func (o *options) valueOf(a string) *string {
 		return &o.title
 	case "--template":
 		return &o.template
-	case "--views":
-		return &o.views
+	case "--rules":
+		return &o.rules
 	}
 	return nil
 }

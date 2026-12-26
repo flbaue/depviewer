@@ -15,7 +15,7 @@ done
 
 mkdir -p build docs
 scripts/build.sh >/dev/null
-DEPVIEWER_HOME="$(pwd)" build/depviewer -o build/screenshot.html --views test/fixture-architecture.json test/fixture 2>/dev/null
+DEPVIEWER_HOME="$(pwd)" build/depviewer -o build/screenshot.html --rules test/fixture-architecture.json test/fixture 2>/dev/null
 url="file://$(pwd)/build/screenshot.html"
 for theme in dark:0 light:1; do
   name=${theme%%:*}; scheme=${theme##*:}

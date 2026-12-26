@@ -36,9 +36,9 @@ printf '{"views": [{"id": "v", "groups": [{"id": "", "match": ["package:com.exam
 expect 2 'a group id must not be empty' --rules "$A/empty-group.json" --model "$OUT/fixture.json"
 printf '{"views": ' > "$A/broken.json"
 expect 2 'invalid JSON' --rules "$A/broken.json" test/fixture
-set +e; dv -o "$A/v2.html" --views "$A/v2.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
-[ "$got" = 1 ] && grep -q 'version 2 is not supported' "$OUT/check.log" || { cat "$OUT/check.log"; fail "--views accepted version 2"; }
-# --views rejects an invalid architecture file as check does: exit 1 and no viewer (FR-073).
+set +e; dv -o "$A/v2.html" --rules "$A/v2.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
+[ "$got" = 2 ] && grep -q 'version 2 is not supported' "$OUT/check.log" || { cat "$OUT/check.log"; fail "the scan accepted version 2"; }
+# The scan rejects an invalid architecture file as check does: exit 2 and no viewer (FR-157).
 printf '{"views": [{"id": "v", "rules": [{"id": "r", "kind": "layer", "severity": "high"}]}]}' > "$A/rule-kind.json"
 # A missing kind or level and a null in edgeKinds are reported like any wrong value.
 printf '{"views": [{"id": "v", "rules": [{"id": "r"}]}]}' > "$A/no-kind.json"
@@ -54,14 +54,13 @@ printf '{"views": [{"id": "v", "groups": [{"id": "one", "match": ["path:src/*/co
 locked=; if [ "$(id -u)" != 0 ]; then printf '{"views": []}' > "$A/locked.json" && chmod 000 "$A/locked.json" && locked=locked; fi
 for f in rule-kind no-kind no-level null-kind latin1 folder missing broken empty-group $locked; do
   rm -f "$A/$f.html"
-  set +e; dv -o "$A/$f.html" --views "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
+  set +e; dv -o "$A/$f.html" --rules "$A/$f.json" test/fixture > "$OUT/check.log" 2>&1; got=$?; set -e
   [ "$f" != locked ] || chmod 644 "$A/locked.json"   # an unreadable file in build/ stops tools that copy the tree, such as gremlins
-  want=1; [ "$f" != missing ] || want=2   # a file that does not exist is an invalid argument (FR-078)
-  [ "$got" = "$want" ] && [ ! -e "$A/$f.html" ] || { cat "$OUT/check.log"; fail "--views $f.json: exit $got, expected $want and no viewer"; }
+  [ "$got" = 2 ] && grep -qF "$A/$f.json" "$OUT/check.log" && [ ! -e "$A/$f.html" ] || { cat "$OUT/check.log"; fail "scan --rules $f.json: exit $got, expected 2, the file's name and no viewer"; }
 done
-[ -n "$locked" ] || skip "unreadable --views file skipped: root reads it anyway"
-dv -o "$A/globs.html" --views "$A/globs.json" test/fixture > "$OUT/check.log" 2>&1 || { cat "$OUT/check.log"; fail "--views globs.json failed"; }
-grep -q '"matched":{[^}]*Main.java":"main"' "$A/globs.html" || fail "--views: path:**/Main.java selected nothing"
+[ -n "$locked" ] || skip "unreadable --rules file skipped: root reads it anyway"
+dv -o "$A/globs.html" --rules "$A/globs.json" test/fixture > "$OUT/check.log" 2>&1 || { cat "$OUT/check.log"; fail "scan --rules globs.json failed"; }
+grep -q '"matched":{[^}]*Main.java":"main"' "$A/globs.html" || fail "scan --rules: path:**/Main.java selected nothing"
 echo ok
 
 step "selectors (spec/wiki/functional-requirements/FR-027-select-code-by-patterns.md)"
@@ -183,7 +182,7 @@ expect 2 'must not contain "|"' --rules "$R/pipe.json" --model "$OUT/fixture.jso
 python3 -I -c 'import json,sys; a=json.load(open("test/fixture-architecture.json")); a["views"].append(a["views"][0]); json.dump(a,open(sys.argv[1],"w"))' "$R/dupview.json"
 expect 2 'view id "layers" is used twice' --rules "$R/dupview.json" --model "$OUT/fixture.json"
 
-# --views embeds the violations check reports, for every rule option (FR-073): strict, tests (on
+# The scan embeds the violations check reports, for every rule option (FR-073): strict, tests (on
 # the variant with a violating test), edgeKinds, severity, a no-ungrouped scope, and no-cycles at
 # each level and within a group. The fixture has no file or type cycle, so the variant cycles adds
 # one in domain.
@@ -193,14 +192,25 @@ printf 'package com.example.domain;\n\nclass CycB {\n    CycA a;\n}\n' > "$R/cyc
 rules "$R/options.json" '[{"id": "files", "kind": "no-cycles", "level": "file"}, {"id": "types", "kind": "no-cycles", "level": "type", "tests": true}, {"id": "in-dom", "kind": "no-cycles", "level": "type", "within": "dom"}, {"id": "calls", "kind": "forbid", "from": "dom", "to": "svc", "edgeKinds": ["call"], "severity": "warning"}]'
 for c in strict:test/fixture unused:test/fixture tests:"$R/tests" kinds:test/fixture warn:test/fixture ungrouped-scope:test/fixture options:"$R/cycles"; do
   f=${c%%:*}; p=${c#*:}
-  dv -o "$R/$f.html" --views "$R/$f.json" "$p" 2>/dev/null
+  dv -o "$R/$f.html" --rules "$R/$f.json" "$p" 2>/dev/null
   set +e; dv check --format json --rules "$R/$f.json" "$p" > "$R/$f-report.json" 2>/dev/null; set -e
-  python3 -I test/checks/embedded_violations.py "$R/$f.html" "$R/$f-report.json" || fail "--views $f.json embeds other violations than check reports"
+  python3 -I test/checks/embedded_violations.py "$R/$f.html" "$R/$f-report.json" || fail "scan --rules $f.json embeds other violations than check reports"
 done
 for r in files types in-dom calls; do
-  grep -q "\"rule\":\"$r\"" "$R/options.html" || fail "--views: no violation of $r embedded"
+  grep -q "\"rule\":\"$r\"" "$R/options.html" || fail "scan --rules: no violation of $r embedded"
 done
-grep -q 'PriceTest' "$R/tests-report.json" || fail "--views tests.json: the case has no violation in a test"
+grep -q 'PriceTest' "$R/tests-report.json" || fail "scan --rules tests.json: the case has no violation in a test"
+
+# FR-157: a scan finds architecture.json, shows what check --out shows and exits 0 although rules are broken.
+rm -rf "$R/found"; cp -R test/fixture "$R/found"; cp test/fixture-architecture.json "$R/found/architecture.json"
+dv -o "$R/found.html" "$R/found" 2> "$R/found.log" || { cat "$R/found.log"; fail "a scan next to broken rules must exit 0"; }
+set +e; dv check --out "$R/found-check.html" "$R/found" > /dev/null 2>&1; got=$?; set -e
+[ "$got" = 1 ] || fail "check of the same folder: exit $got, expected 1"
+grep '^const EMBEDDED_VIEWS = ' "$R/found.html" > "$R/found.views"; grep '^const EMBEDDED_VIEWS = ' "$R/found-check.html" > "$R/found-check.views"
+grep -q '"rule":"layering"' "$R/found.views" && cmp "$R/found.views" "$R/found-check.views" || fail "the scan shows other groups or violations than check --out"
+! grep -q 'depviewer edit' "$R/found.log" || fail "the hint shows next to an architecture.json"
+dv -o "$R/none.html" test/fixture 2> "$R/none.log" || { cat "$R/none.log"; fail "a scan without architecture.json must exit 0"; }
+[ "$(grep -c 'depviewer edit' "$R/none.log")" = 1 ] && grep -q '^const EMBEDDED_VIEWS = /\*DEPS_VIEWS\*/null' "$R/none.html" || { cat "$R/none.log"; fail "without architecture.json: one hint and no views"; }
 echo ok
 
 step "check command (spec/wiki/functional-requirements/FR-035-run-the-check-from-the-command-line-and-in-ci.md)"

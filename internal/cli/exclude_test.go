@@ -66,17 +66,16 @@ func TestExcludeArchitectureFile(t *testing.T) {
 	}
 }
 
-// TestExcludeArchitectureFileUnreadable: an unreadable auto-found architecture.json prints a
-// warning and the scan goes on with exit 0 (FR-116).
+// TestExcludeArchitectureFileUnreadable: next to an architecture.json that cannot be read, query prints
+// a warning and goes on (FR-116). A scan exits 2 (FR-157).
 func TestExcludeArchitectureFileUnreadable(t *testing.T) {
 	e := newEnv(t)
 	p := e.project(t, "p", "src/main/java/a/A.java")
+	usual, _, _ := scanWith("query", "cycles", p)
 	writeFile(t, filepath.Join(p, "architecture.json"), `not json`, 0o644)
-	out := filepath.Join(e.dir, "deps.json")
-
-	code, _, errOut := scanWith("-o", out, p)
-	if code != 0 {
-		t.Errorf("scan with unreadable architecture.json should exit 0: %d %q", code, errOut)
+	code, _, errOut := scanWith("query", "cycles", p)
+	if code != usual {
+		t.Errorf("query with unreadable architecture.json should exit %d: %d %q", usual, code, errOut)
 	}
 	if !strings.Contains(errOut, "warning") {
 		t.Errorf("expected a warning about the unreadable architecture.json: %q", errOut)

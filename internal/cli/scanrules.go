@@ -1,0 +1,46 @@
+package cli
+
+import (
+	"cmp"
+	"io"
+	"path/filepath"
+
+	"github.com/flbaue/depviewer/internal/arch"
+)
+
+// loadArchitecture reads the architecture file a scan shows: --rules, else architecture.json in the first
+// folder, which may be missing. An invalid one ends the scan as it ends check, whatever the output
+// (spec/wiki/functional-requirements/FR-157-show-the-architecture-on-every-scan.md).
+func (o *options) loadArchitecture() error {
+	file := o.rules
+	if !o.hasRules {
+		file = cmp.Or(o.inputs[0], ".") + string(filepath.Separator) + "architecture.json" // as given, as check names it
+		if !exists(file) {
+			return nil
+		}
+	}
+	a, err := arch.Load(file)
+	if err != nil {
+		return bad(err.Error())
+	}
+	o.shown, o.arch = a, &archExcludes{a.Excludes(), filepath.Dir(absolute(file))}
+	return nil
+}
+
+// architectureHint says how to get an architecture when the viewer has none to show.
+func (o *options) architectureHint(log io.Writer) {
+	if o.internal || isJSON(o.out) || o.shown != nil {
+		return
+	}
+	logf(log, "note: no architecture.json in %s, so the viewer shows no groups or rules; depviewer edit creates one", o.inputs[0])
+}
+
+// viewsJSON is what the viewer embeds of the architecture file: its views resolved against the model, with
+// their violations, as check --out embeds them. ok is false without a file.
+func (o *options) viewsJSON(modelJSON string) (views string, ok bool, err error) {
+	if o.shown == nil {
+		return "", false, nil
+	}
+	views, err = arch.ResolvedViews(o.shown, modelJSON)
+	return views, err == nil, err
+}

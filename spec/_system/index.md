@@ -82,7 +82,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-006-analyse-dart-with-the-dart-analyzer]] Analyse Dart with the Dart analyzer (requirement, Must, shipped-languages, accepted)
 - [[FR-007-skip-a-language-whose-toolchain-is-missing]] Skip a language whose toolchain is missing (requirement, Must, shipped-scanning, accepted)
 - [[FR-008-resolve-library-types-from-the-classpath]] Resolve library types from the classpath (requirement, Should, shipped-scanning, accepted)
-- [[FR-009-write-the-viewer-or-the-model]] Write the viewer or the model (requirement, Must, shipped-scanning, accepted)
+- [[FR-009-write-the-viewer-or-the-model]] Write the viewer or the model (requirement, Must, shipped-scanning, review)
 - [[FR-010-choose-the-toolchain-in-a-fixed-order]] Choose the toolchain in a fixed order (requirement, Must, shipped-scanning, review)
 - [[FR-011-record-the-provenance-of-every-language-and-module]] Record the provenance of every language and module (requirement, Must, shipped-scanning, review)
 - [[FR-012-link-the-modules-of-a-monorepo]] Link the modules of a monorepo (requirement, Must, shipped-scanning, accepted)
@@ -146,7 +146,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-070-read-dependencies-from-compiled-classes]] Read dependencies from compiled classes (requirement, Could, shipped-scanning, review)
 - [[FR-071-ship-the-scanner-core-as-one-go-binary]] Ship the scanner core as one Go binary (feature, Should, shipped-go-binary, review)
 - [[FR-072-scan-with-the-go-core]] Scan with the Go core (requirement, Should, shipped-go-binary, accepted)
-- [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, shipped-go-binary, accepted)
+- [[FR-073-resolve-views-and-the-architecture-file-in-the-go-core]] Resolve views and the architecture file in the Go core (requirement, Should, shipped-go-binary, review)
 - [[FR-074-run-check-in-the-go-core]] Run check in the Go core (requirement, Should, shipped-go-binary, accepted)
 - [[FR-075-replace-the-java-core-with-the-binary]] Replace the Java core with the binary (requirement, Should, shipped-go-binary, accepted)
 - [[FR-076-build-release-binaries-for-six-platforms]] Build release binaries for six platforms (requirement, Should, shipped-go-binary, accepted)
@@ -331,7 +331,7 @@ every capture (the `sys42-capture` skill).
 - [[RS-001-scan-a-mixed-repository-into-one-viewer-file]] Scan a mixed repository into one viewer file (current, review)
 - [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (current, accepted)
 - [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (current, accepted)
-- [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, accepted)
+- [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, review)
 - [[RS-005-shape-an-architecture-in-edit-mode]] Shape an architecture in edit mode (planned, draft)
 
 ## Deployment nodes

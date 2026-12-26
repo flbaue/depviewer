@@ -87,18 +87,21 @@ need_views
 step "UI scenarios (spec/wiki/quality-requirements/QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario.md)"
 dv -o "$OUT/fixture-bare.html" test/fixture 2>/dev/null   # no views (FR-094)
 python3 -I test/gen_large.py "$VIEWER" "$OUT/large.html"   # the active row in a large tree (FR-139)
-dv -o "$OUT/fixture-arch.html" --views test/fixture-architecture.json test/fixture 2>/dev/null
+dv -o "$OUT/fixture-arch.html" --rules test/fixture-architecture.json test/fixture 2>/dev/null
+# FR-157: a scan without options finds the architecture file.
+rm -rf "$OUT/found"; cp -R test/fixture "$OUT/found"; cp test/fixture-architecture.json "$OUT/found/architecture.json"
+dv -o "$OUT/fixture-found.html" --title found "$OUT/found" 2>/dev/null
 # FR-133: a copy with a file name of 77 characters and a method signature of 90.
 L="$OUT/long-names"; rm -rf "$L"; mkdir -p "$L"; cp -R test/fixture "$L/fixture"
 python3 -I test/gen_long_names.py "$L/fixture"
-dv -o "$OUT/fixture-long.html" --views test/fixture-views.json "$L/fixture" 2>/dev/null
-dv -o "$OUT/fixture-forbid.html" --views "$V/forbid.json" test/fixture 2>/dev/null
-dv -o "$OUT/fixture-exclude.html" --views "$V/exclude.json" test/fixture 2>/dev/null
-dv -o "$OUT/fixture-fields.html" --views "$V/fields.json" test/fixture 2>/dev/null
-dv -o "$OUT/fixture-ungrouped.html" --views "$V/ungrouped.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-long.html" --rules test/fixture-views.json "$L/fixture" 2>/dev/null
+dv -o "$OUT/fixture-forbid.html" --rules "$V/forbid.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-exclude.html" --rules "$V/exclude.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-fields.html" --rules "$V/fields.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-ungrouped.html" --rules "$V/ungrouped.json" test/fixture 2>/dev/null
 # levels.json (need_views): Status.java, which dom excludes, inherits svc from its package, and the
 # subpackage event stays in dom (FR-028), in check and in the viewer.
-dv -o "$OUT/fixture-levels.html" --views "$V/levels.json" test/fixture 2>/dev/null
+dv -o "$OUT/fixture-levels.html" --rules "$V/levels.json" test/fixture 2>/dev/null
 # FR-107: a Flutter app alone; with a module named app beside it; two Flutter apps in one scan.
 F="$OUT/flutter-pages"; rm -rf "$F" && mkdir -p "$F/with-app/app/src/main/java/a" "$F/two"
 cp -R test/fixture-flutter "$F/with-app/my_app" && printf 'package a;\nclass A {}\n' > "$F/with-app/app/src/main/java/a/A.java"
@@ -116,8 +119,8 @@ for v in r["violations"]:
 want={"OrderPlaced.java":"dom","Status.java":"svc"}
 bad={k:(g.get(k),w) for k,w in want.items() if g.get(k)!=w}
 sys.exit("check groups differ: %s" % bad if bad else 0)' "$V/levels-report.json"
-grep -q '"matched":{' "$OUT/fixture-arch.html" || fail "--views: pattern assignments not embedded"
-grep -q '"violations":\[{"rule":"layering"' "$OUT/fixture-arch.html" || fail "--views: violations not embedded"
+grep -q '"matched":{' "$OUT/fixture-arch.html" || fail "scan --rules: pattern assignments not embedded"
+grep -q '"violations":\[{"rule":"layering"' "$OUT/fixture-arch.html" || fail "scan --rules: violations not embedded"
 if command -v node >/dev/null 2>&1 && [ -d test/ui/node_modules/@playwright/test ]; then
   [ -n "$HAVE_DART" ] || skip "FR-119 scenario of the Dart fixture skipped: dart not installed"
   B="$(pwd)/$OUT"

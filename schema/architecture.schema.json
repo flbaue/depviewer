@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/flbaue/depviewer/main/schema/architecture.schema.json",
   "title": "depviewer architecture file",
-  "description": "Groups, patterns and rules for depviewer check and --views, version 1. Fields that are not listed here are allowed and ignored. Whether a rule names an existing group, and whether ids are unique, only depviewer check tells.",
+  "description": "Groups, patterns and rules for a scan and depviewer check, version 1. Fields that are not listed here are allowed and ignored. Whether a rule names an existing group, and whether ids are unique, only depviewer check tells.",
   "type": "object",
   "properties": {
     "$schema": { "description": "The JSON Schema an editor checks this file with.", "type": "string" },

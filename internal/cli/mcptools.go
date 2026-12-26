@@ -41,7 +41,6 @@ var mcpArgs = map[string]mcpArg{
 	"classpath":       {"string", "--cp", "scan option: extra classpath for Java and Kotlin libraries"},
 	"classes":         {"boolean", "--classes", "scan option: also read the compiled classes of a build; Java code next to Kotlin needs it together with classpath"},
 	"title":           {"string", "--title", "scan option: the model's title"},
-	"views":           {"string", "--views", "scan option: an architecture file whose views the viewer shows"},
 	"allowIncomplete": {"boolean", "--allow-incomplete", "write the baseline although the scan skipped code; it then loses the entries of that code"},
 	"exclude":         {"array", "--exclude", "scan option: globs of folders and files to leave out of the scan (FR-116)"},
 }
@@ -53,8 +52,9 @@ const gapsHint = "gaps says what the scan did not see, and its causes what to tr
 
 var mcpTools = []*mcpTool{
 	{name: "scan", description: "Scans project folders into a model (.json) or the viewer (.html); returns the scan's log. " +
+		"The viewer shows the groups, rules and violations of the architecture file. " +
 		"Write the model once and pass it as model to check and the queries, so they need no scan.",
-		words: []string{"out"}, options: []string{"noTests", "classpath", "classes", "title", "views", "exclude"}, folders: "folders", failsAt: 1},
+		words: []string{"out"}, options: []string{"noTests", "classpath", "classes", "title", "rules", "exclude"}, folders: "folders", failsAt: 1},
 	{name: "check", description: "Checks the code against the rules of the architecture file; returns the JSON report of " +
 		"check --format json. Violations with baselined false are not in the baseline. gaps says what the scan did not see, and its causes what to try: " +
 		"with skipped code, no violations prove nothing.",

@@ -7,7 +7,7 @@ need_model() {
   step "scan fixture"
   need_build
   dvb -o "$OUT/fixture.json" test/fixture
-  dv -o "$OUT/fixture.html" --views test/fixture-views.json test/fixture 2>/dev/null
+  dv -o "$OUT/fixture.html" --rules test/fixture-views.json test/fixture 2>/dev/null
   HAVE_MODEL=1
 }
 

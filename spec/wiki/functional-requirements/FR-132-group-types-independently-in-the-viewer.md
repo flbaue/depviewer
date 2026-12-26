@@ -4,7 +4,7 @@ type: functional-requirement
 title: Group types independently in the viewer
 status: draft
 created: 2026-12-22
-updated: 2026-12-23
+updated: 2026-12-26
 sources: ["[[SRC-064-chat-group-types-in-the-viewer]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: ["[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]"]
 tags: [functional-requirement]
@@ -40,7 +40,7 @@ See [[QR-014-the-viewer-ci-and-agents-agree-on-groups-and-rule-violations]] for 
 
 - [ ] Put `Orders.kt` in Application. Assign `T:shop:orders.Repository` to Infrastructure. Only `Repository` and its members move there. `OrderService` stays in Application. Each type appears once and both groups agree with `check`.
 - [ ] A `type:` match places `Repository` in Infrastructure. Drag it to ungrouped and verify its assignment is `""`. Remove the override and the pattern applies again. A type excluded from its file’s group does not inherit that group.
-- [ ] Reload the browser and round-trip an exported view through import and `--views`. Manual type assignments survive. Computed matches and exclusions stay out of the export ([[FR-043-keep-rules-and-patterns-on-export]]).
+- [ ] Reload the browser and round-trip an exported view through import and `--rules`. Manual type assignments survive. Computed matches and exclusions stay out of the export ([[FR-043-keep-rules-and-patterns-on-export]]).
 - [ ] Open an older view without type assignments or type matches. Its groups and saved keys stay unchanged.
 - [ ] In module `app`, declare `Config` in `src/debug/java` and `src/release/java`. Assign `T:app:Config` to Infrastructure. Both copies and their members move there, each file keeps its group, and both groups agree with `check`.
 - [ ] In module `app`, declare `a.Platform` as `expect class` in `src/commonMain/kotlin` and as `actual typealias` in `src/jvmMain/kotlin`. Match Infrastructure with `type:a.Platform@class`. Only the class moves there, as in `check`.
