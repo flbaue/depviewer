@@ -98,6 +98,19 @@ final class Errors {
         cause(null, PROCESSOR, null);
     }
 
+    private final Set<Path> broken = new HashSet<>();
+
+    /** Counts once a file in which javac threw an exception: what follows there can be missing (spec FR-148). */
+    void brokenOff(Path src, Root root, Throwable why) {
+        if (!broken.add(src)) return;
+        while (why.getCause() != null && why.getCause() != why) why = why.getCause();
+        String text = root.projectDir.relativize(src).toString().replace('\\', '/') + ": " + String.valueOf(why).lines().findFirst().orElse("");
+        System.err.println("java: javac broke off in " + text);
+        add(text);
+        others.put(src, root);
+        unclear.computeIfAbsent(src, k -> new ArrayList<>()).add("");
+    }
+
     private void add(String text) {
         count++;
         if (first.size() < 5) first.add(text);

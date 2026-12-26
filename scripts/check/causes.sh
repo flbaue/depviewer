@@ -56,6 +56,41 @@ J="$W/java/src/main/java/p"
 printf 'package p;\n\nimport p.q.Gone;\n\nclass C { Gone g; int x = "s"; }\n' > "$J/C.java"
 printf 'package p.q;\n\npublic class Here { }\n' > "$J/q/Here.java"
 causes_of own "$W/java" java/other-errors
+causes_broken_off
+}
+
+# javac throws an exception on a cast to an interface whose own interface is missing, and the first one ends its analysis.
+# Each costs the rest of its class, not the scan: every such file is named, a class loses nothing by those it extends,
+# and the errors in classes that javac had not reached count too.
+causes_broken_off() {
+B="$W/broken/src/main/java/p"; mkdir -p "$B"
+printf 'package p;\n\ninterface To<T> extends gone.lib.Gone<T> { }\n' > "$B/To.java"
+printf 'package p;\n\ninterface From<T> { }\n' > "$B/From.java"
+for c in One Two Three "Deep extends Mid" "Mid extends Top" Top; do
+  printf 'package p;\n\nclass %s {\n    Object before() { return new Used(); }\n    To<String> cast(From<String> f) { return (To<String>) f; }\n    Object after() { return new Used(); }\n}\n' "$c" > "$B/${c%% *}.java"
+done
+# javac analyses a class in a method or an initializer apart from the one around it when its superclass is broken.
+printf 'package p;\n\nclass Inner {\n    Object a = new Top() { To<String> own(From<String> f) { return (To<String>) f; } };\n    void m() { class L extends Mid { To<String> own(From<String> f) { return (To<String>) f; } } }\n}\n' > "$B/Inner.java"
+# Names without an element in a file that javac analysed in full, as the types around them are missing.
+printf 'package p;\n\nclass Fine extends gone.lib.Sup {\n    Fine(Used u) { super(u); }\n}\n' > "$B/Fine.java"
+printf 'package p;\n\nclass FineToo {\n    gone.lib.Fun f = FineToo::help;\n    static void help() { }\n}\n' > "$B/FineToo.java"
+printf 'package p;\n\nclass Late { void f() { other.miss.Lib.go(); } }\n' > "$B/Late.java"
+printf 'package p;\n\nclass Used { Object other() { return new Whole(); } }\n' > "$B/Used.java"
+printf 'package p;\n\nclass Whole { Object make() { return new Used(); } }\n' > "$B/Whole.java"
+causes_of broken "$W/broken" java/java-library-missing/gone.lib java/java-library-missing/other.miss java/other-errors
+grep -q "^java: warning: analysis stopped early" "$W/broken.log" || { cat "$W/broken.log"; fail "javac does not break off, so this case tests nothing"; }
+for c in One Two Three Deep Mid Top; do
+  [ "$(grep -c "^java: javac broke off in .*/$c\\.java: java.lang.NullPointerException" "$W/broken.log")" = 1 ] || { cat "$W/broken.log"; fail "$c.java is not named once as a file javac broke off in"; }
+done
+! grep "^java: javac broke off in .*/Fine[^/]*\.java:" "$W/broken.log" || fail "a file that javac analysed in full is named as one it broke off in"
+python3 -I -c '
+import json, sys
+d = json.load(open(sys.argv[1])); n = d["nodes"]
+have = {(n[e[0]].get("q"), n[e[1]].get("q")) for e in d["edges"]}
+want = {(f"p.{c}.before()", "p.Used") for c in ("One", "Two", "Three", "Deep", "Mid", "Top")} | {("p.Used.other()", "p.Whole"), ("p.Whole.make()", "p.Used")}
+members = {f"p.{c}.cast(From<String>)" for c in ("One", "Two", "Three")}
+lost = sorted(want - have) + sorted(members - {x.get("q") for x in n})
+sys.exit(f"missing: {lost}" if lost else 0)' "$W/broken.json" || fail "javac breaking off loses more than the rest of a class"
 }
 
 # Java code that uses Kotlin code has no errors of its own, and its calls are recorded (FR-052).
