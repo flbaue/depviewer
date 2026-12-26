@@ -98,3 +98,49 @@ test('FR-164: the section Scan names the versions as text', async ({ page }, inf
   await expect(scan.locator('li', { hasText: 'Kotlin: complete' })).toBeVisible();
   await expect(scan).not.toContainText('declares');
 });
+
+// A copy of the fixture's page with other fields of its model: skipped modules, analysed languages or the format.
+function scanned(info, { skipped, analysis, format = '"format":1,' }) {
+  const start = /"format":1,("title":.*?"errors":\d+,"skipped":)\[\](,"analysis":)(\[.*?\])(,"edgeKinds")/;
+  const html = fs.readFileSync(path.join(build, 'fixture.html'), 'utf8'), file = info.outputPath('scanned.html');
+  expect(html).toMatch(start);
+  fs.writeFileSync(file, html.replace(start, (_, a, b, langs, c) => format + a + JSON.stringify(skipped || []) + b + (analysis ? JSON.stringify(analysis) : langs) + c));
+  return 'file://' + file;
+}
+const complete = { language: 'java', modules: ['fixture'], tool: 'javac', version: '21', source: 'path', exact: true };
+const noSdk = { module: 'app', language: 'dart', reason: 'no supported Dart SDK found',
+  causes: [{ code: 'toolchain-missing', module: 'app', message: 'The module is not scanned.', fix: 'Install Dart <b>3.11</b>.' }] };
+
+test('FR-148: the section Scan names the causes of a language with errors as text', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  const java = page.locator('#pbody .scan li', { hasText: /^Java: incomplete, \d+ errors/ });
+  await expect(java.getByText(/^fixture: .*org\.junit\.jupiter\.api.*--cp/)).toBeVisible();
+  // The tooltip has the same text.
+  const title = await page.locator('#langs').getAttribute('title');
+  for (const cause of await java.locator('p').allTextContents()) expect(title).toContain(cause);
+});
+
+test('FR-148: the section Scan lists each skipped module, also of a language that was not scanned', async ({ page }, info) => {
+  const scan = page.locator('#pbody .scan');
+  await page.goto(scanned(info, { skipped: [noSdk, { ...noSdk, module: '', language: 'java' }], analysis: [complete] }));
+  const app = scan.locator('li', { hasText: 'app (Dart): skipped, no supported Dart SDK found' });
+  await expect(app).toBeVisible();
+  await expect(app.getByText('The module is not scanned. Install Dart <b>3.11</b>.', { exact: true })).toBeVisible();
+  await expect(scan.locator('li', { hasText: '(no name) (Java): skipped' })).toBeVisible();
+  await expect(scan.locator('li', { hasText: /^Java: complete except for skipped modules$/ })).toBeVisible();
+  await expect(scan.locator('b')).toHaveCount(0);
+  await page.goto(scanned(info, { skipped: [noSdk], analysis: [] }));
+  await expect(app).toBeVisible();
+});
+
+test('FR-148: the section Scan of a complete scan names no cause and no skipped module', async ({ page }, info) => {
+  const scan = page.locator('#pbody .scan');
+  await page.goto(scanned(info, { analysis: [complete] }));
+  await expect(scan.locator('li')).toHaveText(['Java: complete']);
+  await expect(scan).not.toContainText(/skipped/);
+});
+
+test('FR-148: the section Scan says when an older model does not tell what was skipped', async ({ page }, info) => {
+  await page.goto(scanned(info, { analysis: [complete], format: '' }));
+  await expect(page.locator('#pbody .scan')).toContainText('This model does not say whether modules were skipped.');
+});

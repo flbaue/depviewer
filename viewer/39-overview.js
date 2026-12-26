@@ -91,7 +91,7 @@ function brokenHtml(v) {
   if (!Array.isArray(v.violations)) return '<h2>The rules were not checked</h2><p class="help">This view has rules, but no result of a scan. Scan with its architecture file to check them.</p>';
   if (!places.length && !ungrouped.length && !accepted) {
     if (old) return `<h2>The groups changed since the scan</h2>${note}`;
-    const partly = D.errors || [...languages().values()].some(l => l.errors);
+    const partly = D.errors || (D.skipped || []).length || [...languages().values()].some(l => l.errors);
     return `<h2>No rule is broken</h2>${partly ? '<p class="help">The scan is incomplete, so a violation could be missing.</p>' : ''}<h3>Rules checked</h3><ul class="checked">${rulesOf(v).map(r => `<li>${esc(r.id || r.kind)}${r.description ? `<span class="where">${esc(r.description)}</span>` : ''}</li>`).join('')}</ul>`;
   }
   const head = `<h2>${places.length || ungrouped.length ? brokenTitle(places, ungrouped) : 'Nothing new breaks a rule'}</h2>${note}`, only = places.length === 1 ? places[0] : null;
