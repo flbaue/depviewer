@@ -90,6 +90,17 @@ grep -q "a processor may print" "$W/proc.log" || { cat "$W/proc.log"; fail "the 
 python3 -I -c 'import json,sys; n=json.load(open(sys.argv[1]))["nodes"]; bad=[x.get("q") for x in n if "Generated" in x.get("q", "")]; sys.exit(str(bad) if bad else 0)' "$W/proc.json" \
   || fail "a class a processor generated is in the model"
 [ -z "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'depviewer-javac*' 2>/dev/null)" ] || fail "javac's temporary folder is left"
+# When javac itself breaks off after the processors have run (see causes_broken_off), no processor is to blame: what
+# they generated stays, so that only To.java and Broken.java have an error more than before.
+B="$W/proc-broken"; cp -R "$W/proc" "$B"
+printf 'package com.example.app;\n\ninterface To<T> extends gone.lib.Gone<T> { }\n' > "$B/src/main/java/com/example/app/To.java"
+printf 'package com.example.app;\n\ninterface From<T> { }\n' > "$B/src/main/java/com/example/app/From.java"
+printf 'package com.example.app;\n\nclass Broken {\n    To<String> cast(From<String> f) { return (To<String>) f; }\n}\n' > "$B/src/main/java/com/example/app/Broken.java"
+dv -o "$B.json" "$B" > "$B.log" 2>&1 || { cat "$B.log"; fail "a scan in which javac breaks off after a processor fails"; }
+grep -q "^java: javac broke off in .*/Broken\.java: " "$B.log" || { cat "$B.log"; fail "javac does not break off, so this case tests nothing"; }
+! grep "annotation processor crashed" "$B.log" || fail "a processor is blamed for an exception of javac"
+errors() { sed -n 's/^java: \([0-9]*\) compile errors.*/\1/p' "$1"; }
+[ "$(errors "$B.log")" = "$(($(errors "$W/proc.log") + 2))" ] || { cat "$B.log"; fail "what a processor generated is lost when javac breaks off"; }
 # The crash: the model is that of the same project without a processor in its jar, with one more error.
 processor crash
 need_model
