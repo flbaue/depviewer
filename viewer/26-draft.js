@@ -52,8 +52,9 @@ async function answerAll() {
     } catch (e) {
       effect = '';
       problem = e instanceof TypeError ? 'No answer. Is depviewer edit still running?' : e.message;
-      // Views that have more than the server's stay, and the next step takes them along.
-      if (lost || [what, ...queue.map(q => q.what)].includes('draft')) {
+      // Views that have more than the server's stay, and the next step takes them along. Not if an undo before this
+      // step has replaced them: settle() shows its views then.
+      if (!(answered && answered.moved) && (lost || [what, ...queue.map(q => q.what)].includes('draft'))) {
         answered = null; sentViews = null; lost = false;
         problem += ' Your last step is only in this page.';
       }

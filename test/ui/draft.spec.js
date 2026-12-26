@@ -410,6 +410,32 @@ test('FR-151: a start, an undo and a redo without an answer work when tried agai
   await expect(button(page, 'Redo')).toHaveAttribute('aria-disabled', 'true');
 });
 
+test('FR-151: when the second of two undos gets no answer, the first one holds', async ({ page }, info) => {
+  await open(page, info);
+  await row(page, NOTIFY).dragTo(row(page, 'Service'));
+  await rename(page, 'Domain', 'Heart');
+  await page.keyboard.press('Enter');
+  await expect(button(page, 'Undo')).not.toHaveAttribute('aria-disabled', 'true');
+  let undos = 0, go;
+  await page.route('**/undo?*', async r => { const n = ++undos; await new Promise(done => { go = done; }); await (n === 1 ? r.continue() : r.abort()); });
+  await select(page, 'Core');
+  await button(page, 'Undo').click();
+  await button(page, 'Undo').click();
+  await expect.poll(() => undos).toBe(1);
+  go();
+  await expect.poll(() => undos).toBe(2);
+  await page.locator('#pbody select[data-parent]').selectOption({ label: 'Application' });
+  go();
+  await expect(problem(page)).toContainText('Is depviewer edit still running?');
+  await expect(problem(page)).toContainText('What you changed meanwhile is not in the draft');
+  await expect(row(page, 'Domain')).toBeVisible();
+  await rename(page, 'Infrastructure', 'Outside');
+  await page.keyboard.press('Enter');
+  await expect(problem(page)).toBeEmpty();
+  const v = await serverDraft(page), g = id => v.groups.find(x => x.id === id);
+  expect([v.assign['P:fixture:' + NOTIFY], g('dom').name, g('core').parent, g('infra').name]).toEqual(['svc', 'Domain', undefined, 'Outside']);
+});
+
 test('FR-151: without an architecture file, an imported file keeps the view it opens first', async ({ page }, info) => {
   await open(page, info, {});
   const view = id => ({ id, name: id, groups: [], assign: {} });
