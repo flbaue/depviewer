@@ -62,6 +62,7 @@ reviewEl.addEventListener('click', ev => {
   const b = ev.target.closest('button');
   if (!b || b.hasAttribute('aria-disabled')) return;
   if (b.id === 'closeReview') return closeReview();
+  if ([asking, ...queue.map(q => q.what)].includes('take')) return;   // a second click
   sendDraft();
   ask('take', JSON.stringify({ id: review.id, take: picks().map(p => p === 'take') }));
 });

@@ -202,6 +202,50 @@ func TestSaveChangesAgain(t *testing.T) {
 	equalJSON(t, "the file", read(t, file), strings.Replace(last, `"name": "Two"`, `"name": "Mine"`, 1))
 }
 
+// TestSaveNothingToTake: when the file changed back, or the answers come twice, there is no list and no step (FR-153).
+func TestSaveNothingToTake(t *testing.T) {
+	d, file := newSaving(t, draftRules)
+	outside := with(`"name": "One"`, `"name": "Theirs"`)
+	writeFile(t, file, outside, 0o644)
+	d.take("save", "")
+	yes := d.answers(true)
+	writeFile(t, file, draftRules, 0o644)
+	d.take("take", yes)
+	d.says(0, false, false, false)
+	d.lacks("changes")
+	writeFile(t, file, outside, 0o644)
+	d.take("take", yes)
+	d.take("take", yes)
+	d.says(1, true, false, true)
+	d.lacks("changes")
+}
+
+// TestSaveKeepsRedo: a save after an undo keeps the steps ahead, which then build on the saved file (FR-153, FR-151).
+func TestSaveKeepsRedo(t *testing.T) {
+	d, file := newSaving(t, draftRules)
+	d.take("draft", matching)
+	d.take("draft", assigned)
+	d.take("undo", "")
+	d.take("save", "")
+	d.says(4, false, true, false)
+	d.take("redo", "")
+	d.take("save", "")
+	d.lacks("changes")
+	equalJSON(t, "the file", read(t, file), assigned)
+}
+
+// TestSaveReadOnly: a file that is read-only stays, also in a folder that is not (FR-153).
+func TestSaveReadOnly(t *testing.T) {
+	d, file := newSaving(t, draftRules)
+	d.take("draft", assigned)
+	must(t, os.Chmod(file, 0o444))
+	d.take("save", "")
+	d.lacks("saved")
+	if p, _ := d.last.Get("problem").(string); !strings.Contains(p, "read-only") || read(t, file) != draftRules {
+		t.Errorf("%q", p)
+	}
+}
+
 // TestSaveInvalidMix: answers that make no valid file are refused with the message of check, and the list stays (FR-153).
 func TestSaveInvalidMix(t *testing.T) {
 	d, file := newSaving(t, draftRules)

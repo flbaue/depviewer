@@ -65,7 +65,7 @@ view, group, rule and other field, such as `exclude`.
   and start it again.
 - **A file that is gone** is written anew only after you confirm. **A file that is not valid any more** is never
   replaced.
-- **When the file cannot be written**, the page says why and keeps the draft.
+- **When the file cannot be written**, for example because it is read-only, the page says why and keeps the draft.
 - **Long numbers** in fields depviewer does not know are rounded beyond about 16 digits.
 
 ## Who can open it

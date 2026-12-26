@@ -166,6 +166,27 @@ test('FR-153: answers that make no valid file are refused and can be corrected, 
   expect(raw()).toBe(outside);
 });
 
+test('FR-153: groups with the same name are decided one by one, and a second click takes nothing twice', async ({ page }, info) => {
+  const rules = fixture(), v = rules.views[0], api = [['a1', 'svc'], ['a2', 'dom']].map(([id, parent]) => ({ id, name: 'api', color: '#111111', parent }));
+  v.groups.push(...api);
+  fs.writeFileSync(info.outputPath('rules.json'), JSON.stringify(rules));
+  const { read, write } = await project(page, info, { rules: path.relative(root, info.outputPath('rules.json')) });
+  write((a, w) => { for (const g of w.groups) if (g.name === 'api') g.color = '#ff0000'; });
+  await button(page, 'Save').click();
+  await change(page, 'api (in Service, id a1)').getByLabel('Take').check();
+  await expect(review(page).getByRole('status')).toHaveText('1 of 2 to decide');
+  await change(page, 'api (in Domain, id a2)').getByLabel('Reject').check();
+  let taken = 0;
+  await page.route('**/take?*', async r => { taken++; await new Promise(done => setTimeout(done, 300)); await r.continue(); });
+  await decided(page).dblclick();
+  await expect(review(page)).toBeHidden();
+  await expect(problem(page)).toBeEmpty();
+  expect(taken).toBe(1);
+  await button(page, 'Save').click();
+  await expect(text(page)).toContainText('Saved to');
+  expect(read().views[0].groups.filter(g => g.name === 'api').map(g => g.color)).toEqual(['#ff0000', '#111111']);
+});
+
 test('FR-153: when the file cannot be written, the app says so and keeps the draft', async ({ page }, info) => {
   const { e, file, raw } = await project(page, info), before = raw(), block = `${file}.${e.pid}.tmp`;
   fs.mkdirSync(path.join(block, 'x'), { recursive: true });   // root cannot write a file there either

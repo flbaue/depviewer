@@ -206,6 +206,23 @@ func TestCompareKeptDeletion(t *testing.T) {
 	sameValue(t, "without B", c.Merge([]bool{false, true}), based(t, ruleR+", ", "", groupB+", ", "", `, "P:m:y": "b"`, "", groupC, `{"id": "c", "name": "T"}`))
 }
 
+// TestCompareSameName: entries that look the same have ids of their own, and their names say which is which (FR-153).
+func TestCompareSameName(t *testing.T) {
+	view := func(id, color string) string {
+		return `{"id": "` + id + `", "name": "V", "groups": [{"id": "p", "name": "P"}, {"id": "q", "name": "Q"}, {"id": "1", "name": "api", "parent": "p"` + color + `}, {"id": "2", "name": "api", "parent": "q"` + color + `}, {"id": "3", "name": "api"` + color + `}]}`
+	}
+	file := func(color string) *jsonv.Object {
+		return object(t, `{"views": [`+view("v", color)+`, `+view("w", color)+`]}`)
+	}
+	ids, names := map[string]bool{}, map[string]bool{}
+	for _, c := range Compare(file(""), file(""), file(`, "color": "#f00"`)).Changes {
+		ids[c.ID], names[c.View+": "+c.Name] = true, true
+	}
+	if len(ids) != 6 || len(names) != 6 || !names["V (id v): api (in P, id 1)"] || !names["V (id w): api (id 3)"] {
+		t.Errorf("%v %v", ids, names)
+	}
+}
+
 // TestCompareMixedPicks: an element both sides moved goes where the picked entry has it (FR-153).
 func TestCompareMixedPicks(t *testing.T) {
 	mine := based(t, `"P:m:y": "b"`, `"P:m:y": "c"`)

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"os"
 	"slices"
 
 	"github.com/flbaue/depviewer/internal/arch"
@@ -56,20 +57,45 @@ func (a *editApp) save(s edit.Step, answer *jsonv.Object) error {
 }
 
 // write puts the draft in the file, unless that has its values already. The state is then the one undo leads back to.
+// Steps that were undone stay, so redo still leads forth.
 func (a *editApp) write(now knownFile, answer *jsonv.Object) error {
 	r := a.run()
 	root := arch.Unresolved(r.arch.Root)
 	if now.root == nil || !arch.Same(now.root, root) {
 		now = knownFile{arch.FileText(root), root}
-		if err := replaceFile(r.rules, []byte(now.text)); err != nil {
+		err := mayReplace(r.rules)
+		if err == nil {
+			err = replaceFile(r.rules, []byte(now.text))
+		}
+		if err != nil {
 			answer.Set("problem", err.Error())
 			return nil
 		}
 	}
-	a.steps, a.pos = []*draftState{{r.checkRun, now}}, 0
+	steps := make([]*draftState, 0, len(a.steps)-a.pos)
+	for _, s := range a.steps[a.pos:] {
+		steps = append(steps, &draftState{s.checkRun, now})
+	}
+	a.steps, a.pos = steps, 0
 	a.at++
 	answer.Set("saved", r.rules)
 	return nil
+}
+
+// mayReplace refuses a file the user may not write. replaceFile needs only the folder to be writable.
+func mayReplace(file string) error {
+	info, err := os.Stat(file)
+	if err != nil {
+		return nil // no file
+	}
+	if info.Mode().Perm()&0o222 == 0 { // root could write it anyway
+		return fail("cannot write " + file + ": it is read-only")
+	}
+	f, err := os.OpenFile(file, os.O_WRONLY, 0)
+	if err != nil {
+		return fail("cannot write " + file + ": " + reason(err))
+	}
+	return f.Close()
 }
 
 // take is the step with the user's answers: which changes of the file the draft takes. All count as known then.
@@ -88,23 +114,31 @@ func (a *editApp) take(s edit.Step, answer *jsonv.Object) error {
 		return nil
 	}
 	c := a.compare(now)
+	if len(c.Changes) == 0 {
+		answer.Set("problem", "the file has no change to decide any more, so nothing was taken")
+		return nil
+	}
 	list := changeList(now, c)
 	id, takes, err := answersOf(s.Body)
 	if err == nil && id != list.Get("id") {
 		answer.Set("changes", list).Set("problem", "the file or the draft changed meanwhile, so nothing was taken. This is the new list")
 		return nil
 	}
-	if err == nil && len(takes) != len(c.Changes) {
-		err = errors.New("each change needs an answer")
-	}
 	if err == nil {
-		err = a.add(c.Merge(takes), now)
+		err = a.merge(c, takes, now)
 	}
 	if err != nil {
 		answer.Set("changes", list) // to answer it again
 		return refuse(err)
 	}
 	return nil
+}
+
+func (a *editApp) merge(c *arch.Comparison, takes []bool, now knownFile) error {
+	if len(takes) != len(c.Changes) {
+		return errors.New("each change needs an answer")
+	}
+	return a.add(c.Merge(takes), now)
 }
 
 func refuse(err error) error {
@@ -165,7 +199,7 @@ func changeList(now knownFile, c *arch.Comparison) *jsonv.Object {
 		for j, d := range x.Details {
 			fields[j] = jsonv.NewObject().Set("what", d.What).Set("was", d.Was).Set("file", d.File).Set("draft", d.Draft)
 		}
-		list[i] = jsonv.NewObject().Set("kind", x.Kind).Set("name", x.Name).Set("view", x.View).Set("what", x.What).Set("both", x.Both).Set("details", fields)
+		list[i] = jsonv.NewObject().Set("id", x.ID).Set("kind", x.Kind).Set("name", x.Name).Set("view", x.View).Set("what", x.What).Set("both", x.Both).Set("details", fields)
 	}
 	id := sha256.Sum256([]byte(now.text + "\x00" + jsonv.Write(list)))
 	return jsonv.NewObject().Set("id", fmt.Sprintf("%x", id)).Set("list", list)

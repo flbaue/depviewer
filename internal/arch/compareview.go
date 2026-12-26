@@ -97,6 +97,7 @@ func (v *viewMerge) compareOwn() {
 			x.Details = append(x.Details, Detail{l.what, l.b.names(), l.t.names(), l.m.names()})
 		}
 	}
+	x.ID, x.Name = "view "+v.id, v.viewName(v.id)
 	take := x.take
 	x.take = func() { take(); v.own, v.asFile = v.t.own, true }
 	v.add(x)
@@ -114,7 +115,11 @@ func (v *viewMerge) item(kind, id string, list func(*viewParts) *itemList) {
 		return
 	}
 	x := v.entry(kind, owner, b, m, t, kb != km)
-	x.View = entryName(v.t.own)
+	from := list(v.t)
+	if t == nil {
+		from = list(v.b)
+	}
+	x.ID, x.Name, x.View = kind+" "+id+" of "+v.id, from.name(id), v.viewName(v.id)
 	take := x.take
 	x.take = func() { take(); list(v.m).set(id, t) }
 	v.add(x)
@@ -129,7 +134,7 @@ func (v *viewMerge) agree(owner string) bool {
 
 // entry is a change with the assignments that belong to it. mineToo tells whether the draft changed the fields.
 func (v *viewMerge) entry(kind, owner string, b, m, t any, mineToo bool) *Change {
-	x := &Change{Kind: kind, Name: firstName(t, b), What: happened(b != nil, t != nil)}
+	x := &Change{Kind: kind, What: happened(b != nil, t != nil)}
 	mine, file := v.movedMine[owner], v.movedFile[owner]
 	if kind == "rule" {
 		mine, file = nil, nil

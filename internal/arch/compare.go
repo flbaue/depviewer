@@ -10,6 +10,7 @@ import (
 // Change is one entry that differs between two versions of the architecture file: a view, a group with its
 // assignments, a rule, or any other field (spec/wiki/functional-requirements/FR-153-save-the-draft-to-the-architecture-file.md).
 type Change struct {
+	ID         string // tells it from every other entry, also from one that looks the same
 	Kind, Name string // view, group, rule or field
 	View       string // the view a group or a rule is in
 	What       string // added, changed or deleted
@@ -79,6 +80,9 @@ func (c *Comparison) add(x *Change) {
 			x.Details[i].Draft = nil
 		}
 	}
+	if x.ID == "" { // a field of the file
+		x.ID = x.Kind + " " + x.Name
+	}
 	c.Changes = append(c.Changes, x)
 }
 
@@ -105,9 +109,18 @@ func (c *Comparison) view(id string, base, mine, theirs any) {
 		c.merging = append(c.merging, newViewMerge(c, id, base.(*jsonv.Object), mine.(*jsonv.Object), theirs.(*jsonv.Object)))
 		return
 	}
-	c.add(&Change{Kind: "view", Name: firstName(theirs, base), What: happened(b != "", t != ""), Both: b != m,
+	c.add(&Change{ID: "view " + id, Kind: "view", Name: c.viewName(id), What: happened(b != "", t != ""), Both: b != m,
 		Details: details(version{base, nil}, version{theirs, nil}, version{mine, nil}, b != m),
 		take:    func() { c.views.set(id, theirs) }})
+}
+
+// viewName is the name of a view in the file, else in the version before.
+func (c *Comparison) viewName(id string) string {
+	l := listOf(c.theirs, "views")
+	if l.at[id] == nil {
+		l = listOf(c.base, "views")
+	}
+	return l.name(id)
 }
 
 func happened(before, after bool) string {
@@ -185,6 +198,23 @@ func (l *itemList) inOrder(mine, theirs []string, asTheirs bool) []any {
 		out[i] = l.at[id]
 	}
 	return out
+}
+
+// name is the name of an item. When another one has the same, the group around it and its id tell them apart.
+func (l *itemList) name(id string) string {
+	name := entryName(l.at[id])
+	for other, x := range l.at {
+		if other == id || entryName(x) != name {
+			continue
+		}
+		o := fieldsOf(l.at[id])
+		in := ""
+		if parent := l.at["id "+fieldKey(o, "parent")+" 1"]; parent != nil {
+			in = "in " + entryName(parent) + ", "
+		}
+		return name + " (" + in + "id " + jsonv.Show(o.Get("id")) + ")"
+	}
+	return name
 }
 
 func (l *itemList) names() any {

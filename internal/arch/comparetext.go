@@ -131,13 +131,6 @@ func entryName(x any) string {
 	return "without a name"
 }
 
-func firstName(a, b any) string {
-	if a != nil {
-		return entryName(a)
-	}
-	return entryName(b)
-}
-
 // resolvedFields are what Embed adds to a view.
 var resolvedFields = []string{"matched", "violations", "excluded"}
 
