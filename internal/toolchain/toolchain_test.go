@@ -230,6 +230,17 @@ func TestRunGroupsModulesByToolchain(t *testing.T) {
 	}
 }
 
+// TestLogInOneLine: a module's name comes from a folder or a file of the project and can have a line break
+// (spec/wiki/crosscutting-concepts/CC-004-names-from-scanned-code-are-untrusted.md).
+func TestLogInOneLine(t *testing.T) {
+	r := newRig(t, "jvm", "Java/Kotlin")
+	r.jvm(t, describeJSON("17", true, ""), `{"contract": 1}`)
+	must(t, r.tc.Scan([]discover.Module{module("a\n::error::x\r::error::y", "/a", discover.File{Path: "A.java"})}, true))
+	if got := r.log.String(); !strings.Contains(got, " for a ::error::x ::error::y\n") {
+		t.Errorf("%q", got)
+	}
+}
+
 func TestProvenanceWithoutLanguages(t *testing.T) {
 	r := newRig(t, "typescript", "TypeScript/JavaScript")
 	c := &choice{tool: "typescript", version: "5", source: "path", exact: false, extractor: "e", extractorVersion: "1"}

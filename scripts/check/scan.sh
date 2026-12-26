@@ -300,3 +300,16 @@ else
   skip "skipped: dart not installed (set DEPVIEWER_DART)"
 fi
 }
+
+# A name of the scanned code can have a line break. It must not start a line of its own, in which GitHub
+# would read a command (spec/wiki/crosscutting-concepts/CC-004-names-from-scanned-code-are-untrusted.md).
+step_names() {
+need_javas
+step "names with a line break in the log of a scan and in query"
+N="$OUT/names"; rm -rf "$N"
+python3 -I test/checks/names.py write "$N/p"
+dv -o "$N/deps.json" "$N/p" > "$N/log" 2>&1 || { cat "$N/log"; fail "scan of names with a line break failed"; }
+dv query dependents --model "$N/deps.json" type:A --level file > "$N/query" 2>&1 || { cat "$N/query"; fail "query of names with a line break failed"; }
+python3 -I test/checks/names.py check "$N/log" "$N/query"
+echo ok
+}

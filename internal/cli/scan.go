@@ -70,12 +70,12 @@ func summary(log io.Writer, m *model.Model, out string, tcs []*toolchain.Toolcha
 	if out != "" {
 		to = " -> " + out
 	}
-	_, _ = fmt.Fprintf(log, "%d types, %d members, %d dependencies (%d distinct)%s\n", types, members, deps, len(m.Edges), to)
+	logf(log, "%d types, %d members, %d dependencies (%d distinct)%s", types, members, deps, len(m.Edges), to)
 	for _, tc := range tcs[1:] {
 		if tc.Errors == 0 {
 			continue
 		}
-		_, _ = fmt.Fprintf(log, "note: %d %s errors reported by the %s toolchain\n", tc.Errors, tc.Label, tc.Label)
+		logf(log, "note: %d %s errors reported by the %s toolchain", tc.Errors, tc.Label, tc.Label)
 	}
 	for _, note := range append(arch.CauseNotes(m.Skipped, m.Analysis), arch.VersionNotes(m.Analysis)...) {
 		_, _ = fmt.Fprintln(log, note)
@@ -132,12 +132,17 @@ func (f *found) settleRoots(log io.Writer) {
 		if n := len(r.Files()); n != 1 {
 			files = strconv.Itoa(n) + " files"
 		}
-		_, _ = fmt.Fprintf(log, "note: %s is outside every src/<set>/{java,kotlin} folder: %s scanned as module %s\n", shortPath(r.Dir), files, r.Module)
+		logf(log, "note: %s is outside every src/<set>/{java,kotlin} folder: %s scanned as module %s", shortPath(r.Dir), files, r.Module)
 	}
 	f.leftOut = clashes
 	for _, c := range clashes {
-		_, _ = fmt.Fprintf(log, "note: %s is left out: module %s already has %s with the same path\n", shortPath(c.Dropped), c.Module, shortPath(c.Kept))
+		logf(log, "note: %s is left out: module %s already has %s with the same path", shortPath(c.Dropped), c.Module, shortPath(c.Kept))
 	}
+}
+
+// logf writes one line to the log of a scan. A path or a module's name in it can have a line break.
+func logf(log io.Writer, format string, a ...any) {
+	_, _ = fmt.Fprintln(log, jsonv.OneLine(fmt.Sprintf(format, a...)))
 }
 
 // shortPath is path relative to the current folder when it lies in it, else path.
@@ -196,7 +201,7 @@ func foundArchExcludes(inputs []string, log io.Writer) *archExcludes {
 	}
 	globs, err := arch.ReadExcludes(f)
 	if err != nil {
-		_, _ = fmt.Fprintf(log, "warning: %v; scanning without its exclude list\n", err)
+		logf(log, "warning: %v; scanning without its exclude list", err)
 		return &archExcludes{}
 	}
 	return &archExcludes{globs, filepath.Dir(absolute(f))}

@@ -64,7 +64,7 @@ final class Classpath {
                 try {
                     out.add(project.resolve(e.strip()).toString());
                 } catch (java.nio.file.InvalidPathException x) {
-                    System.err.println("java: " + file + ": not a path, left out: " + e.strip());
+                    Log.line("java: " + file + ": not a path, left out: " + e.strip());
                 }
             }
         }

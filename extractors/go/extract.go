@@ -214,7 +214,13 @@ func goWorkUses(data []byte, workDir, root string) bool {
 	return false
 }
 
-func note(format string, a ...any) { fmt.Fprintf(os.Stderr, "go: "+format+"\n", a...) }
+func note(format string, a ...any) {
+	fmt.Fprintln(os.Stderr, "go: "+lineBreaks.Replace(fmt.Sprintf(format, a...)))
+}
+
+// lineBreaks keeps a note in its line, as jsonv.OneLine does in the core: a name can have a line break (CC-004).
+var lineBreaks = strings.NewReplacer("\r", " ", "\n", " ")
+
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "go: usage: extractor <request.json>")

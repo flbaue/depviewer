@@ -46,7 +46,7 @@ final class JvmExtractor {
             return;
         }
         if (args.length != 1) {
-            System.err.println("java: usage: JvmExtractor <request.json> | --describe <source>");
+            Log.line("java: usage: JvmExtractor <request.json> | --describe <source>");
             System.exit(2);
         }
         // The fragment alone goes to stdout: an annotation processor may print there (spec FR-147).
@@ -56,7 +56,7 @@ final class JvmExtractor {
         try {
             fragment = run((Map<?, ?>) Json.parse(Files.readString(Path.of(args[0]))));
         } catch (Failed e) {   // e.g. no Java compiler: a note for the core's log, not a stack trace
-            System.err.println("java: " + e.getMessage());
+            Log.line("java: " + e.getMessage());
             System.exit(1);
             return;
         }
@@ -149,15 +149,15 @@ final class JvmExtractor {
                         Set.of(ClassMode.key((String) f.get("package"), (String) f.get("name"))));
             }
         }
-        if (Boolean.TRUE.equals(options.get("classes"))) System.err.println("java: " + new ClassMode().apply(roots, sources, leftOut));
+        if (Boolean.TRUE.equals(options.get("classes"))) Log.line("java: " + new ClassMode().apply(roots, sources, leftOut));
         if (errors.count > 0) {
-            System.err.printf("java: %d compile errors; unresolved references are listed under External > (unresolved).%n", errors.count);
-            errors.first.forEach(e -> System.err.println("java:   " + e));
+            Log.line("java: %d compile errors; unresolved references are listed under External > (unresolved).".formatted(errors.count));
+            errors.first.forEach(e -> Log.line("java:   " + e));
         }
         int ktErrors = kotlin.errors.count;
         if (ktErrors > 0) {
-            System.err.printf("java: %d errors in the Kotlin code; dependencies on what is unresolved are missing.%n", ktErrors);
-            kotlin.errors.first.forEach(e -> System.err.println("java:   " + e));
+            Log.line("java: %d errors in the Kotlin code; dependencies on what is unresolved are missing.".formatted(ktErrors));
+            kotlin.errors.first.forEach(e -> Log.line("java:   " + e));
         }
 
         List<Object> languages = new ArrayList<>();
@@ -283,7 +283,7 @@ final class JvmExtractor {
             o.put("lines", new ArrayList<Object>(e.lines));
             es.add(o);
         }
-        if (skipped > 0) System.err.printf("java: %d nodes or dependencies have no place in a fragment and were left out%n", skipped);
+        if (skipped > 0) Log.line("java: %d nodes or dependencies have no place in a fragment and were left out".formatted(skipped));
         f.put("nodes", ns);
         f.put("externals", xs);
         f.put("edges", es);

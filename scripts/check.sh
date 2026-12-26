@@ -38,6 +38,7 @@ ts|scans of the TypeScript fixtures and the choice of TypeScript
 dart|scan of the Dart fixture and the choice of the Dart SDK
 golang|scan of the Go fixture and the choice of the go toolchain
 classes|the dependencies of the compiled classes (--classes)
+names|names with a line break in the log of a scan and in query
 toolchain|the toolchain of the project, which every scan uses
 format|the format of the model, older and newer models
 gaps|what check says and does when a scan did not see everything

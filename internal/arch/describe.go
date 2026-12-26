@@ -14,7 +14,7 @@ import (
 func Describe(file string, views []*jsonv.Object) string {
 	var sb strings.Builder
 	if len(views) == 0 {
-		sb.WriteString(file + ": no views\n")
+		sb.WriteString(jsonv.OneLine(file) + ": no views\n")
 	}
 	for i, v := range views {
 		if i > 0 {
@@ -26,7 +26,7 @@ func Describe(file string, views []*jsonv.Object) string {
 }
 
 func describeView(sb *strings.Builder, file string, view *jsonv.Object, n int) {
-	sb.WriteString(file + ", view " + viewName(view, n) + "\n")
+	sb.WriteString(jsonv.OneLine(file+", view "+viewName(view, n)) + "\n")
 	gs := groupList(view)
 	if len(gs) == 0 {
 		sb.WriteString("Groups: none\n")
@@ -41,7 +41,7 @@ func describeView(sb *strings.Builder, file string, view *jsonv.Object, n int) {
 	}
 	sb.WriteString("Rules:\n")
 	for _, r := range rs {
-		sb.WriteString("  " + describeRule(r.(*jsonv.Object)) + "\n")
+		sb.WriteString("  " + jsonv.OneLine(describeRule(r.(*jsonv.Object))) + "\n")
 	}
 }
 
@@ -131,7 +131,7 @@ func describeGroups(sb *strings.Builder, view *jsonv.Object, gs []group) {
 			if g.parent != parent {
 				continue
 			}
-			sb.WriteString(indent + g.label + selectedBy(match[g.id], byHand[g.id]) + "\n")
+			sb.WriteString(jsonv.OneLine(indent+g.label+selectedBy(match[g.id], byHand[g.id])) + "\n")
 			write(g.id, indent+"  ")
 		}
 	}

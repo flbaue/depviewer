@@ -23,7 +23,7 @@ func (o Overlap) Message(viewID string) string {
 	if o.Via != "" {
 		others = o.Groups[0] + " and by " + o.Groups[1] + " through " + o.Via
 	}
-	return OneLine("warning  overlap  " + o.Key + "  selected by " + others + ", goes to " + o.Groups[0] + " (view " + viewID + ")")
+	return jsonv.OneLine("warning  overlap  " + o.Key + "  selected by " + others + ", goes to " + o.Groups[0] + " (view " + viewID + ")")
 }
 
 // Resolution is every node's group in one view ("" = ungrouped), and the overlaps found on the way.

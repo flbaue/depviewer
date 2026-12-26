@@ -43,14 +43,13 @@ func (q *Query) Text(a *Answer) string {
 		return q.allowedText(a)
 	}
 	if a.Empty() {
-		return emptyText(a)
+		return jsonv.OneLine(emptyText(a)) + "\n"
 	}
 	var sb strings.Builder
 	switch a.Command {
 	case "path":
 		for _, h := range a.Path {
-			sb.WriteString(q.G.Name(h.From) + mark(h.FromTest, " (test)") + " -> " +
-				q.G.Name(h.To) + mark(h.ToTest, " (test)") + "\n")
+			line(&sb, q.G.Name(h.From)+mark(h.FromTest, " (test)")+" -> "+q.G.Name(h.To)+mark(h.ToTest, " (test)"))
 			q.depsText(&sb, h.Deps)
 		}
 	case "cycles":
@@ -59,26 +58,30 @@ func (q *Query) Text(a *Answer) string {
 			for i, m := range c.Members {
 				ms = append(ms, q.G.Name(m)+mark(c.Test[i], " (test)"))
 			}
-			sb.WriteString("cycle: " + strings.Join(ms, ", ") + "\n")
+			line(&sb, "cycle: "+strings.Join(ms, ", "))
 			q.depsText(&sb, c.Deps)
 		}
 	default:
 		for _, el := range a.Elements {
-			sb.WriteString(q.G.Name(el.Node) + "  " + q.G.Kind[el.Node] + mark(el.Test, "  test") + "\n")
+			line(&sb, q.G.Name(el.Node)+"  "+q.G.Kind[el.Node]+mark(el.Test, "  test"))
 			q.depsText(&sb, el.Deps)
 		}
 	}
 	return sb.String()
 }
 
+// line writes a line of the answer. A name in it can have a line break.
+func line(sb *strings.Builder, text string) { sb.WriteString(jsonv.OneLine(text) + "\n") }
+
+// emptyText is the line that says that there is no answer.
 func emptyText(a *Answer) string {
 	switch a.Command {
 	case "path":
-		return "no path from " + a.Selectors[0] + " to " + a.Selectors[1] + "\n"
+		return "no path from " + a.Selectors[0] + " to " + a.Selectors[1]
 	case "cycles":
-		return "no cycles at " + a.Level + " level\n"
+		return "no cycles at " + a.Level + " level"
 	}
-	return "no " + a.Command + " of " + a.Selectors[0] + "\n"
+	return "no " + a.Command + " of " + a.Selectors[0]
 }
 
 func mark(on bool, s string) string {
@@ -93,11 +96,11 @@ func (q *Query) depsText(sb *strings.Builder, deps []int) {
 	g := q.G
 	for _, e := range deps {
 		f, t, count := g.Edges[e][0], g.Edges[e][1], g.Edges[e][3]
-		sb.WriteString("  " + g.Q[f] + " -> " + g.Q[t] + "  " + g.EdgeKind(e))
+		text := "  " + g.Q[f] + " -> " + g.Q[t] + "  " + g.EdgeKind(e)
 		if p := g.Path(f); p != "" {
-			sb.WriteString("  " + p + lineText(q.lines(e)))
+			text += "  " + p + lineText(q.lines(e))
 		}
-		sb.WriteString(mark(count > 1, "  ("+strconv.Itoa(count)+")") + mark(q.DepTest(e), "  test") + mark(!g.Exact(f), "  by name") + "\n")
+		line(sb, text+mark(count > 1, "  ("+strconv.Itoa(count)+")")+mark(q.DepTest(e), "  test")+mark(!g.Exact(f), "  by name"))
 	}
 }
 

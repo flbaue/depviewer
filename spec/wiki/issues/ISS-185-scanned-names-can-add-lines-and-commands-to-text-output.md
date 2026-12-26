@@ -2,7 +2,7 @@
 id: ISS-185
 type: issue
 title: Scanned names can add lines and commands to text output
-status: open
+status: resolved
 created: 2026-12-25
 updated: 2026-12-25
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: other
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-25
 ---
 
 # Scanned names can add lines and commands to text output
@@ -33,4 +33,4 @@ resolved: null
 2. Do that, and also print a path or a name that starts a line with `::`, also after spaces, in another form, such as `./::error::hi/a.ts`. This changes the text of `check` and `query` for such names.
 3. Leave it as it is and only describe it in the docs.
 
-**Resolution.** Open.
+**Resolution.** Option 1, chosen by the maintainer on 2026-12-25. [[CC-004-names-from-scanned-code-are-untrusted]] has the rule and `docs/code-review.md` the steps for a job that runs depviewer itself. The format of the reports stays the same.

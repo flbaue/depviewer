@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/flbaue/depviewer/internal/arch"
+	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
 // describeOptions are the command line of depviewer describe
@@ -30,7 +31,7 @@ func runDescribe(args []string, stdout, stderr io.Writer) int {
 		text, err = o.describe()
 	}
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "depviewer describe: "+err.Error())
+		_, _ = fmt.Fprintln(stderr, "depviewer describe: "+jsonv.OneLine(err.Error()))
 		return 2
 	}
 	_, _ = io.WriteString(stdout, text)

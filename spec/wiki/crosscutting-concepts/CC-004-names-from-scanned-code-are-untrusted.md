@@ -25,4 +25,6 @@ superseded-by:
 
 - Everything the viewer inserts with `innerHTML` goes through `esc()`.
 - The scanner core's JSON writer (`internal/jsonv`) escapes `<`, `>` and `&` in the embedded model, so the data cannot close the `<script>` element.
-- Names are never interpolated raw, whether they come from scanned code or from user input such as group names.
+- A line break in a name is a space in all text output: the log of a scan, the text report of `check` and the text of `query`, `describe` and `init`. The core and the extractors replace it where they write a line. JSON output keeps the name.
+- The text report can start a line with a path that starts with `::`, which GitHub reads as a command. The action of depviewer stops the commands while it prints, and `docs/code-review.md` says how another job does so.
+- Names are never interpolated raw into markup, whether they come from scanned code or from user input such as group names.
