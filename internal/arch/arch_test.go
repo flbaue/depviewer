@@ -372,7 +372,7 @@ func TestLoadValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(a.Views) != 1 || a.HasRules() || len(a.ViewsWithPatterns()) != 0 {
+	if len(a.Views) != 1 || len(a.ViewsWithPatterns()) != 0 {
 		t.Errorf("loaded: %+v", a)
 	}
 }
@@ -456,7 +456,7 @@ func parseModelObject(t *testing.T, text string) *jsonv.Object {
 	return v.(*jsonv.Object)
 }
 
-// TestResolvedViews checks the full --views path: parse, resolve, check, embed.
+// TestResolvedViews checks what a scan embeds: parse, resolve, check, embed.
 func TestResolvedViews(t *testing.T) {
 	archJSON := `{"views": [{"id": "v", "groups": [{"id": "g", "match": ["package:com.example.**"]}], "assign": {}}]}`
 	a, err := Load(writeTemp(t, "a.json", archJSON))

@@ -160,6 +160,7 @@ test('FR-157: a plain scan shows the groups and violations of the architecture.j
   await expect(page.locator('#viewSel option:checked')).toHaveText('Layers');
   await pick(page, 'OrderRepository.java');
   await expect(page.locator('#pbody select[data-assign]')).toHaveValue('dom');
+  await page.keyboard.press('Escape');   // a selection hides the arcs of other elements
   await clickArc(page, 'Order.java', 'PriceCalculator.java');
   await expect(page.locator('#pbody .viol').filter({ hasText: 'layering' })).toContainText('error');
 });

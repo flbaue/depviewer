@@ -32,7 +32,8 @@ func (o *options) architectureHint(log io.Writer) {
 	if o.internal || isJSON(o.out) || o.shown != nil {
 		return
 	}
-	logf(log, "note: no architecture.json in %s, so the viewer shows no groups or rules; depviewer edit creates one", o.inputs[0])
+	dir := cmp.Or(o.inputs[0], ".")
+	logf(log, "note: no architecture.json in %s, so the viewer shows no groups or rules; try some with: depviewer edit %s", dir, dir)
 }
 
 // viewsJSON is what the viewer embeds of the architecture file: its views resolved against the model, with

@@ -178,16 +178,6 @@ func checkViewIDs(file string, list []any) error {
 	return nil
 }
 
-// HasRules tells whether at least one view has a non-empty rules array.
-func (a *Architecture) HasRules() bool {
-	for _, view := range a.Views {
-		if r, ok := view.Get("rules").([]any); ok && len(r) > 0 {
-			return true
-		}
-	}
-	return false
-}
-
 // ViewsWithPatterns returns the views that have at least one match: only they need a model to resolve.
 func (a *Architecture) ViewsWithPatterns() []*jsonv.Object {
 	var out []*jsonv.Object

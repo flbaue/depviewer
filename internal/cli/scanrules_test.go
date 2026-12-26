@@ -78,7 +78,7 @@ func TestScanWithoutArchitecture(t *testing.T) {
 	e, p := rulesEnv(t)
 	out := filepath.Join(e.dir, "o.html")
 	code, _, errOut := scanWith("-o", out, p)
-	want := "note: no architecture.json in " + p + ", so the viewer shows no groups or rules; depviewer edit creates one\n"
+	want := "note: no architecture.json in " + p + ", so the viewer shows no groups or rules; try some with: depviewer edit " + p + "\n"
 	if code != 0 || strings.Count(errOut, "depviewer edit") != 1 || !strings.HasSuffix(errOut, want) {
 		t.Errorf("%d %q, want suffix %q", code, errOut, want)
 	}
