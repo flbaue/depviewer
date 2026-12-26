@@ -14,7 +14,8 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 - `test/ui/consistency.spec.js` checks the CLI, MCP and generated HTML against the saved model in `test/ui/orders.json`. It uses the `depviewer-go` binary in the build directory. `types.spec.js` does the same for types in groups of their own.
 - `test/checks/edit.py` runs `depviewer edit` and checks the page, whom the server answers and what Ctrl+C leaves
   ([QR-015](../spec/wiki/quality-requirements/QR-015-edit-mode-answers-only-its-own-browser-tab.md)). `test/ui/edit.spec.js` uses it in the browser ([FR-150](../spec/wiki/functional-requirements/FR-150-open-a-project-in-edit-mode.md)), and
-  `test/ui/draft.spec.js` its draft ([FR-151](../spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md)). Both start it with `edit()` of `test/ui/editing.js`.
+  `test/ui/draft.spec.js` its draft ([FR-151](../spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md)). `test/ui/draft-answers.spec.js`
+  has the late, lost and refused answers of the draft. All start it with `edit()` of `test/ui/editing.js`, and `drafts.js` has what the two share.
 - `test/gen_large.py`: Generates a large synthetic model (~10,000 rows, ~38,000 arcs at member level) embedded in the viewer, for the performance check ([QR-001](../spec/wiki/quality-requirements/QR-001-the-viewer-stays-responsive-on-large-projects.md)).
 - `test/gen_long_names.py`: Adds a class with a file name of 77 characters and a signature of 90 to a copy of the fixture, for `test/ui/tree.spec.js` ([FR-133](../spec/wiki/functional-requirements/FR-133-show-a-plain-tree-with-captioned-arcs.md)).
 - `test/fixture-views.json`: A "Layers" view used by the headless browser smoke test.

@@ -218,7 +218,7 @@ for (const el of [rowsEl, pinsEl]) el.addEventListener('drop', ev => {
   const n = nodeAt(ev.target), key = dragKey, gid = dragGroup;
   endDrag();
   if (n) { const target = n.group ? n.group.gid : null; if (gid) moveGroup(gid, target); else assign(key, target); }
-  settle();
+  saveDraft();   // not settle(): an answer that waited for the drag would replace the drop before it is sent
 });
 rowsEl.addEventListener('dragend', () => { endDrag(); settle(); });
 
