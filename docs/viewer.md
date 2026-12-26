@@ -1,7 +1,8 @@
 # The viewer
 
 Reference for the viewer's features. For a guided first tour see the
-[quick start](quick-start.md#4-read-the-picture).
+[quick start](quick-start.md#4-read-the-picture). `depviewer edit` serves the same viewer in
+[edit mode](edit-mode.md).
 
 ## First steps
 

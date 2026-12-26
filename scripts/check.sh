@@ -53,6 +53,7 @@ rules|architecture rules and the check command
 query|the query command
 describe|the describe command
 init|the init command
+edit|edit mode, its server and how it ends
 schema|the JSON Schemas of the architecture file and the reports
 misuse|misuse of the command line
 agents|the agent docs
@@ -67,7 +68,7 @@ names=$(printf '%s\n' "$STEPS" | cut -d'|' -f1)
 # The parts CI runs at the same time, of about the same duration. A step that neither list names is in the
 # part rest, so CI runs a new step without a change here.
 PART_KOTLIN='plain sets java kotlin kotlin-exact'
-PART_OUTPUT='build release html arch rules query describe init schema misuse agents mcp review action browser ui'
+PART_OUTPUT='build release html arch rules query describe init edit schema misuse agents mcp review action browser ui'
 part_steps() {
   case "$1" in
     kotlin) printf '%s\n' $PART_KOTLIN ;;
@@ -206,6 +207,7 @@ HAVE_GO=; ! command -v "$GO_BIN" >/dev/null 2>&1 || HAVE_GO=1
 . scripts/check/rules.sh
 . scripts/check/agents.sh
 . scripts/check/init.sh
+. scripts/check/edit.sh
 . scripts/check/schema.sh
 . scripts/check/review.sh
 . scripts/check/viewer.sh

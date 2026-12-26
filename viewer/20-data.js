@@ -147,7 +147,8 @@ function takeFromFile(stored, file, edits) {
 }
 function loadViews() {
   let s = null;
-  try { s = JSON.parse(localStorage.getItem(storeKey())); } catch (e) { s = null; }
+  // Edit mode has one copy of the views, the server's. Views that a browser stored for this address stay out.
+  if (!EDIT) try { s = JSON.parse(localStorage.getItem(storeKey())); } catch (e) { s = null; }
   const emb = embeddedFile();
   if (!(s && Array.isArray(s.views)) && emb) s = emb;
   V = s && Array.isArray(s.views) ? s : { views: [], current: null };
@@ -189,7 +190,7 @@ function migrateAndroid(v) {
 }
 // What the scanner resolved is tied to one scan (violations name edges by index), so it is not stored.
 const scanFree = x => { const c = Object.assign({}, x); delete c.matched; delete c.excluded; delete c.violations; return c; };
-function saveViews() { try { localStorage.setItem(storeKey(), JSON.stringify(Object.assign({}, V, { views: V.views.map(scanFree) }))); } catch (e) { /* storage unavailable */ } }
+function saveViews() { if (!EDIT) try { localStorage.setItem(storeKey(), JSON.stringify(Object.assign({}, V, { views: V.views.map(scanFree) }))); } catch (e) { /* storage unavailable */ } }
 // The architecture file Export views writes: fields the viewer does not know stay (FR-026), and `current` is
 // the embedded file's, not the view selected now.
 function exportFile() {

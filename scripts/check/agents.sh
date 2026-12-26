@@ -126,7 +126,7 @@ mx 2 'unknown option --bogus' --bogus "$fx"
 mx 2 '-o needs a value' -o
 # FR-147: scripts written for an earlier version learn that the option is gone.
 mx 2 '--trust-project is no longer needed' --trust-project .
-mx 2 'unknown command "helpp" (check, query, describe, init, mcp, or a folder to scan)' helpp
+mx 2 'unknown command "helpp" (check, query, describe, init, edit, mcp, or a folder to scan)' helpp
 mx 2 'the output file must end in .html, .htm or .json' -o x.txt --no-tests "$fx"
 mx 2 'not a directory: /nonexistent' "$fx" /nonexistent
 mx 2 '--views /nonexistent.json: no such file' --views /nonexistent.json "$fx"

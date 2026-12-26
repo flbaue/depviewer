@@ -10,6 +10,7 @@ const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
        depviewer query <command> [options] (<project-dir>... | --model <deps.json>)
        depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
        depviewer init [options] [<project-dir>]
+       depviewer edit [options] [<project-dir>...]
        depviewer mcp
 
   Scans the code below each folder into one model and writes the viewer or the model. Finds
@@ -25,6 +26,7 @@ Commands:
   query                answers dependents, dependencies, path, cycles and allowed (query --help)
   describe             prints the groups and rules of an architecture file (describe --help)
   init                 drafts an architecture file from the code (init --help)
+  edit                 opens the project in the browser to shape its architecture (edit --help)
   mcp                  serves scan, check, describe and the queries to AI agents over MCP (mcp --help)
 
 Options:
@@ -202,6 +204,40 @@ Exit codes:
      "exclude" list
 
 Docs: {docs}/drafting.md
+`
+
+const editHelp = `Usage: depviewer edit [options] [<project-dir>...]
+
+  Scans the project folders (default: the current folder) and opens the viewer in the browser,
+  with the groups, rules and violations of the architecture file. Without that file you start
+  with the draft init would write, or with an empty view. No start writes a file.
+
+  The server answers only on this machine (127.0.0.1) and only the address it prints, which
+  holds a key made new at each start. It runs until Ctrl+C.
+
+  You can try groups in the page. They are not saved yet and a reload loses them: use Export
+  views to keep them.
+
+Options:
+  --rules <file>       the architecture file (default: architecture.json in the first folder);
+                       it need not exist yet
+  --baseline <file>    show the violations listed in this file as accepted
+  --port <n>           the port of the server (default: a free one), e.g. to forward it from a
+                       remote machine
+  --no-browser         only print the address
+  --cp <classpath>     scan option: extra classpath for Java/Kotlin libraries
+  --classes            scan option: also read the compiled classes
+  --no-tests           scan option: skip test source folders
+  --exclude <glob>     scan option: leave out matching files and folders, repeatable; also part
+                       of the "exclude" list of a new architecture
+  --title <text>       scan option: the model's title
+  -h, --help           print this help
+
+Exit codes:
+  0  ended with Ctrl+C
+  2  invalid arguments, architecture file or baseline, a port in use, or a failed scan
+
+Docs: {docs}/edit-mode.md
 `
 
 const mcpHelp = `Usage: depviewer mcp

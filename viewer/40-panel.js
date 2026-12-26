@@ -12,7 +12,7 @@ const GUIDE_KEY = 'depviewer:guide';
 let guideClosed = false;
 try { guideClosed = localStorage.getItem(GUIDE_KEY) === 'closed'; } catch (e) { /* storage unavailable */ }
 let helpOpen = false;   // the help is folded until the user opens it
-const guideShown = () => !guideClosed && !V.views.length;
+const guideShown = () => !startShown() && !guideClosed && !V.views.length;
 const guideHtml = () => `<section class="guide" aria-label="First steps">
       <div class="head"><h2>First steps</h2><button data-guide="close" aria-label="Close the guide" title="Close the guide">✕</button></div>
       <ol><li><b>Read the arcs.</b> An arc connects a row with one it depends on. Grey arcs on the left point down, blue ones on the right point up. Red ones close a cycle.</li>
@@ -47,13 +47,13 @@ function renderPanel() {
   const n = panelRow = st.sel;
   if (!n) {
     const guide = guideShown();
-    pbody.innerHTML = `${guide ? guideHtml() : ''}${rules ? brokenHtml(v) : '<h2>Overview</h2>' + cyclesHtml()}${differsHtml(v)}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
+    pbody.innerHTML = `${startShown() ? startHtml() : ''}${guide ? guideHtml() : ''}${rules ? brokenHtml(v) : '<h2>Overview</h2>' + cyclesHtml()}${differsHtml(v)}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
       ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files, types or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
       <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
         : guide ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages, files or types onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
-      <p>Views are saved in this browser. Use ⋯ › Export views to keep or share them.</p>
+      <p>${EDIT ? 'Changes to groups and views are lost when you reload this page.' : 'Views are saved in this browser.'} Use ⋯ › Export views to keep or share them.</p>
       <h3>How to use</h3>
       <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
       <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; in the focus Cycles, a red bar marks elements that are part of a cycle.</p>
@@ -246,6 +246,8 @@ svg.addEventListener('click', ev => {
 pbody.addEventListener('click', ev => {
   const g = ev.target.closest('[data-guide]');
   if (g) { if (g.dataset.guide === 'group') addGroup(); else closeGuide(); return; }
+  const how = ev.target.closest('[data-start]');
+  if (how) { startWith(how.dataset.start); return; }
   const act = ev.target.closest('[data-act]');
   if (act) { groupAction(act.dataset.act, panelRow); return; }
   const x = ev.target.closest('[data-unassign]');

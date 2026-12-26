@@ -21,7 +21,7 @@ alone, and then how to run that check from hooks, a skill or MCP. The full refer
 - `jq` to filter the JSON report, or any other JSON tool.
 
 Each command explains itself: `depviewer --help`, `depviewer check --help`,
-`depviewer query --help`, `depviewer describe --help`, `depviewer init --help` and `depviewer mcp --help` print its options,
+`depviewer query --help`, `depviewer describe --help`, `depviewer init --help`, `depviewer edit --help` and `depviewer mcp --help` print its options,
 exit codes and links to these docs.
 
 Progress and compiler notes go to stderr. Reports and answers go to stdout, so redirect only stdout

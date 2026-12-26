@@ -26,7 +26,7 @@ fi
 
 step_template() {
 step "template markers"
-for m in '/\*DEPS_DATA\*/null' '/\*DEPS_VIEWS\*/null'; do
+for m in '/\*DEPS_DATA\*/null' '/\*DEPS_VIEWS\*/null' '/\*DEPS_EDIT\*/null'; do
   n=$(grep -c "$m" "$VIEWER" || true)
   [ "$n" = 1 ] || fail "the viewer in viewer/ must contain $m exactly once (found $n)"
 done

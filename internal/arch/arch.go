@@ -38,6 +38,11 @@ func Load(file string) (*Architecture, error) {
 	if err != nil {
 		return nil, err
 	}
+	return FromJSON(file, text, root)
+}
+
+// FromJSON validates the parsed JSON of an architecture file. file names it in the messages.
+func FromJSON(file, text string, root any) (*Architecture, error) {
 	obj, ok := root.(*jsonv.Object)
 	if !ok {
 		return nil, &Invalid{file + ": expected a JSON object with a \"views\" array"}

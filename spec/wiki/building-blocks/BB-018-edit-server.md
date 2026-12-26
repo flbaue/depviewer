@@ -2,9 +2,9 @@
 id: BB-018
 type: building-block
 title: Edit server
-status: draft
+status: review
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-26
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [building-block]
@@ -12,8 +12,8 @@ parent: "[[BB-016-go-scanner-core]]"
 drivers: ["[[FR-149-shape-the-architecture-in-edit-mode]]", "[[QR-015-edit-mode-answers-only-its-own-browser-tab]]"]
 decisions: ["[[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]]"]
 uses: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
-location:
-state: planned
+location: internal/edit/, internal/cli/edit.go, internal/cli/editapp.go, viewer/25-edit.js
+state: current
 superseded-by:
 ---
 
@@ -24,6 +24,8 @@ superseded-by:
 ## Purpose / Responsibility
 
 The web server of `depviewer edit`. It serves the app of [[BB-013-viewer]] on `127.0.0.1`, holds the scanned model and the [[DT-033-draft]], and lets [[BB-016-go-scanner-core]] resolve and check each change. It writes the architecture file and the baseline.
+
+Today it serves the app and takes the start of a new architecture ([[FR-150-open-a-project-in-edit-mode]]). The draft, saving and the baseline come with [[FR-151-group-code-on-a-draft]], [[FR-153-save-the-draft-to-the-architecture-file]] and [[FR-154-accept-violations-in-edit-mode]].
 
 ## Interfaces
 
