@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-26T05:35:31+00:00"
 ---
 
 # Open a project in edit mode
@@ -39,10 +39,10 @@ The maintainer confirmed `--port` and `--no-browser` on 2026-12-26. They serve p
 
 ## Acceptance criteria
 
-- [ ] `depviewer edit test/fixture` prints an address on `127.0.0.1`, and the page there shows the same tree as the viewer of a scan.
-- [ ] In a copy of the fixture without an architecture file, both starts work, and no file is written before a save.
-- [ ] With an architecture file that is malformed JSON, the command exits 2 and leaves the file byte-identical.
-- [ ] After Ctrl+C the port is closed and no process is left.
+- [x] `depviewer edit test/fixture` prints an address on `127.0.0.1`, and the page there shows the same tree as the viewer of a scan.
+- [x] In a copy of the fixture without an architecture file, both starts work, and no file is written before a save.
+- [x] With an architecture file that is malformed JSON, the command exits 2 and leaves the file byte-identical.
+- [x] After Ctrl+C the port is closed and no process is left.
 
 ## Hierarchy
 
