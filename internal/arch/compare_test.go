@@ -209,7 +209,7 @@ func TestCompareKeptDeletion(t *testing.T) {
 // TestCompareSameName: entries that look the same have ids of their own, and their names say which is which (FR-153).
 func TestCompareSameName(t *testing.T) {
 	view := func(id, color string) string {
-		return `{"id": "` + id + `", "name": "V", "groups": [{"id": "p", "name": "P"}, {"id": "q", "name": "Q"}, {"id": "1", "name": "api", "parent": "p"` + color + `}, {"id": "2", "name": "api", "parent": "q"` + color + `}, {"id": "3", "name": "api"` + color + `}]}`
+		return `{"id": "` + id + `", "name": "V", "groups": [{"name": "without an id"}, {"id": "p", "name": "P"}, {"id": "q", "name": "Q"}, {"id": "1", "name": "api", "parent": "p"` + color + `}, {"id": "2", "name": "api", "parent": "q"` + color + `}, {"id": "3", "name": "api"` + color + `}]}`
 	}
 	file := func(color string) *jsonv.Object {
 		return object(t, `{"views": [`+view("v", color)+`, `+view("w", color)+`]}`)

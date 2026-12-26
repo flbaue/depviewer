@@ -209,7 +209,7 @@ func (l *itemList) name(id string) string {
 		}
 		o := fieldsOf(l.at[id])
 		in := ""
-		if parent := l.at["id "+fieldKey(o, "parent")+" 1"]; parent != nil {
+		if parent := l.at["id "+fieldKey(o, "parent")+" 1"]; parent != nil && o.Has("parent") {
 			in = "in " + entryName(parent) + ", "
 		}
 		return name + " (" + in + "id " + jsonv.Show(o.Get("id")) + ")"
