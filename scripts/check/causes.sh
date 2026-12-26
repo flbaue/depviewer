@@ -106,6 +106,22 @@ printf 'package p;\n\nclass Heir extends Sup {\n    Object own() { return after(
 causes_of apart "$B" java/java-library-missing/gone.lib java/other-errors
 [ "$(grep -c "^java: warning: analysis stopped early" "$W/apart.log")" = 1 ] || { cat "$W/apart.log"; fail "a javac run reads a body of a file that it does not scan"; }
 [ "$(grep -o "^java: javac broke off in [^:]*" "$W/apart.log")" = "java: javac broke off in src/main/java/p/Sup.java" ] || { cat "$W/apart.log"; fail "not only the file javac broke off in is named"; }
+# javac resolves less at the first use of a library class whose superclass is missing. Here that is a body in b, which
+# the run of a must not leave out, or a loses a reference.
+L="$W/lib"; mkdir -p "$L/src/l" "$L/classes"
+printf 'package l;\n\npublic class M { }\n' > "$L/src/l/M.java"
+printf 'package l;\n\npublic class L extends M { public static int stat() { return 1; } public static int stat(String s) { return 1; } }\n' > "$L/src/l/L.java"
+javac --release 17 -d "$L/classes" "$L"/src/l/*.java && rm "$L/classes/l/M.class"
+B="$W/first"; cp -R "$W/apart" "$B"; rm "$B/a/src/main/java/p/Heir.java" "$B"/b/src/main/java/p/*.java
+cp "$B/a/src/main/java/p/Dup.java" "$B/b/src/main/java/p/"
+printf 'package p;\n\npublic class Target { public void go() { } }\n' > "$B/b/src/main/java/p/Target.java"
+printf 'package p;\n\npublic class Help {\n    int first() { return l.L.stat(); }\n    public static Target of(int i) { return null; }\n    public static Target of(String s) { return null; }\n}\n' > "$B/b/src/main/java/p/Help.java"
+printf 'package p;\n\nclass Mid {\n    void call() { Help.of(l.L.stat()).go(); }\n}\n' > "$B/a/src/main/java/p/Mid.java"
+CP="$L/classes" causes_of first "$B" java/java-library-missing/l
+python3 -I -c '
+import json, sys
+d = json.load(open(sys.argv[1])); n = d["nodes"]
+sys.exit(("p.Mid.call()", "p.Target.go()") not in {(n[e[0]].get("q"), n[e[1]].get("q")) for e in d["edges"]})' "$W/first.json" || { cat "$W/first.log"; fail "a reference is lost with a body that a javac run leaves out"; }
 }
 
 # Java code that uses Kotlin code has no errors of its own, and its calls are recorded (FR-052).

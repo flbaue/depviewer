@@ -91,9 +91,11 @@ final class JavaScanner {
         // one run is in memory. The model then lists the groups' files in turn.
         boolean first = true;
         SourcePositions positions = Trees.instance(pass.task).getSourcePositions();
-        for (JavaGroups.Group g : JavaGroups.groups(pass.units, rootOfFile, dups, positions, Bodies.of(pass, positions, processing.isEmpty() ? "" : processing.get(1)))) {
+        Bodies bodies = Bodies.of(pass, positions, processing.isEmpty() ? "" : processing.get(1));
+        for (JavaGroups.Group g : JavaGroups.groups(pass.units, rootOfFile, dups, positions)) {
             List<String> seen = classes.before(opts, g.place);
-            JavaGroups.Pass gp = analyze(jc, seen, parse(jc, seen, g.files, g.texts), errors);
+            JavaGroups.Pass gp = analyze(jc, seen, parse(jc, seen, g.files, bodies.texts(g)), errors);
+            if (bodies.missed(gp)) gp = analyze(jc, seen, parse(jc, seen, g.files, g.texts), errors);
             BrokenOff.finish(gp, g.scanned, rootOfFile, errors);
             gp.count(g.scanned, first, errors, rootOfFile,
                     d -> d.getSource() != null && JavaGroups.foreign(d, rootOfFile.get(Paths.get(d.getSource().toUri()).toAbsolutePath().normalize()).place, dups));
