@@ -1,4 +1,4 @@
-"""Tells whether a viewer built with --views embeds the violations that check reports (FR-073).
+"""Tells whether a viewer built with --rules embeds the violations that check reports (FR-073).
 
 Usage: embedded_violations.py <viewer.html> <report.json>
 

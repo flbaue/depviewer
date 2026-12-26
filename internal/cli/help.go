@@ -39,10 +39,12 @@ Options:
   --no-tests           skip test source folders
   --exclude <glob>     leave out matching files and folders, repeatable: * within one folder
                        or file name, ** across folders; relative to each scanned folder,
-                       never absolute. Also read from the "exclude" list of the --views
-                       file, else of architecture.json in the first folder
+                       never absolute. Also read from the "exclude" list of the
+                       architecture file
   --title <text>       title shown in the viewer
-  --views <file>       embed group views exported from the viewer, or an architecture file
+  --rules <file>       the architecture file whose groups, rules and violations the viewer
+                       shows (default: architecture.json in the first folder, if there is
+                       one); violations do not change the exit code, check fails on them
   --template <file>    viewer template (default: the parts in viewer/ of DEPVIEWER_HOME, else
                        the built-in one)
   --version            print the version
@@ -52,7 +54,7 @@ Exit codes:
   0  the file was written
   1  the scan failed: a failed jvm extractor or no JDK for Java and Kotlin, no source files,
      an output file that cannot be written
-  2  invalid arguments
+  2  invalid arguments or an invalid architecture file
 
 Docs: {docs}/quick-start.md
       {docs}/usage.md

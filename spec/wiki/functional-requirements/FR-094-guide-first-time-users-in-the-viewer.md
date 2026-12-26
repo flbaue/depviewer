@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Guide first-time users in the viewer"
 status: review
 created: 2026-12-06
-updated: 2026-12-22
+updated: 2026-12-26
 sources: ["[[SRC-050-chat-strategic-product-review]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -17,7 +17,7 @@ lane: backbone
 order: 6
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-22T19:08:29Z"
+delivery-checked: "2026-12-26T16:04:57+00:00"
 ---
 
 # Guide first-time users in the viewer
@@ -32,7 +32,7 @@ When no view exists, the viewer shows a short guide: how to read the arcs, how t
 
 ## Acceptance criteria
 
-- [ ] The guide shows in a fixture viewer built without `--views` and not in one built with `test/fixture-views.json`.
+- [ ] The guide shows in a fixture viewer built without an architecture file and not in one built with `test/fixture-views.json`.
 - [ ] After the user closes it, the guide stays closed when the page reloads and in the viewer of another project.
 - [ ] **+ Group** ends the guide.
 

@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -28,10 +27,8 @@ type found struct {
 
 func scan(o *options, log io.Writer) error {
 	res := resources()
-	if !isJSON(o.out) {
-		if _, err := o.templatePath(res); err != nil {
-			return err // before the scan, which would be for nothing
-		}
+	if err := o.checkViewer(res); err != nil {
+		return err // before the scan, which would be for nothing
 	}
 	f, err := discoverAll(o, log)
 	if err != nil {
@@ -58,6 +55,7 @@ func scan(o *options, log io.Writer) error {
 		out = ""
 	}
 	summary(log, m, out, tcs)
+	o.architectureHint(log)
 	return nil
 }
 
@@ -163,21 +161,10 @@ type archExcludes struct {
 }
 
 // buildExcludes builds the exclude globs of a scan (spec FR-116): the command-line --exclude
-// globs, plus the "exclude" list of the architecture file that check or query read, else of the
-// file given with --views, else of architecture.json in the first scanned folder.
+// globs, plus the "exclude" list of the architecture file that the scan, check or query read, else of
+// architecture.json in the first scanned folder.
 func (o *options) buildExcludes(log io.Writer) (*discover.Excludes, error) {
 	ax := o.arch
-	if ax == nil && o.hasViews {
-		a, err := arch.Load(o.views) // read as today: an unusable file fails the scan
-		if err != nil {
-			var inv *arch.Invalid
-			if errors.As(err, &inv) {
-				return nil, fail("--views " + inv.Msg)
-			}
-			return nil, err
-		}
-		ax = &archExcludes{a.Excludes(), filepath.Dir(absolute(o.views))}
-	}
 	if ax == nil {
 		ax = foundArchExcludes(o.inputs, log)
 	}
@@ -188,7 +175,8 @@ func (o *options) buildExcludes(log io.Writer) (*discover.Excludes, error) {
 	return excludes, nil
 }
 
-// foundArchExcludes reads only the "exclude" list of architecture.json in the first folder. The
+// foundArchExcludes reads only the "exclude" list of architecture.json in the first folder, for query
+// and init, which need nothing else of it. The
 // file is optional: without it nothing is printed, and when it cannot be used a warning is.
 func foundArchExcludes(inputs []string, log io.Writer) *archExcludes {
 	dir := "."
@@ -366,8 +354,8 @@ func extract(o *options, f *found, res toolchain.Resources, m *model.Model, log 
 	return errs, tcs, nil
 }
 
-// write writes the model as JSON or embedded in the viewer, with the views of --views resolved
-// against it when they carry patterns or rules (spec FR-073).
+// write writes the model as JSON or embedded in the viewer, with the views of the
+// architecture file resolved against it (spec FR-073).
 func write(o *options, res toolchain.Resources, json string) error {
 	if isJSON(o.out) {
 		return writeOut(o.out, []byte(json))
@@ -385,26 +373,4 @@ func write(o *options, res toolchain.Resources, json string) error {
 		return err
 	}
 	return writeOut(o.out, []byte(html))
-}
-
-// viewsJSON is the views text to embed with --views: the file as it is, or resolved against the model.
-func (o *options) viewsJSON(modelJSON string) (string, bool, error) {
-	if !o.hasViews {
-		return "", false, nil
-	}
-	a, err := arch.Load(o.views)
-	if err != nil {
-		var inv *arch.Invalid
-		if errors.As(err, &inv) {
-			return "", false, fail("--views " + inv.Msg)
-		}
-		return "", false, err
-	}
-	v := strings.TrimSpace(a.Text)
-	if len(a.ViewsWithPatterns()) > 0 || a.HasRules() {
-		if v, err = arch.ResolvedViews(a, modelJSON); err != nil {
-			return "", false, err
-		}
-	}
-	return v, true, nil
 }

@@ -399,7 +399,7 @@ root.
 | Tool | Runs | Arguments |
 |---|---|---|
 | `describe` | `describe` | `rules`, `view`, `folder` |
-| `scan` | `-o <out>` | `out` (required), `folders`, `noTests`, `classpath`, `classes`, `title`, `exclude`, `views` |
+| `scan` | `-o <out>` | `out` (required), `folders`, `noTests`, `classpath`, `classes`, `title`, `exclude`, `rules` |
 | `check` | `check --format json` | `folders` or `model`, `rules`, `view`, `baseline`, `before`, `failOn`, `noTests`, `classpath`, `classes`, `title`, `exclude` |
 | `update_baseline` | `check --update-baseline` | `baseline` (required), `folders` or `model`, `rules`, `view`, `noTests`, `classpath`, `classes`, `title`, `exclude`, `allowIncomplete` |
 | `is_allowed` | `query allowed --format json` | `from`, `to` (required), `rules`, `view`, `folders` or `model`, `noTests` |

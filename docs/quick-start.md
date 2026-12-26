@@ -32,7 +32,7 @@ The example in step 2 is `test/fixture` in the
 ## 2. Try it on the example
 
 ```sh
-depviewer -o example-fixture.html --views test/fixture-architecture.json test/fixture
+depviewer -o example-fixture.html --rules test/fixture-architecture.json test/fixture
 open example-fixture.html          # Linux: xdg-open example-fixture.html
 ```
 
@@ -126,8 +126,8 @@ To undo an assignment, drag the element back onto an ungrouped row. Use the **â‹
 copy, rename or delete views; keep several, e.g. one for layers and one for features.
 
 To get rules as in the example, let `depviewer init path/to/myproject` draft an architecture file with
-groups and rules from the code, and edit it ([drafting](drafting.md)). Scan with
-`--views path/to/myproject/architecture.json` to see what breaks them, and run [`depviewer check`](usage.md#checking-the-architecture) in CI.
+groups and rules from the code, and edit it ([drafting](drafting.md)). The next scan of the project finds the
+file and shows what breaks the rules. Run [`depviewer check`](usage.md#checking-the-architecture) in CI.
 
 ## 7. Save and share
 
@@ -136,7 +136,7 @@ groups and rules from the code, and edit it ([drafting](drafting.md)). Scan with
   you scan, so everyone opens the HTML with your views already in place:
 
   ```sh
-  depviewer -o myproject.html --views myproject-views.json path/to/myproject
+  depviewer -o myproject.html --rules myproject-views.json path/to/myproject
   ```
 
 - The generated HTML contains everything and works offline: send it, attach it to a ticket or

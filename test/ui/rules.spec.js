@@ -1,5 +1,5 @@
 // Views from an architecture file in the viewer. Each test title names the requirement it checks.
-// build/fixture-arch.html: test/fixture with --views test/fixture-architecture.json.
+// build/fixture-arch.html: test/fixture with --rules test/fixture-architecture.json.
 // build/fixture-forbid.html: the same with a forbid rule from app to infra, a downward arc.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
@@ -152,4 +152,15 @@ test('FR-023: a merged package row stands for its innermost package', async ({ p
   await page.goto(page_('fixture-arch.html'));
   await pick(page, 'com.example.notify');
   await expect(page.locator('#pbody select[data-assign]')).toHaveAttribute('data-assign', 'P:fixture:com.example.notify');
+});
+
+// build/fixture-found.html: a scan without options of a copy of test/fixture with an architecture.json.
+test('FR-157: a plain scan shows the groups and violations of the architecture.json it finds', async ({ page }) => {
+  await page.goto(page_('fixture-found.html'));
+  await expect(page.locator('#viewSel option:checked')).toHaveText('Layers');
+  await pick(page, 'OrderRepository.java');
+  await expect(page.locator('#pbody select[data-assign]')).toHaveValue('dom');
+  await page.keyboard.press('Escape');   // a selection hides the arcs of other elements
+  await clickArc(page, 'Order.java', 'PriceCalculator.java');
+  await expect(page.locator('#pbody .viol').filter({ hasText: 'layering' })).toContainText('error');
 });

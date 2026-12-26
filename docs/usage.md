@@ -34,9 +34,9 @@ Without a folder, the scan reads the current folder. Each language needs its too
 |---|---|
 | `-o`, `--out <file>` | Output file. `.html` or `.htm` (default `deps.html`): the viewer with the data embedded. `.json`: the data only. The extension may be in any case; any other exits 2. |
 | `--no-tests` | Leave out test sources. |
-| `--exclude <glob>` | Leave out matching files and folders, repeatable. `*` within one segment, `**` across folders. Relative to each scanned folder, never absolute; a leading `./` and a trailing `/` are dropped. The `"exclude"` list of the `--views` file adds to it, else that of `architecture.json` in the first folder, of which nothing else is read (unusable: a warning). |
+| `--exclude <glob>` | Leave out matching files and folders, repeatable. `*` within one segment, `**` across folders. Relative to each scanned folder, never absolute; a leading `./` and a trailing `/` are dropped. The `"exclude"` list of the architecture file adds to it. |
 | `--title <text>` | Title shown in the viewer. Saved views are stored per title in the browser. |
-| `--views <file>` | Embed group views exported from the viewer (*⋯ › Export views*) or an architecture file. The scanner resolves its patterns and rules, so the viewer shows the same groups and violations as `check`. |
+| `--rules <file>` | The architecture file, or views exported from the viewer (*⋯ › Export views*). Default: `architecture.json` in the first folder, if there is one. The viewer shows its groups, rules and violations as `check` finds them. Violations do not change the exit code of a scan. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--classes` | Also read the compiled classes of a build for the Java/Kotlin dependencies they hold (see [below](#compiled-classes-java-kotlin)). |
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in `DEPVIEWER_HOME/viewer/`, or the binary's own). |
@@ -46,7 +46,7 @@ Without a folder, the scan reads the current folder. Each language needs its too
 |---|---|
 | 0 | The file was written. |
 | 1 | The scan failed: the jvm extractor failed or no JDK was found for Java and Kotlin, no source files were found, or the output file cannot be written (`cannot write <file>: <reason>`). |
-| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--views` or `--template` file that does not exist, a later folder that does not exist, or a first argument that is not `check`, `query`, `describe`, `init`, `edit`, `mcp` or a folder (`unknown command "<argument>"`). A command wins over a folder of the same name: scan such a folder as `./mcp`. |
+| 2 | Invalid arguments: an unknown option, an option without its value, an output name with another extension, a `--rules` or `--template` file that does not exist, an invalid architecture file (also with a `.json` output), a later folder that does not exist, or a first argument that is not `check`, `query`, `describe`, `init`, `edit`, `mcp` or a folder (`unknown command "<argument>"`). A command wins over a folder of the same name: scan such a folder as `./mcp`. |
 
 ### The release binary and a clone
 
@@ -481,7 +481,7 @@ match. Code inlined from another file is left out. Where the scan resolved every
 
 ## Output
 
-- **`.html`**: one self-contained file with the viewer, the data and (with `--views`) your views.
+- **`.html`**: one self-contained file with the viewer, the data and the views of your architecture file.
   It works offline from `file://` and can be shared, attached to tickets or published as a CI
   artifact. It contains your class and member names, so share it like source code. The viewer code
   in it is licensed under the AGPL-3.0-or-later; keep the notice at its top. The license does not

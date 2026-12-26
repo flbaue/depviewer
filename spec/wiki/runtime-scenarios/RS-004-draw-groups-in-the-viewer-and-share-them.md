@@ -2,9 +2,9 @@
 id: RS-004
 type: runtime-scenario
 title: Draw groups in the viewer and share them
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-10
+updated: 2026-12-26
 sources: ["[[SRC-010-viewer-reference]]", "[[SRC-008-usage-reference]]"]
 related: []
 tags: [runtime-scenario]
@@ -13,7 +13,7 @@ steps:
   - {from: "[[STK-001-software-architects]]", to: "[[BB-013-viewer]]", message: drag packages onto groups}
   - {from: "[[BB-013-viewer]]", to: "[[DN-005-web-browser]]", message: store views in localStorage per title}
   - {from: "[[STK-001-software-architects]]", to: "[[BB-013-viewer]]", message: Export views}
-  - {from: "[[STK-001-software-architects]]", to: "[[BB-016-go-scanner-core]]", message: "depviewer --views views.json -o out.html <dirs>"}
+  - {from: "[[STK-001-software-architects]]", to: "[[BB-016-go-scanner-core]]", message: "depviewer --rules views.json -o out.html <dirs>"}
 realizes: ["[[FR-021-draw-the-architecture-as-views-and-groups]]", "[[FR-024-share-views-as-a-file]]"]
 decisions: []
 state: current

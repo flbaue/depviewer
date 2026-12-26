@@ -4,7 +4,7 @@ type: functional-requirement
 title: Show the architecture on every scan
 status: draft
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-26
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-004-one-answer-in-every-interface]]"]
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-26T16:04:57+00:00"
 ---
 
 # Show the architecture on every scan

@@ -4,7 +4,7 @@ type: functional-requirement
 title: Switch the viewer between rules and cycles
 status: draft
 created: 2026-12-22
-updated: 2026-12-23
+updated: 2026-12-26
 sources: ["[[SRC-066-chat-redesign-of-the-viewer]]"]
 related: ["[[ISS-059-later-viewer-requirements-do-not-fit-the-redesigned-viewer]]"]
 tags: [functional-requirement]
@@ -17,7 +17,7 @@ lane: backbone
 order: 28
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-23T17:13:48Z"
+delivery-checked: "2026-12-26T16:04:57+00:00"
 ---
 
 # Switch the viewer between rules and cycles
@@ -46,7 +46,7 @@ A view with rules has a switch "Focus" with the values "Rules" and "Cycles" belo
 - [ ] The active values of depth and focus have the same fill and text colour.
 - [ ] In the focus Cycles at Files, Domain stands above Service, the three arcs from `OrderService.java` to Domain are red and `Order.java` to `PriceCalculator.java` is grey.
 - [ ] There the panel shows one cycle of the groups Domain and Service with 3 arcs up and 1 down. Selecting it lists these four arcs.
-- [ ] Without `--views`, at Files, the three upward arcs from `OrderService.java` into `com.example.domain` are red and no switch shows.
+- [ ] Without an architecture file, at Files, the three upward arcs from `OrderService.java` into `com.example.domain` are red and no switch shows.
 - [ ] At a width of 390 pixels, a caption of the arcs says "Broken rule" in the focus Rules and "Cycle" in the focus Cycles.
 
 ## Hierarchy

@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Carry saved views over to the renamed Android module"
 status: review
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-26
 sources: ["[[SRC-054-chat-the-open-gaps-of-m5]]"]
 related: ["[[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]"]
 tags: [functional-requirement]
@@ -17,7 +17,7 @@ lane: backbone
 order: 4
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-09T14:57:21Z"
+delivery-checked: "2026-12-26T16:04:57+00:00"
 ---
 
 # Carry saved views over to the renamed Android module
@@ -28,7 +28,7 @@ delivery-checked: "2026-12-09T14:57:21Z"
 
 ## Requirement
 
-When the viewer loads a view, from browser storage, from an imported views file or as embedded with `--views`, and a key `R:app`, `P:app:…` or `F:app:…` names the module `app` while the model has no module `app` and exactly one module whose name starts with `android (`, the viewer moves the key's assignment to the same key of that module. If the view already assigns that key, its own assignment wins and the old one is dropped. Other keys stay as they are. The architecture file that `check` reads is not migrated; the docs say how to change it.
+When the viewer loads a view, from browser storage, from an imported views file or as embedded from the architecture file, and a key `R:app`, `P:app:…` or `F:app:…` names the module `app` while the model has no module `app` and exactly one module whose name starts with `android (`, the viewer moves the key's assignment to the same key of that module. If the view already assigns that key, its own assignment wins and the old one is dropped. Other keys stay as they are. The architecture file that `check` reads is not migrated; the docs say how to change it.
 
 ## Acceptance criteria
 

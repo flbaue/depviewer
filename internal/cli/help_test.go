@@ -68,7 +68,7 @@ func TestHelpOverview(t *testing.T) {
 		if !strings.HasPrefix(page, "Usage: depviewer [options]") || !strings.Contains(page, "src/<set>/{java,kotlin}") {
 			t.Errorf("%v: %s", args, page)
 		}
-		mustName(t, page, "--help", "depviewer check", "depviewer query", "--out", "--cp", "--no-tests", "--title", "--views",
+		mustName(t, page, "--help", "depviewer check", "depviewer query", "--out", "--cp", "--no-tests", "--title", "--rules",
 			"--template", "--version", "check --help", "query --help", "Exit codes",
 			"0  the file was written", "1  the scan failed", "2  invalid arguments")
 	}

@@ -129,7 +129,9 @@ mx 2 '--trust-project is no longer needed' --trust-project .
 mx 2 'unknown command "helpp" (check, query, describe, init, edit, mcp, or a folder to scan)' helpp
 mx 2 'the output file must end in .html, .htm or .json' -o x.txt --no-tests "$fx"
 mx 2 'not a directory: /nonexistent' "$fx" /nonexistent
-mx 2 '--views /nonexistent.json: no such file' --views /nonexistent.json "$fx"
+mx 2 '--rules /nonexistent.json: no such file' --rules /nonexistent.json "$fx"
+# FR-157: so do those written for --views.
+mx 2 '--views is gone: use --rules <file>' --views x.json "$fx"
 mx 2 '--template /nonexistent.html: no such file' --template /nonexistent.html "$fx"
 mx 2 'the viewer file must end in .html or .htm' check --out report.json --rules "$(pwd -P)/test/fixture-architecture.json" "$fx"
 mx 1 'no source files found' "$M/empty"

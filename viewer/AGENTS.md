@@ -7,7 +7,7 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
 
 ## Invariants
 
-- **Persisted view keys.** User views (localStorage, exported JSON, `--views`) assign elements by
+- **Persisted view keys.** User views (localStorage, exported JSON, the architecture file) assign elements by
   key: `R:<module>`, `P:<module>:<package>`, `F:<module>:<path>`, `X`, `XP:<package>`,
   `XT:<qualified type>`, `T:<module>:<qualified name>`. Changing how these are built breaks saved views.
   During the beta a better design may do that without a migration in `loadViews()`, but the PR and the
@@ -19,7 +19,7 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
   `match` is the exception: a group edited here has `depviewer:editedFrom` in browser storage, never in an export,
   and keeps its own until the file has the same (FR-087).
   `""` means "explicitly ungrouped" (overrides an assigned ancestor), so a group id must not be `""`
-  (the core rejects it in an architecture file and in `--views`). `parent` nests a group; a
+  (the core rejects it in an architecture file). `parent` nests a group; a
   missing parent or a parent loop (hand-edited files) must degrade to a top-level group, never hang
   or crash — `inGroup()` guards the walks.
 - Embedded views may also carry what the scanner resolved: `matched` (`{ key: groupId }`, the first

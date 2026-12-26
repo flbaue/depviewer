@@ -172,8 +172,8 @@ func TestMCPCommandLines(t *testing.T) {
 		tool, args string
 		want       []string
 	}{
-		{"scan", `{"out": "deps.json", "folders": ["a", "b"], "noTests": true, "classpath": "x.jar", "classes": true, "title": "T", "views": "v.json"}`,
-			[]string{"-o", "deps.json", "--no-tests", "--cp", "x.jar", "--classes", "--title", "T", "--views", "v.json", "a", "b"}},
+		{"scan", `{"out": "deps.json", "folders": ["a", "b"], "noTests": true, "classpath": "x.jar", "classes": true, "title": "T", "rules": "v.json"}`,
+			[]string{"-o", "deps.json", "--no-tests", "--cp", "x.jar", "--classes", "--title", "T", "--rules", "v.json", "a", "b"}},
 		{"check", `{"rules": "r.json", "view": "v", "baseline": "b.json", "before": "old.json", "failOn": "warning", "model": "m.json", "noTests": false}`,
 			[]string{"check", "--format", "json", "--rules", "r.json", "--view", "v", "--baseline", "b.json", "--before", "old.json", "--fail-on", "warning", "--model", "m.json"}},
 		{"check", `{}`, []string{"check", "--format", "json"}},

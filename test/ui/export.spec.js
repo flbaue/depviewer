@@ -1,5 +1,5 @@
 // What Export views writes back. Each test title names the requirement it checks.
-// build/fixture-fields.html: test/fixture with --views build/views/fields.json, which is
+// build/fixture-fields.html: test/fixture with --rules build/views/fields.json, which is
 // test/fixture-architecture.json with $schema, exclude and fields depviewer does not know.
 // build/fixture-bare.html: test/fixture without views.
 const { test, expect } = require('@playwright/test');

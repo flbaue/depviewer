@@ -2,9 +2,9 @@
 id: FR-073
 type: functional-requirement
 title: "Resolve views and the architecture file in the Go core"
-status: accepted
+status: review
 created: 2026-11-28
-updated: 2026-12-05
+updated: 2026-12-26
 sources: ["[[SRC-037-chat-the-go-core-rewrite-with-linting-and-mutation-testing]]", "[[SRC-038-chat-review-decisions-on-the-go-core-rewrite-capture]]", "[[SRC-043-chat-the-go-core-writes-the-same-data-not-the-same-bytes]]", "[[SRC-045-chat-decisions-on-the-plan-and-the-reviews-of-fr-074]]"]
 related: ["[[ISS-016-may-a-group-have-the-empty-id]]"]
 tags: [functional-requirement]
@@ -17,26 +17,33 @@ lane: backbone
 order: 17
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-05T10:23:01Z"
+delivery-checked: "2026-12-26T16:13:48+00:00"
 ---
 
 # Resolve views and the architecture file in the Go core
 
 ## Rationale
 
-Slice 2 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]. Selectors are resolved only in the core ([[CON-005-selectors-are-resolved-only-in-the-scanner-core]]), so the Go core must put every element of the fixtures, and of a valid architecture file without the odd input below, in the group the Java core puts it in.
+Selectors are resolved only in the core ([[CON-005-selectors-are-resolved-only-in-the-scanner-core]]), so the core must put every element in the group that the architecture file gives it. The viewer, `check` and `query allowed` build on that result.
 
 ## Requirement
 
-The Go core reads the architecture file ([[FR-026-read-the-architecture-file]]), matches selectors ([[FR-027-select-code-by-patterns]]), decides each element's group ([[FR-028-decide-each-elements-group-by-precedence]]) and embeds the resolved views with `--views`. `test/checks/SelectorCheck.java`, `AssignCheck.java` and `DecideCheck.java` are ported to Go tests. The Go core resolves the 300 random views of the Java `DecideCheck` to the groups the Java core gives, and the Go version of `DecideCheck` writes 300 random views of its own that `test/checks/viewer_decide.mjs` reads ([[FR-041-show-pattern-assignments-as-by-pattern]]).
+The Go core reads the architecture file ([[FR-026-read-the-architecture-file]]), matches selectors ([[FR-027-select-code-by-patterns]]), decides each element's group ([[FR-028-decide-each-elements-group-by-precedence]]) and embeds the resolved views in the viewer of a scan ([[FR-157-show-the-architecture-on-every-scan]]). The viewer decides the same groups as the core. For this, a Go test writes 300 random views that `test/checks/viewer_decide.mjs` reads ([[FR-041-show-pattern-assignments-as-by-pattern]]).
 
-Where the Java core's result comes from the JDK, the Go core gives Go's result ([[FR-071-ship-the-scanner-core-as-one-go-binary]]). `package:**.**` selects every package, where the Java core selects almost nothing. A glob with a character above U+FFFF matches names with that character, and `**` matches a line break. View ids are the same when they are the same JSON value, so the view ids `0` and `-0` are used twice for the Go core and not for the Java core. JSON that only the Java core's own reader accepts, such as `+1` or a raw tab in a string, is malformed for the Go core ([[DR-002-the-scanner-core-is-a-static-go-binary]]), and the Go core reads a lone surrogate escape such as `"\ud83d"` as U+FFFD. The Java core also gives a checked view's violations to a view whose id prints the same, such as a view with the id `1` beside one with `"1.0"`, or a view without an id beside one with `"null"`. The Go core gives them only to the checked view. Both cores reject a group with the empty id ([[ISS-016-may-a-group-have-the-empty-id]]).
+Odd input follows Go ([[FR-071-ship-the-scanner-core-as-one-go-binary]]):
+
+- **Selectors.** `package:**.**` selects every package. A glob with a character above U+FFFF matches names with that character, and `**` matches a line break.
+- **View ids** are the same when they are the same JSON value, so the ids `0` and `-0` are used twice. Only the checked view gets its violations, not one whose id prints the same.
+- **JSON** such as `+1` or a raw tab in a string is malformed ([[DR-002-the-scanner-core-is-a-static-go-binary]]). A lone surrogate escape such as `"\ud83d"` is read as U+FFFD.
+- **A group with the empty id** is rejected ([[ISS-016-may-a-group-have-the-empty-id]]).
+
+**History.** This was slice 2 of [[FR-071-ship-the-scanner-core-as-one-go-binary]]. Until 2026-12-26 the criteria compared the Go core with the Java core, and they passed on 2026-12-05. [[FR-075-replace-the-java-core-with-the-binary]] removed the Java core, so the maintainer chose criteria that can be checked without it.
 
 ## Acceptance criteria
 
-- [x] `--views test/fixture-views.json` and `--views test/fixture-architecture.json` on `test/fixture` give the same data from both cores ([[FR-071-ship-the-scanner-core-as-one-go-binary]]).
-- [x] The Go ports of `SelectorCheck`, `AssignCheck` and `DecideCheck` pass, the Go core gives the Java `DecideCheck`'s views the same groups and embeds them with the same data, and `viewer_decide.mjs` passes on the views the Go `DecideCheck` writes.
-- [x] The `--views` cases of `scripts/check.sh` with an architecture file that cannot be read, is not UTF-8, is malformed JSON or is not a valid architecture file give the same exit code from both cores.
+- [ ] A scan of `test/fixture` with `--rules test/fixture-views.json` embeds the view Layers. With `--rules test/fixture-architecture.json` it embeds the groups that the patterns give and the violations that `check` reports.
+- [ ] The Go tests of selectors, assignments and precedence pass on the models of the fixtures, and `viewer_decide.mjs` finds the same groups in the viewer for the 300 random views.
+- [ ] A scan with an architecture file that cannot be read, is not UTF-8, is malformed JSON or is not a valid architecture file exits 2, names the file and writes no viewer.
 
 ## Hierarchy
 

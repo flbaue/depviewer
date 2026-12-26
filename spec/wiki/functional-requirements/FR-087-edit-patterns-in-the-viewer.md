@@ -4,7 +4,7 @@ type: functional-requirement
 title: "Edit patterns in the viewer"
 status: draft
 created: 2026-12-06
-updated: 2026-12-23
+updated: 2026-12-26
 sources: ["[[SRC-050-chat-strategic-product-review]]", "[[SRC-069-chat-edit-patterns-in-the-viewer]]"]
 related: ["[[CON-005-selectors-are-resolved-only-in-the-scanner-core]]", "[[FR-024-share-views-as-a-file]]", "[[FR-043-keep-rules-and-patterns-on-export]]"]
 tags: [functional-requirement]
@@ -17,7 +17,7 @@ lane: backbone
 order: 3
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-23T18:12:27Z"
+delivery-checked: "2026-12-26T16:04:57+00:00"
 ---
 
 # Edit patterns in the viewer
@@ -38,7 +38,7 @@ This changes what [[FR-024-share-views-as-a-file]] and [[FR-043-keep-rules-and-p
 
 ## Acceptance criteria
 
-- [ ] A pattern added in the viewer, exported and scanned with `--views`, places the elements it selects in that group.
+- [ ] A pattern added in the viewer, exported and scanned with `--rules`, places the elements it selects in that group.
 - [ ] A pattern edited in the browser stays after a scan with a file whose patterns of the same group changed. The details of the group show the file's patterns, and one button takes them.
 - [ ] After a drag and an edited pattern, the overview names the groups that differ from the file, and in what. Taking the file's version leaves no difference.
 - [ ] A line `packages:com.example` is named as wrong, and neither the browser nor an export holds it.

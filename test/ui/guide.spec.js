@@ -1,5 +1,5 @@
 // FR-094: without a view the viewer guides first-time users, until they close the guide.
-// build/fixture-bare.html is the fixture built without --views.
+// build/fixture-bare.html is the fixture built without an architecture file.
 const { test, expect } = require('@playwright/test');
 const { page_, row, openPhysical } = require('./helpers');
 

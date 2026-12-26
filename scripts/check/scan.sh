@@ -182,11 +182,10 @@ JS
   dv -o "$OUT/exclude-arch.json" "$OUT/exclude-arch" 2> "$OUT/exclude-arch.log" \
     || { cat "$OUT/exclude-arch.log"; fail "scan with architecture.json exclude failed"; }
   python3 -I test/checks/exclude.py "$OUT/exclude-arch.json" absent @acme/app
-  # An unreadable auto-found architecture.json prints a warning and the scan goes on.
+  # An architecture.json that is not valid JSON ends the scan, also of a model (FR-157).
   printf 'not json' > "$OUT/exclude-arch/architecture.json"
-  dv -o "$OUT/exclude-warn.json" "$OUT/exclude-arch" 2> "$OUT/exclude-warn.log" \
-    || { cat "$OUT/exclude-warn.log"; fail "scan with unreadable architecture.json should exit 0"; }
-  grep -q "warning" "$OUT/exclude-warn.log" || { cat "$OUT/exclude-warn.log"; fail "no warning for unreadable architecture.json"; }
+  set +e; dv -o "$OUT/exclude-bad.json" "$OUT/exclude-arch" 2> "$OUT/exclude-bad.log"; got=$?; set -e
+  [ "$got" = 2 ] && grep -q "architecture.json: invalid JSON" "$OUT/exclude-bad.log" || { cat "$OUT/exclude-bad.log"; fail "scan next to invalid architecture.json: exit $got, expected 2"; }
   # check and query read the same list: @acme/app is not scanned, so it depends on nothing.
   XA="$OUT/exclude-arch"
   printf '{"exclude": ["packages/app"], "views": [{"id": "v", "groups": [{"id": "all", "match": ["module:**"]}], "rules": [{"id": "c", "kind": "no-cycles", "level": "package"}]}]}' > "$XA/architecture.json"
