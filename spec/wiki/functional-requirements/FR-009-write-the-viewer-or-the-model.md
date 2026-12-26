@@ -16,8 +16,8 @@ priority: Must
 lane: backbone
 order: 8
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-06T09:43:02Z"
+delivery: implemented
+delivery-checked: "2026-12-26T16:04:57+00:00"
 ---
 
 # Write the viewer or the model
