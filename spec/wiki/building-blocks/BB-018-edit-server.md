@@ -4,9 +4,9 @@ type: building-block
 title: Edit server
 status: review
 created: 2026-12-23
-updated: 2026-12-26
+updated: 2026-12-27
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
-related: []
+related: ["[[ISS-189-save-rounds-long-numbers-and-can-overwrite-a-change-to-them]]"]
 tags: [building-block]
 parent: "[[BB-016-go-scanner-core]]"
 drivers: ["[[FR-149-shape-the-architecture-in-edit-mode]]", "[[QR-015-edit-mode-answers-only-its-own-browser-tab]]"]

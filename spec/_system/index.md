@@ -554,6 +554,8 @@ every capture (the `sys42-capture` skill).
 - [[ISS-186-pages-still-describe-kotlin-as-it-was-before-the-compiler]] Pages still describe Kotlin as it was before the compiler (contradiction, minor, open)
 - [[ISS-187-the-context-has-no-external-interface-for-the-kotlin-compiler]] The context has no external interface for the Kotlin compiler (gap, minor, open)
 - [[ISS-188-architecture-pages-do-not-know-edit-mode]] Architecture pages do not know edit mode (gap, minor, open)
+- [[ISS-189-save-rounds-long-numbers-and-can-overwrite-a-change-to-them]] Save rounds long numbers and can overwrite a change to them (contradiction, minor, open)
+- [[ISS-190-the-context-does-not-show-who-reads-and-writes-the-architect]] The context does not show who reads and writes the architecture file (gap, minor, open)
 
 ## Sources
 
