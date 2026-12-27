@@ -12,7 +12,7 @@ parent: "[[BB-016-go-scanner-core]]"
 drivers: ["[[FR-149-shape-the-architecture-in-edit-mode]]", "[[QR-015-edit-mode-answers-only-its-own-browser-tab]]"]
 decisions: ["[[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]]"]
 uses: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
-location: internal/edit/, internal/cli/edit.go, internal/cli/editapp.go, internal/cli/editdraft.go, viewer/25-edit.js, viewer/26-draft.js
+location: internal/edit/, internal/cli/edit.go, internal/cli/editapp.go, internal/cli/editdraft.go, internal/cli/editsave.go, viewer/25-edit.js, viewer/26-draft.js, viewer/27-save.js
 state: current
 superseded-by:
 ---
@@ -25,7 +25,7 @@ superseded-by:
 
 The web server of `depviewer edit`. It serves the app of [[BB-013-viewer]] on `127.0.0.1`, holds the scanned model and the [[DT-033-draft]], and lets [[BB-016-go-scanner-core]] resolve and check each change. It writes the architecture file and the baseline.
 
-Today it serves the app ([[FR-150-open-a-project-in-edit-mode]]) and holds the draft with its undo steps ([[FR-151-group-code-on-a-draft]]). The page sends its views after each change and names the state it shows. A step on an older state is refused. Saving and the baseline come with [[FR-153-save-the-draft-to-the-architecture-file]] and [[FR-154-accept-violations-in-edit-mode]].
+Today it serves the app ([[FR-150-open-a-project-in-edit-mode]]) and holds the draft with its undo steps ([[FR-151-group-code-on-a-draft]]). The page sends its views after each change and names the state it shows. A step on an older state is refused. It saves the draft, and compares it with a file that changed meanwhile ([[FR-153-save-the-draft-to-the-architecture-file]]). The baseline comes with [[FR-154-accept-violations-in-edit-mode]].
 
 ## Interfaces
 

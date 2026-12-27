@@ -15,8 +15,8 @@ edit mode: http://127.0.0.1:41873/?key=GX3V…
 press Ctrl+C to end it
 ```
 
-You change views, groups, assignments and patterns as in the viewer, on a draft. Edit mode is being built: saving to
-the architecture file comes next (see the [roadmap](roadmap.md)). Until then *⋯ › Export views* keeps your work.
+You change views, groups, assignments and patterns as in the viewer, on a draft. *Save* writes it to the
+architecture file. Edit mode is being built: forms for rules come next (see the [roadmap](roadmap.md)).
 
 - **Architecture file:** `--rules`, else `architecture.json` in the first folder. When it does not exist, choose
   a start in the page: the draft that [`depviewer init`](drafting.md) would write, or an empty view. You can also
@@ -32,16 +32,41 @@ After each step depviewer resolves the patterns and checks the rules, without a 
 how many violations the step added and removed. Violations the baseline accepts do not count.
 
 - **Undo, Redo:** also with Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac), step by step back to the architecture as it was
-  opened. *Discard changes* goes back at once, and *Redo* leads forth again. A start is a step too. Choosing another
+  opened or last saved. *Discard changes* goes back at once, and *Redo* leads forth again. A start is a step too. Choosing another
   view is none. A change you make before the page shows the undo is not taken, and the page says so.
 - **Patterns** of a group count once you leave the field. A line that is no selector is named and stays out of the
   draft. The other lines count.
 - **Reload and leave:** a reload shows the draft. The browser asks before you reload or leave with unsaved changes.
-  Ending `depviewer edit` loses the draft.
+  Ending `depviewer edit` loses what is not saved.
 - **Groups that rules name** cannot be deleted. The page names the rules: change them in the architecture file first.
 - **Two tabs** share one draft. A step in a tab that shows an old state is not taken, and the tab then shows the draft.
 - **Another model** opened with *⋯ › Open* only shows. Groups you make on it are no part of the draft. Reload the page to
   get back.
+
+## Save
+
+*Save* writes the whole architecture file or nothing. Fields depviewer does not know stay. The file gets an indent of two
+spaces, as `depviewer init` writes it, so the first save of a file formatted by hand gives a large Git diff. A
+file that has the draft's values already is not written. `depviewer check` with the same scan options then reports the violations
+you saw.
+
+**When the file changed meanwhile**, by an agent or an editor, *Save* writes nothing and lists the changes: one entry per
+view, group, rule and other field, such as `exclude`.
+
+1. Take or reject each entry. Where you changed the same entry, you see both versions and pick one as a whole.
+2. *Put into the draft* makes your answers one step, which you can undo. The bar says what it does to the violations.
+3. *Save* again.
+
+- **Answers that make no valid file**, such as a rule without its group, are refused with the message `check` gives. The
+  list stays.
+- **Another change of the file** before the second *Save* is listed again.
+- **A group you agree to delete** also loses its assignments, and its subgroups move to the top level.
+- **`exclude`:** a list other than the scan had shows no effect before a new scan. The bar says so: save, end `depviewer edit`
+  and start it again.
+- **A file that is gone** is written anew only after you confirm. **A file that is not valid any more** is never
+  replaced.
+- **When the file cannot be written**, for example because it is read-only, the page says why and keeps the draft.
+- **Long numbers** in fields depviewer does not know are rounded beyond about 16 digits.
 
 ## Who can open it
 

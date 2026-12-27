@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"slices"
 	"strings"
 	"sync"
 
@@ -12,20 +13,25 @@ import (
 // editMarker is where the viewer learns that it runs in edit mode. A viewer file keeps null.
 const editMarker = "/*DEPS_EDIT*/null"
 
-// editApp is what depviewer edit serves: the scanned model and the draft with its undo steps. No step writes a file.
+// editApp is what depviewer edit serves: the scanned model and the draft with its undo steps. Only a save writes the file.
 type editApp struct {
 	mu       sync.Mutex
 	model    *checkModel
 	template string
 	proposal *jsonv.Object // what init would write, nil when there is no code to draft from
-	steps    []*checkRun   // the states of the draft, from the opened one on. Without an architecture arch is nil
+	steps    []*draftState // the states of the draft, from the opened or saved one on. Without an architecture arch is nil
 	pos      int           // the state that counts
 	at       int           // its number in the session. Each step gives a new one, also an undo
 	shown    *shownDraft   // of the state that counts, nil until it is needed
+	excludes []string      // the globs the scan left out
 }
 
 func newEditApp(r *checkRun, m *checkModel, template string) *editApp {
-	a := &editApp{model: m, template: template, steps: []*checkRun{r}}
+	first := &draftState{checkRun: r}
+	if r.arch != nil {
+		first.file = knownFile{r.arch.Text, r.arch.Root}
+	}
+	a := &editApp{model: m, template: template, steps: []*draftState{first}, excludes: excludesOf(r)}
 	if r.arch == nil {
 		if d := arch.NewDraft(m.graph, r.scan.exclude); d != nil {
 			a.proposal = d.Root
@@ -48,11 +54,14 @@ func (a *editApp) page() (string, error) {
 }
 
 // mode is what the page knows about the draft: the number of its state, whether there is a step back and forth, and
-// the starts while there is no architecture.
+// the starts while there is no architecture. rescan: the scan had other globs in exclude.
 func (a *editApp) mode() *jsonv.Object {
 	m := jsonv.NewObject().Set("at", float64(a.at)).Set("undo", a.pos > 0).Set("redo", a.pos < len(a.steps)-1).Set("unsaved", a.pos > 0)
-	if r := a.run(); r.arch == nil {
+	r := a.run()
+	if r.arch == nil {
 		m.Set("start", jsonv.NewObject().Set("file", r.rules).Set("draft", a.proposal != nil))
+	} else if !slices.Equal(excludesOf(r.checkRun), a.excludes) {
+		m.Set("rescan", true)
 	}
 	return m
 }

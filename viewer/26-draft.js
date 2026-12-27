@@ -14,7 +14,9 @@ let firstView;           // `current` of a file imported where there is no archi
 
 // Will the page get views that are not its own with more? A change of the old ones must not go to the server then:
 // it would bring back what was undone, or what another tab changed.
-const replaced = () => !!(answered && answered.moved) || [asking, ...queue.map(q => q.what)].some(w => w && w !== 'draft');
+const replaced = () => !!(answered && answered.moved) || [asking, ...queue.map(q => q.what)].some(w => w && !keeps(w));
+// Does a step leave the views as the page has them?
+const keeps = what => what === 'draft' || what.startsWith('save');
 
 // Another model that the user opened in this page is not the project's: its groups are no draft.
 const drafting = () => !!(EDIT && D && D.own);
@@ -42,11 +44,12 @@ async function answerAll() {
       const r = await fetch(`/${what}?at=${EDIT.at}`, { method: 'POST', body, headers: { 'X-Depviewer-Key': new URLSearchParams(location.search).get('key') || '' } });
       if (!/json/.test(r.headers.get('Content-Type'))) throw new Error(capital(await r.text()));
       answered = await r.json();
-      moved = moved || what !== 'draft' || !r.ok;
+      moved = moved || !keeps(what) || !r.ok;
       answered.moved = moved;
       if (!r.ok) { lost = lost || queue.some(q => q.what === 'draft'); queue = []; }   // the later steps build on this one
-      problem = r.ok ? '' : r.status === 422 ? `The draft does not take this: ${answered.problem}` : `${capital(answered.problem)}.`;
-      effect = r.ok ? effectText(answered) : '';
+      problem = r.ok ? answered.problem ? `${capital(answered.problem)}.` : '' : r.status === 422 ? `The draft does not take this: ${answered.problem}` : `${capital(answered.problem)}.`;
+      effect = r.ok && !what.startsWith('save') ? effectText(answered) : '';
+      takeAnswer(what, answered);
       for (const k of Object.keys(EDIT)) delete EDIT[k];
       Object.assign(EDIT, answered.edit);
     } catch (e) {
@@ -106,13 +109,16 @@ function rebuildOpen() {
 
 function showDraft() {
   draftEl.hidden = !drafting();
+  reviewEl.hidden = !review || draftEl.hidden;
   if (draftEl.hidden) return;
   const off = (id, is) => { if (is) $(id).setAttribute('aria-disabled', 'true'); else $(id).removeAttribute('aria-disabled'); };
   const unsent = sentViews === null;
   off('#undo', !EDIT.undo && !unsent); off('#redo', !EDIT.redo); off('#discard', !EDIT.unsaved && !unsent);
+  off('#save', !!EDIT.start);
   if (asking) return;
   draftEl.removeAttribute('aria-busy');
-  const text = (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect;
+  const text = (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect +
+    (EDIT.rescan ? ' The exclude list is not the one of the scan, so the violations are old. End depviewer edit and start it again after you saved.' : '');
   if ($('#draftText').textContent !== text) $('#draftText').textContent = text;
   if ($('#draftProblem').textContent !== problem) $('#draftProblem').textContent = problem;
 }
@@ -123,7 +129,7 @@ draftEl.addEventListener('click', ev => {
   if (b && !b.hasAttribute('aria-disabled')) draftStep(b.id);
 });
 document.addEventListener('keydown', ev => {
-  if (!drafting() || !(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.target.matches('textarea, input:not([type=checkbox])')) return;
+  if (!drafting() || !(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.target.matches('textarea, input:not([type=checkbox], [type=radio])')) return;
   const key = ev.key.toLowerCase(), what = key === 'z' ? ev.shiftKey ? 'redo' : 'undo' : key === 'y' && !ev.shiftKey ? 'redo' : '';
   if (!what) return;
   ev.preventDefault();

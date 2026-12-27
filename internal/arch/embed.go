@@ -42,10 +42,7 @@ func Embed(root *jsonv.Object, nodes []any, violations map[string][]*Violation, 
 	views := []any{}
 	if vs, ok := root.Get("views").([]any); ok {
 		for _, o := range vs {
-			view := copyObject(o.(*jsonv.Object))
-			view.Remove("matched")
-			view.Remove("violations")
-			view.Remove("excluded")
+			view := unresolved(o.(*jsonv.Object))
 			if hasPatterns(view) {
 				view.Set("matched", matched(view, nodes, keys))
 				if ex := excluded(view, nodes, keys); ex.Len() > 0 {

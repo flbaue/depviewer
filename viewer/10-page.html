@@ -85,6 +85,16 @@ textarea[aria-invalid] { border-color: var(--cyc); }
 #draft { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 12px; border-bottom: 1px solid var(--line); background: var(--toolbar); font-size: 12px; }
 #draft[hidden] { display: none; }
 #draft span { overflow-wrap: anywhere; min-width: 0; }
+#review { flex: none; max-height: 50vh; overflow: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 12px; overflow-wrap: anywhere; }
+#review[hidden] { display: none; }
+#review h2 { margin: 0; font-size: 14px; }
+#review p { margin: 4px 0; }
+#review fieldset { min-width: 0; margin: 8px 0; padding: 4px 8px 6px; border: 1px solid var(--btn-b); border-radius: 6px; }
+#review dl { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 2px 0; }
+#review dt { min-width: 80px; font-weight: 600; }
+#review dd { margin: 0; min-width: 0; }
+#review .val { white-space: pre-wrap; }
+#review .picks label { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; }
 
 main { flex: 1; display: flex; min-height: 0; }
 #tree { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -286,7 +296,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
 }
 @media (max-width: 699px) {
   header { gap: 6px 8px; }
-  header button, #draft button, header .btn, header select, header input[type=search], header .chk, #otherEnd,
+  header button, #draft button, #review button, #review .picks label, header .btn, header select, header input[type=search], header .chk, #otherEnd,
   aside button, aside select, #pbody summary, #pbody li .ref, .gname { min-height: 44px; }
   header .btn, header .chk { display: flex; align-items: center; }
   #viewMenu .btn, #addGroup, #pbody li .x { min-width: 44px; justify-content: center; }
@@ -377,11 +387,13 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   <button id="addGroup" aria-label="New group" title="Add an empty group (creates a view if needed)"><span class="wide">New group</span><span class="tight">+</span></button>
 </header>
 <div id="draft" role="group" aria-label="Draft" hidden>
+  <button id="save" title="Write the draft to the architecture file">Save</button>
   <button id="undo" title="Take the last step back (Ctrl+Z)">Undo</button>
   <button id="redo" title="Take the next step again (Ctrl+Shift+Z)">Redo</button>
-  <button id="discard" title="Back to the architecture as it was opened. Redo leads forth again">Discard changes</button>
+  <button id="discard" title="Back to the architecture as it was opened or saved. Redo leads forth again">Discard changes</button>
   <span id="draftText" role="status"></span><span id="draftProblem" class="red" role="alert"></span>
 </div>
+<section id="review" hidden></section>
 <main>
   <div id="tree">
   <div id="caps" hidden>
