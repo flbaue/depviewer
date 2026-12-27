@@ -4,9 +4,9 @@ type: external-interface
 title: Scanned code base
 status: review
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2026-12-27
 sources: ["[[SRC-008-usage-reference]]", "[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: ["[[CTX-001-depviewer-context]]", "[[ISS-024-small-contradictions-between-pages]]"]
+related: ["[[CTX-001-depviewer-context]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-190-the-context-does-not-show-who-reads-and-writes-the-architect]]"]
 tags: [external-interface]
 partner: "The project being scanned, on the local disk"
 tier:
