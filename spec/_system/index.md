@@ -566,6 +566,9 @@ every capture (the `sys42-capture` skill).
 - [[ISS-198-kotlin-head-parser-may-miss-new-modifiers]] Kotlin Head.start() parser may miss new modifiers in future compiler versions (risk, minor, open)
 - [[ISS-199-source-records-of-living-documents-have-drifted]] Source records of living documents have drifted (gap, major, open)
 - [[ISS-200-six-issue-pages-have-no-inbound-links]] Six issue pages have no inbound links (gap, minor, open)
+- [[ISS-201-mcp-tool-argument-type-assertion-could-panic]] MCP tool argument type assertion could panic (gap, minor, open)
+- [[ISS-202-jsonv-rawmessage-bypasses-html-escaping]] jsonv.RawMessage bypasses HTML escaping, footgun for viewer data (risk, minor, open)
+- [[ISS-203-bundle-lock-ignores-chtimes-errors]] Bundle lock ignores Chtimes errors, stale lock detection may fail (gap, minor, open)
 
 ## Sources
 
