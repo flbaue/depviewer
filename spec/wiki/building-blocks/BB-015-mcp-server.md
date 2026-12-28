@@ -6,7 +6,7 @@ status: review
 created: 2026-11-27
 updated: 2026-12-24
 sources: ["[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-050-chat-strategic-product-review]]"]
-related: ["[[ISS-072-the-mcp-server-answers-nothing-while-a-tool-runs]]"]
+related: ["[[ISS-072-the-mcp-server-answers-nothing-while-a-tool-runs]]", "[[ISS-208-mcp-option-values-may-start-with-dash]]"]
 tags: [building-block]
 parent: "[[BB-016-go-scanner-core]]"
 drivers: ["[[FR-047-serve-scan-query-and-check-over-mcp]]", "[[FR-163-read-compiled-classes-over-mcp]]", "[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]", "[[GOAL-004-one-answer-in-every-interface]]"]

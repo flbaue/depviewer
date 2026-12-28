@@ -6,7 +6,7 @@ status: review
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]"]
-related: ["[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]"]
+related: ["[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]", "[[CC-010-threat-model]]", "[[ISS-204-viewer-icon-interpolates-node-kind-without-escaping]]", "[[ISS-205-esc-does-not-prevent-css-injection-through-group-colors]]"]
 tags: [quality-requirement]
 dimensions: [secure]
 priority: must

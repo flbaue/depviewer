@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-23
 updated: 2026-12-23
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
-related: []
+related: ["[[CC-010-threat-model]]", "[[ISS-209-edit-server-session-key-travels-in-the-url]]"]
 tags: [quality-requirement]
 dimensions: [secure]
 priority: must
