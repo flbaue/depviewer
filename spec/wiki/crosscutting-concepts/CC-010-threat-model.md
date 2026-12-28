@@ -88,7 +88,8 @@ MCP stdin ──→ Child process (depviewer CLI) ────────┘
   code and user input before `innerHTML` insertion.
 - **Edit server** (`internal/edit/server.go`): binds to `127.0.0.1` only; validates `Host` and
   `Origin` headers are loopback; constant-time session key comparison; CSP with
-  `default-src 'none'`; `X-Content-Type-Options: nosniff`; `Cache-Control: no-store`.
+  `default-src 'none'` (edit mode only — the standalone viewer HTML has no CSP);
+  `X-Content-Type-Options: nosniff`; `Cache-Control: no-store`.
   ([[QR-015-edit-mode-answers-only-its-own-browser-tab]])
 - **Exclude globs** (`internal/discover/glob.go`): rejects absolute paths, empty segments, and
   `.`/`..` segments. Go's `regexp` (RE2) guarantees linear-time matching — no ReDoS.
@@ -119,7 +120,7 @@ MCP stdin ──→ Child process (depviewer CLI) ────────┘
 | Viewer | [[ISS-206-save-review-dialog-interpolates-change-kind-without-escaping]] | Save dialog interpolates `c.what` without escaping | minor |
 | Viewer | [[ISS-207-object-assign-with-imported-views-can-pollute-prototype]] | `Object.assign` with imported views can pollute prototype | minor |
 | Agent | [[ISS-211-mcp-tool-results-return-untrusted-names-prompt-injection]] | MCP tool results return untrusted names — prompt injection | major |
-| Agent | [[ISS-212-example-hook-script-processes-untrusted-output-with-awk]] | Example hook script processes untrusted output with awk | minor |
+| Agent | [[ISS-212-example-hook-script-processes-untrusted-output-with-awk]] | Example hook script processes untrusted output with awk | minor (resolved — claim was incorrect) |
 | Agent | [[ISS-208-mcp-option-values-may-start-with-dash]] | MCP option values may start with `-` | minor |
 | Server | [[ISS-209-edit-server-session-key-travels-in-the-url]] | Edit server session key travels in the URL | minor |
 | CI | [[ISS-210-action-annotate-output-runs-outside-stop-commands]] | Action `annotate` output outside `stop-commands` | minor |

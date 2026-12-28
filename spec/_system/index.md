@@ -578,7 +578,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-209-edit-server-session-key-travels-in-the-url]] Edit server session key travels in the URL (risk, minor, open)
 - [[ISS-210-action-annotate-output-runs-outside-stop-commands]] Action annotate output runs outside stop-commands (risk, minor, open)
 - [[ISS-211-mcp-tool-results-return-untrusted-names-prompt-injection]] MCP tool results return untrusted scanned code names, prompt injection risk (risk, major, open)
-- [[ISS-212-example-hook-script-processes-untrusted-output-with-awk]] Example hook script in docs/agents.md processes untrusted output with awk (risk, minor, open)
+- [[ISS-212-example-hook-script-processes-untrusted-output-with-awk]] Example hook script in docs/agents.md processes untrusted output with awk (risk, minor, resolved)
 - [[ISS-213-check-workflow-executes-pr-controlled-code]] Check workflow executes pull request-controlled code (risk, minor, open)
 - [[ISS-214-homebrew-tap-token-compromise-supply-chain]] HOMEBREW_TAP_TOKEN compromise would enable supply chain attack (risk, major, open)
 - [[ISS-215-release-build-downloads-kotlin-compilers-supply-chain]] Release build downloads Kotlin compilers, supply chain vector (risk, minor, open)

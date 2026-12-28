@@ -2,7 +2,7 @@
 id: ISS-212
 type: issue
 title: Example hook script in docs/agents.md processes untrusted output with awk
-status: open
+status: resolved
 created: 2026-12-28
 updated: 2026-12-28
 sources: []
@@ -13,7 +13,7 @@ kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-28
 ---
 
 # Example hook script in docs/agents.md processes untrusted output with awk
@@ -52,4 +52,9 @@ processing untrusted output without caution.
    metacharacters.
 3. Accept the risk; the example is illustrative and users are expected to adapt it.
 
-**Resolution.** Open.
+**Resolution.** Closed as invalid on 2026-12-28 after Codex review. The awk program and its regex
+patterns are fixed strings in the script; scanned names arrive only on stdin as data and are never
+evaluated as awk source, patterns, or format strings. Regex metacharacters in a name cannot change
+the expressions being matched, and `printf '%s\n'` does not interpret format specifiers in the
+data. The original injection claim was incorrect — no concrete input causes incorrect filtering
+beyond what the fixed patterns already match.

