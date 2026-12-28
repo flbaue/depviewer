@@ -582,6 +582,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-213-check-workflow-executes-pr-controlled-code]] Check workflow executes pull request-controlled code (risk, minor, open)
 - [[ISS-214-homebrew-tap-token-compromise-supply-chain]] HOMEBREW_TAP_TOKEN compromise would enable supply chain attack (risk, major, open)
 - [[ISS-215-release-build-downloads-kotlin-compilers-supply-chain]] Release build downloads Kotlin compilers, supply chain vector (risk, minor, open)
+- [[ISS-216-five-delivered-requirements-marked-outdated-by-related-only]] Five delivered requirements marked outdated by related-only changes (question, minor, open)
 
 ## Sources
 

@@ -6,7 +6,7 @@ status: review
 created: 2026-11-27
 updated: 2026-12-25
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-001-vision-and-goal-of-depviewer]]", "[[SRC-023-github-issue-7-kotlin-exact-resolution-with-the-kotlin-compiler-or-a-language-serv]]", "[[SRC-054-chat-the-open-gaps-of-m5]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]", "[[SRC-074-chat-report-when-kotlin-is-read-with-another-version]]"]
-related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-087-java-loses-common-references-to-kotlin-declarations]]", "[[FR-164-report-when-kotlin-is-read-with-another-version]]", "[[ISS-193-kotlin-compiler-version-range-regex-inconsistent-with-build]]", "[[ISS-196-kotlin-facade-name-reimplementation-may-diverge]]", "[[ISS-198-kotlin-head-parser-may-miss-new-modifiers]]"]
+related: ["[[ISS-006-how-is-the-projects-kotlin-version-read-without-running-gradle]]", "[[ISS-010-name-based-kotlin-can-miss-or-misplace-violations]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-087-java-loses-common-references-to-kotlin-declarations]]", "[[FR-164-report-when-kotlin-is-read-with-another-version]]", "[[ISS-193-kotlin-compiler-version-range-regex-inconsistent-with-build]]", "[[ISS-196-kotlin-facade-name-reimplementation-may-diverge]]", "[[ISS-198-kotlin-head-parser-may-miss-new-modifiers]]", "[[ISS-216-five-delivered-requirements-marked-outdated-by-related-only]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order: 1
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-25T19:56:24+00:00"
 ---
 

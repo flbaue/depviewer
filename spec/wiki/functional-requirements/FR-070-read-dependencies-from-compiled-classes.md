@@ -6,7 +6,7 @@ status: review
 created: 2026-11-27
 updated: 2026-12-24
 sources: ["[[SRC-021-github-issue-5-idea-exact-mode-from-compiled-classes-classes-for-java-and-kotlin]]", "[[SRC-052-chat-a-safe-scan-by-default-and-a-trusted-build-on-request]]"]
-related: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-106-read-what-an-existing-build-wrote]]", "[[FR-163-read-compiled-classes-over-mcp]]", "[[ISS-195-classmode-innermost-tie-breaking-drops-references]]"]
+related: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[FR-106-read-what-an-existing-build-wrote]]", "[[FR-163-read-compiled-classes-over-mcp]]", "[[ISS-195-classmode-innermost-tie-breaking-drops-references]]", "[[ISS-216-five-delivered-requirements-marked-outdated-by-related-only]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
@@ -16,7 +16,7 @@ priority: Could
 lane: backbone
 order: 14
 goal: []
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-24T20:45:00+00:00"
 ---
 
