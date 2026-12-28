@@ -6,7 +6,7 @@ status: review
 created: 2026-11-27
 updated: 2026-12-22
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-011-spec-multi-language-architecture]]"]
-related: ["[[ISS-008-moving-java-and-kotlin-into-the-jvm-extractor-can-change-the-output]]", "[[ISS-024-small-contradictions-between-pages]]"]
+related: ["[[ISS-008-moving-java-and-kotlin-into-the-jvm-extractor-can-change-the-output]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-191-fragment-silently-drops-nodes-with-unexpected-parents]]"]
 tags: [quality-requirement]
 dimensions: [maintainable, reliable]
 priority: must

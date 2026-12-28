@@ -6,7 +6,7 @@ status: review
 created: 2026-12-23
 updated: 2026-12-23
 sources: ["[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]
-related: ["[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]", "[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[CON-003-no-network-access-during-a-scan]]", "[[FR-105-run-the-projects-build-only-when-trusted]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-109-load-go-modules-as-the-user-s-environment-says]]", "[[DT-025-trusted-project]]", "[[FR-148-say-how-to-complete-a-scan]]"]
+related: ["[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]", "[[CON-014-a-scan-runs-no-code-of-the-scanned-project]]", "[[CON-003-no-network-access-during-a-scan]]", "[[FR-105-run-the-projects-build-only-when-trusted]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-109-load-go-modules-as-the-user-s-environment-says]]", "[[DT-025-trusted-project]]", "[[FR-148-say-how-to-complete-a-scan]]", "[[ISS-197-java-scanner-skips-children-of-generated-classes]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
