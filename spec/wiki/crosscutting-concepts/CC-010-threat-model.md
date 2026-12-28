@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-28
 updated: 2026-12-28
 sources: []
-related: ["[[CC-004-names-from-scanned-code-are-untrusted]]", "[[QR-007-names-from-scanned-code-cannot-inject-markup]]", "[[QR-015-edit-mode-answers-only-its-own-browser-tab]]", "[[ISS-204-viewer-icon-interpolates-node-kind-without-escaping]]", "[[ISS-205-esc-does-not-prevent-css-injection-through-group-colors]]", "[[ISS-206-save-review-dialog-interpolates-change-kind-without-escaping]]", "[[ISS-207-object-assign-with-imported-views-can-pollute-prototype]]", "[[ISS-208-mcp-option-values-may-start-with-dash]]", "[[ISS-209-edit-server-session-key-travels-in-the-url]]", "[[ISS-210-action-annotate-output-runs-outside-stop-commands]]"]
+related: ["[[CC-004-names-from-scanned-code-are-untrusted]]", "[[QR-007-names-from-scanned-code-cannot-inject-markup]]", "[[QR-015-edit-mode-answers-only-its-own-browser-tab]]", "[[ISS-204-viewer-icon-interpolates-node-kind-without-escaping]]", "[[ISS-205-esc-does-not-prevent-css-injection-through-group-colors]]", "[[ISS-206-save-review-dialog-interpolates-change-kind-without-escaping]]", "[[ISS-207-object-assign-with-imported-views-can-pollute-prototype]]", "[[ISS-208-mcp-option-values-may-start-with-dash]]", "[[ISS-209-edit-server-session-key-travels-in-the-url]]", "[[ISS-210-action-annotate-output-runs-outside-stop-commands]]", "[[ISS-211-mcp-tool-results-return-untrusted-names-prompt-injection]]", "[[ISS-212-example-hook-script-processes-untrusted-output-with-awk]]", "[[ISS-213-check-workflow-executes-pr-controlled-code]]", "[[ISS-214-homebrew-tap-token-compromise-supply-chain]]", "[[ISS-215-release-build-downloads-kotlin-compilers-supply-chain]]"]
 tags: [crosscutting-concept]
 category: safety-security
 applies-to: ["[[BB-013-viewer]]", "[[BB-015-mcp-server]]", "[[BB-016-go-scanner-core]]", "[[BB-018-edit-server]]"]
@@ -54,5 +54,7 @@ MCP stdin ──→ Child process (depviewer CLI)
 - The GitHub Action stops workflow commands while it prints untrusted output.
 - MCP tool arguments are type-checked and positional arguments may not start with `-`.
 
-**Open findings.** ISS-204 to ISS-210 raise weaknesses found when this model was written; see
-`docs/threat-model.md` for the full list.
+**Open findings.** ISS-204 to ISS-215 raise weaknesses found when this model was written; see
+`docs/threat-model.md` for the full list. They cover viewer XSS (ISS-204, ISS-205), agent prompt
+injection (ISS-211, ISS-212), CI and supply chain (ISS-213, ISS-214, ISS-215), and protocol
+hardening (ISS-206 to ISS-210).

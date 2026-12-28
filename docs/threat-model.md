@@ -69,15 +69,37 @@ MCP stdin ──→ Child process (depviewer CLI) ────────┘
 
 ## Findings
 
+### Viewer and data handling
+
 | ID | Finding | Severity | Spec issue |
 |---|---|---|---|
 | 1 | Viewer `icon()` interpolates node kind `k` into HTML without escaping — XSS via crafted model file | High | ISS-204 |
 | 2 | `esc()` does not prevent CSS injection through group colors | Medium | ISS-205 |
 | 3 | Save review dialog interpolates `c.what` without escaping | Low | ISS-206 |
 | 4 | `Object.assign` with imported views can pollute the prototype | Low | ISS-207 |
-| 5 | MCP option values may start with `-` (relies on CLI parser, not explicit validation) | Low | ISS-208 |
-| 6 | Edit server session key travels in the URL query parameter | Low | ISS-209 |
-| 7 | GitHub Action `annotate` output runs outside `::stop-commands::` | Info | ISS-210 |
+
+### Agent security
+
+| ID | Finding | Severity | Spec issue |
+|---|---|---|---|
+| 5 | MCP tool results return untrusted scanned code names — prompt injection risk | High | ISS-211 |
+| 6 | Example hook script in docs/agents.md processes untrusted output with awk | Low | ISS-212 |
+| 7 | MCP option values may start with `-` (relies on CLI parser, not explicit validation) | Low | ISS-208 |
+
+### Server and protocol
+
+| ID | Finding | Severity | Spec issue |
+|---|---|---|---|
+| 8 | Edit server session key travels in the URL query parameter | Low | ISS-209 |
+
+### CI and supply chain
+
+| ID | Finding | Severity | Spec issue |
+|---|---|---|---|
+| 9 | GitHub Action `annotate` output runs outside `::stop-commands::` | Info | ISS-210 |
+| 10 | Check workflow executes pull request-controlled code | Low | ISS-213 |
+| 11 | HOMEBREW_TAP_TOKEN compromise would enable supply chain attack | High | ISS-214 |
+| 12 | Release build downloads Kotlin compilers — supply chain vector | Low | ISS-215 |
 
 ## Reviewed and found sound
 
