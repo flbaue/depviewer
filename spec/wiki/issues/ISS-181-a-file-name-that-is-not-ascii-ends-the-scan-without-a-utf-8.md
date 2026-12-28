@@ -4,9 +4,9 @@ type: issue
 title: A file name that is not ASCII ends the scan without a UTF-8 locale
 status: open
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-28
 sources: []
-related: []
+related: ["[[ISS-200-six-issue-pages-have-no-inbound-links]]"]
 tags: [issue]
 severity: major
 kind: gap

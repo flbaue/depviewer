@@ -564,6 +564,8 @@ every capture (the `sys42-capture` skill).
 - [[ISS-196-kotlin-facade-name-reimplementation-may-diverge]] Kotlin facade name reimplementation may diverge from the compiler (risk, minor, open)
 - [[ISS-197-java-scanner-skips-children-of-generated-classes]] Java scanner skips all children of a generated class (question, minor, open)
 - [[ISS-198-kotlin-head-parser-may-miss-new-modifiers]] Kotlin Head.start() parser may miss new modifiers in future compiler versions (risk, minor, open)
+- [[ISS-199-source-records-of-living-documents-have-drifted]] Source records of living documents have drifted (gap, major, open)
+- [[ISS-200-six-issue-pages-have-no-inbound-links]] Six issue pages have no inbound links (gap, minor, open)
 
 ## Sources
 

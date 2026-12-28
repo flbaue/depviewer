@@ -4,9 +4,9 @@ type: issue
 title: The reports do not name compiled classes that were too old to use
 status: open
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-28
 sources: []
-related: []
+related: ["[[ISS-200-six-issue-pages-have-no-inbound-links]]"]
 tags: [issue]
 severity: minor
 kind: gap
