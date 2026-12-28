@@ -36,12 +36,11 @@ never modifies the project.
 
 ## Security model
 
-The full threat model is documented in:
+The full threat model is documented in the spec wiki:
 
-- **[docs/threat-model.md](../docs/threat-model.md)** — assets, threat actors,
-  trust boundaries, existing controls, and open findings
-- **[CC-010](../spec/wiki/crosscutting-concepts/CC-010-threat-model.md)** — the
-  spec wiki summary (safety-security crosscutting concept)
+- **[CC-010](../spec/wiki/crosscutting-concepts/CC-010-threat-model.md)** — assets,
+  threat actors, trust boundaries, existing controls, and open findings
+  (safety-security crosscutting concept)
 
 Key design decisions:
 
