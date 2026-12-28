@@ -4,9 +4,9 @@ type: issue
 title: The causes of an incomplete scan have no count and no example
 status: open
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-28
 sources: []
-related: []
+related: ["[[ISS-200-six-issue-pages-have-no-inbound-links]]"]
 tags: [issue]
 severity: minor
 kind: gap

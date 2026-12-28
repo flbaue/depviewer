@@ -4,9 +4,9 @@ type: issue
 title: The viewer's escaping of names has no test
 status: resolved
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-28
 sources: []
-related: []
+related: ["[[ISS-200-six-issue-pages-have-no-inbound-links]]"]
 tags: [issue]
 severity: minor
 kind: gap

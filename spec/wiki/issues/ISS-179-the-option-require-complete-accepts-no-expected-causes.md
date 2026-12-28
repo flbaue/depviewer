@@ -4,9 +4,9 @@ type: issue
 title: The option require-complete accepts no expected causes
 status: resolved
 created: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 sources: []
-related: []
+related: ["[[ISS-200-six-issue-pages-have-no-inbound-links]]"]
 tags: [issue]
 severity: minor
 kind: gap
