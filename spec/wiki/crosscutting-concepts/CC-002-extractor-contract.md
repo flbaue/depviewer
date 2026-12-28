@@ -6,7 +6,7 @@ status: review
 created: 2026-11-27
 updated: 2026-12-25
 sources: ["[[SRC-003-adr-0001-architecture-for-language-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-026-github-issue-10-extractor-contract-v1-versioned-spec-describe-handshake-and-confor]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]
-related: ["[[CC-009-fragment-format]]", "[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]", "[[BB-005-json-reader]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]", "[[FR-148-say-how-to-complete-a-scan]]"]
+related: ["[[CC-009-fragment-format]]", "[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[ISS-005-is-the-extractor-request-sent-on-stdin-or-in-a-file]]", "[[BB-005-json-reader]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-012-link-the-modules-of-a-monorepo]]", "[[ISS-024-small-contradictions-between-pages]]", "[[ISS-046-how-should-extractor-tests-compare-equivalent-source-forms]]", "[[FR-148-say-how-to-complete-a-scan]]", "[[ISS-192-kotlin-row-parsing-breaks-on-paths-containing-at]]", "[[ISS-194-jvm-extractor-catches-only-failed-exception]]"]
 tags: [crosscutting-concept]
 category: patterns
 applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-009-typescript-extractor]]", "[[BB-010-dart-extractor]]", "[[BB-011-jvm-extractor]]", "[[BB-017-go-extractor]]"]

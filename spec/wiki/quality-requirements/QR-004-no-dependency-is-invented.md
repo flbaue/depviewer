@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-25
 sources: ["[[SRC-012-spec-kotlin-support]]", "[[SRC-008-usage-reference]]"]
-related: ["[[ISS-063-modules-with-the-same-name-lose-code]]"]
+related: ["[[ISS-063-modules-with-the-same-name-lose-code]]", "[[ISS-195-classmode-innermost-tie-breaking-drops-references]]", "[[ISS-197-java-scanner-skips-children-of-generated-classes]]"]
 tags: [quality-requirement]
 dimensions: [reliable]
 priority: must

@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-25
 updated: 2026-12-25
 sources: ["[[SRC-074-chat-report-when-kotlin-is-read-with-another-version]]", "[[SRC-075-chat-show-the-kotlin-versions-without-a-mouse]]"]
-related: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
+related: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[ISS-193-kotlin-compiler-version-range-regex-inconsistent-with-build]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement

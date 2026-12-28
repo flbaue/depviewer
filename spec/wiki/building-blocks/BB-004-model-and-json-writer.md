@@ -6,7 +6,7 @@ status: accepted
 created: 2026-11-27
 updated: 2026-12-10
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]"]
-related: []
+related: ["[[ISS-191-fragment-silently-drops-nodes-with-unexpected-parents]]"]
 tags: [building-block]
 parent: "[[BB-011-jvm-extractor]]"
 drivers: ["[[FR-001-scan-a-code-base-into-one-model]]"]

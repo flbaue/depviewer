@@ -6,7 +6,7 @@ status: review
 created: 2026-12-23
 updated: 2026-12-26
 sources: ["[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]]"]
-related: ["[[FR-145-report-the-gaps-of-a-scan-in-check]]", "[[DT-026-complete]]", "[[FR-147-use-the-project-s-toolchain-on-every-scan]]", "[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]", "[[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]", "[[CC-002-extractor-contract]]", "[[ISS-087-java-loses-common-references-to-kotlin-declarations]]"]
+related: ["[[FR-145-report-the-gaps-of-a-scan-in-check]]", "[[DT-026-complete]]", "[[FR-147-use-the-project-s-toolchain-on-every-scan]]", "[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]", "[[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]", "[[CC-002-extractor-contract]]", "[[ISS-087-java-loses-common-references-to-kotlin-declarations]]", "[[ISS-194-jvm-extractor-catches-only-failed-exception]]"]
 tags: [functional-requirement]
 stereotype: prose
 level: requirement
