@@ -356,6 +356,7 @@ every capture (the `sys42-capture` skill).
 - [[CC-007-virtualised-rendering-of-rows-and-arcs]] Virtualised rendering of rows and arcs (current, accepted)
 - [[CC-008-themes-and-browser-storage-in-the-viewer]] Themes and browser storage in the viewer (current, accepted)
 - [[CC-009-fragment-format]] Fragment format (current, review)
+- [[CC-010-threat-model]] Threat model (current, draft)
 
 ## Decisions
 
@@ -569,6 +570,18 @@ every capture (the `sys42-capture` skill).
 - [[ISS-201-mcp-tool-argument-type-assertion-could-panic]] MCP tool argument type assertion could panic (gap, minor, open)
 - [[ISS-202-jsonv-rawmessage-bypasses-html-escaping]] jsonv.RawMessage bypasses HTML escaping, footgun for viewer data (risk, minor, open)
 - [[ISS-203-bundle-lock-ignores-chtimes-errors]] Bundle lock ignores Chtimes errors, stale lock detection may fail (gap, minor, open)
+- [[ISS-204-viewer-icon-interpolates-node-kind-without-escaping]] Viewer icon() interpolates node kind k into HTML without escaping (gap, major, open)
+- [[ISS-205-esc-does-not-prevent-css-injection-through-group-colors]] esc() does not prevent CSS injection through group colors (gap, major, open)
+- [[ISS-206-save-review-dialog-interpolates-change-kind-without-escaping]] Save review dialog interpolates c.what without escaping (gap, minor, open)
+- [[ISS-207-object-assign-with-imported-views-can-pollute-prototype]] Object.assign with imported views can pollute the prototype (risk, minor, open)
+- [[ISS-208-mcp-option-values-may-start-with-dash]] MCP option values may start with a dash (risk, minor, open)
+- [[ISS-209-edit-server-session-key-travels-in-the-url]] Edit server session key travels in the URL (risk, minor, open)
+- [[ISS-210-action-annotate-output-runs-outside-stop-commands]] Action annotate output runs outside stop-commands (risk, minor, open)
+- [[ISS-211-mcp-tool-results-return-untrusted-names-prompt-injection]] MCP tool results return untrusted scanned code names, prompt injection risk (risk, major, open)
+- [[ISS-212-example-hook-script-processes-untrusted-output-with-awk]] Example hook script in docs/agents.md processes untrusted output with awk (risk, minor, resolved)
+- [[ISS-213-check-workflow-executes-pr-controlled-code]] Check workflow executes pull request-controlled code (risk, minor, open)
+- [[ISS-214-homebrew-tap-token-compromise-supply-chain]] HOMEBREW_TAP_TOKEN compromise would enable supply chain attack (risk, major, open)
+- [[ISS-215-release-build-downloads-kotlin-compilers-supply-chain]] Release build downloads Kotlin compilers, supply chain vector (risk, minor, open)
 
 ## Sources
 
