@@ -556,6 +556,14 @@ every capture (the `sys42-capture` skill).
 - [[ISS-188-architecture-pages-do-not-know-edit-mode]] Architecture pages do not know edit mode (gap, minor, open)
 - [[ISS-189-save-rounds-long-numbers-and-can-overwrite-a-change-to-them]] Save rounds long numbers and can overwrite a change to them (contradiction, minor, open)
 - [[ISS-190-the-context-does-not-show-who-reads-and-writes-the-architect]] The context does not show who reads and writes the architecture file (gap, minor, open)
+- [[ISS-191-fragment-silently-drops-nodes-with-unexpected-parents]] Fragment silently drops nodes with unexpected parents (gap, major, open)
+- [[ISS-192-kotlin-row-parsing-breaks-on-paths-containing-at]] Kotlin row parsing breaks on paths containing @ (gap, major, open)
+- [[ISS-193-kotlin-compiler-version-range-regex-inconsistent-with-build]] Kotlin compiler version range regex is inconsistent with build() (contradiction, major, open)
+- [[ISS-194-jvm-extractor-catches-only-failed-exception]] JvmExtractor catches only Failed, other exceptions crash with a stack trace (gap, minor, open)
+- [[ISS-195-classmode-innermost-tie-breaking-drops-references]] ClassMode innermost() silently drops references on tied lines (gap, minor, open)
+- [[ISS-196-kotlin-facade-name-reimplementation-may-diverge]] Kotlin facade name reimplementation may diverge from the compiler (risk, minor, open)
+- [[ISS-197-java-scanner-skips-children-of-generated-classes]] Java scanner skips all children of a generated class (question, minor, open)
+- [[ISS-198-kotlin-head-parser-may-miss-new-modifiers]] Kotlin Head.start() parser may miss new modifiers in future compiler versions (risk, minor, open)
 
 ## Sources
 
