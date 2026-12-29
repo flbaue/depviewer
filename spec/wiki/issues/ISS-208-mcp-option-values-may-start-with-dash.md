@@ -2,9 +2,9 @@
 id: ISS-208
 type: issue
 title: MCP option values may start with a dash
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-015-mcp-server]]", "[[BB-016-go-scanner-core]]", "[[CC-010-threat-model]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # MCP option values may start with a dash
@@ -59,4 +59,4 @@ than triggering help. The risk is fragility, not a current exploit.
 3. Accept the risk; the CLI parser is stable and the child process is the depviewer binary itself,
    not a shell.
 
-**Resolution.** Open.
+**Resolution.** Option 2, applied on 2026-12-29: the exemption is kept and the comment on `checkWords` now documents that the CLI parser consumes an option's next argument as its value, which is the safety mechanism.

@@ -24,6 +24,8 @@ const COLORS = ['#e07a2f', '#2a9d8f', '#8e5cd9', '#e05780', '#3a86ff', '#6a994e'
 const $ = s => document.querySelector(s);
 const view = $('#view'), rowsEl = $('#rows'), svg = $('#arcs'), pbody = $('#pbody');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// A group color goes into a style attribute: only a hex color is safe, nothing that could inject CSS (ISS-205).
+const safeColor = c => /^#[0-9a-fA-F]{6}$/.test(String(c)) ? String(c) : '#000000';
 const hasOwn = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k);
 const uid = () => Math.random().toString(36).slice(2, 9);
 
@@ -61,6 +63,9 @@ function load(data) {
   checkFormat(data);
   const keyed = data.format !== undefined;
   const kinds = data.edgeKinds || [];
+  for (const [i, d] of data.nodes.entries()) {
+    if (!hasOwn(LEVEL, d.k)) throw new Error(`node ${i} has an unknown kind "${d.k}"`);
+  }
   const nodes = data.nodes.map((d, i) => ({ i, key: 'n' + i, n: d.n, k: d.k, line: d.l || 0, loc0: d.loc || 0, test0: !!d.t,
     q: d.q || d.n, path: d.path || '', sep: d.sep || '', v: d.v || '', st: !!d.s, op: null, oc: [] }));
   data.nodes.forEach((d, i) => { if (d.p != null) { nodes[i].op = nodes[d.p]; nodes[d.p].oc.push(nodes[i]); } });

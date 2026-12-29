@@ -2,9 +2,9 @@
 id: ISS-204
 type: issue
 title: Viewer icon() interpolates node kind k into HTML without escaping
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-013-viewer]]", "[[CC-004-names-from-scanned-code-are-untrusted]]", "[[CC-010-threat-model]]", "[[QR-007-names-from-scanned-code-cannot-inject-markup]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # Viewer icon() interpolates node kind k into HTML without escaping
@@ -60,4 +60,4 @@ fields, but never in `k` — so the gap is not covered.
    fails fast on malformed models; also protects `KIND_LABEL[n.k] || n.k` fallbacks.)
 3. Both: validate in `load()` and escape in `icon()` as defense in depth. (Recommended.)
 
-**Resolution.** Open.
+**Resolution.** Option 3, applied on 2026-12-29: `icon()` escapes `n.k` with `esc()`, and `load()` validates every node kind against `LEVEL`, rejecting unknown kinds. Tests in `test/ui/security-node.test.js`.

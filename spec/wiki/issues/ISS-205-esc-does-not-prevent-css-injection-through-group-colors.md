@@ -2,9 +2,9 @@
 id: ISS-205
 type: issue
 title: esc() does not prevent CSS injection through group colors
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-013-viewer]]", "[[CC-004-names-from-scanned-code-are-untrusted]]", "[[CC-010-threat-model]]", "[[QR-007-names-from-scanned-code-cannot-inject-markup]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # esc() does not prevent CSS injection through group colors
@@ -55,4 +55,4 @@ standalone flow.
 2. Sanitise the color by stripping everything except `#[0-9a-fA-F]` characters.
 3. Accept the risk; rely on CSP to limit impact.
 
-**Resolution.** Open.
+**Resolution.** Option 1, applied on 2026-12-29: a `safeColor()` helper validates group colors against `^#[0-9a-fA-F]{6}$` and falls back to `#000000`. All four `--gc:` interpolations in `32-rows.js` use it. Tests in `test/ui/security-node.test.js`.

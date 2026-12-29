@@ -2,9 +2,9 @@
 id: ISS-206
 type: issue
 title: Save review dialog interpolates c.what without escaping
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-018-edit-server]]", "[[BB-013-viewer]]", "[[CC-004-names-from-scanned-code-are-untrusted]]", "[[CC-010-threat-model]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # Save review dialog interpolates c.what without escaping
@@ -46,4 +46,4 @@ viewer trusts the server to send only safe values for a field it interpolates ra
 2. Whitelist `c.what` against `['added', 'deleted', 'changed']` and reject anything else.
 3. Accept the risk; the edit server requires the session key, so an attacker already needs that.
 
-**Resolution.** Open.
+**Resolution.** Option 1, applied on 2026-12-29: `changeHtml` in `27-save.js` escapes `c.what` with `esc()`. Test in `test/ui/security-node.test.js`.

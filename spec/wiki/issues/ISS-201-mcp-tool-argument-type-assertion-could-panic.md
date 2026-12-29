@@ -2,9 +2,9 @@
 id: ISS-201
 type: issue
 title: MCP tool argument type assertion could panic
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-015-mcp-server]]", "[[BB-016-go-scanner-core]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # MCP tool argument type assertion could panic
@@ -57,4 +57,4 @@ if v := args.Get(k); v != nil && !hasType(v, mcpArgs[k].kind) {
 2. Keep the unchecked assertion and rely on `checkArgs` always running first. Document the dependency.
 3. Change `folderWords` to return an error instead of a slice, so callers must handle the failure.
 
-**Resolution.** Open.
+**Resolution.** Option 1, applied on 2026-12-29: `folderWords` uses a checked type assertion `if s, ok := f.(string); ok` and skips non-string elements instead of panicking. Test `TestMCPFolderWordsSafe` in `internal/cli/mcp_test.go` verifies the behaviour.

@@ -2,9 +2,9 @@
 id: ISS-215
 type: issue
 title: Release build downloads Kotlin compilers, supply chain vector
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-016-go-scanner-core]]", "[[BB-011-jvm-extractor]]", "[[CC-010-threat-model]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # Release build downloads Kotlin compilers, supply chain vector
@@ -59,4 +59,4 @@ level as modifying the source code directly.
 3. Verify the compilers against JetBrains' published checksums at build time (out-of-band
    verification).
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided on 2026-12-29: accept the risk. Changing the pinned hash requires the same main-repository write access as changing the source code directly, so there is no privilege escalation. The SHA-256 pinning prevents MITM attacks on the download itself.

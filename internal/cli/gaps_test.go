@@ -177,7 +177,7 @@ func TestNothingToCheckHasNoGaps(t *testing.T) {
 // TestMCPIncompleteCheck: an incomplete scan is a report, invalid input an error (FR-047).
 func TestMCPIncompleteCheck(t *testing.T) {
 	fakeCLI(t, `{"gaps":{}}`+"\n", "depviewer check: code was skipped\n", 2)
-	if text, isError := resultText(t, serve(t, call("check", `{}`))[0]); isError || text != `{"gaps":{}}`+"\n" {
+	if text, isError := resultText(t, serve(t, call("check", `{}`))[0]); isError || strings.TrimPrefix(text, untrustedWarning) != `{"gaps":{}}`+"\n" {
 		t.Errorf("incomplete: %v %s", isError, text)
 	}
 	if text, isError := resultText(t, serve(t, call("update_baseline", `{"baseline": "b.json"}`))[0]); !isError || !strings.Contains(text, "code was skipped") {

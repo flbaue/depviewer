@@ -186,10 +186,21 @@ func TestIsNumberAndKey(t *testing.T) {
 	}
 }
 
-// TestWriteRaw: JSON text read as json.RawMessage is written as it is.
-func TestWriteRaw(t *testing.T) {
-	o := NewObject().Set("id", json.RawMessage(`12345678901234567890`)).Set("s", json.RawMessage(`"x"`))
+// TestWriteRawID: a RawID is written as it is, unescaped: only the MCP server's request ids (ISS-202).
+func TestWriteRawID(t *testing.T) {
+	o := NewObject().Set("id", RawID(`12345678901234567890`)).Set("s", RawID(`"x"`))
 	if got := Write(o); got != `{"id":12345678901234567890,"s":"x"}` {
 		t.Errorf("%s", got)
 	}
+}
+
+// TestWriteRejectsRawMessage: json.RawMessage is not written specially; only RawID is (ISS-202).
+// A json.RawMessage holding viewer data would bypass HTML escaping, so the writer refuses it.
+func TestWriteRejectsRawMessage(t *testing.T) {
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("Write did not panic on json.RawMessage")
+		}
+	}()
+	Write(NewObject().Set("id", json.RawMessage(`"<script>"`)))
 }

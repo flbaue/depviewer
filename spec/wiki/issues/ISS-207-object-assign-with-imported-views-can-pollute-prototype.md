@@ -2,9 +2,9 @@
 id: ISS-207
 type: issue
 title: Object.assign with imported views can pollute the prototype
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-013-viewer]]", "[[CC-010-threat-model]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # Object.assign with imported views can pollute the prototype
@@ -50,4 +50,4 @@ the pattern is fragile.
 2. Use `Object.create(null)` as the target so `__proto__` is a plain own property, not a setter.
 3. Accept the risk; no exploitation path was found and the fields that matter are set explicitly.
 
-**Resolution.** Open.
+**Resolution.** Option 1, applied on 2026-12-29: the view import in `37-header.js` copies properties explicitly, skipping `__proto__` and `constructor`, instead of `Object.assign` with untrusted data. Test in `test/ui/security-node.test.js`.

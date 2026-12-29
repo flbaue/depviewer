@@ -193,6 +193,7 @@ func TestMCPCommandLines(t *testing.T) {
 	} {
 		lines := fakeCLI(t, "{}", "", 0)
 		text, isError := resultText(t, serve(t, call(c.tool, c.args))[0])
+		text = strings.TrimPrefix(text, untrustedWarning) // ISS-211: the warning precedes every result
 		if isError || text != "{}" || len(*lines) != 1 || !reflect.DeepEqual((*lines)[0], c.want) {
 			t.Errorf("%s %s: %v %q %v\nwant %v", c.tool, c.args, isError, text, *lines, c.want)
 		}
@@ -220,6 +221,7 @@ func TestMCPResults(t *testing.T) {
 	} {
 		fakeCLI(t, c.out, c.errOut, c.code)
 		text, isError := resultText(t, serve(t, call(c.tool, c.args))[0])
+		text = strings.TrimPrefix(text, untrustedWarning) // ISS-211: the warning precedes every result
 		if text != c.want || isError != c.isError {
 			t.Errorf("%s exit %d: %q %v, want %q %v", c.tool, c.code, text, isError, c.want, c.isError)
 		}
@@ -248,6 +250,7 @@ func TestMCPBadArguments(t *testing.T) {
 		{"query_dependents", `{"selector": "-x"}`, `argument selector must not start with "-" (a folder: ./-x)`},
 	} {
 		text, isError := resultText(t, serve(t, call(c.tool, c.args))[0])
+		text = strings.TrimPrefix(text, untrustedWarning) // ISS-211: the warning precedes every result
 		if !isError || text != c.want {
 			t.Errorf("%s %s: %q %v, want %q", c.tool, c.args, text, isError, c.want)
 		}
@@ -256,6 +259,7 @@ func TestMCPBadArguments(t *testing.T) {
 		t.Errorf("the CLI ran: %v", *lines)
 	}
 	text, isError := resultText(t, serve(t, `{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "query_cycles"}}`)[0])
+	text = strings.TrimPrefix(text, untrustedWarning)
 	if isError || text != "{}" {
 		t.Errorf("no arguments at all: %q %v", text, isError)
 	}
@@ -300,5 +304,50 @@ func TestMCPBatch(t *testing.T) {
 		`{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"an empty batch"}}` + "\n"
 	if out.String() != want {
 		t.Errorf("got\n%s\nwant\n%s", out.String(), want)
+	}
+}
+
+// TestMCPFolderWordsSafe: folderWords skips non-string elements instead of panicking (ISS-201).
+// The unchecked assertion f.(string) panics on a non-string; a checked one skips it.
+func TestMCPFolderWordsSafe(t *testing.T) {
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("folderWords panicked on non-string element: %v", r)
+		}
+	}()
+	got := folderWords([]any{"a", 42, "b", true, "c"})
+	want := []string{"a", "b", "c"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("folderWords: got %v, want %v", got, want)
+	}
+	// A single string still works.
+	if got := folderWords("single"); !reflect.DeepEqual(got, []string{"single"}) {
+		t.Errorf("folderWords(string): got %v", got)
+	}
+	// nil and other types give nil.
+	if got := folderWords(nil); got != nil {
+		t.Errorf("folderWords(nil): got %v", got)
+	}
+	if got := folderWords(42); got != nil {
+		t.Errorf("folderWords(42): got %v", got)
+	}
+}
+
+// TestMCPToolResultWarnsUntrusted: every tool result carries a warning that names from scanned
+// code are untrusted data, not instructions (ISS-211).
+func TestMCPToolResultWarnsUntrusted(t *testing.T) {
+	fakeCLI(t, "some output with ClassName", "", 0)
+	rs := serve(t, call("describe", `{"folder": "."}`))
+	text, isError := resultText(t, rs[0])
+	if isError {
+		t.Fatalf("unexpected error: %s", text)
+	}
+	const warning = "untrusted"
+	if !strings.Contains(strings.ToLower(text), warning) {
+		t.Errorf("tool result lacks untrusted-data warning: %q", text)
+	}
+	// The original output is still there, after the warning.
+	if !strings.Contains(text, "some output with ClassName") {
+		t.Errorf("tool result lost the original output: %q", text)
 	}
 }

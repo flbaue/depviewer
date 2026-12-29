@@ -2,9 +2,9 @@
 id: ISS-213
 type: issue
 title: Check workflow executes pull request-controlled code
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-016-go-scanner-core]]", "[[CC-010-threat-model]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # Check workflow executes pull request-controlled code
@@ -68,4 +68,4 @@ infrastructure) and token abuse (read-only, so limited).
 3. Split the workflow: run untrusted steps (build, test) on PRs but keep sensitive steps
    (release, deploy) on `main` only. (Already the case: `release.yml` triggers only on tags.)
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided on 2026-12-29: accept the risk. The workflow uses pull_request (not pull_request_target), sets permissions: contents: read, and references no secrets. The token is read-only and GitHub does not expose secrets to fork PRs. This is the standard setup for open-source CI on PRs. Sensitive steps (release) already run only on main/tags.

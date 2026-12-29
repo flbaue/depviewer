@@ -2,9 +2,9 @@
 id: ISS-202
 type: issue
 title: jsonv.RawMessage bypasses HTML escaping, footgun for viewer data
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-016-go-scanner-core]]", "[[CC-004-names-from-scanned-code-are-untrusted]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # jsonv.RawMessage bypasses HTML escaping, footgun for viewer data
@@ -38,4 +38,4 @@ The invariant ([[CC-004-names-from-scanned-code-are-untrusted]]) is that everyth
 2. Keep `json.RawMessage` and add a test that asserts no model data ever flows through it.
 3. Accept the risk and keep the comment as the only guard.
 
-**Resolution.** Open.
+**Resolution.** Option 1, applied on 2026-12-29: a private type `jsonv.RawID` replaces `json.RawMessage` for MCP request ids. The writer handles `RawID` (unescaped) and panics on `json.RawMessage`, so no viewer-bound data can take the unescaped path by accident. Tests `TestWriteRawID` and `TestWriteRejectsRawMessage` in `internal/jsonv/jsonv_test.go`.

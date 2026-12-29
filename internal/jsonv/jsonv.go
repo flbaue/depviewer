@@ -17,6 +17,11 @@ import (
 
 var lineBreaks = strings.NewReplacer("\r", " ", "\n", " ")
 
+// RawID is a JSON text written as it is, unescaped: only the MCP server's request ids, which never
+// reach the viewer. A private type, not json.RawMessage, so no viewer-bound data can take this path
+// by accident and bypass the HTML escaping of JS (ISS-202).
+type RawID string
+
 // OneLine keeps a line of text output in one line: a name of the scanned code can have a line break
 // (spec/wiki/crosscutting-concepts/CC-004-names-from-scanned-code-are-untrusted.md).
 func OneLine(s string) string { return lineBreaks.Replace(s) }
@@ -180,8 +185,8 @@ func write(b *bytes.Buffer, v any) {
 		writeList(b, len(v), func(i int) { b.WriteString(JS(v[i])) })
 	case []any:
 		writeList(b, len(v), func(i int) { write(b, v[i]) })
-	case json.RawMessage: // JSON text kept as it was read, such as a number beyond float64
-		b.Write(v) // not escaped for a <script>: only the MCP server's request ids, never the viewer's data
+	case RawID: // JSON text kept as it was read, such as a number beyond float64
+		b.WriteString(string(v)) // not escaped for a <script>: only the MCP server's request ids, never the viewer's data
 	default:
 		panic(fmt.Sprintf("jsonv: cannot write %T", v))
 	}

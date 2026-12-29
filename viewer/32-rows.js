@@ -47,11 +47,11 @@ function shortName(n) {
 const LANG_ICON = { kotlin: ' kt', typescript: ' ts', dart: ' dart', go: ' go' };
 const fileLang = n => n.lang === 'typescript' && /\.[cm]?jsx?$/.test(n.n) ? ' js' : hasOwn(LANG_ICON, n.lang) ? LANG_ICON[n.lang] : '';
 const icon = n => n.k === 'group'
-  ? `<span class="ic k-group" style="--gc:${esc(n.color)}" aria-hidden="true"></span>`
-  : hasIcon(n) ? `<span class="ic k-${n.k}${n.k === 'file' ? fileLang(n) : ''}" aria-hidden="true"></span>` : '';
+  ? `<span class="ic k-group" style="--gc:${safeColor(n.color)}" aria-hidden="true"></span>`
+  : hasIcon(n) ? `<span class="ic k-${esc(n.k)}${n.k === 'file' ? fileLang(n) : ''}" aria-hidden="true"></span>` : '';
 
 // One rail per group the row is in, the outermost first.
-const rails = n => n.anc.filter(a => a.k === 'group').map((g, i) => `<i class="rail" style="--gc:${esc(g.color)};left:${i * 6}px" aria-hidden="true"></i>`).join('');
+const rails = n => n.anc.filter(a => a.k === 'group').map((g, i) => `<i class="rail" style="--gc:${safeColor(g.color)};left:${i * 6}px" aria-hidden="true"></i>`).join('');
 const isMatch = n => !!st.query && n !== M.free && n.n.toLowerCase().includes(st.query);
 
 function rowHTML(n) {
@@ -67,7 +67,7 @@ function rowHTML(n) {
   const open = st.expanded.has(n.key), has = n.sorted.length > 0;
   const drag = curView() && (assignTarget(n) || n.k === 'group') && st.editing !== n.key ? ' draggable="true"' : '';
   const bar = n.cyc && !inRules() ? `--bar:${n.anc.filter(a => a.k === 'group').length * 6}px;` : '';
-  const style = `${bar}--room:${Math.ceil(nameRoom(n))}px;top:${n.row * H}px;padding-left:${rowX(n)}px${n.group ? `;--gc:${esc(n.group.color)}` : ''}`;
+  const style = `${bar}--room:${Math.ceil(nameRoom(n))}px;top:${n.row * H}px;padding-left:${rowX(n)}px${n.group ? `;--gc:${safeColor(n.group.color)}` : ''}`;
   const name = shortName(n), cut = name !== n.n;
   const nm = `<span class="nm${n.test ? ' test' : ''}${n.st ? ' stat' : ''}"${cut ? ' aria-hidden="true"' : ''}>${esc(name)}</span>`;
   const note = notes(n).map(m => `<span class="note${m.cls ? ' lab ' + m.cls : ''}" aria-hidden="true">${esc(m.text)}</span>`).join('');
@@ -124,7 +124,7 @@ function drawPins() {
   // They never cover the row with the keyboard focus.
   const a = document.activeElement === rowsEl && st.active;
   if (a) { const y = a.row * H - s; if (y > -H && list.some(p => p.y < y + H && p.y + H > y)) list = []; }
-  const html = list.map(({ n, kind }) => `<div class="pin ${kind}" data-r="${n.row}" style="padding-left:${rowX(n) + 19}px;--gc:${esc(n.group ? n.group.color : '')}" title="Scroll to ${esc(n.n)}">` +
+  const html = list.map(({ n, kind }) => `<div class="pin ${kind}" data-r="${n.row}" style="padding-left:${rowX(n) + 19}px;--gc:${safeColor(n.group ? n.group.color : '')}" title="Scroll to ${esc(n.n)}">` +
     `${rails(n)}${icon(n)}<span class="nm">${esc(shortName(n))}</span></div>`).join('');
   if (html !== pinned) pinsEl.innerHTML = pinned = html;
   list.forEach((p, i) => { pinsEl.children[i].style.top = p.y + 'px'; });
