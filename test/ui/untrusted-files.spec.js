@@ -43,7 +43,7 @@ async function visit(page, data, v) {
       document.querySelectorAll('#rows .row .nm')[i].click();
       document.querySelectorAll('#pbody *').forEach(over);
     }
-    document.querySelector('#arcs [data-a]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    document.querySelector('#arcs path.hit')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   });
   await page.waitForTimeout(100);   // onerror of an image comes after the markup is inserted
   return said.join();
