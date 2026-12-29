@@ -18,7 +18,7 @@ import (
 var lineBreaks = strings.NewReplacer("\r", " ", "\n", " ")
 
 // RawID is a JSON text written as it is, unescaped: only the MCP server's request ids, which never
-// reach the viewer. A private type, not json.RawMessage, so no viewer-bound data can take this path
+// reach the viewer. A type of its own, not json.RawMessage, so no viewer-bound data can take this path
 // by accident and bypass the HTML escaping of JS (ISS-202).
 type RawID string
 

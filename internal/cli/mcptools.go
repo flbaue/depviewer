@@ -176,12 +176,11 @@ func (t *mcpTool) checkArgs(args *jsonv.Object) error {
 
 // checkWords rejects a selector or folder that starts with "-": it would become an option of the
 // command line, such as --help or --out, and the answer would not be the one asked for.
-// An option's value may start with "-": the CLI parser always consumes the next argument as the
-// option's value, not as a new flag (ISS-208). The child process is this binary, not a shell.
+// An option's value may: options.option always takes the next argument as the value (ISS-208).
 func (t *mcpTool) checkWords(args *jsonv.Object) error {
 	for _, k := range t.args() {
 		if mcpArgs[k].flag != "" {
-			continue // an option's value may start with "-": the CLI parser consumes it as the value (ISS-208)
+			continue // an option's value may start with "-"
 		}
 		for _, v := range folderWords(args.Get(k)) {
 			if strings.HasPrefix(v, "-") {
