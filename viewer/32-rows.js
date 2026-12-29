@@ -46,6 +46,13 @@ function shortName(n) {
 // File icon by language: J (default, Java), K, TS, JS, D, GO
 const LANG_ICON = { kotlin: ' kt', typescript: ' ts', dart: ' dart', go: ' go' };
 const fileLang = n => n.lang === 'typescript' && /\.[cm]?jsx?$/.test(n.n) ? ' js' : hasOwn(LANG_ICON, n.lang) ? LANG_ICON[n.lang] : '';
+// A group's colour is any CSS colour (schema/architecture.schema.json) and goes into a style attribute, where esc() stops
+// neither ; nor url(). The browser reads it and writes it anew, so only a colour gets through (ISS-205).
+const paint = document.createElement('canvas').getContext('2d'), colors = new Map();
+function safeColor(c) {
+  if (!colors.has(c)) { paint.fillStyle = 'transparent'; paint.fillStyle = String(c); colors.set(c, paint.fillStyle); }
+  return colors.get(c);
+}
 const icon = n => n.k === 'group'
   ? `<span class="ic k-group" style="--gc:${safeColor(n.color)}" aria-hidden="true"></span>`
   : hasIcon(n) ? `<span class="ic k-${esc(n.k)}${n.k === 'file' ? fileLang(n) : ''}" aria-hidden="true"></span>` : '';
