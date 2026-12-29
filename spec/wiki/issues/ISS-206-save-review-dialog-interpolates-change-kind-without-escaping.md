@@ -46,4 +46,4 @@ viewer trusts the server to send only safe values for a field it interpolates ra
 2. Whitelist `c.what` against `['added', 'deleted', 'changed']` and reject anything else.
 3. Accept the risk; the edit server requires the session key, so an attacker already needs that.
 
-**Resolution.** Option 1, applied on 2026-12-29: `changeHtml` in `27-save.js` escapes `c.what` with `esc()`. Test in `test/ui/security-node.test.js`.
+**Resolution.** Option 1, applied on 2026-12-29: `changeHtml` in `27-save.js` escapes `c.what` with `esc()`. No test covers it: the server sends only the fixed words of `arch.Compare`.

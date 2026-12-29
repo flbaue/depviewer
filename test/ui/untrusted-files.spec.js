@@ -1,6 +1,7 @@
-// A crafted model or views file runs nothing in the viewer, whatever field holds the markup (QR-007, CC-010).
-// untrusted.spec.js covers names; here every other field is hostile, one at a time.
+// A crafted model or views file runs nothing in the viewer (QR-007, CC-010). untrusted.spec.js covers names, this file the other fields.
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
 const { page_ } = require('./helpers');
 
 const MARKUP = '"><img src=x onerror="window.pwned=1">';
@@ -87,10 +88,28 @@ test('QR-007: markup in the ids, rules and violations of a view runs nothing', a
   const v = views(), [w] = v.views;
   v.current = w.id = w.groups[0].id = w.assign['P:m:p'] = MARKUP;
   w.rules = [{ id: MARKUP, kind: 'forbid', severity: MARKUP, description: MARKUP, from: MARKUP, to: MARKUP, layers: [MARKUP] }];
-  w.violations = [{ rule: MARKUP, kind: MARKUP, severity: MARKUP, from: MARKUP, to: MARKUP, message: MARKUP, count: MARKUP }];
+  // One found and one accepted by the baseline, each on an arc and on an element without a group.
+  const x = { rule: MARKUP, kind: MARKUP, severity: MARKUP, from: MARKUP, to: MARKUP, message: MARKUP, count: MARKUP };
+  w.violations = [false, true].flatMap(baselined => [{ ...x, baselined, edges: [[4, 7]] }, { ...x, baselined, keys: ['F:m:p/B.java', MARKUP] }]);
+  w.matched = { 'F:m:p/B.java': MARKUP, [MARKUP]: MARKUP };
+  w.excluded = { [MARKUP]: [MARKUP] };
+  w.groups.push({ id: 'child', name: 'Child', color: 'teal', parent: MARKUP });
   await visit(page, model(), v);
   await expect(page.locator('#viewSel')).toHaveValue(MARKUP);
   await harmless(page);
+  await page.locator('#pbody [data-nav=overview]').click();
+  await expect(page.locator('#pbody')).toContainText('<img');   // the panel shows the rule
+  await harmless(page);
+});
+
+test('QR-007: a page whose own model is refused says why', async ({ page }, info) => {
+  const said = [], html = fs.readFileSync(path.join(process.env.DEPVIEWER_BUILD || path.resolve(__dirname, '../../build'), 'fixture-bare.html'), 'utf8');
+  expect(html).toContain('"k":"interface"');
+  fs.writeFileSync(info.outputPath('page.html'), html.replace('"k":"interface"', '"k":"struct"'));
+  page.on('dialog', x => { said.push(x.message()); return x.accept(); });
+  await page.goto('file://' + info.outputPath('page.html'));
+  expect(said.join()).toContain('unknown kind "struct"');
+  await expect(page.locator('#empty')).toBeVisible();
 });
 
 const colorOf = page => page.locator('#rows .k-group').first().evaluate(e => getComputedStyle(e).backgroundColor);
@@ -110,7 +129,7 @@ for (const color of ['red;background-image:url(https://evil.example/x)', 'var(--
 
 for (const [color, want] of [['teal', 'rgb(0, 128, 128)'], ['#abc', 'rgb(170, 187, 204)'], ['#3366CC', 'rgb(51, 102, 204)'],
   ['rgb(10, 20, 30)', 'rgb(10, 20, 30)'], ['hsl(120 100% 50%)', 'rgb(0, 255, 0)']])
-  test(`QR-007: the group colour ${color} shows, as any CSS colour`, async ({ page }) => {
+  test(`QR-007: the group colour ${color} shows`, async ({ page }) => {
     const v = views();
     v.views[0].groups[0].color = color;
     await visit(page, model(), v);

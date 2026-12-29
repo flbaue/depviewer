@@ -58,5 +58,6 @@ standalone flow.
 **Resolution.** Decided and applied on 2026-12-29, differently from the options: a strict hex format would
 turn valid colours such as `teal` black, and `schema/architecture.schema.json` allows any CSS colour.
 `safeColor()` in `viewer/32-rows.js` lets the browser parse the value and uses the colour it writes
-back. Anything else shows as transparent. The severity went from major to minor: a crafted colour
+back. Anything else shows as transparent, also colours that depend on the page: `var()` and
+`light-dark()`. `currentColor` shows as black. The severity went from major to minor: a crafted colour
 could load a URL or cover the page, but ran no script. Tests in `test/ui/untrusted-files.spec.js`.

@@ -64,5 +64,5 @@ fields, but never in `k` — so the gap is not covered.
 unknown kind. A test with markup in every field of a model found a second way in: the count of an
 edge went unescaped into the totals of the overview and the details, and ran script in the same way.
 `load()` (`checkFields` in `viewer/20-data.js`) now also refuses a count, a line or lines of code
-that is no whole number. Only a crafted model file reaches these fields. The scanner writes fixed
+that is no whole number. A page whose own model is refused says why. Only a crafted model file reaches these fields. The scanner writes fixed
 kinds and whole numbers, so scanned code does not. Tests in `test/ui/untrusted-files.spec.js`.

@@ -29,4 +29,4 @@ Names come from scanned code and user input, so they are never trusted.
 **Applies to.** [[BB-013-viewer]], [[CC-004-names-from-scanned-code-are-untrusted]].
 **Tensions.** None known.
 
-**Coverage.** `internal/cli/html_test.go` checks that a view name containing `</script>` cannot close the script element. `internal/jsonv/jsonv_test.go` checks escaping of `<`, `>` and `&`. `test/ui/untrusted.spec.js` opens a model and views with markup in every name, visits the tree, details, references and search, and fails when `esc()` escapes nothing. `test/ui/untrusted-files.spec.js` puts markup in every other field of a model and a views file.
+**Coverage.** `internal/cli/html_test.go` checks that a view name containing `</script>` cannot close the script element. `internal/jsonv/jsonv_test.go` checks escaping of `<`, `>` and `&`. `test/ui/untrusted.spec.js` opens a model and views with markup in every name, visits the tree, details, references and search, and fails when `esc()` escapes nothing. `test/ui/untrusted-files.spec.js` puts markup in the other fields of a model and a views file, violations included.
