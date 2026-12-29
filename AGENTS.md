@@ -27,6 +27,12 @@ the local fixes in the overrides. Use direct lookups for known paths. Delegate b
 search only when a short answer saves context. Run commands directly and delegate
 complex diagnosis only when needed.
 
+Vibe Code trusts this folder to load [.vibe/config.toml](.vibe/config.toml), the
+subagents in [.vibe/agents](.vibe/agents) (reviewer, check-runner, code-search, the
+equivalents of [.claude/agents](.claude/agents)) and their prompts in
+[.vibe/prompts](.vibe/prompts). Skills need no extra config: Vibe discovers
+[.agents/skills](.agents/skills) on its own.
+
 Every change, including wiki edits, goes on a feature branch in a PR the maintainer
 merges. A harness-required branch name is fine. For feature or behaviour changes, outside
 contributors open an issue first and link the maintainer's plan approval there in the PR

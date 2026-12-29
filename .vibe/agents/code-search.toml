@@ -1,0 +1,5 @@
+agent_type = "subagent"
+display_name = "Code search"
+description = "Fast read-only search across the scanner core (Go), the extractors, viewer, tests and the spec wiki. For known paths use direct search. For broad exploration use it to find where something is defined or used, which wiki page specifies a behaviour, or which check covers it, when you only need the answer and not the file contents."
+system_prompt_id = "code-search"
+enabled_tools = ["read_file", "grep", "skill"]

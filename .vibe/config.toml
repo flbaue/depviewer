@@ -1,0 +1,12 @@
+# Project-level Vibe Code configuration for depviewer.
+# Vibe loads this file only when this folder is trusted. Project settings
+# override ~/.vibe/config.toml for the keys set here.
+#
+# This repo needs no keys beyond discovery, which Vibe does on its own:
+#
+# - AGENTS.md files load automatically, the closest to the working directory wins.
+# - Skills load from .agents/skills/ (the depviewer-* skills and the sys42-* symlinks).
+# - Subagents load from .vibe/agents/*.toml, their prompts from .vibe/prompts/<id>.md.
+#
+# Add a key here only when every contributor should share it. Personal choices
+# such as the active model belong in ~/.vibe/config.toml.

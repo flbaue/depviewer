@@ -1,0 +1,5 @@
+agent_type = "subagent"
+display_name = "Reviewer"
+description = "Independent review of committed changes before a PR. Pass risk, requirement IDs and, only for follow-ups, the previous reviewed SHA and findings. Read-only, fixes nothing."
+system_prompt_id = "reviewer"
+enabled_tools = ["read_file", "grep", "bash", "skill"]
