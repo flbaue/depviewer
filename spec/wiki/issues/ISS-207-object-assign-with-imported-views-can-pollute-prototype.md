@@ -50,4 +50,8 @@ the pattern is fragile.
 2. Use `Object.create(null)` as the target so `__proto__` is a plain own property, not a setter.
 3. Accept the risk; no exploitation path was found and the fields that matter are set explicitly.
 
-**Resolution.** Option 1, applied on 2026-12-29: the view import in `37-header.js` copies properties explicitly, skipping `__proto__` and `constructor`, instead of `Object.assign` with untrusted data. Test in `test/ui/security-node.test.js`.
+**Resolution.** Applied on 2026-12-29 with an object spread instead of the options: it defines a field
+`__proto__` as a plain field and never sets the prototype. As before, the views and the current
+view of the page win over those of the file. A test showed that the old code did not
+change the prototype of other objects, so this was no exploitable flaw. `test/ui/untrusted-files.spec.js`
+checks that a second import keeps the views of the first.

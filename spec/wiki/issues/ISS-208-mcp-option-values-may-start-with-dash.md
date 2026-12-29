@@ -59,4 +59,6 @@ than triggering help. The risk is fragility, not a current exploit.
 3. Accept the risk; the CLI parser is stable and the child process is the depviewer binary itself,
    not a shell.
 
-**Resolution.** Option 2, applied on 2026-12-29: the exemption is kept and the comment on `checkWords` now documents that the CLI parser consumes an option's next argument as its value, which is the safety mechanism.
+**Resolution.** Option 2, applied on 2026-12-29: the exemption stays, and the comment on `checkWords` names
+the parser it relies on. `TestOptionTakesAnyValue` in `internal/cli/mcp_test.go` fails when the
+parser no longer takes the next word as the value.

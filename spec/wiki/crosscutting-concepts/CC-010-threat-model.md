@@ -4,7 +4,7 @@ type: crosscutting-concept
 title: Threat model
 status: draft
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[CC-004-names-from-scanned-code-are-untrusted]]", "[[QR-007-names-from-scanned-code-cannot-inject-markup]]", "[[QR-015-edit-mode-answers-only-its-own-browser-tab]]", "[[ISS-204-viewer-icon-interpolates-node-kind-without-escaping]]", "[[ISS-205-esc-does-not-prevent-css-injection-through-group-colors]]", "[[ISS-206-save-review-dialog-interpolates-change-kind-without-escaping]]", "[[ISS-207-object-assign-with-imported-views-can-pollute-prototype]]", "[[ISS-208-mcp-option-values-may-start-with-dash]]", "[[ISS-209-edit-server-session-key-travels-in-the-url]]", "[[ISS-210-action-annotate-output-runs-outside-stop-commands]]", "[[ISS-211-mcp-tool-results-return-untrusted-names-prompt-injection]]", "[[ISS-212-example-hook-script-processes-untrusted-output-with-awk]]", "[[ISS-213-check-workflow-executes-pr-controlled-code]]", "[[ISS-214-homebrew-tap-token-compromise-supply-chain]]", "[[ISS-215-release-build-downloads-kotlin-compilers-supply-chain]]"]
 tags: [crosscutting-concept]
@@ -96,7 +96,10 @@ MCP stdin ──→ Child process (depviewer CLI) ────────┘
 - **GitHub Action** (`scripts/action.sh`): wraps scan output in `::stop-commands::` with a random
   token; JQ escaping for annotation values.
 - **MCP server** (`internal/cli/mcptools.go`): rejects positional arguments starting with `-`;
-  validates argument types before building the command line.
+  validates argument types before building the command line. Its instructions tell the agent that
+  names in the results are untrusted data.
+- **Model and views files**: `load()` in `viewer/20-data.js` refuses a model whose kinds are unknown or
+  whose numbers are no whole numbers. `safeColor()` lets only a CSS colour into a `style` attribute.
 - **One-line output** (`jsonv.OneLine`): replaces line breaks in names so they cannot inject lines
   or workflow commands into text output.
 
@@ -111,22 +114,19 @@ MCP stdin ──→ Child process (depviewer CLI) ────────┘
 - The GitHub Action stops workflow commands while it prints untrusted output.
 - MCP tool arguments are type-checked and positional arguments may not start with `-`.
 
+### Accepted risks
+
+- The session key of the edit server is in the URL ([[ISS-209-edit-server-session-key-travels-in-the-url]]).
+- CI runs the code of a pull request, with a read-only token and no secrets
+  ([[ISS-213-check-workflow-executes-pr-controlled-code]]).
+- The hashes of the Kotlin compilers are in the repository they protect
+  ([[ISS-215-release-build-downloads-kotlin-compilers-supply-chain]]).
+
 ### Open findings
 
 | Area | Issue | Finding | Severity |
 |---|---|---|---|
-| Viewer | [[ISS-204-viewer-icon-interpolates-node-kind-without-escaping]] | `icon()` interpolates node kind `k` without escaping — XSS | major |
-| Viewer | [[ISS-205-esc-does-not-prevent-css-injection-through-group-colors]] | `esc()` does not prevent CSS injection via group colors | major |
-| Viewer | [[ISS-206-save-review-dialog-interpolates-change-kind-without-escaping]] | Save dialog interpolates `c.what` without escaping | minor |
-| Viewer | [[ISS-207-object-assign-with-imported-views-can-pollute-prototype]] | `Object.assign` with imported views can pollute prototype | minor |
-| Agent | [[ISS-211-mcp-tool-results-return-untrusted-names-prompt-injection]] | MCP tool results return untrusted names — prompt injection | major |
-| Agent | [[ISS-212-example-hook-script-processes-untrusted-output-with-awk]] | Example hook script processes untrusted output with awk | minor (resolved — claim was incorrect) |
-| Agent | [[ISS-208-mcp-option-values-may-start-with-dash]] | MCP option values may start with `-` | minor |
-| Server | [[ISS-209-edit-server-session-key-travels-in-the-url]] | Edit server session key travels in the URL | minor |
-| CI | [[ISS-210-action-annotate-output-runs-outside-stop-commands]] | Action `annotate` output outside `stop-commands` | minor |
-| CI | [[ISS-213-check-workflow-executes-pr-controlled-code]] | Check workflow executes PR-controlled code | minor |
 | CI | [[ISS-214-homebrew-tap-token-compromise-supply-chain]] | HOMEBREW_TAP_TOKEN compromise enables supply chain attack | major |
-| CI | [[ISS-215-release-build-downloads-kotlin-compilers-supply-chain]] | Release build downloads Kotlin compilers | minor |
 
 ### Reviewed and found sound
 

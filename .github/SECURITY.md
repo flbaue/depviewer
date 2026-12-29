@@ -53,9 +53,5 @@ Key design decisions:
 
 ## Known considerations
 
-Open security findings are tracked as spec issues (ISS-204 to ISS-215). Notable
-ones:
-
-- Viewer XSS via crafted model files (ISS-204, ISS-205)
-- MCP prompt injection via scanned code names (ISS-211)
-- Supply chain: Homebrew tap token and Kotlin compiler downloads (ISS-214, ISS-215)
+The [threat model](../spec/wiki/crosscutting-concepts/CC-010-threat-model.md) lists the open
+findings and the accepted risks. Open is the supply chain through the Homebrew tap token (ISS-214).

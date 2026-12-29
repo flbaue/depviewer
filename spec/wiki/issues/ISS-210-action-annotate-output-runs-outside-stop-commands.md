@@ -61,4 +61,6 @@ today, but it is the only line of defense for the `annotate` path.
 3. Add a test that feeds SARIF reports with hostile names (containing `::`, newlines, `%`) through
    the `annotate` JQ program and asserts no unexpected workflow commands are emitted.
 
-**Resolution.** Option 3, applied on 2026-12-29: `test/checks/annotate_hostile.py` feeds a SARIF report with hostile names (::, newlines, %, ) through the annotate JQ program and asserts that no unexpected workflow command is emitted. The JQ escaping is verified correct.
+**Resolution.** Option 1, decided on 2026-12-29: the escaping is enough, and the case of option 3 was
+already tested. The step `action` (`scripts/check/review.sh`) scans folders whose names hold `::` and
+a line break, runs `scripts/action.sh` on the report and checks that the annotations escape them.

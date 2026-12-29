@@ -38,4 +38,4 @@ The invariant ([[CC-004-names-from-scanned-code-are-untrusted]]) is that everyth
 2. Keep `json.RawMessage` and add a test that asserts no model data ever flows through it.
 3. Accept the risk and keep the comment as the only guard.
 
-**Resolution.** Option 1, applied on 2026-12-29: a private type `jsonv.RawID` replaces `json.RawMessage` for MCP request ids. The writer handles `RawID` (unescaped) and panics on `json.RawMessage`, so no viewer-bound data can take the unescaped path by accident. Tests `TestWriteRawID` and `TestWriteRejectsRawMessage` in `internal/jsonv/jsonv_test.go`.
+**Resolution.** Option 1, applied on 2026-12-29: a type of its own, `jsonv.RawID`, replaces `json.RawMessage` for MCP request ids. The writer handles `RawID` (unescaped) and panics on `json.RawMessage`, so no viewer-bound data can take the unescaped path by accident. Tests `TestWriteRawID` and `TestWriteRejectsRawMessage` in `internal/jsonv/jsonv_test.go`.

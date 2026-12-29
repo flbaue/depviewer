@@ -8,7 +8,7 @@ updated: 2026-12-29
 sources: []
 related: ["[[BB-013-viewer]]", "[[CC-004-names-from-scanned-code-are-untrusted]]", "[[CC-010-threat-model]]", "[[QR-007-names-from-scanned-code-cannot-inject-markup]]"]
 tags: [issue]
-severity: major
+severity: minor
 kind: gap
 category: requirements
 raised-by: agent
@@ -55,4 +55,8 @@ standalone flow.
 2. Sanitise the color by stripping everything except `#[0-9a-fA-F]` characters.
 3. Accept the risk; rely on CSP to limit impact.
 
-**Resolution.** Option 1, applied on 2026-12-29: a `safeColor()` helper validates group colors against `^#[0-9a-fA-F]{6}$` and falls back to `#000000`. All four `--gc:` interpolations in `32-rows.js` use it. Tests in `test/ui/security-node.test.js`.
+**Resolution.** Decided and applied on 2026-12-29, differently from the options: a strict hex format would
+turn valid colours such as `teal` black, and `schema/architecture.schema.json` allows any CSS colour.
+`safeColor()` in `viewer/32-rows.js` lets the browser parse the value and uses the colour it writes
+back. Anything else shows as transparent. The severity went from major to minor: a crafted colour
+could load a URL or cover the page, but ran no script. Tests in `test/ui/untrusted-files.spec.js`.
