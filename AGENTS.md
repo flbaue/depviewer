@@ -1,5 +1,23 @@
 # Working on depviewer
 
+## Mandatory workflow routes
+
+Match the task to its row before any edit and follow the linked file step by
+step. A session that cannot invoke skills by name reads the linked SKILL.md
+directly all the same. The last two rows apply to every change.
+
+| Trigger | Follow |
+|---|---|
+| The task names an ISS-NNN or asks to decide or work through open Issues | [sys42-resolve](spec/.agents/skills/sys42-resolve/SKILL.md) |
+| A new idea or changed behaviour | [sys42-capture](spec/.agents/skills/sys42-capture/SKILL.md), then wait for selection |
+| A selected requirement | [sys42-implement](spec/.agents/skills/sys42-implement/SKILL.md) |
+| A bug or behaviour fix once selected | The failing test first (rule 1 under [Delivery rules](#delivery-rules)), then the fix |
+| Before saying done | [depviewer-verify](.agents/skills/depviewer-verify/SKILL.md) |
+| Before the PR | A fresh [depviewer-review](.agents/skills/depviewer-review/SKILL.md) |
+
+Small fixes that restore specified behaviour and maintenance without
+user-visible changes skip capture and implement, never verify and review.
+
 Read this guide before editing. CLAUDE.md imports it. Read the affected area's AGENTS.md
 unless already loaded. Use the same guide for the root files assigned below.
 
