@@ -42,8 +42,10 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
   ([CON-008](../spec/wiki/constraints/CON-008-depviewer-is-open-source-under-the-agpl.md); `check.sh` enforces it).
 - Everything inserted with `innerHTML` goes through `esc()`. Names come from scanned code and
   user input — never interpolate them raw. The core's JSON writer (`internal/jsonv`) escapes `<`,
-  `>` and `&` so the data cannot close the `<script>` element. A `json.RawMessage` it writes as it is,
+  `>` and `&` so the data cannot close the `<script>` element. A `jsonv.RawID` it writes as it is,
   unescaped: keep that for the MCP server's request ids and never put one in the viewer.
+- A colour in a `style` attribute goes through `safeColor()`, as `esc()` does not stop CSS. A new number or kind
+  of the model goes into `checkFields()`, which refuses a file with anything else there.
 - `document.body.dataset.rows/arcs/view/labels` (and `bench` with `?bench`) are read by the smoke
   test; keep them. `rows`/`arcs` count the whole tree, not what is in the DOM.
 - Rows and arcs are virtualised ([CC-007](../spec/wiki/crosscutting-concepts/CC-007-virtualised-rendering-of-rows-and-arcs.md)): only rows `win.lo..win.hi`

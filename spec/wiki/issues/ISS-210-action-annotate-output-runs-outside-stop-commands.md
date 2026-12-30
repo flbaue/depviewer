@@ -2,9 +2,9 @@
 id: ISS-210
 type: issue
 title: Action annotate output runs outside stop-commands
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-016-go-scanner-core]]", "[[CC-004-names-from-scanned-code-are-untrusted]]", "[[CC-010-threat-model]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # Action annotate output runs outside stop-commands
@@ -61,4 +61,6 @@ today, but it is the only line of defense for the `annotate` path.
 3. Add a test that feeds SARIF reports with hostile names (containing `::`, newlines, `%`) through
    the `annotate` JQ program and asserts no unexpected workflow commands are emitted.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided on 2026-12-29: the escaping is enough, and the case of option 3 was
+already tested. The step `action` (`scripts/check/review.sh`) scans folders whose names hold `::` and
+a line break, runs `scripts/action.sh` on the report and checks that the annotations escape them.

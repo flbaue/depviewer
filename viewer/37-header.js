@@ -102,8 +102,9 @@ $('#viewFile').addEventListener('change', ev => {
         V.views = V.views.filter(x => x.id !== v.id).concat(v);
       }
       // Without an embedded file the last imported one's other fields count, so that an export keeps them and
-      // brings none back that the file no longer has (FR-026).
-      if (!fileViews) { V = Object.assign({}, Array.isArray(data) ? null : data, { views: V.views, current: V.current }); firstView = data.current; }
+      // brings none back that the file no longer has (FR-026). A spread, unlike Object.assign, does not
+      // set the prototype from a field __proto__ (ISS-207).
+      if (!fileViews) { V = { ...(Array.isArray(data) ? null : data), views: V.views, current: V.current }; firstView = data.current; }
       if (views.length) switchView(views[0].id); else saveViews();
     } catch (e) { alert('Could not import ' + f.name + ': ' + e.message); }
     ev.target.value = '';

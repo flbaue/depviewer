@@ -2,18 +2,18 @@
 id: ISS-211
 type: issue
 title: MCP tool results return untrusted scanned code names, prompt injection risk
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-015-mcp-server]]", "[[CC-010-threat-model]]", "[[CC-004-names-from-scanned-code-are-untrusted]]"]
 tags: [issue]
-severity: major
+severity: minor
 kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # MCP tool results return untrusted scanned code names, prompt injection risk
@@ -64,4 +64,10 @@ the **data** the tools return, which originates from the scanned project.
 3. Accept the risk; agents should treat all tool output as untrusted by default. (Document in
    `docs/agents.md`.)
 
-**Resolution.** Open.
+**Resolution.** Decided and applied on 2026-12-29, as a variant of option 1: the server's instructions, which a
+client gets once at `initialize`, say that names and paths in the results are untrusted data, and so
+does `docs/agents.md`. A warning in each result would break clients that parse it as JSON, and
+[[FR-047-serve-scan-query-and-check-over-mcp]] says that a tool returns what the command prints. A
+client that ignores the instructions does not show the warning, which is accepted. The severity went
+from major to minor: an agent that works on the code reads the same names in its files. Test
+`TestMCPWarnsOfUntrustedNames` in `internal/cli/mcp_test.go`.

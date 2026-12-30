@@ -352,7 +352,10 @@ function bench() {
 }
 
 const param = new URLSearchParams(location.search).get('data');
-if (EMBEDDED) { load(EMBEDDED); if (new URLSearchParams(location.search).has('bench')) bench(); }
+if (EMBEDDED) {
+  try { load(EMBEDDED); } catch (e) { $('#empty').hidden = false; alert('Could not show the model of this page: ' + e.message); }
+  if (D && new URLSearchParams(location.search).has('bench')) bench();
+}
 else if (param) fetch(param).then(r => r.json()).then(load).catch(e => { $('#empty').hidden = false; alert('Could not load ' + param + ': ' + e.message); });
 else { $('#empty').hidden = false; renderViewSel(); showPanel(); }
 })();

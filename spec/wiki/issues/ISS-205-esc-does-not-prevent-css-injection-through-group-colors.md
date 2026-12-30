@@ -2,18 +2,18 @@
 id: ISS-205
 type: issue
 title: esc() does not prevent CSS injection through group colors
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-013-viewer]]", "[[CC-004-names-from-scanned-code-are-untrusted]]", "[[CC-010-threat-model]]", "[[QR-007-names-from-scanned-code-cannot-inject-markup]]"]
 tags: [issue]
-severity: major
+severity: minor
 kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # esc() does not prevent CSS injection through group colors
@@ -55,4 +55,9 @@ standalone flow.
 2. Sanitise the color by stripping everything except `#[0-9a-fA-F]` characters.
 3. Accept the risk; rely on CSP to limit impact.
 
-**Resolution.** Open.
+**Resolution.** Decided and applied on 2026-12-29, differently from the options: a strict hex format would
+turn valid colours such as `teal` black, and `schema/architecture.schema.json` allows any CSS colour.
+`safeColor()` in `viewer/32-rows.js` lets the browser parse the value and uses the colour it writes
+back. Anything else shows as transparent, also colours that depend on the page: `var()` and
+`light-dark()`. `currentColor` shows as black. The severity went from major to minor: a crafted colour
+could load a URL or cover the page, but ran no script. Tests in `test/ui/untrusted-files.spec.js`.
