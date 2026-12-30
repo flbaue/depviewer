@@ -2,9 +2,9 @@
 id: ISS-203
 type: issue
 title: Bundle lock ignores Chtimes errors, stale lock detection may fail
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-016-go-scanner-core]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # Bundle lock ignores Chtimes errors, stale lock detection may fail
@@ -60,4 +60,4 @@ The risk is low: most local filesystems support `Chtimes`, and the cache folder 
 2. Use a different liveness signal instead of `ModTime`, such as a heartbeat file with content writes.
 3. Accept the risk: document that the cache folder must be on a filesystem that supports `Chtimes`.
 
-**Resolution.** Open.
+**Resolution.** Option 1, applied on 2026-12-29: `chtimes` is a replaceable variable; when it fails, `touching()` falls back to a write to the lock file, which refreshes the mtime on filesystems without Chtimes support. Test `TestALongSetupKeepsItsLockWhenChtimesFails` in `internal/bundle/once_test.go`.

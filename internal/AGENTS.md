@@ -18,8 +18,10 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 - The model below: parents always come before children, `analysis` holds no local paths, a scan
   never starts a build tool in the project, and the JSON stays compact.
 - The core's JSON writer (`internal/jsonv`) escapes `<`, `>` and `&` so the data cannot close the
-  viewer's `<script>` element. A `json.RawMessage` it writes as it is, unescaped: keep that for the
+  viewer's `<script>` element. A `jsonv.RawID` it writes as it is, unescaped: keep that for the
   MCP server's request ids and never put one in the viewer.
+- A new node kind raises `format`: viewers refuse a model with a kind they do not know (`checkFields` in
+  `viewer/20-data.js`).
 - Each line of text output and of the log goes through `jsonv.OneLine`, because a name can have a line
   break ([CC-004](../spec/wiki/crosscutting-concepts/CC-004-names-from-scanned-code-are-untrusted.md)). An extractor does the same
   for its lines on stderr. The step `names` of `check.sh` scans such names.

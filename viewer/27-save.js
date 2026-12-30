@@ -23,7 +23,7 @@ function changeHtml(c, i) {
   const name = `${kindText[c.kind]} <b>${esc(c.name)}</b>`.trim(), radio = (v, label) =>
     `<label><input type="radio" name="change${i}" value="${v}"${pick === v ? ' checked' : ''}> ${label}</label>`;
   const cols = [...(c.what === 'added' ? [] : [['was', 'Before']]), ...(c.what === 'deleted' ? [] : [['file', 'In the file now']]), ...(c.both ? [['draft', 'In your draft']] : [])];
-  return `<fieldset data-change="${i}"><legend>${name} ${c.what}${c.view ? ` in ${esc(c.view)}` : ''}</legend>
+  return `<fieldset data-change="${i}"><legend>${name} ${esc(c.what)}${c.view ? ` in ${esc(c.view)}` : ''}</legend>
     ${c.both ? '<p>You changed it too. Pick one version.</p>' : ''}
     ${c.details.map(d => `<dl><dt>${esc(d.what)}</dt>${cols.map(([k, label]) => `<dd><span class="help">${label}:</span> ${valueHtml(d[k])}</dd>`).join('')}</dl>`).join('')}
     <div class="picks">${radio('take', c.both ? 'Take the file’s version' : 'Take')} ${radio('reject', c.both ? 'Keep mine' : 'Reject')}</div></fieldset>`;

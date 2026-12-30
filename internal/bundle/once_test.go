@@ -112,6 +112,39 @@ func TestOnceWithoutAFolder(t *testing.T) {
 
 func quiet(string) {}
 
+// ISS-203: when Chtimes fails (a filesystem without support), the lock stays fresh through a
+// write-based fallback, so a long setup is not broken by a second scan.
+func TestALongSetupKeepsItsLockWhenChtimesFails(t *testing.T) {
+	defer func(s, w time.Duration, c func(string, time.Time, time.Time) error) {
+		staleAfter, pollWait, chtimes = s, w, c
+	}(staleAfter, pollWait, chtimes)
+	staleAfter, pollWait = 40*time.Millisecond, 2*time.Millisecond
+	chtimes = func(string, time.Time, time.Time) error { return fs.ErrPermission } // Chtimes unsupported
+	dir := t.TempDir()
+	var mu sync.Mutex
+	inside, twice := 0, false
+	setup := func() bool {
+		mu.Lock()
+		inside++
+		twice = twice || inside > 1
+		mu.Unlock()
+		time.Sleep(5 * staleAfter)
+		mu.Lock()
+		inside--
+		mu.Unlock()
+		return true
+	}
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Add(1)
+		go func() { defer wg.Done(); Once(dir, ".done", quiet, setup) }()
+	}
+	wg.Wait()
+	if twice {
+		t.Error("a second scan broke the lock although Chtimes failed: the fallback did not keep it fresh")
+	}
+}
+
 // A lock left by a killed scan is broken after staleAfter; a scan that waits says so, once.
 func TestOnceSaysItWaits(t *testing.T) {
 	defer func(s, w time.Duration) { staleAfter, pollWait = s, w }(staleAfter, pollWait)

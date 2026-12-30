@@ -2,9 +2,9 @@
 id: ISS-207
 type: issue
 title: Object.assign with imported views can pollute the prototype
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-013-viewer]]", "[[CC-010-threat-model]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: risk
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # Object.assign with imported views can pollute the prototype
@@ -50,4 +50,8 @@ the pattern is fragile.
 2. Use `Object.create(null)` as the target so `__proto__` is a plain own property, not a setter.
 3. Accept the risk; no exploitation path was found and the fields that matter are set explicitly.
 
-**Resolution.** Open.
+**Resolution.** Applied on 2026-12-29 with an object spread instead of the options: it defines a field
+`__proto__` as a plain field and never sets the prototype. As before, the views and the current
+view of the page win over those of the file. A test showed that the old code did not
+change the prototype of other objects, so this was no exploitable flaw. `test/ui/untrusted-files.spec.js`
+checks that a second import keeps the views of the first.

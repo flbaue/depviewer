@@ -2,9 +2,9 @@
 id: ISS-204
 type: issue
 title: Viewer icon() interpolates node kind k into HTML without escaping
-status: open
+status: resolved
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-013-viewer]]", "[[CC-004-names-from-scanned-code-are-untrusted]]", "[[CC-010-threat-model]]", "[[QR-007-names-from-scanned-code-cannot-inject-markup]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2026-12-29
 ---
 
 # Viewer icon() interpolates node kind k into HTML without escaping
@@ -60,4 +60,9 @@ fields, but never in `k` — so the gap is not covered.
    fails fast on malformed models; also protects `KIND_LABEL[n.k] || n.k` fallbacks.)
 3. Both: validate in `load()` and escape in `icon()` as defense in depth. (Recommended.)
 
-**Resolution.** Open.
+**Resolution.** Option 3, applied on 2026-12-29: `icon()` escapes `n.k`, and `load()` refuses a model with an
+unknown kind. A test with markup in every field of a model found a second way in: the count of an
+edge went unescaped into the totals of the overview and the details, and ran script in the same way.
+`load()` (`checkFields` in `viewer/20-data.js`) now also refuses a count, a line or lines of code
+that is no whole number. A page whose own model is refused says why. Only a crafted model file reaches these fields. The scanner writes fixed
+kinds and whole numbers, so scanned code does not. Tests in `test/ui/untrusted-files.spec.js`.

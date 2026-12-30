@@ -47,6 +47,15 @@ function checkFormat({ format }) {
   if (!Number.isInteger(format) || format < 1) throw new Error('"format" must be a whole number from 1');
   if (format > FORMAT) throw new Error(`the model has format ${format}, this depviewer reads up to format ${FORMAT}: use a newer depviewer, or scan again with this one`);
 }
+// The kind and the numbers of a model go into markup as they are, so a file with anything else there is refused (QR-007).
+function checkFields({ nodes, edges }) {
+  const whole = (x, what) => { if (x != null && !Number.isInteger(x)) throw new Error(`${what} must be a whole number`); };
+  nodes.forEach((d, i) => {
+    if (!hasOwn(LEVEL, d.k)) throw new Error(`node ${i} has the unknown kind "${d.k}"`);
+    whole(d.l, `"l" of node ${i}`); whole(d.loc, `"loc" of node ${i}`);
+  });
+  edges.forEach((e, i) => whole(e[3], `the count of edge ${i}`));
+}
 function readKey(n, key) {
   if (buildKey(n) === null) return null;   // a member
   if (typeof key !== 'string' || !key) throw new Error(`node ${n.i} needs a "key" that is a non-empty string`);
@@ -61,6 +70,7 @@ function load(data) {
   checkFormat(data);
   const keyed = data.format !== undefined;
   const kinds = data.edgeKinds || [];
+  checkFields(data);
   const nodes = data.nodes.map((d, i) => ({ i, key: 'n' + i, n: d.n, k: d.k, line: d.l || 0, loc0: d.loc || 0, test0: !!d.t,
     q: d.q || d.n, path: d.path || '', sep: d.sep || '', v: d.v || '', st: !!d.s, op: null, oc: [] }));
   data.nodes.forEach((d, i) => { if (d.p != null) { nodes[i].op = nodes[d.p]; nodes[d.p].oc.push(nodes[i]); } });

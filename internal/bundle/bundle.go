@@ -134,13 +134,14 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// staleAfter, pollWait and openLock are variables for the tests.
+// staleAfter, pollWait, openLock and chtimes are variables for the tests.
 var (
 	staleAfter = time.Minute
 	pollWait   = 200 * time.Millisecond
 	openLock   = func(path string) (*os.File, error) {
 		return os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	}
+	chtimes = os.Chtimes
 )
 
 // Once runs setup in dir until it succeeds once: then it writes the done marker, and later calls
@@ -196,6 +197,8 @@ func lock(path string, note func(string)) (func(), error) {
 }
 
 // touching refreshes the lock's time until the returned function stops it and removes the lock.
+// When Chtimes fails (a filesystem without support, ISS-203), a write to the file refreshes the
+// time instead, so a second scan does not break the lock of a setup that is still running.
 func touching(path string) func() {
 	stop, stopped := make(chan struct{}), make(chan struct{})
 	go func() {
@@ -207,7 +210,14 @@ func touching(path string) func() {
 			case <-stop:
 				return
 			case now := <-tick.C:
-				_ = os.Chtimes(path, now, now)
+				if chtimes(path, now, now) != nil {
+					// A write refreshes the mtime on filesystems without Chtimes. The lock's
+					// content is never read, so a byte does no harm.
+					if f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0o644); err == nil {
+						_, _ = f.Write([]byte{' '})
+						_ = f.Close()
+					}
+				}
 			}
 		}
 	}()
