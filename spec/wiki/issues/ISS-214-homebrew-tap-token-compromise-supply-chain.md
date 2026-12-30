@@ -72,6 +72,6 @@ nothing, runs in the GitHub environment `homebrew-tap`, and `scripts/tap.sh` doe
 2. stores a new token with an expiry date there as `HOMEBREW_TAP_TOKEN`,
 3. deletes the repository secret of that name and revokes the old token.
 
-Until then the workflow uses the repository secret. This keeps the token from the build and from
-workflows on branches. Whoever steals the token can still push to the tap, and whoever may push a
+Until step 3 the token is kept from the build only: the workflow uses the repository secret, which a
+workflow on any branch can read. After it, such a workflow cannot read the token either. Whoever steals the token can still push to the tap, and whoever may push a
 version tag can still release.
