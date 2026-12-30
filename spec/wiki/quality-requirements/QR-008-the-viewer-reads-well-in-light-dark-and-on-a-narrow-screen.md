@@ -4,9 +4,9 @@ type: quality-requirement
 title: "The viewer reads well in light, dark and on a narrow screen"
 status: review
 created: 2026-11-27
-updated: 2026-12-23
+updated: 2026-12-30
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-066-chat-redesign-of-the-viewer]]"]
-related: ["[[ISS-012-what-makes-the-viewer-readable-on-a-narrow-screen]]", "[[ISS-017-which-delivered-viewer-requirements-still-lack-a-ui-scenario]]"]
+related: ["[[ISS-012-what-makes-the-viewer-readable-on-a-narrow-screen]]", "[[ISS-017-which-delivered-viewer-requirements-still-lack-a-ui-scenario]]", "[[ISS-218-qr-008-says-red-arcs-lack-a-second-sign]]"]
 tags: [quality-requirement]
 dimensions: [usable]
 priority: should
