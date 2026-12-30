@@ -4,7 +4,7 @@ type: issue
 title: HOMEBREW_TAP_TOKEN compromise would enable supply chain attack
 status: open
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 sources: []
 related: ["[[BB-016-go-scanner-core]]", "[[CC-010-threat-model]]"]
 tags: [issue]
@@ -63,4 +63,15 @@ Mitigations in place:
 4. Use GitHub's immutable releases or attestations to provide a tamper-evident chain from build to
    install.
 
-**Resolution.** Open.
+**Resolution.** Open until the maintainer has moved the token. Decided on 2026-12-29, as a variant of
+option 2 without a reviewer: only the job `tap` of the release workflow has the token. That job builds
+nothing, runs in the GitHub environment `homebrew-tap`, and `scripts/tap.sh` does not store the token.
+`test/checks/release_workflow.py` checks this. To finish, the maintainer:
+
+1. creates the environment `homebrew-tap` and allows only tags `v*` to use it,
+2. stores a new token with an expiry date there as `HOMEBREW_TAP_TOKEN`,
+3. deletes the repository secret of that name and revokes the old token.
+
+Until then the workflow uses the repository secret. This keeps the token from the build and from
+workflows on branches. Whoever steals the token can still push to the tap, and whoever may push a
+version tag can still release.

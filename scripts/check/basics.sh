@@ -80,6 +80,7 @@ fi
 # The rules of CI's change classifier (.github/workflows/check.yml).
 scripts/ci-changes.sh --self-test
 python3 -I scripts/check-workflow.py
+python3 -I test/checks/release_workflow.py   # the token of the Homebrew tap (ISS-214)
 }
 
 step_sizes() {
