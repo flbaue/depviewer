@@ -75,11 +75,18 @@ test('FR-154: after a save and accepting, the check passes and the file is the o
   fs.writeFileSync(other, before);
   expect(check(e, '--baseline', other, '--update-baseline').status).toBe(0);
   expect(read()).toBe(fs.readFileSync(other, 'utf8'));
+});
+
+test('FR-154: a reload shows the new baseline, also after the file was reverted', async ({ page }, info) => {
+  const { file } = await project(page, info, []), before = await why(page).textContent();
+  await start(page).click();
+  await inForm(page, 'Write baseline').click();
+  await expect(text(page)).toContainText('Wrote baseline.json');
   await page.reload();
   await expect(why(page)).toHaveText('There is nothing new to accept.');
   fs.writeFileSync(file, '[]');   // as git checkout does
   await page.reload();
-  await expect(why(page)).toHaveText(`${open} new violations fail the check.`);
+  await expect(why(page)).toHaveText(before);
   await on(start(page));
 });
 
