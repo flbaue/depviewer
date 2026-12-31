@@ -39,6 +39,7 @@ function analyze() {
   // Groups (and subgroups) stay above other siblings, levelized among themselves; External at the bottom.
   const groupsFirst = l => l.filter(c => c.k === 'group').concat(l.filter(c => c.k !== 'group' && c.k !== 'ext-root'), l.filter(c => c.k === 'ext-root'));
   const rank = rulesOrder(curView());
+  if (!rank && st.sort === 'rules') { st.sort = 'levelize'; press('#sort button', b => b.dataset.v === st.sort); }   // the rule for layers is gone
   const start = new Map();   // the order the focus starts with, whatever the user chose since
   let sccN = 0;
   const proc = (parent, kids) => {

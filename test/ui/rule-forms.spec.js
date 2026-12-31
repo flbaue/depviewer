@@ -370,15 +370,32 @@ test('FR-152: a changed form is left only when the user agrees, and a save besid
   await press(page, 'Edit layering');
   await button(page, 'Save').click();
   await expect(text(page)).toContainText('Saved to');
+  await press(page, 'Cancel');
+  await press(page, 'Edit layering');   // a form opened after the save shows a preview again
+  await expect(text(page)).toHaveText('You see what this rule breaks. It is not in the draft yet.');
+  await press(page, 'Warning');
+  const asked = [];
+  page.on('dialog', d => { asked.push(d.message()); d.accept(); });
+  await row(page, 'Core').locator('[data-act=delete]').dispatchEvent('click');   // no rule names it, so the form stays
+  await expect(row(page, 'Core')).toHaveCount(0);
+  expect(asked.filter(m => m.startsWith('Leave'))).toEqual([]);
+  await expect(heading(page)).toHaveText('Edit layering');
+  await expect(body(page).getByRole('button', { name: 'Warning' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('FR-152: choosing Cycles beside an open form leaves a visible order', async ({ page }, info) => {
+test('FR-152: choosing Cycles beside an open form, or deleting the rule for layers, leaves a visible order', async ({ page }, info) => {
   await open(page, info);
   await press(page, 'Edit layering');
   await page.locator('#focus').getByRole('button', { name: 'Cycles' }).click();
   await press(page, 'Cancel');
   await expect(page.locator('#focus').getByRole('button', { name: 'Cycles' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#sort button:not([hidden])[aria-pressed=true]')).toHaveCount(1);
+  const order = page.locator('#sort button:not([hidden])[aria-pressed=true]');
+  await expect(order).toHaveCount(1);
+  await page.locator('#focus').getByRole('button', { name: 'Rules' }).click();
+  await press(page, 'Edit layering');
+  await press(page, 'Delete rule');
+  await expect(list(page)).toHaveCount(2);
+  await expect(order).toHaveCount(1);
 });
 
 test('FR-152: names in rules and groups are shown as text', async ({ page }, info) => {

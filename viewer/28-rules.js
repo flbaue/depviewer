@@ -127,6 +127,7 @@ const NEW_RULE = {
 function openForm(f) {
   form = { view: V.current, back: form ? form.back : st.pick, from: form ? form.from : '', ...f };
   st.pick = null; st.hover = null; entry = null;
+  if (effect.startsWith(' Saved')) effect = '';   // was about an earlier save
   refresh(); showDraft();
   aside.scrollTop = 0;
   focusHeading();
@@ -249,8 +250,8 @@ function groupLoses(v, gid) {
   return [...(n ? [`its ${n} assignment(s) are removed and the elements go back to where they were`] : []), ...(subs ? [`its ${subs} subgroup(s) move up one level`] : [])];
 }
 function deleteGroup(gid) {
-  const v = curView(); if (!v || !mayLeave()) return;
-  if (drafting() && rulesOf(v).some(r => namesGroup(r, gid))) return openForm({ screen: 'delete', gid, answers: new Map() });
+  const v = curView(); if (!v) return;
+  if (drafting() && rulesOf(v).some(r => namesGroup(r, gid))) return mayLeave() ? openForm({ screen: 'delete', gid, answers: new Map() }) : undefined;
   const g = v.groups.find(x => x.id === gid), parts = groupLoses(v, gid);
   if (parts.length && !confirm(`Delete group "${g.name}"? ${parts.join('; ')}.`)) return;
   removeGroup(v, gid);
