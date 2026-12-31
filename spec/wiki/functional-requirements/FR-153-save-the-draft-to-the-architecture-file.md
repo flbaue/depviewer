@@ -42,7 +42,7 @@ The maintainer decided on 2026-12-31 how the user answers ([[SRC-077-chat-design
 
 - **The list** is the one of [[FR-158-review-changes-to-the-architecture-one-by-one]], with the file as it was opened or last saved as the base. *Accept* takes a change into the draft, *Reject* leaves it out. Where both changed the same entry, the choice is *Take the file's* or *Keep mine*.
 - **Each answer is a step** of the draft, with undo and with its effect on the violations. A second *Save* writes the file.
-- **An answer that needs another one** names it, so no invalid mix can arise.
+- **An answer that needs another one** names it first and then gives both, as rejecting does in [[FR-158-review-changes-to-the-architecture-one-by-one]]. So no invalid mix can arise.
 
 ## Acceptance criteria
 
@@ -51,6 +51,8 @@ The maintainer decided on 2026-12-31 how the user answers ([[SRC-077-chat-design
 - [ ] When the file changes outside after opening, *Save* leaves it byte-identical until the user has decided on every change.
 - [ ] When an agent adds a rule while the draft holds a new group, taking the rule and saving gives a file with both.
 - [ ] When an agent changes `exclude` meanwhile, *Save* lists that, and taking it keeps the agent's list.
+- [ ] After two answers, one undo takes back only the second.
+- [ ] When an agent adds a group and a rule that names it, taking only the rule names the group and takes both.
 - [ ] When the file cannot be written, the app says so and keeps the draft.
 
 ## Hierarchy

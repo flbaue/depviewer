@@ -9,7 +9,7 @@ tags: [source]
 source-type: transcript
 origin: "raw/ingested/2026-12-31-design-review-of-m13.md"
 captured: "2026-12-31"
-sha256: 1b8044ee69db800164826c54c6719c9dc1286a44f4262e78069423b3f2ce3494
+sha256: 12b43c430b7eb0c4840c014348903aff2866bc1961c8418c0d6ae277080b92e3
 ingested-pages: ["[[FR-150-open-a-project-in-edit-mode]]", "[[FR-153-save-the-draft-to-the-architecture-file]]", "[[FR-154-accept-violations-in-edit-mode]]", "[[RDM-020-m13-edit-mode]]"]
 ---
 

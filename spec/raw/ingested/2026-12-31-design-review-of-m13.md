@@ -23,3 +23,11 @@ The maintainer then asked for designs of the steps that are already built, marke
 
 3. Should a pull request add the review step to the roadmap entry of m13, with the new wording of FR-150, FR-153 and FR-154? → Yes.
 4. FR-153 changes in two points: each answer becomes its own undo step, and a change that depends on another names it right away. Is that OK? → Yes.
+
+## The wording that answer 3 approves
+
+The agent had written it down before the question, in the document `claude/m13-design-review.md` of the maintainer's Claude project. In short:
+
+- **Design review in the roadmap:** after FR-156 and before the tag. Every screen of edit mode and the viewer is compared with its design, in light, dark and on a phone. For each difference the maintainer decides: fix it, change the design, or write an Issue for a later release. The steps built before they had a design come first.
+- **FR-150 and FR-154:** a missing baseline accepts nothing, the app says that it does not exist, and only *Accept current violations* writes it. A missing folder, or a file that cannot be read or is no baseline, exits 2. `check --baseline` still exits 2 for a missing file.
+- **FR-153:** the list of FR-158 with *Accept*, *Reject*, *Take the file's* and *Keep mine*. Each answer is a step with undo. An answer that needs another one names it, so no invalid mix can arise.
