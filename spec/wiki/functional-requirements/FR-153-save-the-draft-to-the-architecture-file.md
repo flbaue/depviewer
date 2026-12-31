@@ -40,11 +40,11 @@ The maintainer decided on 2026-12-26, when the plan was approved:
 
 The maintainer decided on 2026-12-31 how the user answers ([[SRC-077-chat-design-review-of-m13]]):
 
-- **The list** is the one of [[FR-158-review-changes-to-the-architecture-one-by-one]], with the file as it was opened or last saved as the base. *Accept* takes a change into the draft, *Reject* leaves it out. Where both changed the same entry, the choice is *Take the file's* or *Keep mine*.
+- **The list** is the one of [[FR-158-review-changes-to-the-architecture-one-by-one]], with the file as it was opened or last saved as the base. *Take into my draft* takes a change, *Leave out* does not, and the app says that *Save* then undoes it in the file. Where both changed the same entry, the choice is *Take the file's* or *Keep mine*.
 - **Each answer is a step** of the draft, with undo and with its effect on the violations. A second *Save* writes the file.
 - **An answer that needs another one** names it, so no invalid mix can arise.
 
-> [!assumption] Once it is named, both answers are given together, as rejecting does in [[FR-158-review-changes-to-the-architecture-one-by-one]]. This is the agent's proposal.
+> [!assumption] Once it is named, both answers are given together, as putting back does in [[FR-158-review-changes-to-the-architecture-one-by-one]]. This is the agent's proposal.
 
 ## Acceptance criteria
 

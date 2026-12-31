@@ -24,10 +24,14 @@ The maintainer then asked for designs of the steps that are already built, marke
 3. Should a pull request add the review step to the roadmap entry of m13, with the new wording of FR-150, FR-153 and FR-154? → Yes.
 4. FR-153 changes in two points: each answer becomes its own undo step, and a change that depends on another names it right away. Is that OK? → Yes.
 
+A fresh review of the designs then found that "Accept" has three meanings: keep a change, take one into the draft, and accept violations.
+
+5. Should the review of changes say *Keep change* and *Put back*, and the save conflict *Take into my draft* and *Leave out*, so that *Accept* is only used for the baseline? → The wording should be clear. The agent takes this as a yes to the wording it recommended.
+
 ## The wording that answer 3 approves
 
 The agent had written it down before the question, in two documents of the maintainer's Claude project: `claude/m13-design-review.md` for the roadmap and `claude/m13-flows-design.md` for the requirements. In short:
 
 - **Design review in the roadmap:** after FR-156 and before the tag. Every screen of edit mode and the viewer is compared with its design, in light, dark and on a phone. For each difference the maintainer decides: fix it, change the design, or write an Issue for a later release. The steps built before they had a design come first.
 - **FR-150 and FR-154:** a missing baseline accepts nothing, the app says that it does not exist, and only *Accept current violations* writes it. A missing folder, or a file that cannot be read or is no baseline, exits 2. `check --baseline` still exits 2 for a missing file.
-- **FR-153:** the list of FR-158 with *Accept*, *Reject*, *Take the file's* and *Keep mine*. Each answer is a step with undo. An answer that needs another one names it, so no invalid mix can arise.
+- **FR-153:** the list of FR-158 with *Accept*, *Reject*, *Take the file's* and *Keep mine*. Answer 5 replaces the first two words. Each answer is a step with undo. An answer that needs another one names it, so no invalid mix can arise.
