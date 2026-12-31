@@ -100,14 +100,18 @@ test('FR-154: Cancel writes nothing, and the focus goes back to the button', asy
 });
 
 test('FR-154: a baseline that does not exist yet is written the first time', async ({ page }, info) => {
-  const { file, read } = await project(page, info, null);
+  const { e, file, read } = await project(page, info, null);
   await expect(base(page)).toContainText('baseline.json does not exist yet.');
+  const all = JSON.parse(check(e, '--allow-incomplete', '--format', 'json').stdout).violations.length;
+  expect(all).toBeGreaterThan(0);
+  await expect(why(page)).toHaveText(`${all} violations fail the check.`);   // all count as new
+  await expect(page.locator('#pbody .accepted')).toHaveCount(0);
   await start(page).click();
-  await expect(form(page).getByRole('status')).toContainText(/^\d+ accepted/);
+  await expect(form(page).getByRole('status')).toContainText(`${all} accepted`);
   expect(fs.existsSync(file)).toBe(false);
   await inForm(page, 'Write baseline').click();
   await expect(text(page)).toContainText('Wrote baseline.json');
-  expect(JSON.parse(read()).length).toBeGreaterThan(0);
+  expect(JSON.parse(read()).length).toBe(all);
 });
 
 test('FR-154: code the scan skipped is named and has to be confirmed', async ({ page }, info) => {
