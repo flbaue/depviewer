@@ -15,8 +15,8 @@ edit mode: http://127.0.0.1:41873/?key=GX3V…
 press Ctrl+C to end it
 ```
 
-You change views, groups, assignments and patterns as in the viewer, on a draft. *Save* writes it to the
-architecture file. Edit mode is being built: forms for rules come next (see the [roadmap](roadmap.md)).
+You change views, groups, assignments and patterns as in the viewer, and rules with forms, on a draft. *Save* writes it
+to the architecture file. Edit mode is being built: accepting violations comes next (see the [roadmap](roadmap.md)).
 
 - **Architecture file:** `--rules`, else `architecture.json` in the first folder. When it does not exist, choose
   a start in the page: the draft that [`depviewer init`](drafting.md) would write, or an empty view. You can also
@@ -38,10 +38,29 @@ how many violations the step added and removed. Violations the baseline accepts 
   draft. The other lines count.
 - **Reload and leave:** a reload shows the draft. The browser asks before you reload or leave with unsaved changes.
   Ending `depviewer edit` loses what is not saved.
-- **Groups that rules name** cannot be deleted. The page names the rules: change them in the architecture file first.
 - **Two tabs** share one draft. A step in a tab that shows an old state is not taken, and the tab then shows the draft.
 - **Another model** opened with *⋯ › Open* only shows. Groups you make on it are no part of the draft. Reload the page to
   get back.
+
+## Rules
+
+Without a selection the panel lists the rules of the view, with severity and number of violations. Open a number to see
+the places. The number is the one of `depviewer check`. One place can stand for several violations.
+
+- **Add a rule** with *Add rule*: pick one of the six [kinds](usage.md#rules) and fill in its form.
+- **From the picture:** an arc between two groups offers *Forbid this dependency…*, and a group *May only depend on…*. A
+  view without rules offers *Use this order as layers*, which takes the innermost groups from top to bottom.
+- **Effect first:** while the form is open, depviewer checks this rule alone. The tree and the list *What it breaks* show
+  the result, and the form says how many violations that is, and how many more or fewer than now.
+- **Put into the draft** makes the rule one step, which you can undo. *Cancel* leaves the draft as it is.
+- **A rule that changed meanwhile**, such as in another tab, is not replaced at once. The form says so first.
+- **An invalid rule** never reaches the draft. The form shows the message `check` gives.
+- **A new name** makes the violations that the baseline accepts for the rule count as new. The form says so.
+- **What your code uses today** and an *Allowed dependencies* rule does not list has a button *Allow*.
+
+**Deleting a group that rules name** first lists these rules, and you decide for each: take the group out of the rule, or
+delete the rule. A rule that would be left without a side, a layer or a second group is deleted, and the page says so. A
+rule against cycles in this group alone is deleted, unless you let it check the whole project. All of it is one step.
 
 ## Save
 

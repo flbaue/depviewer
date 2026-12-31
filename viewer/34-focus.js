@@ -5,7 +5,8 @@
 // that closes a cycle. Every other view has the focus Cycles.
 
 const rulesOf = v => v && Array.isArray(v.rules) ? v.rules.filter(r => r && typeof r === 'object') : [];
-const inRules = () => st.focus === 'rules' && rulesOf(curView()).length > 0;
+const rulesFocus = () => st.focus === 'rules' && rulesOf(curView()).length > 0;
+const inRules = () => previewing() || rulesFocus();   // an open form shows what its rule breaks
 
 // The focus a view opens with, or the one the user chose, in the order it starts with.
 function startFocus(focus = 'rules') {
@@ -19,7 +20,7 @@ function startFocus(focus = 'rules') {
 // The order "As in the rules": the rank of a sibling by the first rule for layers (FR-144), or null without one.
 // A parent has the rank of its highest listed subgroup. What the rule does not list stays below, levelized.
 function rulesOrder(v) {
-  const rule = inRules() && rulesOf(v).find(r => r.kind === 'layers' && r.order);
+  const rule = rulesFocus() && rulesOf(v).find(r => r.kind === 'layers' && r.order);
   if (!rule) return null;
   const order = [].concat(rule.order), ranks = new Map(), last = order.length + 1;   // a single group can be a string
   order.forEach((id, i) => {

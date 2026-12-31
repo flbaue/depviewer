@@ -34,7 +34,7 @@ test('FR-150: with an architecture file it opens in its view, with its violation
   const e = await edit(info, { rules: 'test/fixture-architecture.json' });
   await page.goto(e.url);
   expect(await shown(page)).toEqual(scan);
-  expect(await page.locator('#pbody li[data-place]').allTextContents()).toEqual(broken);
+  expect([...new Set(await page.locator('#pbody li[data-place]').allTextContents())]).toEqual(broken);   // at each rule it breaks (FR-152)
   await expect(start(page)).toHaveCount(0);
 });
 

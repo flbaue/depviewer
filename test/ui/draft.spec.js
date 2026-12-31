@@ -11,6 +11,8 @@ const { RULES, NOTIFY, IN_NOTIFY, open, button, text, problem, field, select, pl
 test.describe.configure({ mode: 'parallel' });
 test.afterEach(endAll);
 
+const once = l => [...new Set(l)].sort();   // edit mode lists a place at each rule it breaks (FR-152)
+
 test('FR-151: dragging a package to a group shows the group and violations check reports, without a new scan', async ({ page }, info) => {
   const e = await open(page, info), file = path.join(e.dir, 'architecture.json'), before = fs.readFileSync(file), at = f => info.outputPath(f);
   fs.rmSync(path.join(e.dir, 'src'), { recursive: true });   // a scan would find nothing
@@ -28,7 +30,7 @@ test('FR-151: dragging a package to a group shows the group and violations check
     expect([now.filter(f => !was.includes(f)).length, was.filter(f => !now.includes(f)).length]).toEqual([added, 0]);
     await page.reload();   // opens the same rows as a new page
     await other.goto('file://' + at('draft.html'));
-    expect({ tree: (await tree(page)).sort(), places: await places(page) }).toEqual({ tree: (await tree(other)).sort(), places: await places(other) });
+    expect({ tree: (await tree(page)).sort(), places: once(await places(page)) }).toEqual({ tree: (await tree(other)).sort(), places: once(await places(other)) });
     await button(page, 'Undo').click();
     await expect(text(page)).toHaveText(`No changes. The last step ${added ? `removed ${added} violations` : 'changed no violation'}.`);
   }
@@ -200,14 +202,14 @@ test('FR-151: a view is created, renamed, duplicated, imported and deleted in on
   await expect(text(page)).toHaveText(/^No changes\./);
 });
 
-test('FR-151: a group that a rule names is not deleted, and the rules are named', async ({ page }, info) => {
+test('FR-151: a group that a rule names is not deleted at once, and the rules are named', async ({ page }, info) => {
   await open(page, info);
   await select(page, 'Domain');
-  const said = answer(page);
   await page.locator('#pbody [data-act=delete]').click();
-  expect(await said).toBe('The group "Domain" cannot be deleted, because rules name it: layering, domain-pure. Change them in the architecture file first.');
+  await expect(page.locator('#pbody legend')).toHaveText(['layering', 'domain-pure']);   // rule-forms.spec.js goes on from here (FR-152)
   await expect(row(page, 'Domain')).toBeVisible();
   await expect(text(page)).toHaveText('No changes.');
+  await page.locator('#pbody').getByRole('button', { name: 'Cancel' }).click();
   await select(page, 'Core');   // no rule names it
   const sure = answer(page);
   await page.locator('#pbody [data-act=delete]').click(); await sure;

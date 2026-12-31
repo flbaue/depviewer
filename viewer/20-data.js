@@ -277,22 +277,6 @@ function moveGroup(gid, parentId) {
   saveViews(); rebuild(); refresh();
 }
 
-function deleteGroup(gid) {
-  const v = curView(); if (!v) return;
-  const g = v.groups.find(x => x.id === gid), named = drafting() ? rulesNaming(v, gid) : [];
-  if (named.length) return alert(`The group "${g.name}" cannot be deleted, because rules name it: ${named.join(', ')}. Change them in the architecture file first.`);
-  const n = Object.values(v.assign).filter(x => x === gid).length;
-  const subs = v.groups.filter(x => x.parent === gid);
-  const parts = [];
-  if (n) parts.push(`its ${n} assignment(s) are removed and the elements go back to where they were`);
-  if (subs.length) parts.push(`its ${subs.length} subgroup(s) move up one level`);
-  if (parts.length && !confirm(`Delete group "${g.name}"? ${parts.join('; ')}.`)) return;
-  for (const s of subs) { if (g.parent) s.parent = g.parent; else delete s.parent; }
-  v.groups = v.groups.filter(x => x.id !== gid);
-  for (const k of Object.keys(v.assign)) if (v.assign[k] === gid) delete v.assign[k];
-  saveViews(); rebuild(); refresh();
-}
-
 const isOrigDesc = (d, o) => { for (let a = d; a; a = a.op) if (a === o) return true; return false; };
 // The group an element is in (null: ungrouped) and where that comes from: manual assignments win over
 // pattern assignments ("matched", resolved by the scanner) on the same element, the nearer element wins.

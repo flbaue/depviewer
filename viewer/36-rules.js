@@ -16,7 +16,7 @@ function findPlaces(v) {
   for (const e of D.edges) e.viol = e.hits = e.acc = null;
   if (!inRules()) return;
   const found = new Map(), whole = new Set();   // the violations per pair of elements, and those that count as a whole
-  for (const x of Array.isArray(v.violations) ? v.violations : []) for (const [f, t] of x.edges || []) {
+  for (const x of foundOf(v)) for (const [f, t] of x.edges || []) {
     const k = f + '>' + t, l = found.get(k);
     if (!l) found.set(k, [x]); else if (!l.some(y => y.rule === x.rule && !!y.baselined === !!x.baselined)) l.push(x);
   }

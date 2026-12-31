@@ -51,7 +51,7 @@ func Embed(root *jsonv.Object, nodes []any, violations map[string][]*Violation, 
 			}
 			id, text := view.Get("id").(string)
 			if list, ok := violations[id]; ok && text {
-				view.Set("violations", violationList(list, g))
+				view.Set("violations", ViolationList(list, g))
 			}
 			views = append(views, view)
 		}
@@ -83,7 +83,8 @@ func hasPatterns(view *jsonv.Object) bool {
 	return false
 }
 
-func violationList(list []*Violation, g *Graph) []any {
+// ViolationList is the violations as the viewer gets them, without those it cannot show.
+func ViolationList(list []*Violation, g *Graph) []any {
 	var vl []any
 	for _, v := range list {
 		if x, ok := violationEntry(v, g); ok {

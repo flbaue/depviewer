@@ -4,7 +4,7 @@ type: functional-requirement
 title: Edit rules with forms
 status: draft
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-31
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-31T06:13:13+00:00"
 ---
 
 # Edit rules with forms
@@ -34,6 +34,16 @@ A panel lists the rules of the view with severity and number of violations. Each
 - **Effect first.** While a form is open, it shows how many violations the rule would give, by the core's own check. The user then takes the rule into the draft or cancels.
 - **Invalid rules** are refused with the message `check` gives, and never reach the draft.
 - **Deleting a group** that rules name says which ones, and asks before it changes or deletes them.
+
+The maintainer decided on 2026-12-31, when the plan was approved:
+
+- **Deleting a group** shows a choice per rule: change it or delete it. A rule that would be invalid without the group is deleted, and the app says why. A `no-cycles` rule within that group is deleted unless the user lets it check the whole project. All of it is one step.
+- **The order as layers** takes the innermost groups, from top to bottom as shown.
+- **Numbers** are all violations `check` finds. The accepted ones are named beside them.
+- **The preview** shows only what the rule of the form breaks, in the tree and in the form.
+- **The name** of a rule is suggested and can be changed. If the rule has accepted violations, the form says that they count as new under another name.
+- ***Forbid this dependency*** is offered only when the arc joins exactly two groups and neither is in the other.
+- ***May only depend on…*** starts with the group itself as the only allowed target. The form offers what the code uses today.
 
 ## Acceptance criteria
 

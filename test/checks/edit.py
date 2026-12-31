@@ -104,7 +104,7 @@ for what, args, headers in [
     ("a foreign Host for a start", ("POST", "/start/empty"), {"Host": "evil.example", **header}),
     ("a foreign Origin", ("GET", page), {"Origin": "https://evil.example"}),
     ("a foreign Origin for a start", ("POST", "/start/empty"), {"Origin": "null", **header}),
-    *((f"{what} for {path}", ("POST", path + "?at=0" + more), headers) for path in ("/draft", "/undo", "/redo", "/discard", "/save", "/save/anew", "/take") for what, more, headers in [
+    *((f"{what} for {path}", ("POST", path + "?at=0" + more), headers) for path in ("/draft", "/undo", "/redo", "/discard", "/save", "/save/anew", "/take", "/try") for what, more, headers in [
         ("no key", "", {}), ("the key in the address", "&key=" + e.key, {}), ("a foreign Host", "", {"Host": "evil.example", **header}),
         ("a foreign Origin", "", {"Origin": "https://evil.example", **header})]),
     ("an unknown path", ("GET", "/etc/passwd"), {}),

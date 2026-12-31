@@ -15,7 +15,7 @@ const resetLists = () => { ruleLists = { open: null, all: new Set() }; allCycles
 // The elements that violations name themselves, by rule: code in no group.
 function ungroupedOf(v, accepted) {
   const rules = new Map();
-  for (const x of Array.isArray(v.violations) ? v.violations : []) if (!!x.baselined === accepted) for (const k of x.keys || []) {
+  for (const x of foundOf(v)) if (!!x.baselined === accepted) for (const k of x.keys || []) {
     const o = D.byOKey.get(k); if (!o) continue;
     if (!rules.has(x.rule)) rules.set(x.rule, { severity: x.severity || 'error', items: new Set() });
     rules.get(x.rule).items.add(o);

@@ -132,6 +132,7 @@ func TestSteps(t *testing.T) {
 		"/save?at=3":        "save  3 body",
 		"/save/anew?at=3":   "save anew 3 body",
 		"/take?at=3":        "take  3 body",
+		"/try?at=3":         "try  3 body",
 		"/undo":             "undo  -1 body", // no state has this number, so the app refuses it
 		"/undo?at=x":        "undo  -1 body",
 	} {
@@ -144,7 +145,7 @@ func TestSteps(t *testing.T) {
 
 // TestAnswers: an unknown path and method, and the errors of the app. A refusal carries the draft as it is (FR-151).
 func TestAnswers(t *testing.T) {
-	for path, want := range map[string]int{"/other": 404, "/start/draft": 405, "/draft": 405, "/undo": 405, "/save": 405, "/save/anew": 405, "/take": 405} {
+	for path, want := range map[string]int{"/other": 404, "/start/draft": 405, "/draft": 405, "/undo": 405, "/save": 405, "/save/anew": 405, "/take": 405, "/try": 405} {
 		if res, _, steps := ask("GET", path, withKey("k")); res.StatusCode != want || len(steps) != 0 {
 			t.Errorf("GET %s: %d, want %d", path, res.StatusCode, want)
 		}
