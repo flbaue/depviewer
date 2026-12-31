@@ -35,15 +35,13 @@ function baselineHtml() {
 
 // The page's part of an answer. It waits until the page shows the draft of that answer.
 function takeAccepted(what, r, ok) {
-  hideStrip();
-  if (r.unwritten) { problem = ''; showStrip(r.problem); }
+  if (r.unwritten) { problem = ''; showStrip(r.problem); } else hideStrip();
   if (r.wrote) effect = ` Wrote ${fileName(r.wrote.file)}: ${acceptText(r.wrote)}.`;
   if (what.startsWith('accept')) acceptAnswer = { r, ok };
 }
 function showAccepted() {
   const a = acceptAnswer, open = formOn() && form.screen === 'accept', found = a && a.r.accept;
   acceptAnswer = null;
-  if (!open) hideStrip();
   if (!open) { if (found && !formOn() && !EDIT.unsaved) openForm({ screen: 'accept', found, sure: false, notice: '', from: ACCEPT }); return; }
   if (a && a.r.wrote) closeForm();
   else if (EDIT.unsaved || a && !a.ok) { closeForm(); announce('The draft changed, so this step is closed'); }
@@ -56,8 +54,10 @@ function showAccepted() {
 // What went wrong with the file stands above the tree, with a way to try again. On a phone it stands above the step.
 const stripEl = $('#strip');
 function showStrip(message) {
+  const again = stripEl.contains(document.activeElement);
   stripEl.innerHTML = `<p><b class="red">The baseline was not written.</b> The file is as it was. Your draft is not affected.<br><code>${esc(message)}</code></p><div class="acts"><button data-strip="again">Write it again</button> <button data-strip="close">Close</button></div>`;
   stripEl.hidden = false;
+  if (again) stripEl.querySelector('[data-strip=again]').focus();
 }
 function hideStrip() {
   if (stripEl.hidden) return;
@@ -78,14 +78,13 @@ const placeOfAccepted = x => {
 };
 function pickAccepted(i) {
   const x = form.found.added[i], p = placeOfAccepted(x);
-  if (p && st.pick && st.pick.place === p.key) setPick(null);
-  else if (p) selectPlace(p.key, x.rule);
+  if (form.picked === x && p && st.pick && st.pick.place === p.key) setPick(null);
+  else if (p) { form.picked = x; selectPlace(p.key, x.rule); }
   else { const n = D.byOKey.get(x.key) && shownRow(D.byOKey.get(x.key), x.rule); if (n) reveal(n, true); }
   entry = null;
 }
 
 function writeAccepted() {
-  if (!formOn() || form.screen !== 'accept') return hideStrip();
   if ([asking, ...queue.map(q => q.what)].includes('accept/write')) return;   // a second click
   sendDraft();
   ask('accept/write', JSON.stringify({ id: form.found.id, skipped: form.sure }));
@@ -113,9 +112,9 @@ function acceptHtml() {
   const place = x => {
     const p = placeOfAccepted(x), html = `${esc(x.what)}<span class="where">${esc([x.at.replace(/^.*\//, ''), x.count > 1 ? plural(x.count, 'violation') : ''].filter(Boolean).join(' · '))}</span>`;
     const shows = !phone() && (p || x.view === V.current && x.key && D.byOKey.get(x.key));   // the step hides the tree on a phone
-    return `<li>${shows ? `<button class="ref" ${f_('place', added.indexOf(x))}${p && st.pick && st.pick.place === p.key ? ' aria-current="true"' : ''}>${html}</button>` : html}</li>`;
+    return `<li>${shows ? `<button class="ref" ${f_('place', added.indexOf(x))}${form.picked === x && p && st.pick && st.pick.place === p.key ? ' aria-current="true"' : ''}>${html}</button>` : html}</li>`;
   };
-  return `<h2>${only ? `Drop the old ${only === 1 ? 'entry' : 'entries'}?` : 'Accept the current violations?'}</h2><p>${only ? 'There is nothing new to accept. The file gets shorter.' : n ? 'They no longer fail the check. A new violation still does.' : 'There is nothing to accept yet. The file starts empty, and a new violation fails the check.'}</p>
+  return `<h2>${only ? `Drop the old ${only === 1 ? 'entry' : 'entries'}?` : 'Accept the current violations?'}</h2><p>${only ? 'There is nothing new to accept. The file gets shorter.' : n ? 'They no longer fail the check. A new violation still does.' : still.length || others ? 'The file accepts all current violations already.' : 'There is nothing to accept yet. The file starts empty, and a new violation fails the check.'}</p>
     ${gap ? `<section class="part skipped"><h3>The scan skipped code</h3><ul>${(skipped || [{ module: 'The model does not say which', language: '', reason: '' }]).map(s => `<li>${esc(s.module || '(no name)')}${s.language ? ` (${esc(langLabel(s.language))}): ${esc(s.reason)}` : ''}</li>`).join('')}</ul>
       <p class="help">Violations in this code are not in the numbers. Entries the baseline has for it are dropped, and those violations are new again after the next full scan.</p>${checkHtml('sure', '', form.sure, 'Accept without the skipped code')}</section>` : ''}
     ${n ? `<section class="part"><h3>Newly accepted (${n})</h3>${acceptedByRule(added).map(([rule, l]) => `<details data-by="${esc(rule)}"${shut.has(rule) ? '' : ' open'}><summary><b class="nm">${esc(rule)}</b><span class="cnt">${total(l)}</span></summary><ul class="plain">${cut(l).map(place).join('')}</ul>${moreHtml(l, `added ${rule}`)}</details>`).join('')}</section>` : ''}

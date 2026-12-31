@@ -208,6 +208,7 @@ test('FR-154: a place that would be accepted shows in the tree, with the mouse a
   await places.first().click();
   await expect(places.first()).toHaveAttribute('aria-current', 'true');
   await expect(places.first()).toBeFocused();
+  await expect(form(page).locator('[aria-current]')).toHaveCount(1);   // not the entries of other rules at the same place
   await expect(arcs).toHaveCount(1);
   await page.keyboard.press('Enter');   // a second time clears it
   await expect(arcs).toHaveCount(all);
@@ -247,18 +248,45 @@ for (const width of [1400, 390]) test(`FR-154: a baseline that cannot be written
   await expect(strip).toContainText('The baseline was not written. The file is as it was. Your draft is not affected.');
   await expect(strip).toContainText('read-only');
   await expect(page.locator('#draftProblem')).toHaveText('');
+  await page.evaluate(axe.source);
+  expect(await page.evaluate(() => axe.run('#strip', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }).then(r => r.violations.map(x => x.id)))).toEqual([]);
+  const again = strip.getByRole('button', { name: 'Write it again' }), answer = page.waitForResponse(/\/accept\//);
+  await again.focus();
+  await page.keyboard.press('Enter');
+  await answer;
+  await expect(page.locator('#draft')).not.toHaveAttribute('aria-busy');
+  await page.waitForTimeout(200);   // the answer is painted
+  await expect(again).toBeFocused();   // it failed again
   await strip.getByRole('button', { name: 'Close' }).click();
   await expect(strip).toBeHidden();
   await expect(form(page).locator('h2')).toBeFocused();
   await inForm(page, 'Write baseline').click();
   await expect(strip).toBeVisible();
   expect(read()).toBe('[]');
+  await inForm(page, 'Cancel').click();
+  await expect(strip).toBeHidden();   // it belongs to the step
+  await start(page).click();
+  await inForm(page, 'Write baseline').click();
+  await expect(strip).toBeVisible();
   fs.chmodSync(file, 0o644);
   await strip.getByRole('button', { name: 'Write it again' }).click();
   await expect(strip).toBeHidden();
   await expect(form(page)).toHaveCount(0);
   await expect(text(page)).toContainText('Wrote baseline.json');
   await expect(start(page)).toBeFocused();
+});
+
+test('FR-154: when the file has all violations already, the step says so', async ({ page }, info) => {
+  const { e, file } = await project(page, info, []);
+  await start(page).click();
+  await expect(form(page)).toContainText('Newly accepted');
+  check(e, '--allow-incomplete', '--baseline', file, '--update-baseline');
+  const n = JSON.parse(fs.readFileSync(file, 'utf8')).length;
+  expect(n).toBeGreaterThan(0);
+  await inForm(page, 'Write baseline').click();
+  await expect(form(page)).toContainText('The file accepts all current violations already.');
+  await expect(form(page)).toContainText(`Still accepted (${n})`);
+  await expect(form(page)).not.toContainText('starts empty');
 });
 
 test('FR-154: accepting works with the keyboard', async ({ page }, info) => {

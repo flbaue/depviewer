@@ -122,6 +122,7 @@ function announcePanel() {
 let shown = '', shownPick = null, shownOrigin = null;
 function showPanel() {
   document.body.classList.toggle('forming', formOn());
+  if (!formOn() || form.screen !== 'accept') hideStrip();   // it belongs to that step
   if (formOn()) return paintForm();
   const had = pbody.contains(document.activeElement) ? document.activeElement : null;
   const id = e => e.tagName + JSON.stringify(e.dataset) + (/^(SELECT|TEXTAREA)$/.test(e.tagName) ? '' : e.textContent), was = had && id(had);
