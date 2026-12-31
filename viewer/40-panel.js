@@ -39,7 +39,7 @@ function renderPanel() {
     const a = st.selArc;
     pbody.innerHTML = nav + `<h2>${icon(a.from)}${esc(a.from.n)}</h2><div class="sub" style="margin:2px 0 2px 22px">depends on</div><h2>${icon(a.to)}${esc(a.to.n)}</h2>` +
       `<div class="kv"><span>References</span><span>${a.count}</span>${a.cyc ? `<span>Cycle</span><span class="${inRules() ? '' : 'red'}">yes — the two sides depend on each other</span>` : ''}</div>` +
-      rulesHtml(a.broken) + rulesHtml(a.accepted, 'Accepted in the baseline', 'accepted') +
+      arcRuleHtml(a) + rulesHtml(a.broken) + rulesHtml(a.accepted, 'Accepted in the baseline', 'accepted') +
       `<h3>Dependencies</h3><ul style="padding-left:0">${a.edges.slice(0, 500).map(edgeLi).join('')}</ul>`;
     return;
   }
@@ -47,7 +47,7 @@ function renderPanel() {
   const n = panelRow = st.sel;
   if (!n) {
     const guide = guideShown();
-    pbody.innerHTML = `${startShown() ? startHtml() : ''}${guide ? guideHtml() : ''}${rules ? brokenHtml(v) : '<h2>Overview</h2>' + cyclesHtml()}${differsHtml(v)}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
+    pbody.innerHTML = `${startShown() ? startHtml() : ''}${guide ? guideHtml() : ''}${drafting() && v ? rulesPanel(v) : rules ? brokenHtml(v) : '<h2>Overview</h2>' + cyclesHtml()}${differsHtml(v)}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
       ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files, types or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
@@ -83,7 +83,7 @@ function renderPanel() {
   let gs = groupSelect(n);
   if (n.k === 'group') {
     const v = curView(), g = v.groups.find(x => x.id === n.gid);
-    extra = `<div class="acts"><button data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button data-act="rename">Rename</button><button data-act="delete">Delete</button></div>` + extra;
+    extra = `<div class="acts"><button data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button data-act="rename">Rename</button><button data-act="delete">Delete</button></div>` + groupRulesHtml(v, g) + extra;
     gs = `<span>Parent</span><span><select aria-label="Parent" data-parent="${esc(n.gid)}">${groupOptions(v, g.parent || null, n.gid)}</select></span>`;
     extra += patternsHtml(g);
   }
@@ -99,10 +99,9 @@ function renderPanel() {
 }
 
 function ownViolations(n) {
-  const v = curView();
-  if (!inRules() || !Array.isArray(v.violations)) return [];
+  if (!inRules()) return [];
   const okeys = (n.origins || [n]).map(o => o.okey).filter(Boolean);
-  return v.violations.filter(x => Array.isArray(x.keys) && x.keys.some(k => okeys.includes(k)));
+  return foundOf(curView()).filter(x => Array.isArray(x.keys) && x.keys.some(k => okeys.includes(k)));
 }
 
 // ------------------------------------------------------------------ interaction
@@ -329,7 +328,7 @@ window.addEventListener('drop', ev => {
 });
 
 let raf = 0, lastW = 0;
-new ResizeObserver(() => { if (view.clientWidth === lastW) { renderWindow(false); return drawPins(); } lastW = view.clientWidth; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }).observe(view);
+new ResizeObserver(() => { if (!view.clientWidth) return; if (view.clientWidth === lastW) { renderWindow(false); return drawPins(); } lastW = view.clientWidth; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }).observe(view);
 view.addEventListener('scroll', () => { renderWindow(false); drawPins(); }, { passive: true });
 
 // ?bench: click through the expensive actions once and publish their times in ms, including

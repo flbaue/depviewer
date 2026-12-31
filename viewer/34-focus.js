@@ -5,7 +5,7 @@
 // that closes a cycle. Every other view has the focus Cycles.
 
 const rulesOf = v => v && Array.isArray(v.rules) ? v.rules.filter(r => r && typeof r === 'object') : [];
-const inRules = () => st.focus === 'rules' && rulesOf(curView()).length > 0;
+const inRules = () => previewing() || st.focus === 'rules' && rulesOf(curView()).length > 0;   // an open form shows what its rule breaks
 
 // The focus a view opens with, or the one the user chose, in the order it starts with.
 function startFocus(focus = 'rules') {

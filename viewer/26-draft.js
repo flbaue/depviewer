@@ -32,6 +32,13 @@ function sendDraft() {
   sentViews = text;
   ask('draft', text);
 }
+// One request to the server. Its answer is JSON, also a refusal.
+async function post(what, body) {
+  const r = await fetch(`/${what}?at=${EDIT.at}`, { method: 'POST', body, headers: { 'X-Depviewer-Key': new URLSearchParams(location.search).get('key') || '' } });
+  if (!/json/.test(r.headers.get('Content-Type'))) throw new Error(capital(await r.text()));
+  return { ok: r.ok, status: r.status, json: await r.json() };
+}
+const noAnswer = e => e instanceof TypeError ? 'No answer. Is depviewer edit still running?' : e.message;
 function ask(what, body = '') { queue.push({ what, body }); if (!asking) answerAll(); }
 
 async function answerAll() {
@@ -41,9 +48,8 @@ async function answerAll() {
     const { what, body } = queue.shift();
     asking = what;
     try {
-      const r = await fetch(`/${what}?at=${EDIT.at}`, { method: 'POST', body, headers: { 'X-Depviewer-Key': new URLSearchParams(location.search).get('key') || '' } });
-      if (!/json/.test(r.headers.get('Content-Type'))) throw new Error(capital(await r.text()));
-      answered = await r.json();
+      const r = await post(what, body);
+      answered = r.json;
       moved = moved || !keeps(what) || !r.ok;
       answered.moved = moved;
       if (!r.ok) { lost = lost || queue.some(q => q.what === 'draft'); queue = []; }   // the later steps build on this one
@@ -54,7 +60,7 @@ async function answerAll() {
       Object.assign(EDIT, answered.edit);
     } catch (e) {
       effect = '';
-      problem = e instanceof TypeError ? 'No answer. Is depviewer edit still running?' : e.message;
+      problem = noAnswer(e);
       // Views that have more than the server's stay, and the next step takes them along. Not if an undo before this
       // step has replaced them: settle() shows its views then.
       if (!(answered && answered.moved) && (lost || [what, ...queue.map(q => q.what)].includes('draft'))) {
@@ -67,6 +73,7 @@ async function answerAll() {
   clearTimeout(slow);
   asking = '';
   settle();
+  triedAgain();
 }
 function effectText({ added, removed }) {
   const n = (x, word) => x ? [`${word} ${x} violation${x === 1 ? '' : 's'}`] : [];
@@ -117,7 +124,7 @@ function showDraft() {
   off('#save', !!EDIT.start);
   if (asking) return;
   draftEl.removeAttribute('aria-busy');
-  const text = (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect +
+  const text = previewing() ? 'You see what this rule breaks. It is not in the draft yet.' : (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect +
     (EDIT.rescan ? ' The exclude list is not the one of the scan, so the violations are old. End depviewer edit and start it again after you saved.' : '');
   if ($('#draftText').textContent !== text) $('#draftText').textContent = text;
   if ($('#draftProblem').textContent !== problem) $('#draftProblem').textContent = problem;
@@ -137,7 +144,7 @@ document.addEventListener('keydown', ev => {
 });
 // The server keeps the draft until it ends, also when this asks in vain: a browser does not tell a reload from leaving.
 window.addEventListener('beforeunload', ev => {
-  if (EDIT && (EDIT.unsaved || sentViews === null || asking || st.editing || writing())) ev.preventDefault();
+  if (EDIT && (EDIT.unsaved || sentViews === null || asking || st.editing || writing() || form && form.dirty)) ev.preventDefault();
 });
 
 // The address names the view that shows, so that a reload shows it too.
@@ -150,10 +157,4 @@ function keepView() {
 function keptView(first) {
   const id = new URLSearchParams(location.search).get('view');
   return id === null || (id && !V.views.some(v => v.id === id)) ? first : id || null;
-}
-
-// The rules of the view that name a group. The core takes no rule that names a missing one.
-function rulesNaming(v, gid) {
-  const names = r => [...['order', 'groups', 'within'].flatMap(f => r[f] || []), ...['from', 'to'].flatMap(f => r[f] || []).filter(x => !String(x).startsWith('ext:'))];
-  return rulesOf(v).filter(r => names(r).includes(gid)).map(r => r.id || r.kind);
 }

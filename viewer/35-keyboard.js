@@ -121,6 +121,8 @@ function announcePanel() {
 // its heading gets the focus. Without the focus in the panel, the change is announced.
 let shown = '', shownPick = null, shownOrigin = null;
 function showPanel() {
+  document.body.classList.toggle('forming', formOn());
+  if (formOn()) return paintForm();
   const had = pbody.contains(document.activeElement) ? document.activeElement : null;
   const id = e => e.tagName + JSON.stringify(e.dataset) + (/^(SELECT|TEXTAREA)$/.test(e.tagName) ? '' : e.textContent), was = had && id(had);
   const subject = panelSubject(), origin = st.sel && st.sel.origin;
@@ -151,6 +153,7 @@ document.addEventListener('keydown', ev => {
   // name is edited. From the panel it leads to the tree, or to the overview if an entry there led to the details.
   hideFullName();
   if (closeMenu()) return;
+  if (formOn()) { if (st.pick) setPick(null); return; }   // a form closes with its buttons only, as it can hold much
   if (pbody.parentElement.contains(document.activeElement) && rows.length && !(st.pick && st.pick.viaPanel)) focusTree();
   if (ev.target.id === 'find') clearSearch();
   setPick(null);

@@ -46,6 +46,9 @@ func (a *editApp) show() *shownDraft {
 func (a *editApp) do(s edit.Step) (string, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if s.What == "try" {
+		return a.try(s)
+	}
 	before := a.show()
 	state := jsonv.NewObject()
 	err := a.step(s, state)

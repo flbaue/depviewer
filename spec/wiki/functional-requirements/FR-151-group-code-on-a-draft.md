@@ -4,7 +4,7 @@ type: functional-requirement
 title: Group code on a draft
 status: draft
 created: 2026-12-23
-updated: 2026-12-26
+updated: 2026-12-31
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -39,7 +39,7 @@ The maintainer decided on 2026-12-26, when the plan was approved:
 
 - **A start is a step.** So is a first group without a start. Undo leads back to the two starts of [[FR-150-open-a-project-in-edit-mode]].
 - **Wrong lines** stay in the field. The other lines of the field are taken.
-- **A group that rules name** is not deleted, and the app names the rules, until [[FR-152-edit-rules-with-forms]] offers to change them.
+- **A group that rules name** is not deleted, and the app names the rules, until [[FR-152-edit-rules-with-forms]] offers to change them. It does since 2026-12-31.
 - **A reload** with unsaved changes asks too, because a browser does not tell it from leaving.
 - **Choosing a view** is no step. Importing views is one.
 - **What differs from the file** is not listed in edit mode, and no button takes the file's version, until [[FR-153-save-the-draft-to-the-architecture-file]] and [[FR-158-review-changes-to-the-architecture-one-by-one]] compare both. Undo and *Discard* take their place.

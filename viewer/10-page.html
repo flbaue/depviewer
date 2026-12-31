@@ -281,6 +281,50 @@ body.dragging #arcs path.hit { pointer-events: none; }
 #pbody li .x:hover { color: var(--cyc); }
 #pbody select { max-width: 100%; }
 
+.rules .head, .rform .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rules .rule { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.rule > div { flex: 1; min-width: 0; }
+.rule .count { font-size: 12px; font-weight: 600; padding: 4px 0; }
+#pbody .rule details { border: 0; }
+.offer { margin-top: 12px; }
+.offer .help { margin: 4px 0; }
+.rform { display: flex; flex-direction: column; gap: 14px; min-height: 100%; }
+#pbody:has(.rform) { min-height: 100%; padding-bottom: 0; display: grid; }
+.rform h2, .rform p, #pbody .rform h3, #pbody .rform ul, .rform ol { margin: 0; padding: 0; }
+.rform h2 + .help, .rform .under { margin-top: -11px; }
+.rform fieldset, .rform .field { display: flex; flex-direction: column; gap: 5px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.rform legend, .rform .field > label, .rform .lbl { font-weight: 600; padding: 0; }
+.rform legend { margin-bottom: 5px; }
+.rform fieldset.boxed { border: 1px solid var(--btn-b); border-radius: 6px; padding: 4px 10px 8px; }
+.rform ol, #pbody .rform fieldset ul { list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: inherit; }
+.rform .acts { margin: 0; flex-wrap: wrap; gap: 6px; }
+.rform .acts select, .rform .acts input, .bar .pri { flex: 1; min-width: 0; }
+.rform .chk { display: flex; gap: 8px; min-height: 26px; white-space: normal; }
+.rform .chk input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--accent); }
+.rform .chk .help { display: block; }
+#pbody .rform .line { display: flex; align-items: center; gap: 6px; min-height: 32px; border: 1px solid var(--btn-b); border-radius: 6px; padding: 2px 4px 2px 8px; background: var(--btn); cursor: default; }
+.rform .nm, .rform .use .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rform .grip { color: var(--muted); cursor: grab; letter-spacing: -2px; padding-right: 2px; }
+.rform .x { border-color: transparent; background: none; min-width: 26px; padding: 3px 4px; }
+.rform .sw { width: 14px; height: 14px; border-radius: 4px; flex: none; background: var(--gc, var(--ext)); }
+.rform .seg { align-self: flex-start; }
+.rform input[type=text] { font: inherit; background: var(--btn); color: var(--fg); border: 1px solid var(--btn-b); border-radius: 6px; padding: 3px 8px; width: 100%; }
+.rform input.mono { font: 12px/1.5 ui-monospace, monospace; }
+.rform input[aria-invalid] { border-color: var(--cyc); }
+.rform textarea.prose { font: inherit; white-space: pre-wrap; }
+.rform summary { gap: 6px !important; }
+.rform .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+.rform section:empty, .rform p:empty { display: none; }
+#pbody .rform .use { display: flex; align-items: center; gap: 8px; cursor: default; }
+.kindOf { display: flex; align-items: center; gap: 12px; padding: 10px; text-align: left; }
+.kindOf .help { display: block; } .kindOf code.help { display: inline; }
+.kindOf svg { flex: none; fill: none; stroke: var(--down); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.kindOf .bad { stroke: var(--cyc); }
+.bar { position: sticky; bottom: 0; margin: auto -14px 0; padding: 10px 14px 12px; border-top: 1px solid var(--btn-b); background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+.bar #ruleCount { font-size: 15px; font-weight: 600; }
+.bar .red { font-size: 12px; overflow-wrap: anywhere; }
+.pri { background: var(--accent); border-color: var(--accent); color: var(--on-fg); }
+
 #empty { padding: 40px 24px; color: var(--muted); max-width: 560px; }
 #empty code { background: var(--toolbar); padding: 1px 5px; border-radius: 4px; }
 body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
@@ -293,6 +337,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   main { flex-direction: column; }
   #tree { min-height: 170px; }
   aside { width: auto; flex: 0 1 38vh; border-left: 0; border-top: 1px solid var(--line); }
+  .forming aside { flex-basis: 58vh; }
 }
 @media (max-width: 699px) {
   header { gap: 6px 8px; }
@@ -316,6 +361,11 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   #caps .cap { width: auto; flex: none; max-width: 100%; padding: 0; }
   #focus { flex: none; order: 0; }
   #focus button { min-height: 44px; }
+  .forming :is(header, #draft, #review, #tree) { display: none; }
+  .forming aside { flex: 1; }
+  .rform input[type=text], .rform .chk { min-height: 44px; }
+  .rform .x { min-width: 44px; }
+  .rform .seg { flex: none; align-self: stretch; }
 }
 /* High contrast: the system replaces colours and drops shadows, so rails and lines are drawn anew. */
 @media (max-width: 359px) {
