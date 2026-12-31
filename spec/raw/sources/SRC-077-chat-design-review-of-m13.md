@@ -1,0 +1,27 @@
+---
+id: SRC-077
+type: source
+title: "Chat: Design review of m13"
+status: ingested
+created: 2026-12-31
+updated: 2026-12-31
+tags: [source]
+source-type: transcript
+origin: "raw/ingested/2026-12-31-design-review-of-m13.md"
+captured: "2026-12-31"
+sha256: 1b8044ee69db800164826c54c6719c9dc1286a44f4262e78069423b3f2ce3494
+ingested-pages: ["[[FR-150-open-a-project-in-edit-mode]]", "[[FR-153-save-the-draft-to-the-architecture-file]]", "[[FR-154-accept-violations-in-edit-mode]]", "[[RDM-020-m13-edit-mode]]"]
+---
+
+# Chat: Design review of m13
+
+The maintainer's decisions to end m13 with a design review, to let edit mode start with a baseline that does not exist yet, and to answer a save conflict in the list of [[FR-158-review-changes-to-the-architecture-one-by-one]].
+
+## Closing round
+1. Should a pull request add the review step to the roadmap entry of m13, with the new wording of the three requirements? → Yes.
+2. Each answer in a save conflict becomes its own undo step, and a change that depends on another names it right away. Is that OK? → Yes. This replaces two decisions of 2026-12-26 in [[FR-153-save-the-draft-to-the-architecture-file]]: that the answers together are one step, and that an invalid mix is refused.
+
+## Decisions in the opening round
+- May edit mode start with `--baseline` and a file that does not exist? → Yes, if no other requirement defines it. None does.
+- Does a save conflict use the list of FR-158? → Yes.
+- What ends m13? → A design review.

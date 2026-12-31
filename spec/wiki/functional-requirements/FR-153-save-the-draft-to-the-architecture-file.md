@@ -4,8 +4,8 @@ type: functional-requirement
 title: Save the draft to the architecture file
 status: draft
 created: 2026-12-23
-updated: 2026-12-26
-sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
+updated: 2026-12-31
+sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]", "[[SRC-077-chat-design-review-of-m13]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-26T21:35:05+00:00"
 ---
 
@@ -35,10 +35,14 @@ When the file changed since it was opened or saved, by an agent or an editor, *S
 The maintainer decided on 2026-12-26, when the plan was approved:
 
 - **Format.** The whole file is written with an indent of two spaces, as `depviewer init` does. A file that has the draft's values already is not written.
-- **The answers are a step** of the draft, with undo and with their effect on the violations. A second *Save* writes the file.
-- **An invalid mix** of answers is refused with the message `check` gives, and the list stays, until [[FR-158-review-changes-to-the-architecture-one-by-one]] names the entries that belong together.
 - **A deleted file** is written anew only after the user confirms.
 - **A changed `exclude`** needs a new scan. The app says so and advises to start edit mode again, until [[FR-155-rescan-in-edit-mode]].
+
+The maintainer decided on 2026-12-31 how the user answers ([[SRC-077-chat-design-review-of-m13]]):
+
+- **The list** is the one of [[FR-158-review-changes-to-the-architecture-one-by-one]], with the file as it was opened or last saved as the base. *Accept* takes a change into the draft, *Reject* leaves it out. Where both changed the same entry, the choice is *Take the file's* or *Keep mine*.
+- **Each answer is a step** of the draft, with undo and with its effect on the violations. A second *Save* writes the file.
+- **An answer that needs another one** names it, so no invalid mix can arise.
 
 ## Acceptance criteria
 
