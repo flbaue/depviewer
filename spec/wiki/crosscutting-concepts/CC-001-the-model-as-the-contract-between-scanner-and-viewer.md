@@ -4,9 +4,9 @@ type: crosscutting-concept
 title: The model as the contract between scanner and viewer
 status: accepted
 created: 2026-11-27
-updated: 2026-12-23
+updated: 2026-12-31
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]
-related: ["[[GOAL-004-one-answer-in-every-interface]]", "[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]", "[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]", "[[FR-160-write-the-model-in-one-versioned-format]]", "[[FR-148-say-how-to-complete-a-scan]]"]
+related: ["[[GOAL-004-one-answer-in-every-interface]]", "[[ISS-019-architecture-and-term-pages-still-call-delivered-work-planne]]", "[[ISS-066-the-model-has-no-format-version-and-no-explicit-keys]]", "[[FR-160-write-the-model-in-one-versioned-format]]", "[[FR-148-say-how-to-complete-a-scan]]", "[[ISS-219-the-model-contract-does-not-say-that-the-viewer-refuses-an-u]]"]
 tags: [crosscutting-concept]
 category: domain
 applies-to: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]", "[[BB-014-query-commands]]"]
