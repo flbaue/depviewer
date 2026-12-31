@@ -11,7 +11,9 @@ import (
 // (spec/wiki/functional-requirements/FR-154-accept-violations-in-edit-mode.md).
 type Place struct {
 	View, Rule, What, At string
-	Count                int // the violations there
+	Count                int    // the violations there
+	Edge                 []any  // a reference of the first one, as the viewer gets it (embed.go)
+	Key                  string // or the code in no group
 }
 
 // Places groups violations by what they are about, in the order of the reports. At is that of the first one.
@@ -26,11 +28,27 @@ func Places(vs []*Violation, g *Graph) []*Place {
 		}
 		if at[k] == nil {
 			at[k] = &Place{View: v.View, Rule: v.Rule, What: placeText(v, g), At: placeAt(v, g)}
+			at[k].Edge, at[k].Key = shownAt(v, g)
 			out = append(out, at[k])
 		}
 		at[k].Count++
 	}
 	return out
+}
+
+// shownAt is where the viewer shows a violation: a pair of node indexes, or a key.
+func shownAt(v *Violation, g *Graph) ([]any, string) {
+	x, ok := violationEntry(v, g)
+	if !ok {
+		return nil, ""
+	}
+	if edges, _ := x.Get("edges").([]any); len(edges) > 0 {
+		pair, _ := edges[0].([]any)
+		return pair, ""
+	}
+	keys, _ := x.Get("keys").([]any)
+	key, _ := keys[0].(string)
+	return nil, key
 }
 
 func placeID(i int, g *Graph) string {

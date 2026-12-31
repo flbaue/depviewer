@@ -52,14 +52,14 @@ test('FR-154: after a save and accepting, the check passes and the file is the o
   await button(page, 'Save').click();
   await on(start(page));
   await expect(base(page)).toContainText('baseline.json accepts 0 violations.');
-  await expect(why(page)).toHaveText(/^\d+ new violations fail the check\. 1 entry of the baseline no longer occurs\.$/);
+  await expect(why(page)).toHaveText(/^\d+ new violations fail the check\.$/);
   const open = parseInt(await why(page).textContent(), 10);
   await start(page).click();
   await expect(form(page).getByRole('heading', { name: 'Accept the current violations?' })).toBeFocused();
   await expect(form(page)).toContainText(`Newly accepted (${open})`);
   await expect(form(page)).toContainText('Order.java → PriceCalculator.java');
   await expect(form(page)).toContainText('com.example.app.Main → com.example.infra.Old');
-  await expect(form(page).getByRole('status')).toContainText(`${open} newly accepted, 1 dropped`);
+  await expect(form(page).getByRole('status')).toContainText(`${open} accepted, 1 dropped`);
   expect(read()).toBe(before);
   await inForm(page, 'Write baseline').click();
   await expect(text(page)).toHaveText(`No changes. Wrote baseline.json: ${open} newly accepted, 1 dropped.`);
@@ -114,12 +114,19 @@ test('FR-154: a baseline that does not exist yet is written the first time', asy
   expect(JSON.parse(read()).length).toBe(all);
 });
 
+test('FR-154: without an architecture file the app says, too, that the baseline does not exist', async ({ page }, info) => {
+  const e = await edit(info, { args: ['--baseline', info.outputPath('none.json')] });
+  await page.goto(e.url);
+  await expect(page.locator('#start')).toBeVisible();
+  await expect(page.locator('#pbody')).toContainText('none.json does not exist yet.');
+});
+
 test('FR-154: code the scan skipped is named and has to be confirmed', async ({ page }, info) => {
   const { e, file, read } = await project(page, info, [OLD], true);
-  await expect(why(page)).toContainText('1 entry of the baseline was not found in this scan.');
   await start(page).click();
   await expect(form(page).locator('.skipped')).toContainText('<b>tool</b> (Go): ');
-  await expect(form(page)).toContainText('Not found in this scan.');
+  await expect(form(page)).toContainText('Not found in this scan. Those in the skipped code may still occur.');
+  await expect(form(page).locator('.skipped')).toContainText('and those violations are new again after the next full scan.');
   const write = inForm(page, 'Write baseline');
   await off(write);
   await write.click({ force: true });
@@ -189,6 +196,69 @@ test('FR-154: a long list shows all entries on demand', async ({ page }, info) =
   await expect(places).toHaveCount(20);
   await inForm(page, 'Show all 25').click();
   await expect(places).toHaveCount(25);
+});
+
+test('FR-154: a place that would be accepted shows in the tree, with the mouse and the keyboard', async ({ page }, info) => {
+  await project(page, info, []);
+  await start(page).click();
+  const places = form(page).getByRole('button', { name: /Order\.java → PriceCalculator\.java/ }), cycle = form(page).getByRole('button', { name: /^cycle / });
+  await expect(places).toHaveCount(2);   // of two rules
+  const arcs = page.locator('#arcs path.arc'), all = await arcs.count();
+  expect(all).toBeGreaterThan(1);
+  await places.first().click();
+  await expect(places.first()).toHaveAttribute('aria-current', 'true');
+  await expect(places.first()).toBeFocused();
+  await expect(arcs).toHaveCount(1);
+  await page.keyboard.press('Enter');   // a second time clears it
+  await expect(arcs).toHaveCount(all);
+  await cycle.focus();
+  await page.keyboard.press('Enter');
+  await expect(cycle).toHaveAttribute('aria-current', 'true');
+  await form(page).locator('summary').first().click();
+  await cycle.click();
+  await expect(form(page).locator('details').first()).not.toHaveAttribute('open');   // what was closed stays closed
+  await inForm(page, 'Write baseline').click();
+  await expect(text(page)).toContainText('Wrote baseline.json');
+});
+
+test('FR-154: when only old entries are left, the step says that it drops them', async ({ page }, info) => {
+  const { e, file, read } = await project(page, info, []);
+  const now = JSON.parse(check(e, '--allow-incomplete', '--format', 'json').stdout).violations.map(v => v.fingerprint);
+  fs.writeFileSync(file, JSON.stringify([...now, OLD]));
+  await page.reload();
+  await expect(why(page)).toHaveText('Nothing new breaks a rule. 1 old entry no longer occurs, so it would be dropped.');
+  await start(page).click();
+  await expect(form(page).locator('h2')).toHaveText('Drop the old entry?');
+  await expect(form(page)).toContainText('There is nothing new to accept. The file gets shorter.');
+  await expect(form(page)).not.toContainText('Newly accepted');
+  await expect(form(page).getByRole('status')).toContainText('1 dropped, nothing new accepted');
+  await inForm(page, 'Write baseline').click();
+  await expect(text(page)).toHaveText('No changes. Wrote baseline.json: 1 dropped.');
+  expect(JSON.parse(read()).sort()).toEqual(now.sort());
+});
+
+for (const width of [1400, 390]) test(`FR-154: a baseline that cannot be written is named above the tree and can be tried again, ${width} pixels wide`, async ({ page }, info) => {
+  await page.setViewportSize({ width, height: 844 });
+  const { file, read } = await project(page, info, []);
+  const strip = page.locator('#strip');
+  fs.chmodSync(file, 0o444);
+  await start(page).click();
+  await inForm(page, 'Write baseline').click();
+  await expect(strip).toContainText('The baseline was not written. The file is as it was. Your draft is not affected.');
+  await expect(strip).toContainText('read-only');
+  await expect(page.locator('#draftProblem')).toHaveText('');
+  await strip.getByRole('button', { name: 'Close' }).click();
+  await expect(strip).toBeHidden();
+  await expect(form(page).locator('h2')).toBeFocused();
+  await inForm(page, 'Write baseline').click();
+  await expect(strip).toBeVisible();
+  expect(read()).toBe('[]');
+  fs.chmodSync(file, 0o644);
+  await strip.getByRole('button', { name: 'Write it again' }).click();
+  await expect(strip).toBeHidden();
+  await expect(form(page)).toHaveCount(0);
+  await expect(text(page)).toContainText('Wrote baseline.json');
+  await expect(start(page)).toBeFocused();
 });
 
 test('FR-154: accepting works with the keyboard', async ({ page }, info) => {

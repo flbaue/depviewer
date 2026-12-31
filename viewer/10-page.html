@@ -86,7 +86,9 @@ textarea[aria-invalid] { border-color: var(--cyc); }
 #draft[hidden] { display: none; }
 #draft span { overflow-wrap: anywhere; min-width: 0; }
 #review { flex: none; max-height: 50vh; overflow: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 12px; overflow-wrap: anywhere; }
-#review[hidden] { display: none; }
+#review[hidden], #strip[hidden] { display: none; }
+#strip { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+#strip p { flex: 1 1 280px; min-width: 0; margin: 0; }
 #review h2 { margin: 0; font-size: 14px; }
 #review p { margin: 4px 0; }
 #review fieldset { min-width: 0; margin: 8px 0; padding: 4px 8px 6px; border: 1px solid var(--btn-b); border-radius: 6px; }
@@ -348,7 +350,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
 }
 @media (max-width: 699px) {
   header { gap: 6px 8px; }
-  header button, #draft button, #review button, #review .picks label, header .btn, header select, header input[type=search], header .chk, #otherEnd,
+  header button, #draft button, #strip button, #review button, #review .picks label, header .btn, header select, header input[type=search], header .chk, #otherEnd,
   aside button, aside select, #pbody summary, #pbody li .ref, .gname { min-height: 44px; }
   header .btn, header .chk { display: flex; align-items: center; }
   #viewMenu .btn, #addGroup, #pbody li .x { min-width: 44px; justify-content: center; }
@@ -450,6 +452,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   <button id="discard" title="Back to the architecture as it was opened or saved. Redo leads forth again">Discard changes</button>
   <span id="draftText" role="status"></span><span id="draftProblem" class="red" role="alert"></span>
 </div>
+<section id="strip" role="alert" hidden></section>
 <section id="review" hidden></section>
 <main>
   <div id="tree">

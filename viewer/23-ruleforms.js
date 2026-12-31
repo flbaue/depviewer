@@ -184,6 +184,7 @@ const FORM_ACTS = {
   remove: dropRule,
   delete: deleteWithRules,
   write: writeAccepted,
+  place: pickAccepted,
   up: g => { const i = listIn(form.rule.order).indexOf(g); moveLayer(i, i - 1); },
   down: g => { const i = listIn(form.rule.order).indexOf(g); moveLayer(i, i + 1); },
   drop: arg => { const at = arg.indexOf(' '), part = arg.slice(0, at), x = arg.slice(at + 1); changeRule(r => setList(r, part, listIn(r[part]).filter(y => y !== x))); },

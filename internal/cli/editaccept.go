@@ -128,11 +128,12 @@ func (a *editApp) writeBaseline(c *acceptance, answer *jsonv.Object) {
 	if err == nil {
 		err = replaceFile(c.run.baseline, []byte(c.text))
 	}
-	if err == nil {
-		c.run.baselineIn, c.run.noBaseline = nil, false
-		err = c.run.readBaseline()
-	}
 	if err != nil {
+		answer.Set("problem", err.Error()).Set("unwritten", true)
+		return
+	}
+	c.run.baselineIn, c.run.noBaseline = nil, false
+	if err := c.run.readBaseline(); err != nil {
 		answer.Set("problem", err.Error())
 		return
 	}
@@ -177,7 +178,13 @@ func (a *editApp) baselineNow() *jsonv.Object {
 func placeList(places []*arch.Place) []any {
 	list := make([]any, len(places))
 	for i, p := range places {
-		list[i] = jsonv.NewObject().Set("view", p.View).Set("rule", p.Rule).Set("what", p.What).Set("at", p.At).Set("count", float64(p.Count))
+		o := jsonv.NewObject().Set("view", p.View).Set("rule", p.Rule).Set("what", p.What).Set("at", p.At).Set("count", float64(p.Count))
+		if p.Edge != nil {
+			o.Set("edge", p.Edge)
+		} else if p.Key != "" {
+			o.Set("key", p.Key)
+		}
+		list[i] = o
 	}
 	return list
 }

@@ -62,6 +62,7 @@ async function answerAll() {
     } catch (e) {
       effect = '';
       problem = noAnswer(e);
+      hideStrip();
       // Views that have more than the server's stay, and the next step takes them along. Not if an undo before this
       // step has replaced them: settle() shows its views then.
       if (!(answered && answered.moved) && (lost || [what, ...queue.map(q => q.what)].includes('draft'))) {
