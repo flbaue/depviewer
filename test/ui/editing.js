@@ -12,7 +12,7 @@ const running = [];
 async function edit(info, { rules, folder = 'fixture', args = [] } = {}) {
   const dir = info.outputPath(folder);
   fs.cpSync(path.join(root, 'test/fixture'), dir, { recursive: true });
-  if (rules) fs.copyFileSync(path.join(root, rules), path.join(dir, 'architecture.json'));
+  if (rules) fs.copyFileSync(path.resolve(root, rules), path.join(dir, 'architecture.json'));
   const p = spawn(path.join(build, 'depviewer-go'), ['edit', '--no-browser', ...args, dir], { env: { DEPVIEWER_KOTLIN: path.join(build, 'tools/kotlinc-2.4.0/kotlinc'), ...process.env,
     DEPVIEWER_HOME: root, DEPVIEWER_JVM_EXTRACTOR: path.join(build, 'classes') } });
   running.push(p);

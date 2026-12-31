@@ -203,26 +203,22 @@ test('FR-152: a group may only depend on what the user allows, external code inc
 });
 
 test('FR-152: options, severity and description are kept, and so is what depviewer does not know', async ({ page }, info) => {
-  const e = await open(page, info), file = path.join(e.dir, 'architecture.json'), own = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const file = info.outputPath('own.json'), own = JSON.parse(fs.readFileSync(path.join(root, RULES), 'utf8'));
   Object.assign(own.views[0].rules[1], { 'x-owner': { team: 'a' }, tests: false });
   fs.writeFileSync(file, JSON.stringify(own));
-  await e.end();
-  const again = require('child_process').spawn(path.join(build, 'depviewer-go'), ['edit', '--no-browser', e.dir], { env: { ...process.env, DEPVIEWER_HOME: root, DEPVIEWER_JVM_EXTRACTOR: path.join(build, 'classes') } });
-  try {
-    await page.goto(await new Promise(done => again.stdout.on('data', d => { const m = /http:\/\/\S+/.exec(d); if (m) done(m[0]); })));
-    await press(page, 'Edit domain-pure');
-    await press(page, 'Warning');
-    await body(page).getByLabel('Why this rule exists (optional)').fill('Because <b>we</b> say so');
-    await body(page).locator('[data-more] summary').click();
-    await body(page).getByLabel('extends').uncheck();
-    await expect(body(page).locator('[data-more]')).toHaveAttribute('open', '');
-    await put(page);
-    await expect(listed(page, 'domain-pure')).toContainText('warning');
-    expect((await rulesNow(page))[1]).toEqual({ ...own.views[0].rules[1], severity: 'warning', description: 'Because <b>we</b> say so', edgeKinds: ['uses', 'implements', 'call', 'new', 'access'] });
-    await press(page, 'Edit domain-pure');
-    await press(page, 'Delete rule');
-    await expect(list(page)).toHaveCount(2);
-  } finally { again.kill('SIGKILL'); }
+  await open(page, info, { rules: file });
+  await press(page, 'Edit domain-pure');
+  await press(page, 'Warning');
+  await body(page).getByLabel('Why this rule exists (optional)').fill('Because <b>we</b> say so');
+  await body(page).locator('[data-more] summary').click();
+  await body(page).getByLabel('extends').uncheck();
+  await expect(body(page).locator('[data-more]')).toHaveAttribute('open', '');
+  await put(page);
+  await expect(listed(page, 'domain-pure')).toContainText('warning');
+  expect((await rulesNow(page))[1]).toEqual({ ...own.views[0].rules[1], severity: 'warning', description: 'Because <b>we</b> say so', edgeKinds: ['uses', 'implements', 'call', 'new', 'access'] });
+  await press(page, 'Edit domain-pure');
+  await press(page, 'Delete rule');
+  await expect(list(page)).toHaveCount(2);
 });
 
 test('FR-152: a view without rules offers its order as layers', async ({ page }, info) => {
@@ -438,7 +434,7 @@ for (const [name, size, scheme] of [['light', { width: 1400, height: 900 }, 'lig
       await press(page, 'Cancel');
     }
     await expect(page.locator('#tree')).toBeVisible();
-    await select(page, 'Domain');
+    await page.getByRole('treeitem', { name: /^Domain\b/ }).locator('.nm').click();   // a wide font shortens the visible name
     await body(page).locator('[data-act=delete]').click();
     await fine();
   });
