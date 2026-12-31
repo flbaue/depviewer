@@ -10,6 +10,9 @@ const { open, button, text, select, RULES, exported, groups } = require('./draft
 
 test.describe.configure({ mode: 'parallel' });
 test.afterEach(endAll);
+const errors = [];
+test.beforeEach(({ page }) => { errors.length = 0; page.on('pageerror', e => errors.push(e.message)); });
+test.afterEach(() => expect(errors).toEqual([]));
 
 const body = page => page.locator('#pbody');
 const press = (page, name) => body(page).getByRole('button', { name, exact: true }).click();
@@ -296,6 +299,86 @@ test('FR-152: a layer is dragged to its place, and a rule that did not change is
   await layers.nth(3).dragTo(layers.nth(0));
   await expect(layers.locator('.nm')).toHaveText(['Domain', 'Application', 'Infrastructure', 'Service']);
   await expect(page.locator('#ruleChange')).toHaveText(/more than in the draft now \(1\)/);
+});
+
+test('FR-152: a form in an old tab never replaces a rule that another tab changed, before the user has seen that', async ({ page, context }, info) => {
+  const e = await open(page, info), other = await context.newPage();
+  await other.goto(e.url);
+  await press(page, 'Edit layering');
+  await press(page, 'Warning');
+  await expect(count(page)).toHaveText(/^1 violation/);
+  await press(other, 'Edit layering');
+  await press(other, 'Move Domain up');
+  await put(other);
+  await expect(text(other)).toContainText('Not saved.');
+  await put(page);
+  await expect(page.locator('#ruleProblem')).toContainText('This rule changed in the draft meanwhile');
+  expect((await rulesNow(other))[0].order).toEqual(['app', 'infra', 'dom', 'svc']);
+  await other.reload();
+  expect((await rulesNow(other))[0]).not.toHaveProperty('severity');
+  await put(page);   // now the user knows
+  await expect(listed(page, 'layering')).toContainText('warning');
+});
+
+test('FR-152: a renamed rule that is changed again before the answer still gets the right number', async ({ page }, info) => {
+  await open(page, info);
+  await press(page, 'Edit layering');
+  await expect(count(page)).toHaveText(/^1 violation/);
+  await page.route('**/try?*', async r => { await new Promise(done => setTimeout(done, 600)); await r.continue(); });
+  await body(page).getByLabel('Name').fill('order');
+  await page.waitForTimeout(300);   // the question about the new name is on its way
+  await press(page, 'Move Domain up');
+  await expect(body(page).getByRole('button', { name: 'Move Domain up' })).toBeFocused();
+  await expect(count(page)).toHaveText(/^7 violations/);
+});
+
+test('FR-152: the question about a group closes when a discard takes the group away', async ({ page }, info) => {
+  await open(page, info);
+  await page.click('#addGroup');
+  await page.keyboard.type('Zed');
+  await page.keyboard.press('Enter');
+  await expect(text(page)).toContainText('Not saved.');
+  await select(page, 'Zed');
+  await press(page, 'May only depend on…');
+  await put(page);
+  await expect(listed(page, 'zed-only')).toBeVisible();
+  await select(page, 'Zed');
+  await body(page).locator('[data-act=delete]').click();
+  await expect(heading(page)).toHaveText('Delete Zed?');
+  await button(page, 'Discard changes').click();
+  await expect(text(page)).toHaveText(/^No changes\./);
+  await expect(heading(page)).toHaveText('One place breaks three rules');
+});
+
+test('FR-152: a changed form is left only when the user agrees, and a save beside it is confirmed', async ({ page }, info) => {
+  await open(page, info);
+  await press(page, 'Edit layering');
+  await press(page, 'Warning');
+  for (const leave of [() => page.locator('#viewSel').selectOption(''), () => row(page, 'Domain').locator('[data-act=delete]').dispatchEvent('click')]) {
+    let asked = '';
+    page.once('dialog', d => { asked = d.message(); d.dismiss(); });
+    await leave();
+    expect(asked).toBe('Leave the form? What you changed in it is lost.');
+    await expect(heading(page)).toHaveText('Edit layering');
+    await expect(page.locator('#viewSel option:checked')).toHaveText('Layers');
+  }
+  await press(page, 'Cancel');
+  await page.click('#addGroup');
+  await page.keyboard.type('Zed');
+  await page.keyboard.press('Enter');
+  await expect(text(page)).toContainText('Not saved.');
+  await press(page, 'Edit layering');
+  await button(page, 'Save').click();
+  await expect(text(page)).toContainText('Saved to');
+});
+
+test('FR-152: choosing Cycles beside an open form leaves a visible order', async ({ page }, info) => {
+  await open(page, info);
+  await press(page, 'Edit layering');
+  await page.locator('#focus').getByRole('button', { name: 'Cycles' }).click();
+  await press(page, 'Cancel');
+  await expect(page.locator('#focus').getByRole('button', { name: 'Cycles' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#sort button:not([hidden])[aria-pressed=true]')).toHaveCount(1);
 });
 
 test('FR-152: names in rules and groups are shown as text', async ({ page }, info) => {

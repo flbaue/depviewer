@@ -124,8 +124,8 @@ function showDraft() {
   off('#save', !!EDIT.start);
   if (asking) return;
   draftEl.removeAttribute('aria-busy');
-  const text = previewing() ? 'You see what this rule breaks. It is not in the draft yet.' : (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect +
-    (EDIT.rescan ? ' The exclude list is not the one of the scan, so the violations are old. End depviewer edit and start it again after you saved.' : '');
+  const rescan = EDIT.rescan ? ' The exclude list is not the one of the scan, so the violations are old. End depviewer edit and start it again after you saved.' : '';
+  const text = previewing() && !effect.startsWith(' Saved') ? 'You see what this rule breaks. It is not in the draft yet.' + rescan : (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect + rescan;
   if ($('#draftText').textContent !== text) $('#draftText').textContent = text;
   if ($('#draftProblem').textContent !== problem) $('#draftProblem').textContent = problem;
 }

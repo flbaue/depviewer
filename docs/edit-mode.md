@@ -53,6 +53,7 @@ the places. The number is the one of `depviewer check`. One place can stand for 
 - **Effect first:** while the form is open, depviewer checks this rule alone. The tree and the list *What it breaks* show
   the result, and the form says how many violations that is, and how many more or fewer than now.
 - **Put into the draft** makes the rule one step, which you can undo. *Cancel* leaves the draft as it is.
+- **A rule that changed meanwhile**, such as in another tab, is not replaced at once. The form says so first.
 - **An invalid rule** never reaches the draft. The form shows the message `check` gives.
 - **A new name** makes the violations that the baseline accepts for the rule count as new. The form says so.
 - **What your code uses today** and an *Allowed dependencies* rule does not list has a button *Allow*.

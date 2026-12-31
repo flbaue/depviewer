@@ -6,14 +6,16 @@
 // checks that rule alone, and the tree shows what it breaks. The rule reaches the draft only with "Put into the draft".
 
 // { screen: 'kinds' | 'rule' | 'delete', view, back: the selection to come back to, from: the button that opened it }
-// 'rule': rule, old: as it is in the draft or null, was: its id, found: { count, accepted, violations } or { problem }, and what
+// 'rule': foundId: the id the rule had when it was checked, notice: what the user must know first, rule, old: as it is in the draft or null, was: its id, found: { count, accepted, violations } or { problem }, and what
 // the user did: dirty, tried (to put it into the draft), typing (`from` or `to`, for external code), ext (its text), more, all.
 // 'delete': gid, answers: the index of a rule -> 'change' or 'drop'.
 let form = null;
 const formOn = () => {
-  if (form && (!drafting() || form.view !== V.current)) form = null;   // another view or model
+  if (form && (!drafting() || form.view !== V.current || form.screen === 'delete' && !curView().groups.some(g => g.id === form.gid))) form = null;   // another view or model, or no group
   return !!form;
 };
+// Asks before something else than its buttons closes a form the user changed.
+const mayLeave = () => !formOn() || !form.dirty || confirm('Leave the form? What you changed in it is lost.');
 const previewing = () => formOn() && form.screen === 'rule';
 // The violations that count now: those of the open form's rule, else those of the view.
 const foundOf = v => { const l = previewing() ? form.found && form.found.violations : v && v.violations; return Array.isArray(l) ? l : []; };
@@ -133,7 +135,7 @@ function openForm(f) {
 const openRule = (rule, old = null, from) => openForm({ screen: 'rule', rule, old, was: old ? old.id : null, ext: 'ext:', ...(from === undefined ? {} : { from }) });
 const newRule = (rule, from) => openRule({ ...rule, id: freshId(rule.id) }, null, from);
 function closeForm(pick = null) {
-  const from = form.from;
+  const from = form && form.from;
   form = null; st.pick = pick; entry = null;
   refresh(); showDraft();
   const b = from && [...pbody.querySelectorAll('[data-r]')].find(x => x.dataset.r === from);
@@ -167,15 +169,20 @@ function tryRule(wait = 0) {
 // While a step waits for its answer nothing is asked: that answer changes the draft, and triedAgain() follows it.
 async function askTry(n) {
   if (!previewing() || asking) return;
-  const f = form;
+  const f = form, id = f.rule.id;
   let found, stale = false;
   try {
     const r = await post('try', JSON.stringify({ view: f.view, was: f.was, rule: f.rule }));
     found = r.json; stale = r.status === 409;
   } catch (e) { found = { problem: noAnswer(e) }; }
   if (n !== tries || form !== f || !formOn()) return;
-  if (stale) { if (!asking) ask('draft', sentViews || ''); return; }   // brings the draft of the other tab, and leaves it as it is
-  f.found = found;
+  if (stale) {
+    if (f.putting) f.notice = 'The draft changed meanwhile. Look at the effect and put the rule in again.';
+    f.putting = false;
+    if (!asking) ask('draft', sentViews || '');   // brings the draft of the other tab, and leaves it as it is
+    return;
+  }
+  f.found = found; f.foundId = id;
   analyze(); draw();
   if (f.putting && !found.problem) return putRule(f);
   f.putting = false;
@@ -185,10 +192,17 @@ async function askTry(n) {
 function triedAgain() {
   if (!formOn()) return;
   const v = curView(), r = form.was === null ? null : rulesOf(v).find(x => x.id === form.was);
-  if (form.screen === 'rule' && form.was !== null && !r || form.screen === 'delete' && !v.groups.some(g => g.id === form.gid)) {
+  if (form.screen === 'rule' && form.was !== null && !r) {
     closeForm();
     announce('The draft changed, so the form is closed');
-  } else if (previewing()) { form.old = r; tryRule(); }
+  } else if (previewing()) {
+    if (r && JSON.stringify(r) !== JSON.stringify(form.old)) {
+      form.putting = false;
+      form.notice = 'This rule changed in the draft meanwhile. Put this one in to replace it, or cancel to keep the other.';
+    }
+    form.old = r;
+    tryRule();
+  }
 }
 
 function putRule(f) {
@@ -235,7 +249,7 @@ function groupLoses(v, gid) {
   return [...(n ? [`its ${n} assignment(s) are removed and the elements go back to where they were`] : []), ...(subs ? [`its ${subs} subgroup(s) move up one level`] : [])];
 }
 function deleteGroup(gid) {
-  const v = curView(); if (!v) return;
+  const v = curView(); if (!v || !mayLeave()) return;
   if (drafting() && rulesOf(v).some(r => namesGroup(r, gid))) return openForm({ screen: 'delete', gid, answers: new Map() });
   const g = v.groups.find(x => x.id === gid), parts = groupLoses(v, gid);
   if (parts.length && !confirm(`Delete group "${g.name}"? ${parts.join('; ')}.`)) return;

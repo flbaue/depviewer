@@ -47,11 +47,12 @@ const opt = (id, key, rebuild) => $(id).addEventListener('change', ev => {
 });
 opt('#optTests', 'tests'); opt('#optExt', 'ext'); opt('#optNest', 'nest'); opt('#optOnly', 'only', true);
 
-$('#viewSel').addEventListener('change', ev => D && switchView(ev.target.value));
+$('#viewSel').addEventListener('change', ev => { if (!D) return; if (mayLeave()) switchView(ev.target.value); else renderViewSel(); });
 $('#addGroup').addEventListener('click', () => addGroup());
 $('#viewMenu').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-m]'); if (!b) return;
   $('#viewMenu').open = false;
+  if (['open', 'import', 'new', 'dup', 'delete'].includes(b.dataset.m) && !mayLeave()) return;
   if (b.dataset.m === 'open') return $('#file').click();
   if (!D) return;
   const v = curView();

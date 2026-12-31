@@ -94,15 +94,15 @@ function missing(r) {
 // Only what the answer of the core changes, so that a field the user writes in stays as it is.
 function paintEffect() {
   if (!$('#ruleCount')) return;
-  const { rule: r, was, old, found } = form, v = curView(), say = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+  const { rule: r, was, old, found, foundId } = form, v = curView(), say = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
   const hint = !form.tried && missing(r), late = form.scopeOpen, ok = found && !found.problem && !hint && !late, mine = listOf(v.violations).filter(x => old && x.rule === was);
-  const items = !ok ? [] : [...M.places.map(p => placeLi(p, r.id, 'hits')), ...M.accepted.map(p => placeLi(p, r.id, 'acc'))]
+  const items = !ok ? [] : [...M.places.map(p => placeLi(p, foundId, 'hits')), ...M.accepted.map(p => placeLi(p, foundId, 'acc'))]
     .concat([false, true].flatMap(a => itemsOf(ungroupedOf(v, a))).map(o => `<li data-o="${esc(o.okey)}"><button class="ref">${icon(o)}${esc(origLabel(o))}<span class="where">in no group</span></button></li>`));
   say('#ruleCount', late ? 'Checking when you leave the field' : hint || (!found ? 'Checking…' : found.problem ? 'Not a valid rule' : countText(found.count, found.accepted, items.length, r.kind)));
   $('#ruleCount').className = ok && found.count > found.accepted && r.severity !== 'warning' ? 'red' : '';
   const diff = ok ? found.count - mine.length : 0;
   say('#ruleChange', !ok ? hint || found && found.problem ? 'Once it is complete, you see what it breaks.' : '' : !old ? 'If you put it into the draft' : diff ? `${Math.abs(diff)} ${diff > 0 ? 'more' : 'fewer'} than in the draft now (${mine.length})` : 'As in the draft now');
-  say('#ruleProblem', !hint && !late && found && found.problem || '');
+  say('#ruleProblem', [form.notice, !hint && !late && found && found.problem].filter(Boolean).join(' '));
   const accepted = mine.filter(x => x.baselined).length;
   say('#idHelp', accepted && r.id !== was ? `${accepted === 1 ? 'Its accepted violation counts' : `Its ${accepted} accepted violations count`} as new under another name.` : '');
   const bad = (id, is) => { const e = $(id); if (e) { if (is) e.setAttribute('aria-invalid', 'true'); else e.removeAttribute('aria-invalid'); } };
@@ -178,7 +178,7 @@ const FORM_ACTS = {
   cancel: () => closeForm(form.back),
   put: () => {
     if (form.typing && !['', 'ext:'].includes(form.ext.trim()) && !takeExt()) return;
-    form.tried = true; form.scopeOpen = false; form.putting = true;
+    form.tried = true; form.scopeOpen = false; form.notice = ''; form.putting = true;
     paintEffect(); tryRule();
   },
   remove: dropRule,
@@ -226,8 +226,8 @@ pbody.addEventListener('click', ev => {
   if (ev.target.closest('[data-more] > summary')) form.more = !ev.target.closest('details').open;
   else if (a) { if (!b.hasAttribute('aria-disabled')) a[0](a[1]); }
   else if (li && !phone()) {
-    if (li.dataset.place) { if (st.pick && st.pick.place === li.dataset.place) setPick(null); else selectPlace(li.dataset.place, form.rule.id); }
-    else { const n = shownRow(D.byOKey.get(li.dataset.o), form.rule.id); if (n) reveal(n, true); }
+    if (li.dataset.place) { if (st.pick && st.pick.place === li.dataset.place) setPick(null); else selectPlace(li.dataset.place, form.foundId); }
+    else { const n = shownRow(D.byOKey.get(li.dataset.o), form.foundId); if (n) reveal(n, true); }
     entry = null;
   }
 });

@@ -17,7 +17,7 @@ lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
 delivery: implemented
-delivery-checked: "2026-12-31T05:46:09+00:00"
+delivery-checked: "2026-12-31T06:13:13+00:00"
 ---
 
 # Edit rules with forms
