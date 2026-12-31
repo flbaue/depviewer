@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 
 	"github.com/flbaue/depviewer/internal/arch"
 	"github.com/flbaue/depviewer/internal/edit"
@@ -115,7 +116,7 @@ func (a *editApp) mayAccept() error {
 		return fmt.Errorf("nothing was accepted, because the architecture file cannot be used as it is now. %w", errors.Unwrap(err))
 	case now.root == nil:
 		return errors.New("the architecture file is gone. Save first")
-	case !arch.Same(now.root, arch.Unresolved(r.arch.Root)):
+	case !arch.Same(arch.Unresolved(now.root), arch.Unresolved(r.arch.Root)):
 		return errors.New("the architecture file changed. Save first, which shows what changed in it")
 	}
 	return nil
@@ -135,15 +136,33 @@ func (a *editApp) writeBaseline(c *acceptance, answer *jsonv.Object) {
 		answer.Set("problem", err.Error())
 		return
 	}
+	a.useBaseline(c.run)
+	a.at++
+	answer.Set("wrote", c.answer)
+}
+
+// useBaseline gives every state of the draft the baseline of this run.
+func (a *editApp) useBaseline(from *checkRun) {
 	steps := make([]*draftState, len(a.steps))
 	for i, s := range a.steps {
 		r := *s.checkRun
-		r.baselineIn, r.inBaseline, r.noBaseline = c.run.baselineIn, c.run.inBaseline, false
+		r.baselineIn, r.inBaseline, r.noBaseline = from.baselineIn, from.inBaseline, from.noBaseline
 		steps[i] = &draftState{&r, s.file}
 	}
 	a.steps, a.shown = steps, nil
-	a.at++
-	answer.Set("wrote", c.answer)
+}
+
+// refreshBaseline takes over a baseline that changed outside the app, such as with Git. One that cannot be read changes
+// nothing here: accept says why.
+func (a *editApp) refreshBaseline() {
+	was, now := a.run(), *a.run().checkRun
+	if !was.given["baseline"] {
+		return
+	}
+	now.baselineIn, now.noBaseline = nil, false
+	if now.readBaseline() == nil && (now.noBaseline != was.noBaseline || !maps.Equal(now.inBaseline, was.inBaseline)) {
+		a.useBaseline(&now)
+	}
 }
 
 // baselineNow is what the page says about the baseline: how many violations it accepts, how many it does not and how many

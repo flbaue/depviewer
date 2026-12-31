@@ -51,6 +51,7 @@ func (a *editApp) do(s edit.Step) (string, error) {
 	if s.What == "try" {
 		return a.try(s)
 	}
+	a.refreshBaseline()
 	before := a.show()
 	state := jsonv.NewObject()
 	err := a.step(s, state)

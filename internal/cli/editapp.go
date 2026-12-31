@@ -48,6 +48,7 @@ func (a *editApp) page() (string, error) {
 	if err != nil {
 		return "", fail("viewer template not found: " + a.template)
 	}
+	a.refreshBaseline()
 	// Before the model is in the page, which could have the marker in a name.
 	html = strings.Replace(html, editMarker, jsonv.Write(a.mode()), 1)
 	return fillTemplate(a.template, html, a.model.text, a.show().views, a.run().arch != nil)

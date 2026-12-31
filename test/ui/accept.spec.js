@@ -77,6 +77,10 @@ test('FR-154: after a save and accepting, the check passes and the file is the o
   expect(read()).toBe(fs.readFileSync(other, 'utf8'));
   await page.reload();
   await expect(why(page)).toHaveText('There is nothing new to accept.');
+  fs.writeFileSync(file, '[]');   // as git checkout does
+  await page.reload();
+  await expect(why(page)).toHaveText(`${open} new violations fail the check.`);
+  await on(start(page));
 });
 
 test('FR-154: Cancel writes nothing, and the focus goes back to the button', async ({ page }, info) => {

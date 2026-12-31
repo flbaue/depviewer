@@ -106,6 +106,7 @@ The section *Baseline* at the end of the rules says how many violations the file
 3. *Write baseline* writes the file, with the bytes of `check --update-baseline`. *Cancel* writes nothing.
 
 - **Undo** does not take the baseline back. Keep the file in Git to see or revert what changed.
+  After you revert it, reload the page.
 - **Skipped code:** the step names what the scan skipped, and you confirm that too. The baseline drops its entries for this
   code, as with `--allow-incomplete`.
 - **When the baseline or the architecture file changed meanwhile**, nothing is written. You see the new numbers, or save

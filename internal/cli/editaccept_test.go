@@ -33,7 +33,7 @@ func newAccepting(t *testing.T, skipped string, baseline ...string) (*drafting, 
 	}
 	r.baselineIn = baseline
 	writeFile(t, base, jsonv.Write(list), 0o644)
-	r.baseline, r.given = base, map[string]bool{"baseline": true}
+	r.baseline, r.newBaseline, r.given = base, true, map[string]bool{"baseline": true}
 	v, err := jsonv.Parse("[" + skipped + "]")
 	must(t, err)
 	d.model.root.Set("format", 1.0).Set("skipped", v)
@@ -271,4 +271,39 @@ func acceptIn(t *testing.T, base, project string, skip bool) {
 	if code != 0 {
 		t.Fatal(errOut)
 	}
+}
+
+// TestAcceptAfterRevert: a baseline changed outside the app, such as with Git, counts from the next step or reload on.
+func TestAcceptAfterRevert(t *testing.T) {
+	d, _, base := newAccepting(t, "")
+	d.take("accept", "")
+	d.writes(false)
+	for _, gone := range []bool{false, true} {
+		if gone {
+			must(t, os.Remove(base))
+		} else {
+			writeFile(t, base, "[]", 0o644)
+		}
+		d.template = filepath.Join(filepath.Dir(base), "t.html")
+		writeFile(t, d.template, "/*DEPS_DATA*/null /*DEPS_VIEWS*/null /*DEPS_EDIT*/null", 0o644)
+		html, err := d.page()
+		must(t, err)
+		hasAll(t, "page", html, `"open":1`, `"accepted":0`, fmt.Sprintf(`"new":%v`, gone))
+	}
+	writeFile(t, base, `["`+nowBroken+`"]`, 0o644)
+	d.take("draft", draftRules)
+	d.take("undo", "")
+	hasAll(t, "answer", jsonv.Write(d.last), `"open":0`, `"accepted":1`)
+	d.effect(0, 0)
+	writeFile(t, base, "{", 0o644)
+	d.take("redo", "")
+	hasAll(t, "a broken file", jsonv.Write(d.last), `"new":false`)
+}
+
+// TestAcceptResolvedFields: fields a file has from a resolved view are no change of it.
+func TestAcceptResolvedFields(t *testing.T) {
+	d, file, _ := newAccepting(t, "")
+	writeFile(t, file, strings.Replace(assigned, `"name": "V"`, `"name": "V", "violations": []`, 1), 0o644)
+	d.take("accept", "")
+	d.offer()
 }
