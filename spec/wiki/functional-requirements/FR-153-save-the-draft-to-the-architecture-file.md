@@ -42,7 +42,9 @@ The maintainer decided on 2026-12-31 how the user answers ([[SRC-077-chat-design
 
 - **The list** is the one of [[FR-158-review-changes-to-the-architecture-one-by-one]], with the file as it was opened or last saved as the base. *Accept* takes a change into the draft, *Reject* leaves it out. Where both changed the same entry, the choice is *Take the file's* or *Keep mine*.
 - **Each answer is a step** of the draft, with undo and with its effect on the violations. A second *Save* writes the file.
-- **An answer that needs another one** names it first and then gives both, as rejecting does in [[FR-158-review-changes-to-the-architecture-one-by-one]]. So no invalid mix can arise.
+- **An answer that needs another one** names it, so no invalid mix can arise.
+
+> [!assumption] Once it is named, both answers are given together, as rejecting does in [[FR-158-review-changes-to-the-architecture-one-by-one]]. This is the agent's proposal.
 
 ## Acceptance criteria
 
