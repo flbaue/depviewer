@@ -4,7 +4,7 @@ type: functional-requirement
 title: Accept violations in edit mode
 status: draft
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-31
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2026-12-31T19:10:56+00:00"
 ---
 
 # Accept violations in edit mode

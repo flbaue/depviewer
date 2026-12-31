@@ -16,7 +16,7 @@ let firstView;           // `current` of a file imported where there is no archi
 // it would bring back what was undone, or what another tab changed.
 const replaced = () => !!(answered && answered.moved) || [asking, ...queue.map(q => q.what)].some(w => w && !keeps(w));
 // Does a step leave the views as the page has them?
-const keeps = what => what === 'draft' || what.startsWith('save');
+const keeps = what => what === 'draft' || /^(save|accept)/.test(what);
 
 // Another model that the user opened in this page is not the project's: its groups are no draft.
 const drafting = () => !!(EDIT && D && D.own);
@@ -54,8 +54,9 @@ async function answerAll() {
       answered.moved = moved;
       if (!r.ok) { lost = lost || queue.some(q => q.what === 'draft'); queue = []; }   // the later steps build on this one
       problem = r.ok ? answered.problem ? `${capital(answered.problem)}.` : '' : r.status === 422 ? `The draft does not take this: ${answered.problem}` : `${capital(answered.problem)}.`;
-      effect = r.ok && !what.startsWith('save') ? effectText(answered) : '';
+      effect = r.ok && !/^(save|accept)/.test(what) ? effectText(answered) : '';
       takeAnswer(what, answered);
+      takeAccepted(what, answered, r.ok);
       for (const k of Object.keys(EDIT)) delete EDIT[k];
       Object.assign(EDIT, answered.edit);
     } catch (e) {
@@ -74,6 +75,7 @@ async function answerAll() {
   asking = '';
   settle();
   triedAgain();
+  showAccepted();
 }
 function effectText({ added, removed }) {
   const n = (x, word) => x ? [`${word} ${x} violation${x === 1 ? '' : 's'}`] : [];

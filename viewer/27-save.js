@@ -13,7 +13,7 @@ function takeAnswer(what, r) {
   if (r.saved) effect = ` Saved to ${r.saved}.`;
   if (r.gone) queueMicrotask(() => { if (confirm(`${r.gone} is gone. Write it anew?`)) draftStep('save/anew'); });
   if (r.changes) showReview(r.changes);
-  else if (what !== 'draft') closeReview();
+  else if (what !== 'draft' && !what.startsWith('accept')) closeReview();
 }
 
 const kindText = { view: 'View', group: 'Group', rule: 'Rule', field: '' };

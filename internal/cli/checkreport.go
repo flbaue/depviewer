@@ -19,7 +19,8 @@ func (r *checkRun) readBaseline() error {
 	if !r.given["baseline"] {
 		return nil
 	}
-	if _, err := os.Stat(r.baseline); r.update && errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Stat(r.baseline); (r.update || r.newBaseline) && errors.Is(err, fs.ErrNotExist) {
+		r.noBaseline = true
 		return nil
 	}
 	v, err := readJSON(r.baseline)
@@ -86,15 +87,16 @@ func (r *checkRun) ours(fp string) bool {
 	return false
 }
 
-// updateBaseline writes the fingerprints of all violations, and keeps those of other views (spec FR-039).
-func (r *checkRun) updateBaseline(all []*arch.Violation, info io.Writer) error {
+// newBaselineText is the baseline with the fingerprints of all violations. It keeps those of other views (spec FR-039).
+// It returns how many it has, and how many of them are kept.
+func (r *checkRun) newBaselineText(all []*arch.Violation) (text string, total, kept int) {
 	fps := map[string]bool{}
 	for _, f := range r.baselineIn {
 		if !r.ours(f) {
 			fps[f] = true
 		}
 	}
-	kept := len(fps)
+	kept = len(fps)
 	for _, v := range all {
 		fps[v.Fingerprint] = true
 	}
@@ -115,10 +117,16 @@ func (r *checkRun) updateBaseline(all []*arch.Violation, info io.Writer) error {
 		sb.WriteByte('\n')
 	}
 	sb.WriteString("]\n")
-	if err := os.WriteFile(r.baseline, []byte(sb.String()), 0o644); err != nil {
+	return sb.String(), len(sorted), kept
+}
+
+// updateBaseline writes the baseline of --update-baseline.
+func (r *checkRun) updateBaseline(all []*arch.Violation, info io.Writer) error {
+	text, total, kept := r.newBaselineText(all)
+	if err := os.WriteFile(r.baseline, []byte(text), 0o644); err != nil {
 		return bad(r.baseline + ": cannot write (" + err.Error() + ")")
 	}
-	msg := fmt.Sprintf("wrote %d fingerprints to %s", len(sorted)-kept, r.baseline)
+	msg := fmt.Sprintf("wrote %d fingerprints to %s", total-kept, r.baseline)
 	if kept > 0 {
 		msg += fmt.Sprintf(" (kept %d of other views)", kept)
 	}
@@ -164,21 +172,27 @@ func (r *checkRun) finish(m *checkModel, f *checkFound, gaps *arch.Gaps, stdout,
 	return code, err
 }
 
+// resolved are the entries of the baseline, of the views this run checks, that no violation has any more.
+func (r *checkRun) resolved(all []*arch.Violation) []string {
+	current := map[string]bool{}
+	for _, v := range all {
+		current[v.Fingerprint] = true
+	}
+	out := []string{}
+	for _, fp := range r.baselineIn {
+		if !current[fp] && r.ours(fp) {
+			out = append(out, fp)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 // report writes the report and returns the exit code. With
 // --changed, it reports only the violations whose source is in a listed file, but the baseline
 // entries it reports as resolved are those no violation of the whole model has (FR-050).
 func (r *checkRun) report(m *checkModel, f *checkFound, gaps *arch.Gaps, stdout io.Writer) (int, error) {
-	current := map[string]bool{}
-	for _, v := range f.all {
-		current[v.Fingerprint] = true
-	}
-	resolved := []string{}
-	for _, fp := range r.baselineIn {
-		if !current[fp] && r.ours(fp) {
-			resolved = append(resolved, fp)
-		}
-	}
-	sort.Strings(resolved)
+	resolved := r.resolved(f.all)
 	vs := f.all
 	if r.given["changed"] {
 		vs = r.touched(m, vs)

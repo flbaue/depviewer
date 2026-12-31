@@ -321,7 +321,14 @@ body.dragging #arcs path.hit { pointer-events: none; }
 .kindOf svg { flex: none; fill: none; stroke: var(--down); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .kindOf .bad { stroke: var(--cyc); }
 .bar { position: sticky; bottom: 0; margin: auto -14px 0; padding: 10px 14px 12px; border-top: 1px solid var(--btn-b); background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
-.bar #ruleCount { font-size: 15px; font-weight: 600; }
+#pbody .rform .plain { list-style: none; padding-left: 16px; overflow-wrap: anywhere; }
+#pbody .rform .plain li { padding: 3px 0; cursor: default; }
+.rform section { display: flex; flex-direction: column; gap: 4px; }
+.rform .skipped { border: 1px solid var(--btn-b); border-radius: 6px; padding: 8px 10px; overflow-wrap: anywhere; }
+#pbody .rform .skipped ul { list-style: none; }
+.base p { margin: 4px 0; overflow-wrap: anywhere; }
+.cmd { font: 12px/1.5 ui-monospace, monospace; border: 1px solid var(--btn-b); border-radius: 6px; padding: 6px 8px; }
+.bar .sum, .bar #ruleCount { font-size: 15px; font-weight: 600; }
 .bar .red { font-size: 12px; overflow-wrap: anywhere; }
 .pri { background: var(--accent); border-color: var(--accent); color: var(--on-fg); }
 

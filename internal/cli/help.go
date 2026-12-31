@@ -221,10 +221,14 @@ const editHelp = `Usage: depviewer edit [options] [<project-dir>...]
   each step. Only Save writes it to the architecture file. If that changed meanwhile, you take or
   reject each change first. A draft that is not saved ends with the command.
 
+  With --baseline you can also accept the current violations of the saved rules. depviewer shows
+  what that adds and drops before it writes the file, as check --update-baseline does.
+
 Options:
   --rules <file>       the architecture file (default: architecture.json in the first folder);
                        it need not exist yet
-  --baseline <file>    show the violations listed in this file as accepted
+  --baseline <file>    show the violations listed in this file as accepted, and write it when you
+                       accept the current ones; it need not exist yet
   --port <n>           the port of the server (default: a free one), e.g. to forward it from a
                        remote machine
   --no-browser         only print the address

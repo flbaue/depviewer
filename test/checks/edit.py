@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Runs depviewer edit and checks what it serves, whom it answers and how it ends (FR-150, FR-151, FR-153, QR-015).
+"""Runs depviewer edit and checks what it serves, whom it answers and how it ends (FR-150, FR-151, FR-153, FR-154, QR-015).
 
 Usage: edit.py <dir> <depviewer>
 
 <dir> holds shop, a copy of the fixture without an architecture file, and plain.html, its viewer; ruled, a copy
-with test/fixture-architecture.json, and ruled.html, the viewer check --out wrote; and broken.json.
+with test/fixture-architecture.json and a baseline.json with one old entry, and ruled.html, the viewer check --out wrote; and broken.json.
 """
 import http.client
 import json
@@ -104,7 +104,7 @@ for what, args, headers in [
     ("a foreign Host for a start", ("POST", "/start/empty"), {"Host": "evil.example", **header}),
     ("a foreign Origin", ("GET", page), {"Origin": "https://evil.example"}),
     ("a foreign Origin for a start", ("POST", "/start/empty"), {"Origin": "null", **header}),
-    *((f"{what} for {path}", ("POST", path + "?at=0" + more), headers) for path in ("/draft", "/undo", "/redo", "/discard", "/save", "/save/anew", "/take", "/try") for what, more, headers in [
+    *((f"{what} for {path}", ("POST", path + "?at=0" + more), headers) for path in ("/draft", "/undo", "/redo", "/discard", "/save", "/save/anew", "/take", "/accept", "/accept/write", "/try") for what, more, headers in [
         ("no key", "", {}), ("the key in the address", "&key=" + e.key, {}), ("a foreign Host", "", {"Host": "evil.example", **header}),
         ("a foreign Origin", "", {"Origin": "https://evil.example", **header})]),
     ("an unknown path", ("GET", "/etc/passwd"), {}),
@@ -152,6 +152,21 @@ after = snapshot("ruled")
 check(json.loads(after.pop("architecture.json")) == rules, "the saved file is not the draft")
 del before["architecture.json"]
 check(after == before, "a save changed another file")
+
+# The numbers of accepting write nothing. Writing changes the baseline and nothing else (FR-154).
+before = snapshot("ruled")
+e = Edit("--no-browser", "--baseline", os.path.join(DIR, "ruled", "baseline.json"), os.path.join(DIR, "ruled"))
+status, body = e.ask("POST", "/accept?at=0", X_Depviewer_Key=e.key)
+offer = json.loads(body).get("accept", {})
+check(status == 200 and offer.get("added") and len(offer["dropped"]) == 1, f"the numbers: {status} {body[-400:]}")
+check(snapshot("ruled") == before, "the numbers changed a file")
+status, body = e.ask("POST", "/accept/write?at=0", json.dumps({"id": offer.get("id"), "skipped": True}), X_Depviewer_Key=e.key)
+check(status == 200 and "wrote" in json.loads(body), f"accepting: {status} {body[-400:]}")
+e.end()
+after = snapshot("ruled")
+check(len(json.loads(after.pop("baseline.json"))) == sum(x["count"] for x in offer.get("added", [])), "the baseline is not what the numbers said")
+del before["baseline.json"]
+check(after == before, "accepting changed another file")
 
 # Both starts, and no file is written.
 before = snapshot("shop")
