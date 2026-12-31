@@ -5,7 +5,7 @@ title: Accept violations in edit mode
 status: draft
 created: 2026-12-23
 updated: 2026-12-31
-sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
+sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]", "[[SRC-077-chat-design-review-of-m13]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -38,6 +38,7 @@ It is a separate action, available only while the draft has no unsaved change, s
 - [ ] The written file is byte-identical to the one `check --update-baseline` writes, with `--allow-incomplete` where the scan skipped code.
 - [ ] With an unsaved change, the action is not available and says why.
 - [ ] Cancelling after the numbers are shown writes nothing.
+- [ ] With `--baseline` naming a file that does not exist, edit mode opens and says so, all violations count as new, and no file is written before *Accept current violations* writes it.
 
 ## Hierarchy
 
