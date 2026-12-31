@@ -72,7 +72,7 @@ function rulesPanel(v) {
   const card = only ? `<div class="card ${only.errors.length ? 'viol' : 'warn'}"><div>${placeName(only)}</div><div class="help">${esc(where(only.edges[0]))}</div><b>${[...only.errors, ...only.warnings].map(x => esc(x.rule)).join(', ')}</b></div>` : '';
   const kept = byRule(v, M.accepted, acceptedApart, 'acc', 'accepted ');
   return `<h2>${title}</h2>${partly ? '<p class="help">The scan is incomplete, so a violation could be missing.</p>' : ''}${card}${rulesSection(v, byRule(v, places, apart, 'hits'))}` +
-    (accepted ? `<section class="accepted"><h3>Accepted in the baseline (${accepted})</h3><div class="deps">${kept.map(r => ruleDetails(r, false)).join('')}</div></section>` : '') + baselineHtml();
+    baselineHtml(accepted ? `<section class="accepted"><h4>Accepted in the baseline (${accepted})</h4><div class="deps">${kept.map(r => ruleDetails(r, false)).join('')}</div></section>` : '');
 }
 
 // ------------------------------------------------------------------ from the picture

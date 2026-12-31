@@ -99,6 +99,7 @@ depviewer edit --baseline baseline.json .
 ```
 
 The section *Baseline* at the end of the rules says how many violations the file accepts and how many it does not.
+It also lists the places the file accepts.
 
 1. *Save* first. The baseline must fit the saved rules, so the button does nothing while the draft has unsaved changes.
 2. *Accept current violations…* lists what the baseline would newly accept, by rule, and which of its entries it would drop.

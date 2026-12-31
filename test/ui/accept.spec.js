@@ -69,6 +69,7 @@ test('FR-154: after a save and accepting, the check passes and the file is the o
   await expect(why(page)).toHaveText('There is nothing new to accept.');
   await expect(base(page)).toContainText(`baseline.json accepts ${open} violations.`);
   await expect(page.locator('#pbody h2')).toHaveText('Nothing new breaks a rule');
+  await expect(base(page).getByRole('heading', { name: /^Accepted in the baseline/ })).toBeVisible();   // the places it accepts
   await expect(page.locator('#arcs path.viol')).toHaveCount(0);
   expect(check(e, '--baseline', file).status).toBe(0);
   const other = info.outputPath('cli.json');

@@ -23,14 +23,14 @@ const entries = n => `${n} ${n === 1 ? 'entry' : 'entries'}`;
 const oldText = n => `Nothing new breaks a rule. ${entries(n).replace(' ', ' old ')} ${D.skipped.length ? `${n === 1 ? 'was' : 'were'} not found in this scan` : `no longer ${n === 1 ? 'occurs' : 'occur'}`}, so ${n === 1 ? 'it' : 'they'} would be dropped.`;
 // Without a view there are no rules to accept violations of, but the user has to know that the file is missing.
 const noBaselineHtml = () => EDIT.baseline && EDIT.baseline.new ? `<p class="help">${esc(fileName(EDIT.baseline.file))} does not exist yet. You can write it once you have saved rules.</p>` : '';
-function baselineHtml() {
+function baselineHtml(places = '') {   // places: the list of those the file accepts
   const b = EDIT.baseline;
   if (!b) return `<section class="base"><h3>Baseline</h3><p>A baseline accepts the violations of today, so that only new ones fail the check. To use one, start edit mode with its file:</p><p class="cmd">depviewer edit --baseline baseline.json</p></section>`;
   const file = esc(fileName(b.file)), off = acceptOff(b), left = b.new ? 'violation' : 'new violation';
   const now = b.open ? b.errors === b.open ? `${plural(b.open, left)} ${b.open === 1 ? 'fails' : 'fail'} the check.` : `${plural(b.open, left)} ${b.open === 1 ? 'is' : 'are'} not accepted yet.` : b.gone ? oldText(b.gone) : 'There is nothing to accept yet. The file starts empty.';
   return `<section class="base"><h3>Baseline</h3><p title="${esc(b.file)}">${b.new ? `${file} does not exist yet. Accept the violations of today to write it. Then only new ones fail the check.` : `${file} accepts ${plural(b.accepted, 'violation')}.`}</p>
     <div class="acts"><button data-r="${ACCEPT}" aria-describedby="baseWhy"${off ? ' aria-disabled="true"' : ''}>Accept current violations…</button></div>
-    <p id="baseWhy" class="help">${off || now}</p></section>`;
+    <p id="baseWhy" class="help">${off || now}</p>${places}</section>`;
 }
 
 // The page's part of an answer. It waits until the page shows the draft of that answer.
