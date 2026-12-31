@@ -27,6 +27,7 @@ The maintainer then asked for designs of the steps that are already built, marke
 A fresh review of the designs then found that "Accept" has three meanings: keep a change, take one into the draft, and accept violations.
 
 5. Should the review of changes say *Keep change* and *Put back*, and the save conflict *Take into my draft* and *Leave out*, so that *Accept* is only used for the baseline? → The wording should be clear. The agent takes this as a yes to the wording it recommended.
+6. Two proposals for a save conflict: when the user takes a rule that needs a group, the app names the group and then takes both. When the user leaves a change out, the app says that *Save* then undoes it in the file. Are both OK? → Yes.
 
 ## The wording that answer 3 approves
 
