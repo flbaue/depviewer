@@ -154,6 +154,22 @@ test('FR-158: a change in a view that the draft has no more brings the whole vie
   expect(read().views.find(v => v.id === was.views[0].id)).toEqual(was.views[0]);
 });
 
+test('FR-158: a changed name of a view that the draft has no more says that the view comes back', async ({ page }, info) => {
+  await project(page, info, (a, v) => { v.name = 'Renamed'; v.groups.find(g => g.id === 'svc').name = 'Service 2'; a.views.push({ id: 'mine', name: 'Mine', groups: [] }); });
+  const sure = answer(page);
+  await menu(page, 'Delete view'); await sure;
+  await changes(page).click();
+  await panel(page).getByRole('button', { name: /^All \(/ }).click();
+  await entry(page, 'View Renamed').click();
+  await expect(panel(page)).toContainText('Your draft does not have the view Renamed any more. Keep change or Put back brings it back.');
+  await act(page, 'Put back').click();
+  await expect(panel(page).getByRole('alert')).toHaveText('Your draft does not have the view Renamed any more, so the group Service 2 must be put back too.');
+  await act(page, 'Cancel').click();
+  await act(page, 'All changes').click();
+  await entry(page, 'View Mine').click();
+  await expect(panel(page)).not.toContainText('does not have the view');
+});
+
 test('FR-158: a committed file that cannot be read is named', async ({ page }, info) => {
   const { dir, file, read } = await project(page, info, agent), now = read();
   fs.writeFileSync(file, '{');
