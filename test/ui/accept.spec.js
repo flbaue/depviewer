@@ -114,6 +114,21 @@ test('FR-154: a baseline that cannot be read any more is named, and the step ope
   expect(good).not.toBe('[]');
 });
 
+test('FR-154: a broken file where none was is named as broken, not as missing', async ({ page }, info) => {
+  const file = path.relative(process.cwd(), info.outputPath('none.json')), missing = 'does not exist yet';
+  for (const rules of [RULES, undefined]) {   // with a view, and the start without an architecture file
+    fs.rmSync(file, { force: true });
+    await page.goto((await edit(info, { rules, folder: rules ? 'with' : 'without', args: ['--baseline', file] })).url);
+    const panel = page.locator('#pbody');
+    await expect(panel).toContainText('none.json ' + missing);
+    fs.writeFileSync(file, '[');
+    await page.reload();
+    await expect(panel).toContainText(`The baseline cannot be used as it is now. ${file}: invalid JSON`);
+    await expect(panel).not.toContainText('none.json ' + missing);
+    await expect(panel).not.toContainText('of the file before');
+  }
+});
+
 test('FR-154: Cancel writes nothing, and the focus goes back to the button', async ({ page }, info) => {
   const { read } = await project(page, info, []);
   await start(page).click();
