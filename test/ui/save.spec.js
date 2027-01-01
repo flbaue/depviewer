@@ -144,16 +144,21 @@ test('FR-153: the numbers say what taking an entry does to the draft', async ({ 
 });
 
 test('FR-153: what a view of the file would break shows before the draft has the view', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
   const { write } = await project(page, info);
   await addGroup(page, 'Mine');
-  write(a => { a.views.push({ id: 'f', name: 'Features', groups: [{ id: 'o', name: 'Orders', match: ['package:com.example.domain.**'] }, { id: 's', name: 'Services', match: ['package:com.example.service.**'] }], rules: [{ id: 'alone', kind: 'forbid', from: 's', to: 'o' }] }); });
+  write(a => { a.views.push({ id: 'f', name: 'Features', groups: [{ id: 'o', name: 'Orders', match: ['package:com.example.domain.**'] }, { id: 's', name: 'Services', match: ['package:com.example.service.**'] }], rules: [{ id: 'alone', kind: 'forbid', from: 's', to: 'o' }, { id: 'all-in', kind: 'no-ungrouped' }] }); });
   await button(page, 'Save').click();
   await act(page, 'Go through them').click();
   await expect(heading(page)).toHaveText('Features');
   await page.locator('#viewSel').selectOption({ label: 'Physical structure' });   // also there
   await expect.poll(() => page.locator('#arcs path.arc.viol').count()).toBeGreaterThan(0);
-  await panel(page).locator('section', { has: page.getByRole('heading', { name: 'Violations it adds' }) }).locator('li button').first().click();
+  await panel(page).locator('section', { has: page.getByRole('heading', { name: 'Violations it adds' }) }).locator('li button', { hasText: '→' }).first().click();
   await expect(page.locator('#labels .lab')).toHaveText(['alone']);
+  await panel(page).locator('li button', { hasText: 'is in no group' }).first().click();
+  await expect(page.locator('.row.sel')).toHaveCount(1);
+  expect(errors).toEqual([]);
 });
 
 test('FR-153: where both changed an entry, the user sees both versions, and picks one or combines them', async ({ page }, info) => {

@@ -109,7 +109,7 @@ function showAllCode() { st.only = false; $('#optOnly').checked = false; build()
 // with this id reports in no group, it is the part that still has none. A rule checks test code only with `tests`.
 function shownRow(o, rule) {
   const v = curView(), tests = rule !== undefined && rulesOf(v).some(r => (r.id || r.kind) === rule && r.tests);
-  const none = rule !== undefined && D.nodes.some(x => UNIT.has(x.k) && (tests || !x.test0) && isOrigDesc(x, o) && !decide(v, x).gid);
+  const none = v && rule !== undefined && D.nodes.some(x => UNIT.has(x.k) && (tests || !x.test0) && isOrigDesc(x, o) && !decide(v, x).gid);
   if (st.only && (none || !findDisplay(o))) showAllCode();
   const n = none && M.nodes.find(x => !x.group && (x === o || x.origins && x.origins.includes(o))) || findDisplay(o);
   if (n && n.hid) { showHidden(n); analyze(); }

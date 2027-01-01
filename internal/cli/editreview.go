@@ -131,14 +131,11 @@ func (a *editApp) states(outside bool) *jsonv.Object {
 	if l == nil {
 		return nil
 	}
-	open, states, left := 0, make([]any, len(l.Changes)), make([]any, len(l.Changes))
+	open, states := 0, make([]any, len(l.Changes))
 	for i, s := range l.States(a.run().arch.Root) {
 		states[i] = a.answerOf(l, i, s, outside)
 		if states[i] == "open" || states[i] == "both" {
 			open++
-		}
-		if l.counted != nil {
-			left[i] = float64(a.stillOpen(l.counted.entries[i].adds))
 		}
 	}
 	o := jsonv.NewObject().Set("id", l.id).Set("open", float64(open)).Set("states", states)
@@ -147,18 +144,30 @@ func (a *editApp) states(outside bool) *jsonv.Object {
 	} else {
 		o.Set("edited", a.bothChanged(l))
 	}
-	switch {
-	case l.counted == nil:
-	case !outside:
-		o.Set("left", left)
-	case a.countTaking(l) == nil:
-		numbers := make([]any, len(l.Changes))
-		for i, n := range l.counted.entries {
-			numbers[i] = a.numbers(jsonv.NewObject(), n)
-		}
-		o.Set("numbers", numbers)
+	if l.counted != nil {
+		a.addNumbers(o, l, outside)
 	}
 	return o
+}
+
+// addNumbers adds to the states of a list with numbers what they are beside the draft: how many of the added violations
+// it has, or what taking each entry of a save does to it.
+func (a *editApp) addNumbers(o *jsonv.Object, l *changeList, outside bool) {
+	list := make([]any, len(l.Changes))
+	if !outside {
+		for i, n := range l.counted.entries {
+			list[i] = float64(a.stillOpen(n.adds))
+		}
+		o.Set("left", list)
+		return
+	}
+	if a.countTaking(l) != nil {
+		return // the page keeps the numbers it has
+	}
+	for i, n := range l.counted.entries {
+		list[i] = a.numbers(jsonv.NewObject(), n)
+	}
+	o.Set("numbers", list)
 }
 
 // stillOpen is how many of these violations the draft has.
