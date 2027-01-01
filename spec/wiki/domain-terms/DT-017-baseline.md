@@ -4,9 +4,9 @@ type: domain-term
 title: Baseline
 status: review
 created: 2026-11-27
-updated: 2026-12-22
+updated: 2027-01-01
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
-related: ["[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]"]
+related: ["[[ISS-026-entity-domain-terms-lack-their-blocks-and-four-concepts-have]]", "[[ISS-221-the-term-baseline-says-it-can-only-shrink]]"]
 tags: [domain-term]
 aliases: [ratchet]
 bounded-context: depviewer
