@@ -223,3 +223,11 @@ test('FR-148: in edit mode the line leads to the causes from a start, a form and
   await expect(line(page)).toHaveText('Scan incomplete: 1 cause');
   await leads();
 });
+
+test('FR-148: on a phone the line covers no control, also beside a short text', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(scanned(info, { skipped: [noSdk], analysis: [] }));
+  const box = await line(page).boundingBox(), below = await page.locator('#viewSel, #open').evaluateAll(l => l.map(e => e.getBoundingClientRect().top));
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  for (const top of below) expect(top).toBeGreaterThanOrEqual(box.y + box.height);
+});
