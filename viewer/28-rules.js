@@ -64,7 +64,7 @@ function rulesSection(v, lists) {
 }
 // The panel without a selection. It lists all rules, not only the broken ones as in a viewer file (39-overview.js).
 function rulesPanel(v) {
-  if (!inRules()) return `<h2>Overview</h2>${cyclesHtml()}${rulesSection(v, [])}${EDIT.baseline ? baselineHtml() : ''}`;
+  if (!inRules()) return `<h2>Overview</h2>${cyclesHtml()}${rulesSection(v, [])}${baselineHtml()}`;
   const apart = ungroupedOf(v, false), ungrouped = itemsOf(apart), places = M.places, acceptedApart = ungroupedOf(v, true), accepted = M.accepted.length + itemsOf(acceptedApart).length;
   const only = places.length === 1 ? places[0] : null, broken = places.length || ungrouped.length;
   const partly = !broken && (D.errors || D.skipped.length || [...languages().values()].some(l => l.errors));

@@ -71,14 +71,16 @@ stripEl.addEventListener('click', ev => {
   if (b.dataset.strip === 'close') hideStrip(); else writeAccepted();
 });
 
-// The place in the tree of what would be accepted: undefined if the view that shows has none.
+// The place in the tree of what would be accepted, if its view shows.
 const placeOfAccepted = x => {
   if (x.view !== V.current || !x.edge || !inRules()) return;
   const same = listOf(curView().violations).filter(y => y.rule === x.rule && !y.baselined && (y.edges || []).some(([f, t]) => f === x.edge[0] && t === x.edge[1]));
   return M.places.find(p => p.edges.some(e => (e.hits || []).some(h => same.includes(h))));
 };
 function pickAccepted(i) {
-  const x = form.found.added[i], p = placeOfAccepted(x);
+  const x = form.found.added[i];
+  if (x.view !== V.current) { form.view = x.view; form.back = null; switchView(x.view); }   // the step stays open
+  const p = placeOfAccepted(x);
   if (form.picked === x && p && st.pick && st.pick.place === p.key) setPick(null);
   else if (p) { form.picked = x; selectPlace(p.key, x.rule); }
   else { const n = D.byOKey.get(x.key) && shownRow(D.byOKey.get(x.key), x.rule); if (n) reveal(n, true); }
@@ -109,16 +111,16 @@ const cut = l => form.all ? l : l.slice(0, LIST_MAX);
 const moreHtml = (l, what) => form.all || l.length <= LIST_MAX ? '' : `<button ${f_('all', what)}>Show all ${l.length}</button>`;
 function acceptHtml() {
   const { file, added, dropped, still, others, skipped } = form.found, gap = !skipped || skipped.length > 0;
-  const n = total(added), only = !n && dropped.length, shut = new Set([...pbody.querySelectorAll('.rform details:not([open])')].map(d => d.dataset.by));
+  const n = total(added), only = !n && dropped.length, shut = new Set([...pbody.querySelectorAll('.rform details:not([open])')].map(d => d.dataset.by)), by = l => `${l[0].view}|${l[0].rule}`;
   const place = x => {
     const p = placeOfAccepted(x), html = `${esc(x.what)}<span class="where">${esc([x.at.replace(/^.*\//, ''), x.count > 1 ? plural(x.count, 'violation') : ''].filter(Boolean).join(' · '))}</span>`;
-    const shows = !phone() && (p || x.view === V.current && x.key && D.byOKey.get(x.key));   // the step hides the tree on a phone
+    const shows = !phone() && V.views.some(v => v.id === x.view) && (x.edge || D.byOKey.get(x.key));   // the step hides the tree on a phone
     return `<li>${shows ? `<button class="ref" ${f_('place', added.indexOf(x))}${form.picked === x && p && st.pick && st.pick.place === p.key ? ' aria-current="true"' : ''}>${html}</button>` : html}</li>`;
   };
   return `<h2>${only ? `Drop the old ${only === 1 ? 'entry' : 'entries'}?` : 'Accept the current violations?'}</h2><p>${only ? 'There is nothing new to accept. The file gets shorter.' : n ? 'They no longer fail the check. A new violation still does.' : still.length || others ? 'The file accepts all current violations already.' : 'There is nothing to accept yet. The file starts empty, and a new violation fails the check.'}</p>
     ${gap ? `<section class="part skipped"><h3>The scan skipped code</h3><ul>${(skipped || [{ module: 'The model does not say which', language: '', reason: '' }]).map(s => `<li>${esc(s.module || '(no name)')}${s.language ? ` (${esc(langLabel(s.language))}): ${esc(s.reason)}` : ''}</li>`).join('')}</ul>
       <p class="help">Violations in this code are not in the numbers. Entries the baseline has for it are dropped, and those violations are new again after the next full scan.</p>${checkHtml('sure', '', form.sure, 'Accept without the skipped code')}</section>` : ''}
-    ${n ? `<section class="part"><h3>Newly accepted (${n})</h3>${acceptedByRule(added).map(([rule, l]) => `<details data-by="${esc(rule)}"${shut.has(rule) ? '' : ' open'}><summary><b class="nm">${esc(rule)}</b><span class="cnt">${total(l)}</span></summary><ul class="plain">${cut(l).map(place).join('')}</ul>${moreHtml(l, `added ${rule}`)}</details>`).join('')}</section>` : ''}
+    ${n ? `<section class="part"><h3>Newly accepted (${n})</h3>${acceptedByRule(added).map(([rule, l]) => `<details data-by="${esc(by(l))}"${shut.has(by(l)) ? '' : ' open'}><summary><b class="nm">${esc(rule)}</b><span class="cnt">${total(l)}</span></summary><ul class="plain">${cut(l).map(place).join('')}</ul>${moreHtml(l, `added ${rule}`)}</details>`).join('')}</section>` : ''}
     ${dropped.length ? `<section class="part"><h3>Dropped (${dropped.length})</h3><p class="help">${gap ? 'Not found in this scan. Those in the skipped code may still occur.' : dropped.length === 1 ? 'It no longer occurs.' : 'They no longer occur.'}</p><ul class="plain">${cut(dropped).map(x => `<li>${esc(x.what)}${x.rule ? `<span class="where">${esc(acceptedByRule([x])[0][0])}</span>` : ''}</li>`).join('')}</ul>${moreHtml(dropped, 'dropped')}</section>` : ''}
     ${still.length || others ? `<section class="part"><h3>Still accepted (${total(still)})</h3><p class="help">${acceptedByRule(still).map(([rule, l]) => `${esc(rule)}: ${total(l)}`).join(', ')}</p>${others ? `<p class="help">${others === 1 ? '1 entry of a view without rules stays' : `${others} entries of views without rules stay`} as ${others === 1 ? 'it is' : 'they are'}.</p>` : ''}</section>` : ''}
     <div class="bar"><div role="status"><div class="sum">${only ? `${only} dropped, nothing new accepted` : acceptText({ ...form.found, new: true })}</div><div class="help">Writes ${esc(fileName(file))} at once. Undo does not take it back.</div></div><p class="red" role="alert">${esc(form.notice)}</p>

@@ -146,6 +146,8 @@ test('FR-154: without --baseline the app names the option', async ({ page }, inf
   await page.goto(e.url);
   await expect(base(page)).toContainText('depviewer edit --baseline baseline.json');
   await expect(start(page)).toHaveCount(0);
+  await page.locator('#focus').getByRole('button', { name: 'Cycles' }).click();
+  await expect(base(page)).toContainText('depviewer edit --baseline baseline.json');
 });
 
 test('FR-154: when the files changed meanwhile nothing is written, and the app says why', async ({ page }, info) => {
@@ -242,6 +244,34 @@ test('FR-154: a place that would be accepted shows in the tree, with the mouse a
   await form(page).locator('summary').first().click();
   await cycle.click();
   await expect(form(page).locator('details').first()).not.toHaveAttribute('open');   // what was closed stays closed
+  await inForm(page, 'Write baseline').click();
+  await expect(text(page)).toContainText('Wrote baseline.json');
+});
+
+test('FR-154: a place shows in the tree also in the focus Cycles, and one of another view switches to it', async ({ page }, info) => {
+  const a = JSON.parse(fs.readFileSync(path.join(root, RULES), 'utf8')), v = a.views.find(x => x.id === 'layers');
+  a.views.push({ ...structuredClone(v), id: 'other', name: 'Other' });
+  const rules = info.outputPath('two.json'), file = info.outputPath('baseline.json');
+  fs.writeFileSync(rules, JSON.stringify(a));
+  fs.writeFileSync(file, '[]');
+  await page.goto((await edit(info, { rules, args: ['--baseline', file] })).url);
+  const arcs = page.locator('#arcs path.arc'), current = form(page).locator('[aria-current]');
+  await page.locator('#focus').getByRole('button', { name: 'Cycles' }).click();
+  await start(page).click();
+  const places = form(page).getByRole('button', { name: /Order\.java → PriceCalculator\.java/ });
+  await expect(places).toHaveCount(4);   // of two rules in two views
+  await places.first().click();
+  await expect(current).toHaveCount(1);
+  await expect(arcs).toHaveCount(1);
+  await form(page).locator('summary').first().click();
+  await places.last().click();
+  await expect(page.locator('#viewSel')).toHaveValue('other');
+  await expect(places.last()).toHaveAttribute('aria-current', 'true');
+  await expect(places.last()).toBeFocused();
+  await expect(current).toHaveCount(1);
+  await expect(arcs).toHaveCount(1);
+  await expect(form(page).locator('details').first()).not.toHaveAttribute('open');   // what was closed stays closed
+  await expect(text(page)).toHaveText('No changes.');
   await inForm(page, 'Write baseline').click();
   await expect(text(page)).toContainText('Wrote baseline.json');
 });

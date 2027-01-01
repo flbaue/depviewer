@@ -103,7 +103,7 @@ It also lists the places the file accepts.
 
 1. *Save* first. The baseline must fit the saved rules, so the button does nothing while the draft has unsaved changes.
 2. *Accept current violations…* lists what the baseline would newly accept, by rule, and which of its entries it would drop.
-   Click a place to see it in the tree. Nothing is written yet.
+   Click a place to see it in the tree, also one of another view. Nothing is written yet.
 3. *Write baseline* writes the file, with the bytes of `check --update-baseline`. *Cancel* writes nothing.
 
 - **Undo** does not take the baseline back. Keep the file in Git to see or revert what changed.
