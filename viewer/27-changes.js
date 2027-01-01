@@ -84,19 +84,22 @@ function effectOf(x) {
 function noteOf(x, i, state) {
   const { left } = standing(), rest = left && left[i], names = (x.with || []).map(j => form.list.entries[j].name), at = (x.added ? x.adds : x.removes || []).length;
   const OWN = { both: 'You changed it too. Pick one version, or combine them.', open: 'Only in the file so far, not in your draft.', taken: 'It is in your draft.', mine: 'You kept your version.', left: 'You left it out. Save then removes it from the file.' };
+  if (viewGone(x)) return `Your draft does not have the view ${x.viewName} any more. ${form.list.outside ? 'Take the file’s' : 'Keep change or Put back'} brings it back.`;
   if (form.list.outside) return x.why ? `${OWN[state]} ${capital(x.why)}.` : OWN[state];
   const with_ = names.length ? `The number is with ${joined(names)}, which ${names.length === 1 ? 'goes' : 'go'} along.` : '';
   const first = { back: 'You put it back. Not saved yet. The number is for the file as it is.', edited: 'You edited it. Not saved yet. The number is for the file as it is.', kept: 'You kept it.' }[state] || '';
   return [first, x.why && `${capital(x.why)}.`, state === 'back' || state === 'edited' ? '' : rest < x.added ? `In the file. Your other decisions leave ${rest} of them in the draft.` : with_ || (at > 1 ? `At ${at} places.` : '')].filter(Boolean).join(' ');
 }
+// Is the entry a part of a view that the draft does not have any more?
+const viewGone = x => (x.kind === 'rule' || x.kind === 'group') && !V.views.some(v => v.id === x.view);
 // An entry that is a rule names what turns with it. Everything else is named by it, unless the entry comes into being.
 // Groups need the group that they or their elements are in.
 function asksHtml(x) {
   const { how, needs } = form.asks, l = needs.map(i => form.list.entries[i]), one = l.length === 1, all = one ? 'both' : `all ${l.length + 1}`;
   const names = joined(l.map(y => `the ${y.kind} ${y.name}`)), goes = how === 'back' ? x.what === 'added' : x.what === 'deleted';
   const must = `${one ? 'it' : 'they'} must be ${{ back: 'put back', keep: 'kept', take: 'taken' }[how]} too`;
-  const verb = (goes ? l : [x]).every(y => y.kind === 'rule') ? 'name' : 'need', gone = x.view != null && !V.views.some(v => v.id === x.view);
-  const text = gone ? `Your draft does not have the view ${x.viewName || x.name} any more, so ${names} ${must.replace(/^\w+ /, '')}.` : goes ? `${names} ${verb}${one ? 's' : ''} this ${x.kind}, so ${must}.` : `It ${verb}s ${names}, so ${must}.`;
+  const verb = (goes ? l : [x]).every(y => y.kind === 'rule') ? 'name' : 'need';
+  const text = viewGone(x) ? `Your draft does not have the view ${x.viewName || x.name} any more, so ${names} ${must.replace(/^\w+ /, '')}.` : goes ? `${names} ${verb}${one ? 's' : ''} this ${x.kind}, so ${must}.` : `It ${verb}s ${names}, so ${must}.`;
   return `<p id="asks" tabindex="-1" role="alert">${esc(capital(text))}</p><div class="acts"><button class="pri" ${f_('sure')}>${{ back: `Put ${all} back`, keep: `Keep ${all}`, take: `Take ${all}` }[how]}</button><button ${f_('unasked')}>Cancel</button></div>`;
 }
 const canEdit = (x, state) => (x.kind === 'rule' || x.kind === 'group') && (!form.list.outside || state === 'both' || state === 'mine') && !!draftOf(x);

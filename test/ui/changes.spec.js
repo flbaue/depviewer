@@ -145,6 +145,7 @@ test('FR-158: a change in a view that the draft has no more brings the whole vie
   await changes(page).click();
   await panel(page).getByRole('button', { name: /^All \(/ }).click();
   await entry(page, 'Group Domain 2').click();
+  await expect(panel(page)).toContainText(/Your draft does not have the view .+ any more\. Keep change or Put back brings it back\./);
   await act(page, 'Put back').click();
   await expect(panel(page).getByRole('alert')).toHaveText(/^Your draft does not have the view .+ any more, so the group Service 2 must be put back too\.$/);
   await act(page, 'Put both back').click();
