@@ -246,6 +246,11 @@ aside { width: 360px; border-left: 1px solid var(--line); background: var(--pane
 #pbody .guide li { cursor: default; padding: 3px 0; }
 #pbody .guide li:hover { background: none; }
 .fold { margin-top: 16px; }
+#start .boxed { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 14px; }
+#start p { overflow-wrap: anywhere; } #start h3 { margin-top: 0; }
+#pbody .next { list-style: none; margin: 0; padding: 0; }
+#pbody .next li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); border-radius: 0; cursor: default; }
+#pbody .next li:hover { background: none; } .next li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; } .next p { margin: 2px 0 0; }
 .badge { display: inline-block; background: var(--cyc); color: var(--on-fg); border-radius: 8px; padding: 0 6px; font-size: 11px; margin-left: 6px; }
 
 select { font: inherit; background: var(--btn); color: var(--fg); border: 1px solid var(--btn-b); border-radius: 6px; padding: 3px 6px; max-width: 180px; }
@@ -372,6 +377,8 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   #focus button { min-height: 44px; }
   .forming :is(header, #draft, #tree) { display: none; }
   .forming.reviewing #draft { display: flex; }
+  .starting :is(header, #draft.idle, #tree) { display: none; }
+  .starting aside { flex: 1; }
   .reviewing #draft :is(#redo, #discard, #rescan, #changes, #showResult) { display: none; }
   .forming aside { flex: 1; }
   .rform input[type=text], .rform .chk { min-height: 44px; }

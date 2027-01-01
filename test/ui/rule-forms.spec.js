@@ -107,6 +107,7 @@ test('FR-152: cancelling a form leaves the draft and its steps unchanged', async
 test('FR-152: the rule against cycles that init writes can be changed to files', async ({ page }, info) => {
   await open(page, info, {});
   await page.getByRole('button', { name: 'Start with a draft' }).click();
+  await press(page, 'Overview');   // from the next steps to the rules (FR-150)
   await press(page, 'Edit no-cycles');
   await expect(body(page).getByRole('button', { name: 'Packages', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await press(page, 'Files');

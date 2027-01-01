@@ -110,6 +110,7 @@ function settle() {
       renderViewSel();
     }
     sentViews = viewsText();
+    if (moved && startShown()) st.pick = null;   // an undo leads back to the choice
     if (V.current !== was) { st.pick = null; startFocus(); build(); expandTo(st.level); } else rebuildOpen(had);
     keepView();
     refresh();
@@ -134,6 +135,7 @@ function showDraft() {
   if ($('#changes').textContent !== changes) $('#changes').textContent = changes;
   off('#undo', !EDIT.undo && !unsent); off('#redo', !EDIT.redo); off('#discard', !EDIT.unsaved && !unsent);
   off('#save', !!EDIT.start);
+  draftEl.classList.toggle('idle', !problem && !EDIT.redo);   // nothing a phone must show before a start
   if (asking) return;
   draftEl.removeAttribute('aria-busy');
   const rescan = EDIT.rescan ? ' The exclude list is not the one of the scan, so the violations are old. Rescan to see what it changes.' : '';

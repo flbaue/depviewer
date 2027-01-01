@@ -28,6 +28,7 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
 - `internal/edit` is the server of `depviewer edit` ([BB-018](../spec/wiki/building-blocks/BB-018-edit-server.md)). `ServeHTTP` checks the key, `Host` and
   `Origin` before it looks at the path: add a path only behind that check, and a row to `internal/edit/server_test.go`
   ([QR-015](../spec/wiki/quality-requirements/QR-015-edit-mode-answers-only-its-own-browser-tab.md)). It listens on `127.0.0.1` only, and no option changes that.
+  The two starts are in `internal/cli/editstart.go` ([FR-150](../spec/wiki/functional-requirements/FR-150-open-a-project-in-edit-mode.md)).
   The draft is in `internal/cli/editdraft.go` ([FR-151](../spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md)): each state is a `checkRun` that never changes, and each step names the
   number of the state its page shows (`at`), so that an old tab cannot overwrite a newer draft.
   `internal/cli/edittry.go` checks one rule on that state for an open form ([FR-152](../spec/wiki/functional-requirements/FR-152-edit-rules-with-forms.md)) and never makes a new state.

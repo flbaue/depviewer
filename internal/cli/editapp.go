@@ -5,8 +5,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/flbaue/depviewer/internal/arch"
-	"github.com/flbaue/depviewer/internal/edit"
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
@@ -18,7 +16,7 @@ type editApp struct {
 	mu       sync.Mutex
 	model    *checkModel
 	template string
-	proposal *jsonv.Object // what init would write, nil when there is no code to draft from
+	proposal *proposal     // what init would write, nil when there is no code to draft from
 	steps    []*draftState // the states of the draft, from the opened or saved one on. Without an architecture arch is nil
 	pos      int           // the state that counts
 	at       int           // its number in the session. Each step gives a new one, also an undo
@@ -42,9 +40,7 @@ func newEditApp(r *checkRun, m *checkModel, template string, since sinceOptions)
 		reviewing: reviewing{readBase: since.base, opened: first.file, kept: map[string]bool{}, lists: map[bool]*changeList{}}}
 	a.refreshBase()
 	if r.arch == nil {
-		if d := arch.NewDraft(m.graph, r.scan.exclude); d != nil {
-			a.proposal = d.Root
-		}
+		a.propose()
 	}
 	return a
 }
@@ -64,6 +60,7 @@ func (a *editApp) page() (string, error) {
 
 // mode is what the page knows about the draft: the number of its state, whether there is a step back and forth, and
 // the starts while there is no architecture. rescan: the scan had other globs in exclude. baseline: only with --baseline.
+// next: the next steps after the start with a draft, with the groups that share a layer.
 // scan is the number of the model, and scanning says that a rescan runs or waits to be shown.
 func (a *editApp) mode() *jsonv.Object {
 	m := jsonv.NewObject().Set("at", float64(a.at)).Set("undo", a.pos > 0).Set("redo", a.pos < len(a.steps)-1).Set("unsaved", a.pos > 0)
@@ -75,9 +72,12 @@ func (a *editApp) mode() *jsonv.Object {
 	}
 	r := a.run()
 	if r.arch == nil {
-		m.Set("start", jsonv.NewObject().Set("file", r.rules).Set("draft", a.proposal != nil))
+		m.Set("start", a.starts())
 	} else if a.scannedOther() {
 		m.Set("rescan", true)
+	}
+	if r.next != nil {
+		m.Set("next", r.next)
 	}
 	if r.given["baseline"] {
 		m.Set("baseline", a.baselineNow())
@@ -90,37 +90,4 @@ func (a *editApp) mode() *jsonv.Object {
 		}
 	}
 	return m
-}
-
-// started is the architecture of one of the two starts.
-func (a *editApp) started(how string) (*jsonv.Object, error) {
-	switch {
-	case how != "empty" && (how != "draft" || a.proposal == nil):
-		return nil, edit.ErrUnknown
-	case a.run().arch != nil:
-		return nil, edit.ErrStarted
-	case how == "empty":
-		return emptyArchitecture(a.run().scan.exclude), nil
-	}
-	return a.proposal, nil
-}
-
-// emptyArchitecture has one view without groups, and the globs of --exclude, as a draft has them.
-func emptyArchitecture(exclude []string) *jsonv.Object {
-	root := newArchitecture(exclude)
-	view := jsonv.NewObject().Set("id", "architecture").Set("name", "Architecture").Set("groups", []any{}).Set("assign", jsonv.NewObject())
-	return root.Set("current", "architecture").Set("views", []any{view})
-}
-
-// newArchitecture is an architecture file without views.
-func newArchitecture(exclude []string) *jsonv.Object {
-	root := jsonv.NewObject().Set("version", float64(arch.Version))
-	if len(exclude) > 0 {
-		globs := make([]any, len(exclude))
-		for i, x := range exclude {
-			globs[i] = x
-		}
-		root.Set("exclude", globs)
-	}
-	return root
 }
