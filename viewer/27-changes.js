@@ -22,10 +22,10 @@ function entryAt(i) {
   return now ? { ...x, added: 0, removed: 0, adds: [], removes: [], with: [], why: '', ...now } : x;
 }
 // The entry that shows: the tree marks its violations alone, and the row of its group.
-// None while its list is an older one than the draft's, as after a scan: its numbers of elements are those of the old model.
-const openEntry = () => formOn() && form.screen === 'change' && standing().id === form.list.id ? entryAt(form.at) : null;
-const showsIn = (p, v) => p.view === v.id || !V.views.some(y => y.id === p.view);   // a view that the draft does not have shows in the current one
-const addedFound = v => { const x = openEntry(); return v && x ? (x.adds || []).filter(p => p.found && showsIn(p, v)).map(p => p.found) : []; };
+// None while its list and the tree are of two scans, as the numbers of its elements are those of one model.
+const openEntry = () => formOn() && form.screen === 'change' && !newModel && standing().id === form.list.id ? entryAt(form.at) : null;
+const showsIn = (p, v) => !!v && p.view === v.id || !V.views.some(y => y.id === p.view);   // a view that the draft does not have shows in the current one
+const addedFound = v => { const x = openEntry(); return x ? (x.adds || []).filter(p => p.found && showsIn(p, v)).map(p => p.found) : []; };
 const isItsGroup = n => { const x = n.k === 'group' && formOn() && form.screen === 'change' && form.list.entries[form.at]; return !!x && x.kind === 'group' && x.view === V.current && String(x.id) === String(n.gid); };
 const isOpen = s => s === 'open' || s === 'both';
 const KINDS = { view: 'View', group: 'Group', rule: 'Rule', field: 'Field' };
@@ -184,7 +184,7 @@ Object.assign(FORM_ACTS, {
 });
 
 // The chosen violation after a step, which can change the lists of an entry. One that is gone is not chosen any more.
-const spotKey = p => JSON.stringify([p.view, p.rule, p.what]);
+const spotKey = p => JSON.stringify([p.view, p.rule, p.what, p.edge, p.key]);
 function keepSpot() {
   const x = openEntry();
   if (!x || !form.spot) return;

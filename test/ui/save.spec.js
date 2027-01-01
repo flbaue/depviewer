@@ -150,6 +150,7 @@ test('FR-153: what a view of the file would break shows before the draft has the
   await button(page, 'Save').click();
   await act(page, 'Go through them').click();
   await expect(heading(page)).toHaveText('Features');
+  await page.locator('#viewSel').selectOption({ label: 'Physical structure' });   // also there
   await expect.poll(() => page.locator('#arcs path.arc.viol').count()).toBeGreaterThan(0);
   await panel(page).locator('section', { has: page.getByRole('heading', { name: 'Violations it adds' }) }).locator('li button').first().click();
   await expect(page.locator('#labels .lab')).toHaveText(['alone']);

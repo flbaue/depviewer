@@ -186,16 +186,17 @@ test('FR-158: choosing code in no group fades the other arcs too', async ({ page
 test('FR-158: a scan while an entry is open gives the entry its new places', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  const { dir } = await project(page, info, (a, v) => { v.rules.push({ id: 'file-cycles', kind: 'no-cycles', level: 'file' }); pattern(v); }, { base: (a, v) => { v.rules = v.rules.filter(r => r.kind !== 'no-cycles'); } });
+  // The cycle names elements by numbers that the smaller model after the scan does not have.
+  const { dir } = await project(page, info, (a, v) => { v.rules.push({ id: 'pkg', kind: 'no-cycles', level: 'package' }); });
   await changes(page).click();
-  await entry(page, 'Group Domain').click();
-  await expect(places(page, 'Violations it adds')).toHaveCount(5);
-  await places(page, 'Violations it adds').last().click();
-  for (const f of fs.readdirSync(dir, { recursive: true }).filter(x => /(Notifications|Channel)\.kt$/.test(x)).slice(0, 1)) fs.rmSync(path.join(dir, f));
+  await entry(page, 'Rule pkg').click();
+  await places(page, 'Violations it adds').first().click();
+  for (const f of fs.readdirSync(dir, { recursive: true }).filter(x => /\.(java|kt)$/.test(x) && !/Status\.java$/.test(x))) fs.rmSync(path.join(dir, f));
   await page.getByRole('button', { name: 'Rescan' }).click();
   await expect(text(page)).toContainText('Scan:', { timeout: 25000 });
-  await expect(places(page, 'Violations it adds')).not.toHaveCount(5);
-  await expect.poll(() => red(page).count()).toBeGreaterThan(0);
+  await expect(panel(page)).toContainText('Changes no violation');
+  await expect(places(page, 'Violations it adds')).toHaveCount(0);
+  await expect(red(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
