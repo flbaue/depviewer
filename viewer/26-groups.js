@@ -28,8 +28,23 @@ function effectHtml() {
     (list.length ? `<h3>Violations it added</h3><ul>${list.map((x, i) => `<li><button class="ref" data-effect="${i}">${esc(x.what)}<span class="where">${esc([x.at.replace(/^.*\//, ''), x.count > 1 ? plural(x.count, 'violation') : ''].filter(Boolean).join(' · '))}</span></button></li>`).join('')}</ul>` : '') +
     (list.length < e.places.length ? `<button data-effect="all">Show all ${e.places.length}</button>` : '') + '</section>';
 }
+// The next step takes the effect away at once: until its answer comes, Undo here would undo that step.
+function dropEffect() {
+  stepEffect = null;
+  const e = pbody.querySelector('.effect');
+  if (!e) return;
+  if (e.contains(document.activeElement)) focusHeading();
+  e.remove();
+}
+// After a reference the panel still shows the details of the row, while the arc is selected. A button there selects the row again.
+function backToRow() {
+  if (st.pick === panelPick) return;
+  st.pick = panelPick;
+  refresh();
+}
 function inEffect(what) {
   if (!stepEffect) return;
+  backToRow();
   if (what === 'undo') draftStep('undo');
   else if (what === 'all') { stepEffect.all = true; showPanel(); pbody.querySelector(`[data-effect="${LIST_MAX}"]`).focus(); }
   else pickPlace(stepEffect.places[+what]);
@@ -41,34 +56,40 @@ let newGid = null;   // the group that gets its first name now
 
 // What an empty group can take, in the order of the scan: each package with files of its own. Of a package with code
 // in another group, only the files and types that are in none, because a group takes everything inside what it gets.
+// `held`: is there code in no group that cannot be added without that of another group?
 function freeCode(v) {
-  const out = [], seen = o => st.tests || !o.test0;
+  const out = new Map(), seen = o => st.tests || !o.test0;
+  let held = false;
   const clean = o => LEVEL[o.k] > 3 || !decide(v, o).gid && o.oc.every(clean);
   const walk = o => {
     const own = o.oc.filter(c => c.k === 'file' && seen(c));
     if (CONTAINER.has(o.k)) {
       const whole = clean(o);
-      if (whole && own.length) out.push(o); else if (!whole) own.forEach(walk);
+      if (whole && own.length) out.set(o.okey, o); else if (!whole) own.forEach(walk);
       o.oc.filter(c => CONTAINER.has(c.k)).forEach(walk);
-    } else if (clean(o)) out.push(o);
-    else if (o.k === 'file') o.oc.filter(isType).forEach(walk);
+    } else if (copies(o).every(clean)) out.set(o.okey, o);
+    else {
+      if (!decide(v, o).gid && (isType(o) || !o.oc.every(isType))) held = true;
+      o.oc.filter(isType).forEach(walk);
+    }
   };
   D.nodes.filter(n => n.k === 'module').forEach(walk);
-  return out;
+  return { all: [...out.values()], held };
 }
 function freeCodeHtml(v, n) {
   if (n.children.length && !st.pick.adding) return '';
-  const all = freeCode(v), shown = st.pick.shows || LIST_MAX, rest = all.length - shown, modules = D.nodes.filter(x => x.k === 'module').length;
+  const { all, held } = freeCode(v), shown = st.pick.shows || LIST_MAX, rest = all.length - shown, modules = D.nodes.filter(x => x.k === 'module').length;
   const files = o => (o.k === 'file' ? 1 : 0) + o.oc.reduce((s, c) => s + (c.k === 'file' && c.test0 && !st.tests ? 0 : files(c)), 0);
   const moduleOf = o => o.k === 'module' ? '' : o.op ? moduleOf(o.op) || (o.op.k === 'module' ? o.op.n : '') : '';
   const where = o => [CONTAINER.has(o.k) ? plural(files(o), 'file') : '', modules > 1 ? moduleOf(o) : ''].filter(Boolean).join(' · ');
   return `<section class="freecode"><h3>Code in no group${all.length ? ` (${all.length})` : ''}</h3>` + (all.length ? `<ul>${all.slice(0, shown).map(o =>
     `<li class="item"><span class="ref">${icon(o)}${esc(origLabel(o))}<span class="where">${esc(where(o))}</span></span><button data-add="${esc(o.okey)}" aria-label="Add ${esc(origLabel(o))}">Add</button></li>`).join('')}</ul>${rest > 0 ? `<button data-add="">Show ${Math.min(rest, LIST_MAX)} more</button>` : ''}`
-    : `<p class="help">${n.children.length ? 'No other code is in no group.' : 'All code is in a group.'}</p>`) + '</section>';
+    : `<p class="help">${held ? 'The other code in no group shares a file or a type with code of another group. Choose its group in its own details.' : n.children.length ? 'No other code is in no group.' : 'All code is in a group.'}</p>`) + '</section>';
 }
 // The focus goes to the entry that takes the place of the one that is gone.
 function addFree(button) {
   const at = [...pbody.querySelectorAll('[data-add]')].indexOf(button), focused = button === document.activeElement;
+  backToRow();
   if (!button.dataset.add) st.pick.shows = (st.pick.shows || LIST_MAX) + LIST_MAX;
   else { st.pick.adding = true; assign(button.dataset.add, st.pick.row.slice(2)); }
   if (!button.dataset.add) showPanel();

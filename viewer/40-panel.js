@@ -55,6 +55,7 @@ function renderPanel() {
   }
   if (st.selCyc) { pbody.innerHTML = nav + cycleHtml(st.selCyc); return; }
   const n = panelRow = st.sel;
+  panelPick = st.pick;
   if (!n) {
     if (startShown() || nextShown(v)) { pbody.innerHTML = rescanHtml() + (v ? nextHtml(v) : startHtml() + noBaselineHtml()) + scanHtml(); return; }
     pbody.innerHTML = `${rescanHtml()}${drafting() && !v ? noBaselineHtml() : ''}${guideShown() ? guideHtml() : ''}${v ? rulesPanel(v) : '<h2>Overview</h2>' + cyclesHtml()}<p id="stats" class="help">${M.stats}</p>${readOnlyHtml(v)}<p class="help">Select a row or an arc to see its dependencies.</p>

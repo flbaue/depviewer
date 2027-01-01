@@ -102,7 +102,7 @@ endEl.addEventListener('click', () => { if (endRow) goTo(endRow); });
 
 // An entry under "References" opens both ends and selects the arc between them. The panel keeps the list the
 // entry is in until something else is selected or the groups change.
-let frozen = false, panelRow = null;   // the row whose details the panel shows, also while an arc from its list is selected
+let frozen = false, panelRow = null, panelPick = null;   // the row whose details the panel shows, also while an arc from its list is selected
 function followRef(i) {
   const e = D.edges[i];
   openTo(e.f); openTo(e.t);

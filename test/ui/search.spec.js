@@ -108,8 +108,7 @@ test('FR-136: the depth Groups comes back only if nothing else changed', async (
   await depth.click();
   await find(page).fill('order');
   await find(page).press('Enter');
-  await page.locator('#rows .row.grp .nm').click();
-  await page.click('#pbody [data-act=delete]');
+  await page.click('#pbody [data-act=delete]');   // the new group is selected
   await find(page).fill('');
   await expect(depth).toHaveAttribute('aria-pressed', 'false');
   await expect(row(page, 'External')).toHaveCount(1);
