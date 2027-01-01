@@ -56,6 +56,7 @@ header .brand span { color: var(--muted); font-size: 11.5px; }
 header .brand #langs::before { content: ' · '; }
 header .brand #langs .approx { font-style: italic; }
 header .brand #langs .incomplete { color: var(--cyc); }
+#incomplete { min-height: 0; padding: 0 2px; border: 0; background: none; font-size: 11.5px; text-decoration: underline; } .scan p { margin: 4px 0 0; overflow-wrap: anywhere; } #pbody .scan li.card { padding: 6px 8px; cursor: default; }
 .grp { display: flex; align-items: center; gap: 4px; }
 .seg { display: inline-flex; border: 1px solid var(--btn-b); border-radius: 6px; overflow: hidden; }
 .seg button { border: 0; border-right: 1px solid var(--btn-b); border-radius: 0; }
@@ -409,7 +410,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
 </head>
 <body>
 <header>
-  <div class="brand"><b id="title">Dependency Viewer</b><span><span id="mode"></span><span id="langs" hidden></span></span></div>
+  <div class="brand"><b id="title">Dependency Viewer</b><span><span id="mode"></span><span id="langs" hidden></span> <button id="incomplete" hidden></button></span></div>
   <div class="grp">
     <select id="viewSel" aria-label="View" title="Physical structure, or one of your views with groups"></select>
     <details class="menu" id="viewMenu" hidden><summary class="btn" title="More actions" aria-label="More actions">⋯</summary>
