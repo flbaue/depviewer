@@ -172,11 +172,14 @@ func (v *viewMerge) entry(kind, owner string, b, m, t any, mineToo bool) *Change
 	return x
 }
 
+// placeLabel starts the name of an assignment among the details.
+const placeLabel = "assignment "
+
 // addPlace adds where the three versions have an element.
 func (v *viewMerge) addPlace(x *Change, k string) {
 	b, t, m := fieldKey(v.b.assign, k), fieldKey(v.t.assign, k), fieldKey(v.m.assign, k)
 	x.Values += "\x00" + k + values(x.Both, b, t, m)
-	d := Detail{"assignment " + k, v.b.place(k), v.t.place(k), v.m.place(k)}
+	d := Detail{placeLabel + k, v.b.place(k), v.t.place(k), v.m.place(k)}
 	if hides(d, b, t, m, x.Both) {
 		id := func(p *viewParts) any { return (&viewParts{assign: p.assign}).place(k) }
 		d = Detail{d.What, id(v.b), id(v.t), id(v.m)}

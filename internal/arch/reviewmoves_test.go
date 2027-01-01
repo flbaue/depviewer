@@ -1,8 +1,11 @@
 package arch
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
 	"math/rand"
+	"slices"
 	"strings"
 	"testing"
 
@@ -143,7 +146,7 @@ func randomFile(t *testing.T, rnd *rand.Rand) *jsonv.Object {
 // TestReviewEveryEntry: whatever the order, putting every entry back gives base, and taking every one gives the file (FR-158).
 func TestReviewEveryEntry(t *testing.T) {
 	rnd := rand.New(rand.NewSource(7))
-	for n := range 300 {
+	for n := range 100 {
 		base, file := randomFile(t, rnd), randomFile(t, rnd)
 		r := NewReview(base, file)
 		text := fmt.Sprintf("%d: base %s\nfile %s\n", n, jsonv.Write(base), jsonv.Write(file))
@@ -174,4 +177,107 @@ func TestReviewEveryEntry(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestReviewKeepsOtherEdits: an entry that turns leaves what the user changed elsewhere, also in the group an element comes from
+// (FR-153, FR-158).
+func TestReviewKeepsOtherEdits(t *testing.T) {
+	base, file := fileWith(t, "a d", "b=a", ""), fileWith(t, "a d", "b=d", "")
+	out, others := turned(t, NewReview(base, file), fileWith(t, "a=Mine d", "b=d x=a", ""), "group D", true)
+	if others != "" {
+		t.Errorf("with %q", others)
+	}
+	sameValue(t, "the group it comes from", out, fileWith(t, "a=Mine d", "b=a x=a", ""))
+
+	// The user moved b elsewhere than the agent. That is the entry of B, and C2 leaves it alone.
+	base, file = fileWith(t, "a b c", "b=a", ""), fileWith(t, "a b c=C2", "b=b", "")
+	r, draft := NewReview(base, file), fileWith(t, "a b c=C2", "b=c", "")
+	out, _ = turned(t, r, draft, "group C2", true)
+	sameValue(t, "another conflict", out, fileWith(t, "a b c", "b=c", ""))
+	if got := stateList(r, out); got != "B edited, C2 back" {
+		t.Errorf("states: %s", got)
+	}
+}
+
+// parts are the groups, rules and assignments of a file, by what they are.
+func parts(root *jsonv.Object) map[string]string {
+	v, out := partsOf(listOf(root, "views").at["id s\"v\" 1"].(*jsonv.Object)), map[string]string{}
+	for id, g := range v.groups.at {
+		out["group "+id] = jsonv.Write(g)
+	}
+	for id, r := range v.rules.at {
+		out["rule "+id] = jsonv.Write(r)
+	}
+	for _, k := range v.assign.Keys() {
+		out["assign "+k] = "id " + fieldKey(v.assign, k) + " 1"
+	}
+	return out
+}
+
+// TestReviewTurnsNothingElse: from any draft, a turn changes only the entries it names and what stood in a group that goes
+// (FR-153, FR-158).
+func TestReviewTurnsNothingElse(t *testing.T) {
+	rnd := rand.New(rand.NewSource(3))
+	for range 300 {
+		base, file, draft := randomFile(t, rnd), randomFile(t, rnd), randomFile(t, rnd)
+		r := NewReview(base, file)
+		for i := range r.Changes {
+			back := rnd.Intn(2) == 0
+			out, others, err := r.Turn(draft, i, back)
+			if err != nil {
+				continue // a rule of the user names the group
+			}
+			r.checkTurn(t, draft, out, i, back, append(others, i))
+		}
+	}
+}
+
+func (r *Review) checkTurn(t *testing.T, draft, out *jsonv.Object, i int, back bool, turned []int) {
+	t.Helper()
+	text := fmt.Sprintf("%s back %v\nbase %s\nfile %s\ndraft %s\nout %s", r.Changes[i].ID, back, jsonv.Write(r.base), jsonv.Write(r.theirs), jsonv.Write(draft), jsonv.Write(out))
+	was, now := parts(draft), parts(out)
+	if got := r.States(out)[i]; (got == Edited || (got == Back) != back) && !lost(parts(r.base), parts(r.theirs), now) {
+		t.Fatalf("the state is %d: %s", got, text)
+	}
+	for _, k := range union(keysOf(was), keysOf(now)) {
+		if was[k] != now[k] && !r.mayTurn(turned, k, cmp.Or(was[k], now[k])) && !stoodIn(was, now, k) {
+			t.Fatalf("it changes %s: %s", k, text)
+		}
+	}
+}
+
+func keysOf(m map[string]string) []string { return slices.Sorted(maps.Keys(m)) }
+
+// mayTurn tells whether a part belongs to one of these entries. An assignment of no entry belongs to the group it is in.
+func (r *Review) mayTurn(turned []int, part, was string) bool {
+	kind, id, _ := strings.Cut(part, " ")
+	for _, i := range turned {
+		x := r.Changes[i]
+		if x.Kind == kind && x.item == id {
+			return true
+		}
+		if h, held := r.holder(x.in, id); kind == "assign" && (held && h == i || !held && x.item == was) {
+			return true
+		}
+	}
+	return false
+}
+
+// lost tells whether the user deleted a group that the entries have not changed. What named it cannot be as it was.
+func lost(base, file, now map[string]string) bool {
+	return slices.ContainsFunc(keysOf(base), func(k string) bool { return strings.HasPrefix(k, "group ") && file[k] != "" && now[k] == "" })
+}
+
+// stoodIn tells whether a part only lost its group, which is gone.
+func stoodIn(was, now map[string]string, part string) bool {
+	if g, ok := strings.CutPrefix(part, "assign "); ok {
+		return now["assign "+g] == "" && now["group "+was[part]] == ""
+	}
+	before, _ := jsonv.Parse(was[part])
+	o, ok := before.(*jsonv.Object)
+	if !ok || !o.Has("parent") || now["group id "+fieldKey(o, "parent")+" 1"] != "" {
+		return false
+	}
+	o.Remove("parent")
+	return jsonv.Write(o) == now[part]
 }

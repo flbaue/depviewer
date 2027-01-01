@@ -191,6 +191,25 @@ func (c *Change) covers(x *Change) bool {
 	return c.ID == x.ID && (c.self || c.Kind == "field")
 }
 
+// Both is the three versions of each entry that the draft and the file changed in different ways, by its number. What
+// stands in another entry is not in it.
+func (r *Review) Both(draft *jsonv.Object) map[int]*Change {
+	out, states := map[int]*Change{}, r.States(draft)
+	for _, x := range Compare(r.base, draft, r.theirs).Changes {
+		i, ok := r.entry(x.ID)
+		if !ok || !x.Both || states[i] != Edited {
+			continue
+		}
+		x.Details = slices.DeleteFunc(x.Details, func(d Detail) bool {
+			k, isPlace := strings.CutPrefix(d.What, placeLabel)
+			h, held := r.holder(x.in, k)
+			return isPlace && held && h != i
+		})
+		out[i] = x
+	}
+	return out
+}
+
 func (r *Review) entry(id string) (int, bool) {
 	i := slices.IndexFunc(r.Changes, func(x *Change) bool { return x.ID == id })
 	return i, i >= 0
@@ -219,17 +238,14 @@ func (r *Review) with(back []bool) *jsonv.Object {
 // Turn puts entry i of the draft back to what base has, or gives it what the file has. others are the entries that turn
 // with it, because a rule, a group or an assignment needs the group it names.
 func (r *Review) Turn(draft *jsonv.Object, i int, back bool) (out *jsonv.Object, others []int, err error) {
-	t := &turning{Review: r, from: make([]bool, len(r.Changes)), to: make([]bool, len(r.Changes)), turned: map[int]bool{}}
-	t.before = r.States(draft)
+	t := &turning{Review: r, to: make([]bool, len(r.Changes)), turned: map[int]bool{}, before: r.States(draft)}
 	for j, s := range t.before {
-		t.from[j] = s == Back
 		t.to[j] = s == Back
 	}
 	t.turn(i, back)
 	for {
-		c := Compare(r.with(t.from), draft, r.with(t.to))
-		c.wrote = []*jsonv.Object{r.base, r.theirs}
-		out = c.Merge(yes(len(c.Changes)))
+		c := t.apply(draft)
+		out = c.finish()
 		if view, rule, group := missingGroup(out); view != "" {
 			if !t.repair(view, rule, group) {
 				return nil, nil, fmt.Errorf("the rule %s names the group %s. Change or delete that rule first", ruleName(out, view, rule), showID(group))
@@ -250,12 +266,55 @@ func (r *Review) Turn(draft *jsonv.Object, i int, back bool) (out *jsonv.Object,
 // turning is the entries on their way from one version to the other.
 type turning struct {
 	*Review
-	from, to []bool // as base has them?
-	turned   map[int]bool
-	before   []State // of the draft
+	to     []bool // as base has them?
+	turned map[int]bool
+	before []State // of the draft
 }
 
-func (t *turning) turn(i int, back bool) { t.from[i], t.to[i], t.turned[i] = !back, back, true }
+func (t *turning) turn(i int, back bool) { t.to[i], t.turned[i] = back, true }
+
+// apply gives the draft the entries that turned, and leaves everything else in it.
+func (t *turning) apply(draft *jsonv.Object) *Comparison {
+	to := t.with(t.to)
+	c := Compare(draft, draft, to)
+	c.wrote = []*jsonv.Object{t.base, t.theirs}
+	views, merging, moved := listOf(to, "views"), map[string]*viewMerge{}, map[string]map[string][]string{}
+	for _, v := range c.merging {
+		merging[v.id], moved[v.id] = v, v.m.moved(v.t)
+	}
+	for i, x := range t.Changes {
+		v := merging[x.in]
+		switch {
+		case !t.turned[i]:
+		case x.Kind == "field" && x.Name == orderOfViews:
+			c.viewOrder = views.order
+		case x.Kind == "field":
+			setAs(c.out, x.Name, to)
+		case v == nil || x.whole: // the draft does not have the view, or as it is to be
+			c.views.set(x.in, views.at[x.in])
+		default:
+			free := slices.DeleteFunc(slices.Clone(moved[x.in][x.item]), func(k string) bool { _, held := t.holder(x.in, k); return held })
+			v.give(x, slices.Concat(x.places, free))
+		}
+	}
+	return c
+}
+
+// give gives the draft an entry as the file has it, with these assignments.
+func (v *viewMerge) give(x *Change, places []string) {
+	v.taken = true
+	switch x.Kind {
+	case "view":
+		v.own, v.asFile = v.t.own, true
+	case "group":
+		v.m.groups.set(x.item, v.t.groups.at[x.item])
+	case "rule":
+		v.m.rules.set(x.item, v.t.rules.at[x.item])
+	}
+	for _, k := range places {
+		setAs(v.assign, k, v.t.assign)
+	}
+}
 
 // repair turns the entry of the group, else the one of the rule that names it, and is false when neither helps.
 func (t *turning) repair(view, rule, group string) bool {
@@ -304,14 +363,6 @@ func (t *turning) restore(d dropped) bool {
 	}
 	t.turn(h, "id "+fieldKey(o, field)+" 1" != d.group)
 	return true
-}
-
-func yes(n int) []bool {
-	l := make([]bool, n)
-	for i := range l {
-		l[i] = true
-	}
-	return l
 }
 
 // missingGroup is a rule that names a group its view does not have, by their ids in the lists, or three times "".

@@ -162,12 +162,8 @@ func (a *editApp) stillOpen(vs []*arch.Violation) int {
 func (a *editApp) bothChanged(l *changeList) *jsonv.Object {
 	out := jsonv.NewObject()
 	r := a.run()
-	for _, x := range arch.Compare(r.file.root, r.arch.Root, a.outside.root).Changes {
-		for i, y := range l.Changes {
-			if x.Both && x.ID == y.ID {
-				out.Set(fmt.Sprint(i), detailList(x))
-			}
-		}
+	for i, x := range l.Both(r.arch.Root) {
+		out.Set(fmt.Sprint(i), detailList(x))
 	}
 	return out
 }

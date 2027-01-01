@@ -251,6 +251,33 @@ func TestSaveMovedElsewhere(t *testing.T) {
 	d.stands("outside", "1 of both")
 }
 
+// TestSaveOneConflict: an answer to one change leaves the conflict of another one open (FR-153).
+func TestSaveOneConflict(t *testing.T) {
+	three := with(`"name": "Two"}`, `"name": "Two"}, {"id": "three", "name": "Three"}`)
+	in := func(text, group string) string {
+		return strings.Replace(text, `"assign": {`, `"assign": {"P:m:b": "`+group+`"`, 1)
+	}
+	d, file := newSaving(t, in(three, "one"))
+	writeFile(t, file, in(strings.Replace(three, `"Three"`, `"Theirs"`, 1), "two"), 0o644)
+	d.take("draft", in(three, "three"))
+	d.take("save", "")
+	if names, _ := d.changes(); strings.Join(names, ", ") != "changed Two, changed Theirs" {
+		t.Fatalf("%v", names)
+	}
+	d.stands("outside", "2 of both open")
+	if got := strings.Join(d.mode().Get("outside").(*jsonv.Object).Get("both").(*jsonv.Object).Keys(), ","); got != "0" {
+		t.Errorf("both changed %s", got)
+	}
+	_, id := d.changes()
+	d.take("take", d.about(id, 1, false))
+	d.stands("outside", "1 of both taken")
+	d.take("save", "")
+	d.lacks("saved")
+	d.take("leave", d.about(id, 0, false))
+	d.take("save", "")
+	equalJSON(t, "the file", read(t, file), in(strings.Replace(three, `"Three"`, `"Theirs"`, 1), "three"))
+}
+
 // list asks for a list, "" for the changes since the commit or "file" for those outside.
 func (d *drafting) list(how string) ([]string, string) {
 	d.t.Helper()

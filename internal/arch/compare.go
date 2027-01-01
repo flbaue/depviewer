@@ -49,6 +49,9 @@ type Comparison struct {
 	dropped            []dropped
 }
 
+// orderOfViews is the name of the entry for it.
+const orderOfViews = "order of the views"
+
 // Compare lists what theirs changed since base and mine does not have yet. base is nil when there was no file.
 func Compare(base, mine, theirs *jsonv.Object) *Comparison {
 	if base == nil {
@@ -62,7 +65,7 @@ func Compare(base, mine, theirs *jsonv.Object) *Comparison {
 		c.view(id, b.at[id], c.views.at[id], t.at[id])
 	}
 	if m := c.views; reordered(b, t) && reordered(m, t) {
-		x := &Change{Kind: "field", Name: "order of the views", What: "changed", Both: reordered(b, m), take: func() { c.viewOrder = t.order }}
+		x := &Change{Kind: "field", Name: orderOfViews, What: "changed", Both: reordered(b, m), take: func() { c.viewOrder = t.order }}
 		x.addOrder("value", b, t, m)
 		c.add(x)
 	}
@@ -71,8 +74,6 @@ func Compare(base, mine, theirs *jsonv.Object) *Comparison {
 
 // Merge is the draft with the entries it takes from the file. It has one answer per change, and is called once.
 func (c *Comparison) Merge(take []bool) *jsonv.Object {
-	t := listOf(c.theirs, "views")
-	order := c.views.order
 	for _, step := range []func(*Change) func(){func(x *Change) func() { return x.undo }, func(x *Change) func() { return x.take }} {
 		for i, x := range c.Changes {
 			if f := step(x); take[i] && f != nil {
@@ -80,10 +81,15 @@ func (c *Comparison) Merge(take []bool) *jsonv.Object {
 			}
 		}
 	}
+	return c.finish()
+}
+
+func (c *Comparison) finish() *jsonv.Object {
+	t := listOf(c.theirs, "views")
 	for _, v := range c.merging {
 		v.finish()
 	}
-	if len(order) > 0 || len(t.order) > 0 {
+	if order := c.views.order; len(order) > 0 || len(t.order) > 0 {
 		c.out.Set("views", c.views.inOrder(order, t.order, c.viewOrder != nil))
 	}
 	return c.out
