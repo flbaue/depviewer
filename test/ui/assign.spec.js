@@ -96,6 +96,38 @@ test('FR-137: moving through the closed list of groups creates none', async ({ p
   await expect(page.locator('#pbody h2')).toHaveText('Overview');
 });
 
+test('FR-137: an answer of the core that comes late leaves the question for a new group', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS });
+  const late = [];
+  await page.route('**/draft?*', async r => { await new Promise(go => late.push(go)); await r.continue(); });
+  const answers = async () => { while (late.length) { const a = page.waitForResponse(/\/draft\?/); late.shift()(); await (await a).finished(); await expect(page.locator('#draft')).not.toHaveAttribute('aria-busy'); } };
+  await pick(page, 'Order.java');
+  await choice(page).focus();
+  for (let i = 0; i < 6; i++) await press(page, 'ArrowDown');
+  await expect(page.locator('#pbody .ask')).toHaveCount(1);
+  await expect.poll(() => late.length).toBe(1);
+  await answers();
+  await expect(page.locator('#draftText')).toContainText('Not saved.');
+  await expect(page.locator('#pbody .ask')).toHaveCount(1);
+  await expect(choice(page).locator('option:checked')).toHaveText('New group…');
+  await press(page, 'Enter');
+  await page.keyboard.type('Orders');
+  await press(page, 'Enter');
+  await answers();
+  await expect(row(page, 'Orders')).toHaveCount(1);
+  expect(await under(page, 'Order.java')).toBe('Orders');
+  // Leaving the question with a click shows what waited, and the click counts.
+  await choice(page).focus();
+  await press(page, 'ArrowUp', 'ArrowDown', 'ArrowDown');
+  await expect(page.locator('#pbody .ask')).toHaveCount(1);
+  await expect.poll(() => late.length).toBe(1);
+  await answers();
+  await expect(page.locator('#pbody .ask')).toHaveCount(1);
+  await page.locator('#pbody [data-nav]').click();
+  await expect(page.locator('#pbody h2')).toHaveText('Overview');
+  expect(await under(page, 'Order.java')).toBe('Orders');
+});
+
 test('FR-137: a member says how its type got its group', async ({ page }) => {
   await page.goto(page_('fixture-arch.html') + '?level=4');
   await pick(page, 'save(Order)');

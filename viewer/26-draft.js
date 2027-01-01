@@ -87,9 +87,10 @@ function effectText({ added, removed }) {
   return ` The last step ${[...n(added, 'added'), ...n(removed, 'removed')].join(' and ') || 'changed no violation'}.`;
 }
 
-// Is the user writing or dragging? What the answer changes then waits.
+// Is the user writing, dragging or asked for a new group (40-panel.js)? What the answer changes then waits. An undo takes the question away.
 const writing = () => { const e = document.activeElement; return !!e && !!e.dataset.patterns && e.value !== e.defaultValue; };
-const occupied = () => !!st.editing || writing() || document.body.classList.contains('dragging');
+const asked = () => !!pbody.querySelector('.sub.ask') && !(answered && answered.moved);
+const occupied = () => !!st.editing || writing() || asked() || document.body.classList.contains('dragging');
 
 // Shows the latest answer.
 function settle() {
