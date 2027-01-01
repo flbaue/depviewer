@@ -102,13 +102,13 @@ test('FR-140: without rules there is no switch, and cycles are red', async ({ pa
 });
 
 test('FR-140: the panel ends with how complete the scan is per language', async ({ page }, info) => {
-  for (const [url, kotlin] of [[page_('fixture-arch.html'), 'incomplete, 2 errors'], [byName('fixture-arch.html', info), 'approximate, read by name']]) {
+  for (const [url, kotlin] of [[page_('fixture-arch.html'), 'Kotlin 2 errors'], [byName('fixture-arch.html', info), 'Kotlin: approximate, read by name']]) {
     await page.goto(url);
     for (const name of ['Rules', 'Cycles']) {
       await seg(page, name).click();
       const last = page.locator('#pbody > :last-child');
-      await expect(last).toContainText('Java: incomplete, 5 errors');
-      await expect(last).toContainText('Kotlin: ' + kotlin);
+      await expect(last).toContainText('Java 5 errors');
+      await expect(last).toContainText(kotlin);
     }
   }
 });

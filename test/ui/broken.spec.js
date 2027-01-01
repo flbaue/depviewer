@@ -15,7 +15,7 @@ const shownArcs = async page => (await arcList(page)).length;
 test('FR-142: one place shows with its line and its rules, and selecting it at Members leads to both ends', async ({ page }, info) => {
   await openChecked(page, info, { rules: noCycleRule, query: '?level=4' });
   await expect(title(page)).toHaveText('One place breaks two rules');
-  const card = page.locator('#pbody .card');
+  const card = page.locator('#pbody > .card');
   await expect(card).toContainText('Order.java → PriceCalculator.java');
   await expect(card).toContainText('Order.java:25');
   await expect(card.locator('.viol')).toHaveText(['layering · exact', 'domain-pure · exact']);
@@ -122,7 +122,7 @@ test('FR-142: without a violation it says so and lists the rules with their numb
 test('FR-142: with warnings only the title says so and the card is not red', async ({ page }, info) => {
   await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.forEach(r => { r.severity = 'warning'; }); } });
   await expect(title(page)).toHaveText('One place has two warnings');
-  await expect(page.locator('#pbody .card')).toHaveClass(/\bwarn\b/);
+  await expect(page.locator('#pbody > .card')).toHaveClass(/\bwarn\b/);
 });
 
 test('FR-142: code in no group counts apart from the places, and selecting it selects its row', async ({ page }, info) => {
