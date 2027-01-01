@@ -17,6 +17,7 @@ const heading = page => pbody(page).locator(':scope > h2, #start h2').first();
 const PHONE = { width: 390, height: 844 };
 
 test('FR-150: the choice says what the draft holds and breaks, as check does for the file of init', async ({ page }, info) => {
+  test.slow();   // several scans
   const e = await open(page, info, {});
   const start = page.locator('#start');
   await expect(start).toContainText('One group for each package below com.example: app, infra, notify, domain and service.');
