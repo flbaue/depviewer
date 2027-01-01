@@ -19,7 +19,15 @@ type Change struct {
 	Details    []Detail
 	Values     string // what the versions have, also where the text does not show it
 
-	undo, take func() // drop what the draft changed in the entry, and take the file's version
+	Fields []Field // what differs, as the versions have it
+
+	in         string   // the view it is in or is itself, by its id in the list, "" for a field of the file
+	item       string   // the group or rule, by its id in the list
+	whole      bool     // one version does not have the view, so it is one entry
+	entry      any      // the object itself, in the file, or in base when the file has it no more
+	self       bool     // it differs besides its assignments
+	places     []string // the assignments of a group, or of the view when they name none, that the file changed
+	undo, take func()   // drop what the draft changed in the entry, and take the file's version
 }
 
 // Detail is one field of a changed entry as text, nil where a version does not have it.
@@ -35,22 +43,29 @@ type Comparison struct {
 	out                *jsonv.Object // the result: the fields of the draft
 	views              *itemList     // and its views
 	merging            []*viewMerge
-	viewOrder          []string // of the file, when its order counts
+	viewOrder          []string        // of the file, when its order counts
+	wrote              []*jsonv.Object // the versions people wrote: what led nowhere there stays
+	keeps              bool            // the result may name groups that are gone
+	dropped            []dropped
 }
+
+// orderOfViews is the name of the entry for it.
+const orderOfViews = "order of the views"
 
 // Compare lists what theirs changed since base and mine does not have yet. base is nil when there was no file.
 func Compare(base, mine, theirs *jsonv.Object) *Comparison {
 	if base == nil {
 		base = jsonv.NewObject()
 	}
-	c := &Comparison{base: base, mine: mine, theirs: theirs, out: copyObject(mine), views: listOf(mine, "views")}
+	c := &Comparison{base: base, mine: mine, theirs: theirs, out: copyObject(mine), views: listOf(mine, "views"),
+		wrote: []*jsonv.Object{theirs}}
 	c.fields()
 	b, t := listOf(base, "views"), listOf(theirs, "views")
 	for _, id := range union(t.order, b.order) {
 		c.view(id, b.at[id], c.views.at[id], t.at[id])
 	}
 	if m := c.views; reordered(b, t) && reordered(m, t) {
-		x := &Change{Kind: "field", Name: "order of the views", What: "changed", Both: reordered(b, m), take: func() { c.viewOrder = t.order }}
+		x := &Change{Kind: "field", Name: orderOfViews, What: "changed", Both: reordered(b, m), take: func() { c.viewOrder = t.order }}
 		x.addOrder("value", b, t, m)
 		c.add(x)
 	}
@@ -59,8 +74,6 @@ func Compare(base, mine, theirs *jsonv.Object) *Comparison {
 
 // Merge is the draft with the entries it takes from the file. It has one answer per change, and is called once.
 func (c *Comparison) Merge(take []bool) *jsonv.Object {
-	t := listOf(c.theirs, "views")
-	order := c.views.order
 	for _, step := range []func(*Change) func(){func(x *Change) func() { return x.undo }, func(x *Change) func() { return x.take }} {
 		for i, x := range c.Changes {
 			if f := step(x); take[i] && f != nil {
@@ -68,10 +81,15 @@ func (c *Comparison) Merge(take []bool) *jsonv.Object {
 			}
 		}
 	}
+	return c.finish()
+}
+
+func (c *Comparison) finish() *jsonv.Object {
+	t := listOf(c.theirs, "views")
 	for _, v := range c.merging {
 		v.finish()
 	}
-	if len(order) > 0 || len(t.order) > 0 {
+	if order := c.views.order; len(order) > 0 || len(t.order) > 0 {
 		c.out.Set("views", c.views.inOrder(order, t.order, c.viewOrder != nil))
 	}
 	return c.out
@@ -92,13 +110,17 @@ func (c *Comparison) add(x *Change) {
 // fields compares what the file has besides its views.
 func (c *Comparison) fields() {
 	for _, k := range union(c.theirs.Keys(), c.base.Keys()) {
+		if k == "views" {
+			continue
+		}
 		b, m, t := fieldKey(c.base, k), fieldKey(c.mine, k), fieldKey(c.theirs, k)
-		if k == "views" || b == t || m == t {
+		if b == t || m == t {
 			continue
 		}
 		root := func(o *jsonv.Object) version { return version{o, &viewParts{}} } // no view: its lists stand in full
 		c.add(&Change{Kind: "field", Name: k, What: happened(c.base.Has(k), c.theirs.Has(k)), Both: b != m,
 			Details: []Detail{detail("value", k, root(c.base), root(c.theirs), root(c.mine), b != m)},
+			Fields:  []Field{fieldOf(k, c.base, c.theirs)},
 			Values:  values(b != m, b, t, m),
 			take:    func() { setAs(c.out, k, c.theirs) }})
 	}
@@ -116,8 +138,9 @@ func (c *Comparison) view(id string, base, mine, theirs any) {
 	}
 	c.add(&Change{ID: "view " + id, Kind: "view", Name: c.viewName(id), What: happened(b != "", t != ""), Both: b != m,
 		Details: details(version{base, nil}, version{theirs, nil}, version{mine, nil}, b != m),
-		Values:  values(b != m, b, t, m),
-		take:    func() { c.views.set(id, theirs) }})
+		Fields:  fieldsBetween("view", base, theirs), in: id, whole: true, entry: either(theirs, base),
+		Values: values(b != m, b, t, m),
+		take:   func() { c.views.set(id, theirs) }})
 }
 
 // viewName is the name of a view in the file, else in the version before.
@@ -151,6 +174,7 @@ func happened(before, after bool) string {
 type itemList struct {
 	order []string
 	at    map[string]any
+	named map[string][]string // the items by their name, found when one is asked for
 }
 
 // listOf reads a list of o. An item is known by its id and how many before it have the same one, because a
@@ -176,6 +200,7 @@ func listOf(o *jsonv.Object, field string) *itemList {
 }
 
 func (l *itemList) set(id string, x any) {
+	l.named = nil
 	if x == nil {
 		delete(l.at, id)
 	} else {
@@ -216,19 +241,22 @@ func (l *itemList) inOrder(mine, theirs []string, asTheirs bool) []any {
 
 // name is the name of an item. When another one has the same, the group around it and its id tell them apart.
 func (l *itemList) name(id string) string {
-	name := entryName(l.at[id])
-	for other, x := range l.at {
-		if other == id || entryName(x) != name {
-			continue
+	if l.named == nil {
+		l.named = map[string][]string{}
+		for i, x := range l.at {
+			l.named[entryName(x)] = append(l.named[entryName(x)], i)
 		}
-		o := fieldsOf(l.at[id])
-		in := ""
-		if parent := l.at["id "+fieldKey(o, "parent")+" 1"]; parent != nil && o.Has("parent") {
-			in = "in " + entryName(parent) + ", "
-		}
-		return name + " (" + in + "id " + jsonv.Show(o.Get("id")) + ")"
 	}
-	return name
+	name := entryName(l.at[id])
+	if same := l.named[name]; len(same) == 0 || len(same) == 1 && same[0] == id {
+		return name
+	}
+	o := fieldsOf(l.at[id])
+	in := ""
+	if parent := l.at["id "+fieldKey(o, "parent")+" 1"]; parent != nil && o.Has("parent") {
+		in = "in " + entryName(parent) + ", "
+	}
+	return name + " (" + in + "id " + jsonv.Show(o.Get("id")) + ")"
 }
 
 func (l *itemList) names() any {
@@ -239,12 +267,14 @@ func (l *itemList) names() any {
 	return asText(names, nil)
 }
 
-func (l *itemList) ids() any {
+func (l *itemList) ids() any { return asText(l.idValues(), nil) }
+
+func (l *itemList) idValues() []any {
 	ids := make([]any, len(l.order))
 	for i, id := range l.order {
 		ids[i] = fieldsOf(l.at[id]).Get("id")
 	}
-	return asText(ids, nil)
+	return ids
 }
 
 // addOrder adds the order of a list in the three versions.
@@ -256,6 +286,7 @@ func (x *Change) addOrder(what string, b, t, m *itemList) {
 		d = Detail{what, b.ids(), t.ids(), m.ids()}
 	}
 	x.Details = append(x.Details, d)
+	x.Fields = append(x.Fields, Field{Name: what, Before: b.idValues(), Now: t.idValues(), Was: true, Is: true})
 }
 
 // reordered tells whether the items both lists have come in another order.
@@ -268,9 +299,12 @@ func reordered(a, b *itemList) bool {
 
 // union is the first list and what only the second has.
 func union(a, b []string) []string {
-	out := slices.Clone(a)
+	out, in := slices.Clone(a), make(map[string]bool, len(a))
+	for _, x := range a {
+		in[x] = true
+	}
 	for _, x := range b {
-		if !slices.Contains(a, x) {
+		if !in[x] {
 			out = append(out, x)
 		}
 	}

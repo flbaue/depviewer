@@ -36,7 +36,7 @@ function computeArcs() {
 
 function draw() {
   if (!M) return;
-  document.body.classList.toggle('forming', formOn());   // before the tree is measured, as a form hides it on a phone
+  markForm();   // before the tree is measured, as a form hides it on a phone
   computeRows();
   findMatches();
   allArcs = computeArcs();

@@ -1,9 +1,9 @@
 package cli
 
 import (
-	"slices"
-	"strings"
+	"io"
 	"sync"
+	"time"
 
 	"github.com/flbaue/depviewer/internal/arch"
 	"github.com/flbaue/depviewer/internal/edit"
@@ -25,14 +25,22 @@ type editApp struct {
 	shown    *shownDraft   // of the state that counts, nil until it is needed
 	excludes []string      // the globs the scan left out
 	unread   string        // why the baseline cannot be read as it is now, or ""
+	scans    int           // the number of the model, which each rescan that a page shows raises
+	rescan   *rescan       // the scan that runs or that no page has shown yet
+	scan     func(*checkRun, io.Writer) (*checkModel, error)
+	log      io.Writer     // of a rescan
+	patience time.Duration // how long a request waits for the scan. The page then asks again, as a browser gives up after some minutes
+	reviewing
 }
 
-func newEditApp(r *checkRun, m *checkModel, template string) *editApp {
+func newEditApp(r *checkRun, m *checkModel, template string, since sinceOptions) *editApp {
 	first := &draftState{checkRun: r}
 	if r.arch != nil {
 		first.file = knownFile{r.arch.Text, r.arch.Root}
 	}
-	a := &editApp{model: m, template: template, steps: []*draftState{first}, excludes: excludesOf(r)}
+	a := &editApp{model: m, template: template, steps: []*draftState{first}, excludes: excludesOf(r), scan: scanAgain, log: io.Discard, patience: 20 * time.Second,
+		reviewing: reviewing{readBase: since.base, opened: first.file, kept: map[string]bool{}, lists: map[bool]*changeList{}}}
+	a.refreshBase()
 	if r.arch == nil {
 		if d := arch.NewDraft(m.graph, r.scan.exclude); d != nil {
 			a.proposal = d.Root
@@ -50,15 +58,21 @@ func (a *editApp) page() (string, error) {
 		return "", fail("viewer template not found: " + a.template)
 	}
 	a.refreshBaseline()
-	// Before the model is in the page, which could have the marker in a name.
-	html = strings.Replace(html, editMarker, jsonv.Write(a.mode()), 1)
-	return fillTemplate(a.template, html, a.model.text, a.show().views, a.run().arch != nil)
+	a.refreshBase()
+	return fillTemplate(a.template, html, a.model.text, a.show().views, a.run().arch != nil, jsonv.Write(a.mode()))
 }
 
 // mode is what the page knows about the draft: the number of its state, whether there is a step back and forth, and
 // the starts while there is no architecture. rescan: the scan had other globs in exclude. baseline: only with --baseline.
+// scan is the number of the model, and scanning says that a rescan runs or waits to be shown.
 func (a *editApp) mode() *jsonv.Object {
 	m := jsonv.NewObject().Set("at", float64(a.at)).Set("undo", a.pos > 0).Set("redo", a.pos < len(a.steps)-1).Set("unsaved", a.pos > 0)
+	if a.scans > 0 {
+		m.Set("scan", float64(a.scans))
+	}
+	if a.waiting() {
+		m.Set("scanning", true)
+	}
 	r := a.run()
 	if r.arch == nil {
 		m.Set("start", jsonv.NewObject().Set("file", r.rules).Set("draft", a.proposal != nil))
@@ -68,11 +82,15 @@ func (a *editApp) mode() *jsonv.Object {
 	if r.given["baseline"] {
 		m.Set("baseline", a.baselineNow())
 	}
+	if r.arch != nil {
+		for i, name := range []string{"changes", "outside"} {
+			if s := a.states(i == 1); s != nil {
+				m.Set(name, s)
+			}
+		}
+	}
 	return m
 }
-
-// scannedOther tells whether the scan left out other code than the draft says.
-func (a *editApp) scannedOther() bool { return !slices.Equal(excludesOf(a.run().checkRun), a.excludes) }
 
 // started is the architecture of one of the two starts.
 func (a *editApp) started(how string) (*jsonv.Object, error) {

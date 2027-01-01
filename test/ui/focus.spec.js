@@ -1,6 +1,6 @@
 // The focus Rules or Cycles (spec/wiki/functional-requirements/FR-140-switch-the-viewer-between-rules-and-cycles.md).
 const { test, expect } = require('@playwright/test');
-const { byName, page_, row, openPhysical, arcList, clickArc } = require('./helpers');
+const { byName, page_, row, openPhysical, arcList, clickArc, openModel } = require('./helpers');
 
 const seg = (page, name) => page.locator('#focus button', { hasText: name });
 const red = async page => (await arcList(page)).filter(a => ['cyc', 'viol'].includes(a.cls)).map(a => a.from + ' > ' + a.to).sort();
@@ -77,12 +77,11 @@ test('FR-140: a cycle closed away is opened, so its arcs show', async ({ page })
   expect((await arcList(page)).map(a => a.cls).sort()).toEqual(['cyc', 'down']);
 });
 
-test('FR-140: an arc that holds more than the references of the cycle still belongs to it', async ({ page }) => {
+test('FR-140: an arc that holds more than the references of the cycle still belongs to it', async ({ page }, info) => {
   // One.java and Two.java are in no group, in two modules. Only Two.java is in a cycle with the group.
   const nodes = [node('m1', 'module'), node('One.java', 'file', 0, { path: 'm1/One.java' }), node('m2', 'module'), node('Two.java', 'file', 2, { path: 'm2/Two.java' }), node('G.java', 'file', 2, { path: 'm2/G.java' })];
-  await page.goto(page_('viewer.html') + '?level=0');
-  await page.evaluate(() => localStorage.setItem('depviewer:views:mix', JSON.stringify({ current: 'v', views: [{ id: 'v', name: 'V', groups: [{ id: 'g', name: 'G', color: '#d62828' }], assign: { 'F:m2:m2/G.java': 'g' } }] })));
-  await loadModel(page, 'mix', nodes, [[1, 4], [3, 4], [4, 3]]);
+  const views = { current: 'v', views: [{ id: 'v', name: 'V', groups: [{ id: 'g', name: 'G', color: '#d62828' }], assign: { 'F:m2:m2/G.java': 'g' } }] };
+  await openModel(page, info, { title: 'mix', edgeKinds: ['uses'], nodes, edges: [[1, 4], [3, 4], [4, 3]].map(([f, t]) => [f, t, 0, 1, [1]]) }, views, { query: '?level=0' });
   const arcs = await arcList(page);
   expect(arcs).toHaveLength(2);
   await expect(page.locator('#pbody li[data-cyc]')).toContainText('1 arc up, 1 down');

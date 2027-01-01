@@ -3,15 +3,18 @@
 Usage: agent_doc.py <page> <command> <output file>
        agent_doc.py <page> --all-run <file with the commands run, one per line>
        agent_doc.py <page> --file <path> <output file>
+       agent_doc.py <page> --functions <requirement page>
 
 The sample is the first fenced block after the block that holds the command, unless that block is
 another `sh` block or a file (then the page shows no output for the command). A file is a block
 whose info string names it, as in ```sh file=.claude/hooks/check.sh; --file writes its text. A `json` sample must equal one
 of the JSON values in the output. Any other sample must have its lines, apart from `...` lines, as
 lines of the output, in the same order. With --all-run, every line of every `sh` block of the page
-must be one of the commands run.
+must be one of the commands run. With --functions, the page has a table row for each function of edit
+mode that the table of the requirement (FR-159) names, with something in its second column.
 """
 import json
+import re
 import sys
 
 
@@ -67,7 +70,35 @@ def write_file(page, path, output):
     open(output, "w", encoding="utf-8").write("\n".join(found[0]) + "\n")
 
 
+def rows(path, header):
+    """The rows of the table whose header starts with this cell: the first cell, without links in parentheses -> the second."""
+    out, inside = {}, False
+    for line in open(path, encoding="utf-8"):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("|") else []
+        if not cells:
+            inside = False
+        elif inside:
+            out[re.sub(r"\s*\(.*\)$", "", cells[0])] = cells[1] if len(cells) > 1 else ""
+        elif cells[0] == header:
+            inside = True
+    out.pop("---", None)
+    return out
+
+
+def functions(page, requirement):
+    header = "Developer in edit mode"
+    want, got = rows(requirement, header), rows(page, header)
+    if len(want) < 6:
+        sys.exit(f"{requirement} names only {len(want)} functions of edit mode")
+    missing = [f for f in want if not got.get(f)]
+    if missing:
+        sys.exit("functions of edit mode without a row for agents: " + ", ".join(missing))
+
+
 def main():
+    if sys.argv[2] == "--functions":
+        functions(sys.argv[1], sys.argv[3])
+        return
     if sys.argv[2] == "--all-run":
         all_run(sys.argv[1], sys.argv[3])
         return

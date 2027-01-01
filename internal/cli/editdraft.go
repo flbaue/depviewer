@@ -46,6 +46,9 @@ func (a *editApp) show() *shownDraft {
 
 // do takes one step of the page and returns the draft as it is then. A refused step changes nothing.
 func (a *editApp) do(s edit.Step) (string, error) {
+	if s.What == "rescan" && s.How != "show" {
+		return a.rescanned(s.How) // without the lock: the draft takes other steps meanwhile
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if s.What == "try" {
@@ -55,8 +58,7 @@ func (a *editApp) do(s edit.Step) (string, error) {
 	before := a.show()
 	state := jsonv.NewObject()
 	err := a.step(s, state)
-	var refused *edit.Refused
-	if err != nil && !errors.Is(err, edit.ErrStale) && !errors.Is(err, edit.ErrStarted) && !errors.As(err, &refused) {
+	if err != nil && !answers(err) {
 		return "", err
 	}
 	now := a.show()
@@ -73,7 +75,17 @@ func (a *editApp) do(s edit.Step) (string, error) {
 	} else {
 		state.Set("added", float64(more(now.open, before.open))).Set("removed", float64(more(before.open, now.open)))
 	}
-	return jsonv.Write(state), err
+	text := jsonv.Write(state)
+	if s.Scan != a.scans { // the page shows another model, also in a tab that did not ask for the scan
+		text = `{"model":` + a.model.text + "," + text[1:]
+	}
+	return text, err
+}
+
+// answers tells whether a refusal comes with the draft as it is.
+func answers(err error) bool {
+	var refused *edit.Refused
+	return errors.Is(err, edit.ErrStale) || errors.Is(err, edit.ErrStarted) || errors.As(err, &refused)
 }
 
 // more is how many violations a has that b has not.
@@ -97,22 +109,31 @@ func (a *editApp) step(s edit.Step, answer *jsonv.Object) error {
 		a.move(min(len(a.steps)-1, a.pos+1))
 	case "discard":
 		a.move(0) // the later states stay, so redo leads back to them
-	case "save", "take", "accept":
-		return map[string]func(edit.Step, *jsonv.Object) error{"save": a.save, "take": a.take, "accept": a.accept}[s.What](s, answer)
 	case "start":
 		root, err := a.started(s.How)
 		if err != nil {
 			return err
 		}
 		return a.change(root)
-	default:
+	case "draft":
 		root, err := a.sent(s.Body)
 		if err != nil {
 			return &edit.Refused{Err: err}
 		}
 		return a.change(root)
+	default:
+		return a.answered(s, answer)
 	}
 	return nil
+}
+
+// answered takes a step that the page needs an answer to.
+func (a *editApp) answered(s edit.Step, answer *jsonv.Object) error {
+	if s.What != "save" && s.What != "rescan" && a.run().arch == nil {
+		return edit.ErrUnknown
+	}
+	return map[string]func(edit.Step, *jsonv.Object) error{"save": a.save, "accept": a.accept, "rescan": a.showScan, "review": a.review, "keep": a.keep,
+		"back": a.putBack, "take": a.take, "leave": a.leave}[s.What](s, answer)
 }
 
 // move makes another state count.
@@ -129,11 +150,11 @@ func (a *editApp) change(root *jsonv.Object) error {
 	if was.arch != nil && jsonv.Write(was.arch.Root) == jsonv.Write(root) {
 		return nil
 	}
-	return a.add(root, was.file)
+	return a.add(root, was.file, was.left)
 }
 
-// add makes root the next state, with the file that is known then.
-func (a *editApp) add(root *jsonv.Object, file knownFile) error {
+// add makes root the next state, with the file that is known then and the changes of it that are left out.
+func (a *editApp) add(root *jsonv.Object, file knownFile, left map[string]bool) error {
 	was := a.run()
 	ar, err := arch.FromJSON(was.rules, jsonv.Write(root), root)
 	if err != nil {
@@ -144,7 +165,7 @@ func (a *editApp) add(root *jsonv.Object, file knownFile) error {
 	if err := r.pickViews(); err != nil {
 		return err
 	}
-	a.steps = append(a.steps[:a.pos+1:a.pos+1], &draftState{r, file})
+	a.steps = append(a.steps[:a.pos+1:a.pos+1], &draftState{r, file, left})
 	a.move(a.pos + 1)
 	return nil
 }

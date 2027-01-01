@@ -1,9 +1,9 @@
-// Opening models and view files in the viewer. Each test title names the requirement it checks.
+// Opening models in the viewer. Each test title names the requirement it checks.
 // build/fixture.html and build/fixture.json: test/fixture. build/fixture-ts.html: test/fixture-ts.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { page_, row, openPhysical, tree } = require('./helpers');
+const { page_, row, openPhysical, openModel, tree } = require('./helpers');
 
 const build = process.env.DEPVIEWER_BUILD || path.resolve(__dirname, '../../build');
 
@@ -41,14 +41,12 @@ test('FR-020: Open… loads a deps.json into a viewer written by another scan', 
   expect(await tree(page)).toEqual(want);
 });
 
-test('FR-022: a hand-edited view file with a parent loop loads, and both groups become top-level groups', async ({ page }) => {
-  await openPhysical(page, 'fixture.html', '?level=1');
+test('FR-022: a hand-edited file with a parent loop loads, and both groups become top-level groups', async ({ page }, info) => {
   const views = { version: 1, views: [{ id: 'loop', name: 'Loop', groups: [
     { id: 'a', name: 'Alpha', color: '#3366cc', parent: 'b' },
     { id: 'b', name: 'Beta', color: '#cc6633', parent: 'a' },
   ], assign: { 'P:fixture:com.example.app': 'a', 'P:fixture:com.example.infra': 'b' } }] };
-  await page.click('#viewMenu summary');
-  await page.setInputFiles('#viewFile', { name: 'loop.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(views)) });
+  await openModel(page, info, JSON.parse(fs.readFileSync(path.join(build, 'fixture.json'), 'utf8')), { ...views, current: 'loop' }, { query: '?level=1' });
   await expect(page.locator('#viewSel')).toHaveValue('loop');
   await expect(row(page, 'Alpha')).toHaveClass(/\bd0\b/);
   await expect(row(page, 'Beta')).toHaveClass(/\bd0\b/);

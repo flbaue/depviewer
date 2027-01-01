@@ -7,12 +7,13 @@ const root = path.resolve(__dirname, '../..');
 const build = process.env.DEPVIEWER_BUILD || path.join(root, 'build');
 const running = [];
 
-// Runs edit on a copy of the fixture. rules: its architecture.json, folder: its name, args: more options, cwd: where it starts.
+// Runs edit on a copy of the fixture. rules: its architecture.json, folder: its name, args: more options, cwd: where it starts,
+// dir: the folder itself, before: what happens in the folder first.
 // Resolves to { url, dir, end() }, end() is Ctrl+C.
-async function edit(info, { rules, folder = 'fixture', args = [], cwd } = {}) {
-  const dir = info.outputPath(folder);
+async function edit(info, { rules, folder = 'fixture', args = [], cwd, before, dir = info.outputPath(folder) } = {}) {
   fs.cpSync(path.join(root, 'test/fixture'), dir, { recursive: true });
   if (rules) fs.copyFileSync(path.resolve(root, rules), path.join(dir, 'architecture.json'));
+  if (before) before();
   const p = spawn(path.join(build, 'depviewer-go'), ['edit', '--no-browser', ...args, dir], { cwd, env: { DEPVIEWER_KOTLIN: path.join(build, 'tools/kotlinc-2.4.0/kotlinc'), ...process.env,
     DEPVIEWER_HOME: root, DEPVIEWER_JVM_EXTRACTOR: path.join(build, 'classes') } });
   running.push(p);

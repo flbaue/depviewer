@@ -4,17 +4,17 @@ type: runtime-scenario
 title: Draw groups in the viewer and share them
 status: review
 created: 2026-11-27
-updated: 2026-12-26
-sources: ["[[SRC-010-viewer-reference]]", "[[SRC-008-usage-reference]]"]
+updated: 2027-01-01
+sources: ["[[SRC-010-viewer-reference]]", "[[SRC-008-usage-reference]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [runtime-scenario]
 steps:
-  - {from: "[[STK-001-software-architects]]", to: "[[BB-013-viewer]]", message: "open out.html, create a view and groups"}
-  - {from: "[[STK-001-software-architects]]", to: "[[BB-013-viewer]]", message: drag packages onto groups}
-  - {from: "[[BB-013-viewer]]", to: "[[DN-005-web-browser]]", message: store views in localStorage per title}
-  - {from: "[[STK-001-software-architects]]", to: "[[BB-013-viewer]]", message: Export views}
-  - {from: "[[STK-001-software-architects]]", to: "[[BB-016-go-scanner-core]]", message: "depviewer --rules views.json -o out.html <dirs>"}
-realizes: ["[[FR-021-draw-the-architecture-as-views-and-groups]]", "[[FR-024-share-views-as-a-file]]"]
+  - {from: "[[STK-001-software-architects]]", to: "[[BB-018-edit-server]]", message: depviewer edit <dir>}
+  - {from: "[[STK-001-software-architects]]", to: "[[BB-013-viewer]]", message: "create groups, drag packages onto them"}
+  - {from: "[[BB-013-viewer]]", to: "[[BB-018-edit-server]]", message: send each step to the draft}
+  - {from: "[[STK-001-software-architects]]", to: "[[BB-018-edit-server]]", message: Save to architecture.json}
+  - {from: "[[STK-001-software-architects]]", to: "[[BB-016-go-scanner-core]]", message: "depviewer -o out.html <dir>"}
+realizes: ["[[FR-021-draw-the-architecture-as-views-and-groups]]", "[[FR-153-save-the-draft-to-the-architecture-file]]"]
 decisions: []
 state: current
 superseded-by:
@@ -26,4 +26,4 @@ superseded-by:
 
 ## Notes
 
-After the rescan everyone who opens the file sees the same views, also in a fresh browser.
+Once the architecture file is committed, every scan shows the same views. The viewer file changes nothing.

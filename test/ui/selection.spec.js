@@ -1,6 +1,10 @@
 // Hovering and selecting (spec/wiki/functional-requirements/FR-135-isolate-the-arcs-of-a-selection.md).
 const { test, expect } = require('@playwright/test');
 const { page_, row, arcList, clickArc, openPhysical } = require('./helpers');
+const { endAll } = require('./editing');
+const { VIEWS, open } = require('./drafts');
+
+test.afterEach(endAll);
 
 const pick = (page, name) => row(page, name).locator('.nm').click();
 const heading = page => page.locator('#pbody h2').first();
@@ -174,8 +178,8 @@ for (const colorScheme of ['light', 'dark']) {
   });
 }
 
-test('FR-135: a selected package stays selected when it moves to another group', async ({ page }) => {
-  await page.goto(page_('fixture.html'));
+test('FR-135: a selected package stays selected when it moves to another group', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS });
   await pick(page, 'com.example.notify');
   await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
   await expect(page.locator('#pbody .sub').first()).toHaveText('com.example.notify');
@@ -188,8 +192,8 @@ test('FR-135: at Packages a package with subpackages shows those and not its fil
   await expect(row(page, 'Order.java')).toHaveCount(0);
 });
 
-test('FR-135: beside a list that stays, the buttons of its group still work, and a toggle renews the details', async ({ page }) => {
-  await page.goto(page_('fixture.html'));
+test('FR-135: beside a list that stays, the buttons of its group still work, and a toggle renews the details', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS });
   const follow = async () => {
     await page.keyboard.press('Escape');
     await pick(page, 'Domain');

@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { page_, row, clickArc } = require('./helpers');
+const { page_, row, clickArc, openModel } = require('./helpers');
 const { edit, endAll } = require('./editing');
 
 test.afterEach(endAll);
@@ -30,7 +30,8 @@ function model() {
 }
 
 const views = { version: 1, current: 'v', views: [{ id: 'v', name: evil('view'),
-  groups: [{ id: 'g', name: evil('group'), color: '"><script>window.pwned="color"</script>' }, { id: 'h', name: evil('subgroup'), color: '#3366cc', parent: 'g' }],
+  groups: [{ id: 'g', name: evil('group'), color: '"><script>window.pwned="color"</script>' }, { id: 'h', name: evil('subgroup'), color: '#3366cc', parent: 'g', match: ['path:' + evil('pattern')] }],
+  rules: [{ id: evil('rule'), kind: 'forbid', from: 'h', to: 'ext:' + evil('target'), description: evil('why') }],
   assign: { ['F:' + evil('module') + ':' + evil('path') + '/1.java']: 'h', ['F:' + evil('module') + ':' + evil('path') + '/2.java']: 'g' } }] };
 
 const file = (name, data) => ({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
@@ -42,16 +43,16 @@ async function harmless(page, where) {
 }
 
 for (const inView of [false, true]) {
-  test(`QR-007: markup in names runs nothing and shows as text ${inView ? 'in a view with groups' : 'in the physical structure'}`, async ({ page }) => {
+  test(`QR-007: markup in names runs nothing and shows as text ${inView ? 'in a view with groups' : 'in the physical structure'}`, async ({ page }, info) => {
     page.on('dialog', d => d.accept());
-    await page.goto(page_('fixture.html'));
-    await page.setInputFiles('#file', file(evil('upload') + '.json', model()));
     if (inView) {
-      await page.click('#viewMenu summary');
-      await page.setInputFiles('#viewFile', file('views.json', views));
+      await openModel(page, info, model(), views);
       await expect(page.locator('#viewSel')).toHaveValue('v');
       await expect(row(page, evil('group'))).toHaveCount(1);
+      await expect(page.locator('#pbody .rule')).toContainText(evil('why'));
     } else {
+      await page.goto(page_('fixture.html'));
+      await page.setInputFiles('#file', file(evil('upload') + '.json', model()));
       await page.selectOption('#viewSel', '');
     }
     await harmless(page, 'model');
@@ -126,4 +127,39 @@ test('QR-007: markup in names runs nothing and shows as text while violations ar
   await expect(step).toContainText('Still accepted');
   await expect(step).toContainText(evil('rule'));
   await harmless(page, 'what stays accepted');
+  await step.getByRole('button', { name: 'Cancel' }).click();
+
+  put('src/main/java/com/example/domain/' + evil('more') + '.java', 'package com.example.domain;\nclass More { com.example.service.Extra x; }\n');
+  put('src/main/java/com/example/service/' + evil('extra') + '.java', 'package com.example.service;\npublic class Extra { }\n');
+  const rules = JSON.parse(fs.readFileSync(info.outputPath('fixture', 'architecture.json'), 'utf8'));
+  rules.views[0].name = evil('renamed');
+  put('architecture.json', JSON.stringify(rules));
+  await page.getByRole('button', { name: 'Rescan' }).click();
+  for (const what of ['rule', 'more', 'extra']) await expect(page.locator('.rescanned'), what).toContainText(evil(what), { timeout: 30000 });
+  await expect(page.locator('.rescanned')).toContainText(module);
+  await expect(page.locator('#strip')).toContainText('The architecture file changed too');
+  await harmless(page, 'the result of a scan');
+  await page.locator('.rescanned').getByRole('button', { name: evil('more') }).first().click();
+  await harmless(page, 'a place of the result');
+
+  await page.locator('#strip').getByRole('button', { name: 'See the changes' }).click();
+  await expect(step).toContainText(evil('renamed'));
+  await harmless(page, 'the changes of the file');
+  await step.getByRole('button', { name: 'Go through them' }).click();
+  await harmless(page, 'a change of the file');
+  await step.getByRole('button', { name: 'Leave out' }).click();
+  const added = { groups: [{ id: evil('gid'), name: evil('group'), match: ['path:' + evil('pattern')] }], rules: [{ id: evil('added'), kind: 'forbid', from: evil('gid'), to: evil('gid'), description: evil('why') }] };
+  put('architecture.json', JSON.stringify({ ...rules, [evil('field')]: evil('value'), views: [{ ...rules.views[0], groups: [...rules.views[0].groups, ...added.groups], rules: [...rules.views[0].rules, ...added.rules] }] }));
+  await step.getByRole('button', { name: 'Save' }).click();
+  for (const what of ['group', 'added', 'field']) await expect(step, what).toContainText(evil(what));
+  await harmless(page, 'the list of changes');
+  await step.locator('.chg').filter({ hasText: evil('added') }).click();
+  await expect(step).toContainText(evil('why'));
+  await harmless(page, 'an added rule');
+  await step.getByRole('button', { name: 'Take into my draft' }).click();
+  await expect(step.getByRole('alert')).toContainText(evil('group'));
+  await harmless(page, 'what has to come along');
+  await step.getByRole('button', { name: 'Take both' }).click();
+  await expect(page.locator('#draftText')).toContainText(evil('added'));
+  await harmless(page, 'a taken change');
 });

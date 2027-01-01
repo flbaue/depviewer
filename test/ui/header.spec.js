@@ -1,6 +1,10 @@
 // View, depth and order in one header (spec/wiki/functional-requirements/FR-134-choose-view-depth-and-order-in-one-header.md).
 const { test, expect } = require('@playwright/test');
-const { page_, row, arcList, tree, openPhysical } = require('./helpers');
+const { page_, row, arcList, tree, openPhysical, openViews } = require('./helpers');
+const { endAll } = require('./editing');
+const { VIEWS, open, emptyViews } = require('./drafts');
+
+test.afterEach(endAll);
 
 const depth = (page, name) => page.locator('#levels').getByRole('button', { name, exact: true });
 const showMenu = page => page.locator('#showMenu > summary');
@@ -22,10 +26,8 @@ test('FR-134: the depth Groups shows the groups and the arcs between them, and n
   await expect(row(page, 'External')).toHaveCount(1);
 });
 
-test('FR-134: at the depth Groups a group with code and subgroups shows only its subgroups until it is opened', async ({ page }) => {
-  await page.goto(page_('fixture.html'));
-  await row(page, 'com.example.notify').locator('.nm').click();
-  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core' });
+test('FR-134: at the depth Groups a group with code and subgroups shows only its subgroups until it is opened', async ({ page }, info) => {
+  await openViews(page, info, v => { v.assign['P:fixture:com.example.notify'] = 'core'; });
   await depth(page, 'Groups').click();
   expect((await tree(page)).filter(r => /@1$/.test(r))).toEqual(['Domain@1', 'Service@1']);
   const core = row(page, 'Core');
@@ -47,10 +49,8 @@ test('FR-134: at the depth Groups a group with code and subgroups shows only its
   await expect(depth(page, 'Groups')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('FR-134: at the depth Groups the details follow a closed group, name External once and keep the depth', async ({ page }) => {
-  await page.goto(page_('fixture.html'));
-  await row(page, 'com.example.notify').locator('.nm').click();
-  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core' });
+test('FR-134: at the depth Groups the details follow a closed group, name External once and keep the depth', async ({ page }, info) => {
+  await openViews(page, info, v => { v.assign['P:fixture:com.example.notify'] = 'core'; });
   await row(page, 'Application').locator('.nm').click();
   await depth(page, 'Groups').click();
   const uses = page.locator('#pbody details:not(.fold) > summary .nm');
@@ -62,8 +62,10 @@ test('FR-134: at the depth Groups the details follow a closed group, name Extern
   await page.keyboard.press('ArrowLeft');
   await expect(row(page, 'Domain')).toHaveCount(0);
   await expect(uses.filter({ hasText: 'Domain' })).toHaveCount(1); // the details of a group name the groups, open or closed (FR-135)
-  // Taking something out of a group shows no code.
-  await depth(page, 'Groups').click();
+});
+
+test('FR-134: taking something out of a group at the depth Groups shows no code', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS }, '&level=0');
   await row(page, 'Domain').locator('.nm').click();
   await page.locator('#pbody [data-unassign]').first().click();
   await expect(depth(page, 'Groups')).toHaveAttribute('aria-pressed', 'true');
@@ -82,8 +84,8 @@ test('FR-134: without groups the depth Groups is off, and a view without groups 
   await expect(depth(page, 'Groups')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('FR-134: deleting the last group at the depth Groups shows the packages', async ({ page }) => {
-  await page.goto(page_('fixture-bare.html'));
+test('FR-134: deleting the last group at the depth Groups shows the packages', async ({ page }, info) => {
+  await open(page, info, emptyViews(info));
   await page.getByRole('banner').getByRole('button', { name: 'New group' }).click();
   await page.keyboard.press('Enter');
   await depth(page, 'Groups').click();
@@ -94,41 +96,58 @@ test('FR-134: deleting the last group at the depth Groups shows the packages', a
   await expect(row(page, 'domain')).toHaveCount(1);
 });
 
-test('FR-134: on a desktop the header is one row', async ({ page }) => {
+const VIEWER = ['#viewSel', '#open', '#levels', '#showMenu > summary', '#find'], EDIT = ['#viewSel', '#viewMenu > summary', '#levels', '#showMenu > summary', '#find', '#addGroup'];
+async function oneRow(page, controls) {
   for (const width of [1200, 1400, 1900]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(page_('fixture.html'));
-    const mid = await page.evaluate(() => ['#viewSel', '#viewMenu > summary', '#levels', '#showMenu > summary', '#find', '#addGroup']
-      .map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top + r.height / 2]; }));
+    const mid = await page.evaluate(l => l.map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top + r.height / 2]; }), controls);
     for (const [i, [x, y]] of mid.entries()) {
       expect(Math.abs(y - mid[0][1]), `${width}: control ${i} in the row`).toBeLessThan(3);
       if (i) expect(x, `${width}: order of control ${i}`).toBeGreaterThan(mid[i - 1][0]);
     }
-    await expect(page.locator('#addGroup')).toHaveText('New group', { useInnerText: true });
     const tree = await page.locator('#tree').boundingBox(), aside = await page.locator('aside').boundingBox();
     expect(aside.x).toBeGreaterThanOrEqual(tree.x + tree.width);
   }
+}
+async function nothingCut(page, width, menus) {
+  await page.setViewportSize({ width, height: 800 });
+  await expect.poll(() => page.evaluate(() => [document.documentElement, document.querySelector('header'), document.querySelector('#view')].map(e => e.scrollWidth - e.clientWidth)), `${width}`).toEqual([0, 0, 0]);
+  const tree = await page.locator('#tree').boundingBox(), aside = await page.locator('aside').boundingBox();
+  expect(aside.y).toBeGreaterThanOrEqual(tree.y + tree.height);
+  for (const l of await page.locator('#caps span, header button:visible, header summary:visible, header select').all())
+    expect(inside(await l.boundingBox(), width, 800), `${width}: ${await l.textContent()}`).toBe(true);
+  for (const menu of menus) {
+    await page.locator(menu + ' > summary').click();
+    await expect.poll(async () => inside(await page.locator(menu + ' .menu-list').boundingBox(), width, 800), menu).toBe(true);
+  }
+}
+const NARROW = [700, 860, 1024, 1199, 390, 320];
+
+test('FR-134: on a desktop the header is one row', async ({ page }) => {
+  await page.goto(page_('fixture.html'));
+  await oneRow(page, VIEWER);
 });
 
-for (const width of [700, 860, 1024, 1199, 390, 320]) {
+for (const width of NARROW) {
   test(`FR-134: at ${width} pixels nothing is cut off and the details stand under the tree`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(page_('fixture.html'));
-    expect(await page.evaluate(() => [document.documentElement, document.querySelector('header'), document.querySelector('#view')].map(e => e.scrollWidth - e.clientWidth))).toEqual([0, 0, 0]);
-    const tree = await page.locator('#tree').boundingBox(), aside = await page.locator('aside').boundingBox();
-    expect(aside.y).toBeGreaterThanOrEqual(tree.y + tree.height);
-    for (const l of await page.locator('#caps span, header button:visible, header summary, header select').all())
-      expect(inside(await l.boundingBox(), width, 800), await l.textContent()).toBe(true);
-    // The button keeps its name.
-    const add = page.getByRole('banner').getByRole('button', { name: 'New group' });
-    expect((await add.innerText()).trim()).toBe('+');
-    for (const menu of ['#showMenu', '#viewMenu']) {
-      await page.locator(menu + ' > summary').click();
-      await expect.poll(async () => inside(await page.locator(menu + ' .menu-list').boundingBox(), width, 800), menu).toBe(true);
-    }
-    await expect(page.locator('#showMenu')).not.toHaveAttribute('open', ''); // one menu at a time
+    await nothingCut(page, width, ['#showMenu']);
   });
 }
+
+test('FR-134: the header of edit mode is one row on a desktop, and nothing of it is cut off when narrow', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS });
+  await oneRow(page, EDIT);
+  await expect(page.locator('#addGroup')).toHaveText('New group', { useInnerText: true });
+  const add = page.getByRole('banner').getByRole('button', { name: 'New group' });
+  for (const width of NARROW) {
+    await nothingCut(page, width, ['#showMenu', '#viewMenu']);
+    expect((await add.innerText()).trim()).toBe('+');   // the button keeps its name
+    await expect(page.locator('#showMenu')).not.toHaveAttribute('open', '');   // one menu at a time
+    await page.keyboard.press('Escape');
+  }
+});
 
 test('FR-134: Esc closes the menu Show and leads back to its button', async ({ page }) => {
   await page.goto(page_('fixture.html'));
@@ -160,8 +179,8 @@ test('FR-134: the menu Show holds the orders and toggles, and the lines between 
   expect(names).toEqual([...names].sort());
 });
 
-test('FR-134: New group is quiet and stands out only while the guide shows', async ({ page }) => {
-  await page.goto(page_('fixture-bare.html'));
+test('FR-134: New group is quiet and stands out only while the guide shows', async ({ page }, info) => {
+  await open(page, info, emptyViews(info));
   const colour = () => page.locator('#addGroup').evaluate(e => getComputedStyle(e).backgroundColor);
   const accent = await page.locator('#levels button[aria-pressed=true]').evaluate(e => getComputedStyle(e).backgroundColor);
   expect(await colour()).toBe(accent);

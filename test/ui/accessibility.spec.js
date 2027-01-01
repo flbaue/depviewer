@@ -5,7 +5,7 @@ const axe = require('axe-core');
 const fs = require('fs');
 const { page_, row, reach, openPhysical, clickArc, openChecked, strict } = require('./helpers');
 const { edit, endAll } = require('./editing');
-const { RULES } = require('./drafts');
+const { RULES, open } = require('./drafts');
 
 test.afterEach(endAll);
 
@@ -33,8 +33,7 @@ for (const [name, use] of Object.entries({
       await page.click('#showMenu > summary');
       await violations(page, 'open menu Show');
       await page.click('#sort button[data-v="loc"]');
-      await page.click('#addGroup');
-      await violations(page, 'new group being named, sorted by lines');
+      await violations(page, 'sorted by lines');
       await openPhysical(page, 'fixture.html', '?level=2');
       await (await reach(page, 'Order.java')).locator('.nm').click();
       await page.evaluate(() => document.querySelectorAll('#pbody details').forEach(d => { d.open = true; }));
@@ -46,8 +45,6 @@ for (const [name, use] of Object.entries({
       await page.locator('#view').evaluate(e => { e.scrollTop = 0; });
       await (await reach(page, 'com.example')).locator('.nm').click();
       await violations(page, 'details of a package');
-      await page.click('#viewMenu summary');
-      await violations(page, 'details of an arc, open menu');
       await page.goto(page_('viewer.html'));
       await violations(page, 'without data');
     });
@@ -67,13 +64,21 @@ for (const [name, use] of Object.entries({
       await page.keyboard.press('Escape');
       await page.locator('#view').evaluate(e => { e.scrollTop = 0; });
       await page.locator('#rows .row.grp .nm').first().click();
-      await page.locator('#pbody textarea').fill('package:x');
-      await violations(page, 'edited patterns');
+      await expect(page.locator('#pbody .patterns')).toBeVisible();
+      await violations(page, 'patterns and rules of a group as text');
+    });
+    test(`QR-008: axe-core finds nothing while groups are edited in ${name}`, async ({ page }, info) => {
+      await open(page, info);
+      await page.click('#addGroup');
+      await violations(page, 'new group being named');
+      await page.keyboard.press('Enter');
+      await page.locator('#rows .row.grp .nm').first().click();
       await page.locator('#pbody textarea').fill('packages:x');
+      await page.locator('#find').focus();
+      await expect(page.locator('#patNote')).toContainText('Line 1');
       await violations(page, 'a line that is no selector');
-      await page.locator('#pbody [data-nav=overview]').click();
-      await page.locator('#pbody .differs').scrollIntoViewIfNeeded();
-      await violations(page, 'groups that differ from the file');
+      await page.click('#viewMenu summary');
+      await violations(page, 'open menu');
     });
   });
 }

@@ -41,6 +41,15 @@ func Load(file string) (*Architecture, error) {
 	return FromJSON(file, text, root)
 }
 
+// FromText parses and validates the text of an architecture file. name names it in the messages.
+func FromText(name, text string) (*Architecture, error) {
+	root, err := parse(name, text)
+	if err != nil {
+		return nil, err
+	}
+	return FromJSON(name, text, root)
+}
+
 // FromJSON validates the parsed JSON of an architecture file. file names it in the messages.
 func FromJSON(file, text string, root any) (*Architecture, error) {
 	obj, ok := root.(*jsonv.Object)
@@ -75,15 +84,19 @@ func read(file string) (string, any, error) {
 		}
 		return "", nil, &Invalid{file + ": cannot read (" + err.Error() + ")"}
 	}
-	if !utf8.Valid(data) {
-		return "", nil, &Invalid{file + ": cannot read (not UTF-8)"}
+	root, err := parse(file, string(data))
+	return string(data), root, err
+}
+
+func parse(name, text string) (any, error) {
+	if !utf8.ValidString(text) {
+		return nil, &Invalid{name + ": cannot read (not UTF-8)"}
 	}
-	text := string(data)
 	root, err := jsonv.Parse(text)
 	if err != nil {
-		return "", nil, &Invalid{file + ": " + err.Error()}
+		return nil, &Invalid{name + ": " + err.Error()}
 	}
-	return text, root, nil
+	return root, nil
 }
 
 func loadViews(file string, obj *jsonv.Object) ([]*jsonv.Object, error) {

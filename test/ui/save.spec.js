@@ -1,20 +1,17 @@
 // FR-153: saving the draft of edit mode, also when the architecture file changed or went away meanwhile.
 const { test, expect } = require('@playwright/test');
 const { spawnSync } = require('child_process');
-const axe = require('axe-core');
 const fs = require('fs');
 const path = require('path');
 const { row } = require('./helpers');
 const { endAll, root, build } = require('./editing');
-const { RULES, NOTIFY, IN_NOTIFY, open, button, text, problem, field, select, groups, groupOf, answer } = require('./drafts');
+const { RULES, NOTIFY, IN_NOTIFY, open, button, text, problem, strip, field, select, groups, groupOf } = require('./drafts');
+const { panel, heading, act, shows, entry, fits } = require('./changes');
 
 test.describe.configure({ mode: 'parallel' });
 test.afterEach(endAll);
 
 const RULE = { id: 'no-infra', kind: 'forbid', from: 'dom', to: 'infra', severity: 'warning', description: '<b>Mine</b> & yours' };
-const review = page => page.locator('#review');
-const change = (page, name) => review(page).getByRole('group', { name });
-const decided = page => review(page).getByRole('button', { name: 'Put into the draft' });
 const fixture = () => JSON.parse(fs.readFileSync(path.join(root, RULES), 'utf8'));
 // Opens the fixture: { e, file, read(), raw(), write(change) }. write is what an agent does to the file.
 async function project(page, info, options) {
@@ -76,36 +73,51 @@ test('FR-153: a file that changed outside stays until every change is decided, t
   await addGroup(page, 'Mine');
   const outside = write((a, v) => { v.rules.push(RULE); a.exclude = ['**/generated/**']; v.groups[0].name = 'Apps'; });
   await button(page, 'Save').click();
-  await expect(review(page).getByRole('heading')).toBeFocused();
-  await expect(change(page, 'exclude added')).toContainText('In the file now: **/generated/**');
-  await expect(change(page, 'Group Apps changed in Layers')).toContainText('Before: Application');
-  await expect(change(page, 'Rule no-infra added in Layers')).toContainText('In the file now: Infrastructure');
-  await expect(review(page)).toContainText('<b>Mine</b> & yours');
-  await expect(review(page).getByRole('group')).toHaveCount(3);
-  await change(page, 'exclude').getByLabel('Take').check();
-  await change(page, 'Group Apps').getByLabel('Reject').check();
-  await expect(review(page).getByRole('status')).toHaveText('1 of 3 to decide');
-  await expect(decided(page)).toHaveAttribute('aria-disabled', 'true');
-  await decided(page).click({ force: true });
-  await expect(review(page)).toBeVisible();
-  await change(page, 'Rule no-infra').getByLabel('Take').check();
-  expect(raw()).toBe(outside);
-  await decided(page).click();
-  await expect(review(page)).toBeHidden();
-  await expect(button(page, 'Save')).toBeFocused();
-  await expect(text(page)).toContainText('Not saved. The last step');
+  await expect(heading(page)).toHaveText('The architecture file changed');
+  await expect(heading(page)).toBeFocused();
+  await expect(panel(page)).toContainText('Nothing was saved.');
+  await shows(page, ['Group Apps, changed, violations: no effect, to decide', 'Rule no-infra, added, violations: no effect, to decide', 'Field exclude, added, violations: needs a scan, to decide']);
+  await act(page, 'Go through them').click();
+  await expect(panel(page)).toContainText('Before: Application');
+  await expect(panel(page)).toContainText('Now: Apps');
+  await expect(panel(page)).toContainText('Only in the file so far, not in your draft.');
+  await act(page, 'Leave out').click();
+  await expect(heading(page)).toHaveText('no-infra');
+  await expect(heading(page)).toBeFocused();
+  await expect(panel(page)).toContainText('<b>Mine</b> & yours');
+  await act(page, 'Take into my draft').click();
+  await expect(heading(page)).toHaveText('exclude');
+  await button(page, 'Save').click();   // one is still open
+  await expect(text(page)).toContainText('Not saved.');
+  await act(page, 'Take into my draft').click();
+  await expect(panel(page)).toContainText('All changes are decided');
   await expect(text(page)).toContainText('The exclude list is not the one of the scan');
   expect(raw()).toBe(outside);
-  await button(page, 'Save').click();
+  await act(page, 'Save').click();
   await expect(text(page)).toContainText('Saved to');
+  await expect(heading(page)).not.toHaveText('The architecture file changed');
   const saved = read();
   expect(saved.exclude).toEqual(['**/generated/**']);
   expect(saved.views[0].rules).toEqual([...fixture().views[0].rules, RULE]);
   expect(saved.views[0].groups.map(g => g.name)).toEqual(['Application', 'Core', 'Service', 'Domain', 'Infrastructure', 'Mine']);
 });
 
-test('FR-153: where both changed an entry, the user sees both versions and picks one', async ({ page }, info) => {
-  for (const [label, want] of [['Take the file’s version', ['package:theirs']], ['Keep mine', ['package:mine']]]) {
+test('FR-153: each answer is a step, so undo takes back only the latest', async ({ page }, info) => {
+  const { write } = await project(page, info);
+  write((a, v) => { v.groups[0].name = 'Apps'; v.groups[1].name = 'Centre'; });
+  await button(page, 'Save').click();
+  await act(page, 'Go through them').click();
+  await act(page, 'Take into my draft').click();
+  await expect(heading(page)).toHaveText('Centre');
+  await act(page, 'Take into my draft').click();
+  await expect.poll(() => groups(page)).toEqual(['Apps', 'Infrastructure', 'Centre', 'Service', 'Domain']);
+  await button(page, 'Undo').click();
+  await expect.poll(() => groups(page)).toEqual(['Apps', 'Infrastructure', 'Core', 'Service', 'Domain']);
+  await shows(page, ['Group Centre, changed, violations: no effect, to decide']);
+});
+
+test('FR-153: where both changed an entry, the user sees both versions, and picks one or combines them', async ({ page }, info) => {
+  for (const [label, want] of [['Take the file’s', ['package:theirs']], ['Keep mine', ['package:mine']]]) {
     const { read, write } = await project(page, info, { rules: RULES, folder: want[0].slice(8) });
     await select(page, 'Service');
     await field(page).fill('package:mine');
@@ -113,68 +125,85 @@ test('FR-153: where both changed an entry, the user sees both versions and picks
     await expect(text(page)).toContainText('Not saved.');
     write((a, v) => { v.groups[2].match = ['package:theirs']; });
     await button(page, 'Save').click();
-    const c = change(page, 'Group Service changed');
-    await expect(c).toContainText('You changed it too.');
-    for (const s of ['Before: package:com.example.service.**', 'In the file now: package:theirs', 'In your draft: package:mine']) await expect(c).toContainText(s);
-    await c.getByLabel(label).check();
-    await decided(page).click();
-    await button(page, 'Save').click();
+    await act(page, 'Go through them').click();
+    for (const s of ['You changed it too.', 'Before: package:com.example.service.**', 'In the file now: package:theirs', 'In your draft: package:mine', 'Take the file’s: what you changed in patterns.']) await expect(panel(page)).toContainText(s);
+    await act(page, label).click();
+    await expect(panel(page)).toContainText('All changes are decided');
+    await act(page, 'Save').click();
     await expect(text(page)).toContainText('Saved to');
     expect(read().views[0].groups[2].match).toEqual(want);
   }
+  const { read, write } = await project(page, info, { rules: RULES, folder: 'both' });
+  await page.getByRole('button', { name: 'Edit layering' }).click();
+  await page.getByRole('button', { name: 'Warning', exact: true }).click();
+  await act(page, 'Put into the draft').click();
+  write((a, v) => { v.rules[0].strict = true; });
+  await button(page, 'Save').click();
+  await act(page, 'Go through them').click();
+  await act(page, 'Combine…').click();
+  await expect(panel(page)).toContainText('The file’s version');
+  await page.getByLabel('No dependency may skip a layer').check();
+  await act(page, 'Put into the draft').click();
+  await expect(heading(page)).toHaveText('layering');   // back to the entry
+  await expect(panel(page)).toContainText('In your draft: true');
+  await act(page, 'Keep mine').click();
+  await act(page, 'Save').click();
+  await expect(text(page)).toContainText('Saved to');
+  expect(read().views[0].rules[0]).toMatchObject({ strict: true, severity: 'warning' });
 });
 
 test('FR-153: answers stay when the draft or the file changes, and what is new is asked', async ({ page }, info) => {
   const { read, write } = await project(page, info);
   write((a, v) => { v.rules.push(RULE); });
   await button(page, 'Save').click();
-  await change(page, 'Rule no-infra').getByLabel('Take').check();
+  await act(page, 'Go through them').click();
+  await act(page, 'Take into my draft').click();
+  await expect(panel(page)).toContainText('All changes are decided');
   await move(page, 'Service');
-  await expect(change(page, 'Rule no-infra').getByLabel('Take')).toBeChecked();
+  await expect(panel(page)).toContainText('All changes are decided');
   write(a => { a.exclude = ['x/**']; });
-  await decided(page).click();
+  await act(page, 'Save').click();
+  await expect(panel(page)).toContainText('1 of 2 to decide');
+  await shows(page, ['Field exclude, added, violations: needs a scan, to decide']);
+  await act(page, 'Go through them').click();
+  write(a => { a.exclude = ['y/**']; });   // while the entry shows
+  await act(page, 'Take into my draft').click();
   await expect(problem(page)).toContainText('This is the new list');
-  await expect(change(page, 'Rule no-infra').getByLabel('Take')).toBeChecked();
-  await expect(review(page).getByRole('status')).toHaveText('1 of 2 to decide');
-  await change(page, 'exclude').getByLabel('Reject').check();
-  await decided(page).click();
-  await button(page, 'Save').click();
+  await expect(panel(page)).toContainText('New: y/**');
+  await act(page, 'Leave out').click();
+  await act(page, 'Save').click();
   await expect(text(page)).toContainText('Saved to');
   expect(read().exclude).toBeUndefined();
   expect(read().views[0].rules).toContainEqual(RULE);
   expect(read().views[0].assign['P:fixture:' + NOTIFY]).toBe('svc');
 });
 
-test('FR-153: a field with a list of objects shows its values, and an answer does not count for other values', async ({ page }, info) => {
+test('FR-153: a field with a list of objects shows its values', async ({ page }, info) => {
   const { write } = await project(page, info);
   write(a => { a.metadata = [{ enabled: false }]; });
   await button(page, 'Save').click();
-  await expect(change(page, 'metadata')).toContainText('{"enabled":false}');
-  await change(page, 'metadata').getByLabel('Take').check();
-  write(a => { a.metadata = [{ enabled: true }]; });
-  await decided(page).click();
-  await expect(change(page, 'metadata')).toContainText('{"enabled":true}');
-  await expect(change(page, 'metadata').getByLabel('Take')).not.toBeChecked();
+  await act(page, 'Go through them').click();
+  await expect(panel(page)).toContainText('{"enabled":false}');
 });
 
-test('FR-153: answers that make no valid file are refused and can be corrected, and later is possible too', async ({ page }, info) => {
+test('FR-153: a rule is taken with the group it names, which the app says first, and later is possible too', async ({ page }, info) => {
   const { raw, write } = await project(page, info);
   const outside = write((a, v) => { v.groups.push({ id: 'n', name: 'New' }); v.rules.push({ ...RULE, to: 'n' }); });
   await button(page, 'Save').click();
-  await change(page, 'Group New').getByLabel('Reject').check();
-  await change(page, 'Rule no-infra').getByLabel('Take').check();
-  await decided(page).click();
-  await expect(problem(page)).toContainText('unknown group "n"');
-  await expect(change(page, 'Group New').getByLabel('Reject')).toBeChecked();
-  await review(page).getByRole('button', { name: 'Decide later' }).click();
-  await expect(review(page)).toBeHidden();
+  await act(page, 'Overview').click();
   await expect(text(page)).toContainText('No changes.');
   await button(page, 'Save').click();
-  for (const name of ['Group New', 'Rule no-infra']) await change(page, name).getByLabel('Take').check();
-  await decided(page).click();
+  await entry(page, 'Rule no-infra').click();
+  await act(page, 'Take into my draft').click();
+  await expect(panel(page).getByRole('alert')).toHaveText('It names the group New, so it must be taken too.');
+  await expect(panel(page).getByRole('alert')).toBeFocused();
+  expect(await groups(page)).not.toContain('New');
+  await act(page, 'Take both').click();
   await expect.poll(() => groups(page)).toContain('New');
+  await expect(panel(page)).toContainText('All changes are decided');
   await button(page, 'Undo').click();
   await expect.poll(() => groups(page)).not.toContain('New');
+  await expect(panel(page)).toContainText('2 of 2 to decide');
   expect(raw()).toBe(outside);
 });
 
@@ -185,18 +214,31 @@ test('FR-153: groups with the same name are decided one by one, and a second cli
   const { read, write } = await project(page, info, { rules: path.relative(root, info.outputPath('rules.json')) });
   write((a, w) => { for (const g of w.groups) if (g.name === 'api') g.color = '#ff0000'; });
   await button(page, 'Save').click();
-  await change(page, 'api (in Service, id a1)').getByLabel('Take').check();
-  await expect(review(page).getByRole('status')).toHaveText('1 of 2 to decide');
-  await change(page, 'api (in Domain, id a2)').getByLabel('Reject').check();
+  await entry(page, 'Group api (in Service, id a1)').click();
   let taken = 0;
   await page.route('**/take?*', async r => { taken++; await new Promise(done => setTimeout(done, 300)); await r.continue(); });
-  await decided(page).dblclick();
-  await expect(review(page)).toBeHidden();
+  await act(page, 'Take into my draft').dblclick();
+  await expect(heading(page)).toHaveText('api (in Domain, id a2)');
   await expect(problem(page)).toBeEmpty();
   expect(taken).toBe(1);
-  await button(page, 'Save').click();
+  await act(page, 'Leave out').click();
+  await act(page, 'Save').click();
   await expect(text(page)).toContainText('Saved to');
   expect(read().views[0].groups.filter(g => g.name === 'api').map(g => g.color)).toEqual(['#ff0000', '#111111']);
+});
+
+test('FR-153: a form the user changed stays open when a save finds changes', async ({ page }, info) => {
+  const { raw, write } = await project(page, info);
+  const outside = write((a, v) => { v.rules.push(RULE); });
+  await page.getByRole('button', { name: 'Edit layering' }).click();
+  await page.getByRole('button', { name: 'Warning', exact: true }).click();
+  await button(page, 'Save').click();
+  await expect(strip(page)).toContainText('The architecture file changed too.');
+  await expect(heading(page)).toHaveText('Edit layering');
+  expect(raw()).toBe(outside);
+  await act(page, 'Put into the draft').click();
+  await strip(page).getByRole('button', { name: 'See the changes' }).click();
+  await expect(heading(page)).toHaveText('The architecture file changed');
 });
 
 test('FR-153: when the file cannot be written, the app says so and keeps the draft', async ({ page }, info) => {
@@ -204,7 +246,8 @@ test('FR-153: when the file cannot be written, the app says so and keeps the dra
   fs.chmodSync(file, 0o444);   // the app refuses a read-only file, also as root
   await move(page, 'Service');
   await button(page, 'Save').click();
-  await expect(problem(page)).toContainText('Cannot write ' + file);
+  await expect(strip(page)).toContainText('Nothing was saved. Your changes stay in the draft.');
+  await expect(strip(page)).toContainText('cannot write ' + file);
   await expect(text(page)).toHaveText('Not saved.');
   expect(await groupOf(page, IN_NOTIFY)).toBe('Service');
   expect(raw()).toBe(before);
@@ -213,9 +256,10 @@ test('FR-153: when the file cannot be written, the app says so and keeps the dra
   await expect(problem(page)).toHaveText('No answer. Is depviewer edit still running?');
   await page.unroute('**/save?*');
   fs.chmodSync(file, 0o644);
-  await button(page, 'Save').click();
+  await strip(page).getByRole('button', { name: 'Save again' }).click();
   await expect(text(page)).toContainText('Saved to');
   await expect(problem(page)).toBeEmpty();
+  await expect(strip(page)).toBeHidden();
 });
 
 test('FR-153: a file that is gone is written anew only after the user said so, and a start is saved at once', async ({ page }, info) => {
@@ -227,14 +271,14 @@ test('FR-153: a file that is gone is written anew only after the user said so, a
   expect(read().views[0].name).toBe('Architecture');
   fs.rmSync(file);
   await addGroup(page, 'Mine');
-  let asked = answer(page, false);
   await button(page, 'Save').click();
-  expect(await asked).toBe(`${file} is gone. Write it anew?`);
+  await expect(strip(page)).toContainText('architecture.json is gone. It was there when you opened the project.');
+  await strip(page).getByRole('button', { name: 'Not now' }).click();
+  await expect(strip(page)).toBeHidden();
   await expect(text(page)).toHaveText('Not saved.');
   expect(fs.existsSync(file)).toBe(false);
-  asked = answer(page);
   await button(page, 'Save').click();
-  await asked;
+  await strip(page).getByRole('button', { name: 'Write it anew' }).click();
   await expect(text(page)).toContainText('Saved to');
   expect(read().views[0].groups.map(g => g.name)).toEqual(['Mine']);
 });
@@ -264,25 +308,16 @@ test('QR-008: the changes work with the keyboard, fit in light and dark and on a
   write((a, v) => { v.rules.push(RULE); a.exclude = [`**/${'long'.repeat(40)}/**`]; });
   await button(page, 'Save').focus();
   await page.keyboard.press('Enter');
-  await expect(review(page).getByRole('heading')).toBeFocused();
-  await page.evaluate(axe.source);
-  for (const colorScheme of ['light', 'dark']) for (const width of [1400, 320]) {
-    await page.emulateMedia({ colorScheme });
-    await page.setViewportSize({ width, height: 800 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    if (width === 320) expect((await decided(page).boundingBox()).height).toBeGreaterThanOrEqual(44);
-    const found = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'], runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }).then(r => r.violations.map(v => v.id)));
-    expect(found, `${colorScheme} at ${width}`).toEqual([]);
-  }
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Space');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('ArrowRight');
-  await expect(change(page, 'Rule no-infra').getByLabel('Take')).not.toBeChecked();
-  await page.keyboard.press('Tab');
+  await expect(heading(page)).toBeFocused();
+  await fits(page);
+  await act(page, 'Go through them').focus();
   await page.keyboard.press('Enter');
-  await expect(review(page)).toBeHidden();
-  await expect(button(page, 'Save')).toBeFocused();
-  await page.keyboard.press('Control+z');
-  await expect(text(page)).toHaveText(/^Not saved\. The last step/);   // the group is still there
+  await expect(heading(page)).toHaveText('no-infra');
+  await expect(heading(page)).toBeFocused();
+  await fits(page);
+  await act(page, 'Leave out').focus();
+  await page.keyboard.press('Enter');
+  await expect(heading(page)).toHaveText('exclude');
+  await expect(heading(page)).toBeFocused();
+  await fits(page);
 });

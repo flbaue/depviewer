@@ -29,7 +29,7 @@ test('FR-150: edit mode shows the tree and arcs of the viewer of a scan', async 
 
 test('FR-150: with an architecture file it opens in its view, with its violations, and offers no start', async ({ page }, info) => {
   await page.goto(page_('fixture-arch.html'));
-  const scan = await shown(page), broken = await page.locator('#pbody li[data-place]').allTextContents();
+  const scan = await shown(page), broken = [...new Set(await page.locator('#pbody li[data-place]').allTextContents())];
   expect(broken.length).toBeGreaterThan(0);
   const e = await edit(info, { rules: 'test/fixture-architecture.json' });
   await page.goto(e.url);

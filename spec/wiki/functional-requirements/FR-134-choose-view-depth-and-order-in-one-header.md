@@ -4,8 +4,8 @@ type: functional-requirement
 title: Choose view, depth and order in one header
 status: draft
 created: 2026-12-22
-updated: 2026-12-23
-sources: ["[[SRC-066-chat-redesign-of-the-viewer]]"]
+updated: 2027-01-01
+sources: ["[[SRC-066-chat-redesign-of-the-viewer]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -17,7 +17,7 @@ lane: backbone
 order: 22
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-23T16:34:17Z"
+delivery-checked: "2027-01-01T06:19:24+00:00"
 ---
 
 # Choose view, depth and order in one header
@@ -28,7 +28,7 @@ The controls take several rows, and on a narrow window they are cut off.
 
 ## Requirement
 
-On a desktop the header is one row: view, depth, a menu "Show" with the order and the toggles, search and **New group**.
+On a desktop the header is one row: view, depth, a menu "Show" with the order and the toggles, search and, in [[DT-032-edit-mode]], **New group**. The viewer has *Open…* next to the view instead ([[FR-156-make-the-viewer-read-only]]).
 
 - The depths are Groups, Packages, Files, Types and Members. "Groups" is new and shows only the groups and the arcs between them.
 - The active value of the depth is filled. The switch of [[FR-140-switch-the-viewer-between-rules-and-cycles]] looks the same.

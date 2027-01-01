@@ -4,7 +4,7 @@ type: functional-requirement
 title: Review changes to the architecture one by one
 status: draft
 created: 2026-12-23
-updated: 2026-12-31
+updated: 2027-01-01
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]", "[[SRC-077-chat-design-review-of-m13]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: 2027-01-01T15:41:07+00:00
 ---
 
 # Review changes to the architecture one by one
@@ -30,7 +30,7 @@ An agent and a developer both change the architecture file. Each must see what t
 
 The file is where they meet. depviewer lists the changes between the architecture file and its version in the last commit, one entry per view, group and rule that was added, changed or deleted, with what changed in it: name, parent, patterns, assignments, order or options. Every other changed field of the file, such as `exclude`, is an entry too.
 
-Each entry says how many violations it adds and removes: the core checks the file as it is and with only this entry put back, and compares. Putting an entry back also puts back the entries without which the file would be invalid, after the app has named them, and the entry's numbers include them. For a new group and a new rule that names it, putting back the group puts back the rule too, while putting back the rule keeps the group. A change of `exclude` shows no numbers, because its effect needs a new scan.
+Each entry says how many violations it adds and removes: the core checks the file as it is and with only this entry put back, and compares. Putting an entry back also puts back the entries without which the file would be invalid or the entry would lose the group it is in, after the app has named them, and the entry's numbers include them. For a new group and a new rule that names it, putting back the group puts back the rule too, while putting back the rule keeps the group. A change of `exclude` shows no numbers, because its effect needs a new scan.
 
 - **In edit mode** the user goes through the list. *Keep change* keeps it, *Edit* opens it in its usual form, and *Put back* puts the committed state of that entry back into the [[DT-033-draft]]. *Save* writes the result ([[FR-153-save-the-draft-to-the-architecture-file]]). The mark of a kept change lasts until edit mode ends. *Accept* is only used for violations ([[FR-154-accept-violations-in-edit-mode]], [[SRC-077-chat-design-review-of-m13]]). The commit settles the changes.
 - **On the command line** the new command `depviewer changes` prints the same list as text, or as JSON with `--format json`, so an agent sees what a developer changed. An MCP tool returns the JSON. The command scans, or takes `--model`, with the options of `check`. It exits 0 when it could compare, and 2 when the scan, a file or Git fails.
@@ -41,7 +41,7 @@ Each entry says how many violations it adds and removes: the core checks the fil
 
 ## Acceptance criteria
 
-- [ ] In a copy of the fixture with `test/fixture-architecture.json` committed as its architecture file, an agent adds the pattern `package:com.example.notify` to Domain and a rule that forbids Domain to depend on Service. That gives two entries: the pattern with 13 added violations, and the rule with 1.
+- [ ] In a copy of the fixture with `test/fixture-architecture.json` committed as its architecture file, an agent adds the pattern `package:com.example.notify` to Domain and a rule that forbids Domain to depend on Service. That gives two entries: the pattern with 17 added violations, and the rule with 1.
 - [ ] With a new group and a new rule that names it, putting back the rule keeps the group. Putting back the group names the rule and removes both.
 - [ ] With a deleted group and a deleted rule that named it, putting back the rule names the group and restores both.
 - [ ] When the target branch changed the file after the work left it, `changes --since <target branch>` does not list that change.

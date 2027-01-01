@@ -57,8 +57,8 @@ test('FR-144: only the focus Rules offers the order, and coming back brings it b
 test('FR-144: what skips a layer is red too, and Next follows the order of the rules', async ({ page }, info) => {
   await openChecked(page, info, { rules: full });
   expect(await red(page)).toHaveLength(6);
-  for (const [id, n] of [['layering', '6'], ['domain-pure', '1'], ['no-pkg-cycles', '1']])
-    await expect(page.locator(`#pbody details[data-rule="${id}"] > summary .cnt`)).toHaveText(n);
+  for (const [id, n] of [['layering', /6 places/], ['domain-pure', '1 violation'], ['no-pkg-cycles', '1 violation']])
+    await expect(page.locator(`#pbody details[data-rule="${id}"] > summary`)).toHaveText(n);
   await page.locator('#pbody li[data-place] button').first().click();
   await page.locator('#pbody .nav').getByRole('button', { name: 'Next' }).click();
   await expect(page.locator('#pbody .nav .at')).toHaveText('2 of 6');

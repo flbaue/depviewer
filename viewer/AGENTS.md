@@ -3,21 +3,18 @@
 This file is for AI agents and extends the [AGENTS.md](../AGENTS.md) at the root, whose workflow,
 rules and invariants still apply. Paths in code spans are relative to the repository root unless a list names the files of one folder; links are relative to this file.
 
-Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `23-ruleforms.js` (the forms for rules) and `28-rules.js` (the rules of edit mode, [FR-152](../spec/wiki/functional-requirements/FR-152-edit-rules-with-forms.md)), `24-accept.js` (accepting violations, [FR-154](../spec/wiki/functional-requirements/FR-154-accept-violations-in-edit-mode.md)), `25-edit.js` (edit mode, [FR-150](../spec/wiki/functional-requirements/FR-150-open-a-project-in-edit-mode.md)), `26-draft.js` (its draft, undo and redo, [FR-151](../spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md)), `27-save.js` (what changed in the file when a save finds another one, [FR-153](../spec/wiki/functional-requirements/FR-153-save-the-draft-to-the-architecture-file.md)), `29-patterns.js` (editing patterns, and what differs from the architecture file), `30-analysis.js`, `31-draw.js`, `32-rows.js`, `33-selection.js`, `34-focus.js`, `36-rules.js`, `39-overview.js` (the broken rules in the panel), `35-keyboard.js`, `37-header.js`, `38-search.js` and `40-panel.js` (one IIFE across them, whose last lines load the data, so every `const` comes before them) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `depviewer edit` also replaces `/*DEPS_EDIT*/null`, which a viewer file keeps. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
+Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand-written-files-have-at-most-500-lines.md)): `10-page.html` (license notice, CSS, HTML, `<script>`), `20-data.js`, `22-rescan.js` (the strip above the tree and scanning again, [FR-155](../spec/wiki/functional-requirements/FR-155-rescan-in-edit-mode.md)), `23-ruleforms.js` (the forms for rules) and `28-rules.js` (the list of rules, [FR-152](../spec/wiki/functional-requirements/FR-152-edit-rules-with-forms.md)), `24-accept.js` (accepting violations, [FR-154](../spec/wiki/functional-requirements/FR-154-accept-violations-in-edit-mode.md)), `25-edit.js` (edit mode, [FR-150](../spec/wiki/functional-requirements/FR-150-open-a-project-in-edit-mode.md)), `26-draft.js` (its draft, undo and redo, [FR-151](../spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md)), `27-changes.js` (the lists of changes, [FR-158](../spec/wiki/functional-requirements/FR-158-review-changes-to-the-architecture-one-by-one.md)), `27-save.js` (what a save answers, [FR-153](../spec/wiki/functional-requirements/FR-153-save-the-draft-to-the-architecture-file.md)), `29-patterns.js` (the patterns of a group), `30-analysis.js`, `31-draw.js`, `32-rows.js`, `33-selection.js`, `34-focus.js`, `36-rules.js`, `39-overview.js` (the broken rules in the panel), `35-keyboard.js`, `37-header.js`, `38-search.js` and `40-panel.js` (one IIFE across them, whose last lines load the data, so every `const` comes before them) and `50-end.html`. The core joins the parts (`NN-name.html` and `NN-name.js`; other files such as `.DS_Store` are skipped) in name order into one self-contained HTML file with inline CSS and vanilla JS and replaces `/*DEPS_DATA*/null` with the model and `/*DEPS_VIEWS*/null` with exported views. `depviewer edit` also replaces `/*DEPS_EDIT*/null`, which a viewer file keeps. `check.sh` joins them the same way into `build/viewer.html` for the checks that read the viewer's source.
 
 ## Invariants
 
-- **Persisted view keys.** User views (localStorage, exported JSON, the architecture file) assign elements by
+- **Persisted view keys.** Views (the architecture file, exported JSON) assign elements by
   key: `R:<module>`, `P:<module>:<package>`, `F:<module>:<path>`, `X`, `XP:<package>`,
   `XT:<qualified type>`, `T:<module>:<qualified name>`. Changing how these are built breaks saved views.
-  During the beta a better design may do that without a migration in `loadViews()`, but the PR and the
+  During the beta a better design may do that without a migration, but the PR and the
   release notes must say so ([CON-006](../spec/wiki/constraints/CON-006-persisted-view-keys-keep-their-meaning.md)).
 - Exported view format: `{ "version"?: 1, "current"?: id, "views": [ { id, name, groups: [{id, name, color, parent?: groupId, match?: [selector]}], assign: { key: groupId | "" }, rules?: [rule] } ] }`;
-  other fields of the file, a view or a group are the architecture file's: they win over browser storage and an export
+  other fields of the file, a view or a group are the architecture file's, and an export
   keeps them (FR-026). `current` is exported only from an embedded file, never the view selected now.
-  Without an embedded file they are the last imported file's, until its last view is deleted.
-  `match` is the exception: a group edited here has `depviewer:editedFrom` in browser storage, never in an export,
-  and keeps its own until the file has the same (FR-087).
   `""` means "explicitly ungrouped" (overrides an assigned ancestor), so a group id must not be `""`
   (the core rejects it in an architecture file). `parent` nests a group; a
   missing parent or a parent loop (hand-edited files) must degrade to a top-level group, never hang
@@ -25,11 +22,12 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
 - Embedded views may also carry what the scanner resolved: `matched` (`{ key: groupId }`, the first
   group whose pattern selects the element itself), `excluded` (`{ key: [groupId] }`, groups a `!` selector keeps the element out
   of, which it then never inherits) and `violations` (`[{ rule, severity, exact, kind, edges: [[from, to]] }]`,
-  node indices of this model; `no-ungrouped` has `keys` instead of `edges`). They never go into localStorage or an export, and a manual `assign`
+  node indices of this model; `no-ungrouped` has `keys` instead of `edges`). They never go into an export, and a manual `assign`
   entry wins over a `matched` entry on the same element (`decide()`, which mirrors
   `arch.Resolve` in `internal/arch`).
-- In edit mode (`EDIT`) views never come from browser storage and never go there: the server has them.
-  Change `V` and call `saveViews()` as in the viewer: once the action is done, `26-draft.js` sends the views as one step.
+- The viewer file only shows ([FR-156](../spec/wiki/functional-requirements/FR-156-make-the-viewer-read-only.md)). Whatever changes `V` tests
+  `drafting()` first, a control for it is not drawn otherwise, and `viewer.spec.js` looks for such controls. Browser storage holds no views.
+- In edit mode (`EDIT`) the server has the views. Change `V` and call `saveDraft()`: once the action is done, `26-draft.js` sends the views as one step.
   The answer replaces `fileViews` and `V`, so keep no view or group object between actions. `settle()` waits while the
   user writes or drags (`occupied()`): what ends such a state must call `saveDraft()`, or `settle()` if it cannot have changed `V`.
   A change of views that an undo or a refusal has already replaced is dropped and the page says so (`replaced()`).
@@ -39,6 +37,10 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
   draft. Read violations with `foundOf(v)`: while `previewing()` they are those of the form's rule alone, and `inRules()` is true.
   Draw a form anew with `paintForm()`, but never while the user writes in it: `paintEffect()` then changes only the effect.
   Its requests carry the key of the page's address in a header ([QR-015](../spec/wiki/quality-requirements/QR-015-edit-mode-answers-only-its-own-browser-tab.md)).
+- The lists of changes (`reviewing()`) are forms too, about all views: they stay open when the view changes. How an entry stands comes from
+  `EDIT.changes` and `EDIT.outside` with each answer, never from the page. When their id is not the one of `form.list`, the page asks for the list again.
+- After a rescan `showModel()` replaces `D`. What holds a row by its key (`st.expanded`, `st.part`, `st.pick`, `form.back`) is moved
+  to the new numbers there: add a new such state to it. A message above the tree goes through `showStrip()`.
 - The three template markers must stay in `viewer/` exactly once each (`check.sh` enforces it).
 - The license notice at the top of `viewer/10-page.html` must stay in the first lines: the license, the
   copyright holder, the repository and that the license does not cover the embedded data

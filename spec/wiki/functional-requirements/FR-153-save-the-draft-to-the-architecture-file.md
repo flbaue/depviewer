@@ -4,7 +4,7 @@ type: functional-requirement
 title: Save the draft to the architecture file
 status: draft
 created: 2026-12-23
-updated: 2026-12-31
+updated: 2027-01-01
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]", "[[SRC-077-chat-design-review-of-m13]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery: outdated
-delivery-checked: "2026-12-26T21:35:05+00:00"
+delivery: implemented
+delivery-checked: 2027-01-01T06:02:03+00:00
 ---
 
 # Save the draft to the architecture file
@@ -36,7 +36,7 @@ The maintainer decided on 2026-12-26, when the plan was approved:
 
 - **Format.** The whole file is written with an indent of two spaces, as `depviewer init` does. A file that has the draft's values already is not written.
 - **A deleted file** is written anew only after the user confirms.
-- **A changed `exclude`** needs a new scan. The app says so and advises to start edit mode again, until [[FR-155-rescan-in-edit-mode]].
+- **A changed `exclude`** needs a new scan. The app says so and advises to rescan ([[FR-155-rescan-in-edit-mode]]).
 
 The maintainer decided on 2026-12-31 how the user answers ([[SRC-077-chat-design-review-of-m13]]):
 

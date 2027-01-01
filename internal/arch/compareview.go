@@ -1,6 +1,7 @@
 package arch
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
@@ -97,7 +98,8 @@ func (v *viewMerge) compareOwn() {
 			x.addOrder(l.what, l.b, l.t, l.m)
 		}
 	}
-	x.ID, x.Name = "view "+v.id, v.viewName(v.id)
+	x.ID, x.Name, x.in, x.entry = "view "+v.id, v.viewName(v.id), v.id, v.t.own
+	x.self = differ(v.b, v.t)
 	take := x.take
 	x.take = func() { take(); v.own, v.asFile = v.t.own, true }
 	v.add(x)
@@ -120,6 +122,7 @@ func (v *viewMerge) item(kind, id string, list func(*viewParts) *itemList) {
 		from = list(v.b)
 	}
 	x.ID, x.Name, x.View = kind+" "+id+" of "+v.id, from.name(id), v.viewName(v.id)
+	x.in, x.item, x.entry, x.self = v.id, id, from.at[id], kb != kt
 	take := x.take
 	x.take = func() { take(); list(v.m).set(id, t) }
 	v.add(x)
@@ -134,11 +137,11 @@ func (v *viewMerge) agree(owner string) bool {
 
 // entry is a change with the assignments that belong to it. mineToo tells whether the draft changed the fields.
 func (v *viewMerge) entry(kind, owner string, b, m, t any, mineToo bool) *Change {
-	x := &Change{Kind: kind, What: happened(b != nil, t != nil)}
 	mine, file := v.movedMine[owner], v.movedFile[owner]
 	if kind == "rule" {
 		mine, file = nil, nil
 	}
+	x := &Change{Kind: kind, What: happened(b != nil, t != nil), places: file}
 	x.Both = mineToo || len(mine) > 0 || slices.ContainsFunc(file, func(k string) bool {
 		now := fieldKey(v.m.assign, k)
 		return now != fieldKey(v.b.assign, k) && now != fieldKey(v.t.assign, k)
@@ -152,6 +155,7 @@ func (v *viewMerge) entry(kind, owner string, b, m, t any, mineToo bool) *Change
 	for _, k := range keys {
 		v.addPlace(x, k)
 	}
+	x.Fields = append(fieldsBetween(kind, b, t), v.movedField(file)...)
 	x.undo = func() {
 		v.taken = true
 		for _, k := range mine {
@@ -168,11 +172,14 @@ func (v *viewMerge) entry(kind, owner string, b, m, t any, mineToo bool) *Change
 	return x
 }
 
+// placeLabel starts the name of an assignment among the details.
+const placeLabel = "assignment "
+
 // addPlace adds where the three versions have an element.
 func (v *viewMerge) addPlace(x *Change, k string) {
 	b, t, m := fieldKey(v.b.assign, k), fieldKey(v.t.assign, k), fieldKey(v.m.assign, k)
 	x.Values += "\x00" + k + values(x.Both, b, t, m)
-	d := Detail{"assignment " + k, v.b.place(k), v.t.place(k), v.m.place(k)}
+	d := Detail{placeLabel + k, v.b.place(k), v.t.place(k), v.m.place(k)}
 	if hides(d, b, t, m, x.Both) {
 		id := func(p *viewParts) any { return (&viewParts{assign: p.assign}).place(k) }
 		d = Detail{d.What, id(v.b), id(v.t), id(v.m)}
@@ -201,31 +208,58 @@ func (v *viewMerge) finish() {
 	v.views.set(v.id, out)
 }
 
+// dropped is an assignment or the parent of a group that named a group which is gone.
+type dropped struct{ view, kind, item, group string }
+
 // dropDangling: what stood in a group that is gone goes back to where it was without it, as when the user deletes the
 // group. What led nowhere in the file stays, because someone wrote it.
 func (v *viewMerge) dropDangling() {
-	for _, k := range slices.Clone(v.assign.Keys()) {
-		if v.gone(v.assign, k, v.t.assign) {
-			v.assign.Remove(k)
+	if v.keeps {
+		return
+	}
+	var wrote []*viewParts
+	for _, o := range v.wrote {
+		if view := listOf(o, "views").at[v.id]; regular(view) {
+			wrote = append(wrote, partsOf(view.(*jsonv.Object)))
 		}
 	}
-	for id, g := range v.m.groups.at {
-		o, ok := g.(*jsonv.Object)
-		if ok && v.gone(o, "parent", fieldsOf(v.t.groups.at[id])) {
+	for _, k := range slices.Clone(v.assign.Keys()) {
+		if g := v.gone(v.assign, k, wrote, func(p *viewParts) *jsonv.Object { return p.assign }); g != "" {
+			v.assign.Remove(k)
+			v.dropped = append(v.dropped, dropped{v.id, "assign", k, g})
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(v.m.groups.at)) {
+		o, ok := v.m.groups.at[id].(*jsonv.Object)
+		if !ok {
+			continue
+		}
+		if g := v.gone(o, "parent", wrote, func(p *viewParts) *jsonv.Object { return fieldsOf(p.groups.at[id]) }); g != "" {
 			o = copyObject(o)
 			o.Remove("parent")
-			v.m.groups.at[id] = o
+			v.m.groups.set(id, o)
+			v.dropped = append(v.dropped, dropped{v.id, "group", id, g})
 		}
 	}
 }
 
-// gone tells whether a field names a group that one of the versions has and the result does not. file is the same
-// object in the file.
-func (v *viewMerge) gone(o *jsonv.Object, field string, file *jsonv.Object) bool {
+// gone is the group a field names, by its id in the list, when one of the versions has it and the result does not,
+// else "". in finds the same object in another version.
+func (v *viewMerge) gone(o *jsonv.Object, field string, wrote []*viewParts, in func(*viewParts) *jsonv.Object) string {
 	key := fieldKey(o, field)
 	id := "id " + key + " 1"
-	if v.m.groups.at[id] != nil || v.t.groups.at[id] == nil && fieldKey(file, field) == key {
-		return false
+	if v.m.groups.at[id] != nil {
+		return ""
 	}
-	return slices.Contains(slices.Concat(v.b.groups.order, v.t.groups.order, v.groupIDs), id)
+	known := slices.Contains(v.b.groups.order, id) || slices.Contains(v.t.groups.order, id) || slices.Contains(v.groupIDs, id)
+	for _, p := range wrote {
+		if p.groups.at[id] == nil && fieldKey(in(p), field) == key {
+			return ""
+		}
+		known = known || p.groups.at[id] != nil
+	}
+	if !known {
+		return ""
+	}
+	return id
 }

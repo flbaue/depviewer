@@ -91,7 +91,9 @@ e = Edit("--no-browser", os.path.join(DIR, "ruled"))
 check(e.host == "127.0.0.1", f"the address is {e.url}")
 status, html = e.ask("GET", "/?key=" + e.key)
 want = read("ruled.html").decode().replace("/*DEPS_EDIT*/null", '{"at":0,"undo":false,"redo":false,"unsaved":false}')
-check(status == 200 and without_date(html) == without_date(want), "the page differs from the viewer of check --out")
+# Edit mode also says how the changes since the commit stand (FR-158). That differs with the repository of the folder.
+CHANGES = re.compile(r',"changes":\{"id":"[0-9a-f]{64}","open":\d+,"states":\[[^\]]*\]\}')
+check(status == 200 and len(CHANGES.findall(html)) == 1 and without_date(CHANGES.sub("", html)) == without_date(want), "the page differs from the viewer of check --out")
 
 # Whom it answers (QR-015).
 page, header = "/?key=" + e.key, {"X_Depviewer_Key": e.key}
@@ -104,7 +106,7 @@ for what, args, headers in [
     ("a foreign Host for a start", ("POST", "/start/empty"), {"Host": "evil.example", **header}),
     ("a foreign Origin", ("GET", page), {"Origin": "https://evil.example"}),
     ("a foreign Origin for a start", ("POST", "/start/empty"), {"Origin": "null", **header}),
-    *((f"{what} for {path}", ("POST", path + "?at=0" + more), headers) for path in ("/draft", "/undo", "/redo", "/discard", "/save", "/save/anew", "/take", "/accept", "/accept/write", "/try") for what, more, headers in [
+    *((f"{what} for {path}", ("POST", path + "?at=0" + more), headers) for path in ("/draft", "/undo", "/redo", "/discard", "/save", "/save/anew", "/review", "/review/file", "/keep", "/keep/all", "/back", "/take", "/leave", "/rescan", "/accept", "/accept/write", "/try") for what, more, headers in [
         ("no key", "", {}), ("the key in the address", "&key=" + e.key, {}), ("a foreign Host", "", {"Host": "evil.example", **header}),
         ("a foreign Origin", "", {"Origin": "https://evil.example", **header})]),
     ("an unknown path", ("GET", "/etc/passwd"), {}),
@@ -116,7 +118,7 @@ for what, args, headers in [
 rules = json.loads(read("ruled", "architecture.json"))
 rules["views"][0]["assign"]["P:fixture:com.example.notify"] = "svc"
 status, body = e.ask("POST", "/draft?at=0", json.dumps(rules), **header)
-check(status == 200 and json.loads(body)["edit"] == {"at": 1, "undo": True, "redo": False, "unsaved": True}, f"a change: {status} {body[:200]}")
+check(status == 200 and {k: v for k, v in json.loads(body)["edit"].items() if k != "changes"} == {"at": 1, "undo": True, "redo": False, "unsaved": True}, f"a change: {status} {body[:200]}")
 _, html = e.ask("GET", page)
 check('"P:fixture:com.example.notify":"svc"' in html, "a reload does not show the draft")
 status, _ = e.ask("POST", "/draft?at=0", json.dumps(rules), **header)

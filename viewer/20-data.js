@@ -66,7 +66,8 @@ const buildKey = n => n.k === 'module' ? 'R:' + n.n : n.k === 'package' ? 'P:' +
   : isType(n) ? 'T:' + n.mod + ':' + n.q : null;
 const langOf = name => /\.kt$/.test(name) ? 'kotlin' : /\.[cm]?[jt]sx?$/.test(name) ? 'typescript' : /\.dart$/.test(name) ? 'dart' : /\.go$/.test(name) ? 'go' : 'java';
 
-function load(data) {
+// Makes this model D. own: is it the project's, not one that the user opened in the page?
+function readModel(data, own) {
   checkFormat(data);
   const keyed = data.format !== undefined;
   const kinds = data.edgeKinds || [];
@@ -89,10 +90,15 @@ function load(data) {
   // As the core reads it: a model without a format, or with a list depviewer did not write, does not say what was skipped (spec FR-148).
   const all = Array.isArray(data.skipped) ? data.skipped : [], skipped = all.filter(s => s && typeof s.module === 'string');
   const skipsKnown = keyed && Array.isArray(data.skipped) && skipped.length === all.length;
-  D = { title: data.title || 'Dependencies', generated: data.generated || '', errors: data.errors || 0, nodes, edges, byOKey, analysis, skipped, skipsKnown, own: data === EMBEDDED };
+  D = { title: data.title || 'Dependencies', generated: data.generated || '', errors: data.errors || 0, nodes, edges, byOKey, analysis, skipped, skipsKnown, own };
   $('#title').textContent = D.title;
   showLanguages();
   document.title = D.title + ' – Dependencies';
+  showMode();
+}
+
+function load(data) {
+  readModel(data, data === EMBEDDED);
   $('#empty').hidden = true;
   st.pick = st.active = st.hover = null; activeAt = 0;
   loadViews();
@@ -151,64 +157,21 @@ const provenanceOf = mod => D.analysis.filter(a => Array.isArray(a.modules) && a
 
 // ------------------------------------------------------------------ views & groups
 
-const storeKey = () => 'depviewer:views:' + D.title;
-// What a user edits here. Every other field, also one the viewer does not know, is the architecture file's.
-const VIEW_EDITS = new Set(['id', 'name', 'groups', 'assign']), GROUP_EDITS = new Set(['id', 'name', 'color', 'parent']);
-function takeFromFile(stored, file, edits) {
-  for (const k of Object.keys(stored)) if (!edits.has(k) && !hasOwn(file, k)) delete stored[k];
-  for (const k of Object.keys(file)) if (!edits.has(k)) stored[k] = file[k];
-}
+// A viewer file shows the views of its architecture file. They are edited on the draft of edit mode (26-draft.js), and no browser
+// stores them (spec/wiki/functional-requirements/FR-156-make-the-viewer-read-only.md).
 function loadViews() {
-  let s = null;
-  // Edit mode has one copy of the views, the server's. Views that a browser stored for this address stay out.
-  if (!EDIT) try { s = JSON.parse(localStorage.getItem(storeKey())); } catch (e) { s = null; }
-  const emb = embeddedFile();
-  if (!(s && Array.isArray(s.views)) && emb) s = emb;
-  V = s && Array.isArray(s.views) ? s : { views: [], current: null };
-  // Patterns, rules, what the scanner resolved from them and all fields the viewer does not edit come
-  // from the architecture file, not from browser storage (spec/wiki/functional-requirements/FR-041-show-pattern-assignments-as-by-pattern.md).
-  // Views and groups new in the file are added; stored groups, manual assignments and edited patterns stay.
-  const ended = [];   // edited patterns the file has now
-  if (emb && s !== emb) {
-    V = Object.assign({}, emb, { views: V.views, current: V.current });
-    for (const e of emb.views) {
-      const v = V.views.find(x => x && x.id === e.id);
-      if (!v) { V.views.push(e); continue; }
-      takeFromFile(v, e, VIEW_EDITS);
-      v.groups = v.groups || [];
-      for (const g of v.groups) if (mergeGroup(g, (e.groups || []).find(x => x.id === g.id))) ended.push({ view: v.id, group: g.id });
-      for (const eg of e.groups || []) if (!v.groups.some(g => g.id === eg.id)) v.groups.push(eg);
-    }
-  }
-  if (ended.length) forgetEdits(ended);
+  V = embeddedFile() || { views: [], current: null };
   V.views.forEach(complete);
   if (!V.views.some(v => v.id === V.current)) V.current = null;
   if (drafting()) V.current = keptView(V.current);
   renderViewSel();
 }
-// The Android code of a Flutter app was the module "app" before it became "android (<app>)"
-// (spec/wiki/functional-requirements/FR-107-carry-saved-views-over-to-the-renamed-android-module.md):
-// with no module "app" and exactly one "android (…)" module, the keys of "app" move to it. An
-// assignment the view already has for the new key wins.
-function migrateAndroid(v) {
-  const mods = D.nodes.filter(n => n.k === 'module').map(n => n.n);
-  const to = mods.filter(m => m.startsWith('android ('));
-  if (mods.includes('app') || to.length !== 1) return;
-  for (const k of Object.keys(v.assign)) {
-    const m = /^(R:app$|([PF]):app:)/.exec(k);
-    if (!m) continue;
-    const nk = m[2] ? m[2] + ':' + to[0] + ':' + k.slice(6) : 'R:' + to[0];
-    if (!(nk in v.assign)) v.assign[nk] = v.assign[k];
-    delete v.assign[k];
-  }
-}
-// What the scanner resolved is tied to one scan (violations name edges by index), so it is not stored.
+// What the scanner resolved is tied to one scan (violations name edges by index), so the file does not have it.
 const scanFree = x => { const c = Object.assign({}, x); delete c.matched; delete c.excluded; delete c.violations; return c; };
-function saveViews() { if (EDIT) saveDraft(); else try { localStorage.setItem(storeKey(), JSON.stringify(Object.assign({}, V, { views: V.views.map(scanFree) }))); } catch (e) { /* storage unavailable */ } }
-// The architecture file Export views writes: fields the viewer does not know stay (FR-026), and `current` is
-// the embedded file's, not the view selected now.
+// The architecture file as the draft has it: fields the page does not know stay (FR-026), and `current` is the file's, not
+// the view selected now.
 function exportFile() {
-  const out = Object.assign({}, V, { views: V.views.map(scanFree).map(withoutMarks) }), first = fileViews ? fileViews.current : drafting() && firstView;
+  const out = Object.assign({}, V, { views: V.views.map(scanFree) }), first = fileViews ? fileViews.current : firstView;
   if (V.views.some(v => v.id === first)) out.current = first; else delete out.current;
   return out;
 }
@@ -221,7 +184,7 @@ function renderViewSel() {
 }
 
 function switchView(id) {
-  V.current = id || null; saveViews(); keepView(); renderViewSel();
+  V.current = id || null; saveDraft(); keepView(); renderViewSel();
   st.pick = null;
   startFocus();
   build(); expandTo(st.level); refresh();
@@ -243,7 +206,7 @@ function addGroup(parentId, okey) {
   v.groups.push(g);
   const o = okey && byKeyOf(okey);
   if (o) { put(v, o, g.id); if (!st.pick) st.pick = { row: okey, o }; }
-  saveViews(); rebuild();
+  saveDraft(); rebuild();
   if (o && !st.bare) openTo(findDisplay(o));
   refresh();
   editName(M.byKey.get('G:' + g.id));
@@ -251,7 +214,7 @@ function addGroup(parentId, okey) {
 
 function renameGroup(gid, name) {
   const v = curView(), g = v && v.groups.find(x => x.id === gid);
-  if (g && name.trim()) { g.name = name.trim(); saveViews(); }
+  if (g && name.trim()) { g.name = name.trim(); saveDraft(); }
 }
 
 // Is group `id` the same as, or nested (at any depth) inside, group `ancestorId`?
@@ -274,7 +237,7 @@ function moveGroup(gid, parentId) {
   if (!g || (parentId && inGroup(v, parentId, gid))) return; // not into itself or its own subgroups
   if ((g.parent || null) === (parentId || null)) return;
   if (parentId) { g.parent = parentId; if (!st.bare) st.expanded.add('G:' + parentId); } else delete g.parent;
-  saveViews(); rebuild(); refresh();
+  saveDraft(); rebuild(); refresh();
 }
 
 const isOrigDesc = (d, o) => { for (let a = d; a; a = a.op) if (a === o) return true; return false; };
@@ -327,7 +290,7 @@ function assign(okey, gid) {
   const v = curView(), o = byKeyOf(okey);
   if (!v || !o) return;
   put(v, o, gid);
-  saveViews();
+  saveDraft();
   rebuildAt(o);
 }
 
@@ -336,7 +299,7 @@ function unassignManual(okey) {
   const v = curView(), o = byKeyOf(okey);
   if (!v || !o) return;
   delete v.assign[okey];
-  saveViews();
+  saveDraft();
   rebuildAt(o);
 }
 

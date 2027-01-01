@@ -9,7 +9,7 @@ if ! command -v node >/dev/null 2>&1 || [ ! -d test/ui/node_modules/ajv ]; then
   skip "skipped: ajv not installed (run 'npm ci' in test/ui)"
   return 0
 fi
-S="$OUT/schema"; rm -rf "$S"; mkdir -p "$S/arch" "$S/check" "$S/query"
+S="$OUT/schema"; rm -rf "$S"; mkdir -p "$S/arch" "$S/check" "$S/query" "$S/changes"
 FM="$OUT/fixture.json" AF=test/fixture-architecture.json
 # report <exit code> <file> <command> <arguments...>: a JSON report in $S/<command>/<file>.
 report() {
@@ -70,5 +70,19 @@ if [ -n "$HAVE_TS" ]; then
   need_ts
   report 0 typescript.json query dependencies "module:**" --level type --model "$OUT/fixture-ts.json"
 fi
+# changes: each kind of entry, a commit, a branch and no change.
+report 0 file.json changes --rules "$V/levels.json" --since-file "$AF" --model "$FM"
+report 0 none.json changes --rules "$AF" --since-file "$AF" --model "$S/gaps-model.json"
+report 0 fields.json changes --rules "$V/fields.json" --since-file "$AF" --model "$FM"
+if command -v git >/dev/null 2>&1; then
+  G="$S/repo"; mkdir "$G"; cp "$AF" "$G/architecture.json"
+  commit() { git -C "$G" add architecture.json && git -C "$G" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -q --allow-empty -m x; }
+  git init -q -b main "$G"; commit; git -C "$G" checkout -q -b work
+  rules "$G/architecture.json" '[{"id": "g", "kind": "no-ungrouped"}]'; commit
+  report 0 commit.json changes --rules "$G/architecture.json" --since HEAD~1 --model "$FM"
+  report 0 branch.json changes --rules "$G/architecture.json" --since main --model "$FM"
+  grep -q '"branch":"main"' "$S/changes/branch.json" && grep -q '"what":"deleted"' "$S/changes/commit.json" || fail "the reports of changes lack a case the schema must cover"
+fi
+grep -q '"noNumbers":' "$S/changes/fields.json" || fail "the reports of changes lack an entry without numbers"
 node test/checks/schema.mjs "$DV_GO" "$FM" "$S" || fail "the JSON Schemas"
 }

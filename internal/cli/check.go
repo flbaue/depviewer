@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"os"
@@ -23,6 +24,7 @@ type checkOptions struct {
 	allowGaps, requireComplete                  bool            // --allow-incomplete and --require-complete (spec FR-145)
 	given                                       map[string]bool // --rules, --model, --out, --baseline, --before and --changed, also with an empty value
 	inputs                                      []string
+	command                                     string  // for messages, "" for check
 	scan                                        options // the scan options, which apply when check scans
 	scanOption                                  string  // the first scan option given, for the message
 }
@@ -203,7 +205,7 @@ func (c *checkOptions) rulesFile() (string, error) {
 		return c.rules, nil
 	}
 	if c.given["model"] {
-		return "", bad("check --model needs --rules")
+		return "", bad(cmp.Or(c.command, "check") + " --model needs --rules")
 	}
 	dir := "."
 	if len(c.inputs) > 0 {

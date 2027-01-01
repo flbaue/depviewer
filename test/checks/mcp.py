@@ -78,14 +78,14 @@ send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 check(request("ping").get("result") == {}, "ping")
 
 tools = {t["name"]: t for t in request("tools/list").get("result", {}).get("tools", [])}
-want = {"scan", "check", "update_baseline", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed"}
+want = {"scan", "check", "update_baseline", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed", "changes", "init"}
 check(set(tools) == want, f"tools: {sorted(tools)}")
 for name, t in tools.items():
     check(t.get("description") and t.get("inputSchema", {}).get("type") == "object", f"tool {name}: description and inputSchema")
 
 # FR-116: every tool that scans takes an exclude array of globs.
 for name in ("scan", "check", "update_baseline", "query_dependents", "query_dependencies",
-             "query_path", "query_cycles", "is_allowed"):
+             "query_path", "query_cycles", "is_allowed", "changes", "init"):
     props = tools[name].get("inputSchema", {}).get("properties", {})
     check("exclude" in props, f"tool {name}: no exclude argument")
     check(props.get("exclude", {}).get("type") == "array", f"tool {name}: exclude is not an array")
@@ -116,6 +116,15 @@ r = call("query_path", {"from": "package:com.example.service", "to": "package:co
 check(r.get("isError") is False and text_json(r, "query_path").get("path") == [], f"query_path: an empty answer is no error: {r}")
 r = call("describe", {"rules": "test/fixture-architecture.json"})
 check(r.get("isError") is False and "layering (layers): app > infra > svc > dom" in r.get("content", [{}])[0].get("text", ""), f"describe: {r}")
+
+# FR-158: the list of changes of the CLI, here since a file without the last rule.
+before = load("../../test/fixture-architecture.json")
+before["views"][0]["rules"].pop()
+with open(os.path.join(DIR, "before.json"), "w", encoding="utf-8") as f:
+    json.dump(before, f)
+r = call("changes", {"model": model, "rules": "test/fixture-architecture.json", "sinceFile": os.path.join(DIR, "before.json")})
+got = text_json(r, "changes").get("changes", [])
+check([(c["what"], c["kind"], c["id"], c["adds"]) for c in got] == [("added", "rule", "no-pkg-cycles", 1)], f"changes: {got}")
 
 # Invalid input is a tool error with the CLI's message; an unknown tool or method is a protocol error.
 r = call("query_dependents", {"selector": "package:com.example.nothing", "model": os.path.join(DIR, "model.json")})

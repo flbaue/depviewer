@@ -10,6 +10,7 @@ const scanHelp = `Usage: depviewer [options] <project-or-source-dir>...
        depviewer query <command> [options] (<project-dir>... | --model <deps.json>)
        depviewer describe [--rules <file>] [--view <id>] [<project-dir>]
        depviewer init [options] [<project-dir>]
+       depviewer changes [options] [<project-dir>...]
        depviewer edit [options] [<project-dir>...]
        depviewer mcp
 
@@ -26,6 +27,8 @@ Commands:
   query                answers dependents, dependencies, path, cycles and allowed (query --help)
   describe             prints the groups and rules of an architecture file (describe --help)
   init                 drafts an architecture file from the code (init --help)
+  changes              lists what changed in the architecture file since the last commit, with the
+                       violations each change adds and removes (changes --help)
   edit                 opens the project in the browser to shape its architecture (edit --help)
   mcp                  serves scan, check, describe and the queries to AI agents over MCP (mcp --help)
 
@@ -208,6 +211,36 @@ Exit codes:
 Docs: {docs}/drafting.md
 `
 
+const changesHelp = `Usage: depviewer changes [options] [<project-dir>...]
+
+  Lists what changed in the architecture file since the last commit: one entry per view, group,
+  rule and other field, with the violations it adds and removes. An entry is counted by putting
+  only it back. One violation can need two changes, so the numbers do not add up to the total.
+
+  It scans the project folders (default: the current folder), or reads a model with --model.
+
+Options:
+  --since <commit>      compare with this commit. With a branch, compare with the commit where the
+                        work left it (git merge-base), e.g. --since main
+  --since-file <file>   compare with this file instead. Needs no Git
+  --rules <file>        the architecture file (default: architecture.json in the first folder)
+  --model <file>        a model written by a scan, instead of project folders; needs --rules
+  --baseline <file>     do not count the violations listed in this file
+  --format <format>     text (default) or json
+  --cp <classpath>      scan option: extra classpath for Java/Kotlin libraries
+  --classes             scan option: also read the compiled classes
+  --no-tests            scan option: skip test source folders
+  --exclude <glob>      scan option: leave out matching files and folders, repeatable
+  --title <text>        scan option: the model's title
+  -h, --help            print this help
+
+Exit codes:
+  0  it could compare, whatever it found
+  2  invalid arguments or input, a failed scan, or no commit to compare with
+
+Docs: {docs}/architecture-changes.md
+`
+
 const editHelp = `Usage: depviewer edit [options] [<project-dir>...]
 
   Scans the project folders (default: the current folder) and opens the viewer in the browser,
@@ -218,8 +251,13 @@ const editHelp = `Usage: depviewer edit [options] [<project-dir>...]
   holds a key made new at each start. It runs until Ctrl+C.
 
   You change groups and patterns on a draft, with undo and redo. depviewer checks the rules after
-  each step. Only Save writes it to the architecture file. If that changed meanwhile, you take or
-  reject each change first. A draft that is not saved ends with the command.
+  each step. Only Save writes it to the architecture file. If that changed meanwhile, you decide
+  about each change first. A draft that is not saved ends with the command.
+
+  Changes lists what differs from the last commit, such as what an agent changed. You keep or put
+  back each change. --since and --since-file compare with something else, as in depviewer changes.
+
+  Rescan scans the folders again with the same options, and the draft stays.
 
   With --baseline you can also accept the current violations of the saved rules. depviewer shows
   what that adds and drops before it writes the file, as check --update-baseline does.
@@ -229,6 +267,8 @@ Options:
                        it need not exist yet
   --baseline <file>    show the violations listed in this file as accepted, and write it when you
                        accept the current ones; it need not exist yet
+  --since <commit>     compare with this commit, or with where your work left this branch
+  --since-file <file>  compare with this file
   --port <n>           the port of the server (default: a free one), e.g. to forward it from a
                        remote machine
   --no-browser         only print the address
@@ -264,6 +304,8 @@ Tools:
   query_path           query path --format json
   query_cycles         query cycles --format json
   is_allowed           query allowed --format json: may a planned dependency be written?
+  changes              changes --format json: what changed in the architecture file since a commit
+  init                 write a first architecture file that fits the code as it is
 
   Register it with your agent, for Claude Code: claude mcp add depviewer -- depviewer mcp
 

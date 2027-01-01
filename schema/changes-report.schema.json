@@ -1,0 +1,146 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/flbaue/depviewer/main/schema/changes-report.schema.json",
+  "title": "depviewer changes --format json",
+  "description": "What changed in the architecture file, format 1.",
+  "type": "object",
+  "required": ["format", "base", "summary", "gaps", "changes"],
+  "properties": {
+    "format": {
+      "description": "The version of the format. New fields can come without a new version.",
+      "type": "integer",
+      "const": 1
+    },
+    "base": {
+      "description": "What the file is compared with: a commit, or the file of --since-file.",
+      "type": "object",
+      "properties": {
+        "commit": { "description": "The short name of the commit.", "type": "string" },
+        "branch": { "description": "The branch of --since. The commit is the one where the work left it.", "type": "string" },
+        "file": { "type": "string" }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["changes", "violations", "before"],
+      "properties": {
+        "changes": { "type": "integer", "minimum": 0 },
+        "violations": { "description": "The violations of the file, without those the baseline accepts.", "type": "integer", "minimum": 0 },
+        "before": { "description": "The violations of the file it is compared with, in the same code.", "type": "integer", "minimum": 0 }
+      }
+    },
+    "gaps": {
+      "description": "What the scan did not see. Violations in that code can be missing.",
+      "type": "object",
+      "required": ["skipped", "empty", "errors", "limits", "versions"],
+      "properties": {
+        "skipped": {
+          "description": "The modules that were not scanned. null when the model does not say, because an earlier version wrote it.",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "required": ["module", "language", "reason", "causes"],
+            "properties": { "module": {"type": "string"}, "language": {"type": "string"}, "reason": {"type": "string"}, "causes": {"$ref": "#/definitions/causes"} }
+          }
+        },
+        "empty": {
+          "description": "The modules that were scanned but have no file of the language in the model, for example because of Go build constraints.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["module", "language"],
+            "properties": { "module": {"type": "string"}, "language": {"type": "string"} }
+          }
+        },
+        "errors": {
+          "description": "The errors the tools reported, per language. The language is null when the model does not name it.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["language", "count", "causes"],
+            "properties": { "language": {"type": ["string", "null"]}, "count": {"type": "integer", "minimum": 1}, "causes": {"$ref": "#/definitions/causes"} }
+          }
+        },
+        "limits": {
+          "description": "The kinds of dependency that a scan of the language never records.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["language", "kind"],
+            "properties": { "language": {"type": "string"}, "kind": {"type": "string"} }
+          }
+        },
+        "versions": {
+          "description": "Kotlin code that a compiler of another minor version read than its modules declare. No code is missing because of it. null when the model does not say, because an earlier version wrote it.",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "required": ["language", "declared", "used", "source", "modules", "message", "fix"],
+            "properties": {
+              "language": {"type": "string"},
+              "declared": { "description": "The version the modules declare. null when depviewer can read none.", "type": ["string", "null"] },
+              "used": { "description": "The version that read the code.", "type": "string" },
+              "source": { "description": "Where that compiler was found: override, project or path.", "type": "string" },
+              "modules": { "type": "array", "items": {"type": "string"}, "minItems": 1 },
+              "message": { "description": "What happened.", "type": "string" },
+              "fix": { "description": "What to try. null when there is nothing to do.", "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "changes": { "type": "array", "items": { "$ref": "#/definitions/change" } }
+  },
+  "definitions": {
+    "change": {
+      "description": "A view, a group with its assignments, a rule or another field of the file.",
+      "type": "object",
+      "required": ["what", "kind", "fields"],
+      "properties": {
+        "what": { "enum": ["added", "changed", "deleted"] },
+        "kind": { "$ref": "#/definitions/kind" },
+        "view": { "description": "The id of the view a group or a rule is in." },
+        "id": { "description": "The id in the file. null when it has none." },
+        "name": { "description": "The name of a view or a group, or the field of the file.", "type": "string" },
+        "fields": { "type": "array", "items": { "$ref": "#/definitions/field" } },
+        "adds": { "description": "The violations the file has with this change and would not have without it.", "type": "integer", "minimum": 0 },
+        "removes": { "description": "The violations the file would have without this change.", "type": "integer", "minimum": 0 },
+        "with": {
+          "description": "The changes that are put back with this one, because a rule needs each group it names. The numbers include them.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind", "view", "id"],
+            "properties": { "kind": { "$ref": "#/definitions/kind" }, "view": {}, "id": {}, "name": { "type": "string" } }
+          }
+        },
+        "noNumbers": { "description": "Why there are no numbers. Then adds, removes and with are missing.", "type": "string" }
+      }
+    },
+    "kind": { "enum": ["view", "group", "rule", "field"] },
+    "field": {
+      "description": "A field that differs. assign holds only the assignments that differ. An option a rule leaves out has its default.",
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "before": { "description": "Missing when the field was not there." },
+        "now": { "description": "Missing when the field is not there any more." }
+      }
+    },
+    "causes": {
+      "description": "Why, and what to try. Empty when the model does not say. docs/incomplete-results.md explains each code. More codes can come without a new version.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "module", "message", "fix"],
+        "properties": {
+          "code": { "description": "The stable name of the cause, for example java-library-missing.", "type": "string" },
+          "module": { "description": "null when it is not known.", "type": ["string", "null"] },
+          "message": { "description": "What happened and what it means for the result.", "type": "string" },
+          "fix": { "description": "What to try. null when there is nothing to do.", "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

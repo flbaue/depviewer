@@ -25,7 +25,7 @@ superseded-by:
 
 The web server of `depviewer edit`. It serves the app of [[BB-013-viewer]] on `127.0.0.1`, holds the scanned model and the [[DT-033-draft]], and lets [[BB-016-go-scanner-core]] resolve and check each change. It writes the architecture file and the baseline.
 
-Today it serves the app ([[FR-150-open-a-project-in-edit-mode]]) and holds the draft with its undo steps ([[FR-151-group-code-on-a-draft]]). The page sends its views after each change and names the state it shows. A step on an older state is refused. It saves the draft, and compares it with a file that changed meanwhile ([[FR-153-save-the-draft-to-the-architecture-file]]). It checks the rule of an open form alone and leaves the draft as it is ([[FR-152-edit-rules-with-forms]]). It says what a new baseline would accept and drop, and writes it once the user confirms ([[FR-154-accept-violations-in-edit-mode]]).
+Today it serves the app ([[FR-150-open-a-project-in-edit-mode]]) and holds the draft with its undo steps ([[FR-151-group-code-on-a-draft]]). The page sends its views after each change and names the state it shows. A step on an older state is refused. It saves the draft, and compares it with a file that changed meanwhile ([[FR-153-save-the-draft-to-the-architecture-file]]). It checks the rule of an open form alone and leaves the draft as it is ([[FR-152-edit-rules-with-forms]]). It says what a new baseline would accept and drop, and writes it once the user confirms ([[FR-154-accept-violations-in-edit-mode]]). It scans again beside the draft ([[FR-155-rescan-in-edit-mode]]), and lists the changes since the last commit with their numbers and puts them back ([[FR-158-review-changes-to-the-architecture-one-by-one]]).
 
 ## Interfaces
 

@@ -110,40 +110,36 @@ red arc, then switch to **Files** or **Types** to narrow it down.
 ## 6. Draw your architecture with views and groups
 
 The physical package structure is often not how you think about the code. A **view** lets you
-regroup it, for example into layers, without changing the code:
+regroup it, for example into layers, without changing the code. Open your project in
+[edit mode](edit-mode.md):
 
-1. Click **New group**. This creates a view and an empty group, with its name ready to edit: type a
-   name (e.g. *Domain*) and press **Enter**. Later, hover the group row and click **Rename**.
-2. **Drag** packages, files, types or modules onto the group row, or select an element and pick a group
-   in the panel. A package takes everything inside it along; a more specific assignment wins.
-3. Add more groups (*Application*, *Infrastructure*, …). **+ Sub** on a group row nests groups,
+```sh
+depviewer edit path/to/myproject
+```
+
+1. Choose a start: a draft with groups and rules from your code, or an empty view.
+2. Click **New group**, type a name (e.g. *Domain*) and press **Enter**. **+ Sub** on a group row nests groups,
    e.g. *Core* containing *Domain* and *Service*.
+3. **Drag** packages, files, types or modules onto the group row, or select an element and pick a group
+   in the panel. A package takes everything inside it along; a more specific assignment wins.
 4. **Choose the depth Groups.** Levelize now orders your layers, and every red or blue arc between
    them is a dependency that goes against your intended architecture. Tick **Show › Only groups** to hide
    everything you have not assigned yet.
+5. Click **Add rule**, or select an arc and **Forbid this dependency…**. The picture shows what the rule breaks
+   before you put it into the draft.
 
-To undo an assignment, drag the element back onto an ungrouped row. Use the **⋯** menu to create,
-copy, rename or delete views; keep several, e.g. one for layers and one for features.
-
-To get rules as in the example, let `depviewer init path/to/myproject` draft an architecture file with
-groups and rules from the code, and edit it ([drafting](drafting.md)). The next scan of the project finds the
-file and shows what breaks the rules. Run [`depviewer check`](usage.md#checking-the-architecture) in CI.
+**Undo** takes back any step. Use the **⋯** menu to create, copy, rename or delete views; keep several, e.g. one for
+layers and one for features.
 
 ## 7. Save and share
 
-- Views are saved in your browser automatically, per project title.
-- **⋯ › Export views** writes them to a JSON file. Commit it next to your code, and embed it when
-  you scan, so everyone opens the HTML with your views already in place:
-
-  ```sh
-  depviewer -o myproject.html --rules myproject-views.json path/to/myproject
-  ```
-
-- The generated HTML contains everything and works offline: send it, attach it to a ticket or
+- **Save** writes `architecture.json` into your project. Commit it: the next scan finds it, so everyone sees
+  the same groups and what breaks the rules. Run [`depviewer check`](usage.md#checking-the-architecture) in CI.
+- The HTML that a scan writes contains everything and works offline: send it, attach it to a ticket or
   publish it as a CI artifact. It contains your class and member names, so share it like source
   code. The viewer code in it is licensed under the AGPL-3.0-or-later; keep the notice at its top. The
-  license does not cover your data in it.
-- `-o deps.json` writes only the data. Open it in any viewer depviewer wrote, with **⋯ › Open…** or by
+  license does not cover your data in it. Nobody can change the architecture in it.
+- `-o deps.json` writes only the data. Open it in any viewer depviewer wrote, with **Open…** or by
   dragging the file onto the page.
 
 ## Tips

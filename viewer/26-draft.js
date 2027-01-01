@@ -16,7 +16,7 @@ let firstView;           // `current` of a file imported where there is no archi
 // it would bring back what was undone, or what another tab changed.
 const replaced = () => !!(answered && answered.moved) || [asking, ...queue.map(q => q.what)].some(w => w && !keeps(w));
 // Does a step leave the views as the page has them?
-const keeps = what => what === 'draft' || /^(save|accept)/.test(what);
+const keeps = what => what === 'draft' || /^(save|accept|rescan|review|leave)|^keep\/all$/.test(what);
 
 // Another model that the user opened in this page is not the project's: its groups are no draft.
 const drafting = () => !!(EDIT && D && D.own);
@@ -33,13 +33,13 @@ function sendDraft() {
   ask('draft', text);
 }
 // One request to the server. Its answer is JSON, also a refusal.
-async function post(what, body) {
-  const r = await fetch(`/${what}?at=${EDIT.at}`, { method: 'POST', body, headers: { 'X-Depviewer-Key': new URLSearchParams(location.search).get('key') || '' } });
+async function post(what, body = '') {
+  const r = await fetch(`/${what}?at=${EDIT.at}&scan=${EDIT.scan || 0}`, { method: 'POST', body, headers: { 'X-Depviewer-Key': new URLSearchParams(location.search).get('key') || '' } });
   if (!/json/.test(r.headers.get('Content-Type'))) throw new Error(capital(await r.text()));
   return { ok: r.ok, status: r.status, json: await r.json() };
 }
 const noAnswer = e => e instanceof TypeError ? 'No answer. Is depviewer edit still running?' : e.message;
-function ask(what, body = '') { queue.push({ what, body }); if (!asking) answerAll(); }
+function ask(what, body = '') { queue.push({ what, body }); if (!asking) answerAll(); showDraft(); }
 
 async function answerAll() {
   const slow = setTimeout(() => { draftEl.setAttribute('aria-busy', 'true'); $('#draftText').textContent = 'Checking the rules…'; }, 400);
@@ -54,15 +54,17 @@ async function answerAll() {
       answered.moved = moved;
       if (!r.ok) { lost = lost || queue.some(q => q.what === 'draft'); queue = []; }   // the later steps build on this one
       problem = r.ok ? answered.problem ? `${capital(answered.problem)}.` : '' : r.status === 422 ? `The draft does not take this: ${answered.problem}` : `${capital(answered.problem)}.`;
-      effect = r.ok && !/^(save|accept)/.test(what) ? effectText(answered) : '';
+      if (!/^review/.test(what)) effect = r.ok && !answered.needs && !/^(save|accept|leave)|^keep\/all/.test(what) ? effectText(answered) : '';
       takeAnswer(what, answered);
+      takeRescan(what, answered);
       takeAccepted(what, answered, r.ok);
+      takeReview(what, answered, r.ok);
       for (const k of Object.keys(EDIT)) delete EDIT[k];
       Object.assign(EDIT, answered.edit);
     } catch (e) {
       effect = '';
       problem = noAnswer(e);
-      hideStrip();
+      hideStrip('accept');
       // Views that have more than the server's stay, and the next step takes them along. Not if an undo before this
       // step has replaced them: settle() shows its views then.
       if (!(answered && answered.moved) && (lost || [what, ...queue.map(q => q.what)].includes('draft'))) {
@@ -77,24 +79,29 @@ async function answerAll() {
   settle();
   triedAgain();
   showAccepted();
+  showReviewed();
+  if (formOn() && form.screen === 'accept' && form.scan !== EDIT.scan) { form.scan = EDIT.scan; draftStep('accept'); }   // the numbers are those of the former scan
 }
 function effectText({ added, removed }) {
   const n = (x, word) => x ? [`${word} ${x} violation${x === 1 ? '' : 's'}`] : [];
   return ` The last step ${[...n(added, 'added'), ...n(removed, 'removed')].join(' and ') || 'changed no violation'}.`;
 }
 
-// Is the user writing or dragging? What the answer changes then waits.
+// Is the user writing, dragging or asked for a new group (40-panel.js)? What the answer changes then waits. An undo takes the question away.
 const writing = () => { const e = document.activeElement; return !!e && !!e.dataset.patterns && e.value !== e.defaultValue; };
-const occupied = () => !!st.editing || writing() || document.body.classList.contains('dragging');
+const asked = () => !!pbody.querySelector('.sub.ask') && !(answered && answered.moved);
+const occupied = () => !!st.editing || writing() || asked() || document.body.classList.contains('dragging');
 
 // Shows the latest answer.
 function settle() {
   if (answered && !asking && !occupied() && drafting()) {
-    const { views, moved } = answered, was = V.current, old = new Map(V.views.map(v => [v.id, JSON.stringify(scanFree(v))]));
+    const { views, moved } = answered, model = newModel, was = V.current, old = new Map(V.views.map(v => [v.id, JSON.stringify(scanFree(v))]));
     answered = null;
     if (lost) problem = `${problem} What you changed meanwhile is not in the draft. Do it again.`.trim();
     lost = false;
     fileViews = views;
+    const had = model && showModel(model);
+    newModel = null;
     loadViews();
     if (moved) {   // an undo shows what it changed
       wrongLines.clear();
@@ -103,7 +110,7 @@ function settle() {
       renderViewSel();
     }
     sentViews = viewsText();
-    if (V.current !== was) { st.pick = null; startFocus(); build(); expandTo(st.level); } else rebuildOpen();
+    if (V.current !== was) { st.pick = null; startFocus(); build(); expandTo(st.level); } else rebuildOpen(had);
     keepView();
     refresh();
   }
@@ -111,24 +118,26 @@ function settle() {
 }
 
 // Builds the tree anew and opens the rows that have code only now, as far as the depth shows it.
-function rebuildOpen() {
-  const had = new Set(M.nodes.filter(n => n.children.length).map(n => n.key));
+function rebuildOpen(before) {   // before: the rows that had code, when they are not those of this model
+  const had = before || new Set(M.nodes.filter(n => n.children.length).map(n => n.key));
   rebuild();
   if (!st.bare) for (const n of M.nodes) if (n.children.length && !n.ext && !had.has(n.key) && LEVEL[n.k] < st.level) st.expanded.add(n.key);
 }
 
 function showDraft() {
   draftEl.hidden = !drafting();
-  reviewEl.hidden = !review || draftEl.hidden;
   if (draftEl.hidden) return;
   const off = (id, is) => { if (is) $(id).setAttribute('aria-disabled', 'true'); else $(id).removeAttribute('aria-disabled'); };
-  const unsent = sentViews === null;
+  const unsent = sentViews === null || [asking, ...queue.map(q => q.what)].includes('draft');   // or without its answer yet
+  off('#rescan', scanning); off('#changes', !EDIT.changes);
+  const changes = EDIT.changes && EDIT.changes.open ? `Changes (${EDIT.changes.open} to decide)` : 'Changes';
+  if ($('#changes').textContent !== changes) $('#changes').textContent = changes;
   off('#undo', !EDIT.undo && !unsent); off('#redo', !EDIT.redo); off('#discard', !EDIT.unsaved && !unsent);
   off('#save', !!EDIT.start);
   if (asking) return;
   draftEl.removeAttribute('aria-busy');
-  const rescan = EDIT.rescan ? ' The exclude list is not the one of the scan, so the violations are old. End depviewer edit and start it again after you saved.' : '';
-  const text = previewing() && !effect.startsWith(' Saved') ? 'You see what this rule breaks. It is not in the draft yet.' + rescan : (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect + rescan;
+  const rescan = EDIT.rescan ? ' The exclude list is not the one of the scan, so the violations are old. Rescan to see what it changes.' : '';
+  const text = previewing() && !effect.startsWith(' Saved') ? 'You see what this rule breaks. It is not in the draft yet.' + rescan : (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect + (scanning ? ' Scanning. You can go on working.' : rescan);
   if ($('#draftText').textContent !== text) $('#draftText').textContent = text;
   if ($('#draftProblem').textContent !== problem) $('#draftProblem').textContent = problem;
 }
@@ -136,7 +145,8 @@ function showDraft() {
 function draftStep(what) { sendDraft(); ask(what); }
 draftEl.addEventListener('click', ev => {
   const b = ev.target.closest('button');
-  if (b && !b.hasAttribute('aria-disabled')) draftStep(b.id);
+  if (!b || b.hasAttribute('aria-disabled')) return;
+  if (b.id === 'rescan') rescan(); else if (b.id === 'changes') openChanges(); else if (b.id === 'showResult') showResult(); else draftStep(b.id);
 });
 document.addEventListener('keydown', ev => {
   if (!drafting() || !(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.target.matches('textarea, input:not([type=checkbox], [type=radio])')) return;

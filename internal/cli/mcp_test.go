@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -108,7 +109,7 @@ func TestMCPToolList(t *testing.T) {
 	for _, x := range tools {
 		names = append(names, x.(*jsonv.Object).Get("name").(string))
 	}
-	if !reflect.DeepEqual(names, []string{"scan", "check", "update_baseline", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed"}) {
+	if !reflect.DeepEqual(names, []string{"scan", "check", "update_baseline", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed", "changes", "init"}) {
 		t.Errorf("tools: %v", names)
 	}
 	path := jsonv.Write(tools[6])
@@ -120,6 +121,15 @@ func TestMCPToolList(t *testing.T) {
 	}
 	if scan := jsonv.Write(tools[0]); !strings.Contains(scan, `"required":["out"]`) || !strings.Contains(scan, `"readOnlyHint":false`) {
 		t.Errorf("scan: %s", scan)
+	}
+}
+
+// TestMCPHelp: the help names every tool.
+func TestMCPHelp(t *testing.T) {
+	for _, tool := range mcpTools {
+		if !strings.Contains(mcpHelp, "\n  "+tool.name+" ") {
+			t.Errorf("the help does not name %s", tool.name)
+		}
 	}
 }
 
@@ -140,8 +150,8 @@ func TestMCPClasses(t *testing.T) {
 			}
 		}
 	}
-	if with != 8 {
-		t.Errorf("%d tools with classes, want 8", with)
+	if with != 10 {
+		t.Errorf("%d tools with classes, want 10", with)
 	}
 }
 
@@ -195,6 +205,24 @@ func TestMCPCommandLines(t *testing.T) {
 		text, isError := resultText(t, serve(t, call(c.tool, c.args))[0])
 		if isError || text != "{}" || len(*lines) != 1 || !reflect.DeepEqual((*lines)[0], c.want) {
 			t.Errorf("%s %s: %v %q %v\nwant %v", c.tool, c.args, isError, text, *lines, c.want)
+		}
+	}
+}
+
+// TestMCPOptions: the command of a tool knows every option the tool offers (FR-047, FR-159).
+func TestMCPOptions(t *testing.T) {
+	for _, tool := range mcpTools {
+		for _, o := range tool.options {
+			args := jsonv.NewObject()
+			for _, w := range tool.words {
+				args.Set(w, "package:a")
+			}
+			args.Set(o, map[string]any{"string": "x", "boolean": true, "array": []any{"x"}}[mcpArgs[o].kind])
+			line, err := tool.commandLine(args)
+			must(t, err)
+			if _, _, errOut := scanWith(append(line, filepath.Join(t.TempDir(), "gone"))...); strings.Contains(errOut, "unknown option") {
+				t.Errorf("%s with %s: %s", tool.name, o, errOut)
+			}
 		}
 	}
 }

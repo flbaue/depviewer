@@ -1,19 +1,21 @@
 # The viewer
 
 Reference for the viewer's features. For a guided first tour see the
-[quick start](quick-start.md#4-read-the-picture). `depviewer edit` serves the same viewer in
-[edit mode](edit-mode.md).
+[quick start](quick-start.md#4-read-the-picture).
+
+The viewer a scan writes only shows. To change groups and rules, run `depviewer edit` in the project:
+it serves the same viewer in [edit mode](edit-mode.md). The header says which of the two you see.
 
 ## First steps
 
 While a project has no view, the details panel starts with a short guide: how to read the arcs, how to
-look closer and how to draw the first group. **✕** closes it, and the browser remembers that for the
-viewers of all projects. Its button **New group** does the
-same as the one in the header. The overview and the folded **Help** below it stay.
+look closer and how to set the architecture with `depviewer edit`. **✕** closes it, and the browser remembers
+that for the viewers of all projects. The overview and the folded **Help** below it stay.
 
 ## Header
 
-- **View** and its menu **⋯**, which also opens a `deps.json` with **Open…**.
+- **View** chooses a view of the architecture file, or the physical structure.
+- **Open…** opens a `deps.json`. In edit mode it is in the menu **⋯**.
 - The depth, **Groups · Packages · Files · Types · Members**, expands the whole tree to that level.
   **Groups** shows only the groups and the arcs between them, without **External**. **Packages** shows
   a package with subpackages without its files: open it with `+`. Opening a single
@@ -21,13 +23,13 @@ same as the one in the header. The overview and the folded **Help** below it sta
 - **Show** holds the [order](#sorting-and-levels) and the toggles **Tests**, **External** (JDK and
   library types; external types nothing visible uses are hidden), **Parent deps** (members using
   their own class) and **Only groups**.
-- **Find…** and **New group**.
+- **Find…**, and **New group** in edit mode.
 
-Below a width of 1200 pixels the details stand under the tree and **New group** is a **+**. The numbers
+Below a width of 1200 pixels the details stand under the tree. The numbers
 of files, types, members, dependencies and cycles are in the overview.
 
 On a phone (below 700 pixels) a view with groups opens at **Groups**, anything else at **Packages**. Rows and
-controls are large enough for a finger. Rename, delete and assign in the details.
+controls are large enough for a finger.
 
 ## Tree and arcs
 
@@ -65,15 +67,14 @@ A view with [rules](usage.md#checking-the-architecture) has the switch **Rules**
 
 In **Rules**, the details start with the broken rules:
 
-- They count places and group them by rule. The first rule is open. A single place shows at once, with its
-  line and its rules.
+- They count places and then list every rule of the view, with what it demands and its number of violations, also
+  rules that nobody breaks. Open a number to see the places. The first broken rule is open, and in edit mode none is.
+  A single place shows at once, with its line and its rules.
 - Select a place to see its arc. **Previous** and **Next** lead through all places: errors before warnings,
   then those that break more rules. **Overview** or **Esc** brings the list back as you left it.
 - Violations a [baseline](usage.md#baseline) accepts come last, in grey. Their arcs keep the normal colour and
   have no label. They have a round of their own for **Previous** and **Next**.
 - Code that a `no-ungrouped` rule finds in no group is listed under its rule.
-- "No rule is broken" lists the rules checked. After you change groups, the details say that the rules were
-  checked with the old groups, until you scan again or undo the change.
 - The lists of a selected row show first what breaks a rule.
 
 The switch changes only what you see, not the rules or the result of `check`. It sets the
@@ -135,8 +136,8 @@ The **Tab** key goes through the header, the tree and the details. The tree is o
 - To reach a single reference, press **Enter** on a row and **Tab** to the details. **Enter** opens a
   row of *Depends on* or *Used by*, and **Tab** goes through its references. **Enter** on one selects its
   arc in the tree.
-- The details of a group have **+ Sub**, **Rename** and **Delete**. Its **Parent** and the **Group** of
-  other elements replace dragging.
+- In edit mode the details of a group have **+ Sub**, **Rename** and **Delete**. Its **Parent** and the
+  **Group** of other elements replace dragging.
 - A screen reader hears the kind, level, position and open state of a row, how many references leave
   and enter it, and whether it is part of a cycle or a rule violation. It also hears the number of
   search matches, the match you jump to and what the details show.
@@ -151,56 +152,34 @@ Known limits:
 
 ## Views and groups
 
-A view regroups the code into your own structure — layers, bounded contexts, features — without
-changing it. Each view is an independent set of groups; keep as many as you like.
+A view regroups the code into your own structure, such as layers, bounded contexts or features, without
+changing it. The [architecture file](usage.md#checking-the-architecture) holds the views, and
+[edit mode](edit-mode.md#groups) changes them. A scan shows the `architecture.json` in the first folder, or the
+file given with `--rules`.
 
-- **New group** creates an empty group, and a view if none is selected. **+ Sub** on a group row
-  creates a nested group; you can also drag one group onto another, or pick a parent in the
-  group's details.
-- Drag modules, packages, files or types onto a group row, or pick the group in the details panel of a
-  selected element. The choice also has **Not in a group** and **New group…**, which creates a group with
-  the element in it. A package takes everything inside it; a more specific assignment wins. A type
-  in another group than its file stands below its package there, and copies of a type in several source
-  sets move together. Members move with their type. Dragging an element (or a group) onto an ungrouped row moves
-  it back out.
 - A coloured rail at the left edge shows the group of each row, with one more rail for each nested
   group. Code without a group stands under the row **Not in a group**. With a single module, only
-  that part shows the module's row. To move a whole module back out of a group, use **✕** in the
-  group's details.
+  that part shows the module's row.
+- A type in another group than its file stands below its package there. Members stand with their type.
 - Collapse groups to see, and levelize, the dependencies between them: every blue or red arc
   between groups goes against the order you defined. **Only groups** hides what is not assigned.
-- The **⋯** menu creates, duplicates, renames, deletes, exports and imports views.
+- The details of an element name its group, and how it got there: **by pattern**, or **manual (overrides
+  pattern)**. The details of a group list its [patterns](usage.md#selectors).
 
-Views are stored in the browser (localStorage, per project title). *⋯ › Export views* saves them as
-JSON, which can be imported again or embedded when scanning with `depviewer --rules views.json …`,
-so a team can share one agreed architecture next to the code. An export also keeps the
-other fields of the file imported last, such as `exclude`, but not `current`. A view saved for the module `app`
-of a Flutter app's Android code moves to its new name `android (<app>)` when the viewer loads or
-imports it, unless the model still has a module `app` or several `android (…)` modules
-([spec](../spec/wiki/functional-requirements/FR-107-carry-saved-views-over-to-the-renamed-android-module.md)).
+## Violations
 
-## Architecture files
+The viewer shows what [`depviewer check`](usage.md#checking-the-architecture) finds:
 
-A scan shows the `architecture.json` in the first folder, or the file given with `--rules`. A view with `match` patterns and
-`rules` shows what `depviewer check` sees ([usage](usage.md#checking-the-architecture)):
-
-- An element placed by a pattern says **by pattern** next to its group in the details. Dragging it
-  elsewhere, also onto an ungrouped row, is a manual assignment and says **manual (overrides
-  pattern)**. Its **✕** removes the manual assignment, and the pattern applies again.
-- The details of a group have a field with its **Patterns**, one [selector](usage.md#selectors) per line.
-  A line that is no selector is named and not stored. The tree does not change at once: use *Export
-  views* and scan with the exported file. Rules are edited in the file only.
-- Patterns you edited stay in this browser, also when the file changed since, until the file has the same.
-  The group's details then say so and offer **Take the file's patterns**. Without a selection, the details
-  list every group that is not as in the file, and **Take the file's version** replaces the whole view.
-- In **Rules**, an arc's details list the rule violations on it, with rule, severity and **exact** or
+- Without a selection, the details start with [all rules](#rules-or-cycles). The details of a group list the rules that
+  name it.
+- An arc's details list the rule violations on it, with rule, severity and **exact** or
   **by name** (Kotlin in a model of v0.6 or older). An arc with an error is red on either side, so also on the left when it points
   downward. An element that `no-ungrouped` reports lists the rule in its own details.
-- *Export views* writes `version`, `rules`, `match` and every other field of the file, such as
-  `exclude` and `$schema`, back unchanged, with your edited patterns and manual assignments and without what the
-  scanner resolved. Rules, violations and those other fields always come from the embedded file, and
-  groups or views new in it are added. Groups, manual assignments and edited patterns already stored in
-  this browser win over the file's.
+
+## Browser storage
+
+The browser only remembers that you closed the guide. Up to v0.6 it also kept views you drew in the viewer. They are
+ignored now. To take them along, export them with a viewer written by v0.6 (*⋯ › Export views*) and use the file as `architecture.json`.
 
 ## Large projects
 

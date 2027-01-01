@@ -126,7 +126,7 @@ mx 2 'unknown option --bogus' --bogus "$fx"
 mx 2 '-o needs a value' -o
 # FR-147: scripts written for an earlier version learn that the option is gone.
 mx 2 '--trust-project is no longer needed' --trust-project .
-mx 2 'unknown command "helpp" (check, query, describe, init, edit, mcp, or a folder to scan)' helpp
+mx 2 'unknown command "helpp" (check, query, describe, init, changes, edit, mcp, or a folder to scan)' helpp
 mx 2 'the output file must end in .html, .htm or .json' -o x.txt --no-tests "$fx"
 mx 2 'not a directory: /nonexistent' "$fx" /nonexistent
 mx 2 '--rules /nonexistent.json: no such file' --rules /nonexistent.json "$fx"
@@ -145,6 +145,14 @@ dv query dependents package:com.example.domain test/fixture > "$M/query.log" 2>&
 grep -q '^[0-9]* types, [0-9]* members' "$M/query.log" || { cat "$M/query.log"; fail "query printed no summary of its scan"; }
 grep -q 'depviewer-check\| -> /' "$M/query.log" && { cat "$M/query.log"; fail "query names its temporary model"; }
 echo ok
+}
+
+# as_command <folder>: the core under test as a command named depviewer that runs in any folder.
+as_command() {
+  mkdir -p "$1"
+  printf '#!/bin/sh\nexec env DEPVIEWER_HOME="%s" DEPVIEWER_JVM_EXTRACTOR="%s" DEPVIEWER_KOTLIN="%s" JAVA_HOME="%s" "%s" "$@"\n' "$(pwd -P)" \
+    "${DV_JVM:-$(pwd -P)/$OUT/classes}" "$DV_KOTLIN" "$DV_JDK" "$DV_GO" > "$1/depviewer"
+  chmod +x "$1/depviewer"
 }
 
 step_agents() {
@@ -167,16 +175,19 @@ page() {
   python3 -I test/checks/agent_doc.py docs/agents.md "$cmd" "$AG/out.txt" || fail "docs/agents.md: the output of $cmd"
   printf '%s\n' "$cmd" >> "$AG/ran.txt"
 }
+# FR-159 (spec/wiki/functional-requirements/FR-159-let-agents-edit-the-architecture-as-developers-do.md): what a
+# developer does in edit mode has a row for agents, and the check notices when one is missing.
+FR159=spec/wiki/functional-requirements/FR-159-let-agents-edit-the-architecture-as-developers-do.md
+python3 -I test/checks/agent_doc.py docs/agents.md --functions "$FR159" || fail "docs/agents.md: a function of edit mode has no row"
+grep -v '^| Rescan' docs/agents.md > "$AG/without.md"
+! python3 -I test/checks/agent_doc.py "$AG/without.md" --functions "$FR159" > /dev/null 2>&1 || fail "agent_doc.py misses a function without a row"
 page 0 'depviewer describe'
 page 0 'depviewer check --baseline before.json --update-baseline .'
 page 0 'depviewer -o deps.json .'
 page 0 'cp deps.json deps-before.json'
 # FR-083 (spec/wiki/functional-requirements/FR-083-document-agent-hooks-and-a-skill.md): the hooks and the
 # skill of the page, written into the copy as the page names them, with the core under test as depviewer.
-AGB="$(pwd -P)/$AG/bin"; mkdir -p "$AGB"
-printf '#!/bin/sh\nexec env DEPVIEWER_HOME="%s" DEPVIEWER_JVM_EXTRACTOR="%s" DEPVIEWER_KOTLIN="%s" JAVA_HOME="%s" "%s" "$@"\n' "$(pwd -P)" \
-  "${DV_JVM:-$(pwd -P)/$OUT/classes}" "$DV_KOTLIN" "$DV_JDK" "$DV_GO" > "$AGB/depviewer"
-chmod +x "$AGB/depviewer"
+AGB="$(pwd -P)/$AG/bin"; as_command "$AGB"
 for f in .claude/hooks/depviewer-check.sh .claude/settings.json .git/hooks/pre-commit .claude/skills/depviewer/SKILL.md; do
   mkdir -p "$AG/shop/${f%/*}"
   python3 -I test/checks/agent_doc.py docs/agents.md --file "$f" "$AG/shop/$f" || fail "docs/agents.md: the file $f"
@@ -262,6 +273,14 @@ page 0 'depviewer query cycles --no-tests --model deps.json'
 grep -qx 'cycle: com.example.domain, com.example.infra, com.example.service' "$AG/out.txt" \
   && grep -q '^  com.example.service.OrderService.place(String) -> com.example.infra.InMemoryOrderRepository  new  src/main/java/com/example/service/OrderService.java:21$' "$AG/out.txt" \
   || { cat "$AG/out.txt"; fail "docs/agents.md: query cycles"; }
+# The loop of an agent that shapes the architecture, from the last commit of the copy.
+(cd "$AG/shop" && git init -q && git add architecture.json && git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -qm base) || fail "the repository of the copy"
+python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1])); a["views"][0]["rules"][0]["description"]="From top to bottom."; json.dump(a, open(sys.argv[1], "w"), indent=2)' "$AG/shop/architecture.json"
+page 0 'depviewer changes --model deps.json --rules architecture.json'
+grep -q '^changed *rule *layering' "$AG/out.txt" || { cat "$AG/out.txt"; fail "docs/agents.md: changes"; }
+page 0 'cp architecture.json draft.json'
+page 1 'depviewer check --model deps.json --rules draft.json'
+page 0 'depviewer changes --model deps.json --rules draft.json --since-file architecture.json'
 python3 -I test/checks/agent_doc.py docs/agents.md --all-run "$AG/ran.txt" || fail "docs/agents.md: a command the check does not run"
 echo ok
 }
@@ -284,6 +303,11 @@ dv query dependents package:com.example.domain --exclude '**/infra' --format jso
 set +e; dv check --rules test/fixture-architecture.json --exclude '**/service' --format json test/fixture > "$MC/check-excluded.json" 2> "$MC/check-excluded.err"; got=$?; set -e
 [ "$got" != 2 ] || { cat "$MC/check-excluded.err"; fail "check of the fixture with --exclude: exit 2"; }
 dvenv python3 -I test/checks/mcp.py "$MC" "$DV_GO" mcp
+# FR-159: an agent starts a file, adds a group and a rule, reads the effect and writes the baseline over MCP.
+MCB="$(pwd -P)/$MC/bin/depviewer"; as_command "$(pwd -P)/$MC/bin"
+rm -rf "$MC/cli" "$MC/loop"; mkdir -p "$MC/cli"; cp -R test/fixture "$MC/cli/loop"; cp -R test/fixture "$MC/loop"
+(cd "$MC/cli/loop" && "$MCB" init) > "$MC/init.out" 2> "$MC/init.err" || { cat "$MC/init.err"; fail "init of the fixture"; }
+python3 -I test/checks/agent_loop.py "$MC" "$MC/cli/loop/architecture.json" "$MCB" || fail "an agent without a browser"
 # The client configuration of docs/agents.md starts this server.
 python3 -I test/checks/agent_doc.py docs/agents.md --file .mcp.json "$MC/mcp.json" || fail "docs/agents.md: the file .mcp.json"
 python3 -I -c 'import json,sys; s=json.load(open(sys.argv[1]))["mcpServers"]["depviewer"]; sys.exit(s != {"command": "depviewer", "args": ["mcp"]})' "$MC/mcp.json" \

@@ -49,7 +49,7 @@ const PARTS = {
 const moreText = r => `${r.tests === true ? 'with' : 'without'} tests, ${r.edgeKinds ? `${r.edgeKinds.length} of ${EDGE_KINDS.length} kinds` : 'all kinds'}`;
 function ruleHtml(v, r) {
   const [name, about] = RULE_KINDS[r.kind], warn = r.severity === 'warning';
-  return `<h2>${form.was === null ? 'New rule' : `Edit ${esc(form.was)}`}</h2><p class="help">${name}. ${about}</p>${PARTS[r.kind](v, r)}
+  return `<h2>${form.was === null ? 'New rule' : `Edit ${esc(form.was)}`}</h2><p class="help">${name}. ${about}</p>${form.beside || ''}${PARTS[r.kind](v, r)}
     ${segHtml('severity', 'If it is broken', warn ? 'warning' : 'error', [['error', 'Error'], ['warning', 'Warning']])}<p class="help under">${warn ? 'The check passes, unless it runs with <code>--fail-on warning</code>.' : 'The check fails.'}</p>
     <div class="field"><label for="ruleId">Name</label><input type="text" id="ruleId" ${f_('id')} value="${esc(r.id)}" aria-describedby="idHelp" spellcheck="false" autocapitalize="off"><p id="idHelp" class="help"></p></div>
     <div class="field"><label for="ruleWhy">Why this rule exists (optional)</label><textarea id="ruleWhy" class="prose" rows="2" ${f_('description')}>${esc(r.description || '')}</textarea></div>
@@ -70,12 +70,13 @@ function deleteHtml(v) {
       <div class="acts"><button class="pri" ${f_('delete')}>Delete group and apply</button><button ${f_('cancel')}>Cancel</button></div></div>`;
 }
 
+const SCREENS = { kinds: kindsHtml, rule: v => ruleHtml(v, form.rule), delete: deleteHtml, accept: () => acceptHtml(), changes: () => changesHtml(), change: () => changeHtml() };
 // Draws the form anew. The control that had the focus keeps it. If it is gone, the next one of its part gets it.
 const byF = f => [...pbody.querySelectorAll('[data-f]')].find(e => e.dataset.f === f);
 function paintForm() {
   const v = curView(), had = pbody.contains(document.activeElement) ? document.activeElement : null, top = aside.scrollTop;
   const part = had && had.closest('[data-part]'), at = had && 'selectionStart' in had ? had.selectionStart : null, focus = had && had.dataset.f;
-  pbody.innerHTML = `<div class="rform">${form.screen === 'kinds' ? kindsHtml() : form.screen === 'delete' ? deleteHtml(v) : form.screen === 'accept' ? acceptHtml() : ruleHtml(v, form.rule)}</div>`;
+  pbody.innerHTML = `<div class="rform">${SCREENS[form.screen](v)}</div>`;
   if (previewing()) paintEffect();
   aside.scrollTop = top;
   if (!had) return;

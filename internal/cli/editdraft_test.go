@@ -49,7 +49,15 @@ func newDrafting(t *testing.T, rules string, baseline ...string) *drafting {
 		must(t, err)
 		must(t, r.pickViews())
 	}
-	return &drafting{t: t, editApp: newEditApp(r, &checkModel{text: draftModel, root: root, nodes: nodes, graph: arch.NewGraph(root)}, "")}
+	d := &drafting{t: t, editApp: newEditApp(r, &checkModel{text: draftModel, root: root, nodes: nodes, graph: arch.NewGraph(root)}, "", sinceOptions{})}
+	d.since(func(string) (*baseFile, error) { return nil, errors.New("no Git") })
+	return d
+}
+
+// since makes this the base of the changes.
+func (d *drafting) since(read func(string) (*baseFile, error)) {
+	d.readBase, d.base = read, nil
+	d.refreshBase()
 }
 
 // try takes a step on the current state and returns its error.
@@ -302,7 +310,7 @@ func TestDraftIsWhatCheckReports(t *testing.T) {
 		if got := ed.step("/draft?at=0", draft, 200); !strings.Contains(got, `"violations":[{`) || !strings.Contains(got, `"added":1`) {
 			t.Errorf("the answer is %s", got)
 		}
-		if html := ed.page(); !strings.Contains(html, `package:b`) || !strings.Contains(html, `const E = {"at":1,"undo":true,"redo":false,"unsaved":true}`) {
+		if html := ed.page(); !strings.Contains(html, `package:b`) || !strings.Contains(html, `const E = {"at":1,"undo":true,"redo":false,"unsaved":true,`) {
 			t.Errorf("a reload shows %s", html)
 		}
 		ed.step("/draft?at=0", editRules, 409)

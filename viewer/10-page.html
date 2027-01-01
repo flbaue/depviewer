@@ -53,6 +53,7 @@ header { background: var(--toolbar); border-bottom: 1px solid var(--line); paddi
 header .brand { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
 header .brand b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 header .brand span { color: var(--muted); font-size: 11.5px; }
+header .brand #langs::before { content: ' · '; }
 header .brand #langs .approx { font-style: italic; }
 header .brand #langs .incomplete { color: var(--cyc); }
 .grp { display: flex; align-items: center; gap: 4px; }
@@ -85,18 +86,9 @@ textarea[aria-invalid] { border-color: var(--cyc); }
 #draft { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 12px; border-bottom: 1px solid var(--line); background: var(--toolbar); font-size: 12px; }
 #draft[hidden] { display: none; }
 #draft span { overflow-wrap: anywhere; min-width: 0; }
-#review { flex: none; max-height: 50vh; overflow: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 12px; overflow-wrap: anywhere; }
-#review[hidden], #strip[hidden] { display: none; }
+#strip[hidden] { display: none; }
 #strip { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 #strip p { flex: 1 1 280px; min-width: 0; margin: 0; }
-#review h2 { margin: 0; font-size: 14px; }
-#review p { margin: 4px 0; }
-#review fieldset { min-width: 0; margin: 8px 0; padding: 4px 8px 6px; border: 1px solid var(--btn-b); border-radius: 6px; }
-#review dl { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 2px 0; }
-#review dt { min-width: 80px; font-weight: 600; }
-#review dd { margin: 0; min-width: 0; }
-#review .val { white-space: pre-wrap; }
-#review .picks label { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; }
 
 main { flex: 1; display: flex; min-height: 0; }
 #tree { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -123,8 +115,8 @@ main { flex: 1; display: flex; min-height: 0; }
 .steps { display: inline-flex; align-items: center; gap: 6px; flex: 1 0 100%; white-space: nowrap; }
 #pbody .nav { flex-wrap: wrap; }
 [aria-disabled="true"] { color: var(--muted); cursor: default; }
-#pbody .checked { padding: 0; }
-#pbody .checked li { cursor: default; }
+#pbody .patterns { padding: 0; }
+#pbody .patterns li { cursor: default; overflow-wrap: anywhere; }
 .cycles, #pbody .scan ul { padding: 0 !important; }
 #pbody .scan li { cursor: default; padding: 1px 0; }
 #pbody .scan li:hover { background: none; }
@@ -249,6 +241,7 @@ aside { width: 360px; border-left: 1px solid var(--line); background: var(--pane
 .guide .head button { padding: 0 6px; }
 .guide ol { margin: 6px 0 0; padding-left: 20px; }
 .guide ul { margin: 6px 0; padding: 0; list-style: none; }
+.guide pre { margin: 6px 0 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
 .guide p { margin: 6px 0; overflow-wrap: anywhere; }
 #pbody .guide li { cursor: default; padding: 3px 0; }
 #pbody .guide li:hover { background: none; }
@@ -328,10 +321,17 @@ body.dragging #arcs path.hit { pointer-events: none; }
 .rform .part { display: flex; flex-direction: column; gap: 4px; }
 .rform .skipped { border: 1px solid var(--btn-b); border-radius: 6px; padding: 8px 10px; overflow-wrap: anywhere; }
 #pbody .rform .skipped ul { list-style: none; }
+.chg { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 8px 4px; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; white-space: normal; }
+.chg > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; } .chg > :last-child { flex: none; text-align: right; }
+.chg > span > .help:last-child { display: block; }
+.box { border: 1px solid var(--btn-b); border-radius: 6px; padding: 6px 8px; overflow-wrap: anywhere; }
+.val { font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; } .val .help { font-family: system-ui, sans-serif; }
+.rform .steps { white-space: nowrap; } .rform .head > button { flex: none; }
+#pbody .rform .chgs { list-style: none; } #pbody .rform .chgs li { padding: 0; }
 .base p { margin: 4px 0; overflow-wrap: anywhere; }
 .cmd { font: 12px/1.5 ui-monospace, monospace; border: 1px solid var(--btn-b); border-radius: 6px; padding: 6px 8px; }
 .bar .sum, .bar #ruleCount { font-size: 15px; font-weight: 600; }
-.bar .red { font-size: 12px; overflow-wrap: anywhere; }
+.bar .red:not(.sum) { font-size: 12px; overflow-wrap: anywhere; }
 .pri { background: var(--accent); border-color: var(--accent); color: var(--on-fg); }
 
 #empty { padding: 40px 24px; color: var(--muted); max-width: 560px; }
@@ -350,7 +350,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
 }
 @media (max-width: 699px) {
   header { gap: 6px 8px; }
-  header button, #draft button, #strip button, #review button, #review .picks label, header .btn, header select, header input[type=search], header .chk, #otherEnd,
+  header button, #draft button, #strip button, header .btn, header select, header input[type=search], header .chk, #otherEnd,
   aside button, aside select, #pbody summary, #pbody li .ref, .gname { min-height: 44px; }
   header .btn, header .chk { display: flex; align-items: center; }
   #viewMenu .btn, #addGroup, #pbody li .x { min-width: 44px; justify-content: center; }
@@ -370,11 +370,14 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   #caps .cap { width: auto; flex: none; max-width: 100%; padding: 0; }
   #focus { flex: none; order: 0; }
   #focus button { min-height: 44px; }
-  .forming :is(header, #draft, #review, #tree) { display: none; }
+  .forming :is(header, #draft, #tree) { display: none; }
+  .forming.reviewing #draft { display: flex; }
+  .reviewing #draft :is(#redo, #discard, #rescan, #changes, #showResult) { display: none; }
   .forming aside { flex: 1; }
   .rform input[type=text], .rform .chk { min-height: 44px; }
   .rform .x { min-width: 44px; }
   .rform .seg { flex: none; align-self: stretch; }
+  .rform .head .seg { flex: 1; order: 0; }
 }
 /* High contrast: the system replaces colours and drops shadows, so rails and lines are drawn anew. */
 @media (max-width: 359px) {
@@ -399,10 +402,10 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
 </head>
 <body>
 <header>
-  <div class="brand"><b id="title">Dependency Viewer</b><span id="langs" hidden></span></div>
+  <div class="brand"><b id="title">Dependency Viewer</b><span><span id="mode"></span><span id="langs" hidden></span></span></div>
   <div class="grp">
     <select id="viewSel" aria-label="View" title="Physical structure, or one of your views with groups"></select>
-    <details class="menu" id="viewMenu"><summary class="btn" title="More actions" aria-label="More actions">⋯</summary>
+    <details class="menu" id="viewMenu" hidden><summary class="btn" title="More actions" aria-label="More actions">⋯</summary>
       <div class="menu-list">
         <button data-m="new">New view</button>
         <button data-m="dup">Duplicate view</button>
@@ -415,6 +418,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
         <button data-m="open" title="Open a deps.json file">Open…</button>
       </div>
     </details>
+    <button id="open" title="Open a deps.json file" hidden>Open…</button>
     <input type="file" id="viewFile" accept=".json,application/json" hidden>
     <input type="file" id="file" accept=".json,application/json" hidden>
   </div>
@@ -443,17 +447,19 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
     </div>
   </details>
   <div class="find"><input type="search" id="find" aria-label="Find" placeholder="Find… (Enter = next)"><span id="findCount" aria-hidden="true"></span></div>
-  <button id="addGroup" aria-label="New group" title="Add an empty group (creates a view if needed)"><span class="wide">New group</span><span class="tight">+</span></button>
+  <button id="addGroup" hidden aria-label="New group" title="Add an empty group (creates a view if needed)"><span class="wide">New group</span><span class="tight">+</span></button>
 </header>
 <div id="draft" role="group" aria-label="Draft" hidden>
   <button id="save" title="Write the draft to the architecture file">Save</button>
   <button id="undo" title="Take the last step back (Ctrl+Z)">Undo</button>
   <button id="redo" title="Take the next step again (Ctrl+Shift+Z)">Redo</button>
   <button id="discard" title="Back to the architecture as it was opened or saved. Redo leads forth again">Discard changes</button>
+  <button id="rescan" title="Scan the project again and keep the draft">Rescan</button>
+  <button id="changes" title="What changed in the architecture file since the last commit">Changes</button>
   <span id="draftText" role="status"></span><span id="draftProblem" class="red" role="alert"></span>
+  <button id="showResult" hidden>Show the result</button>
 </div>
 <section id="strip" role="alert" hidden></section>
-<section id="review" hidden></section>
 <main>
   <div id="tree">
   <div id="caps" hidden>

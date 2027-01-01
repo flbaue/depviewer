@@ -21,7 +21,7 @@ alone, and then how to run that check from hooks, a skill or MCP. The full refer
 - `jq` to filter the JSON report, or any other JSON tool.
 
 Each command explains itself: `depviewer --help`, `depviewer check --help`,
-`depviewer query --help`, `depviewer describe --help`, `depviewer init --help`, `depviewer edit --help` and `depviewer mcp --help` print its options,
+`depviewer query --help`, `depviewer describe --help`, `depviewer init --help`, `depviewer changes --help`, `depviewer edit --help` and `depviewer mcp --help` print its options,
 exit codes and links to these docs.
 
 Progress and compiler notes go to stderr. Reports and answers go to stdout, so redirect only stdout
@@ -263,7 +263,41 @@ not new to it, and neither is a new dependency inside a cycle that keeps its mem
 shows with `--before`: the jq filter of step 4 lists new `refs` of baselined cycles too. Look at your
 diff for the first.
 If the dependency is intended, say so to the human with the rule and the path from step 5. Changing
-the rules or the baseline is the human's decision, not yours.
+the rules or the baseline is the human's decision, not yours. When they ask for it, go on with the next section.
+
+## Shape the architecture
+
+When the human asks you to change groups or rules, you work on the same file as they do in
+[edit mode](edit-mode.md), without a browser. Everything a developer does there has a way for you:
+
+| Developer in edit mode | Agent |
+|---|---|
+| Start a file | `depviewer init`, or the MCP tool `init`. Both refuse an existing file. |
+| Groups, patterns and rules | Edit `architecture.json`. Its [JSON Schema](schemas.md) says what is valid, and [usage](usage.md#rules) what it means. |
+| See the effect before saving | `depviewer check --rules <draft file> --model <model>`, without a new scan |
+| Accept violations | `depviewer check --update-baseline`, or the MCP tool `update_baseline`. Only when the human says so. |
+| Rescan | `depviewer -o deps.json .`, or the MCP tool `scan`. `check` without a model scans too. |
+| Review the other's changes | `depviewer changes`, or the MCP tool `changes` ([changes](architecture-changes.md)) |
+
+The commands of one round, with the model of [step 2](#2-scan-once-into-a-model):
+
+```sh
+depviewer changes --model deps.json --rules architecture.json
+cp architecture.json draft.json
+depviewer check --model deps.json --rules draft.json
+depviewer changes --model deps.json --rules draft.json --since-file architecture.json
+```
+
+1. **Read the changes** with the first command. The human may have changed the file since the last commit. Keep what you
+   did not make.
+2. **Edit a copy**, so that the file stays valid. Say why in the `description` of each rule you add or change: the human
+   reads it when they review the change.
+3. **Check the effect.** The third command lists the violations with the draft, the fourth what each of your changes adds
+   and removes.
+4. **Put the draft in place** of `architecture.json` when it does what the human asked for, and delete the copy. When the
+   human changed the file meanwhile, apply your changes to their version.
+5. **Report** the changes and the violations they add. Leave the commit to the human, who reviews the changes in edit mode,
+   unless they told you to commit, for example on a branch of your own. Do not accept violations on your own.
 
 ## Hooks and a skill
 
@@ -363,7 +397,8 @@ Run every command in the project root. Never commit before.json, deps.json, deps
 5. Explain each of them: `depviewer query path <from> <to> --model deps.json`. Then remove the
    dependency and repeat step 4.
 6. If the dependency is intended, tell the human the rule and the path. Changing architecture.json
-   or a baseline is the human's decision, not yours.
+   or a baseline is the human's decision, not yours. When they ask you to, start with `depviewer changes`, edit a copy,
+   check it with `--rules <copy>`, and say why in the `description` of each rule.
 
 Selectors name elements: `module:<name>`, `package:com.example.service`, `path:src/a/B.java`,
 `type:com.example.Order`, `ext:java.util`; `**` takes in subpackages. `depviewer query --help`
@@ -407,6 +442,8 @@ instructions.
 | `query_dependents`, `query_dependencies` | `query dependents`, `query dependencies` | `selector` (required), `level`, `folders` or `model`, `noTests` |
 | `query_path` | `query path` | `from`, `to` (required), `level`, `folders` or `model`, `noTests` |
 | `query_cycles` | `query cycles` | `level`, `folders` or `model`, `noTests` |
+| `changes` | `changes --format json` | `since` or `sinceFile`, `folders` or `model`, `rules`, `baseline`, `noTests`, `classpath`, `classes`, `title`, `exclude` |
+| `init` | `init` | `folder`, `noTests`, `classpath`, `classes`, `exclude` |
 
 `is_allowed` and the queries also take `classpath`, `classes`, `title` and `exclude`. These four apply only when a tool
 scans: with `model` they are an error. A selector or folder must
@@ -417,4 +454,4 @@ empty answer and a check with violations are no errors: read `path` or `summary`
 skipped code is none either: read `gaps` and [its causes](incomplete-results.md#how-to-complete-a-scan). `update_baseline` is an error then, unless you pass `allowIncomplete`. The loop is the
 one above: `update_baseline` records step 1, `scan` with `out: "deps.json"` writes the model of step
 2, which you pass as `model` to the others, and `check` with `baseline` and `before` is step 4. All
-tools but `scan` and `update_baseline` only read.
+tools but `scan`, `update_baseline` and `init` only read.
