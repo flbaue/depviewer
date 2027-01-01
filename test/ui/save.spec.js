@@ -200,8 +200,8 @@ test('FR-153: groups with the same name are decided one by one, and a second cli
 });
 
 test('FR-153: when the file cannot be written, the app says so and keeps the draft', async ({ page }, info) => {
-  const { e, file, raw } = await project(page, info), before = raw(), block = `${file}.${e.pid}.tmp`;
-  fs.mkdirSync(path.join(block, 'x'), { recursive: true });   // root cannot write a file there either
+  const { file, raw } = await project(page, info), before = raw();
+  fs.chmodSync(file, 0o444);   // the app refuses a read-only file, also as root
   await move(page, 'Service');
   await button(page, 'Save').click();
   await expect(problem(page)).toContainText('Cannot write ' + file);
@@ -212,7 +212,7 @@ test('FR-153: when the file cannot be written, the app says so and keeps the dra
   await button(page, 'Save').click();
   await expect(problem(page)).toHaveText('No answer. Is depviewer edit still running?');
   await page.unroute('**/save?*');
-  fs.rmSync(block, { recursive: true });
+  fs.chmodSync(file, 0o644);
   await button(page, 'Save').click();
   await expect(text(page)).toContainText('Saved to');
   await expect(problem(page)).toBeEmpty();
