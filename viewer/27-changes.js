@@ -30,7 +30,7 @@ const numberText = x => x.why ? 'needs a scan' : [x.added && `+${x.added}`, x.re
 function baseText(l) {
   const file = fileName(l.file), b = l.base || {};
   if (l.outside) return 'Nothing was saved. Decide what to take into your draft. Your own changes stay in it.';
-  if (b.opened) return 'There is no Git commit to compare with, so this is the file as you opened it. To compare with another file, start edit mode with --since-file <file>.';
+  if (b.opened) return `${b.problem ? `The last commit cannot be compared with: ${b.problem}. This` : 'There is no Git commit to compare with, so this'} is the file as you opened it. To compare with another file, start edit mode with --since-file <file>.`;
   return `${file}, compared with ${b.file ? b.file : `commit ${b.commit}${b.branch ? `, where your branch left ${b.branch}` : ''}`}`;
 }
 function listTitle(l) {
@@ -90,11 +90,13 @@ function noteOf(x, i, state) {
   return [first, x.why && `${capital(x.why)}.`, state === 'back' || state === 'edited' ? '' : rest < x.added ? `In the file. Your other decisions leave ${rest} of them in the draft.` : with_ || (at > 1 ? `At ${at} places.` : '')].filter(Boolean).join(' ');
 }
 // An entry that is a rule names what turns with it. Everything else is named by it, unless the entry comes into being.
+// Groups need the group that they or their elements are in.
 function asksHtml(x) {
   const { how, needs } = form.asks, l = needs.map(i => form.list.entries[i]), one = l.length === 1, all = one ? 'both' : `all ${l.length + 1}`;
   const names = joined(l.map(y => `the ${y.kind} ${y.name}`)), goes = how === 'back' ? x.what === 'added' : x.what === 'deleted';
   const must = `${one ? 'it' : 'they'} must be ${{ back: 'put back', keep: 'kept', take: 'taken' }[how]} too`;
-  const text = goes ? `${names} ${one ? 'names' : 'name'} this ${x.kind}, so ${must}.` : `It names ${names}, so ${must}.`;
+  const verb = (goes ? l : [x]).every(y => y.kind === 'rule') ? 'name' : 'need';
+  const text = goes ? `${names} ${verb}${one ? 's' : ''} this ${x.kind}, so ${must}.` : `It ${verb}s ${names}, so ${must}.`;
   return `<p id="asks" tabindex="-1" role="alert">${esc(capital(text))}</p><div class="acts"><button class="pri" ${f_('sure')}>${{ back: `Put ${all} back`, keep: `Keep ${all}`, take: `Take ${all}` }[how]}</button><button ${f_('unasked')}>Cancel</button></div>`;
 }
 const canEdit = (x, state) => (x.kind === 'rule' || x.kind === 'group') && (!form.list.outside || state === 'both' || state === 'mine') && !!draftOf(x);

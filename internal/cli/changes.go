@@ -39,7 +39,7 @@ var changesTakes = map[string]bool{"--rules": true, "--model": true, "--format":
 	"--classes": true, "--no-tests": true, "--exclude": true, "--title": true, "-h": true, "--help": true}
 
 func parseChanges(args []string) (*changesOptions, error) {
-	o := &changesOptions{checkOptions: &checkOptions{format: "text", failOn: "error", given: map[string]bool{}}}
+	o := &changesOptions{checkOptions: &checkOptions{command: "changes", format: "text", failOn: "error", given: map[string]bool{}}}
 	for i := 0; i < len(args); i++ {
 		n, err := o.option(args, i)
 		if err != nil || o.help {

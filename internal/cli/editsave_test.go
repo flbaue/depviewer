@@ -231,6 +231,26 @@ func TestSaveBoth(t *testing.T) {
 	}
 }
 
+// TestSaveMovedElsewhere: an element that went from one group to another outside is a change to decide, whatever else the draft
+// has (FR-153).
+func TestSaveMovedElsewhere(t *testing.T) {
+	two := with(`"name": "Two"}`, `"name": "Two"}, {"id": "three", "name": "Three"}`)
+	in := func(group string) string {
+		return strings.Replace(two, `"assign": {`, `"assign": {"P:m:b": "`+group+`"`, 1)
+	}
+	d, file := newSaving(t, in("one"))
+	writeFile(t, file, in("two"), 0o644)
+	d.take("draft", strings.Replace(in("one"), `"name": "Three"`, `"name": "Mine"`, 1))
+	d.take("save", "")
+	d.lacks("saved")
+	d.stands("outside", "1 of open")
+	equalJSON(t, "the file", read(t, file), in("two"))
+	d.take("draft", in("three"))
+	d.take("save", "")
+	d.lacks("saved")
+	d.stands("outside", "1 of both")
+}
+
 // list asks for a list, "" for the changes since the commit or "file" for those outside.
 func (d *drafting) list(how string) ([]string, string) {
 	d.t.Helper()

@@ -188,6 +188,34 @@ func TestReviewWithoutGit(t *testing.T) {
 	d.stands("changes", "0 of kept kept kept kept") // version, exclude, current and the view
 }
 
+// TestReviewUnusableCommit: when the committed file cannot be read, the list says so and not that there is no commit (FR-158).
+func TestReviewUnusableCommit(t *testing.T) {
+	d, r, _ := newReviewing(t, draftRules, agentRules)
+	r.commit("{")
+	r.rules(agentRules)
+	d.list("")
+	base := d.last.Get("review").(*jsonv.Object).Get("base").(*jsonv.Object)
+	if problem, _ := base.Get("problem").(string); base.Get("opened") != true || !strings.HasPrefix(problem, "architecture.json in the commit ") || strings.Contains(problem, "--since-file") {
+		t.Errorf("base: %s", jsonv.Write(base))
+	}
+}
+
+// TestReviewNamesInThePage: a name that looks like a marker of the template stays a name (FR-153).
+func TestReviewNamesInThePage(t *testing.T) {
+	d, file := newSaving(t, draftRules)
+	writeFile(t, file, with(`"name": "One"`, `"name": "/*DEPS_VIEWS*/null/*DEPS_DATA*/null"`), 0o644)
+	d.take("draft", with(`"name": "One"`, `"name": "Mine"`))
+	d.take("save", "")
+	d.template = filepath.Join(t.TempDir(), "template.html")
+	writeFile(t, d.template, editMarker+"\n/*DEPS_DATA*/null\n/*DEPS_VIEWS*/null", 0o644)
+	html, err := d.page()
+	must(t, err)
+	first, _, _ := strings.Cut(html, "\n")
+	if _, err := jsonv.Parse(first); err != nil || !strings.Contains(first, "/*DEPS_VIEWS*/null/*DEPS_DATA*/null") {
+		t.Errorf("%v: %s", err, first)
+	}
+}
+
 // TestReviewExclude: a changed list of globs has no numbers, and the scan has it only after a rescan (FR-158).
 func TestReviewExclude(t *testing.T) {
 	d, _, _ := newReviewing(t, draftRules, strings.Replace(draftRules, `"version": 1`, `"version": 1, "exclude": ["b/**"]`, 1))

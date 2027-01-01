@@ -135,8 +135,8 @@ changed, and what it means:
 - **Numbers** are for the saved file, as in [`depviewer changes`](architecture-changes.md): `+` what the change adds, `−`
   what it removes. They do not add up to the total. When your other decisions already took some of them out of the draft, the
   entry says how many are left.
-- **What belongs together:** a new group goes back only with the new rule that names it, and the page asks first. The rule
-  alone can go back.
+- **What belongs together:** a new group goes back only with the new rule that names it, and a deleted group only with the
+  group it was in. The page asks first.
 - **Keeping a change** is no step, as it leaves the draft as it is. The marks last until you end edit mode.
 - **Another commit:** `--since <commit>` or `--since <branch>` compares with an earlier state, for example after a pull, and
   `--since-file <file>` with another file ([what it compares with](architecture-changes.md#what-it-compares-with)).

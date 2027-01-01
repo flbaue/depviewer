@@ -17,8 +17,8 @@ assignments too. In [edit mode](edit-mode.md#review-changes) you go through the 
 
 - **Numbers:** depviewer checks the file as it is and with only this entry put back. `+` are the violations the change adds,
   `-` those it removes. One violation can need two changes, so the numbers do not add up to the total.
-- **`counted with`:** a rule needs each group it names. So putting back a new group also puts back the new rule that names
-  it, and the numbers include both.
+- **`counted with`:** a rule needs each group it names, and a group the group it is in. So putting back a new group also
+  puts back the new rule that names it, and the numbers include both.
 - **`exclude`** has no numbers, because its effect needs a new scan.
 - **Why:** a rule's `description` shows below it. Ask your agents to write the reason there.
 

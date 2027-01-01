@@ -32,6 +32,9 @@ func (b *baseFile) json() *jsonv.Object {
 		return o.Set("file", b.file)
 	}
 	if b.opened { // only in edit mode
+		if b.problem != "" {
+			o.Set("problem", b.problem)
+		}
 		return o.Set("opened", true)
 	}
 	o.Set("commit", b.commit)

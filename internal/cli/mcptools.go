@@ -91,7 +91,7 @@ var mcpTools = []*mcpTool{
 		folders: "folders", failsAt: 2, readOnly: true},
 	{name: "init", description: "Starts an architecture: scans the project and writes architecture.json with one group per package and rules that fit the code as it is. " +
 		"It never replaces a file. Then edit the file, and check a draft of it with check and rules before you save it.",
-		command: []string{"init"}, options: []string{"noTests", "classpath", "classes", "title", "exclude"}, folders: "folder", failsAt: 1},
+		command: []string{"init"}, options: []string{"noTests", "classpath", "classes", "exclude"}, folders: "folder", failsAt: 1},
 }
 
 func findTool(name string) *mcpTool {

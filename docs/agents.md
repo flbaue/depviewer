@@ -443,7 +443,7 @@ instructions.
 | `query_path` | `query path` | `from`, `to` (required), `level`, `folders` or `model`, `noTests` |
 | `query_cycles` | `query cycles` | `level`, `folders` or `model`, `noTests` |
 | `changes` | `changes --format json` | `since` or `sinceFile`, `folders` or `model`, `rules`, `baseline`, `noTests`, `classpath`, `classes`, `title`, `exclude` |
-| `init` | `init` | `folder`, `noTests`, `classpath`, `classes`, `title`, `exclude` |
+| `init` | `init` | `folder`, `noTests`, `classpath`, `classes`, `exclude` |
 
 `is_allowed` and the queries also take `classpath`, `classes`, `title` and `exclude`. These four apply only when a tool
 scans: with `model` they are an error. A selector or folder must

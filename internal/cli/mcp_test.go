@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -195,6 +196,24 @@ func TestMCPCommandLines(t *testing.T) {
 		text, isError := resultText(t, serve(t, call(c.tool, c.args))[0])
 		if isError || text != "{}" || len(*lines) != 1 || !reflect.DeepEqual((*lines)[0], c.want) {
 			t.Errorf("%s %s: %v %q %v\nwant %v", c.tool, c.args, isError, text, *lines, c.want)
+		}
+	}
+}
+
+// TestMCPOptions: the command of a tool knows every option the tool offers (FR-047, FR-159).
+func TestMCPOptions(t *testing.T) {
+	for _, tool := range mcpTools {
+		for _, o := range tool.options {
+			args := jsonv.NewObject()
+			for _, w := range tool.words {
+				args.Set(w, "package:a")
+			}
+			args.Set(o, map[string]any{"string": "x", "boolean": true, "array": []any{"x"}}[mcpArgs[o].kind])
+			line, err := tool.commandLine(args)
+			must(t, err)
+			if _, _, errOut := scanWith(append(line, filepath.Join(t.TempDir(), "gone"))...); strings.Contains(errOut, "unknown option") {
+				t.Errorf("%s with %s: %s", tool.name, o, errOut)
+			}
 		}
 	}
 }

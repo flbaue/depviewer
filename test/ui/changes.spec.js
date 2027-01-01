@@ -122,6 +122,29 @@ test('FR-158: putting back a deleted rule brings its deleted group again', async
   expect(read()).toEqual(was);
 });
 
+test('FR-158: a deleted group goes back with the group it was in', async ({ page }, info) => {
+  const { read, was } = await project(page, info, (a, v) => { v.groups = v.groups.filter(g => g.id !== 'ev' && g.id !== 'big'); },
+    { base: (a, v) => { v.groups.push({ id: 'big', name: 'Big' }, { id: 'ev', name: 'Events', parent: 'big' }); } });
+  await changes(page).click();
+  await entry(page, 'Group Events').click();
+  await act(page, 'Put back').click();
+  await expect(panel(page).getByRole('alert')).toHaveText('It needs the group Big, so it must be put back too.');
+  await act(page, 'Put both back').click();
+  await act(page, 'Save').click();
+  await expect(heading(page)).toHaveText('No changes left');
+  expect(read()).toEqual(was);
+});
+
+test('FR-158: a committed file that cannot be read is named', async ({ page }, info) => {
+  const { dir, file, read } = await project(page, info, agent), now = read();
+  fs.writeFileSync(file, '{');
+  git(dir, 'commit', '-qam', 'broken');
+  fs.writeFileSync(file, JSON.stringify(now));
+  await changes(page).click();
+  await expect(heading(page)).toHaveText('Nothing changed');
+  await expect(panel(page)).toContainText(/The last commit cannot be compared with: architecture\.json in the commit \w+: .*This is the file as you opened it\./);
+});
+
 test('FR-158: an entry opens in its usual form, and the command names what the developer changed', async ({ page }, info) => {
   const { dir, read } = await project(page, info, agent);
   await changes(page).click();

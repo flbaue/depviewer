@@ -46,13 +46,14 @@ func (o *sinceOptions) option(args []string, i int) (ok bool, err error) {
 
 // baseFile is the architecture file the changes are compared with. root is nil when the commit does not have it.
 type baseFile struct {
-	root   *jsonv.Object
-	text   string
-	commit string // the short name of the commit
-	branch string // the branch of --since, whose common commit with the work this is
-	file   string // --since-file
-	named  bool   // --since names the commit
-	opened bool   // there is no commit: the file as edit mode opened it
+	root    *jsonv.Object
+	text    string
+	commit  string // the short name of the commit
+	branch  string // the branch of --since, whose common commit with the work this is
+	file    string // --since-file
+	named   bool   // --since names the commit
+	opened  bool   // there is no commit to compare with: the file as edit mode opened it
+	problem string // why the file in the commit cannot be read, "" when there is no commit
 }
 
 // name is the base in a message.
@@ -72,8 +73,11 @@ func (o *sinceOptions) base(rules string) (*baseFile, error) {
 		rev = o.since
 	}
 	b, err := commitBase(rules, rev)
+	if b != nil && err != nil {
+		b.problem = err.Error()
+	}
 	if err != nil && !o.hasSince {
-		return nil, bad(err.Error() + ". To compare with another file, pass --since-file <file>")
+		return b, bad(err.Error() + ". To compare with another file, pass --since-file <file>")
 	}
 	if b != nil {
 		b.named = o.hasSince

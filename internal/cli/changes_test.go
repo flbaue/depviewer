@@ -193,6 +193,9 @@ func TestChangesBase(t *testing.T) {
 	r.refuses("needs a commit", "--since")
 	r.refuses("must be text or json", "--format", "sarif")
 	r.refuses("unknown option --fail-on", "--fail-on", "never")
+	if _, _, errOut := scanWith("changes", "--model", "m.json"); !strings.Contains(errOut, "depviewer changes: changes --model needs --rules") {
+		t.Errorf("a model without rules: %s", errOut)
+	}
 	alone := &repo{t, t.TempDir()}
 	writeFile(t, filepath.Join(alone.dir, "model.json"), draftModel, 0o644)
 	alone.rules(draftRules)

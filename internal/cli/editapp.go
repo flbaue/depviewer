@@ -2,7 +2,6 @@ package cli
 
 import (
 	"io"
-	"strings"
 	"sync"
 
 	"github.com/flbaue/depviewer/internal/arch"
@@ -58,9 +57,7 @@ func (a *editApp) page() (string, error) {
 	}
 	a.refreshBaseline()
 	a.refreshBase()
-	// Before the model is in the page, which could have the marker in a name.
-	html = strings.Replace(html, editMarker, jsonv.Write(a.mode()), 1)
-	return fillTemplate(a.template, html, a.model.text, a.show().views, a.run().arch != nil)
+	return fillTemplate(a.template, html, a.model.text, a.show().views, a.run().arch != nil, jsonv.Write(a.mode()))
 }
 
 // mode is what the page knows about the draft: the number of its state, whether there is a step back and forth, and

@@ -37,9 +37,14 @@ type changeList struct {
 // refreshBase reads the commit anew, as the user can commit at any time.
 func (a *editApp) refreshBase() {
 	v := &a.reviewing
-	if b, err := v.readBase(a.run().rules); err == nil {
+	b, err := v.readBase(a.run().rules)
+	unusable := b != nil && b.problem != "" // the commit is there, and its file is none
+	switch {
+	case err == nil:
 		v.base = b
-	} else if v.base == nil || v.base.opened {
+	case unusable:
+		v.base = &baseFile{root: v.opened.root, text: v.opened.text, opened: true, problem: b.problem}
+	case v.base == nil || v.base.opened:
 		v.base = &baseFile{root: v.opened.root, text: v.opened.text, opened: true}
 	}
 }

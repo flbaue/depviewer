@@ -368,21 +368,25 @@ func viewerHTML(template, json, views string, embed bool) (string, error) {
 	if err != nil {
 		return "", fail("viewer template not found: " + template + " (use --template, or -o file.json)")
 	}
-	return fillTemplate(template, html, json, views, embed)
+	return fillTemplate(template, html, json, views, embed, "")
 }
 
-// fillTemplate embeds the model and, when embed is set, the views in the text of a template.
-func fillTemplate(template, html, json, views string, embed bool) (string, error) {
+// fillTemplate embeds the model, the views when embed is set, and what the page knows of edit mode, "" for a viewer file.
+// It does so in one go, because a name in one of them can look like the marker of another.
+func fillTemplate(template, html, json, views string, embed bool, mode string) (string, error) {
 	const marker = "/*DEPS_DATA*/null"
 	if !strings.Contains(html, marker) {
 		return "", fail("template has no data marker: " + template)
 	}
-	html = strings.ReplaceAll(html, marker, json)
+	fill := []string{marker, json}
 	if embed {
 		// "</" cannot close the script element the views are embedded in
-		html = strings.ReplaceAll(html, "/*DEPS_VIEWS*/null", strings.ReplaceAll(views, "</", `<\/`))
+		fill = append(fill, "/*DEPS_VIEWS*/null", strings.ReplaceAll(views, "</", `<\/`))
 	}
-	return html, nil
+	if mode != "" {
+		fill = append(fill, editMarker, mode)
+	}
+	return strings.NewReplacer(fill...).Replace(html), nil
 }
 
 // viewerPart is the name of a part of the viewer: two digits, a name, .html or .js. Other files,

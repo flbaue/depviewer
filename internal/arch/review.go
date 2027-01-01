@@ -111,6 +111,9 @@ func (x *Change) RuleText() (kind, text string, ok bool) {
 type Review struct {
 	*Comparison
 	Keys []string // for each entry a text that stands for it and for what changed in it
+
+	draft  *jsonv.Object // the last one States was asked for, as each Turn of it asks again
+	states []State
 }
 
 // NewReview compares a file with base, which is nil when there was none.
@@ -137,12 +140,19 @@ const (
 
 // States tells how the draft has each entry.
 func (r *Review) States(draft *jsonv.Object) []State {
-	fromFile, fromBase := Compare(r.theirs, r.theirs, draft).Changes, Compare(r.base, r.base, draft).Changes
+	if r.states == nil || r.draft != draft {
+		r.draft, r.states = draft, r.statesOf(draft)
+	}
+	return r.states
+}
+
+func (r *Review) statesOf(draft *jsonv.Object) []State {
+	fromFile, fromBase := r.touched(r.theirs, draft), r.touched(r.base, draft)
 	out := make([]State, len(r.Changes))
-	for i, x := range r.Changes {
+	for i := range r.Changes {
 		switch {
-		case !touched(fromFile, x):
-		case !touched(fromBase, x):
+		case !fromFile[i]:
+		case !fromBase[i]:
 			out[i] = Back
 		default:
 			out[i] = Edited
@@ -151,47 +161,90 @@ func (r *Review) States(draft *jsonv.Object) []State {
 	return out
 }
 
-func touched(changes []*Change, x *Change) bool {
-	return slices.ContainsFunc(changes, func(c *Change) bool {
-		return c.ID == x.ID || x.in != "" && c.in == x.in && (c.whole || x.whole)
-	})
+// touched is the entries that the draft has in another way than a version.
+func (r *Review) touched(version, draft *jsonv.Object) map[int]bool {
+	out := map[int]bool{}
+	for _, c := range Compare(version, version, draft).Changes {
+		for i, x := range r.Changes {
+			if c.covers(x) {
+				out[i] = true
+			}
+		}
+		for _, k := range c.places { // it belongs to one entry, whatever group the draft has it in
+			i, ok := r.holder(c.in, k)
+			if !ok {
+				i, ok = r.entry(c.ID)
+			}
+			if ok {
+				out[i] = true
+			}
+		}
+	}
+	return out
+}
+
+// covers tells whether a change is one of the same entry, besides its assignments.
+func (c *Change) covers(x *Change) bool {
+	if c.whole || x.whole {
+		return c.in == x.in
+	}
+	return c.ID == x.ID && (c.self || c.Kind == "field")
+}
+
+func (r *Review) entry(id string) (int, bool) {
+	i := slices.IndexFunc(r.Changes, func(x *Change) bool { return x.ID == id })
+	return i, i >= 0
+}
+
+// holder is the entry an assignment belongs to.
+func (r *Review) holder(view, key string) (int, bool) {
+	i := slices.IndexFunc(r.Changes, func(x *Change) bool { return x.in == view && slices.Contains(x.places, key) })
+	return i, i >= 0
 }
 
 // with is the file with these entries as base has them.
 func (r *Review) with(back []bool) *jsonv.Object {
+	if !slices.Contains(back, true) {
+		return r.theirs
+	}
 	take := make([]bool, len(back))
 	for i, b := range back {
 		take[i] = !b
 	}
-	return Compare(r.base, r.base, r.theirs).Merge(take)
+	c := Compare(r.base, r.base, r.theirs)
+	c.keeps = true
+	return c.Merge(take)
 }
 
 // Turn puts entry i of the draft back to what base has, or gives it what the file has. others are the entries that turn
-// with it, because a rule needs each group it names.
+// with it, because a rule, a group or an assignment needs the group it names.
 func (r *Review) Turn(draft *jsonv.Object, i int, back bool) (out *jsonv.Object, others []int, err error) {
 	t := &turning{Review: r, from: make([]bool, len(r.Changes)), to: make([]bool, len(r.Changes)), turned: map[int]bool{}}
-	for j, s := range r.States(draft) {
+	t.before = r.States(draft)
+	for j, s := range t.before {
 		t.from[j] = s == Back
 		t.to[j] = s == Back
 	}
 	t.turn(i, back)
 	for {
 		c := Compare(r.with(t.from), draft, r.with(t.to))
+		c.wrote = []*jsonv.Object{r.base, r.theirs}
 		out = c.Merge(yes(len(c.Changes)))
-		view, rule, group := missingGroup(out)
-		if view == "" {
-			delete(t.turned, i)
-			for j := range r.Changes {
-				if t.turned[j] {
-					others = append(others, j)
-				}
+		if view, rule, group := missingGroup(out); view != "" {
+			if !t.repair(view, rule, group) {
+				return nil, nil, fmt.Errorf("the rule %s names the group %s. Change or delete that rule first", ruleName(out, view, rule), showID(group))
 			}
-			return out, others, nil
-		}
-		if !t.repair(view, rule, group) {
-			return nil, nil, fmt.Errorf("the rule %s names the group %s. Change or delete that rule first", ruleName(out, view, rule), showID(group))
+		} else if !slices.ContainsFunc(c.dropped, t.restore) {
+			break
 		}
 	}
+	delete(t.turned, i)
+	for j := range r.Changes {
+		if t.turned[j] {
+			others = append(others, j)
+		}
+	}
+	return out, others, nil
 }
 
 // turning is the entries on their way from one version to the other.
@@ -199,6 +252,7 @@ type turning struct {
 	*Review
 	from, to []bool // as base has them?
 	turned   map[int]bool
+	before   []State // of the draft
 }
 
 func (t *turning) turn(i int, back bool) { t.from[i], t.to[i], t.turned[i] = !back, back, true }
@@ -224,6 +278,32 @@ func (t *turning) helps(c *Change, kind, group string) bool {
 	}
 	rule := listOf(fieldsOf(listOf(t.base, "views").at[c.in]), "rules").at[c.item]
 	return !slices.Contains(groupsNamed(fieldsOf(rule)), group)
+}
+
+// restore turns the entry of a group that is gone, else the one of what stood in it, and is false when neither helps. What
+// only the draft has in the group goes to the top, as when the user deletes the group.
+func (t *turning) restore(d dropped) bool {
+	h, ok := t.holder(d.view, d.item)
+	if d.kind == "group" {
+		h, ok = t.entry("group " + d.item + " of " + d.view)
+	}
+	if !ok || t.before[h] == Edited && !t.turned[h] {
+		return false
+	}
+	if g, ok := t.entry("group " + d.group + " of " + d.view); ok && !t.turned[g] {
+		t.turn(g, t.helps(t.Changes[g], "group", d.group))
+		return true
+	}
+	if t.turned[h] {
+		return false
+	}
+	base := partsOf(fieldsOf(listOf(t.base, "views").at[d.view]))
+	o, field := base.assign, d.item
+	if d.kind == "group" {
+		o, field = fieldsOf(base.groups.at[d.item]), "parent"
+	}
+	t.turn(h, "id "+fieldKey(o, field)+" 1" != d.group)
+	return true
 }
 
 func yes(n int) []bool {
