@@ -92,7 +92,7 @@ check(e.host == "127.0.0.1", f"the address is {e.url}")
 status, html = e.ask("GET", "/?key=" + e.key)
 want = read("ruled.html").decode().replace("/*DEPS_EDIT*/null", '{"at":0,"undo":false,"redo":false,"unsaved":false}')
 # Edit mode also says how the changes since the commit stand (FR-158). That differs with the repository of the folder.
-CHANGES = re.compile(r',"changes":\{"id":"[0-9a-f]{64}","open":\d+,"states":\[[^\]]*\]\}')
+CHANGES = re.compile(r',"changes":\{"id":"[0-9a-f]{64}","open":\d+,"states":\[[^\]]*\],"edited":\{\}\}')
 check(status == 200 and len(CHANGES.findall(html)) == 1 and without_date(CHANGES.sub("", html)) == without_date(want), "the page differs from the viewer of check --out")
 
 # Whom it answers (QR-015).
