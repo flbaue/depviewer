@@ -36,6 +36,7 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   that one ([FR-153](../spec/wiki/functional-requirements/FR-153-save-the-draft-to-the-architecture-file.md)). `internal/cli/editreview.go` has the two lists of changes ([FR-158](../spec/wiki/functional-requirements/FR-158-review-changes-to-the-architecture-one-by-one.md)): the file against the commit, and the
   file on disk against the one the draft knows. `arch.Review` tells how an entry stands beside the draft and turns one, with those it needs. It reads
   that from the draft, so an undo needs nothing more. Only *Keep change* and *Leave out* are remembered, by the key of the change: another change of the same entry is open again.
+  Its numbers are about the file. Those of a save (`edittaking.go`) say what taking an entry does to the draft, so they follow each step.
   `depviewer changes` (`changes.go`, `changesreport.go`, `since.go`) makes the same list and numbers. Two rules hold in `arch.Compare` and its `Merge`: taking nothing gives the draft, and taking all without own changes gives the file.
   `internal/cli/editaccept.go` writes the baseline ([FR-154](../spec/wiki/functional-requirements/FR-154-accept-violations-in-edit-mode.md)) with the text of
   `newEntries` and `baselineText`, which `check --update-baseline` writes too. The numbers come first and carry an id. A write names that id, so it never

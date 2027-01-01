@@ -2,21 +2,44 @@ package arch
 
 import (
 	"path"
+	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/flbaue/depviewer/internal/jsonv"
 )
 
 // Place is where violations of one rule are, for a person to read: What names the two files, the cycle or the code in
-// no group, and At is a file and its line, or "". The page of depviewer edit lists them
+// no group, and At is a file and its lines, or "". The page of depviewer edit lists them
 // (spec/wiki/functional-requirements/FR-154-accept-violations-in-edit-mode.md).
 type Place struct {
 	View, Rule, What, At string
 	Count                int    // the violations there
 	Edge                 []any  // a reference of the first one, as the viewer gets it (embed.go)
 	Key                  string // or the code in no group
+
+	found []*Violation
 }
 
-// Places groups violations by what they are about, in the order of the reports. At is that of the first one.
+// Found is the violations of a place as one, in the form the viewer gets them (embed.go), nil when it cannot show them.
+func (p *Place) Found(g *Graph) *jsonv.Object {
+	x, ok := violationEntry(p.found[0], g)
+	if !ok {
+		return nil
+	}
+	var refs []*Ref
+	exact := true
+	for _, v := range p.found {
+		refs, exact = append(refs, v.Refs...), exact && v.Exact
+	}
+	if len(refs) > 0 {
+		x.Set("edges", edgePairs(refs))
+	}
+	return x.Set("exact", exact)
+}
+
+// Places groups violations by what they are about, in the order of the reports. One from a file to a file or to an
+// external package is a place (DT-027).
 func Places(vs []*Violation, g *Graph) []*Place {
 	type key struct{ view, rule, from, to string }
 	at := map[key]*Place{}
@@ -27,11 +50,15 @@ func Places(vs []*Violation, g *Graph) []*Place {
 			k.from, k.to = placeID(v.From, g), placeID(v.To, g)
 		}
 		if at[k] == nil {
-			at[k] = &Place{View: v.View, Rule: v.Rule, What: placeText(v, g), At: placeAt(v, g)}
+			at[k] = &Place{View: v.View, Rule: v.Rule, What: placeText(v, g)}
 			at[k].Edge, at[k].Key = shownAt(v, g)
 			out = append(out, at[k])
 		}
 		at[k].Count++
+		at[k].found = append(at[k].found, v)
+	}
+	for _, p := range out {
+		p.At = placeAt(p.found, g)
 	}
 	return out
 }
@@ -51,7 +78,18 @@ func shownAt(v *Violation, g *Graph) ([]any, string) {
 	return nil, key
 }
 
+// outside is the package of a type outside the project, or i itself.
+func outside(i int, g *Graph) int {
+	for p := i; p >= 0 && g.Ext[i]; p = g.Parent[p] {
+		if g.Kind[p] == "ext-package" {
+			return p
+		}
+	}
+	return i
+}
+
 func placeID(i int, g *Graph) string {
+	i = outside(i, g)
 	if p := g.Path(i); p != "" {
 		return g.Module[i] + ":" + p
 	}
@@ -66,18 +104,37 @@ func placeText(v *Violation, g *Graph) string {
 }
 
 func fileName(i int, g *Graph) string {
+	i = outside(i, g)
 	if p := g.Path(i); p != "" {
 		return path.Base(p)
+	}
+	if g.Ext[i] && g.Q[i] != "" {
+		return g.Q[i]
 	}
 	return g.Name(i)
 }
 
-func placeAt(v *Violation, g *Graph) string {
-	p, l := reportPath(v, g), reportLine(v, g)
-	if p == "" || l <= 0 {
+// placeAt is where the violations of a place are reported, with each line once. That of a cycle is its first one.
+func placeAt(vs []*Violation, g *Graph) string {
+	p, lines := reportPath(vs[0], g), []int{}
+	for _, v := range vs {
+		if v.Members != nil || v.To < 0 {
+			lines = append(lines, reportLine(v, g))
+		} else {
+			lines = append(lines, v.Lines()...)
+		}
+	}
+	slices.Sort(lines)
+	var texts []string
+	for _, l := range slices.Compact(lines) {
+		if l > 0 {
+			texts = append(texts, strconv.Itoa(l))
+		}
+	}
+	if p == "" || len(texts) == 0 {
 		return p
 	}
-	return p + ":" + strconv.Itoa(l)
+	return p + ":" + strings.Join(texts, ", ")
 }
 
 // PlaceOf reads the place from an entry of a baseline, whose code can be gone. An entry in another form is its own text.

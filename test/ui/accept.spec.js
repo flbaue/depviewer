@@ -274,9 +274,11 @@ test('FR-154: a place that would be accepted shows in the tree, with the mouse a
   await expect(places.first()).toHaveAttribute('aria-current', 'true');
   await expect(places.first()).toBeFocused();
   await expect(form(page).locator('[aria-current]')).toHaveCount(1);   // not the entries of other rules at the same place
-  await expect(arcs).toHaveCount(1);
+  await expect(page.locator('#arcs path.arc.on')).toHaveCount(1);
+  await expect(page.locator('#arcs')).toHaveClass(/faded/);
+  expect(await arcs.count()).toBeGreaterThanOrEqual(all);   // the others fade, none is hidden
   await page.keyboard.press('Enter');   // a second time clears it
-  await expect(arcs).toHaveCount(all);
+  await expect(page.locator('#arcs')).not.toHaveClass(/faded/);
   await cycle.focus();
   await page.keyboard.press('Enter');
   await expect(cycle).toHaveAttribute('aria-current', 'true');
@@ -294,7 +296,7 @@ test('FR-154: a place shows in the tree also in the focus Cycles, and one of ano
   fs.writeFileSync(rules, JSON.stringify(a));
   fs.writeFileSync(file, '[]');
   await page.goto((await edit(info, { rules, args: ['--baseline', file] })).url);
-  const arcs = page.locator('#arcs path.arc'), current = form(page).locator('[aria-current]');
+  const arcs = page.locator('#arcs path.arc.on'), current = form(page).locator('[aria-current]');
   await page.locator('#focus').getByRole('button', { name: 'Cycles' }).click();
   await start(page).click();
   const places = form(page).getByRole('button', { name: /Order\.java → PriceCalculator\.java/ });

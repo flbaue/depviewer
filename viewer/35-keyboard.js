@@ -81,7 +81,7 @@ rowsEl.addEventListener('blur', () => { drawPins(); showFullName(); });
 function rowText(n) {
   return [KIND_LABEL[n.k] || n.k, `depends on ${n.nOut}, used by ${n.nIn}`,
     ...(n.k === 'group' && !n.children.length ? ['empty'] : []), ...(st.sort === 'loc' ? [`${n.loc} lines`] : st.sort === 'elems' ? [`${n.elems} elements`] : []),
-    ...(n.found ? [`${n.found} matches inside`.replace(/^(1 match)es/, '$1')] : []), ...(n.cyc ? ['part of a cycle'] : []), ...n.marks.map(m => m.text), ...(n.viol || ownViolations(n).length ? ['part of a rule violation'] : [])].join(', ');
+    ...(n.found ? [`${n.found} matches inside`.replace(/^(1 match)es/, '$1')] : []), ...(n.cyc ? ['part of a cycle'] : []), ...n.marks.map(m => m.text), ...(isItsGroup(n) ? ['the group of the change'] : []), ...(n.viol || ownViolations(n).length ? ['part of a rule violation'] : [])].join(', ');
 }
 const rowLabel = n => `${n.n}, ${rowText(n)}`;
 function rowAria(n) {

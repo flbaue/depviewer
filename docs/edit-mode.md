@@ -109,7 +109,8 @@ you saw.
 - ***Take the file's*** or ***Keep mine***, where you changed the same entry. The entry shows both versions and what gets
   lost. *Combine…* opens the form of the rule with yours, or the group.
 
-Each answer is a step, which you can undo, and the bar says what it does to the violations. Then *Save* again.
+The numbers of a change say what taking it does to your draft: `+` what it adds, `−` what it removes. A change you
+answered keeps the numbers it had then. Each answer is a step, which you can undo, and the bar says what it does to the violations. Then *Save* again.
 
 - **An answer that needs another one**, such as a rule with its new group, names it, and both are given together.
 - **Another change of the file** before the second *Save* is listed again.
@@ -142,8 +143,8 @@ between the saved file and the last commit, one entry per view, group and rule a
 changed, and what it means:
 
 1. *Go through them* opens the first entry: what changed, the reason the agent gave in the `description` of a rule, and the
-   violations the change adds and removes. Click a violation to see its arc. An entry of another view switches the tree to
-   it.
+   violations the change adds and removes. Only the arcs of the violations it adds are red, and the row of a changed group
+   is highlighted. Click a violation to see its arc: the others fade. An entry of another view switches the tree to it.
 2. *Keep change* marks the entry, *Edit* opens the rule or the group, and *Put back* gives the draft what the commit has.
    Each of them but *Edit* leads to the next entry. *Keep the other n* keeps the rest.
 3. *Save* writes what you put back or edited. Then commit the file: the commit settles the changes.
@@ -153,6 +154,9 @@ changed, and what it means:
   entry says how many are left.
 - **What belongs together:** a new group goes back only with the new rule that names it, and a deleted group only with the
   group it was in. The page asks first.
+- **Violations** are listed by place, which is one file to another file or to an external package, with the lines. An arc
+  with the label "Removed violation" broke the rule before the change.
+- **After *Edit*** the entry also shows what your draft has instead.
 - **Keeping a change** is no step, as it leaves the draft as it is. The marks last until you end edit mode.
 - **Another commit:** `--since <commit>` or `--since <branch>` compares with an earlier state, for example after a pull, and
   `--since-file <file>` with another file ([what it compares with](architecture-changes.md#what-it-compares-with)).
@@ -172,7 +176,7 @@ It also lists the places the file accepts.
 
 1. *Save* first. The baseline must fit the saved rules, so the button does nothing while the draft has unsaved changes.
 2. *Accept current violations…* lists what the baseline would newly accept, by rule, and which of its entries it would drop.
-   Click a place to see it in the tree, also one of another view. Nothing is written yet.
+   Click a place to see it in the tree, also one of another view: the other arcs fade. Nothing is written yet.
 3. *Write baseline* writes the file, with the bytes of `check --update-baseline`. *Cancel* writes nothing.
 
 - **Undo** does not take the baseline back. Keep the file in Git to see or revert what changed.

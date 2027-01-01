@@ -5,7 +5,8 @@
 // the architecture file and the last commit: the user keeps a change or puts it back. A save whose file changed outside
 // lists those changes (FR-153): the user takes them into the draft or leaves them out. The core makes both lists and
 // their numbers. EDIT.changes and EDIT.outside say how each entry stands beside the draft:
-// { id: of the list, open: how many are to decide, states, left: how many of its violations the draft has, both: the versions }.
+// { id: of the list, open: how many are to decide, states, left: how many of its violations the draft has, both and edited:
+// the versions of what the draft changed too, numbers: what taking each entry of a save does to the draft now }.
 //
 // form: { screen: 'changes' | 'change', list: the answer of the core, filter: 'open' | 'all', at: the entry that shows,
 //   asks: { how, needs }: which entries turn with it }
@@ -15,6 +16,15 @@ let decision = null;       // { how, name, turned }: what the user decided last
 
 const reviewing = () => !!form && (form.screen === 'changes' || form.screen === 'change');
 const standing = () => (form.list.outside ? EDIT.outside : EDIT.changes) || { states: [], open: 0 };
+// An entry with its numbers. Those of a save follow the draft.
+function entryAt(i) {
+  const x = form.list.entries[i], s = standing(), now = s.id === form.list.id && s.numbers && s.numbers[i];
+  return now ? { ...x, added: 0, removed: 0, adds: [], removes: [], with: [], why: '', ...now } : x;
+}
+// The entry that shows: the tree marks its violations alone, and the row of its group.
+const openEntry = () => formOn() && form.screen === 'change' ? entryAt(form.at) : null;
+const entryFound = v => (openEntry().adds || []).filter(p => p.view === v.id && p.found).map(p => p.found);
+const isItsGroup = n => { const x = n.k === 'group' && formOn() && form.screen === 'change' && form.list.entries[form.at]; return !!x && x.kind === 'group' && x.view === V.current && String(x.id) === String(n.gid); };
 const isOpen = s => s === 'open' || s === 'both';
 const KINDS = { view: 'View', group: 'Group', rule: 'Rule', field: 'Field' };
 const STATES = { open: 'to decide', both: 'to decide', kept: 'kept', back: 'put back, not saved', edited: 'edited, not saved', taken: 'taken', left: 'left out', mine: 'yours' };
@@ -46,8 +56,8 @@ function changesHtml() {
   const page = form.all ? order : order.slice(0, LIST_MAX), part = i => inFile(l.entries[i]) ? 'In the whole file' : `In the view ${l.entries[i].viewName || l.entries[i].name}`;
   const sr = t => `<span class="sr">${t}</span>`;   // for screen readers
   const row = i => {
-    const x = l.entries[i], state = stateText(s.states[i], i);
-    return `<li><button class="chg" ${f_('entry', i)}><span><span class="help">${KINDS[x.kind]}</span> <b>${esc(x.name)}</b>${sr(', ')}<span class="help">${esc(x.what)}</span></span>${sr(', violations: ')}<span><b class="${x.added ? 'red' : x.why ? 'help' : ''}">${esc(numberText(x))}</b>${sr(', ')}<span class="help">${esc(state)}</span></span></button></li>`;
+    const x = entryAt(i), state = stateText(s.states[i], i);
+    return `<li><button class="chg" ${f_('entry', i)}><span><span class="help">${KINDS[x.kind]}</span> <b>${esc(x.name)}</b>${sr(', ')}<span class="help">${esc(whatText(x))}${s.states[i] === 'both' ? '. You changed it too' : ''}</span></span>${sr(', violations: ')}<span><b class="${x.added ? 'red' : x.why ? 'help' : ''}">${esc(numberText(x))}</b>${sr(', ')}<span class="help">${esc(state)}</span></span></button></li>`;
   };
   const before = l.outside ? '' : ` ${l.base.opened ? 'When you opened it' : l.base.file ? `In ${fileName(l.base.file)}` : 'At the commit'}: ${l.before}.`;
   return `${top}<div class="head"><div class="seg" role="group" aria-label="Which changes">${[['open', `To decide (${s.open})`, only], ['all', `All (${n})`, !only]].map(([id, name, on]) =>
@@ -62,18 +72,9 @@ function changesHtml() {
 
 // ------------------------------------------------------------------ one entry
 
-// The versions of a value: [label, value]. `both` are the details of an entry that the draft changed too.
-function diffHtml(x, both) {
-  const shown = v => v === null || v === undefined || v === '' ? '<i>nothing</i>' : esc(v);
-  return (both || x.details.filter(d => x.what !== 'added' || d.what !== 'description')).map(d => {   // it shows as the reason
-    const was = x.what === 'added' && !both ? [] : [[x.what === 'deleted' ? 'Deleted' : 'Before', d.was]];
-    const now = both ? [['In the file now', d.file], ['In your draft', d.draft]] : x.what === 'deleted' ? [] : [[x.what === 'added' ? 'New' : 'Now', d.file]];
-    return `<div class="box"><div class="help">${esc(d.what)}</div>${[...was, ...now].map(([label, v]) => `<div class="val"><span class="help">${label}: </span>${shown(v)}</div>`).join('')}</div>`;
-  }).join('');
-}
 // What each version of an entry that both changed would lose.
-function losesHtml(both) {
-  const only = (mine, theirs) => both.filter(d => d[mine] !== d.was && d[mine] !== d[theirs]).map(d => d.what);
+function losesHtml(x, both) {
+  const only = (mine, theirs) => both.filter(d => d[mine] !== d.was && d[mine] !== d[theirs]).map(d => x.kind === 'rule' ? `“${fieldWords(x, d.what)}”` : d.what);
   const say = l => l.length ? esc(joined(l)) : 'nothing';
   return `<section class="part"><h3>What gets lost</h3><p><b>Take the file’s:</b> what you changed in ${say(only('draft', 'file'))}.</p><p><b>Keep mine:</b> what the file changed in ${say(only('file', 'draft'))}.</p></section>`;
 }
@@ -85,8 +86,8 @@ function noteOf(x, i, state) {
   const { left } = standing(), rest = left && left[i], names = (x.with || []).map(j => form.list.entries[j].name), at = (x.added ? x.adds : x.removes || []).length;
   const OWN = { both: 'You changed it too. Pick one version, or combine them.', open: 'Only in the file so far, not in your draft.', taken: 'It is in your draft.', mine: 'You kept your version.', left: 'You left it out. Save then removes it from the file.' };
   if (viewGone(x)) return `Your draft does not have the view ${x.viewName || x.name} any more. ${form.list.outside ? 'Take the file’s' : 'Keep change or Put back'} brings it back.`;
-  if (form.list.outside) return x.why ? `${OWN[state]} ${capital(x.why)}.` : OWN[state];
   const with_ = names.length ? `The number is with ${joined(names)}, which ${names.length === 1 ? 'goes' : 'go'} along.` : '';
+  if (form.list.outside) return [OWN[state], x.why ? `${capital(x.why)}.` : with_].filter(Boolean).join(' ');
   const first = { back: 'You put it back. Not saved yet. The number is for the file as it is.', edited: 'You edited it. Not saved yet. The number is for the file as it is.', kept: 'You kept it.' }[state] || '';
   return [first, x.why && `${capital(x.why)}.`, state === 'back' || state === 'edited' ? '' : rest < x.added ? `In the file. Your other decisions leave ${rest} of them in the draft.` : with_ || (at > 1 ? `At ${at} places.` : '')].filter(Boolean).join(' ');
 }
@@ -109,7 +110,7 @@ function draftOf(x) {
   return v && (x.kind === 'rule' ? rulesOf(v) : v.groups).find(y => String(y.id) === x.id);
 }
 function changeHtml() {
-  const l = form.list, i = form.at, x = l.entries[i], s = standing(), state = s.states[i], both = s.both && s.both[i], n = l.entries.length, order = sequence(), at = order.indexOf(i);
+  const l = form.list, i = form.at, x = entryAt(i), s = standing(), state = s.states[i], both = s.both && s.both[i], edited = state === 'edited' && s.edited && s.edited[i], n = l.entries.length, order = sequence(), at = order.indexOf(i);
   const step = (what, to, off) => `<button ${f_('entry', to)}${off ? ' aria-disabled="true"' : ''}>${what}</button>`;
   const places = (what, title) => {
     const all = x[what] || [];
@@ -121,8 +122,8 @@ function changeHtml() {
   const [yes, no, yesTo, noTo] = both ? ['Take the file’s', 'Keep mine', 'take', 'leave'] : l.outside ? ['Take into my draft', 'Leave out', 'take', 'leave'] : ['Keep change', 'Put back', 'keep', 'back'];
   return `<div class="head"><button ${f_('list')}>All changes</button><span class="steps">${step('Previous', order[at - 1], !at)} <span class="help">${at + 1} of ${n}</span> ${step('Next', order[at + 1], at === n - 1)}</span></div>
     <h2>${esc(x.name)}</h2><p class="help under">${KINDS[x.kind]} ${x.kind === 'view' ? '' : x.viewName ? `in the view ${esc(x.viewName)}` : 'of the whole file'}${x.kind === 'view' ? '' : ','} ${esc(x.what)}</p>
-    <section class="part"><h3>What changed</h3>${diffHtml(x, both)}${x.reason ? `<p><span class="help">Reason given:</span> ${esc(x.reason)}</p>` : ''}</section>
-    ${both ? losesHtml(both) : ''}${places('adds', 'Violations it adds')}${places('removes', 'Violations it removes')}
+    <section class="part"><h3>What changed</h3>${both ? bothHtml(x, both) : diffHtml(x)}${x.reason ? `<p><span class="help">Reason given:</span> ${esc(x.reason)}</p>` : ''}</section>
+    ${both ? losesHtml(x, both) : ''}${edited ? editedHtml(x, edited) : ''}${places('adds', 'Violations it adds')}${places('removes', 'Violations it removes')}
     <div class="bar"><div role="status"><div class="sum${x.added ? ' red' : ''}">${effectOf(x)}</div><div class="help">${esc(noteOf(x, i, state))}</div></div>
       ${form.asks ? asksHtml(x) : `<div class="acts"><button class="pri" ${f_('decide', yesTo)}>${yes}</button>${canEdit(x, state) ? `<button ${f_('editEntry')}>${both ? 'Combine…' : 'Edit'}</button>` : ''}<button ${f_('decide', noTo)}>${no}</button></div>`}</div>`;
 }
@@ -166,7 +167,7 @@ Object.assign(FORM_ACTS, {
   spot: arg => {
     const [what, j] = arg.split(' '), again = form.spot === arg && st.pick;
     form.spot = again ? '' : arg;
-    if (again) setPick(null); else pickPlace(form.list.entries[form.at][what][j]);
+    if (again) setPick(null); else pickPlace(entryAt(form.at)[what][j]);
     entry = null;
   },
   editEntry: () => {
@@ -175,7 +176,7 @@ Object.assign(FORM_ACTS, {
     if (x.kind === 'group') { form = null; reveal(M.byKey.get('G:' + y.id)); refresh(); showDraft(); return focusHeading(); }
     openRule(JSON.parse(JSON.stringify(y)), y);
     form.then = then;
-    if (both) { form.beside = `<section class="part"><h3>The file’s version</h3>${both.map(d => `<div class="box"><div class="help">${esc(d.what)}</div><div class="val">${d.file ? esc(d.file) : '<i>nothing</i>'}</div></div>`).join('')}</section>`; paintForm(); }
+    if (both) { form.beside = `<section class="part"><h3>The file’s version</h3>${both.map(d => `<div class="box"><div class="help">${esc(fieldWords(x, d.what))}</div><div class="val">${esc(valueWords(x, d.what, d.file, x.what !== 'deleted') || '') || '<i>nothing</i>'}</div></div>`).join('')}</section>`; paintForm(); }
   },
 });
 

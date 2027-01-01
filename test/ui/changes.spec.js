@@ -43,7 +43,7 @@ test('FR-158: a pattern and a rule are two entries with their numbers, and a dec
   await expect(heading(page)).toHaveText('2 changes since the last commit');
   await expect(heading(page)).toBeFocused();
   await expect(panel(page)).toContainText(`compared with commit ${git(dir, 'rev-parse', '--short', 'HEAD')}`);
-  await shows(page, ['Group Domain, changed, violations: +17, to decide', 'Rule no-domain-to-service, added, violations: +1, to decide']);
+  await shows(page, ['Group Domain, Pattern added, violations: +17, to decide', 'Rule no-domain-to-service, added: Domain may not depend on Service, violations: +1, to decide']);
   await expect(panel(page)).toContainText('In your draft: 21 violations. At the commit: 3.');
   await expect(panel(page)).toContainText('do not add up to the total');
   await act(page, 'Go through them').click();
@@ -57,7 +57,7 @@ test('FR-158: a pattern and a rule are two entries with their numbers, and a dec
   await act(page, 'Put back').click();
   await expect(text(page)).toHaveText('Not saved. Put back no-domain-to-service. The last step removed 1 violation.');
   await expect(changes(page)).toHaveText('Changes');
-  await shows(page, ['Group Domain, changed, violations: +17, kept', 'Rule no-domain-to-service, added, violations: +1, put back, not saved']);
+  await shows(page, ['Group Domain, Pattern added, violations: +17, kept', 'Rule no-domain-to-service, added: Domain may not depend on Service, violations: +1, put back, not saved']);
   await act(page, 'Save').click();
   await expect(text(page)).toContainText('Saved to');
   await expect(heading(page)).toHaveText('1 change since the last commit');
@@ -72,7 +72,7 @@ test('FR-158: a click on a violation marks its arc, and the draft can have fewer
   const place = panel(page).getByRole('button', { name: /^Order\.java → PriceCalculator\.java/ });
   await place.click();
   await expect(place).toHaveAttribute('aria-current', 'true');
-  await expect(page.locator('#labels')).toContainText('Breaks 4 rules');
+  await expect(page.locator('#labels')).toHaveText('no-domain-to-service');   // not the other rules it breaks
   await act(page, 'Keep change').click();
   await expect(text(page)).toContainText('Kept');   // its answer opens the next entry
   await page.keyboard.press('Escape');
@@ -80,6 +80,76 @@ test('FR-158: a click on a violation marks its arc, and the draft can have fewer
   await changes(page).click();
   await entry(page, 'Group Domain').click();
   await expect(panel(page)).toContainText('In the file. Your other decisions leave 0 of them in the draft.');
+});
+
+const places = (page, title) => panel(page).locator('section', { has: page.getByRole('heading', { name: title }) }).locator('li button');
+const arcs = page => page.locator('#arcs path.arc'), red = page => page.locator('#arcs path.arc.viol'), chosen = page => page.locator('#arcs path.arc.on');
+
+test('FR-158: an entry shows the added pattern, and marks its places and its group alone', async ({ page }, info) => {
+  await project(page, info, agent);
+  await page.getByRole('button', { name: 'Files', exact: true }).click();
+  await changes(page).click();
+  const all = await red(page).count();
+  await entry(page, 'Group Domain').click();
+  const box = panel(page).locator('.box');
+  await expect(box).toHaveCount(1);
+  await expect(box).toContainText('Patterns');
+  await expect(box.locator('.val')).toHaveText(['Added: package:com.example.notify']);
+  await expect(places(page, 'Violations it adds')).toHaveText([/^Channel\.kt → kotlinChannel\.kt:3, .*domain-pure · \d+ violations$/, /^Channel\.kt → kotlin\.text/, /^Notifications\.kt → kotlinN/, /^Notifications\.kt → kotlin\.io/, /^Notifications\.kt → kotlin\.collections/]);
+  await expect(red(page)).toHaveCount(5);
+  expect(all).toBeGreaterThan(5);
+  await expect(page.locator('#capsR')).toContainText('Red: broken by this change');
+  await expect(page.locator('.row.about .nm')).toHaveText('Domain');
+  const shown = await arcs(page).count(), place = places(page, 'Violations it adds').first();
+  await place.click();
+  await expect(place).toHaveAttribute('aria-current', 'true');
+  await expect(chosen(page)).toHaveCount(1);
+  await expect(page.locator('#arcs')).toHaveClass(/faded/);
+  await expect(arcs(page)).toHaveCount(shown);
+  await expect(page.locator('#labels .lab')).toHaveText(['domain-pure']);
+  await page.locator('#arcs path.hit').last().dispatchEvent('click');   // any other selection hides the rest
+  await expect(arcs(page)).toHaveCount(1);
+  await act(page, 'All changes').click();
+  await expect(page.locator('#capsR')).toContainText('Red: broken rule');
+  await expect(page.locator('.row.about')).toHaveCount(0);
+});
+
+test('FR-158: an option shows with its default, and a removed violation shows its arc with a label', async ({ page }, info) => {
+  const strict = on => (a, v) => { const r = v.rules.find(x => x.id === 'layering'); if (on) r.strict = true; else delete r.strict; };
+  await project(page, info, strict(false), { base: strict(true) });
+  await page.getByRole('button', { name: 'Files', exact: true }).click();
+  await changes(page).click();
+  await shows(page, ['Rule layering, No dependency may skip a layer: yes → no, violations: −7, to decide']);
+  await entry(page, 'Rule layering').click();
+  await expect(panel(page).locator('.box')).toHaveText('No dependency may skip a layer: yes → no');
+  await expect(red(page)).toHaveCount(0);
+  const shown = await arcs(page).count(), place = places(page, 'Violations it removes').first(), label = page.locator('#labels .lab');
+  await place.click();
+  await expect(place).toHaveAttribute('aria-current', 'true');
+  await expect(label).toHaveText(['Removed violation']);
+  await expect(chosen(page)).toHaveCount(1);
+  await expect(arcs(page)).toHaveCount(shown);
+  await place.click();
+  await expect(label).toHaveCount(0);
+  await expect(page.locator('#arcs')).not.toHaveClass(/faded/);
+});
+
+test('FR-158: an option that the file sets shows the old and the new value', async ({ page }, info) => {
+  await project(page, info, (a, v) => { v.rules.find(x => x.id === 'layering').strict = true; });
+  await changes(page).click();
+  await entry(page, 'Rule layering').click();
+  await expect(panel(page).locator('.box')).toHaveText('No dependency may skip a layer: no → yes');
+  await expect(panel(page)).toContainText('Adds 7 violations');
+});
+
+test('FR-158: a new view with groups and a rule is one entry', async ({ page }, info) => {
+  await project(page, info, a => { a.views.push({ id: 'features', name: 'Features', groups: [{ id: 'o', name: 'Orders', match: ['package:com.example.domain'] }, { id: 'm', name: 'Messages', match: ['package:com.example.notify'] }],
+    rules: [{ id: 'messages-alone', kind: 'forbid', from: 'm', to: 'o' }] }); });
+  await changes(page).click();
+  await shows(page, [/^View Features, added, with 2 groups and 1 rule, violations: \+\d+, to decide$/]);
+  await entry(page, 'View Features').click();
+  await expect(act(page, 'Edit')).toHaveCount(0);
+  await expect.poll(() => red(page).count()).toBeGreaterThan(0);
 });
 
 test('FR-158: a group goes back with the rule that names it, and the rule comes again with the group', async ({ page }, info) => {
@@ -200,8 +270,10 @@ test('FR-158: an entry opens in its usual form, and the command names what the d
   await act(page, 'Put into the draft').click();
   await expect(heading(page)).toHaveText('no-domain-to-service');   // back to the entry
   await expect(panel(page)).toContainText('You edited it. Not saved yet.');
+  const box = panel(page).locator('section', { has: page.getByRole('heading', { name: 'In your draft' }) }).locator('.box');
+  await expect(box).toHaveText('If it is broken: Error → Warning');
   await act(page, 'All changes').click();
-  await shows(page, ['Group Domain, changed, violations: +17, to decide']);
+  await shows(page, ['Group Domain, Pattern added, violations: +17, to decide']);
   await entry(page, 'Group Domain').click();
   await act(page, 'Edit').click();
   await expect(panel(page).locator('textarea')).toHaveValue(/package:com\.example\.notify/);
@@ -213,7 +285,7 @@ test('FR-158: an entry opens in its usual form, and the command names what the d
   const r = spawnSync(path.join(build, 'depviewer-go'), ['changes', '--format', 'json', dir], { env, encoding: 'utf8' }), found = JSON.parse(r.stdout).changes;
   expect(found.map(x => [x.what, x.kind, x.id, x.fields.map(f => f.name)])).toEqual([['changed', 'rule', 'no-domain-to-service', ['severity']]]);
   await changes(page).click();
-  await shows(page, ['Rule no-domain-to-service, changed, violations: no effect, kept']);
+  await shows(page, ['Rule no-domain-to-service, If it is broken: Error → Warning, violations: no effect, kept']);
 });
 
 test('FR-158: an entry of another view switches the tree to it, and a list shows 20 at a time', async ({ page }, info) => {
@@ -254,7 +326,7 @@ test('FR-158: a field of the file has no number, and without Git the file as it 
   await changes(page).click();
   await expect(heading(page)).toHaveText('1 change since you opened the file');
   expect(read().views[0].assign['P:fixture:' + NOTIFY]).toBe('svc');
-  await shows(page, ['Group Service, changed, violations: no effect, kept']);
+  await shows(page, ['Group Service, Assignment changed, violations: no effect, kept']);
   await entry(page, 'Group Service').click();
   await act(page, 'Put back').click();
   await act(page, 'Save').click();

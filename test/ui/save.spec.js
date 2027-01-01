@@ -76,7 +76,7 @@ test('FR-153: a file that changed outside stays until every change is decided, t
   await expect(heading(page)).toHaveText('The architecture file changed');
   await expect(heading(page)).toBeFocused();
   await expect(panel(page)).toContainText('Nothing was saved.');
-  await shows(page, ['Group Apps, changed, violations: no effect, to decide', 'Rule no-infra, added, violations: no effect, to decide', 'Field exclude, added, violations: needs a scan, to decide']);
+  await shows(page, ['Group Apps, Name changed, violations: no effect, to decide', /^Rule no-infra, added: .+, violations: no effect, to decide$/, 'Field exclude, added, violations: needs a scan, to decide']);
   await act(page, 'Go through them').click();
   await expect(panel(page)).toContainText('Before: Application');
   await expect(panel(page)).toContainText('Now: Apps');
@@ -113,7 +113,28 @@ test('FR-153: each answer is a step, so undo takes back only the latest', async 
   await expect.poll(() => groups(page)).toEqual(['Apps', 'Infrastructure', 'Centre', 'Service', 'Domain']);
   await button(page, 'Undo').click();
   await expect.poll(() => groups(page)).toEqual(['Apps', 'Infrastructure', 'Core', 'Service', 'Domain']);
-  await shows(page, ['Group Centre, changed, violations: no effect, to decide']);
+  await shows(page, ['Group Centre, Name changed, violations: no effect, to decide']);
+});
+
+test('FR-153: the numbers say what taking an entry does to the draft', async ({ page }, info) => {
+  const { write } = await project(page, info);
+  await page.locator('#pbody').getByRole('button', { name: 'Edit layering' }).click();
+  await panel(page).getByLabel('No dependency may skip a layer').check();
+  await act(page, 'Put into the draft').click();
+  await expect(text(page)).toContainText('added 7 violations');
+  write((a, v) => { v.rules[0].severity = 'warning'; });
+  await button(page, 'Save').click();
+  await shows(page, ['Rule layering, If it is broken: Error → Warning. You changed it too, violations: −7, to decide']);
+  await act(page, 'Go through them').click();
+  await expect(panel(page)).toContainText('Removes 7 violations');
+  await expect(panel(page)).toContainText('Take the file’s: what you changed in “No dependency may skip a layer”.');
+  const places = panel(page).locator('section', { has: page.getByRole('heading', { name: 'Violations it removes' }) }).locator('li button');
+  expect(await places.count()).toBeGreaterThan(1);
+  await places.first().click();
+  await expect(page.locator('#labels .lab')).toHaveText(['Removed violation']);
+  await act(page, 'Take the file’s').click();
+  await expect(panel(page)).toContainText('All changes are decided');
+  await expect(panel(page).locator('.chg')).toContainText('−7');   // as it was when the user decided
 });
 
 test('FR-153: where both changed an entry, the user sees both versions, and picks one or combines them', async ({ page }, info) => {
@@ -127,7 +148,7 @@ test('FR-153: where both changed an entry, the user sees both versions, and pick
     write((a, v) => { v.groups[2].match = ['package:theirs']; });
     await button(page, 'Save').click();
     await act(page, 'Go through them').click();
-    for (const s of ['You changed it too.', 'Before: package:com.example.service.**', 'In the file now: package:theirs', 'In your draft: package:mine', 'Take the file’s: what you changed in patterns.']) await expect(panel(page)).toContainText(s);
+    for (const s of ['You changed it too.', 'The file removed: package:com.example.service.**', 'The file added: package:theirs', 'You added: package:mine', 'Take the file’s: what you changed in patterns.']) await expect(panel(page)).toContainText(s);
     await act(page, label).click();
     await expect(panel(page)).toContainText('All changes are decided');
     await act(page, 'Save').click();
@@ -146,7 +167,7 @@ test('FR-153: where both changed an entry, the user sees both versions, and pick
   await page.getByLabel('No dependency may skip a layer').check();
   await act(page, 'Put into the draft').click();
   await expect(heading(page)).toHaveText('layering');   // back to the entry
-  await expect(panel(page)).toContainText('In your draft: true');
+  await expect(panel(page)).toContainText('In your draft: yes');
   await act(page, 'Keep mine').click();
   await act(page, 'Save').click();
   await expect(text(page)).toContainText('Saved to');

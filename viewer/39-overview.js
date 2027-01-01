@@ -89,6 +89,10 @@ function showAll(button) {
 function selectPlace(key, rule) {
   const p = M.places.find(x => x.key === key) || M.accepted.find(x => x.key === key); if (!p) return;
   leaveOverview('[data-place]', li => li.dataset.place === key, rule);
+  showPlace(p);
+}
+// While the user goes through changes or accepts violations, the other arcs fade (FR-135).
+function showPlace(p, removed = false) {
   const e = p.edges[0];
   if (st.only && [e.f, e.t].some(n => n.gen !== gen || !n.group)) showAllCode();
   showHidden(e.f); showHidden(e.t);
@@ -96,7 +100,7 @@ function selectPlace(key, rule) {
   if (e.nest && !st.nest) { st.nest = true; $('#optNest').checked = true; analyze(); }   // only now it is known of both ends
   const row = n => p.f === p.t ? n : n.unitRow || n;
   openTo(row(e.f)); openTo(row(e.t));
-  st.pick = { arc: row(e.f).key + '>' + row(e.t).key, place: key, refs: new Set(p.edges), viaPanel: true };
+  st.pick = { arc: row(e.f).key + '>' + row(e.t).key, place: p.key, refs: new Set(p.edges), viaPanel: true, removed, fade: formOn() && (reviewing() || form.screen === 'accept') };
   draw(); showEnds(); showPanel();
 }
 function showAllCode() { st.only = false; $('#optOnly').checked = false; build(); analyze(); }

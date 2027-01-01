@@ -122,8 +122,14 @@ function pickPlace(x) {
   if (x.view !== V.current && V.views.some(v => v.id === x.view)) { if (formOn()) { form.view = x.view; form.back = null; } switchView(x.view); }   // the step stays open
   const p = placeOfAccepted(x), e = !p && x.edge && D.edges.find(y => y.f.i === x.edge[0] && y.t.i === x.edge[1]), o = x.key && D.byOKey.get(x.key);
   if (p) selectPlace(p.key, x.rule);
+  else if (e && x.found && reviewing()) showPlace(removedPlace(x, e), true);
   else if (e) { showHidden(e.f); showHidden(e.t); analyze(); followRef(e.i); }
   else if (o && shownRow(o, x.rule)) reveal(shownRow(o, x.rule), true);
+}
+// A place that breaks the rule no more, or not in the draft: the references of its violations.
+function removedPlace(x, e) {
+  const key = placeOf(e), its = new Set(x.found.edges.map(String));
+  return { key, f: e.f.unit || e.f, t: e.t.unit || e.t, edges: [e, ...D.edges.filter(y => y !== e && placeOf(y) === key && its.has(`${y.f.i},${y.t.i}`))] };
 }
 function showResult() {
   if (!mayLeave()) return;

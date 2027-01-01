@@ -58,7 +58,7 @@ function showAccepted() {
 // The place in the tree of what would be accepted, if its view shows.
 const placeOfAccepted = x => {
   if (x.view !== V.current || !x.edge || !inRules()) return;
-  const same = listOf(curView().violations).filter(y => y.rule === x.rule && !y.baselined && (y.edges || []).some(([f, t]) => f === x.edge[0] && t === x.edge[1]));
+  const same = foundOf(curView()).filter(y => y.rule === x.rule && !y.baselined && (y.edges || []).some(([f, t]) => f === x.edge[0] && t === x.edge[1]));
   return M.places.find(p => p.edges.some(e => (e.hits || []).some(h => same.includes(h))));
 };
 function pickAccepted(i) {

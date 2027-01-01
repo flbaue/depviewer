@@ -33,6 +33,7 @@ type changeList struct {
 	id string
 	*arch.Review
 	counted *counted
+	taking  *taking // of the list of a save, whose numbers are about the draft
 }
 
 // refreshBase reads the commit anew, as the user can commit at any time.
@@ -91,12 +92,14 @@ func (a *editApp) count(l *changeList, outside bool) error {
 	if l.counted != nil {
 		return nil
 	}
-	before, now := a.base.root, a.run().file.root
+	c := newCounter(a.run().checkRun, a.model)
 	if outside {
-		before, now = now, a.outside.root
+		l.taking = &taking{counter: c, known: make([]bool, len(l.Changes))}
+		l.counted = &counted{Review: l.Review, entries: make([]entryCount, len(l.Changes))}
+		return a.countTaking(l)
 	}
 	var err error
-	l.counted, err = newCounter(a.run().checkRun, a.model).review(before, now)
+	l.counted, err = c.review(a.base.root, a.run().file.root)
 	return err
 }
 
@@ -139,11 +142,21 @@ func (a *editApp) states(outside bool) *jsonv.Object {
 		}
 	}
 	o := jsonv.NewObject().Set("id", l.id).Set("open", float64(open)).Set("states", states)
-	if l.counted != nil {
-		o.Set("left", left)
-	}
 	if outside {
 		o.Set("both", a.bothChanged(l))
+	} else {
+		o.Set("edited", a.bothChanged(l))
+	}
+	switch {
+	case l.counted == nil:
+	case !outside:
+		o.Set("left", left)
+	case a.countTaking(l) == nil:
+		numbers := make([]any, len(l.Changes))
+		for i, n := range l.counted.entries {
+			numbers[i] = a.numbers(jsonv.NewObject(), n)
+		}
+		o.Set("numbers", numbers)
 	}
 	return o
 }
@@ -202,23 +215,13 @@ func (a *editApp) review(s edit.Step, answer *jsonv.Object) error {
 }
 
 func (a *editApp) shownList(l *changeList, outside bool) *jsonv.Object {
-	c, g := l.counted, a.model.graph
+	c := l.counted
 	entries := make([]any, len(l.Changes))
 	for i, x := range l.Changes {
-		n := c.entries[i]
+		rule, _, _ := x.RuleText()
 		o := jsonv.NewObject().Set("kind", x.Kind).Set("what", x.What).Set("name", x.Name).Set("viewName", x.View).
-			Set("view", l.ViewID(x)).Set("id", x.EntryID()).Set("reason", x.Reason()).Set("details", detailList(x))
-		if n.why == "" {
-			with := make([]any, len(n.with))
-			for j, w := range n.with {
-				with[j] = float64(w)
-			}
-			o.Set("added", float64(len(n.adds))).Set("removed", float64(len(n.removes))).Set("with", with).
-				Set("adds", placeList(arch.Places(n.adds, g))).Set("removes", placeList(arch.Places(n.removes, g)))
-		} else {
-			o.Set("why", n.why)
-		}
-		entries[i] = o
+			Set("view", l.ViewID(x)).Set("id", x.EntryID()).Set("reason", x.Reason()).Set("rule", rule).Set("details", detailList(x))
+		entries[i] = a.numbers(o, c.entries[i])
 	}
 	out := jsonv.NewObject().Set("id", l.id).Set("outside", outside).Set("file", a.run().rules).Set("violations", float64(len(c.now))).
 		Set("before", float64(len(c.before))).Set("entries", entries)

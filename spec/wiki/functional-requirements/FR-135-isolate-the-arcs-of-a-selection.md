@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 23
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-23T16:50:32Z"
+delivery: implemented
+delivery-checked: 2027-01-01T21:14:48+00:00
 ---
 
 # Isolate the arcs of a selection

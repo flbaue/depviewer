@@ -3,7 +3,7 @@
 //
 // `st.pick` is what the user selected: a row { row: key, o: original element } or an arc { arc: key, place }
 // or a cycle { cycle: key }. It survives a change of depth. Every drawing finds the visible row `st.sel` or arc `st.selArc` that stands for
-// it, or none, and leaves out the arcs that do not belong to it.
+// it, or none, and leaves out the arcs that do not belong to it. With `fade` they stay and fade.
 
 const rowPick = (n, viaPanel = false) => ({ row: n.key, o: n.origin || (n.okey ? n : null), viaPanel });
 // A place is the pair of files of a reference, or of a file and an external package (DT-027).
@@ -23,6 +23,8 @@ function arcsOf(n) {
   return list;
 }
 
+const faded = () => !!st.pick && !!st.pick.fade && !!st.selArc && formOn();
+
 // After computeRows() and computeArcs(): what stands for the selection, and the arcs that show with it.
 function isolate() {
   const p = st.pick;
@@ -40,7 +42,7 @@ function isolate() {
     const n = M.byKey.get(p.row) || (p.o && findDisplay(p.o));
     if (n) { p.row = n.key; st.sel = n.rp; } else st.pick = null;   // a deleted group
   }
-  arcs = st.selArc ? [st.selArc] : st.selCyc ? cycleArcs(st.selCyc).list : st.sel ? allArcs.filter(a => belongs(a, st.sel)) : allArcs;
+  arcs = faded() ? allArcs : st.selArc ? [st.selArc] : st.selCyc ? cycleArcs(st.selCyc).list : st.sel ? allArcs.filter(a => belongs(a, st.sel)) : allArcs;
   if (!arcs.includes(st.hoverArc)) st.hoverArc = null;
   rowArcs = new Map();
   const add = (n, i) => { let l = rowArcs.get(n); if (!l) rowArcs.set(n, l = []); l.push(i); };
@@ -50,9 +52,11 @@ const hiddenText = () => { const n = allArcs.length - arcs.length; return `${n |
 
 // Selects something (null: nothing) without a change to the rows.
 function setPick(pick) {
+  const relabel = st.pick && st.pick.removed;
   st.pick = pick;
   if (pick) entry = null;
   if (!M || !geo) return;
+  if (relabel) findLabels();
   isolate();
   renderArcs(); markSelected(); drawEnd(); showPanel();
 }
