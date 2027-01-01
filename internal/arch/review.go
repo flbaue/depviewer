@@ -428,8 +428,10 @@ func ruleName(root *jsonv.Object, view, rule string) string {
 }
 
 func showID(item string) string {
-	v, err := jsonv.Parse(item[len("id s") : len(item)-len(" 1")])
-	if err != nil {
+	id, isID := strings.CutPrefix(item, "id s")
+	id, isFirst := strings.CutSuffix(id, " 1")
+	v, err := jsonv.Parse(id)
+	if !isID || !isFirst || err != nil {
 		return item
 	}
 	return jsonv.Show(v)

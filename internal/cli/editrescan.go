@@ -33,9 +33,6 @@ func scanAgain(r *checkRun, log io.Writer) (*checkModel, error) {
 	return loadModel(false, "", o, r.inputs, "", log)
 }
 
-// rescanWait is how long a request waits for the scan. The page then asks again, as a browser gives up after some minutes.
-var rescanWait = 20 * time.Second
-
 // rescanned starts a scan unless one runs, or only waits for it, and answers how it went: running, done or its problem.
 func (a *editApp) rescanned(how string) (string, error) {
 	if how != "" && how != "wait" {
@@ -47,7 +44,7 @@ func (a *editApp) rescanned(how string) (string, error) {
 		return jsonv.Write(answer.Set("done", true)), nil // another tab has shown it
 	}
 	select {
-	case <-time.After(rescanWait):
+	case <-time.After(a.patience):
 		answer.Set("running", true)
 	case <-r.done:
 		if r.err != nil {

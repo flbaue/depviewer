@@ -134,8 +134,12 @@ func TestReviewEdited(t *testing.T) {
 	if err := d.try(edit.Step{What: "keep", How: "x"}); !errors.Is(err, edit.ErrUnknown) {
 		t.Errorf("keep/x: %v", err)
 	}
-	if err := d.try(edit.Step{What: "back", Body: "[]"}); !errors.As(err, &refused) {
-		t.Errorf("no entry: %v", err)
+	_, id = d.list("")
+	for _, body := range []string{"[]", `{"id": "` + id + `"}`, `{"id": "` + id + `", "entry": "0"}`, `{"id": "` + id + `", "entry": 0.5}`,
+		`{"id": "` + id + `", "entry": -1}`, `{"id": "` + id + `", "entry": 9}`} {
+		if err := d.try(edit.Step{What: "back", Body: body}); !errors.As(err, &refused) {
+			t.Errorf("no entry in %s: %v", body, err)
+		}
 	}
 }
 

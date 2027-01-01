@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 
 	"github.com/flbaue/depviewer/internal/arch"
 	"github.com/flbaue/depviewer/internal/edit"
@@ -259,11 +260,22 @@ func (a *editApp) choose(s edit.Step, outside bool, answer *jsonv.Object) (*chos
 		answer.Set("problem", "The file changed meanwhile, so nothing was done. This is the new list.")
 		return nil, a.review(edit.Step{How: map[bool]string{true: "file"}[outside]}, answer)
 	}
-	n, isNumber := o.Get("entry").(float64)
-	if isNumber && (n < 0 || int(n) >= len(l.Changes)) {
-		return nil, &edit.Refused{Err: errors.New("there is no such change")}
+	n := 0
+	if s.What != "keep" || s.How != "all" { // that is about no entry
+		if n, err = entryOf(o, len(l.Changes)); err != nil {
+			return nil, err
+		}
 	}
-	return &chosen{l, int(n), o.Get("sure") == true, outside}, nil
+	return &chosen{l, n, o.Get("sure") == true, outside}, nil
+}
+
+// entryOf is the number of the entry that an answer names, of a list with so many.
+func entryOf(answer *jsonv.Object, entries int) (int, error) {
+	n, isNumber := answer.Get("entry").(float64)
+	if !isNumber || n != math.Trunc(n) || n < 0 || n >= float64(entries) {
+		return 0, &edit.Refused{Err: errors.New("there is no such change")}
+	}
+	return int(n), nil
 }
 
 // turn gives an entry of the draft what base or the file has. When others turn with it, the page asks first.

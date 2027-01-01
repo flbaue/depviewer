@@ -204,6 +204,23 @@ func TestChangesBase(t *testing.T) {
 	r.refuses("the program git is not installed. To compare")
 }
 
+// TestChangesBelowTheRoot: a file in a folder of the repository is compared with the same file of the commit, and not with
+// one of that name in the root (FR-158).
+func TestChangesBelowTheRoot(t *testing.T) {
+	r := newRepo(t)
+	r.commit(draftRules)
+	root := *r
+	r.dir = filepath.Join(r.dir, "config")
+	must(t, os.Mkdir(r.dir, 0o755))
+	writeFile(t, filepath.Join(r.dir, "model.json"), draftModel, 0o644)
+	r.commit(matching)
+	r.rules(agentRules)
+	root.rules("{}")
+	if got, log, code := r.changes(); code != 0 || !strings.Contains(got, "changes: 1 since") || !strings.Contains(got, "added    rule   new") {
+		t.Errorf("exit %d %s%s", code, got, log)
+	}
+}
+
 // TestChangesRunNoProgram: reading the commit starts nothing that the configuration of the repository names, and uses
 // the repository of the file also inside a hook of another one (FR-158).
 func TestChangesRunNoProgram(t *testing.T) {

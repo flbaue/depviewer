@@ -3,6 +3,7 @@ package cli
 import (
 	"io"
 	"sync"
+	"time"
 
 	"github.com/flbaue/depviewer/internal/arch"
 	"github.com/flbaue/depviewer/internal/edit"
@@ -27,7 +28,8 @@ type editApp struct {
 	scans    int           // the number of the model, which each rescan that a page shows raises
 	rescan   *rescan       // the scan that runs or that no page has shown yet
 	scan     func(*checkRun, io.Writer) (*checkModel, error)
-	log      io.Writer // of a rescan
+	log      io.Writer     // of a rescan
+	patience time.Duration // how long a request waits for the scan. The page then asks again, as a browser gives up after some minutes
 	reviewing
 }
 
@@ -36,7 +38,7 @@ func newEditApp(r *checkRun, m *checkModel, template string, since sinceOptions)
 	if r.arch != nil {
 		first.file = knownFile{r.arch.Text, r.arch.Root}
 	}
-	a := &editApp{model: m, template: template, steps: []*draftState{first}, excludes: excludesOf(r), scan: scanAgain, log: io.Discard,
+	a := &editApp{model: m, template: template, steps: []*draftState{first}, excludes: excludesOf(r), scan: scanAgain, log: io.Discard, patience: 20 * time.Second,
 		reviewing: reviewing{readBase: since.base, opened: first.file, kept: map[string]bool{}, lists: map[bool]*changeList{}}}
 	a.refreshBase()
 	if r.arch == nil {

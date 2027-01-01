@@ -114,9 +114,8 @@ func TestRescanFails(t *testing.T) {
 // TestRescanBesideTheDraft: steps are taken while the scan runs, a second request waits for the same scan, and a page
 // that loads meanwhile learns of it (FR-155).
 func TestRescanBesideTheDraft(t *testing.T) {
-	defer func(w time.Duration) { rescanWait = w }(rescanWait)
-	rescanWait = time.Millisecond
 	d := newDrafting(t, draftRules)
+	d.patience = time.Millisecond
 	goOn, scans := make(chan struct{}), 0
 	d.scan = func(*checkRun, io.Writer) (*checkModel, error) {
 		scans++
@@ -135,7 +134,7 @@ func TestRescanBesideTheDraft(t *testing.T) {
 		t.Errorf("%s", jsonv.Write(d.last))
 	}
 	close(goOn)
-	rescanWait = time.Minute
+	d.patience = time.Minute
 	if got := d.rescan("wait"); got.Get("done") != true || scans != 1 {
 		t.Errorf("%d scans: %s", scans, jsonv.Write(got))
 	}

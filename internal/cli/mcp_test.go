@@ -124,6 +124,15 @@ func TestMCPToolList(t *testing.T) {
 	}
 }
 
+// TestMCPHelp: the help names every tool.
+func TestMCPHelp(t *testing.T) {
+	for _, tool := range mcpTools {
+		if !strings.Contains(mcpHelp, "\n  "+tool.name+" ") {
+			t.Errorf("the help does not name %s", tool.name)
+		}
+	}
+}
+
 // TestMCPClasses: every tool with classpath takes classes too (FR-163), and only those.
 func TestMCPClasses(t *testing.T) {
 	with := 0

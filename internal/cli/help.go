@@ -304,6 +304,8 @@ Tools:
   query_path           query path --format json
   query_cycles         query cycles --format json
   is_allowed           query allowed --format json: may a planned dependency be written?
+  changes              changes --format json: what changed in the architecture file since a commit
+  init                 write a first architecture file that fits the code as it is
 
   Register it with your agent, for Claude Code: claude mcp add depviewer -- depviewer mcp
 
