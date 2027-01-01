@@ -17,7 +17,7 @@ lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
 delivery: implemented
-delivery-checked: "2027-01-01T17:25:31+00:00"
+delivery-checked: "2027-01-01T19:06:36+00:00"
 ---
 
 # Group code on a draft
