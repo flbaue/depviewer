@@ -49,8 +49,8 @@ how many violations the step added and removed. Violations the baseline accepts 
   view is none. A change you make before the page shows the undo is not taken, and the page says so.
 - **The effect of a step** also shows in the details, when the step changed the selected element or group: the rules,
   the new violations and *Undo*. The next step or selection takes it away.
-- **A new group** is selected once it has its name. While it is empty, its details list the code in no group, each
-  with *Add*. Adding a package takes along everything inside it.
+- **A new group** is selected once it has its name, unless you make it in the details of an element. While it is empty,
+  its details list the code in no group, each with *Add*. Adding a package takes along everything inside it.
 - **Patterns** of a group count once you leave the field. A line that is no selector is named and stays out of the
   draft. The other lines count. For a wrong word, as in `pkg:com.example`, *Use it* takes the suggested line. *Save*
   names the lines it left out.
