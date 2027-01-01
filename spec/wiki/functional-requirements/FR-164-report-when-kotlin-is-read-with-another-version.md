@@ -4,8 +4,8 @@ type: functional-requirement
 title: Report when Kotlin is read with another version
 status: draft
 created: 2026-12-25
-updated: 2026-12-25
-sources: ["[[SRC-074-chat-report-when-kotlin-is-read-with-another-version]]", "[[SRC-075-chat-show-the-kotlin-versions-without-a-mouse]]"]
+updated: 2027-01-01
+sources: ["[[SRC-074-chat-report-when-kotlin-is-read-with-another-version]]", "[[SRC-075-chat-show-the-kotlin-versions-without-a-mouse]]", "[[SRC-078-chat-the-built-steps-of-m13-to-revisit]]"]
 related: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[ISS-193-kotlin-compiler-version-range-regex-inconsistent-with-build]]", "[[ISS-216-five-delivered-requirements-marked-outdated-by-related-only]]"]
 tags: [functional-requirement]
 stereotype: prose
@@ -44,7 +44,7 @@ The reports say when the Kotlin code of a module was read with another minor ver
 - **Unknown version:** when depviewer can read no declared version for a module, the entry says so and names the version used. This is the case when a Gradle convention plugin or a parent POM outside the project sets it, or when there is no build file at all.
 - **Where:** the output of the scan, the text, JSON and SARIF reports of `check` and the JSON of `query`, so MCP has it too. In JSON it is a list of its own in `gaps` ([[FR-145-report-the-gaps-of-a-scan-in-check]]), and `format` stays 1. It is no cause of an incomplete scan ([[FR-148-say-how-to-complete-a-scan]]).
 - **Model:** it carries the declared versions, so `check --model` reports the same. For a model of v0.6 or earlier, which has none, the list is `null` in JSON, and the text report says nothing.
-- **Viewer:** the tooltip of Kotlin in the header says it, and so does the section Scan of the overview, as text, so that it can be read without a mouse ([[SRC-075-chat-show-the-kotlin-versions-without-a-mouse]]). The language gets no incomplete mark, because all of its code was read.
+- **Viewer:** the tooltip of Kotlin in the header says it, and so does the section Scan of the overview, as text, so that it can be read without a mouse ([[SRC-075-chat-show-the-kotlin-versions-without-a-mouse]]). The language gets no incomplete mark, because all of its code was read. In the overview it stands under a heading of its own and not among the causes of an incomplete scan, because it is none ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
 - **Exit code:** it never changes, also not with `--require-complete`.
 
 Kotlin code that was skipped has no such entry, because no version read it.
@@ -67,6 +67,7 @@ Kotlin code that was skipped has no such entry, because no version read it.
 - [ ] The viewer's tooltip of Kotlin names both versions, and the header shows no incomplete mark.
 - [ ] The section Scan of the overview names the declared version, the version used, the modules and what to try as visible text, and nothing when no version differs.
 - [ ] A project without Kotlin, and one whose Kotlin code was skipped, has no entry.
+- [ ] In a project with both a cause of an incomplete scan and such an entry, the overview shows them under two headings.
 
 ## Hierarchy
 
