@@ -40,8 +40,10 @@ notifications of the run (`invocations[0].toolExecutionNotifications`), so they 
 
 Each skipped module and each language with errors has its causes: a stable code, the module, what
 happened and what to try. The scan prints them as notes, the JSON reports have them in `causes` with the
-fields `code`, `module`, `message` and `fix`, and the viewer shows them in the tooltip of a language
-marked *incomplete* and in the section *Scan* of its overview, which also lists the skipped modules. depviewer never runs a suggested command itself.
+fields `code`, `module`, `message` and `fix`. The viewer shows them in the tooltip of a language marked
+*incomplete*. Its header also says *Scan incomplete* with the number of causes. That line leads to the list in
+the overview, which names each cause once, also those of skipped modules. depviewer never runs a suggested
+command itself.
 
 | Code | What happened | What to try |
 |---|---|---|

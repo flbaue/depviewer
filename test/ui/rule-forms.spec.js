@@ -430,6 +430,7 @@ for (const [name, size, scheme] of [['light', { width: 1400, height: 900 }, 'lig
       await press(page, `Edit ${id}`);
       await expect(count(page)).toHaveText(/iolation/);
       await body(page).locator('[data-more] summary').click();
+      await page.locator('aside').evaluate(a => { a.scrollTop = a.scrollHeight; });   // the buttons at the bottom cover no field there
       await fine();
       if (name === 'phone') await expect(body(page).getByRole('button', { name: 'Put into the draft' })).toBeInViewport();
       await press(page, 'Cancel');

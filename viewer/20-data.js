@@ -92,7 +92,7 @@ function readModel(data, own) {
   const skipsKnown = keyed && Array.isArray(data.skipped) && skipped.length === all.length;
   D = { title: data.title || 'Dependencies', generated: data.generated || '', errors: data.errors || 0, nodes, edges, byOKey, analysis, skipped, skipsKnown, own };
   $('#title').textContent = D.title;
-  showLanguages();
+  showLanguages(); showGaps();
   document.title = D.title + ' – Dependencies';
   showMode();
 }

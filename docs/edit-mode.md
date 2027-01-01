@@ -25,7 +25,7 @@ changed since the last commit.
   just make a group. None of these writes a file. An invalid file exits 2.
 - **Baseline:** `--baseline` shows the violations listed in that file as accepted, and lets you
   [accept those of today](#accept-violations). It need not exist yet, but its folder must.
-- **Skipped code:** a scan that skipped code opens too. The section Scan of the overview says what is missing.
+- **Skipped code:** a scan that skipped code opens too. *Scan incomplete* in the header leads to what is missing.
 - **Browser:** `--no-browser` only prints the address. When no browser can be opened, a note says so.
 
 ## The first start

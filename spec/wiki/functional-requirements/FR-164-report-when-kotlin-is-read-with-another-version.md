@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-25T20:51:00+00:00"
+delivery: implemented
+delivery-checked: "2027-01-01T17:28:33+00:00"
 ---
 
 # Report when Kotlin is read with another version
