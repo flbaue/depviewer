@@ -8,7 +8,7 @@ const build = process.env.DEPVIEWER_BUILD || path.join(root, 'build');
 const running = [];
 
 // Runs edit on a copy of the fixture. rules: its architecture.json, folder: its name, args: more options, cwd: where it starts.
-// Resolves to { url, dir, pid, end() }, end() is Ctrl+C.
+// Resolves to { url, dir, end() }, end() is Ctrl+C.
 async function edit(info, { rules, folder = 'fixture', args = [], cwd } = {}) {
   const dir = info.outputPath(folder);
   fs.cpSync(path.join(root, 'test/fixture'), dir, { recursive: true });
@@ -24,7 +24,7 @@ async function edit(info, { rules, folder = 'fixture', args = [], cwd } = {}) {
     p.stdout.on('data', d => { out += d; const m = /http:\/\/\S+/.exec(out); if (m) done(m[0]); });
     p.on('exit', code => failed(new Error(`edit exited ${code}: ${log}`)));
   });
-  return { url, dir, pid: p.pid, end: () => { p.kill('SIGINT'); return ended; } };
+  return { url, dir, end: () => { p.kill('SIGINT'); return ended; } };
 }
 // For test.afterEach: ends what a scenario left running.
 const endAll = () => { for (const p of running.splice(0)) p.kill('SIGKILL'); };

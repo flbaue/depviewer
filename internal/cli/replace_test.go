@@ -23,6 +23,24 @@ func TestReplaceFilePlanted(t *testing.T) {
 	}
 }
 
+// TestReplaceFileSwapped: a link that takes the place of the temporary file while it is written does not pass the mode on.
+func TestReplaceFileSwapped(t *testing.T) {
+	file, other := filepath.Join(t.TempDir(), "a.json"), filepath.Join(t.TempDir(), "other")
+	writeFile(t, file, "old", 0o644)
+	writeFile(t, other, "mine", 0o600)
+	tmp := file + ".x.tmp"
+	f, err := os.Create(tmp)
+	must(t, err)
+	must(t, os.Remove(tmp))
+	must(t, os.Symlink(other, tmp))
+	must(t, fillAndMove(f, file, []byte("new")))
+	info, err := os.Stat(other)
+	must(t, err)
+	if info.Mode().Perm() != 0o600 || read(t, other) != "mine" {
+		t.Errorf("the other file: %v, %q", info.Mode(), read(t, other))
+	}
+}
+
 // TestReplaceFileAgain: each write has a temporary file of its own and leaves none.
 func TestReplaceFileAgain(t *testing.T) {
 	if a, b := tempName(), tempName(); a == b || len(a) < 20 {

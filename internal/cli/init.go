@@ -191,11 +191,11 @@ var tempName = rand.Text
 // fillAndMove writes the new file f, gives it the mode of target and puts it in target's place.
 func fillAndMove(f *os.File, target string, data []byte) error {
 	_, err := f.Write(data)
+	if info, e := os.Stat(target); err == nil && e == nil {
+		err = f.Chmod(info.Mode().Perm()) // not by name, where a link could be by now
+	}
 	if e := f.Close(); err == nil {
 		err = e
-	}
-	if info, e := os.Stat(target); err == nil && e == nil {
-		err = os.Chmod(f.Name(), info.Mode().Perm())
 	}
 	if err != nil {
 		return err
