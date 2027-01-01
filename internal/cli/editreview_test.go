@@ -180,6 +180,19 @@ func TestReviewDecidedAfterACommit(t *testing.T) {
 	}
 }
 
+// TestReviewSavedAfterACommit: a save keeps what the user brought in, not what is new in the list because the commit is
+// another one (FR-158).
+func TestReviewSavedAfterACommit(t *testing.T) {
+	d, r, _ := newReviewing(t, draftRules, agentRules)
+	r.commit(agentRules)
+	d.list("")
+	d.stands("changes", "0 of ")
+	r.git("reset", "-q", "--soft", "HEAD~1")
+	d.take("draft", strings.Replace(agentRules, `"name": "One"`, `"name": "Own"`, 1))
+	d.take("save", "")
+	d.stands("changes", "2 of kept open open")
+}
+
 // TestReviewWithoutGit: the file as it was opened is what the list compares with (FR-158).
 func TestReviewWithoutGit(t *testing.T) {
 	d, file := newSaving(t, draftRules)

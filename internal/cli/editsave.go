@@ -72,6 +72,7 @@ func (a *editApp) undecided() (bool, error) {
 // write puts the draft in the file, unless that has its values already. The state is then the one undo leads back to.
 // Steps that were undone stay, so redo still leads forth.
 func (a *editApp) write(now knownFile, answer *jsonv.Object) error {
+	a.refreshBase()
 	r, before := a.run(), a.list(false)
 	root := arch.Unresolved(r.arch.Root)
 	if now.root == nil || !arch.Same(now.root, root) {

@@ -347,10 +347,10 @@ func (a *editApp) leave(s edit.Step, answer *jsonv.Object) error {
 	return a.add(r.arch.Root, r.file, left)
 }
 
-// saved notes that the file is the draft now. What the user brought in with the save needs no answer any more.
+// saved notes that the file is the draft now. What the user brought in with the save needs no answer any more. before is
+// the list against the same commit, so that what differs is the save alone.
 func (a *editApp) saved(before *changeList) {
 	a.outside = nil
-	a.refreshBase()
 	had := map[string]bool{}
 	if before != nil {
 		for _, k := range before.Keys {
