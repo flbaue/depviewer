@@ -78,14 +78,14 @@ send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 check(request("ping").get("result") == {}, "ping")
 
 tools = {t["name"]: t for t in request("tools/list").get("result", {}).get("tools", [])}
-want = {"scan", "check", "update_baseline", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed", "changes"}
+want = {"scan", "check", "update_baseline", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed", "changes", "init"}
 check(set(tools) == want, f"tools: {sorted(tools)}")
 for name, t in tools.items():
     check(t.get("description") and t.get("inputSchema", {}).get("type") == "object", f"tool {name}: description and inputSchema")
 
 # FR-116: every tool that scans takes an exclude array of globs.
 for name in ("scan", "check", "update_baseline", "query_dependents", "query_dependencies",
-             "query_path", "query_cycles", "is_allowed", "changes"):
+             "query_path", "query_cycles", "is_allowed", "changes", "init"):
     props = tools[name].get("inputSchema", {}).get("properties", {})
     check("exclude" in props, f"tool {name}: no exclude argument")
     check(props.get("exclude", {}).get("type") == "array", f"tool {name}: exclude is not an array")

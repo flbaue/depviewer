@@ -4,7 +4,7 @@ type: functional-requirement
 title: Let agents edit the architecture as developers do
 status: draft
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2027-01-01
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2027-01-01T06:24:34+00:00"
 ---
 
 # Let agents edit the architecture as developers do

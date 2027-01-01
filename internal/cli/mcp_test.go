@@ -108,7 +108,7 @@ func TestMCPToolList(t *testing.T) {
 	for _, x := range tools {
 		names = append(names, x.(*jsonv.Object).Get("name").(string))
 	}
-	if !reflect.DeepEqual(names, []string{"scan", "check", "update_baseline", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed", "changes"}) {
+	if !reflect.DeepEqual(names, []string{"scan", "check", "update_baseline", "describe", "query_dependents", "query_dependencies", "query_path", "query_cycles", "is_allowed", "changes", "init"}) {
 		t.Errorf("tools: %v", names)
 	}
 	path := jsonv.Write(tools[6])
@@ -140,8 +140,8 @@ func TestMCPClasses(t *testing.T) {
 			}
 		}
 	}
-	if with != 9 {
-		t.Errorf("%d tools with classes, want 9", with)
+	if with != 10 {
+		t.Errorf("%d tools with classes, want 10", with)
 	}
 }
 
