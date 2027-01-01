@@ -30,14 +30,14 @@ While an agent or the user moves code, the picture must follow without losing th
 
 *Rescan* scans the folders again with the same options and keeps the draft, the undo steps, the open rows and the selection where their elements still exist. depviewer does not watch the files, because a scan can take long. The app shows that a scan runs and stays usable.
 
-When the scan fails, the app shows the message and keeps the last model. Afterwards it says how many violations appeared and went away. When the scan skipped code, the bar and the result say that first, because violations can then be missing ([[SRC-079-chat-the-differences-between-m13-and-its-design]]). When the architecture file changed too, the app says so and offers the choices of [[FR-153-save-the-draft-to-the-architecture-file]]. An assignment whose element is gone stays in the draft and is listed.
+When the scan fails, the app shows the message and keeps the last model. Afterwards it says how many violations appeared and went away. When the scan skipped code, the bar and the result say that first, before any numbers, because violations can then be missing ([[SRC-079-chat-the-differences-between-m13-and-its-design]]). When the architecture file changed too, the app says so and offers the choices of [[FR-153-save-the-draft-to-the-architecture-file]]. An assignment whose element is gone stays in the draft and is listed.
 
 ## Acceptance criteria
 
 - [ ] After a file moves to another package on disk, *Rescan* shows it there, and an unsaved group is still in the draft.
 - [ ] After a rescan that fails, the previous tree and the draft are still shown, with the message of the scan.
 - [ ] After an outside change of the architecture file, *Rescan* names it and does not change the draft by itself.
-- [ ] After a rescan that skipped code, the bar says so instead of "no violation appeared or went away", also while something else is open in the panel.
+- [ ] After a rescan that skipped code, the bar says so, also while something else is open in the panel. It gives the numbers only when a violation appeared or went away, and never says that none did.
 
 ## Hierarchy
 
