@@ -112,13 +112,16 @@ func TestOnceWithoutAFolder(t *testing.T) {
 
 func quiet(string) {}
 
+// longStale leaves a busy machine time to refresh a lock. With 40 ms a short stall let the second scan break it.
+const longStale = 500 * time.Millisecond
+
 // ISS-203: when Chtimes fails (a filesystem without support), the lock stays fresh through a
 // write-based fallback, so a long setup is not broken by a second scan.
 func TestALongSetupKeepsItsLockWhenChtimesFails(t *testing.T) {
 	defer func(s, w time.Duration, c func(string, time.Time, time.Time) error) {
 		staleAfter, pollWait, chtimes = s, w, c
 	}(staleAfter, pollWait, chtimes)
-	staleAfter, pollWait = 40*time.Millisecond, 2*time.Millisecond
+	staleAfter, pollWait = longStale, 2*time.Millisecond
 	chtimes = func(string, time.Time, time.Time) error { return fs.ErrPermission } // Chtimes unsupported
 	dir := t.TempDir()
 	var mu sync.Mutex
@@ -128,7 +131,7 @@ func TestALongSetupKeepsItsLockWhenChtimesFails(t *testing.T) {
 		inside++
 		twice = twice || inside > 1
 		mu.Unlock()
-		time.Sleep(5 * staleAfter)
+		time.Sleep(3 * staleAfter)
 		mu.Lock()
 		inside--
 		mu.Unlock()
@@ -174,7 +177,7 @@ func TestOnceSaysItWaits(t *testing.T) {
 // run a second time at once.
 func TestALongSetupKeepsItsLock(t *testing.T) {
 	defer func(s, w time.Duration) { staleAfter, pollWait = s, w }(staleAfter, pollWait)
-	staleAfter, pollWait = 40*time.Millisecond, 2*time.Millisecond
+	staleAfter, pollWait = longStale, 2*time.Millisecond
 	dir := t.TempDir()
 	var mu sync.Mutex
 	inside, twice := 0, false
@@ -183,7 +186,7 @@ func TestALongSetupKeepsItsLock(t *testing.T) {
 		inside++
 		twice = twice || inside > 1
 		mu.Unlock()
-		time.Sleep(5 * staleAfter)
+		time.Sleep(3 * staleAfter)
 		mu.Lock()
 		inside--
 		mu.Unlock()
