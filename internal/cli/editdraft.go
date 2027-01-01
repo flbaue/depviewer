@@ -16,6 +16,7 @@ import (
 type shownDraft struct {
 	views string         // as the viewer gets them, "" without an architecture
 	open  map[string]int // the violations the baseline does not accept, by fingerprint
+	all   []*arch.Violation
 }
 
 // run is the state of the draft that counts.
@@ -33,6 +34,7 @@ func (a *editApp) show() *shownDraft {
 	}
 	found := r.check(a.model, io.Discard)
 	r.markAccepted(found.all)
+	a.shown.all = found.all
 	for _, v := range found.all {
 		if !v.Baselined {
 			a.shown.open[v.Fingerprint]++
@@ -49,6 +51,7 @@ func (a *editApp) do(s edit.Step) (string, error) {
 	if s.What == "try" {
 		return a.try(s)
 	}
+	a.refreshBaseline()
 	before := a.show()
 	state := jsonv.NewObject()
 	err := a.step(s, state)
@@ -94,10 +97,8 @@ func (a *editApp) step(s edit.Step, answer *jsonv.Object) error {
 		a.move(min(len(a.steps)-1, a.pos+1))
 	case "discard":
 		a.move(0) // the later states stay, so redo leads back to them
-	case "save":
-		return a.save(s, answer)
-	case "take":
-		return a.take(s, answer)
+	case "save", "take", "accept":
+		return map[string]func(edit.Step, *jsonv.Object) error{"save": a.save, "take": a.take, "accept": a.accept}[s.What](s, answer)
 	case "start":
 		root, err := a.started(s.How)
 		if err != nil {
@@ -138,7 +139,7 @@ func (a *editApp) add(root *jsonv.Object, file knownFile) error {
 	if err != nil {
 		return &edit.Refused{Err: err}
 	}
-	r := &checkRun{checkOptions: was.checkOptions, arch: ar, inBaseline: was.inBaseline, baselineIn: was.baselineIn,
+	r := &checkRun{checkOptions: was.checkOptions, arch: ar, inBaseline: was.inBaseline, baselineIn: was.baselineIn, noBaseline: was.noBaseline,
 		checked: map[*jsonv.Object]bool{}, patterned: map[*jsonv.Object]bool{}}
 	if err := r.pickViews(); err != nil {
 		return err

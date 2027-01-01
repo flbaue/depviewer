@@ -19,6 +19,7 @@ type checkOptions struct {
 	changed                                     string // the list of changed files, "-" for stdin (spec FR-050)
 	format, failOn                              string
 	hasView, update, help                       bool
+	newBaseline                                 bool            // --baseline need not exist yet: --update-baseline and edit (spec FR-154)
 	allowGaps, requireComplete                  bool            // --allow-incomplete and --require-complete (spec FR-145)
 	given                                       map[string]bool // --rules, --model, --out, --baseline, --before and --changed, also with an empty value
 	inputs                                      []string
@@ -224,6 +225,7 @@ type checkRun struct {
 	patterned  map[*jsonv.Object]bool
 	baselineIn []string
 	inBaseline map[string]bool
+	noBaseline bool          // --baseline names a file that does not exist yet
 	earlier    *checkModel   // --before, read before the scan (spec FR-080)
 	changed    *changedFiles // --changed, read before the scan (FR-050)
 }

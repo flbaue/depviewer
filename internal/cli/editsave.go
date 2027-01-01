@@ -156,7 +156,7 @@ func (a *editApp) compare(now knownFile) *arch.Comparison {
 
 // onDisk reads the architecture file as it is now. Its root is nil when there is none.
 func onDisk(file string) (knownFile, error) {
-	there, err := rulesExist(file)
+	there, err := fileExists("--rules", file)
 	if err == nil && !there {
 		return knownFile{}, nil
 	}

@@ -24,6 +24,7 @@ type editApp struct {
 	at       int           // its number in the session. Each step gives a new one, also an undo
 	shown    *shownDraft   // of the state that counts, nil until it is needed
 	excludes []string      // the globs the scan left out
+	unread   string        // why the baseline cannot be read as it is now, or ""
 }
 
 func newEditApp(r *checkRun, m *checkModel, template string) *editApp {
@@ -48,23 +49,30 @@ func (a *editApp) page() (string, error) {
 	if err != nil {
 		return "", fail("viewer template not found: " + a.template)
 	}
+	a.refreshBaseline()
 	// Before the model is in the page, which could have the marker in a name.
 	html = strings.Replace(html, editMarker, jsonv.Write(a.mode()), 1)
 	return fillTemplate(a.template, html, a.model.text, a.show().views, a.run().arch != nil)
 }
 
 // mode is what the page knows about the draft: the number of its state, whether there is a step back and forth, and
-// the starts while there is no architecture. rescan: the scan had other globs in exclude.
+// the starts while there is no architecture. rescan: the scan had other globs in exclude. baseline: only with --baseline.
 func (a *editApp) mode() *jsonv.Object {
 	m := jsonv.NewObject().Set("at", float64(a.at)).Set("undo", a.pos > 0).Set("redo", a.pos < len(a.steps)-1).Set("unsaved", a.pos > 0)
 	r := a.run()
 	if r.arch == nil {
 		m.Set("start", jsonv.NewObject().Set("file", r.rules).Set("draft", a.proposal != nil))
-	} else if !slices.Equal(excludesOf(r.checkRun), a.excludes) {
+	} else if a.scannedOther() {
 		m.Set("rescan", true)
+	}
+	if r.given["baseline"] {
+		m.Set("baseline", a.baselineNow())
 	}
 	return m
 }
+
+// scannedOther tells whether the scan left out other code than the draft says.
+func (a *editApp) scannedOther() bool { return !slices.Equal(excludesOf(a.run().checkRun), a.excludes) }
 
 // started is the architecture of one of the two starts.
 func (a *editApp) started(how string) (*jsonv.Object, error) {

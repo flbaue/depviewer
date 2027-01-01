@@ -5,7 +5,7 @@
 // rules of a deleted group take the place of the panel's content (23-ruleforms.js). While the form of a rule is open, the core
 // checks that rule alone, and the tree shows what it breaks. The rule reaches the draft only with "Put into the draft".
 
-// { screen: 'kinds' | 'rule' | 'delete', view, back: the selection to come back to, from: the button that opened it }
+// { screen: 'kinds' | 'rule' | 'delete' | 'accept' (24-accept.js), view, back: the selection to come back to, from: the button that opened it }
 // 'rule': foundId: the id the rule had when it was checked, notice: what the user must know first, rule, old: as it is in the draft or null, was: its id, found: { count, accepted, violations } or { problem }, and what
 // the user did: dirty, tried (to put it into the draft), typing (`from` or `to`, for external code), ext (its text), more, all.
 // 'delete': gid, answers: the index of a rule -> 'change' or 'drop'.
@@ -64,7 +64,7 @@ function rulesSection(v, lists) {
 }
 // The panel without a selection. It lists all rules, not only the broken ones as in a viewer file (39-overview.js).
 function rulesPanel(v) {
-  if (!inRules()) return `<h2>Overview</h2>${cyclesHtml()}${rulesSection(v, [])}`;
+  if (!inRules()) return `<h2>Overview</h2>${cyclesHtml()}${rulesSection(v, [])}${baselineHtml()}`;
   const apart = ungroupedOf(v, false), ungrouped = itemsOf(apart), places = M.places, acceptedApart = ungroupedOf(v, true), accepted = M.accepted.length + itemsOf(acceptedApart).length;
   const only = places.length === 1 ? places[0] : null, broken = places.length || ungrouped.length;
   const partly = !broken && (D.errors || D.skipped.length || [...languages().values()].some(l => l.errors));
@@ -72,7 +72,7 @@ function rulesPanel(v) {
   const card = only ? `<div class="card ${only.errors.length ? 'viol' : 'warn'}"><div>${placeName(only)}</div><div class="help">${esc(where(only.edges[0]))}</div><b>${[...only.errors, ...only.warnings].map(x => esc(x.rule)).join(', ')}</b></div>` : '';
   const kept = byRule(v, M.accepted, acceptedApart, 'acc', 'accepted ');
   return `<h2>${title}</h2>${partly ? '<p class="help">The scan is incomplete, so a violation could be missing.</p>' : ''}${card}${rulesSection(v, byRule(v, places, apart, 'hits'))}` +
-    (accepted ? `<section class="accepted"><h3>Accepted in the baseline (${accepted})</h3><div class="deps">${kept.map(r => ruleDetails(r, false)).join('')}</div></section>` : '');
+    baselineHtml(accepted ? `<section class="accepted"><h4>Accepted in the baseline (${accepted})</h4><div class="deps">${kept.map(r => ruleDetails(r, false)).join('')}</div></section>` : '');
 }
 
 // ------------------------------------------------------------------ from the picture
@@ -127,7 +127,7 @@ const NEW_RULE = {
 function openForm(f) {
   form = { view: V.current, back: form ? form.back : st.pick, from: form ? form.from : '', ...f };
   st.pick = null; st.hover = null; entry = null;
-  if (effect.startsWith(' Saved')) effect = '';   // was about an earlier save
+  if (/^ (Saved|Wrote)/.test(effect)) effect = '';   // was about an earlier save or baseline
   refresh(); showDraft();
   aside.scrollTop = 0;
   focusHeading();
@@ -146,10 +146,11 @@ function closeForm(pick = null) {
 // What the buttons of the list and the details do.
 pbody.addEventListener('click', ev => {
   const b = ev.target.closest('[data-r]');
-  if (!b || formOn()) return;
+  if (!b || formOn() || b.hasAttribute('aria-disabled')) return;
   ev.stopImmediatePropagation();
   const v = curView(), from = b.dataset.r, at = from.indexOf(' '), what = from.slice(0, at), arg = from.slice(at + 1);
   if (what === 'add') openForm({ screen: 'kinds', from });
+  else if (what === 'accept') draftStep('accept');
   else if (what === 'layers') newRule(NEW_RULE.layers(), from);
   else if (what === 'edit') { const r = rulesOf(v).find(x => String(x.id) === arg); if (r) openRule(JSON.parse(JSON.stringify(r)), r, from); }
   else if (what === 'only') newRule({ id: `${slug(nameOfEnd(v, arg))}-only`, kind: 'allow-only', from: [arg], to: [arg] }, from);

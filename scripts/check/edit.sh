@@ -7,6 +7,7 @@ E="$OUT/edit"; rm -rf "$E"; mkdir -p "$E/bin"
 cp -R test/fixture "$E/shop"
 dv -o "$E/plain.html" "$E/shop" 2>/dev/null
 cp -R test/fixture "$E/ruled"; cp test/fixture-architecture.json "$E/ruled/architecture.json"
+printf '["layers|gone|x"]' > "$E/ruled/baseline.json"
 expect 1 'errors: ' --out "$E/ruled.html" "$E/ruled"
 printf '{"views": [' > "$E/broken.json"
 dvenv python3 -I test/checks/edit.py "$E" "$DV_GO"

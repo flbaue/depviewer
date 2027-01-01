@@ -50,7 +50,7 @@ var editTakes = map[string]bool{"--rules": true, "--baseline": true, "--cp": tru
 	"--no-tests": true, "--exclude": true, "--title": true, "-h": true, "--help": true}
 
 func parseEdit(args []string) (*editOptions, error) {
-	o := &editOptions{checkOptions: &checkOptions{format: "text", failOn: "error", given: map[string]bool{}}}
+	o := &editOptions{checkOptions: &checkOptions{format: "text", failOn: "error", newBaseline: true, given: map[string]bool{}}}
 	for i := 0; i < len(args); i++ {
 		n, err := o.option(args, i)
 		if err != nil || o.help {
@@ -119,9 +119,14 @@ func (o *editOptions) open() (*checkRun, error) {
 	if !o.given["rules"] {
 		o.set("--rules", o.inputs[0]+string(filepath.Separator)+"architecture.json")
 	}
-	there, err := rulesExist(o.rules)
+	there, err := fileExists("--rules", o.rules)
 	if err != nil {
 		return nil, err
+	}
+	if o.given["baseline"] {
+		if _, err := fileExists("--baseline", o.baseline); err != nil {
+			return nil, err
+		}
 	}
 	if there {
 		return o.prepare()
@@ -131,10 +136,10 @@ func (o *editOptions) open() (*checkRun, error) {
 	return r, r.readBaseline()
 }
 
-// rulesExist tells whether there is an architecture file. It fails when none could be written there either.
-func rulesExist(file string) (bool, error) {
+// fileExists tells whether the file of an option exists. It fails when none could be written there either.
+func fileExists(option, file string) (bool, error) {
 	if file == "" { // such as an unset variable
-		return false, bad("--rules needs a file name")
+		return false, bad(option + " needs a file name")
 	}
 	_, err := os.Stat(file)
 	if !errors.Is(err, fs.ErrNotExist) {

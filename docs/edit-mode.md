@@ -16,12 +16,14 @@ press Ctrl+C to end it
 ```
 
 You change views, groups, assignments and patterns as in the viewer, and rules with forms, on a draft. *Save* writes it
-to the architecture file. Edit mode is being built: accepting violations comes next (see the [roadmap](roadmap.md)).
+to the architecture file. *Accept current violations* writes the baseline. Edit mode is being built (see the
+[roadmap](roadmap.md)).
 
 - **Architecture file:** `--rules`, else `architecture.json` in the first folder. When it does not exist, choose
   a start in the page: the draft that [`depviewer init`](drafting.md) would write, or an empty view. You can also
   just make a group. None of these writes a file. An invalid file exits 2.
-- **Baseline:** `--baseline` shows the violations listed in that file as accepted. The file must exist.
+- **Baseline:** `--baseline` shows the violations listed in that file as accepted, and lets you
+  [accept those of today](#accept-violations). It need not exist yet, but its folder must.
 - **Skipped code:** a scan that skipped code opens too. The section Scan of the overview says what is missing.
 - **Views in the browser storage** do not count here. The architecture file does.
 - **Browser:** `--no-browser` only prints the address. When no browser can be opened, a note says so.
@@ -86,6 +88,35 @@ view, group, rule and other field, such as `exclude`.
   replaced.
 - **When the file cannot be written**, for example because it is read-only, the page says why and keeps the draft.
 - **Long numbers** in fields depviewer does not know are rounded beyond about 16 digits.
+
+## Accept violations
+
+A new structure often breaks its own rules on the first day. A baseline accepts these violations, so that only new ones
+fail `depviewer check --baseline <file>`. Start edit mode with its file:
+
+```sh
+depviewer edit --baseline baseline.json .
+```
+
+The section *Baseline* at the end of the rules says how many violations the file accepts and how many it does not.
+It also lists the places the file accepts.
+
+1. *Save* first. The baseline must fit the saved rules, so the button does nothing while the draft has unsaved changes.
+2. *Accept current violations…* lists what the baseline would newly accept, by rule, and which of its entries it would drop.
+   Click a place to see it in the tree, also one of another view. Nothing is written yet.
+3. *Write baseline* writes the file, with the bytes of `check --update-baseline`. *Cancel* writes nothing.
+
+- **Undo** does not take the baseline back. Keep the file in Git to see or revert what changed.
+  After you revert it, reload the page.
+- **Skipped code:** the step names what the scan skipped, and you confirm that too. The baseline drops its entries for this
+  code, as with `--allow-incomplete`. Those violations are new again after the next full scan.
+- **When the file cannot be written**, a message above the tree says why. *Write it again* tries once more.
+- **When the baseline or the architecture file changed meanwhile**, nothing is written. You see the new numbers, or save
+  first.
+- **When the baseline cannot be read any more**, for example during a merge conflict, the section says why and keeps the
+  numbers of before. Correct the file and choose the action again.
+- **After a change of `exclude`** save, end `depviewer edit` and start it again first, as the scan had other code.
+- **Views without rules** keep their entries.
 
 ## Who can open it
 

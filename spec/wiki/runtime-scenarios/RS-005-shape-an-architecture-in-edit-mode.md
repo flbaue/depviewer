@@ -4,7 +4,7 @@ type: runtime-scenario
 title: Shape an architecture in edit mode
 status: draft
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-31
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [runtime-scenario]
@@ -20,7 +20,7 @@ steps:
   - {from: "[[BB-018-edit-server]]", to: "[[EIF-001-scanned-code-base]]", message: "write baseline.json"}
 realizes: ["[[FR-149-shape-the-architecture-in-edit-mode]]", "[[FR-151-group-code-on-a-draft]]", "[[FR-152-edit-rules-with-forms]]", "[[FR-153-save-the-draft-to-the-architecture-file]]", "[[FR-154-accept-violations-in-edit-mode]]"]
 decisions: ["[[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]]"]
-state: planned
+state: current
 superseded-by:
 ---
 

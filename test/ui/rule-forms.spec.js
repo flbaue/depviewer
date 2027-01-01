@@ -275,7 +275,7 @@ test('FR-152: accepted violations are named beside the number, and a new name of
   await open(page, info, { rules: RULES, args: ['--baseline', file] });
   await expect(heading(page)).toHaveText('Nothing new breaks a rule');
   await expect(listed(page, 'layering')).toContainText('1 violation, 1 accepted');
-  await expect(body(page).locator('.accepted h3')).toHaveText('Accepted in the baseline (1)');
+  await expect(body(page).locator('.base .accepted h4')).toHaveText('Accepted in the baseline (1)');
   await press(page, 'Edit layering');
   await expect(count(page)).toHaveText('1 violation, 1 accepted');
   await expect(page.locator('#idHelp')).toBeEmpty();

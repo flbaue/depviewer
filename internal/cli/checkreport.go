@@ -19,8 +19,9 @@ func (r *checkRun) readBaseline() error {
 	if !r.given["baseline"] {
 		return nil
 	}
-	if _, err := os.Stat(r.baseline); r.update && errors.Is(err, fs.ErrNotExist) {
-		return nil
+	if missing, err := r.missingBaseline(); missing || err != nil {
+		r.noBaseline = missing
+		return err
 	}
 	v, err := readJSON(r.baseline)
 	if err != nil {
@@ -41,6 +42,19 @@ func (r *checkRun) readBaseline() error {
 		}
 	}
 	return nil
+}
+
+// missingBaseline tells whether the baseline does not exist yet where it may be made. In edit mode a link that leads
+// nowhere is an error, because writing would replace the link.
+func (r *checkRun) missingBaseline() (bool, error) {
+	_, err := os.Stat(r.baseline)
+	if !r.update && !r.newBaseline || !errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if _, e := os.Readlink(r.baseline); r.newBaseline && e == nil {
+		return false, deadLink(r.baseline, err)
+	}
+	return true, nil
 }
 
 // readJSON reads and parses a JSON file; it fails as invalid input.
@@ -86,23 +100,29 @@ func (r *checkRun) ours(fp string) bool {
 	return false
 }
 
-// updateBaseline writes the fingerprints of all violations, and keeps those of other views (spec FR-039).
-func (r *checkRun) updateBaseline(all []*arch.Violation, info io.Writer) error {
+// newEntries are the sorted fingerprints of all violations and those of other views, which a new baseline keeps
+// (spec FR-039). It returns how many of them are kept.
+func (r *checkRun) newEntries(all []*arch.Violation) (sorted []string, kept int) {
 	fps := map[string]bool{}
 	for _, f := range r.baselineIn {
 		if !r.ours(f) {
 			fps[f] = true
 		}
 	}
-	kept := len(fps)
+	kept = len(fps)
 	for _, v := range all {
 		fps[v.Fingerprint] = true
 	}
-	sorted := make([]string, 0, len(fps))
+	sorted = make([]string, 0, len(fps))
 	for f := range fps {
 		sorted = append(sorted, f)
 	}
 	sort.Strings(sorted)
+	return sorted, kept
+}
+
+// baselineText is the file of a baseline with these entries.
+func baselineText(sorted []string) string {
 	var sb strings.Builder
 	sb.WriteByte('[')
 	for i, f := range sorted {
@@ -115,10 +135,16 @@ func (r *checkRun) updateBaseline(all []*arch.Violation, info io.Writer) error {
 		sb.WriteByte('\n')
 	}
 	sb.WriteString("]\n")
-	if err := os.WriteFile(r.baseline, []byte(sb.String()), 0o644); err != nil {
+	return sb.String()
+}
+
+// updateBaseline writes the baseline of --update-baseline.
+func (r *checkRun) updateBaseline(all []*arch.Violation, info io.Writer) error {
+	entries, kept := r.newEntries(all)
+	if err := os.WriteFile(r.baseline, []byte(baselineText(entries)), 0o644); err != nil {
 		return bad(r.baseline + ": cannot write (" + err.Error() + ")")
 	}
-	msg := fmt.Sprintf("wrote %d fingerprints to %s", len(sorted)-kept, r.baseline)
+	msg := fmt.Sprintf("wrote %d fingerprints to %s", len(entries)-kept, r.baseline)
 	if kept > 0 {
 		msg += fmt.Sprintf(" (kept %d of other views)", kept)
 	}
@@ -164,21 +190,27 @@ func (r *checkRun) finish(m *checkModel, f *checkFound, gaps *arch.Gaps, stdout,
 	return code, err
 }
 
+// resolved are the entries of the baseline, of the views this run checks, that no violation has any more.
+func (r *checkRun) resolved(all []*arch.Violation) []string {
+	current := map[string]bool{}
+	for _, v := range all {
+		current[v.Fingerprint] = true
+	}
+	out := []string{}
+	for _, fp := range r.baselineIn {
+		if !current[fp] && r.ours(fp) {
+			out = append(out, fp)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 // report writes the report and returns the exit code. With
 // --changed, it reports only the violations whose source is in a listed file, but the baseline
 // entries it reports as resolved are those no violation of the whole model has (FR-050).
 func (r *checkRun) report(m *checkModel, f *checkFound, gaps *arch.Gaps, stdout io.Writer) (int, error) {
-	current := map[string]bool{}
-	for _, v := range f.all {
-		current[v.Fingerprint] = true
-	}
-	resolved := []string{}
-	for _, fp := range r.baselineIn {
-		if !current[fp] && r.ours(fp) {
-			resolved = append(resolved, fp)
-		}
-	}
-	sort.Strings(resolved)
+	resolved := r.resolved(f.all)
 	vs := f.all
 	if r.given["changed"] {
 		vs = r.touched(m, vs)

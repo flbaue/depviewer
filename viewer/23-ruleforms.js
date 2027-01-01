@@ -75,7 +75,7 @@ const byF = f => [...pbody.querySelectorAll('[data-f]')].find(e => e.dataset.f =
 function paintForm() {
   const v = curView(), had = pbody.contains(document.activeElement) ? document.activeElement : null, top = aside.scrollTop;
   const part = had && had.closest('[data-part]'), at = had && 'selectionStart' in had ? had.selectionStart : null, focus = had && had.dataset.f;
-  pbody.innerHTML = `<div class="rform">${form.screen === 'kinds' ? kindsHtml() : form.screen === 'delete' ? deleteHtml(v) : ruleHtml(v, form.rule)}</div>`;
+  pbody.innerHTML = `<div class="rform">${form.screen === 'kinds' ? kindsHtml() : form.screen === 'delete' ? deleteHtml(v) : form.screen === 'accept' ? acceptHtml() : ruleHtml(v, form.rule)}</div>`;
   if (previewing()) paintEffect();
   aside.scrollTop = top;
   if (!had) return;
@@ -183,6 +183,8 @@ const FORM_ACTS = {
   },
   remove: dropRule,
   delete: deleteWithRules,
+  write: writeAccepted,
+  place: pickAccepted,
   up: g => { const i = listIn(form.rule.order).indexOf(g); moveLayer(i, i - 1); },
   down: g => { const i = listIn(form.rule.order).indexOf(g); moveLayer(i, i + 1); },
   drop: arg => { const at = arg.indexOf(' '), part = arg.slice(0, at), x = arg.slice(at + 1); changeRule(r => setList(r, part, listIn(r[part]).filter(y => y !== x))); },
@@ -203,6 +205,7 @@ const FORM_CHANGES = {
   }),
   within: (_, e) => changeRule(r => setText(r, 'within', e.value)),
   fate: arg => { const [i, to] = arg.split(' '); form.answers.set(+i, to); paintForm(); },
+  sure: (_, e) => { form.sure = e.checked; paintForm(); },
   add: (part, e) => { if (!addKey) addChosen(part, e); else announce('Press Enter to add it'); },
 };
 const FORM_INPUTS = {
