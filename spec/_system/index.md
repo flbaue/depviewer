@@ -587,6 +587,9 @@ every capture (the `sys42-capture` skill).
 - [[ISS-218-qr-008-says-red-arcs-lack-a-second-sign]] QR-008 says red arcs lack a second sign (contradiction, minor, open)
 - [[ISS-219-the-model-contract-does-not-say-that-the-viewer-refuses-an-u]] The model contract does not say that the viewer refuses an unknown kind (gap, minor, open)
 - [[ISS-220-the-threat-model-names-no-source]] The threat model names no source (gap, minor, open)
+- [[ISS-221-the-term-baseline-says-it-can-only-shrink]] The term Baseline says it can only shrink (contradiction, minor, open)
+- [[ISS-222-a-view-with-rules-does-not-offer-its-order-as-layers]] A view with rules does not offer its order as layers (contradiction, minor, open)
+- [[ISS-223-the-roadmap-does-not-say-when-the-save-conflict-is-rebuilt]] The roadmap does not say when the save conflict is rebuilt (gap, minor, open)
 
 ## Sources
 

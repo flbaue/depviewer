@@ -4,9 +4,9 @@ type: roadmap-entry
 title: "m13: edit mode"
 status: draft
 created: 2026-12-23
-updated: 2026-12-31
+updated: 2027-01-01
 sources: ["[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]", "[[SRC-073-chat-one-option-for-compiled-classes]]", "[[SRC-074-chat-report-when-kotlin-is-read-with-another-version]]", "[[SRC-077-chat-design-review-of-m13]]"]
-related: []
+related: ["[[ISS-223-the-roadmap-does-not-say-when-the-save-conflict-is-rebuilt]]"]
 tags: [roadmap-entry]
 kind: "release"
 release-key: "m13-edit-mode"
