@@ -191,6 +191,7 @@ test('FR-154: without --baseline the app names the option', async ({ page }, inf
 test('FR-154: when the files changed meanwhile nothing is written, and the app says why', async ({ page }, info) => {
   const { e, file, read } = await project(page, info, []);
   await start(page).click();
+  await expect(form(page)).toContainText('Newly accepted');   // the numbers of the file before
   fs.writeFileSync(file, JSON.stringify([OLD]));
   await inForm(page, 'Write baseline').click();
   await expect(form(page).getByRole('alert')).toContainText('nothing was written. These are the new numbers.');
