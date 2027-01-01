@@ -158,6 +158,28 @@ func TestReviewAfterACommit(t *testing.T) {
 	}
 }
 
+// TestReviewDecidedAfterACommit: a commit while the list is open settles the changes, also when the answer is the first
+// step after it. Nothing of the commit goes back or is marked as kept (FR-158).
+func TestReviewDecidedAfterACommit(t *testing.T) {
+	for _, step := range []edit.Step{{What: "back"}, {What: "keep"}, {What: "keep", How: "all"}} {
+		t.Run(step.What+step.How, func(t *testing.T) {
+			d, r, _ := newReviewing(t, draftRules, agentRules)
+			_, old := d.list("")
+			r.commit(agentRules)
+			step.Body = d.about(old, 0, false)
+			must(t, d.try(step))
+			d.says(0, false, false, false)
+			d.stands("changes", "0 of ")
+			if d.last.Get("problem") == nil {
+				t.Error("the answer does not say that the list is new")
+			}
+			if names := d.last.Get("review").(*jsonv.Object).Get("entries").([]any); len(names) > 0 {
+				t.Errorf("the new list has %d changes", len(names))
+			}
+		})
+	}
+}
+
 // TestReviewWithoutGit: the file as it was opened is what the list compares with (FR-158).
 func TestReviewWithoutGit(t *testing.T) {
 	d, file := newSaving(t, draftRules)

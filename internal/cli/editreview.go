@@ -251,6 +251,8 @@ func (a *editApp) choose(s edit.Step, outside bool, answer *jsonv.Object) (*chos
 		if err := a.refreshOutside(); err != nil {
 			return nil, &edit.Refused{Err: err}
 		}
+	} else {
+		a.refreshBase()
 	}
 	l := a.list(outside)
 	if l == nil || o.Get("id") != l.id {
