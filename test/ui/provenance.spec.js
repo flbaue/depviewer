@@ -5,6 +5,9 @@ const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
 const { byName } = require('./helpers');
+const { edit, endAll } = require('./editing');
+
+test.afterEach(endAll);
 
 const build = process.env.DEPVIEWER_BUILD || path.resolve(__dirname, '../../build');
 const page_ = name => 'file://' + path.join(build, name);
@@ -72,7 +75,8 @@ function declaring(info, declared) {
   const entry = /("language":"kotlin",[^{]*?)"version":"[^"]*","source":"\w+","exact":true,"errors":\d+,"causes":\[.*?\],"declared":\[.*?\],"extractor"/;
   const html = fs.readFileSync(path.join(build, 'fixture.html'), 'utf8'), file = info.outputPath('declaring.html');
   expect(html).toMatch(entry);
-  fs.writeFileSync(file, html.replace(entry, (_, start) => `${start}"version":"2.4.0","source":"path","exact":true,"declared":${JSON.stringify(declared)},"extractor"`));
+  const own = +/"language":"kotlin",[^{]*?"errors":(\d+)/.exec(html)[1];   // the sum loses them too
+  fs.writeFileSync(file, html.replace(/"errors":(\d+),"skipped"/, (_, n) => `"errors":${n - own},"skipped"`).replace(entry, (_, start) => `${start}"version":"2.4.0","source":"path","exact":true,"declared":${JSON.stringify(declared)},"extractor"`));
   return 'file://' + file;
 }
 
@@ -103,11 +107,12 @@ test('FR-164: the section Scan names the versions as text', async ({ page }, inf
 });
 
 // A copy of the fixture's page with other fields of its model: skipped modules, analysed languages or the format.
-function scanned(info, { skipped, analysis, format = '"format":1,' }) {
+// The model's number of errors is the sum of its languages, unless a scenario gives another one.
+function scanned(info, { skipped, analysis, errors = analysis.reduce((n, a) => n + (a.errors || 0), 0), format = '"format":1,' }) {
   const start = /"format":1,("title":.*?"errors":\d+,"skipped":)\[\](,"analysis":)(\[.*?\])(,"edgeKinds")/;
   const html = fs.readFileSync(path.join(build, 'fixture.html'), 'utf8'), file = info.outputPath('scanned.html');
   expect(html).toMatch(start);
-  fs.writeFileSync(file, html.replace(start, (_, a, b, langs, c) => format + a + JSON.stringify(skipped || []) + b + (analysis ? JSON.stringify(analysis) : langs) + c));
+  fs.writeFileSync(file, html.replace(start, (_, a, b, langs, c) => format + a.replace(/"errors":\d+/, `"errors":${errors}`) + JSON.stringify(skipped || []) + b + (analysis ? JSON.stringify(analysis) : langs) + c));
   return 'file://' + file;
 }
 const complete = { language: 'java', modules: ['fixture'], tool: 'javac', version: '21', source: 'path', exact: true };
@@ -182,8 +187,16 @@ test('FR-148: the section Scan reads a model that depviewer did not write', asyn
   await page.goto(scanned(info, { skipped: [null, {}, broken], analysis: [{ ...complete, causes: [null, ...noSdk.causes] }] }));
   await expect(scan.locator('li')).toHaveText([/^No supported Dart SDK found\s*Skipped: app \(Dart\)\s*The module is not scanned\.\s*Try: Install Dart <b>3\.11<\/b>\.$/, 'Java: complete']);
   await expect(scan).toContainText(unknown);
-  await page.goto(scanned(info, { skipped: [noSdk], analysis: [] }));
-  await expect(scan).toContainText(/The scan reported \d+ compile errors\./);
+  await page.goto(scanned(info, { skipped: [noSdk], analysis: [], errors: 7 }));
+  await expect(scan).toContainText('The scan reported 7 compile errors.');
+  await page.goto(scanned(info, { analysis: [complete], errors: 7 }));   // only their sum
+  await expect(scan).toContainText('The scan reported 7 compile errors and does not say in which language.');
+  await expect(scan).not.toContainText('Java: complete');
+  await expect(line(page)).toHaveText('Scan incomplete: 1 cause');
+  // Fields of another type count as missing, as in the core.
+  await page.goto(scanned(info, { skipped: [{ module: 'a', language: 'dart', reason: 5, causes: [{ message: 7, fix: {} }, { message: 'M.', fix: 3, module: {} }] }], analysis: [{ ...complete, errors: 1, causes: [{ message: {} }] }] }));
+  await expect(gaps(page).locator('li')).toHaveText([/^The tool of the language reported errors/, /^A module was skipped\.\s*Skipped: a \(Dart\)\s*M\.$/]);
+  await expect(row(page, 'Main.java')).toHaveCount(1);
 });
 
 test('FR-148: the section Scan explains Java errors next to Kotlin read by name', async ({ page }, info) => {
@@ -192,4 +205,21 @@ test('FR-148: the section Scan explains Java errors next to Kotlin read by name'
   const expected = 'Java errors for references to Kotlin are expected: javac does not see Kotlin, and depviewer matches those references by name.';
   await expect(page.locator('#pbody .scan').getByText(expected, { exact: true })).toBeVisible();
   await expect(page.locator('#langs')).toHaveAttribute('title', new RegExp(expected.replace(/\./g, '\\.')));
+});
+
+test('FR-148: in edit mode the line leads to the causes from a start, a form and after a rescan', async ({ page }, info) => {
+  test.slow();   // two scans
+  const press = name => page.locator('#pbody').getByRole('button', { name, exact: true }).click();
+  const leads = async () => { await line(page).click(); await expect(gaps(page).locator('h3')).toBeFocused(); };
+  await page.goto((await edit(info)).url);
+  await leads();
+  await press('Start with a draft');
+  await leads();
+  await press('Edit layers');
+  await expect(gaps(page)).toHaveCount(0);
+  await leads();
+  await page.locator('#draft').getByRole('button', { name: 'Rescan' }).click();
+  await expect(page.locator('.rescanned')).toBeVisible({ timeout: 30000 });
+  await expect(line(page)).toHaveText('Scan incomplete: 1 cause');
+  await leads();
 });

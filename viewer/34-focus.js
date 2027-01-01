@@ -163,5 +163,3 @@ function backInOverview(focused) {
   if (b && focused) b.focus();
   return !!b;
 }
-
-// ------------------------------------------------------------------ how complete the scan is

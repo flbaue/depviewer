@@ -3,6 +3,9 @@
 // The overview lists each cause of an incomplete scan once, and a line in the header leads there.
 
 const NO_CAUSE = 'The tool of the language reported errors, and this model does not say why.';
+const textOf = x => typeof x === 'string' ? x : '';   // another program can have written the model
+// Errors that no language has, as the core counts them: a model of v0.5 or older names only their sum.
+const otherErrors = langs => Math.max(0, D.errors - [...langs.values()].reduce((n, l) => n + l.errors, 0));
 // The causes as { message, fixes, langs: language -> errors, modules, skipped: the skipped modules }. Entries with the same
 // message and the same advice are one, whatever their code. A skipped module counts with its reason.
 function scanCauses() {
@@ -13,20 +16,21 @@ function scanCauses() {
     for (const m of more) c.more.add(m);
     return c;
   };
-  const real = l => (Array.isArray(l) ? l : []).filter(c => c && c.message), langs = languages();
+  const real = l => (Array.isArray(l) ? l : []).filter(c => c && textOf(c.message)), langs = languages();
   for (const [l, { errors, causes }] of langs) if (errors) {
     const known = real(causes);
     for (const x of known.length ? known : [{ message: NO_CAUSE }]) {
-      const c = at(x.message, x.fix ? [x.fix] : []);
+      const c = at(x.message, textOf(x.fix) ? [x.fix] : []);
       c.langs.set(l, errors);
-      if (x.module) c.modules.add(x.module);
+      if (textOf(x.module)) c.modules.add(x.module);
     }
   }
   for (const s of D.skipped) {
     const known = real(s.causes);
-    at(s.reason || 'A module was skipped.', [...new Set(known.map(c => c.fix).filter(Boolean))], known.map(c => c.message)).skipped.push(`${s.module || '(no name)'} (${langLabel(s.language || 'unknown language')})`);
+    at(textOf(s.reason) || 'A module was skipped.', [...new Set(known.map(c => textOf(c.fix)).filter(Boolean))], known.map(c => c.message)).skipped.push(`${s.module || '(no name)'} (${langLabel(textOf(s.language) || 'unknown language')})`);
   }
-  if (!langs.size && D.errors) at(`The scan reported ${plural(D.errors, 'compile error')}.`, []);
+  const others = otherErrors(langs);
+  if (others) at(`The scan reported ${plural(others, 'compile error')}${langs.size ? ' and does not say in which language' : ''}.`, []);
   return [...all.values()];
 }
 
@@ -41,8 +45,8 @@ function causeHtml({ message, fixes, more, langs, modules, skipped }) {
 // The causes, the languages that were read, and what is no gap: Kotlin code read with another version (spec FR-164).
 function scanHtml() {
   const langs = languages(), causes = scanCauses(), help = t => `<p class="help">${esc(t)}</p>`, lines = versionLines(langs);
-  const list = [...langs].filter(([, l]) => !l.errors || !l.exact).map(([l, { exact, errors }]) => {
-    const state = errors || !exact ? [] : [D.skipped.some(s => s.language === l) ? 'complete except for skipped modules' : 'complete'];
+  const others = otherErrors(langs), list = [...langs].filter(([, l]) => !l.exact || !l.errors && !others).map(([l, { exact, errors }]) => {
+    const state = errors || others || !exact ? [] : [D.skipped.some(s => s.language === l) ? 'complete except for skipped modules' : 'complete'];
     return `<li>${esc(langLabel(l))}: ${[...state, ...(exact ? [] : ['approximate, read by name'])].join(', ')}</li>`;
   });
   const notes = [...(D.skipsKnown ? [] : ['This model does not say whether modules were skipped.']), ...kotlinByName(langs), ...(D.errors ? ['References that could not be resolved are listed under External › (unresolved).'] : [])];
