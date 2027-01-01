@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { row, tree } = require('./helpers');
 const { endAll } = require('./editing');
-const { NOTIFY, IN_NOTIFY, VIEWS, open, button, text, problem, field, select, groupOf, exported } = require('./drafts');
+const { RULES, NOTIFY, IN_NOTIFY, VIEWS, open, button, text, problem, field, select, groupOf, exported } = require('./drafts');
 
 test.describe.configure({ mode: 'parallel' });
 test.afterEach(endAll);
@@ -84,6 +84,23 @@ test('FR-151: a step shows in the details of the selected group, and a place of 
   await row(page, IN_NOTIFY).dragTo(row(page, 'Application'));   // another group than the selected one
   await expect(text(page)).toContainText('removed 17 violations');
   await expect(effect(page)).toHaveCount(0);
+});
+
+test('FR-151: of more than 20 violations the details show 20, and Show all leads to the next one', async ({ page }, info) => {
+  const dir = info.outputPath('fixture'), errors = [];
+  page.on('pageerror', x => errors.push(x.message));
+  await open(page, info, { dir, rules: RULES, before: () => {
+    fs.mkdirSync(path.join(dir, 'src/main/java/many'), { recursive: true });
+    for (let i = 0; i < 24; i++) fs.writeFileSync(path.join(dir, `src/main/java/many/A${i}.java`), `package many;\nclass A${i} { com.example.service.OrderService s; }\n`);
+  } });
+  await select(page, 'many');
+  await choice(page).selectOption({ label: 'Core › Domain' });
+  const places = effect(page).locator('li button');
+  await expect(places).toHaveCount(20);
+  await effect(page).getByRole('button', { name: /^Show all \d+$/ }).click();
+  expect(await places.count()).toBeGreaterThan(20);
+  await expect(places.nth(20)).toBeFocused();
+  expect(errors).toEqual([]);
 });
 
 test('FR-151: a closed package stays closed in its new group', async ({ page }, info) => {
