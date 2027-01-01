@@ -53,6 +53,7 @@ header { background: var(--toolbar); border-bottom: 1px solid var(--line); paddi
 header .brand { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
 header .brand b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 header .brand span { color: var(--muted); font-size: 11.5px; }
+header .brand #langs::before { content: ' · '; }
 header .brand #langs .approx { font-style: italic; }
 header .brand #langs .incomplete { color: var(--cyc); }
 .grp { display: flex; align-items: center; gap: 4px; }
@@ -114,8 +115,8 @@ main { flex: 1; display: flex; min-height: 0; }
 .steps { display: inline-flex; align-items: center; gap: 6px; flex: 1 0 100%; white-space: nowrap; }
 #pbody .nav { flex-wrap: wrap; }
 [aria-disabled="true"] { color: var(--muted); cursor: default; }
-#pbody .checked { padding: 0; }
-#pbody .checked li { cursor: default; }
+#pbody .patterns { padding: 0; }
+#pbody .patterns li { cursor: default; overflow-wrap: anywhere; }
 .cycles, #pbody .scan ul { padding: 0 !important; }
 #pbody .scan li { cursor: default; padding: 1px 0; }
 #pbody .scan li:hover { background: none; }
@@ -240,6 +241,7 @@ aside { width: 360px; border-left: 1px solid var(--line); background: var(--pane
 .guide .head button { padding: 0 6px; }
 .guide ol { margin: 6px 0 0; padding-left: 20px; }
 .guide ul { margin: 6px 0; padding: 0; list-style: none; }
+.guide pre { margin: 6px 0 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
 .guide p { margin: 6px 0; overflow-wrap: anywhere; }
 #pbody .guide li { cursor: default; padding: 3px 0; }
 #pbody .guide li:hover { background: none; }
@@ -400,10 +402,10 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
 </head>
 <body>
 <header>
-  <div class="brand"><b id="title">Dependency Viewer</b><span id="langs" hidden></span></div>
+  <div class="brand"><b id="title">Dependency Viewer</b><span><span id="mode"></span><span id="langs" hidden></span></span></div>
   <div class="grp">
     <select id="viewSel" aria-label="View" title="Physical structure, or one of your views with groups"></select>
-    <details class="menu" id="viewMenu"><summary class="btn" title="More actions" aria-label="More actions">⋯</summary>
+    <details class="menu" id="viewMenu" hidden><summary class="btn" title="More actions" aria-label="More actions">⋯</summary>
       <div class="menu-list">
         <button data-m="new">New view</button>
         <button data-m="dup">Duplicate view</button>
@@ -416,6 +418,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
         <button data-m="open" title="Open a deps.json file">Open…</button>
       </div>
     </details>
+    <button id="open" title="Open a deps.json file" hidden>Open…</button>
     <input type="file" id="viewFile" accept=".json,application/json" hidden>
     <input type="file" id="file" accept=".json,application/json" hidden>
   </div>
@@ -444,7 +447,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
     </div>
   </details>
   <div class="find"><input type="search" id="find" aria-label="Find" placeholder="Find… (Enter = next)"><span id="findCount" aria-hidden="true"></span></div>
-  <button id="addGroup" aria-label="New group" title="Add an empty group (creates a view if needed)"><span class="wide">New group</span><span class="tight">+</span></button>
+  <button id="addGroup" hidden aria-label="New group" title="Add an empty group (creates a view if needed)"><span class="wide">New group</span><span class="tight">+</span></button>
 </header>
 <div id="draft" role="group" aria-label="Draft" hidden>
   <button id="save" title="Write the draft to the architecture file">Save</button>

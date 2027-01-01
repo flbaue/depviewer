@@ -4,7 +4,7 @@ type: functional-requirement
 title: Make the viewer read-only
 status: draft
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2027-01-01
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-005-the-real-structure-of-a-code-base-at-a-glance]]"]
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: "2027-01-01T06:16:39+00:00"
 ---
 
 # Make the viewer read-only

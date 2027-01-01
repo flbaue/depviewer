@@ -35,8 +35,8 @@ Without a folder, the scan reads the current folder. Each language needs its too
 | `-o`, `--out <file>` | Output file. `.html` or `.htm` (default `deps.html`): the viewer with the data embedded. `.json`: the data only. The extension may be in any case; any other exits 2. |
 | `--no-tests` | Leave out test sources. |
 | `--exclude <glob>` | Leave out matching files and folders, repeatable. `*` within one segment, `**` across folders. Relative to each scanned folder, never absolute; a leading `./` and a trailing `/` are dropped. The `"exclude"` list of the architecture file adds to it. |
-| `--title <text>` | Title shown in the viewer. Saved views are stored per title in the browser. |
-| `--rules <file>` | The architecture file, or views exported from the viewer (*⋯ › Export views*). Default: `architecture.json` in the first folder, if there is one. The viewer shows its groups, rules and violations as `check` finds them. Violations do not change the exit code of a scan. |
+| `--title <text>` | Title shown in the viewer. |
+| `--rules <file>` | The architecture file. Default: `architecture.json` in the first folder, if there is one. The viewer shows its groups, rules and violations as `check` finds them. Violations do not change the exit code of a scan. |
 | `--cp <classpath>` | Extra classpath for resolving Java/Kotlin library types. |
 | `--classes` | Also read the compiled classes of a build for the Java/Kotlin dependencies they hold (see [below](#compiled-classes-java-kotlin)). |
 | `--template <file>` | Viewer template, one HTML file with the two markers (default: the parts in `DEPVIEWER_HOME/viewer/`, or the binary's own). |

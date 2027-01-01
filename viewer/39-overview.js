@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------ the broken rules in the panel
 // spec/wiki/functional-requirements/FR-142-work-through-the-broken-rules-in-the-panel.md
 //
-// In the focus Rules the panel starts with the places that break rules, by rule, then the code in no group.
+// In the focus Rules the panel starts with the places that break rules. rulesPanel() of 28-rules.js lists the rules.
 // `M.places` is their order (36-rules.js), in the lists as with "Previous" and "Next".
 
 const LIST_MAX = 20;
@@ -21,29 +21,6 @@ function ungroupedOf(v, accepted) {
     rules.get(x.rule).items.add(o);
   }
   return rules;
-}
-
-// Do files, types or external packages have another group than in the scan? The rules were checked with those.
-let changed = { gen: -1, is: false };
-function groupsChanged(v) {
-  if (drafting()) return false;   // the core checks each change
-  if (changed.gen === gen) return changed.is;
-  const file = fileViews && Array.isArray(fileViews.views) && fileViews.views.find(x => x.id === v.id);
-  let is = false;
-  if (file) {
-    const old = Object.assign({}, file, { groups: file.groups || [], assign: Object.assign({}, file.assign), matched: file.matched || {} });
-    migrateAndroid(old);
-    // A group with its parents: a rule on a group holds for those inside it.
-    const chains = view => { const at = new Map(); return id => {
-      if (!id) return '';
-      if (!at.has(id)) { const l = []; for (let g = view.groups.find(x => x.id === id); g && !l.includes(g.id); g = view.groups.find(x => x.id === g.parent)) l.push(g.id); at.set(id, l.join(' ')); }
-      return at.get(id);
-    }; };
-    const was = chains(old), now = chains(v);
-    is = D.nodes.some(o => (o.k === 'file' || o.k === 'ext-package' || isType(o)) && was(decide(old, o).gid) !== now(decide(v, o).gid));
-  }
-  changed = { gen, is };
-  return is;
 }
 
 const placeName = p => `${esc(short(p.f))} → ${esc(short(p.t))}`;
@@ -86,23 +63,13 @@ function byRule(v, places, apart, what, more = '') {
 }
 const itemsOf = apart => [...new Set([...apart.values()].flatMap(x => [...x.items]))];
 
-function brokenHtml(v) {
-  const places = M.places, apart = ungroupedOf(v, false), ungrouped = itemsOf(apart), acceptedApart = ungroupedOf(v, true), accepted = M.accepted.length + itemsOf(acceptedApart).length;
-  const old = groupsChanged(v), note = old ? '<p class="help note-old">The rules were checked with the old groups. Scan again to check them with the new ones.</p>' : '';
-  if (!Array.isArray(v.violations)) return '<h2>The rules were not checked</h2><p class="help">This view has rules, but no result of a scan. Scan with its architecture file to check them.</p>';
-  if (!places.length && !ungrouped.length && !accepted) {
-    if (old) return `<h2>The groups changed since the scan</h2>${note}`;
-    const partly = D.errors || D.skipped.length || [...languages().values()].some(l => l.errors);
-    return `<h2>No rule is broken</h2>${partly ? '<p class="help">The scan is incomplete, so a violation could be missing.</p>' : ''}<h3>Rules checked</h3><ul class="checked">${rulesOf(v).map(r => `<li>${esc(r.id || r.kind)}${r.description ? `<span class="where">${esc(r.description)}</span>` : ''}</li>`).join('')}</ul>`;
-  }
-  const head = `<h2>${places.length || ungrouped.length ? brokenTitle(places, ungrouped) : 'Nothing new breaks a rule'}</h2>${note}`, only = places.length === 1 ? places[0] : null;
-  const card = only ? `<div class="card ${only.errors.length ? 'viol' : 'warn'}"><ul><li data-place="${esc(only.key)}"><button class="ref">${placeName(only)}<span class="where">${esc(where(only.edges[0]))}</span></button></li></ul>` +
-    `<ul>${[...only.errors, ...only.warnings].map(x => `<li class="viol"><b>${esc(x.rule)}</b>${only.errors.length && !isError(x) ? ' · warning' : ''} · ${x.exact ? 'exact' : 'by name'}</li>`).join('')}</ul></div>` : '';
-  const lists = byRule(v, only ? [] : places, apart, 'hits'), kept = byRule(v, M.accepted, acceptedApart, 'acc', 'accepted ');
-  const html = (l, from) => `<div class="deps">${l.map((r, i) => ruleDetails(r, i + from === 0)).join('')}</div>`;
-  return `${head}${card}${html(lists, 0)}${accepted ? `<section class="accepted"><h3>Accepted in the baseline (${accepted})</h3>${html(kept, lists.length)}</section>` : ''}`;
+// The only place, above the rules. In a viewer file it is a way to the place, and says how the rules found it.
+function cardHtml(p) {
+  const rules = [...p.errors, ...p.warnings], cls = `card ${p.errors.length ? 'viol' : 'warn'}`, at = esc(where(p.edges[0]));
+  if (drafting()) return `<div class="${cls}"><div>${placeName(p)}</div><div class="help">${at}</div><b>${rules.map(x => esc(x.rule)).join(', ')}</b></div>`;
+  return `<div class="${cls}"><ul><li data-place="${esc(p.key)}"><button class="ref">${placeName(p)}<span class="where">${at}</span></button></li></ul>` +
+    `<ul>${rules.map(x => `<li class="viol"><b>${esc(x.rule)}</b>${p.errors.length && !isError(x) ? ' · warning' : ''} · ${x.exact ? 'exact' : 'by name'}</li>`).join('')}</ul></div>`;
 }
-
 // The toggle event comes a moment after the change, when the panel can already show something else. So the click counts,
 // which Enter and Space send, too.
 pbody.addEventListener('click', ev => {

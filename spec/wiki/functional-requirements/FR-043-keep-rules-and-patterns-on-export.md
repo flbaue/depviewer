@@ -2,10 +2,10 @@
 id: FR-043
 type: functional-requirement
 title: Keep rules and patterns on export
-status: review
+status: deprecated
 created: 2026-11-27
-updated: 2026-12-23
-sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-050-chat-strategic-product-review]]"]
+updated: 2027-01-01
+sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]", "[[SRC-050-chat-strategic-product-review]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: ["[[FR-087-edit-patterns-in-the-viewer]]"]
 tags: [functional-requirement]
 stereotype: prose
@@ -16,11 +16,13 @@ priority: Should
 lane: backbone
 order: 3
 goal: []
-delivery: outdated
-delivery-checked: 2026-12-06T18:19:47+01:00
+delivery: removed
+delivery-checked: "2027-01-01T06:16:39+00:00"
 ---
 
 # Keep rules and patterns on export
+
+> Replaced by [[FR-156-make-the-viewer-read-only]]. In [[DT-032-edit-mode]] *Export views* writes the draft, and [[FR-153-save-the-draft-to-the-architecture-file]] keeps every field it does not edit.
 
 ## Rationale
 

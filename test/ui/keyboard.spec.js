@@ -1,6 +1,10 @@
 // FR-139: the viewer works with the keyboard alone and tells a screen reader what it shows.
 const { test, expect } = require('@playwright/test');
 const { page_, row, openPhysical, arcList } = require('./helpers');
+const { endAll } = require('./editing');
+const { VIEWS, open } = require('./drafts');
+
+test.afterEach(endAll);
 
 // The accessible name of the row the tree points to, or null.
 const active = page => page.evaluate(() => {
@@ -112,7 +116,6 @@ test('FR-139: rows say their kind, level, references, and whether they are in a 
   expect(at[0]).toBeGreaterThan(0);
   expect(at[1]).toBeGreaterThanOrEqual(at[0]);
 
-  await page.evaluate(() => localStorage.clear()); // the physical structure chosen above
   await page.goto(page_('fixture-arch.html') + '?level=2');
   await expect(row(page, 'Order.java')).toHaveAccessibleName(/part of a rule violation/);
   await expect(row(page, 'Channel.kt')).not.toHaveAccessibleName(/violation/);
@@ -141,8 +144,8 @@ test('FR-139: a screen reader hears the search results and what the panel shows'
   await expect(live).toHaveText('Selection cleared');
 });
 
-test('FR-139: with the keyboard a group is renamed, gets a subgroup and is deleted, and the focus is never lost', async ({ page }) => {
-  await page.goto(page_('fixture.html'));
+test('FR-139: with the keyboard a group is renamed, gets a subgroup and is deleted, and the focus is never lost', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS });
   await tabToTree(page);
   await until(page, 'ArrowDown', async () => await activeName(page) === 'Service', 'Service');
   await press(page, 'Enter');
@@ -171,8 +174,8 @@ test('FR-139: with the keyboard a group is renamed, gets a subgroup and is delet
   expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
 });
 
-test('FR-139: choosing a group in the details keeps the focus on the choice', async ({ page }) => {
-  await page.goto(page_('fixture.html'));
+test('FR-139: choosing a group in the details keeps the focus on the choice', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS });
   await row(page, 'Order.java').locator('.nm').click();
   const choice = page.locator('#pbody select[data-assign]');
   await choice.focus();
@@ -184,10 +187,10 @@ test('FR-139: choosing a group in the details keeps the focus on the choice', as
 test('FR-139: Esc closes the open menu before it clears the selection', async ({ page }) => {
   await openPhysical(page, 'fixture.html', '?level=2');
   await row(page, 'Order.java').locator('.nm').click();
-  await page.locator('#viewMenu summary').focus();
+  await page.locator('#showMenu summary').focus();
   await press(page, 'Enter', 'Tab', 'Escape');
-  await expect(page.locator('#viewMenu')).not.toHaveAttribute('open', '');
-  await expect(page.locator('#viewMenu summary')).toBeFocused();
+  await expect(page.locator('#showMenu')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#showMenu summary')).toBeFocused();
   await expect(row(page, 'Order.java')).toHaveClass(/\bsel\b/);
   await press(page, 'Escape');
   await expect(page.locator('#rows .row.sel')).toHaveCount(0);
@@ -202,7 +205,6 @@ test('FR-139: the header says which order and depth are on, and Open… is a but
   await expect(page.getByRole('combobox', { name: 'View', exact: true })).toHaveCount(1);
   await expect(page.getByRole('searchbox', { name: 'Find', exact: true })).toHaveCount(1);
   const chooser = page.waitForEvent('filechooser');
-  await page.locator('#viewMenu > summary').press('Enter');
   await page.getByRole('button', { name: 'Open…' }).press('Enter');
   await chooser;
 });

@@ -16,7 +16,7 @@ edit mode: http://127.0.0.1:41873/?key=GX3V…
 press Ctrl+C to end it
 ```
 
-You change views, groups, assignments and patterns as in the viewer, and rules with forms, on a draft. *Save* writes it
+You change views, groups, assignments and patterns in the picture, and rules with forms, on a draft. *Save* writes it
 to the architecture file. *Accept current violations* writes the baseline. *Changes* lists what you and your agents
 changed since the last commit.
 
@@ -26,7 +26,6 @@ changed since the last commit.
 - **Baseline:** `--baseline` shows the violations listed in that file as accepted, and lets you
   [accept those of today](#accept-violations). It need not exist yet, but its folder must.
 - **Skipped code:** a scan that skipped code opens too. The section Scan of the overview says what is missing.
-- **Views in the browser storage** do not count here. The architecture file does.
 - **Browser:** `--no-browser` only prints the address. When no browser can be opened, a note says so.
 
 ## The draft
@@ -42,8 +41,23 @@ how many violations the step added and removed. Violations the baseline accepts 
 - **Reload and leave:** a reload shows the draft. The browser asks before you reload or leave with unsaved changes.
   Ending `depviewer edit` loses what is not saved.
 - **Two tabs** share one draft. A step in a tab that shows an old state is not taken, and the tab then shows the draft.
-- **Another model** opened with *⋯ › Open* only shows. Groups you make on it are no part of the draft. Reload the page to
-  get back.
+- **Another model** opened with *⋯ › Open* only shows. Reload the page to get back.
+
+## Groups
+
+- **New group** creates an empty group, and a view if none is selected. **+ Sub** on a group row creates a nested
+  group. You can also drag one group onto another, or pick a parent in the group's details.
+- **Assign:** drag modules, packages, files or types onto a group row, or pick the group in the details of a selected
+  element. The choice also has **Not in a group** and **New group…**, which creates a group with the element in it.
+  A package takes everything inside it, and a more specific assignment wins. Copies of a type in several source sets
+  move together. Members move with their type.
+- **Take out:** drag an element or a group onto an ungrouped row. To move a whole module out, use **✕** in the
+  group's details.
+- **Patterns:** the details of a group have a field with one [selector](usage.md#selectors) per line. What a pattern
+  places says **by pattern**. Dragging it elsewhere says **manual (overrides pattern)**, and the **✕** next to that
+  brings the pattern back.
+- **Views:** the menu **⋯** creates, duplicates, renames, deletes, imports and exports views. An export is an
+  architecture file with everything in the draft.
 
 ## Rules
 

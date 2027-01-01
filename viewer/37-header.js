@@ -49,11 +49,20 @@ opt('#optTests', 'tests'); opt('#optExt', 'ext'); opt('#optNest', 'nest'); opt('
 
 $('#viewSel').addEventListener('change', ev => { if (!D) return; if (mayLeave()) switchView(ev.target.value); else renderViewSel(); });
 $('#addGroup').addEventListener('click', () => addGroup());
+const openModel = () => { if (mayLeave()) $('#file').click(); };
+$('#open').addEventListener('click', openModel);
+// What edits the architecture is in the header only while the page has a draft.
+function showMode() {
+  const may = drafting();
+  $('#viewMenu').hidden = $('#addGroup').hidden = !may;
+  $('#open').hidden = may;
+  $('#mode').textContent = may ? 'Edit mode' : 'Viewer' + (D && D.generated ? `, scanned ${D.generated}` : '');
+}
 $('#viewMenu').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-m]'); if (!b) return;
   $('#viewMenu').open = false;
-  if (['open', 'import', 'new', 'dup', 'delete'].includes(b.dataset.m) && !mayLeave()) return;
-  if (b.dataset.m === 'open') return $('#file').click();
+  if (b.dataset.m === 'open') return openModel();
+  if (['import', 'new', 'dup', 'delete'].includes(b.dataset.m) && !mayLeave()) return;
   if (!D) return;
   const v = curView();
   switch (b.dataset.m) {
@@ -67,7 +76,7 @@ $('#viewMenu').addEventListener('click', ev => {
     case 'rename': {
       if (!v) return alert('Select a view first.');
       const name = prompt('Rename view:', v.name);
-      if (name && name.trim()) { v.name = name.trim(); saveViews(); renderViewSel(); }
+      if (name && name.trim()) { v.name = name.trim(); saveDraft(); renderViewSel(); }
       break;
     }
     case 'delete':
@@ -89,7 +98,7 @@ $('#viewMenu').addEventListener('click', ev => {
   }
 });
 $('#viewFile').addEventListener('change', ev => {
-  const f = ev.target.files[0]; if (!f) return;
+  const f = ev.target.files[0]; if (!f || !drafting()) return;
   const r = new FileReader();
   r.onload = () => {
     try {
@@ -99,14 +108,14 @@ $('#viewFile').addEventListener('change', ev => {
       if (data.version != null && data.version !== 1) throw new Error(`version ${data.version} is not supported`);
       const wrong = importError(views); if (wrong) throw new Error(wrong);
       for (const v of views) {
-        markImported(complete(v));
+        complete(v);
         V.views = V.views.filter(x => x.id !== v.id).concat(v);
       }
       // Without an embedded file the last imported one's other fields count, so that an export keeps them and
       // brings none back that the file no longer has (FR-026). A spread, unlike Object.assign, does not
       // set the prototype from a field __proto__ (ISS-207).
       if (!fileViews) { V = { ...(Array.isArray(data) ? null : data), views: V.views, current: V.current }; firstView = data.current; }
-      if (views.length) switchView(views[0].id); else saveViews();
+      if (views.length) switchView(views[0].id); else saveDraft();
     } catch (e) { alert('Could not import ' + f.name + ': ' + e.message); }
     ev.target.value = '';
   };

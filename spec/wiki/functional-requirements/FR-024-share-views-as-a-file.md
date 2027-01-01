@@ -2,10 +2,10 @@
 id: FR-024
 type: functional-requirement
 title: Share views as a file
-status: review
+status: deprecated
 created: 2026-11-27
-updated: 2026-12-26
-sources: ["[[SRC-034-quick-start-guide]]", "[[SRC-010-viewer-reference]]", "[[SRC-008-usage-reference]]", "[[SRC-050-chat-strategic-product-review]]"]
+updated: 2027-01-01
+sources: ["[[SRC-034-quick-start-guide]]", "[[SRC-010-viewer-reference]]", "[[SRC-008-usage-reference]]", "[[SRC-050-chat-strategic-product-review]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: ["[[FR-087-edit-patterns-in-the-viewer]]"]
 tags: [functional-requirement]
 stereotype: prose
@@ -16,11 +16,13 @@ priority: Must
 lane: backbone
 order: 3
 goal: []
-delivery: outdated
-delivery-checked: 2026-12-06T18:19:47+01:00
+delivery: removed
+delivery-checked: "2027-01-01T06:16:39+00:00"
 ---
 
 # Share views as a file
+
+> Replaced by [[FR-156-make-the-viewer-read-only]]. Views live in the [[DT-014-architecture-file]]: [[DT-032-edit-mode]] saves them there ([[FR-153-save-the-draft-to-the-architecture-file]]) and every scan shows them ([[FR-157-show-the-architecture-on-every-scan]]).
 
 ## Rationale
 

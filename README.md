@@ -21,8 +21,8 @@ depending back on `Service`, which breaks three rules. The details on the right 
 
 - **Find what erodes the design:** cycles and layer violations at package, file, type or member
   level, down to the exact `file:line`.
-- **Agree on the architecture:** draw it as views and groups in the browser, export them, commit
-  them next to the code, and everyone opens the same picture.
+- **Agree on the architecture:** draw it as views and groups in the browser with `depviewer edit`, commit
+  the file it saves, and everyone opens the same picture.
 - **Share without setup:** the result is one self-contained HTML file that works offline. No
   server, no account, no plugin. Scanning needs only the depviewer binary and your project's
   toolchain.
@@ -46,7 +46,7 @@ finding cycles and drawing your architecture as groups.
 
 ## Beta
 
-depviewer is in beta. A new version may break saved and exported views when that makes the design
+depviewer is in beta. A new version may break exported views when that makes the design
 better. The release notes say so, and you may have to assign your groups again.
 
 ## Documentation

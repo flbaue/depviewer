@@ -1,6 +1,10 @@
 // Search (spec/wiki/functional-requirements/FR-136-step-through-search-matches-without-selecting-them.md).
 const { test, expect } = require('@playwright/test');
-const { page_, row, tree } = require('./helpers');
+const { page_, row, tree, openViews } = require('./helpers');
+const { endAll } = require('./editing');
+const { open, emptyViews } = require('./drafts');
+
+test.afterEach(endAll);
 
 const find = page => page.locator('#find');
 const says = page => page.locator('#findCount');
@@ -87,7 +91,7 @@ test('FR-136: the number of matches inside a closed row stands clear of the arcs
   }
 });
 
-test('FR-136: the depth Groups comes back only if nothing else changed', async ({ page }) => {
+test('FR-136: the depth Groups comes back only if nothing else changed', async ({ page }, info) => {
   const depth = page.locator('#levels button[data-v="0"]');
   await page.goto(page_('fixture.html') + '?level=0');
   await find(page).fill('total');
@@ -98,7 +102,7 @@ test('FR-136: the depth Groups comes back only if nothing else changed', async (
   await expect(row(page, 'com.example.app')).toHaveCount(1);
   await expect(row(page, 'External')).toHaveCount(1);
 
-  await page.goto(page_('fixture-bare.html'));
+  await open(page, info, emptyViews(info));
   await page.click('#addGroup');
   await page.keyboard.press('Enter');
   await depth.click();
@@ -137,13 +141,11 @@ test('FR-136: with forced colours the current match differs from the others', as
   expect(await bg('#rows .row.now .nm')).not.toBe(await bg('#rows .row.match:not(.now) .nm'));
 });
 
-test('FR-136: of a package split between groups the same part stays the current match in a new tree', async ({ page }) => {
-  await page.goto(page_('fixture.html'));
-  await page.locator('#addGroup').click();
-  await page.keyboard.press('Enter');
-  await row(page, 'PriceCalculator.java').locator('.nm').click();
-  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Group 6' });
-  await page.keyboard.press('Escape');
+test('FR-136: of a package split between groups the same part stays the current match in a new tree', async ({ page }, info) => {
+  await openViews(page, info, v => {
+    v.groups.push({ id: 'six', name: 'Group 6', color: '#3366cc' });
+    v.assign['F:fixture:src/main/java/com/example/service/PriceCalculator.java'] = 'six';
+  });
   await find(page).fill('example.service');
   await expect(says(page)).toHaveText('2 found');
   for (const at of ['1 of 2', '2 of 2']) {

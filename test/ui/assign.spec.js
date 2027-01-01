@@ -1,6 +1,11 @@
-// Groups in the details (spec/wiki/functional-requirements/FR-137-assign-code-to-a-group-from-the-details.md).
+// Groups in the details of edit mode (spec/wiki/functional-requirements/FR-137-assign-code-to-a-group-from-the-details.md).
 const { test, expect } = require('@playwright/test');
-const { page_, row, tree, openPhysical } = require('./helpers');
+const { page_, row, tree } = require('./helpers');
+const { endAll } = require('./editing');
+const { VIEWS, open } = require('./drafts');
+
+test.describe.configure({ mode: 'parallel' });
+test.afterEach(endAll);
 
 const choice = page => page.locator('#pbody select[data-assign]');
 const pick = (page, name) => row(page, name).first().locator('.nm').click();
@@ -12,8 +17,8 @@ const under = async (page, name) => { // the group a row is in
   return null;
 };
 
-test('FR-137: with the keyboard alone a package goes to a new group and then to Service', async ({ page }) => {
-  await page.goto(page_('fixture.html'));
+test('FR-137: with the keyboard alone a package goes to a new group and then to Service', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS });
   await until(page, 'Tab', () => page.evaluate(() => document.activeElement.id === 'rows'), 'the tree');
   await until(page, 'ArrowDown', async () => await page.locator('#rows .row.act .nm').textContent() === 'com.example.notify', 'com.example.notify');
   await press(page, 'Enter');
@@ -36,8 +41,8 @@ test('FR-137: with the keyboard alone a package goes to a new group and then to 
   await expect(choice(page)).toBeFocused();
 });
 
-test('FR-137: modules, packages and files offer every group, "Not in a group" and "New group…", members none', async ({ page }) => {
-  await page.goto(page_('fixture.html') + '?level=4');
+test('FR-137: modules, packages and files offer every group, none and a new one, members nothing', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS }, '&level=4');
   const all = ['Not in a group', 'Application', 'Core', 'Core › Domain', 'Core › Service', 'Infrastructure', 'New group…'];
   for (const [name, at] of [['fixture', 'Not in a group'], ['com.example.notify', 'Not in a group'], ['Order.java', 'Core › Domain']]) {
     await pick(page, name);
@@ -54,8 +59,8 @@ test('FR-137: modules, packages and files offer every group, "Not in a group" an
   expect(await under(page, 'Order.java')).toBe('Not in a group');
 });
 
-test('FR-137: without a view, "New group…" creates a view with the group and the element in it', async ({ page }) => {
-  await page.goto(page_('fixture-bare.html'));
+test('FR-137: without a view, the choice New group creates a view with the group and the element in it', async ({ page }, info) => {
+  await open(page, info, {});
   await pick(page, 'domain');
   await expect(choice(page).locator('option')).toHaveText(['Not in a group', 'New group…']);
   await choice(page).selectOption({ label: 'New group…' });
@@ -66,8 +71,8 @@ test('FR-137: without a view, "New group…" creates a view with the group and t
   await expect(page.locator('#pbody h2').first()).toHaveText('com.example.domain');
 });
 
-test('FR-137: moving through the closed list of groups creates none', async ({ page }) => {
-  await page.goto(page_('fixture.html'));
+test('FR-137: moving through the closed list of groups creates none', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS });
   await pick(page, 'Order.java');
   await choice(page).focus();
   for (let i = 0; i < 6; i++) await press(page, 'ArrowDown');

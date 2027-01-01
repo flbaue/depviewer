@@ -67,7 +67,7 @@ in a project with `src/<set>/{java,kotlin}` folders, or when it fits several fil
 also one left out for another with the same path.
 
 Up to v0.4 such files were scanned only in a tree without any `src/{main,test}/{java,kotlin}`
-folder, as one module named after the scanned folder. If your saved view, architecture file or
+folder, as one module named after the scanned folder. If your architecture file or
 baseline names that module, change it by hand: the module in the keys `R:<module>`,
 `P:<module>:<package>` and `F:<module>:<path>` (the path is now relative to the new root) and in
 `module:<name>` selectors. Write the baseline again with `--update-baseline`.
@@ -79,7 +79,7 @@ dependencies. The same goes for top-level functions, properties and type aliases
 reference links to the copy in its own source set. In a set without a copy, such as `main` next to
 `debug` and `release`, it is left out as ambiguous, as no build file is read to choose one.
 
-The copies share one name in selectors, saved views and baselines: accepting a violation of the class
+The copies share one name in selectors, views and baselines: accepting a violation of the class
 in `debug` also accepts the same one in `release`. With `--classes`, a compiled class goes to the source file
 it names. If several sets have a file of that name with the class, it goes to the one in `main` or
 `test`, as its output folder says, and is left out if that set has none. A module whose
@@ -183,9 +183,8 @@ a [known limit](incomplete-results.md).
 In a Flutter app, the Java and Kotlin code in `android/app` (or in `android/` itself, for a plugin)
 is the module `android (<app>)`, where `<app>` is the `name` in the app's `pubspec.yaml`. Any other
 Gradle module below `android/` is named after its folder, such as `android/lib (<app>)`. Before,
-the module of `android/app` was named `app`. The viewer moves the assignments of views saved for
-`app` to `android (<app>)` when it loads them ([viewer](viewer.md#views-and-groups)); an
-architecture file that names `module:app` must be changed by hand. `GeneratedPluginRegistrant.java`, which Flutter's
+the module of `android/app` was named `app`. An architecture file that names it, with `module:app` or in the keys
+`R:app`, `P:app:…` and `F:app:…`, must be changed by hand. `GeneratedPluginRegistrant.java`, which Flutter's
 tool writes, is not scanned, so its references to the Android and Flutter jars add no compile errors.
 References between Dart and the native code are not guessed. The Swift and Objective-C code in `ios/`
 is not scanned: depviewer has no extractor for those languages

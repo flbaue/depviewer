@@ -1,13 +1,17 @@
 // A phone (spec/wiki/functional-requirements/FR-138-read-the-viewer-on-a-phone.md).
 const { test, expect } = require('@playwright/test');
 const { page_, row, tree } = require('./helpers');
+const { endAll } = require('./editing');
+const { VIEWS, open } = require('./drafts');
+
+test.afterEach(endAll);
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 const pressed = page => page.locator('#levels [aria-pressed=true]');
 const low = (page, sel) => page.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 43.9)
   .map(e => `${e.id || e.className || e.tagName} ${e.textContent.slice(0, 20)} ${e.getBoundingClientRect().height}`), sel);
 
-test('FR-138: at 390 pixels the view opens at Groups, rows and controls are 44 pixels high, and a package gets a group', async ({ page }) => {
+test('FR-138: at 390 pixels the view opens at Groups, and rows and controls are 44 pixels high', async ({ page }) => {
   await page.goto(page_('fixture.html'));
   await expect(pressed(page)).toHaveText('Groups');
   expect(await tree(page)).toContain('Domain@1');
@@ -15,11 +19,20 @@ test('FR-138: at 390 pixels the view opens at Groups, rows and controls are 44 p
   const controls = 'header button, header select, header summary, header input[type=search], header .chk';
   expect(await low(page, '#rows .row')).toEqual([]);
   expect(await low(page, controls)).toEqual([]);
-  for (const menu of ['#showMenu', '#viewMenu']) { await page.tap(menu + ' > summary'); expect(await low(page, controls)).toEqual([]); await page.keyboard.press('Escape'); }
+  for (const menu of ['#showMenu']) { await page.tap(menu + ' > summary'); expect(await low(page, controls)).toEqual([]); await page.keyboard.press('Escape'); }
 
   await page.locator('#levels button', { hasText: 'Packages' }).tap();
   await row(page, 'com.example.notify').locator('.nm').tap();
   expect(await low(page, 'aside button, aside select, aside summary')).toEqual([]);
+});
+
+test('FR-138: at 390 pixels a package gets a group in edit mode', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS });
+  await page.tap('#viewMenu > summary');
+  expect(await low(page, 'header button, header select, header summary')).toEqual([]);
+  await page.keyboard.press('Escape');
+  await page.locator('#levels button', { hasText: 'Packages' }).tap();
+  await row(page, 'com.example.notify').locator('.nm').tap();
   await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
   await page.locator('#levels button', { hasText: 'Groups' }).tap();
   await expect(row(page, 'Not in a group')).toHaveCount(0);
@@ -79,15 +92,15 @@ test('FR-138: at 320 pixels the captions stand in one row of their own', async (
     return [[...new Set([...document.querySelectorAll('#caps span')].map(e => Math.round(e.getBoundingClientRect().top)))], box('#caps'), box('header'), box('#view')].map(b => b.top === undefined ? b : { top: b.top, bottom: b.bottom });
   });
   expect(tops).toHaveLength(1);
-  await expect(page.locator('#addGroup')).toBeInViewport();
-  expect(await page.evaluate(() => document.querySelector('#addGroup').getBoundingClientRect().top - document.querySelector('#viewSel').getBoundingClientRect().top)).toBe(0);
+  await expect(page.locator('#open')).toBeInViewport();
+  expect(await page.evaluate(() => document.querySelector('#open').getBoundingClientRect().top - document.querySelector('#viewSel').getBoundingClientRect().top)).toBe(0);
   expect(caps.top).toBeGreaterThanOrEqual(head.bottom - 1);
   expect(view.top).toBeGreaterThanOrEqual(caps.bottom - 1);
 });
 
-test('FR-138: in a short window every option of a menu can be reached', async ({ page }) => {
+test('FR-138: in a short window every option of a menu can be reached', async ({ page }, info) => {
   await page.setViewportSize({ width: 667, height: 375 });
-  await page.goto(page_('fixture.html'));
+  await open(page, info, { rules: VIEWS });
   for (const [menu, last] of [['#showMenu', '.menu-list .chk >> nth=-1'], ['#viewMenu', '.menu-list button >> nth=-1']]) {
     await page.locator(menu + ' > summary').click();
     const list = page.locator(menu + ' .menu-list');

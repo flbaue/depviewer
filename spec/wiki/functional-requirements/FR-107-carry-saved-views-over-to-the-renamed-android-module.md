@@ -2,10 +2,10 @@
 id: FR-107
 type: functional-requirement
 title: "Carry saved views over to the renamed Android module"
-status: review
+status: deprecated
 created: 2026-12-09
-updated: 2026-12-26
-sources: ["[[SRC-054-chat-the-open-gaps-of-m5]]"]
+updated: 2027-01-01
+sources: ["[[SRC-054-chat-the-open-gaps-of-m5]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: ["[[FR-069-give-native-platform-modules-of-flutter-apps-useful-names]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]"]
 tags: [functional-requirement]
 stereotype: prose
@@ -16,11 +16,13 @@ priority: Should
 lane: backbone
 order: 4
 goal: []
-delivery: implemented
-delivery-checked: "2026-12-26T16:04:57+00:00"
+delivery: removed
+delivery-checked: "2027-01-01T06:16:39+00:00"
 ---
 
 # Carry saved views over to the renamed Android module
+
+> Replaced by [[FR-156-make-the-viewer-read-only]]. No view is stored in the browser any more. An architecture file that names the module `app` is changed by hand, as the docs say.
 
 ## Rationale
 

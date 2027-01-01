@@ -1,9 +1,11 @@
 // The panel starts with the broken rules (spec/wiki/functional-requirements/FR-142-work-through-the-broken-rules-in-the-panel.md).
 const { test, expect } = require('@playwright/test');
-const { openChecked, noCycleRule, strict, row, reach, arcList, clickArc } = require('./helpers');
+const { openChecked, noCycleRule, strict, row, arcList, clickArc, groupText } = require('./helpers');
+
+const NOTIFY = 'F:fixture:src/main/kotlin/com/example/notify/';
 
 const title = page => page.locator('#pbody h2').first();
-const rule = (page, id) => page.locator('#pbody details[data-rule]').filter({ has: page.locator('summary', { hasText: id }) });
+const rule = (page, id) => page.locator(`#pbody details[data-rule="${id}"]`);
 const place = (page, from, to) => page.locator('#pbody li[data-place]:visible').filter({ hasText: `${from} → ${to}` });
 const inView = (page, name) => row(page, name).evaluate(r => { const b = r.getBoundingClientRect(), v = document.querySelector('#view').getBoundingClientRect(); return b.top >= v.top && b.bottom <= v.bottom; });
 const nav = (page, name) => page.locator('#pbody .nav').getByRole('button', { name });
@@ -31,8 +33,8 @@ test('FR-142: one place shows with its line and its rules, and selecting it at M
 test('FR-142: several places are grouped by rule, and the buttons step through each once', async ({ page }, info) => {
   await openChecked(page, info, { rules: strict });
   await expect(title(page)).toHaveText('Six places break rules');
-  await expect(rule(page, 'layering').locator('summary .cnt')).toHaveText('6');
-  await expect(rule(page, 'domain-pure').locator('summary .cnt')).toHaveText('1');
+  await expect(rule(page, 'layering').locator('summary')).toContainText('6 places');
+  await expect(rule(page, 'domain-pure').locator('summary')).toHaveText('1 violation');
   await expect(rule(page, 'layering')).toHaveAttribute('open', '');
   await expect(rule(page, 'domain-pure')).not.toHaveAttribute('open', '');
   const entries = page.locator('#pbody details[data-rule]').first().locator('li');
@@ -76,11 +78,11 @@ test('FR-142: the list comes back as the user left it', async ({ page }, info) =
   await openChecked(page, info, { rules: strict });
   await rule(page, 'layering').locator('summary').click();
   await rule(page, 'domain-pure').locator('summary').click();
-  await page.evaluate(() => { document.querySelector('aside').scrollTop = 40; });
-  const top = await page.evaluate(() => document.querySelector('aside').scrollTop);
-  expect(top).toBeGreaterThan(0);
   const entry = place(page, 'Order.java', 'PriceCalculator.java').getByRole('button');
   await entry.focus();
+  await page.evaluate(() => { document.querySelector('aside').scrollTop += 10; });
+  const top = await page.evaluate(() => document.querySelector('aside').scrollTop);
+  expect(top).toBeGreaterThan(0);
   await page.keyboard.press('Enter');
   await nav(page, 'Overview').click();
   await expect(rule(page, 'layering')).not.toHaveAttribute('open', '');
@@ -109,22 +111,12 @@ test('FR-142: a skipped module makes the scan incomplete, also without errors', 
   await expect(hint).toBeVisible();
 });
 
-test('FR-142: without a violation it says so, until a group differs from the scan', async ({ page }, info) => {
+test('FR-142: without a violation it says so and lists the rules with their numbers', async ({ page }, info) => {
   await openChecked(page, info, { rules: noCycleRule, model: noCall });
   await expect(title(page)).toHaveText('No rule is broken');
-  await expect(page.locator('#pbody .checked li')).toHaveText([/^layering/, /^domain-pure/]);
+  await expect(page.locator('#pbody .rule > div > b')).toHaveText(['layering', 'domain-pure']);
+  await expect(page.locator('#pbody .rule .count')).toHaveText(['No violation', 'No violation']);
   await expect(page.locator('#pbody')).toContainText('The scan is incomplete, so a violation could be missing');
-  const move = async to => {
-    await page.locator('.row .nm', { hasText: /^(com\.example\.)?notify$/ }).click();   // shorter next to com.example.service
-    await page.locator('#pbody select[data-assign]').selectOption({ label: to });
-    await page.keyboard.press('Escape');
-  };
-  await move('Core › Service');
-  await expect(title(page)).toHaveText('The groups changed since the scan');
-  await expect(page.locator('#pbody')).not.toContainText('No rule is broken');
-  await expect(page.locator('#pbody')).toContainText('The rules were checked with the old groups');
-  await move('Not in a group');
-  await expect(title(page)).toHaveText('No rule is broken');
 });
 
 test('FR-142: with warnings only the title says so and the card is not red', async ({ page }, info) => {
@@ -193,25 +185,6 @@ for (const toggle of ['only groups', 'tests']) test(`FR-142: selecting code in n
   await expect(page.locator('.row.sel')).toContainText('com.example.notify');
 });
 
-test('FR-142: a place whose test type the user moved back into the type around it shows its arc', async ({ page }, info) => {
-  await openChecked(page, info, { query: '?level=3', rules: v => { v.assign['T:fixture:OuterTest.InnerTest'] = 'dom'; v.rules = [{ id: 'not-up', kind: 'forbid', from: 'dom', to: 'svc', tests: true }]; }, model: m => {
-    const file = m.nodes.findIndex(n => n.n === 'OrderService.java'), i = m.nodes.length;
-    m.nodes.push({ k: 'class', n: 'OuterTest', q: 'OuterTest', key: 'T:fixture:OuterTest', t: 1, l: 90, p: file }, { k: 'class', n: 'InnerTest', q: 'OuterTest.InnerTest', key: 'T:fixture:OuterTest.InnerTest', t: 1, l: 91, p: i });
-    m.edges = [[i + 1, i, 0, 1, [91]]];
-  } });
-  await expect(title(page)).toHaveText('One place breaks a rule');
-  await page.click('#showMenu > summary');
-  await page.check('#optTests');
-  await page.keyboard.press('Escape');
-  await row(page, 'InnerTest').locator('.nm').click();
-  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
-  await page.reload();   // tests are hidden again
-  await page.locator('#pbody li[data-place] button').first().click();
-  await expect(page.locator('#optTests')).toBeChecked();
-  await expect(page.locator('#optNest')).toBeChecked();
-  await expect(page.locator('#pbody h2')).toHaveText(['InnerTest', 'OuterTest']);
-});
-
 test('FR-142: the lists of a selected row show first what breaks a rule, with the rule', async ({ page }, info) => {
   await openChecked(page, info, { rules: strict });
   await row(page, 'Main.java').locator('.nm').click();
@@ -221,13 +194,6 @@ test('FR-142: the lists of a selected row show first what breaks a rule, with th
     await expect(items.nth(i)).toContainText('Breaks layering');
   }
   await expect(items.nth(3)).not.toContainText('Breaks');
-});
-
-test('FR-142: a copy of a view was not checked', async ({ page }, info) => {
-  await openChecked(page, info, { rules: noCycleRule });
-  await page.click('#viewMenu > summary');
-  await page.click('#viewMenu [data-m=dup]');
-  await expect(title(page)).toHaveText('The rules were not checked');
 });
 
 test('FR-142: rules without a result are not called kept', async ({ page }, info) => {
@@ -274,11 +240,8 @@ test('FR-142: an arc that breaks nothing has no place among the broken ones', as
   await expect(pages(page)).toHaveCount(0);
 });
 
-test('FR-142: code in no group leads to the part that still has none', async ({ page }, info) => {
-  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped' }); } });
-  await row(page, 'Channel.kt').locator('.nm').click();
-  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
-  await page.keyboard.press('Escape');
+test('FR-142: code in no group leads to its row', async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped' }); v.assign[NOTIFY + 'Channel.kt'] = 'svc'; } });
   for (const only of [true, false]) {
     await page.click('#showMenu > summary');
     await page.setChecked('#optOnly', only);
@@ -287,57 +250,32 @@ test('FR-142: code in no group leads to the part that still has none', async ({ 
     if (!await list.locator('li').isVisible()) await list.locator('summary').click();
     await list.locator('li button').click();
     await expect(page.locator('#optOnly')).not.toBeChecked();
-    await expect(page.locator('.row.sel')).toContainText('com.example.notify');
+    await expect(page.locator('.row.sel')).toContainText('Notifications.kt');
     await page.keyboard.press('Escape');
   }
-  // Without such a part it leads to the grouped code, and "Only groups" stays.
-  await row(page, 'Notifications.kt').locator('.nm').click();
-  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
-  await page.keyboard.press('Escape');
-  await page.click('#showMenu > summary');
-  await page.check('#optOnly');
-  await page.keyboard.press('Escape');
-  await rule(page, 'all-grouped').locator('li button').click();
-  await expect(page.locator('#optOnly')).toBeChecked();
-  await expect(page.locator('.row.sel .nm')).toHaveText('notify');
 });
 
 const onlyGroups = async page => { await page.click('#showMenu > summary'); await page.check('#optOnly'); await page.keyboard.press('Escape'); };
-const toService = async (page, name) => {
-  await row(page, name).locator('.nm').click();
-  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
-  await page.keyboard.press('Escape');
-};
 
-test('FR-142: an external package in no group leads to the part that still has none', async ({ page }, info) => {
-  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped', scope: 'ext:java.util.**' }); } });
-  await page.click('#showMenu > summary');
-  await page.check('#optExt');
-  await page.keyboard.press('Escape');
-  await (await reach(page, 'java.util')).locator('.nm').click();
-  await page.locator('#view').focus();
-  await page.keyboard.press('ArrowRight');
-  await (await reach(page, 'List')).locator('.nm').click();
-  await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Service' });
-  await page.keyboard.press('Escape');
+test('FR-142: external code in no group leads to its row', async ({ page }, info) => {
+  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped', scope: 'ext:java.util.**' }); v.assign['XT:java.util.List'] = 'svc'; } });
   await onlyGroups(page);
   const list = rule(page, 'all-grouped');
   if (!await list.locator('li').first().isVisible()) await list.locator('summary').click();
-  await list.locator('li button').filter({ hasText: /^java\.util$/ }).click();
+  await list.locator('li button').first().click();
   await expect(page.locator('#optOnly')).not.toBeChecked();
   await expect(page.locator('.row.sel')).toHaveCount(1);
-  await expect(page.locator('#pbody select[data-assign]')).toHaveValue('');
+  await expect(groupText(page)).toHaveText('Not in a group');
 });
 
 test('FR-142: test code in no group shows if its rule checks tests', async ({ page }, info) => {
-  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped', tests: true }); } });
-  for (const name of ['Channel.kt', 'Notifications.kt']) await toService(page, name);
+  await openChecked(page, info, { rules: v => { noCycleRule(v); v.rules.push({ id: 'all-grouped', kind: 'no-ungrouped', tests: true }); for (const n of ['Channel.kt', 'Notifications.kt']) v.assign[NOTIFY + n] = 'svc'; } });
   await expect(page.locator('#optTests')).not.toBeChecked();
   await onlyGroups(page);
-  const list = rule(page, 'all-grouped'), entry = list.locator('li button').filter({ hasText: 'com.example.notify' });
+  const list = rule(page, 'all-grouped'), entry = list.locator('li button').filter({ hasText: 'FormatTest.kt' });
   if (!await entry.isVisible()) await list.locator('summary').click();
   await entry.click();
   await expect(page.locator('#optOnly')).not.toBeChecked();
   await expect(page.locator('#optTests')).toBeChecked();
-  await expect(page.locator('.row.sel')).toContainText('com.example.notify');
+  await expect(page.locator('.row.sel')).toContainText('FormatTest.kt');
 });

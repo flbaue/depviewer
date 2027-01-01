@@ -141,5 +141,5 @@ pbody.addEventListener('click', ev => {
   if (what === 'close') { rescanned = null; showPanel(); focusHeading(); }
   else if (what === 'all') { rescanned.all.add(arg); showPanel(); focusHeading(); }
   else if (what === 'place') { leaveOverview('', li => !!li.querySelector(`[data-scan="place ${arg}"]`)); pickPlace(rescanned.appeared[arg]); }
-  else if (what === 'remove') { const { v, key } = lostAssignments()[arg]; delete v.assign[key]; saveViews(); showPanel(); }
+  else if (what === 'remove') { const { v, key } = lostAssignments()[arg]; delete v.assign[key]; saveDraft(); showPanel(); }
 });

@@ -3,12 +3,18 @@ const fs = require('fs');
 const { row, tree } = require('./helpers');
 const { edit } = require('./editing');
 
-const RULES = 'test/fixture-architecture.json', NOTIFY = 'com.example.notify', IN_NOTIFY = 'notify';
+const RULES = 'test/fixture-architecture.json', VIEWS = 'test/fixture-views.json', NOTIFY = 'com.example.notify', IN_NOTIFY = 'notify';
 
-async function open(page, info, options = { rules: RULES }) {
+async function open(page, info, options = { rules: RULES }, query = '') {
   const e = await edit(info, options);
-  await page.goto(e.url);
+  await page.goto(e.url + query);
   return e;
+}
+// An architecture file without views. Edit mode then shows the guide.
+function emptyViews(info) {
+  const file = info.outputPath('empty.json');
+  fs.writeFileSync(file, '{"version": 1, "views": []}');
+  return { rules: file };
 }
 const button = (page, name) => page.locator('#draft').getByRole('button', { name, exact: true });
 const text = page => page.locator('#draftText');
@@ -41,4 +47,4 @@ async function exported(page) {
 // Answers a prompt, a confirm or a message, and returns its text.
 const answer = (page, value) => new Promise(done => page.once('dialog', async d => { const m = d.message(); await (value === false ? d.dismiss() : d.accept(value)); done(m); }));
 
-module.exports = { RULES, NOTIFY, IN_NOTIFY, open, button, text, problem, strip, field, select, groups, places, views, groupOf, menu, exported, answer };
+module.exports = { RULES, VIEWS, emptyViews, NOTIFY, IN_NOTIFY, open, button, text, problem, strip, field, select, groups, places, views, groupOf, menu, exported, answer };

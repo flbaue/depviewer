@@ -264,14 +264,12 @@ test('FR-151: another model opened in the page never changes the draft', async (
   await page.locator('#file').setInputFiles(info.outputPath('other.json'));
   await expect(page.locator('#title')).toHaveText('other');
   await expect(page.locator('#draft')).toBeHidden();
+  await expect(page.locator('#mode')).toContainText('Viewer');
+  await expect(page.locator('#readOnly')).toContainText('A reload leads back to your project');
+  for (const id of ['#addGroup', '#viewMenu']) await expect(page.locator(id)).toBeHidden();
   await row(page, NOTIFY).dragTo(row(page, 'Service'));
   await page.keyboard.press('Control+z');
-  expect(await groupOf(page, IN_NOTIFY)).toBe('Service');
-  await select(page, 'Service');
-  await expect(page.locator('#patHelp')).toContainText('at the next scan');
-  await field(page).fill('foo');
-  await expect(page.locator('#patNote')).toContainText('Line 1');
-  await expect(page.locator('#patNote')).not.toContainText('draft');
+  expect(await groupOf(page, NOTIFY)).toBe('Not in a group');
   await page.reload();
   expect(sent).toEqual([]);
   expect(await exported(page)).toEqual(file);
@@ -282,15 +280,13 @@ test('FR-151: the viewer file has no draft', async ({ page }) => {
   await expect(page.locator('#draft')).toBeHidden();
   await row(page, NOTIFY).dragTo(row(page, 'Service'));
   await page.keyboard.press('Control+z');
-  expect(await groupOf(page, IN_NOTIFY)).toBe('Service');
-  await expect(page.locator('#pbody .differs')).toHaveCount(1);
+  expect(await groupOf(page, NOTIFY)).toBe('Not in a group');
 });
 
 test('QR-008: the bar of the draft fits in light and dark and on a narrow screen, and axe-core finds nothing', async ({ page }, info) => {
   await open(page, info);
   await row(page, NOTIFY).dragTo(row(page, 'Service'));
   await expect(text(page)).toContainText('The last step');
-  await expect(page.locator('#pbody .differs')).toHaveCount(0);
   await page.evaluate(axe.source);
   for (const colorScheme of ['light', 'dark']) for (const width of [1400, 1000, 320]) {
     await page.emulateMedia({ colorScheme });

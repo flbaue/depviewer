@@ -4,7 +4,11 @@ const { test, expect } = require('@playwright/test');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const { row, tree, clickArc } = require('./helpers');
+const { row, tree, clickArc, groupText, openModel } = require('./helpers');
+const { endAll } = require('./editing');
+const drafts = require('./drafts');
+
+test.afterEach(endAll);
 
 const root = path.resolve(__dirname, '../..');
 const binary = path.join(process.env.DEPVIEWER_BUILD || path.join(root, 'build'), 'depviewer-go');
@@ -24,19 +28,7 @@ const layers = (assign, more = {}) => ({ views: [{ id: 'layers', name: 'Layers',
   groups: [{ id: 'app', name: 'Application', ...more.app }, { id: 'infra', name: 'Infrastructure', ...more.infra }] }], current: 'layers' });
 const ORDERS = 'F:shop:orders/Orders.kt', REPO = 'T:shop:orders.Repository';
 
-function run(...args) {
-  const r = spawnSync(binary, args, { cwd: root, env: { ...process.env, DEPVIEWER_HOME: root }, encoding: 'utf8', timeout: 10000 });
-  expect(r.status, args.join(' ') + '\n' + r.stderr).toBe(0);
-  return r.stdout;
-}
-async function open(page, info, model, rules, name = 'a') {
-  const at = f => info.outputPath(name + f), html = at('.html');
-  fs.writeFileSync(at('.model.json'), JSON.stringify(model));
-  fs.writeFileSync(at('.rules.json'), JSON.stringify(rules));
-  run('check', '--allow-incomplete', '--model', at('.model.json'), '--rules', at('.rules.json'), '--out', html);
-  await page.route('http://localhost/' + name + '.html*', route => route.fulfill({ path: html }));
-  await page.goto('http://localhost/' + name + '.html?level=4');
-}
+const open = (page, info, model, rules, name = 'a') => openModel(page, info, model, rules, { name, query: '?level=4' });
 // The group of every row: { name: [group, …] }.
 async function groups(page) {
   const out = {};
@@ -48,8 +40,6 @@ async function groups(page) {
   }
   return out;
 }
-const stored = page => page.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.startsWith('depviewer:views:'))[1]).views[0].assign);
-const choice = page => page.locator('#pbody select[data-assign]');
 // The files whose type `check` puts into Infrastructure: each copy uses `z.Target` in Storage, which that may not.
 function inInfra(info, model, rules, name = 'a') {
   const at = f => info.outputPath(name + f), n = model.nodes.length, view = JSON.parse(JSON.stringify(rules.views[0]));
@@ -66,71 +56,67 @@ function inInfra(info, model, rules, name = 'a') {
 test('FR-132: a type goes to its group with its members, and the file and its other types stay', async ({ page }, info) => {
   await open(page, info, orders, layers({ [ORDERS]: 'app' }));
   expect(await groups(page)).toMatchObject({ Repository: ['Application'] });
-  await row(page, 'Repository').locator('.nm').click();
-  await choice(page).selectOption({ label: 'Infrastructure' });
-  const moved = { Repository: ['Infrastructure'], 'save()': ['Infrastructure'], OrderService: ['Application'], 'Orders.kt': ['Application'] };
-  expect(await groups(page)).toMatchObject(moved);
-  expect(await stored(page)).toEqual({ [ORDERS]: 'app', [REPO]: 'infra' });
+  await open(page, info, orders, layers({ [ORDERS]: 'app', [REPO]: 'infra' }), 'b');
+  expect(await groups(page)).toMatchObject({ Repository: ['Infrastructure'], 'save()': ['Infrastructure'], OrderService: ['Application'], 'Orders.kt': ['Application'] });
   // The details still name its file, and references their line in it.
+  await row(page, 'Repository').locator('.nm').click();
+  await expect(groupText(page)).toHaveText('Infrastructure');
   await expect(page.locator('#pbody .kv')).toContainText('orders/Orders.kt');
   await expect(page.locator('#pbody .deps .where').first()).toHaveText('Orders.kt:7');
-  // After a reload, and in a page of the scanner with the exported view.
-  await page.reload();
-  expect(await groups(page)).toMatchObject(moved);
-  await page.click('#viewMenu > summary');
-  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#viewMenu [data-m="export"]')]);
-  const text = fs.readFileSync(await file.path(), 'utf8');
-  expect(text).not.toMatch(/"matched"|"excluded"/);
-  await open(page, info, { ...orders, title: 'again' }, JSON.parse(text), 'b');
-  expect(await groups(page)).toMatchObject(moved);
-  // And by import into a page without views.
-  await open(page, info, { ...orders, title: 'import' }, { views: [] }, 'c');
-  await page.setInputFiles('#viewFile', { name: 'v.json', mimeType: 'application/json', buffer: Buffer.from(text) });
-  await page.selectOption('#viewSel', { label: 'Layers' });
-  expect(await groups(page)).toMatchObject(moved);
 });
 
-test('FR-132: a type follows its pattern, dragged to ungrouped it does not, and an excluded type inherits nothing', async ({ page }, info) => {
-  await open(page, info, orders, layers({}, { app: { match: ['path:**/Orders.kt'] }, infra: { match: ['type:orders.Repository'] } }));
+test('FR-132: in edit mode a type follows its pattern, dragged to ungrouped it does not, and a reload keeps that', async ({ page }, info) => {
+  await drafts.open(page, info, { rules: drafts.RULES }, '&level=3');
+  const at = async () => (await groups(page)).OrderRepository;
+  await row(page, 'OrderRepository').locator('.nm').click();
+  await expect(page.locator('#pbody .how')).toHaveText('by pattern');
+  const within = await at();
+  await row(page, 'OrderRepository').dragTo(row(page, 'Channel.kt'));
+  await expect(page.locator('#pbody .how')).toHaveText('manual (overrides pattern)');
+  expect(await at()).not.toEqual(within);
+  const assign = async () => Object.entries((await drafts.exported(page)).views[0].assign).filter(([k]) => k.startsWith('T:'));
+  expect(await assign()).toEqual([['T:fixture:com.example.domain.OrderRepository', '']]);
+  await expect(drafts.text(page)).toContainText('Not saved.');
+  await page.reload();
+  expect(await at()).toEqual(['Not in a group']);
+  await row(page, 'OrderRepository').locator('.nm').click();
+  await page.click('#pbody [data-unmanual]');
+  expect(await at()).toEqual(within);
+  expect(await assign()).toEqual([]);
+});
+
+test('FR-132: a type follows its pattern, kept out by hand it does not, and an excluded type inherits nothing', async ({ page }, info) => {
+  const match = { app: { match: ['path:**/Orders.kt'] }, infra: { match: ['type:orders.Repository'] } };
+  await open(page, info, orders, layers({}, match));
   expect(await groups(page)).toMatchObject({ Repository: ['Infrastructure'], 'save()': ['Infrastructure'], OrderService: ['Application'] });
   await row(page, 'Repository').locator('.nm').click();
   await expect(page.locator('#pbody .how')).toHaveText('by pattern');
-  await row(page, 'Repository').dragTo(row(page, 'Database.kt'));
+  await open(page, info, orders, layers({ [REPO]: '' }, match), 'b');
   expect(await groups(page)).toMatchObject({ Repository: ['Not in a group'], OrderService: ['Application'] });
-  expect(await stored(page)).toEqual({ [REPO]: '' });
-  await expect(page.locator('#pbody .how')).toHaveText('manual (overrides pattern)');
-  await page.click('#pbody [data-unmanual]');
-  expect(await groups(page)).toMatchObject({ Repository: ['Infrastructure'] });
-  expect(await stored(page)).toEqual({});
+  await row(page, 'Repository').locator('.nm').click();
+  await expect(groupText(page)).toHaveText('Not in a group manual (overrides pattern)');
 
-  await open(page, info, { ...orders, title: 'ex' }, layers({}, { app: { match: ['path:**/Orders.kt', '!type:orders.Repository'] } }), 'b');
+  await open(page, info, orders, layers({}, { app: { match: ['path:**/Orders.kt', '!type:orders.Repository'] } }), 'c');
   expect(await groups(page)).toMatchObject({ Repository: ['Not in a group'], OrderService: ['Application'], 'Orders.kt': ['Application'] });
 });
 
-test('FR-132: a view without types keeps its groups and keys', async ({ page }, info) => {
+test('FR-132: a view without types keeps its groups', async ({ page }, info) => {
   const assign = { [ORDERS]: 'app', 'P:shop:storage': 'infra' };
   await open(page, info, orders, layers(assign));
   expect(await groups(page)).toMatchObject({ Repository: ['Application'], OrderService: ['Application'], Database: ['Infrastructure'] });
-  await row(page, 'Database').locator('.nm').click();
-  await choice(page).selectOption({ label: 'Application' });
-  await choice(page).selectOption({ label: 'Infrastructure' });
-  expect(await stored(page)).toEqual(assign);
 });
 
 test('FR-132: the copies of a type in two source sets move together, and each file keeps its group', async ({ page }, info) => {
-  await open(page, info, config, layers({ 'F:app:src/debug/java/Config.java': 'app' }));
+  const file = { 'F:app:src/debug/java/Config.java': 'app' }, both = { ...file, 'T:app:Config': 'infra' };
+  await open(page, info, config, layers(file));
   expect((await groups(page)).Config).toEqual(['Application', 'Not in a group']);
-  await row(page, 'Config').last().locator('.nm').click();
-  await choice(page).selectOption({ label: 'Infrastructure' });
+  await open(page, info, config, layers(both), 'b');
   const all = await groups(page);
   expect(all).toMatchObject({ Config: ['Infrastructure', 'Infrastructure'], url0: ['Infrastructure'], url1: ['Infrastructure'] });
   expect(all['Config.java']).toEqual(['Application', 'Not in a group']);
-  const assign = await stored(page);
-  expect(assign).toEqual({ 'F:app:src/debug/java/Config.java': 'app', 'T:app:Config': 'infra' });
-  expect(inInfra(info, config, layers(assign))).toEqual(['src/debug/java/Config.java', 'src/release/java/Config.java']);
+  expect(inInfra(info, config, layers(both))).toEqual(['src/debug/java/Config.java', 'src/release/java/Config.java']);
   // A file takes along its types, but not one with a copy in another file.
-  await row(page, 'Config.java').first().locator('.nm').click();
-  await choice(page).selectOption({ label: 'Not in a group' });
+  await open(page, info, config, layers({ 'F:app:src/debug/java/Config.java': '', 'T:app:Config': 'infra' }), 'c');
   expect((await groups(page)).Config).toEqual(['Infrastructure', 'Infrastructure']);
 });
 

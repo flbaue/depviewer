@@ -162,21 +162,19 @@ function groupList(edges, side, byGroup) {
 }
 
 function groupSelect(n) {
-  const v = curView(), own = assignTarget(n), o = own || n.type || n.file;
+  const v = curView(), own = assignTarget(n), o = own || n.type || n.file, may = drafting();
   if (!o || n.k === 'group') return '';
   const more = '<option data-new>New group…</option>';
-  if (!v) return n.ext || !own ? '' : `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}"><option value="">Not in a group</option>${more}</select></span>`;
+  if (!v) return !may || n.ext || !own ? '' : `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}"><option value="">Not in a group</option>${more}</select></span>`;
   const d = decide(v, o), pat = byPattern(v, d.at || o);
   let how = '';
   if (d.from === 'match') how = ' <span class="sub how">by pattern</span>';
   else if (d.from === 'manual' && pat !== undefined && pat !== d.gid) {
     how = ' <span class="sub how">manual (overrides pattern)</span>';
-    if (own && d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again" aria-label="Remove the manual assignment">✕</button>`;
+    if (may && own && d.at === o) how += ` <button class="x" data-unmanual="${esc(o.okey)}" title="Remove the manual assignment, so the pattern applies again" aria-label="Remove the manual assignment">✕</button>`;
   }
-  if (!own) {   // a member
-    const g = v.groups.find(x => x.id === d.gid);
-    return `<span>Group</span><span>${g ? esc(groupPath(v, g)) : 'Not in a group'} <span class="sub">(as ${esc(o.n)})</span>${how}</span>`;
-  }
+  const g = v.groups.find(x => x.id === d.gid), text = g ? esc(groupPath(v, g)) : 'Not in a group';
+  if (!own) return `<span>Group</span><span>${text} <span class="sub">(as ${esc(o.n)})</span>${how}</span>`;   // a member
   const what = o === n || (n.origins && n.origins.includes(o)) ? '' : ` <span class="sub">(${esc(o.n)})</span>`;
-  return `<span>Group</span><span><select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid, null, 'Not in a group')}${more}</select>${what}${how}</span>`;
+  return `<span>Group</span><span>${may ? `<select aria-label="Group" data-assign="${esc(o.okey)}">${groupOptions(v, d.gid, null, 'Not in a group')}${more}</select>` : text}${what}${how}</span>`;
 }

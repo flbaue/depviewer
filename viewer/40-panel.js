@@ -17,7 +17,17 @@ const guideHtml = () => `<section class="guide" aria-label="First steps">
       <div class="head"><h2>First steps</h2><button data-guide="close" aria-label="Close the guide" title="Close the guide">✕</button></div>
       <ol><li><b>Read the arcs.</b> An arc connects a row with one it depends on. Grey arcs on the left point down, blue ones on the right point up. Red ones close a cycle.</li>
       <li><b>Look closer.</b> Click <b>+</b> to open a row. Click a row or an arc to see its dependencies here.</li>
-      <li><b>Draw your first group.</b> Click <button data-guide="group">New group</button>, type a name and press Enter. Then drag packages, files, types or modules onto it. The code itself does not change.</li></ol></section>`;
+      <li>${drafting() ? '<b>Draw your first group.</b> Click <button data-guide="group">New group</button>, type a name and press Enter. Then drag packages, files, types or modules onto it. The code itself does not change.'
+    : '<b>Set the architecture.</b> This file only shows the code. To group it and make rules, run this in your project:<pre>depviewer edit</pre>'}</li></ol></section>`;
+// What a viewer file cannot do, and what the groups are for.
+const readOnlyHtml = v => drafting() || guideShown() ? '' : `<p class="help" id="readOnly">${EDIT ? 'This is another model, so nothing here can be changed. A reload leads back to your project.'
+  : `This file only shows the ${v ? 'architecture' : 'code'}. To ${v ? 'change groups and rules' : 'group it and make rules'}, run <code>depviewer edit</code> in the project.`}</p>`;
+const groupsHelp = v => !drafting() ? `<p>A group holds code that belongs together, such as a layer. ${v ? `You are in the view <b>${esc(v.name)}</b>.` : 'A view has groups of its own.'} Collapse the groups to see the dependencies between them. The list of views at the top leads to the others and to the physical structure.</p>`
+  : `${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files, types or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
+      <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
+      <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
+    : guideShown() ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages, files or types onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
+      <p>Changes go to a draft that lasts until depviewer edit ends. Only Save writes them to the architecture file.</p>`;
 function closeGuide() {
   guideClosed = true;
   try { localStorage.setItem(GUIDE_KEY, 'closed'); } catch (e) { /* storage unavailable */ }
@@ -33,7 +43,7 @@ function rulesHtml(b, title = 'Rule violations', cls = 'viol') {
 function renderPanel() {
   $('#addGroup').classList.toggle('cta', !!M && guideShown());
   if (!M) { pbody.innerHTML = ''; return; }
-  const v = curView(), rules = inRules();
+  const v = curView(), may = drafting();
   const nav = `<div class="nav"><button data-nav="overview" title="Show all arcs again (Esc)">Overview</button><span id="hiddenArcs">${hiddenText()}</span>${stepHtml()}</div>`;
   if (st.selArc) {
     const a = st.selArc;
@@ -46,14 +56,9 @@ function renderPanel() {
   if (st.selCyc) { pbody.innerHTML = nav + cycleHtml(st.selCyc); return; }
   const n = panelRow = st.sel;
   if (!n) {
-    const guide = guideShown();
-    pbody.innerHTML = `${rescanHtml()}${startShown() ? startHtml() : ''}${drafting() && !v ? noBaselineHtml() : ''}${guide ? guideHtml() : ''}${drafting() && v ? rulesPanel(v) : rules ? brokenHtml(v) : '<h2>Overview</h2>' + cyclesHtml()}${differsHtml(v)}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
+    pbody.innerHTML = `${rescanHtml()}${startShown() ? startHtml() : ''}${drafting() && !v ? noBaselineHtml() : ''}${guideShown() ? guideHtml() : ''}${v ? rulesPanel(v) : '<h2>Overview</h2>' + cyclesHtml()}<p id="stats" class="help">${M.stats}</p>${readOnlyHtml(v)}<p class="help">Select a row or an arc to see its dependencies.</p>
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
-      ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files, types or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
-      <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
-      <p>Collapse the groups to see the dependencies between them. Levelize orders them so that every group only depends on groups below it, and red arcs show where that is broken.</p>`
-        : guide ? '' : `<p>Click <b>New group</b> to create a view with an empty group, then drag packages, files or types onto it. Use several views to look at the code from different angles: layers, bounded contexts, patterns…</p>`}
-      <p>${drafting() ? 'Changes go to a draft that lasts until depviewer edit ends. Only Save writes them to the architecture file.' : EDIT ? 'This is another model: a reload loses its groups and views.' : 'Views are saved in this browser.'} Use ⋯ › Export views to keep or share them.</p>
+      ${groupsHelp(v)}
       <h3>How to use</h3>
       <p>Arcs connect the rows that are currently visible: collapsing a node rolls up all dependencies of its contents onto it.</p>
       <p><b>Levelize</b> orders siblings so that each one only depends on rows below it. Lines separate levels; in the focus Cycles, a red bar marks elements that are part of a cycle.</p>
@@ -76,15 +81,16 @@ function renderPanel() {
     const v = curView();
     const items = Object.entries(v.assign).filter(([, g]) => g === n.gid).map(([k]) => D.byOKey.get(k)).filter(Boolean)
       .sort((a, b) => origLabel(a).localeCompare(origLabel(b)));
-    extra = `<h3>Assigned (${items.length})</h3>` + (items.length
-      ? `<ul style="padding-left:0">${items.map(o => `<li class="item" data-o="${esc(o.okey)}"><button class="ref">${icon(o)}${esc(origLabel(o))}</button><button class="x" data-unassign="${esc(o.okey)}" title="Remove from group" aria-label="Remove ${esc(origLabel(o))} from the group">✕</button></li>`).join('')}</ul>`
+    extra = !may && !items.length ? '' : `<h3>Assigned (${items.length})</h3>` + (items.length
+      ? `<ul style="padding-left:0">${items.map(o => `<li class="item" data-o="${esc(o.okey)}"><button class="ref">${icon(o)}${esc(origLabel(o))}</button>${may ? `<button class="x" data-unassign="${esc(o.okey)}" title="Remove from group" aria-label="Remove ${esc(origLabel(o))} from the group">✕</button>` : ''}</li>`).join('')}</ul>`
       : `<p class="help">Nothing directly. Drag packages, files, types or modules onto the group row${n.children.some(c => c.k === 'group') ? ', or into one of its subgroups' : ''}.</p>`);
   }
   let gs = groupSelect(n);
   if (n.k === 'group') {
     const v = curView(), g = v.groups.find(x => x.id === n.gid);
-    extra = `<div class="acts"><button data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button data-act="rename">Rename</button><button data-act="delete">Delete</button></div>` + groupRulesHtml(v, g) + extra;
-    gs = `<span>Parent</span><span><select aria-label="Parent" data-parent="${esc(n.gid)}">${groupOptions(v, g.parent || null, n.gid)}</select></span>`;
+    extra = (!may ? '' : `<div class="acts"><button data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button data-act="rename">Rename</button><button data-act="delete">Delete</button></div>`) + groupRulesHtml(v, g) + extra;
+    const up = v.groups.find(x => x.id === g.parent);
+    gs = !may ? up ? `<span>Parent</span><span>${esc(groupPath(v, up))}</span>` : '' : `<span>Parent</span><span><select aria-label="Parent" data-parent="${esc(n.gid)}">${groupOptions(v, g.parent || null, n.gid)}</select></span>`;
     extra += patternsHtml(g);
   }
   // no-ungrouped violations name the element itself (spec/wiki/functional-requirements/FR-040-show-rule-violations-in-the-viewer.md).
@@ -166,7 +172,7 @@ rowsEl.addEventListener('click', ev => {
 rowsEl.addEventListener('dblclick', ev => {
   const n = nodeAt(ev.target);
   if (!n || ev.target.classList.contains('tog') || ev.target.closest('.gact') || ev.target.classList.contains('gname')) return;
-  if (n.k === 'group' && ev.target.classList.contains('nm')) { editName(n); return; }
+  if (drafting() && n.k === 'group' && ev.target.classList.contains('nm')) { editName(n); return; }
   toggle(n);
 });
 rowsEl.addEventListener('keydown', ev => {
@@ -190,7 +196,7 @@ const setDrop = el => { if (dropRow === el) return; if (dropRow) dropRow.classLi
 const endDrag = () => { dragKey = dragGroup = null; setDrop(null); document.body.classList.remove('dragging'); };
 rowsEl.addEventListener('dragstart', ev => {
   const n = nodeAt(ev.target);
-  if (!curView() || !n) { ev.preventDefault(); return; }
+  if (!drafting() || !curView() || !n) { ev.preventDefault(); return; }
   if (n.k === 'group') { dragGroup = n.gid; ev.dataTransfer.setData('text/plain', n.n); }
   else {
     const o = assignTarget(n);
@@ -253,7 +259,6 @@ pbody.addEventListener('click', ev => {
   const u = ev.target.closest('[data-unmanual]');
   if (u) { unassignManual(u.dataset.unmanual); return; }
   if (ev.target.closest('[data-nav]')) { setPick(null); return; }
-  if (ev.target.dataset.file) { takeFile(ev.target.dataset.file); return; }
   if (ev.target.dataset.all) { showAll(ev.target); return; }
   if (ev.target.dataset.step) { stepPlace(+ev.target.dataset.step); return; }
   const li = ev.target.closest('li'); if (!li) return;
@@ -275,12 +280,6 @@ pbody.addEventListener('change', ev => {
   else if (ev.target.dataset.parent) moveGroup(ev.target.dataset.parent, ev.target.value || null);
 });
 
-pbody.addEventListener('input', ev => {
-  if (drafting() || !ev.target.dataset.patterns) return;
-  const g = curView().groups.find(x => x.id === ev.target.dataset.patterns);
-  editPatterns(g, ev.target.value); renderNote(g);
-});
-pbody.addEventListener('change', ev => { if (!drafting() && ev.target.dataset.patterns) announce($('#patNote').textContent || 'As in the file'); });
 pbody.addEventListener('focusout', ev => {
   const t = ev.target, g = drafting() && t.isConnected && t.dataset.patterns && curView().groups.find(x => x.id === t.dataset.patterns);
   if (!g) return;
@@ -356,5 +355,5 @@ if (EMBEDDED) {
   if (D && new URLSearchParams(location.search).has('bench')) bench();
 }
 else if (param) fetch(param).then(r => r.json()).then(load).catch(e => { $('#empty').hidden = false; alert('Could not load ' + param + ': ' + e.message); });
-else { $('#empty').hidden = false; renderViewSel(); showPanel(); }
+else { $('#empty').hidden = false; renderViewSel(); showMode(); showPanel(); }
 })();

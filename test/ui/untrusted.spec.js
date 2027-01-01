@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { page_, row, clickArc } = require('./helpers');
+const { page_, row, clickArc, openModel } = require('./helpers');
 const { edit, endAll } = require('./editing');
 
 test.afterEach(endAll);
@@ -30,7 +30,8 @@ function model() {
 }
 
 const views = { version: 1, current: 'v', views: [{ id: 'v', name: evil('view'),
-  groups: [{ id: 'g', name: evil('group'), color: '"><script>window.pwned="color"</script>' }, { id: 'h', name: evil('subgroup'), color: '#3366cc', parent: 'g' }],
+  groups: [{ id: 'g', name: evil('group'), color: '"><script>window.pwned="color"</script>' }, { id: 'h', name: evil('subgroup'), color: '#3366cc', parent: 'g', match: ['path:' + evil('pattern')] }],
+  rules: [{ id: evil('rule'), kind: 'forbid', from: 'h', to: 'ext:' + evil('target'), description: evil('why') }],
   assign: { ['F:' + evil('module') + ':' + evil('path') + '/1.java']: 'h', ['F:' + evil('module') + ':' + evil('path') + '/2.java']: 'g' } }] };
 
 const file = (name, data) => ({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
@@ -42,16 +43,16 @@ async function harmless(page, where) {
 }
 
 for (const inView of [false, true]) {
-  test(`QR-007: markup in names runs nothing and shows as text ${inView ? 'in a view with groups' : 'in the physical structure'}`, async ({ page }) => {
+  test(`QR-007: markup in names runs nothing and shows as text ${inView ? 'in a view with groups' : 'in the physical structure'}`, async ({ page }, info) => {
     page.on('dialog', d => d.accept());
-    await page.goto(page_('fixture.html'));
-    await page.setInputFiles('#file', file(evil('upload') + '.json', model()));
     if (inView) {
-      await page.click('#viewMenu summary');
-      await page.setInputFiles('#viewFile', file('views.json', views));
+      await openModel(page, info, model(), views);
       await expect(page.locator('#viewSel')).toHaveValue('v');
       await expect(row(page, evil('group'))).toHaveCount(1);
+      await expect(page.locator('#pbody .rule')).toContainText(evil('why'));
     } else {
+      await page.goto(page_('fixture.html'));
+      await page.setInputFiles('#file', file(evil('upload') + '.json', model()));
       await page.selectOption('#viewSel', '');
     }
     await harmless(page, 'model');

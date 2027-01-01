@@ -24,17 +24,24 @@ const views = () => ({ version: 1, current: 'v', views: [{ id: 'v', name: 'V', r
   groups: [{ id: 'g', name: 'G', color: '#3366cc' }] }] });
 const file = data => ({ name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
 
-// Opens the model and the views, then shows, hovers and selects every row and the first arc. Returns what the page said.
+const BUILD = process.env.DEPVIEWER_BUILD || path.resolve(__dirname, '../../build');
+
+// Opens the model, with the views if there are some, then shows, hovers and selects every row and the first arc. Returns what the page said.
 async function visit(page, data, v) {
   const said = [];
   page.on('dialog', x => { said.push(x.message()); return x.accept(); });
-  await page.goto(page_('fixture-bare.html'));
-  await page.setInputFiles('#file', file(data));
-  await expect.poll(async () => said.length > 0 || await page.locator('#title').textContent() === 't').toBe(true);   // refused or shown
   if (v) {
-    await page.setInputFiles('#viewFile', file(v));
-    await expect(page.locator('#viewFile')).toHaveValue('');
+    // The core refuses some of these views, so they are put into the page past it.
+    const json = x => JSON.stringify(x).replace(/</g, '\\u003c');
+    const html = fs.readFileSync(path.join(BUILD, 'fixture-bare.html'), 'utf8')
+      .replace(/^const EMBEDDED = [^]*?;\nconst EMBEDDED_VIEWS = .*$/m, () => `const EMBEDDED = ${json(data)};\nconst EMBEDDED_VIEWS = ${json(v)};`);
+    await page.route('http://localhost/crafted.html', route => route.fulfill({ contentType: 'text/html', body: html }));
+    await page.goto('http://localhost/crafted.html');
+  } else {
+    await page.goto(page_('fixture-bare.html'));
+    await page.setInputFiles('#file', file(data));
   }
+  await expect.poll(async () => said.length > 0 || await page.locator('#title').textContent() === 't').toBe(true);   // refused or shown
   await page.locator('#levels button').last().click();
   await page.evaluate(() => {
     const over = e => e.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
@@ -103,7 +110,7 @@ test('QR-007: markup in the ids, rules and violations of a view runs nothing', a
 });
 
 test('QR-007: a page whose own model is refused says why', async ({ page }, info) => {
-  const said = [], html = fs.readFileSync(path.join(process.env.DEPVIEWER_BUILD || path.resolve(__dirname, '../../build'), 'fixture-bare.html'), 'utf8');
+  const said = [], html = fs.readFileSync(path.join(BUILD, 'fixture-bare.html'), 'utf8');
   expect(html).toContain('"k":"interface"');
   fs.writeFileSync(info.outputPath('page.html'), html.replace('"k":"interface"', '"k":"struct"'));
   page.on('dialog', x => { said.push(x.message()); return x.accept(); });
@@ -135,16 +142,3 @@ for (const [color, want] of [['teal', 'rgb(0, 128, 128)'], ['#abc', 'rgb(170, 18
     await visit(page, model(), v);
     expect(await colorOf(page)).toBe(want);
   });
-
-test('FR-026: importing a second file keeps the views of the first, also after a reload', async ({ page }) => {
-  const view = id => ({ version: 1, current: 'gone', views: [{ id, name: id, groups: [], assign: {} }] });
-  const ids = () => page.locator('#viewSel option').evaluateAll(l => l.map(o => o.value));
-  await page.goto(page_('fixture-bare.html'));
-  for (const id of ['mine', 'other']) {
-    await page.setInputFiles('#viewFile', file(view(id)));
-    await expect(page.locator('#viewSel')).toHaveValue(id);
-  }
-  expect(await ids()).toEqual(['', 'mine', 'other']);
-  await page.reload();
-  expect(await ids()).toEqual(['', 'mine', 'other']);
-});

@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { page_, row, openPhysical, tree } = require('./helpers');
+const { page_, row, openPhysical, tree, openModel } = require('./helpers');
 
 const build = process.env.DEPVIEWER_BUILD || path.resolve(__dirname, '../../build');
 const model = () => JSON.parse(fs.readFileSync(path.join(build, 'fixture.json'), 'utf8'));
@@ -35,7 +35,7 @@ test('FR-160: Open… refuses a model with a higher format, names both numbers a
   expect(await refused(page, noKey)).toBe('Could not read other.json: node 3 needs a "key" that is a non-empty string');
 });
 
-test('FR-160: a key changed by hand in the model is the key the viewer uses', async ({ page }) => {
+test('FR-160: a key changed by hand in the model is the key the viewer uses', async ({ page }, info) => {
   const own = 'F:fixture:src/main/java/com/example/domain/Order.java', data = model();
   data.nodes.find(n => n.key === own).key = 'F:fixture:changed';
   const views = { version: 1, views: [{ id: 'v', name: 'V', groups: [{ id: 'a', name: 'Alpha', color: '#3366cc' }, { id: 'b', name: 'Beta', color: '#cc6633' }],
@@ -45,11 +45,8 @@ test('FR-160: a key changed by hand in the model is the key the viewer uses', as
     const rows = await tree(page);
     return rows.slice(0, rows.findIndex(r => r.startsWith('Order.java@'))).filter(r => r.endsWith('@0')).pop();
   };
-  await page.goto(page_('fixture-ts.html') + '?level=2');
-  await page.setInputFiles('#file', asFile('changed.json', data));
+  await openModel(page, info, data, { ...views, current: 'v' }, { query: '?level=2' });
   await expect(row(page, 'Order.java')).toHaveCount(1);
-  await page.click('#viewMenu summary');
-  await page.setInputFiles('#viewFile', asFile('views.json', views));
   await expect(page.locator('#viewSel')).toHaveValue('v');
   expect(await groupOf()).toBe('Alpha@0');
 });

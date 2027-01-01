@@ -72,7 +72,7 @@ function rowHTML(n) {
   if (isMatch(n)) cls.push('match');
   if (n === hit) cls.push('now');
   const open = st.expanded.has(n.key), has = n.sorted.length > 0;
-  const drag = curView() && (assignTarget(n) || n.k === 'group') && st.editing !== n.key ? ' draggable="true"' : '';
+  const drag = drafting() && curView() && (assignTarget(n) || n.k === 'group') && st.editing !== n.key ? ' draggable="true"' : '';
   const bar = n.cyc && !inRules() ? `--bar:${n.anc.filter(a => a.k === 'group').length * 6}px;` : '';
   const style = `${bar}--room:${Math.ceil(nameRoom(n))}px;top:${n.row * H}px;padding-left:${rowX(n)}px${n.group ? `;--gc:${safeColor(n.group.color)}` : ''}`;
   const name = shortName(n), cut = name !== n.n;
@@ -81,8 +81,8 @@ function rowHTML(n) {
   let body;
   if (n.k === 'group') {
     body = (st.editing === n.key ? `<input class="gname" value="${esc(n.n)}" spellcheck="false" aria-label="Name of the group">` : nm) + note +
-      (n.children.length ? '' : `<span class="metric hint" aria-hidden="true">empty${phone() ? '' : ' — drag packages, files or types here'}</span>`) +
-      `<span class="gact" aria-hidden="true"><button tabindex="-1" data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button tabindex="-1" data-act="rename" title="Rename group">Rename</button><button tabindex="-1" data-act="delete" title="Delete group">Delete</button></span>`;
+      (n.children.length ? '' : `<span class="metric hint" aria-hidden="true">empty${phone() || !drafting() ? '' : ' — drag packages, files or types here'}</span>`) +
+      (!drafting() ? '' : `<span class="gact" aria-hidden="true"><button tabindex="-1" data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button tabindex="-1" data-act="rename" title="Rename group">Rename</button><button tabindex="-1" data-act="delete" title="Delete group">Delete</button></span>`);
   } else {
     const metric = st.sort === 'loc' ? n.loc : st.sort === 'elems' ? n.elems : '';
     body = nm + note + (metric !== '' ? `<span class="metric" aria-hidden="true">${metric}</span>` : '');

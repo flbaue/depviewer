@@ -91,8 +91,28 @@ async function openChecked(page, info, { rules, model, accept, query = '', name 
   await page.route(`http://localhost/${name}.html*`, route => route.fulfill({ path: at('.html') }));
   await page.goto(`http://localhost/${name}.html${query}`);
 }
+// Opens a page the scanner writes from a model and an architecture file, both as data. The viewer file has no other way
+// to get views (FR-156).
+async function openModel(page, info, model, views, { query = '', name = 'model' } = {}) {
+  const at = f => info.outputPath(name + f);
+  fs.writeFileSync(at('.json'), JSON.stringify(model));
+  fs.writeFileSync(at('.rules.json'), JSON.stringify(views));
+  const r = spawnSync(path.join(build, 'depviewer-go'), ['check', '--allow-incomplete', '--model', at('.json'), '--rules', at('.rules.json'), '--out', at('.html')],
+    { cwd: root, env: { ...process.env, DEPVIEWER_HOME: root }, encoding: 'utf8', timeout: 20000 });
+  expect([0, 1], r.stderr).toContain(r.status);
+  await page.route(`http://localhost/${name}.html*`, route => route.fulfill({ path: at('.html') }));
+  await page.goto(`http://localhost/${name}.html${query}`);
+}
+// The fixture with the view of test/fixture-views.json, as build/fixture.html, changed by the scenario.
+function openViews(page, info, change, query = '') {
+  const views = JSON.parse(fs.readFileSync(path.join(root, 'test/fixture-views.json'), 'utf8'));
+  change(views.views[0]);
+  return openModel(page, info, JSON.parse(fs.readFileSync(path.join(build, 'fixture.json'), 'utf8')), views, { query, name: 'views' });
+}
+// The group the details name for the selected element.
+const groupText = page => page.locator('#pbody .kv > span:text-is("Group") + span');
 // Changes of the architecture file that several requirements name.
 const noCycleRule = v => { v.rules = v.rules.filter(r => r.id !== 'no-pkg-cycles'); };
 const strict = v => { noCycleRule(v); v.rules.find(r => r.id === 'layering').strict = true; };
 
-module.exports = { byName, openChecked, noCycleRule, strict, page_, row, reach, openPhysical, arcList, clickArc, tree, iconText };
+module.exports = { byName, openChecked, openModel, openViews, groupText, noCycleRule, strict, page_, row, reach, openPhysical, arcList, clickArc, tree, iconText };

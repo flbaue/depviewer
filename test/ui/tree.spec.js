@@ -2,7 +2,11 @@
 // build/fixture-long.html: a copy with a file name of 77 characters and a method signature of 90
 // (test/gen_long_names.py). build/fixture-flutter.html: a project with two modules.
 const { test, expect } = require('@playwright/test');
-const { page_, row, openPhysical, arcList, tree, iconText } = require('./helpers');
+const { page_, row, openPhysical, arcList, tree, iconText, openModel } = require('./helpers');
+const { endAll } = require('./editing');
+const { VIEWS, open, emptyViews } = require('./drafts');
+
+test.afterEach(endAll);
 
 const names = async page => (await tree(page)).map(n => n.split('@')[0]);
 const pins = page => page.locator('#pins .pin .nm').allTextContents();
@@ -31,8 +35,8 @@ test('FR-133: no group contains the row of the only module, and code without a g
   expect((await tree(page))[0]).toBe('fixture@0');
 });
 
-test('FR-133: assigning the only module moves all its code into the group', async ({ page }) => {
-  await page.goto(page_('fixture.html'));
+test('FR-133: assigning the only module moves all its code into the group', async ({ page }, info) => {
+  await open(page, info, { rules: VIEWS });
   await row(page, 'fixture').locator('.nm').click();
   await page.locator('#pbody select[data-assign]').selectOption({ label: 'Infrastructure' });
   expect(await names(page)).not.toContain('Not in a group');
@@ -53,17 +57,13 @@ test('FR-133: assigning the only module moves all its code into the group', asyn
   expect(await names(page)).toContain('Not in a group');
 });
 
-test('FR-133: modules without a group form no cycle through the row "Not in a group"', async ({ page }) => {
+test('FR-133: modules without a group form no cycle through the row "Not in a group"', async ({ page }, info) => {
   // left → grouped → right: no cycle, although left and right stand under the same row.
   const model = { title: 'three', nodes: ['left', 'mid', 'right'].flatMap((m, i) => [
     { n: m, k: 'module' }, { n: m, k: 'package', p: i * 3, q: m }, { n: m + '.go', k: 'file', p: i * 3 + 1, path: m + '.go' }]),
   edgeKinds: ['uses'], edges: [[2, 5, 0, 1, [1]], [5, 8, 0, 1, [1]]] };
   const views = { views: [{ id: 'v', name: 'V', groups: [{ id: 'g', name: 'Grouped', color: '#3366cc' }], assign: { 'R:mid': 'g' } }] };
-  const json = (name, data) => ({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
-  await page.goto(page_('fixture-bare.html'));
-  await page.setInputFiles('#file', json('m.json', model));
-  await page.setInputFiles('#viewFile', json('v.json', views));
-  await expect(page.locator('#viewSel')).toHaveValue('v');
+  await openModel(page, info, model, { ...views, current: 'v' });
   await expect(row(page, 'Not in a group')).toHaveCount(1);
   await expect(page.locator('#stats')).toContainText('no cycles');
   await row(page, 'Not in a group').locator('.tog').click();
@@ -253,8 +253,6 @@ test('FR-133: the full name shows on hover, on keyboard focus, in the details an
   await page.mouse.move(1, 1);
   await page.locator('#find').focus();
   await page.keyboard.press('Tab');
-  await expect(page.locator('#rows')).not.toBeFocused(); // the header comes first
-  await page.keyboard.press('Tab');
   await expect(page.locator('#rows')).toBeFocused();
   for (let i = 0; i < 80 && !await file.evaluate(e => e.classList.contains('act')); i++) await page.keyboard.press('ArrowDown');
   await expect(full).toBeVisible();
@@ -288,9 +286,9 @@ test('FR-133: the keyboard focus shows the full name while the mouse rests on th
   await expect(full).toBeHidden();
 });
 
-test('FR-133: a file dropped on the group that stays visible at the top is assigned to it', async ({ page }) => {
+test('FR-133: a file dropped on the group that stays visible at the top is assigned to it', async ({ page }, info) => {
   await page.setViewportSize({ width: 1400, height: 420 });
-  await page.goto(page_('fixture.html') + '?level=4');
+  await open(page, info, { rules: VIEWS }, '&level=4');
   await scrollTo(page, 'total()', 2);
   await expect.poll(() => pins(page)).toEqual(['Domain', 'Order.java']);
   const file = page.locator('#rows .row', { has: page.locator('.nm', { hasText: /^OrderService\.java$/ }) });
@@ -314,8 +312,8 @@ test('FR-133: in a narrow window the captions stand in one row and still name si
   expect((await page.locator('#caps').boundingBox()).height).toBeLessThan(30);
 });
 
-test('FR-133: the help is folded, stays as the user left it, and the guide has a button New group', async ({ page }) => {
-  await page.goto(page_('fixture-bare.html'));
+test('FR-133: the help is folded, stays as the user left it, and the guide has a button New group', async ({ page }, info) => {
+  await open(page, info, emptyViews(info));
   const help = page.locator('#pbody details.fold');
   await expect(help).not.toHaveAttribute('open', '');
   await expect(page.locator('#pbody .guide')).toContainText('Grey arcs on the left point down, blue ones on the right point up');

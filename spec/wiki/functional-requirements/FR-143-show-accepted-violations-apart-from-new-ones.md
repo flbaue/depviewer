@@ -4,8 +4,8 @@ type: functional-requirement
 title: Show accepted violations apart from new ones
 status: draft
 created: 2026-12-22
-updated: 2026-12-23
-sources: ["[[SRC-066-chat-redesign-of-the-viewer]]"]
+updated: 2027-01-01
+sources: ["[[SRC-066-chat-redesign-of-the-viewer]]", "[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -17,7 +17,7 @@ lane: backbone
 order: 31
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-23T17:25:26Z"
+delivery-checked: "2027-01-01T06:19:24+00:00"
 ---
 
 # Show accepted violations apart from new ones
@@ -28,7 +28,7 @@ delivery-checked: "2026-12-23T17:25:26Z"
 
 ## Requirement
 
-With `--baseline`, the core marks each accepted violation in the viewer file ([[FR-039-accept-existing-violations-in-a-baseline]]). Like the other results of a scan, the mark goes into no export and no browser storage.
+With `--baseline`, the core marks each accepted violation in the viewer file ([[FR-039-accept-existing-violations-in-a-baseline]]). Like the other results of a scan, the mark goes into no export.
 
 In the focus Rules, red means new. An accepted violation keeps the normal colour of its arc and gets no label. The panel lists it after the new ones. An arc that holds a new and an accepted violation is drawn by the new one.
 
