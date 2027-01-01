@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery: outdated
-delivery-checked: "2026-12-26T05:35:31+00:00"
+delivery: implemented
+delivery-checked: "2027-01-01T04:17:06+00:00"
 ---
 
 # Open a project in edit mode
