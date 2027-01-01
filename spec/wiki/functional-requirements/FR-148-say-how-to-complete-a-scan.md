@@ -4,8 +4,8 @@ type: functional-requirement
 title: Say how to complete a scan
 status: review
 created: 2026-12-23
-updated: 2026-12-26
-sources: ["[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]]"]
+updated: 2027-01-01
+sources: ["[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]", "[[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]]", "[[SRC-078-chat-the-built-steps-of-m13-to-revisit]]"]
 related: ["[[FR-145-report-the-gaps-of-a-scan-in-check]]", "[[DT-026-complete]]", "[[FR-147-use-the-project-s-toolchain-on-every-scan]]", "[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]", "[[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]", "[[CC-002-extractor-contract]]", "[[ISS-087-java-loses-common-references-to-kotlin-declarations]]", "[[ISS-194-jvm-extractor-catches-only-failed-exception]]", "[[ISS-216-five-delivered-requirements-marked-outdated-by-related-only]]"]
 tags: [functional-requirement]
 stereotype: prose
@@ -46,7 +46,7 @@ For every skipped input and every language with errors, the gaps that [[FR-145-r
 
 - **Terminal.** Every scan prints one note per cause and module, with the suggestion.
 - **JSON.** Each skipped input and each language with errors in `gaps` carries its causes, each with `code`, `message` and `fix`. The reports of `query` get the same `gaps` as those of `check`, so MCP has them too.
-- **Viewer.** The tooltip of the *incomplete* mark names the causes and what to try. The section Scan of the overview has the same text, so that it can be read without a mouse, and lists each skipped module with its language, the reason and what to try ([[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]]).
+- **Viewer.** The tooltip of the *incomplete* mark names the causes and what to try. The section Scan of the overview has the same text, so that it can be read without a mouse, and lists each skipped module with its language, the reason and what to try ([[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]]). It lists each cause once, with the languages, their errors and the modules it concerns. The mark in the header says how many causes there are and leads to the list ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
 - **Docs.** A page "Incomplete results" explains each code. `docs/agents.md` tells agents that no violations on an incomplete scan prove nothing, to try the fix and scan again, and otherwise to report the gap. The code `java-kotlin-references` of v0.6 is gone, because `javac` now knows the project's Kotlin code ([[FR-052-analyse-kotlin-with-the-kotlin-compiler]]).
 
 When a library or package is missing, the other errors of a file that uses it count towards that cause. The same goes for a file that uses skipped Kotlin code. A file that uses none keeps `other-errors`.
@@ -71,6 +71,8 @@ depviewer only suggests a command and never runs it ([[CON-015-a-scan-uses-the-p
 - [x] It lists each skipped module with its language, the reason and what to try, also when nothing of that language was scanned.
 - [x] It names no cause and no skipped module for a complete scan, and shows HTML in a name as text.
 - [x] A check fails when a code of the core is missing in the docs page.
+- [ ] In the fixture, where Java and Kotlin miss the same library, the section Scan lists that cause once, with both languages and what to try.
+- [ ] The mark in the header names the number of causes. Choosing it, also with the keyboard, shows the list and moves the focus there.
 
 ## Hierarchy
 

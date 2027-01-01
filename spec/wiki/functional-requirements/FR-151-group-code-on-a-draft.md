@@ -4,8 +4,8 @@ type: functional-requirement
 title: Group code on a draft
 status: draft
 created: 2026-12-23
-updated: 2026-12-26
-sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
+updated: 2027-01-01
+sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]", "[[SRC-078-chat-the-built-steps-of-m13-to-revisit]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery: implemented
+delivery: outdated
 delivery-checked: "2026-12-26T18:36:16+00:00"
 ---
 
@@ -31,7 +31,9 @@ Trying a structure must be quick, and the effect of each step visible, without t
 The app edits the [[DT-033-draft]] with the controls the viewer had: create, rename, duplicate and delete views, create and nest groups ([[FR-022-create-views-and-nested-groups]]), assign code by dragging ([[FR-023-assign-code-to-groups]]) and in the details ([[FR-137-assign-code-to-a-group-from-the-details]]), types included ([[FR-132-group-types-independently-in-the-viewer]]), and edit a group's patterns, one selector per line ([[FR-087-edit-patterns-in-the-viewer]]).
 
 - **The core decides.** After each change it resolves the patterns and groups and checks the rules on the scanned model, without a new scan ([[CON-005-selectors-are-resolved-only-in-the-scanner-core]]). The app shows the new groups and violations, and how many violations the change added or removed.
-- **A line that is no selector** is named and not taken into the draft.
+- **The effect next to the choice.** When the last step changed the selected element or group and added or removed violations, the details show how many, the rules, the new violations and *Undo*, whether the step was a choice in the details or a drag. The next step or selection takes this away. Rows that were open stay open ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
+- **A new group** is selected once it has its name. While a group is empty, its details offer the code that is in no group, each with *Add*, 20 entries at a time. After the first one the list stays until the user selects something else ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
+- **A line that is no selector** is named and not taken into the draft. When only the word before the colon is wrong, as in `pkg:com.example.notify`, the app suggests the line with the right word, and *Use it* takes it. *Save* names the lines it left out ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
 - **Undo and redo** work step by step back to the last opened or saved state. *Discard* returns to that state at once.
 - **Leaving** the page with unsaved changes asks first. Reloading the page keeps the draft. Ending the process loses it.
 
@@ -52,6 +54,10 @@ The maintainer decided on 2026-12-26, when the plan was approved:
 - [x] Three changes and three undos give the opened state, and a redo brings the first change back.
 - [x] After a change, a reload of the page shows the draft, and the architecture file is byte-identical.
 - [x] With the keyboard alone, a user assigns a package to a new group and undoes it.
+- [ ] In the fixture, after `com.example.notify` goes to Domain, its details show the added violations, the rules they break and *Undo*, both after a choice in the details and after a drag. The packages that were open stay open. Selecting another element takes the effect away.
+- [ ] After a new group gets its name, its details show. They list the code in no group, and *Add* puts an entry into the group. A group with content that the user selects has no such list.
+- [ ] `pkg:com.example.notify` in the patterns of a group suggests `package:com.example.notify`, and *Use it* places the package. `com.example.notify` is named as wrong without a suggestion.
+- [ ] *Save* with a wrong line in a field names the group and the line, and the file does not have it.
 
 ## Hierarchy
 
