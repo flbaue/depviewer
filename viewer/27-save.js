@@ -7,7 +7,13 @@
 
 // The page's part of an answer: what the server says about saving.
 function takeAnswer(what, r) {
-  if (r.saved) effect = ` Saved to ${r.saved}.`;
+  if (r.saved) { effect = ` Saved to ${r.saved}.`; problem = leftOut(); }
   if (r.gone) showStrip('gone', '', r.gone);
   else if (/^save/.test(what)) { if (r.problem && r.edit) { problem = ''; showStrip('save', r.problem); } else hideStrip('save', 'gone', 'changed', 'broken'); }
+}
+
+// The lines of patterns that are no selectors: the file does not have them.
+function leftOut() {
+  const lines = V.views.flatMap(v => v.groups.flatMap(g => wrongIn(v, g).map(({ line, at }) => `line ${at} in the patterns of ${g.name}${v.id === V.current ? '' : ` in ${v.name}`} (${line})`)));
+  return lines.length ? `Not in the file: ${lines.join(', ')}.` : '';
 }

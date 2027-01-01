@@ -47,8 +47,13 @@ how many violations the step added and removed. Violations the baseline accepts 
 - **Undo, Redo:** also with Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac), step by step back to the architecture as it was
   opened or last saved. *Discard changes* goes back at once, and *Redo* leads forth again. A start is a step too. Choosing another
   view is none. A change you make before the page shows the undo is not taken, and the page says so.
+- **The effect of a step** also shows in the details, when the step changed the selected element or group: the rules,
+  the new violations and *Undo*. The next step or selection takes it away.
+- **A new group** is selected once it has its name, unless you make it in the details of an element. While it is empty,
+  its details list the code in no group, each with *Add*. Adding a package takes along everything inside it.
 - **Patterns** of a group count once you leave the field. A line that is no selector is named and stays out of the
-  draft. The other lines count.
+  draft. The other lines count. For a wrong word, as in `pkg:com.example`, *Use it* takes the suggested line. *Save*
+  names the lines it left out.
 - **Reload and leave:** a reload shows the draft. The browser asks before you reload or leave with unsaved changes.
   Ending `depviewer edit` loses what is not saved.
 - **Two tabs** share one draft. A step in a tab that shows an old state is not taken, and the tab then shows the draft.

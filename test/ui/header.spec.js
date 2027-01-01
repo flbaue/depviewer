@@ -90,8 +90,7 @@ test('FR-134: deleting the last group at the depth Groups shows the packages', a
   await page.keyboard.press('Enter');
   await depth(page, 'Groups').click();
   expect(await tree(page)).toEqual(['Group 1@0', 'Not in a group@0']);
-  await row(page, 'Group 1').locator('.nm').click();
-  await page.locator('#pbody [data-act=delete]').click();
+  await page.locator('#pbody [data-act=delete]').click();   // a new group is selected
   await expect(depth(page, 'Packages')).toHaveAttribute('aria-pressed', 'true');
   await expect(row(page, 'domain')).toHaveCount(1);
 });

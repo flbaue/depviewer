@@ -40,8 +40,7 @@ test('FR-087: a new group without an architecture file gets patterns, and the ex
   await page.locator('#addGroup').click();
   await page.keyboard.type('Mine');
   await page.keyboard.press('Enter');
-  await select(page, 'Mine');
-  await field(page).fill('package:' + NOTIFY);
+  await field(page).fill('package:' + NOTIFY);   // a new group is selected
   await leave(page);
   await expect.poll(() => groupOf(page, NOTIFY)).toBe('Mine');
   const file = await exported(page);

@@ -68,6 +68,7 @@ test('FR-094: in edit mode without a view the guide explains the first group, wh
   await expect(guide(page)).toBeVisible();
   await page.click('#addGroup');
   await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');   // from the details of the new group to the overview
   await expect(page.locator('#pbody .fold')).toContainText('You are in the view');
   await expect(guide(page)).toHaveCount(0);
 });

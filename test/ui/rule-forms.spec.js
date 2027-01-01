@@ -335,8 +335,7 @@ test('FR-152: the question about a group closes when a discard takes the group a
   await page.keyboard.type('Zed');
   await page.keyboard.press('Enter');
   await expect(text(page)).toContainText('Not saved.');
-  await select(page, 'Zed');
-  await press(page, 'May only depend on…');
+  await press(page, 'May only depend on…');   // a new group is selected
   await put(page);
   await expect(listed(page, 'zed-only')).toBeVisible();
   await select(page, 'Zed');
@@ -364,6 +363,7 @@ test('FR-152: a changed form is left only when the user agrees, and a save besid
   await page.keyboard.type('Zed');
   await page.keyboard.press('Enter');
   await expect(text(page)).toContainText('Not saved.');
+  await press(page, 'Overview');   // from the details of the new group
   await press(page, 'Edit layering');
   await button(page, 'Save').click();
   await expect(text(page)).toContainText('Saved to');

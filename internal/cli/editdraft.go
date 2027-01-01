@@ -55,7 +55,7 @@ func (a *editApp) do(s edit.Step) (string, error) {
 		return a.try(s)
 	}
 	a.refreshBaseline()
-	before := a.show()
+	was, before := a.run(), a.show()
 	state := jsonv.NewObject()
 	err := a.step(s, state)
 	if err != nil && !answers(err) {
@@ -74,12 +74,42 @@ func (a *editApp) do(s edit.Step) (string, error) {
 		state.Set("problem", err.Error())
 	} else {
 		state.Set("added", float64(more(now.open, before.open))).Set("removed", float64(more(before.open, now.open)))
+		a.setRules(s, state, was, before, now)
 	}
 	text := jsonv.Write(state)
 	if s.Scan != a.scans { // the page shows another model, also in a tab that did not ask for the scan
 		text = `{"model":` + a.model.text + "," + text[1:]
 	}
 	return text, err
+}
+
+// setRules says which rules a step of the page changed the violations of, and where the new violations are.
+func (a *editApp) setRules(s edit.Step, state *jsonv.Object, was *draftState, before, now *shownDraft) {
+	if s.What != "draft" || a.run() == was {
+		return
+	}
+	type rule struct{ view, id string }
+	var order []rule
+	counts := map[rule][2]int{}
+	count := func(vs []*arch.Violation, i int) {
+		for _, v := range vs {
+			r := rule{v.View, v.Rule}
+			c, known := counts[r]
+			if !known {
+				order = append(order, r)
+			}
+			c[i]++
+			counts[r] = c
+		}
+	}
+	fresh := beyond(now.notAccepted(), before.notAccepted())
+	count(fresh, 0)
+	count(beyond(before.notAccepted(), now.notAccepted()), 1)
+	rules := make([]any, len(order))
+	for i, r := range order {
+		rules[i] = jsonv.NewObject().Set("view", r.view).Set("rule", r.id).Set("added", float64(counts[r][0])).Set("removed", float64(counts[r][1]))
+	}
+	state.Set("rules", rules).Set("places", placeList(arch.Places(fresh, a.model.graph)))
 }
 
 // answers tells whether a refusal comes with the draft as it is.

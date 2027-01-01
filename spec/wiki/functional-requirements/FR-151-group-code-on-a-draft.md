@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery: outdated
-delivery-checked: "2026-12-26T18:36:16+00:00"
+delivery: implemented
+delivery-checked: "2027-01-01T19:06:36+00:00"
 ---
 
 # Group code on a draft
@@ -32,7 +32,7 @@ The app edits the [[DT-033-draft]] with the controls the viewer had: create, ren
 
 - **The core decides.** After each change it resolves the patterns and groups and checks the rules on the scanned model, without a new scan ([[CON-005-selectors-are-resolved-only-in-the-scanner-core]]). The app shows the new groups and violations, and how many violations the change added or removed.
 - **The effect next to the choice.** When the last step changed the selected element or group and added or removed violations, the details show how many, the rules, the new violations and *Undo*, whether the step was a choice in the details or a drag. The next step or selection takes this away. Rows that were open stay open ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
-- **A new group** is selected once it has its name. While a group is empty, its details offer the code that is in no group, each with *Add*, 20 entries at a time. After the first one the list stays until the user selects something else ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
+- **A new group** is selected once it has its name. One made from the details of an element leaves the element selected, as in [[FR-137-assign-code-to-a-group-from-the-details]]. While a group is empty, its details offer the code that is in no group, each with *Add*, 20 entries at a time. After the first one the list stays until the user selects something else ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
 - **A line that is no selector** is named and not taken into the draft. When the word before the colon is an abbreviation or a typo of `module`, `package`, `path`, `type` or `ext`, as in `pkg:com.example.notify`, the app suggests the line with the right word, and *Use it* takes it. Other wrong lines get no suggestion. *Save* names the lines it left out ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
 - **Undo and redo** work step by step back to the last opened or saved state. *Discard* returns to that state at once.
 - **Leaving** the page with unsaved changes asks first. Reloading the page keeps the draft. Ending the process loses it.
