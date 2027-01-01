@@ -5,12 +5,13 @@
 // rules of a deleted group take the place of the panel's content (23-ruleforms.js). While the form of a rule is open, the core
 // checks that rule alone, and the tree shows what it breaks. The rule reaches the draft only with "Put into the draft".
 
-// { screen: 'kinds' | 'rule' | 'delete' | 'accept' (24-accept.js), view, back: the selection to come back to, from: the button that opened it }
+// { screen: 'kinds' | 'rule' | 'delete' | 'accept' (24-accept.js) | 'changes' | 'change' (27-changes.js), view, back: the selection to come back to, from: the button that opened it }
 // 'rule': foundId: the id the rule had when it was checked, notice: what the user must know first, rule, old: as it is in the draft or null, was: its id, found: { count, accepted, violations } or { problem }, and what
 // the user did: dirty, tried (to put it into the draft), typing (`from` or `to`, for external code), ext (its text), more, all.
 // 'delete': gid, answers: the index of a rule -> 'change' or 'drop'.
 let form = null;
 const formOn = () => {
+  if (form && reviewing() && drafting()) form.view = V.current;   // a list is about all views
   if (form && (!drafting() || form.view !== V.current || form.screen === 'delete' && !curView().groups.some(g => g.id === form.gid))) form = null;   // another view or model, or no group
   return !!form;
 };
@@ -136,8 +137,9 @@ function openForm(f) {
 const openRule = (rule, old = null, from) => openForm({ screen: 'rule', rule, old, was: old ? old.id : null, ext: 'ext:', ...(from === undefined ? {} : { from }) });
 const newRule = (rule, from) => openRule({ ...rule, id: freshId(rule.id) }, null, from);
 function closeForm(pick = null) {
-  const from = form && form.from;
+  const from = form && form.from, then = form && form.then;   // then: the entry of a list that led to the form of a rule
   form = null; st.pick = pick; entry = null;
+  if (then) return openForm(then);
   refresh(); showDraft();
   const b = from && [...pbody.querySelectorAll('[data-r]')].find(x => x.dataset.r === from);
   if (b) b.focus(); else focusHeading();

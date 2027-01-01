@@ -19,6 +19,12 @@ type Change struct {
 	Details    []Detail
 	Values     string // what the versions have, also where the text does not show it
 
+	Fields []Field // what differs, as the versions have it
+
+	in         string // the view it is in or is itself, by its id in the list, "" for a field of the file
+	item       string // the group or rule, by its id in the list
+	whole      bool   // one version does not have the view, so it is one entry
+	entry      any    // the object itself, in the file, or in base when the file has it no more
 	undo, take func() // drop what the draft changed in the entry, and take the file's version
 }
 
@@ -99,6 +105,7 @@ func (c *Comparison) fields() {
 		root := func(o *jsonv.Object) version { return version{o, &viewParts{}} } // no view: its lists stand in full
 		c.add(&Change{Kind: "field", Name: k, What: happened(c.base.Has(k), c.theirs.Has(k)), Both: b != m,
 			Details: []Detail{detail("value", k, root(c.base), root(c.theirs), root(c.mine), b != m)},
+			Fields:  []Field{fieldOf(k, c.base, c.theirs)},
 			Values:  values(b != m, b, t, m),
 			take:    func() { setAs(c.out, k, c.theirs) }})
 	}
@@ -116,8 +123,9 @@ func (c *Comparison) view(id string, base, mine, theirs any) {
 	}
 	c.add(&Change{ID: "view " + id, Kind: "view", Name: c.viewName(id), What: happened(b != "", t != ""), Both: b != m,
 		Details: details(version{base, nil}, version{theirs, nil}, version{mine, nil}, b != m),
-		Values:  values(b != m, b, t, m),
-		take:    func() { c.views.set(id, theirs) }})
+		Fields:  fieldsBetween("view", base, theirs), in: id, whole: true, entry: either(theirs, base),
+		Values: values(b != m, b, t, m),
+		take:   func() { c.views.set(id, theirs) }})
 }
 
 // viewName is the name of a view in the file, else in the version before.
@@ -239,12 +247,14 @@ func (l *itemList) names() any {
 	return asText(names, nil)
 }
 
-func (l *itemList) ids() any {
+func (l *itemList) ids() any { return asText(l.idValues(), nil) }
+
+func (l *itemList) idValues() []any {
 	ids := make([]any, len(l.order))
 	for i, id := range l.order {
 		ids[i] = fieldsOf(l.at[id]).Get("id")
 	}
-	return asText(ids, nil)
+	return ids
 }
 
 // addOrder adds the order of a list in the three versions.
@@ -256,6 +266,7 @@ func (x *Change) addOrder(what string, b, t, m *itemList) {
 		d = Detail{what, b.ids(), t.ids(), m.ids()}
 	}
 	x.Details = append(x.Details, d)
+	x.Fields = append(x.Fields, Field{Name: what, Before: b.idValues(), Now: t.idValues(), Was: true, Is: true})
 }
 
 // reordered tells whether the items both lists have come in another order.

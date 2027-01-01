@@ -119,9 +119,10 @@ function announcePanel() {
 
 // Renders the panel. A control in it that had the focus keeps it. When the panel shows something else,
 // its heading gets the focus. Without the focus in the panel, the change is announced.
+const markForm = () => { document.body.classList.toggle('forming', formOn()); document.body.classList.toggle('reviewing', reviewing()); };
 let shown = '', shownPick = null, shownOrigin = null;
 function showPanel() {
-  document.body.classList.toggle('forming', formOn());
+  markForm();
   if (!formOn() || form.screen !== 'accept') hideStrip('accept');   // it belongs to that step
   $('#showResult').hidden = !rescanned || !drafting() || !st.pick && !formOn();
   if (formOn()) return paintForm();

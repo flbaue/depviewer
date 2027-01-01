@@ -6,7 +6,7 @@
 
 const rulesOf = v => v && Array.isArray(v.rules) ? v.rules.filter(r => r && typeof r === 'object') : [];
 const rulesFocus = () => st.focus === 'rules' && rulesOf(curView()).length > 0;
-const inRules = () => previewing() || formOn() && form.screen === 'accept' && rulesOf(curView()).length > 0 || rulesFocus();   // an open form shows what its rule breaks, the accept step all
+const inRules = () => previewing() || formOn() && (form.screen === 'accept' || reviewing()) && rulesOf(curView()).length > 0 || rulesFocus();   // an open form shows what its rule breaks, the accept step and the lists of changes all
 
 // The focus a view opens with, or the one the user chose, in the order it starts with.
 function startFocus(focus = 'rules') {

@@ -29,14 +29,17 @@ type editApp struct {
 	rescan   *rescan       // the scan that runs or that no page has shown yet
 	scan     func(*checkRun, io.Writer) (*checkModel, error)
 	log      io.Writer // of a rescan
+	reviewing
 }
 
-func newEditApp(r *checkRun, m *checkModel, template string) *editApp {
+func newEditApp(r *checkRun, m *checkModel, template string, since sinceOptions) *editApp {
 	first := &draftState{checkRun: r}
 	if r.arch != nil {
 		first.file = knownFile{r.arch.Text, r.arch.Root}
 	}
-	a := &editApp{model: m, template: template, steps: []*draftState{first}, excludes: excludesOf(r), scan: scanAgain, log: io.Discard}
+	a := &editApp{model: m, template: template, steps: []*draftState{first}, excludes: excludesOf(r), scan: scanAgain, log: io.Discard,
+		reviewing: reviewing{readBase: since.base, opened: first.file, kept: map[string]bool{}, lists: map[bool]*changeList{}}}
+	a.refreshBase()
 	if r.arch == nil {
 		if d := arch.NewDraft(m.graph, r.scan.exclude); d != nil {
 			a.proposal = d.Root
@@ -54,6 +57,7 @@ func (a *editApp) page() (string, error) {
 		return "", fail("viewer template not found: " + a.template)
 	}
 	a.refreshBaseline()
+	a.refreshBase()
 	// Before the model is in the page, which could have the marker in a name.
 	html = strings.Replace(html, editMarker, jsonv.Write(a.mode()), 1)
 	return fillTemplate(a.template, html, a.model.text, a.show().views, a.run().arch != nil)
@@ -78,6 +82,13 @@ func (a *editApp) mode() *jsonv.Object {
 	}
 	if r.given["baseline"] {
 		m.Set("baseline", a.baselineNow())
+	}
+	if r.arch != nil {
+		for i, name := range []string{"changes", "outside"} {
+			if s := a.states(i == 1); s != nil {
+				m.Set(name, s)
+			}
+		}
 	}
 	return m
 }

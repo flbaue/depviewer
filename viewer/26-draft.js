@@ -16,7 +16,7 @@ let firstView;           // `current` of a file imported where there is no archi
 // it would bring back what was undone, or what another tab changed.
 const replaced = () => !!(answered && answered.moved) || [asking, ...queue.map(q => q.what)].some(w => w && !keeps(w));
 // Does a step leave the views as the page has them?
-const keeps = what => what === 'draft' || /^(save|accept|rescan|changes)/.test(what);
+const keeps = what => what === 'draft' || /^(save|accept|rescan|review|leave)|^keep\/all$/.test(what);
 
 // Another model that the user opened in this page is not the project's: its groups are no draft.
 const drafting = () => !!(EDIT && D && D.own);
@@ -54,10 +54,11 @@ async function answerAll() {
       answered.moved = moved;
       if (!r.ok) { lost = lost || queue.some(q => q.what === 'draft'); queue = []; }   // the later steps build on this one
       problem = r.ok ? answered.problem ? `${capital(answered.problem)}.` : '' : r.status === 422 ? `The draft does not take this: ${answered.problem}` : `${capital(answered.problem)}.`;
-      effect = r.ok && !/^(save|accept|changes)/.test(what) ? effectText(answered) : '';
+      if (!/^review/.test(what)) effect = r.ok && !answered.needs && !/^(save|accept|leave)|^keep\/all/.test(what) ? effectText(answered) : '';
       takeAnswer(what, answered);
       takeRescan(what, answered);
       takeAccepted(what, answered, r.ok);
+      takeReview(what, answered, r.ok);
       for (const k of Object.keys(EDIT)) delete EDIT[k];
       Object.assign(EDIT, answered.edit);
     } catch (e) {
@@ -78,6 +79,7 @@ async function answerAll() {
   settle();
   triedAgain();
   showAccepted();
+  showReviewed();
   if (formOn() && form.screen === 'accept' && form.scan !== EDIT.scan) { form.scan = EDIT.scan; draftStep('accept'); }   // the numbers are those of the former scan
 }
 function effectText({ added, removed }) {
@@ -123,11 +125,12 @@ function rebuildOpen(before) {   // before: the rows that had code, when they ar
 
 function showDraft() {
   draftEl.hidden = !drafting();
-  reviewEl.hidden = !review || draftEl.hidden;
   if (draftEl.hidden) return;
   const off = (id, is) => { if (is) $(id).setAttribute('aria-disabled', 'true'); else $(id).removeAttribute('aria-disabled'); };
   const unsent = sentViews === null;
-  off('#rescan', scanning);
+  off('#rescan', scanning); off('#changes', !EDIT.changes);
+  const changes = EDIT.changes && EDIT.changes.open ? `Changes (${EDIT.changes.open} to decide)` : 'Changes';
+  if ($('#changes').textContent !== changes) $('#changes').textContent = changes;
   off('#undo', !EDIT.undo && !unsent); off('#redo', !EDIT.redo); off('#discard', !EDIT.unsaved && !unsent);
   off('#save', !!EDIT.start);
   if (asking) return;
@@ -142,7 +145,7 @@ function draftStep(what) { sendDraft(); ask(what); }
 draftEl.addEventListener('click', ev => {
   const b = ev.target.closest('button');
   if (!b || b.hasAttribute('aria-disabled')) return;
-  if (b.id === 'rescan') rescan(); else if (b.id === 'showResult') showResult(); else draftStep(b.id);
+  if (b.id === 'rescan') rescan(); else if (b.id === 'changes') openChanges(); else if (b.id === 'showResult') showResult(); else draftStep(b.id);
 });
 document.addEventListener('keydown', ev => {
   if (!drafting() || !(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.target.matches('textarea, input:not([type=checkbox], [type=radio])')) return;

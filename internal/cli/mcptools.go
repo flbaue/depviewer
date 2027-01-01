@@ -35,6 +35,8 @@ var mcpArgs = map[string]mcpArg{
 	"view":            {"string", "--view", "only this view of the architecture file"},
 	"baseline":        {"string", "--baseline", "a baseline file: the violations in it are reported as baselined"},
 	"before":          {"string", "--before", "a model from before the change: the new dependencies of a cycle are marked new"},
+	"since":           {"string", "--since", "the commit to compare with (default: the last one); with a branch, the commit where the work left it"},
+	"sinceFile":       {"string", "--since-file", "a file to compare with instead of a commit"},
 	"failOn":          {"string", "--fail-on", "which violations fail the check: error (default), warning or never"},
 	"level":           {"string", "--level", "the level of the answer: module, package, file or type"},
 	"noTests":         {"boolean", "--no-tests", "leave test code out"},
@@ -81,6 +83,11 @@ var mcpTools = []*mcpTool{
 	{name: "is_allowed", description: "Whether a dependency from the elements from selects to those to selects would break a rule of the " +
 		"architecture file, before you write it; the rules it would break with their groups or cycle, as JSON. " + gapsHint,
 		command: []string{"query", "allowed", "--format", "json"}, words: []string{"from", "to"}, options: append([]string{"rules", "view"}, queryScan...),
+		folders: "folders", failsAt: 2, readOnly: true},
+	{name: "changes", description: "Lists what changed in the architecture file since the last commit, or since another commit, branch or file: " +
+		"each view, group, rule and other field, with the violations it adds and removes, as JSON. " +
+		"Call it before you edit the file, to see what the developer changed, and after, to see what your change does. " + gapsHint,
+		command: []string{"changes", "--format", "json"}, options: []string{"since", "sinceFile", "rules", "baseline", "model", "noTests", "classpath", "classes", "title", "exclude"},
 		folders: "folders", failsAt: 2, readOnly: true},
 }
 

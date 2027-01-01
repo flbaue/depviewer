@@ -33,11 +33,11 @@ func (e *Refused) Error() string { return e.Err.Error() }
 
 // Step is one request to change the draft (spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md).
 type Step struct {
-	What string // start, draft, undo, redo, discard, save, take, accept, rescan, changes or try
-	How  string // of a start: draft or empty. Of a save: anew, when the file is gone. Of accept: write, after its numbers. Of rescan: wait for the scan that runs, or show its model
+	What string // start, draft, undo, redo, discard, save, accept, rescan, review, keep, back, take, leave or try
+	How  string // of a start: draft or empty. Of a save: anew, when the file is gone. Of accept: write, after its numbers. Of rescan: wait for the scan that runs, or show its model. Of review: file, for the changes made outside. Of keep: all
 	At   int    // the number of the state the page shows, -1 for none
 	Scan int    // the number of the model the page shows
-	Body string // of draft: the architecture as the page has it. Of take: the answers to the changes of the file. Of accept/write: which numbers. Of try: a view and a rule
+	Body string // of draft: the architecture as the page has it. Of keep, back, take and leave: an entry of a list. Of accept/write: which numbers. Of try: a view and a rule
 }
 
 // Server serves the app. Page and Do can be called at the same time.
@@ -70,7 +70,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	mux.HandleFunc("POST /save/{how}", s.step("save"))
 	mux.HandleFunc("POST /accept/{how}", s.step("accept"))
 	mux.HandleFunc("POST /rescan/{how}", s.step("rescan"))
-	for _, what := range []string{"draft", "undo", "redo", "discard", "save", "take", "accept", "rescan", "changes", "try"} {
+	mux.HandleFunc("POST /review/{how}", s.step("review"))
+	mux.HandleFunc("POST /keep/{how}", s.step("keep"))
+	for _, what := range []string{"draft", "undo", "redo", "discard", "save", "accept", "rescan", "review", "keep", "back", "take", "leave", "try"} {
 		mux.HandleFunc("POST /"+what, s.step(what))
 	}
 	mux.ServeHTTP(w, r)

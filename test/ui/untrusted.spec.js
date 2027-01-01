@@ -140,4 +140,25 @@ test('QR-007: markup in names runs nothing and shows as text while violations ar
   await harmless(page, 'the result of a scan');
   await page.locator('.rescanned').getByRole('button', { name: evil('more') }).first().click();
   await harmless(page, 'a place of the result');
+
+  await page.locator('#strip').getByRole('button', { name: 'See the changes' }).click();
+  await expect(step).toContainText(evil('renamed'));
+  await harmless(page, 'the changes of the file');
+  await step.getByRole('button', { name: 'Go through them' }).click();
+  await harmless(page, 'a change of the file');
+  await step.getByRole('button', { name: 'Leave out' }).click();
+  const added = { groups: [{ id: evil('gid'), name: evil('group'), match: ['path:' + evil('pattern')] }], rules: [{ id: evil('added'), kind: 'forbid', from: evil('gid'), to: evil('gid'), description: evil('why') }] };
+  put('architecture.json', JSON.stringify({ ...rules, [evil('field')]: evil('value'), views: [{ ...rules.views[0], groups: [...rules.views[0].groups, ...added.groups], rules: [...rules.views[0].rules, ...added.rules] }] }));
+  await step.getByRole('button', { name: 'Save' }).click();
+  for (const what of ['group', 'added', 'field']) await expect(step, what).toContainText(evil(what));
+  await harmless(page, 'the list of changes');
+  await step.locator('.chg').filter({ hasText: evil('added') }).click();
+  await expect(step).toContainText(evil('why'));
+  await harmless(page, 'an added rule');
+  await step.getByRole('button', { name: 'Take into my draft' }).click();
+  await expect(step.getByRole('alert')).toContainText(evil('group'));
+  await harmless(page, 'what has to come along');
+  await step.getByRole('button', { name: 'Take both' }).click();
+  await expect(page.locator('#draftText')).toContainText(evil('added'));
+  await harmless(page, 'a taken change');
 });

@@ -1,6 +1,6 @@
 # JSON Schemas
 
-Three [JSON Schemas](https://json-schema.org) (draft-07) describe the files depviewer reads and
+Four [JSON Schemas](https://json-schema.org) (draft-07) describe the files depviewer reads and
 writes. With the first one an editor completes and checks `architecture.json` while you type.
 
 | Schema | Describes |
@@ -8,6 +8,7 @@ writes. With the first one an editor completes and checks `architecture.json` wh
 | [architecture.schema.json](../schema/architecture.schema.json) | the architecture file ([usage](usage.md#checking-the-architecture)) |
 | [check-report.schema.json](../schema/check-report.schema.json) | the output of `depviewer check --format json` ([reports](usage.md#reports)) |
 | [query-report.schema.json](../schema/query-report.schema.json) | the output of `depviewer query --format json` |
+| [changes-report.schema.json](../schema/changes-report.schema.json) | the output of `depviewer changes --format json` ([changes](architecture-changes.md)) |
 
 ## In the editor
 

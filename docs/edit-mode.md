@@ -1,7 +1,8 @@
 # Edit mode
 
 ```sh
-depviewer edit [--rules <file>] [--baseline <file>] [--port <n>] [--no-browser]
+depviewer edit [--rules <file>] [--baseline <file>] [--since <commit> | --since-file <file>]
+               [--port <n>] [--no-browser]
                [--cp <classpath>] [--classes] [--no-tests] [--exclude <glob>]...
                [--title <text>] [<project-dir>...]
 ```
@@ -16,8 +17,8 @@ press Ctrl+C to end it
 ```
 
 You change views, groups, assignments and patterns as in the viewer, and rules with forms, on a draft. *Save* writes it
-to the architecture file. *Accept current violations* writes the baseline. Edit mode is being built (see the
-[roadmap](roadmap.md)).
+to the architecture file. *Accept current violations* writes the baseline. *Changes* lists what you and your agents
+changed since the last commit.
 
 - **Architecture file:** `--rules`, else `architecture.json` in the first folder. When it does not exist, choose
   a start in the page: the draft that [`depviewer init`](drafting.md) would write, or an empty view. You can also
@@ -71,15 +72,16 @@ spaces, as `depviewer init` writes it, so the first save of a file formatted by 
 file that has the draft's values already is not written. `depviewer check` with the same scan options then reports the violations
 you saw.
 
-**When the file changed meanwhile**, by an agent or an editor, *Save* writes nothing and lists the changes: one entry per
-view, group, rule and other field, such as `exclude`.
+**When the file changed meanwhile**, by an agent or an editor, *Save* writes nothing and lists the changes, as
+[below](#review-changes). For each one you choose:
 
-1. Take or reject each entry. Where you changed the same entry, you see both versions and pick one as a whole.
-2. *Put into the draft* makes your answers one step, which you can undo. The bar says what it does to the violations.
-3. *Save* again.
+- ***Take into my draft*** or ***Leave out***. *Save* then undoes in the file what you leave out.
+- ***Take the file's*** or ***Keep mine***, where you changed the same entry. The entry shows both versions and what gets
+  lost. *Combine…* opens the form of the rule with yours, or the group.
 
-- **Answers that make no valid file**, such as a rule without its group, are refused with the message `check` gives. The
-  list stays.
+Each answer is a step, which you can undo, and the bar says what it does to the violations. Then *Save* again.
+
+- **An answer that needs another one**, such as a rule with its new group, names it, and both are given together.
 - **Another change of the file** before the second *Save* is listed again.
 - **A group you agree to delete** also loses its assignments, and its subgroups move to the top level.
 - **`exclude`:** a list other than the scan had shows no effect before a new scan. The bar says so: [rescan](#rescan).
@@ -102,6 +104,29 @@ bar gives the numbers, and *Show the result* leads there.
 - **A scan that fails** shows its message above the tree. You still see the last scan.
 - **When the architecture file changed too**, the page says so and your draft stays as it was. *See the changes* lists them,
   as [Save](#save) does.
+
+## Review changes
+
+The button *Changes* says how many changes of the architecture file you have not decided about. It lists what differs
+between the saved file and the last commit, one entry per view, group and rule and per other field. So you see what an agent
+changed, and what it means:
+
+1. *Go through them* opens the first entry: what changed, the reason the agent gave in the `description` of a rule, and the
+   violations the change adds and removes. Click a violation to see its arc. An entry of another view switches the tree to
+   it.
+2. *Keep change* marks the entry, *Edit* opens the rule or the group, and *Put back* gives the draft what the commit has.
+   Each of them but *Edit* leads to the next entry. *Keep the other n* keeps the rest.
+3. *Save* writes what you put back or edited. Then commit the file: the commit settles the changes.
+
+- **Numbers** are for the saved file, as in [`depviewer changes`](architecture-changes.md): `+` what the change adds, `−`
+  what it removes. They do not add up to the total. When your other decisions already took some of them out of the draft, the
+  entry says how many are left.
+- **What belongs together:** a new group goes back only with the new rule that names it, and the page asks first. The rule
+  alone can go back.
+- **Keeping a change** is no step, as it leaves the draft as it is. The marks last until you end edit mode.
+- **Another commit:** `--since <commit>` or `--since <branch>` compares with an earlier state, for example after a pull, and
+  `--since-file <file>` with another file ([what it compares with](architecture-changes.md#what-it-compares-with)).
+- **Without Git** or a commit, the list compares with the file as you opened it.
 
 ## Accept violations
 
@@ -147,4 +172,4 @@ depviewer edit --port 8080 --no-browser .
 | Exit code | Meaning |
 |---|---|
 | 0 | You ended it with Ctrl+C. |
-| 2 | Invalid arguments, architecture file or baseline, a port in use, or a failed scan. |
+| 2 | Invalid arguments, architecture file or baseline, a `--since` that cannot be read, a port in use, or a failed scan. |

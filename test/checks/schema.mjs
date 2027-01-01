@@ -2,7 +2,7 @@
 // checked with ajv, pinned in test/ui/package.json.
 //
 // Usage: node test/checks/schema.mjs <depviewer> <model.json> <work folder>
-//   <work folder>/check/*.json, <work folder>/query/*.json   reports, each valid against its schema
+//   <work folder>/{check,query,changes}/*.json   reports, each valid against its schema
 //   <work folder>/arch/*.json                                architecture files, each valid
 // It also runs the cases of schema_cases.json through the schema and through `depviewer check`.
 import { execFileSync } from 'node:child_process';
@@ -85,9 +85,9 @@ function architecture() {
   return cases.length;
 }
 
-const n = architecture(), c = reports('check'), q = reports('query');
+const n = architecture(), c = reports('check'), q = reports('query'), d = reports('changes');
 if (failures.length) {
   for (const f of failures) console.error('FAIL: ' + f);
   process.exit(1);
 }
-console.log(`ok (${n} architecture files as cases, ${c} reports of check, ${q} of query)`);
+console.log(`ok (${n} architecture files as cases, ${c} reports of check, ${q} of query, ${d} of changes)`);

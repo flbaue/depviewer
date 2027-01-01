@@ -9,7 +9,7 @@ const STRIPS = {
   accept: [() => '<b class="red">The baseline was not written.</b> The file is as it was. Your draft is not affected.', { 'Write it again': () => writeAccepted() }],
   save: [() => '<b class="red">Nothing was saved.</b> Your changes stay in the draft.', { 'Save again': () => draftStep('save') }],
   scan: [() => `<b class="red">The scan failed.</b> You still see the scan${scanTime() ? ` of ${esc(scanTime())}` : ''}. The draft is as it was.`, { Rescan: () => rescan() }],
-  changed: [() => '<b>The architecture file changed too.</b> Your draft is as it was. Decide what to take into it.', { 'See the changes': () => draftStep('changes') }, 'Later'],
+  changed: [() => '<b>The architecture file changed too.</b> Your draft is as it was. Decide what to take into it.', { 'See the changes': () => { if (mayLeave()) { form = null; draftStep('review/file'); } } }, 'Later'],
   gone: [f => `<b class="red">${f} is gone.</b> It was there when you opened the project. The draft still has everything.`, { 'Write it anew': () => draftStep('save/anew') }, 'Not now'],
   broken: [f => `<b class="red">${f} cannot be used as it is now.</b> Your draft is as it was.`, {}],
 };
@@ -46,7 +46,7 @@ const scanTime = () => String(D.generated).split(' ')[1] || '';
 
 async function rescan(how = '') {
   if (scanning) return;
-  scanning = true;
+  scanning = true; effect = '';
   hideStrip('scan');
   showDraft();
   let r;

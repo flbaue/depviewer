@@ -90,21 +90,22 @@ func (a *editApp) waiting() bool {
 }
 
 // showScan is the step that makes the model of the finished scan count. The draft and its undo steps stay.
-func (a *editApp) showScan(answer *jsonv.Object) error {
+func (a *editApp) showScan(_ edit.Step, answer *jsonv.Object) error {
 	r := a.rescan
 	if r == nil || !r.ended() || r.err != nil {
 		return &edit.Refused{Err: errors.New("there is no finished scan to show")}
 	}
-	before, was := a.show(), a.model.graph
+	before, was := a.show().notAccepted(), a.model.graph
 	a.rescan, a.model, a.excludes, a.shown = nil, r.model, r.excludes, nil
 	a.scans++
 	a.at++
-	now := a.show()
+	now := a.show().notAccepted()
+	a.refreshBase()
 	gaps := arch.GapsOf(a.model.root, a.model.graph)
 	found := jsonv.NewObject().Set("appeared", placeList(arch.Places(beyond(now, before), a.model.graph))).
 		Set("gone", placeList(withoutPlace(arch.Places(beyond(before, now), was)))).
 		Set("skipped", gaps.JSON().(*jsonv.Object).Get("skipped"))
-	if what, why := a.outside(); what != "" {
+	if what, why := a.changedOutside(); what != "" {
 		found.Set("outside", what).Set("file", a.run().rules)
 		if why != nil {
 			found.Set("why", why.Error())
@@ -114,16 +115,11 @@ func (a *editApp) showScan(answer *jsonv.Object) error {
 	return nil
 }
 
-// beyond is the violations of a that b does not have, without those the baseline accepts.
-func beyond(a, b *shownDraft) []*arch.Violation {
-	left := map[string]int{}
-	for f, n := range a.open {
-		left[f] = n - b.open[f]
-	}
+// notAccepted is the violations of a state that the baseline does not accept.
+func (s *shownDraft) notAccepted() []*arch.Violation {
 	var out []*arch.Violation
-	for _, v := range a.all {
-		if !v.Baselined && left[v.Fingerprint] > 0 {
-			left[v.Fingerprint]--
+	for _, v := range s.all {
+		if !v.Baselined {
 			out = append(out, v)
 		}
 	}
@@ -138,19 +134,23 @@ func withoutPlace(places []*arch.Place) []*arch.Place {
 	return places
 }
 
-// outside tells whether the architecture file is another one than the draft knows: changed, gone or broken, with the
-// reason, or "".
-func (a *editApp) outside() (string, error) {
+// changedOutside tells whether the architecture file is another one than the draft knows: changed, gone or broken, with
+// the reason, or "".
+func (a *editApp) changedOutside() (string, error) {
 	r := a.run()
+	a.outside = nil
 	now, err := onDisk(r.rules)
 	switch {
 	case err != nil:
 		return "broken", errors.Unwrap(err)
-	case now.root == nil && r.file.root == nil:
-		return "", nil
-	case now.root == nil:
+	case now.root == nil && r.file.root != nil:
 		return "gone", nil
-	case r.file.root == nil || !arch.Same(arch.Unresolved(now.root), arch.Unresolved(r.file.root)):
+	case now.root == nil:
+		return "", nil
+	case r.arch == nil: // it is there now, and there is no draft yet
+		return "changed", nil
+	}
+	if undecided, _ := a.undecided(); undecided {
 		return "changed", nil
 	}
 	return "", nil

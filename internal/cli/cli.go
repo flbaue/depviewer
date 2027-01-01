@@ -64,6 +64,8 @@ func runCommand(args []string, stdout, stderr io.Writer) (code int, ok bool) {
 		return runDescribe(args[1:], stdout, stderr), true
 	case "init":
 		return runInit(args[1:], stdout, stderr), true
+	case "changes":
+		return runChanges(args[1:], stdout, stderr), true
 	case "edit":
 		return runEdit(args[1:], stdout, stderr), true
 	case "mcp":
@@ -146,7 +148,7 @@ func (o *options) validate() error {
 }
 
 // commands are the words that start a command line other than a scan's.
-var commands = []string{"check", "query", "describe", "init", "edit", "mcp"}
+var commands = []string{"check", "query", "describe", "init", "changes", "edit", "mcp"}
 
 // checkInputs: the first input is a folder, else a command in the wrong place or an unknown one;
 // every later input is a folder.

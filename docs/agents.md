@@ -21,7 +21,7 @@ alone, and then how to run that check from hooks, a skill or MCP. The full refer
 - `jq` to filter the JSON report, or any other JSON tool.
 
 Each command explains itself: `depviewer --help`, `depviewer check --help`,
-`depviewer query --help`, `depviewer describe --help`, `depviewer init --help`, `depviewer edit --help` and `depviewer mcp --help` print its options,
+`depviewer query --help`, `depviewer describe --help`, `depviewer init --help`, `depviewer changes --help`, `depviewer edit --help` and `depviewer mcp --help` print its options,
 exit codes and links to these docs.
 
 Progress and compiler notes go to stderr. Reports and answers go to stdout, so redirect only stdout
@@ -407,6 +407,7 @@ instructions.
 | `query_dependents`, `query_dependencies` | `query dependents`, `query dependencies` | `selector` (required), `level`, `folders` or `model`, `noTests` |
 | `query_path` | `query path` | `from`, `to` (required), `level`, `folders` or `model`, `noTests` |
 | `query_cycles` | `query cycles` | `level`, `folders` or `model`, `noTests` |
+| `changes` | `changes --format json` | `since` or `sinceFile`, `folders` or `model`, `rules`, `baseline`, `noTests`, `classpath`, `classes`, `title`, `exclude` |
 
 `is_allowed` and the queries also take `classpath`, `classes`, `title` and `exclude`. These four apply only when a tool
 scans: with `model` they are an error. A selector or folder must

@@ -55,6 +55,7 @@ better. The release notes say so, and you may have to assign your groups again.
 - [Usage](docs/usage.md): command line, what gets scanned, classpath, output files.
 - [Drafting an architecture file](docs/drafting.md): groups and rules proposed from your code.
 - [Edit mode](docs/edit-mode.md): the project in the browser, with the architecture file.
+- [Changes to the architecture](docs/architecture-changes.md): what you or an agent changed, and what it breaks.
 - [JSON Schemas](docs/schemas.md): completion and checks for the architecture file in your editor.
 - [Code review](docs/code-review.md): violations as SARIF annotations on pull requests, only for
   the files a change touches, with the GitHub Action.

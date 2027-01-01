@@ -97,7 +97,7 @@ func (v *viewMerge) compareOwn() {
 			x.addOrder(l.what, l.b, l.t, l.m)
 		}
 	}
-	x.ID, x.Name = "view "+v.id, v.viewName(v.id)
+	x.ID, x.Name, x.in, x.entry = "view "+v.id, v.viewName(v.id), v.id, v.t.own
 	take := x.take
 	x.take = func() { take(); v.own, v.asFile = v.t.own, true }
 	v.add(x)
@@ -120,6 +120,7 @@ func (v *viewMerge) item(kind, id string, list func(*viewParts) *itemList) {
 		from = list(v.b)
 	}
 	x.ID, x.Name, x.View = kind+" "+id+" of "+v.id, from.name(id), v.viewName(v.id)
+	x.in, x.item, x.entry = v.id, id, from.at[id]
 	take := x.take
 	x.take = func() { take(); list(v.m).set(id, t) }
 	v.add(x)
@@ -152,6 +153,7 @@ func (v *viewMerge) entry(kind, owner string, b, m, t any, mineToo bool) *Change
 	for _, k := range keys {
 		v.addPlace(x, k)
 	}
+	x.Fields = append(fieldsBetween(kind, b, t), v.movedField(file)...)
 	x.undo = func() {
 		v.taken = true
 		for _, k := range mine {

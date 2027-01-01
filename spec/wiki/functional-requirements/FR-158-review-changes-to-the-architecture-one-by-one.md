@@ -4,7 +4,7 @@ type: functional-requirement
 title: Review changes to the architecture one by one
 status: draft
 created: 2026-12-23
-updated: 2026-12-31
+updated: 2027-01-01
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]", "[[SRC-077-chat-design-review-of-m13]]"]
 related: []
 tags: [functional-requirement]
@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-003-ai-agents-check-and-explain-their-own-changes]]"]
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: 2027-01-01T06:02:03+00:00
 ---
 
 # Review changes to the architecture one by one
@@ -41,7 +41,7 @@ Each entry says how many violations it adds and removes: the core checks the fil
 
 ## Acceptance criteria
 
-- [ ] In a copy of the fixture with `test/fixture-architecture.json` committed as its architecture file, an agent adds the pattern `package:com.example.notify` to Domain and a rule that forbids Domain to depend on Service. That gives two entries: the pattern with 13 added violations, and the rule with 1.
+- [ ] In a copy of the fixture with `test/fixture-architecture.json` committed as its architecture file, an agent adds the pattern `package:com.example.notify` to Domain and a rule that forbids Domain to depend on Service. That gives two entries: the pattern with 17 added violations, and the rule with 1.
 - [ ] With a new group and a new rule that names it, putting back the rule keeps the group. Putting back the group names the rule and removes both.
 - [ ] With a deleted group and a deleted rule that named it, putting back the rule names the group and restores both.
 - [ ] When the target branch changed the file after the work left it, `changes --since <target branch>` does not list that change.

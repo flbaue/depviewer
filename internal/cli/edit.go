@@ -24,6 +24,7 @@ import (
 // whether to open the browser.
 type editOptions struct {
 	*checkOptions
+	sinceOptions
 	port      int
 	noBrowser bool
 }
@@ -71,6 +72,9 @@ func parseEdit(args []string) (*editOptions, error) {
 
 // option reads the argument at i and returns how many values it took.
 func (o *editOptions) option(args []string, i int) (int, error) {
+	if ok, err := o.sinceOptions.option(args, i); ok || err != nil {
+		return 1, err
+	}
 	switch a := args[i]; {
 	case a == "--no-browser":
 		o.noBrowser = true
@@ -97,6 +101,11 @@ func (o *editOptions) run(stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if o.hasSince || o.hasSinceFile {
+		if _, err := o.base(o.rules); err != nil {
+			return err
+		}
+	}
 	template, err := (&options{}).templatePath(resources())
 	if err != nil {
 		return err
@@ -110,7 +119,7 @@ func (o *editOptions) run(stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	app := newEditApp(r, m, template)
+	app := newEditApp(r, m, template, o.sinceOptions)
 	app.log = stderr
 	return o.serve(l, &edit.Server{Key: edit.NewKey(), Page: app.page, Do: app.do}, stdout, stderr)
 }

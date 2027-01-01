@@ -109,24 +109,31 @@ func (a *editApp) step(s edit.Step, answer *jsonv.Object) error {
 		a.move(min(len(a.steps)-1, a.pos+1))
 	case "discard":
 		a.move(0) // the later states stay, so redo leads back to them
-	case "rescan":
-		return a.showScan(answer)
-	case "save", "take", "accept", "changes":
-		return map[string]func(edit.Step, *jsonv.Object) error{"save": a.save, "take": a.take, "accept": a.accept, "changes": a.changes}[s.What](s, answer)
 	case "start":
 		root, err := a.started(s.How)
 		if err != nil {
 			return err
 		}
 		return a.change(root)
-	default:
+	case "draft":
 		root, err := a.sent(s.Body)
 		if err != nil {
 			return &edit.Refused{Err: err}
 		}
 		return a.change(root)
+	default:
+		return a.answered(s, answer)
 	}
 	return nil
+}
+
+// answered takes a step that the page needs an answer to.
+func (a *editApp) answered(s edit.Step, answer *jsonv.Object) error {
+	if s.What != "save" && s.What != "rescan" && a.run().arch == nil {
+		return edit.ErrUnknown
+	}
+	return map[string]func(edit.Step, *jsonv.Object) error{"save": a.save, "accept": a.accept, "rescan": a.showScan, "review": a.review, "keep": a.keep,
+		"back": a.putBack, "take": a.take, "leave": a.leave}[s.What](s, answer)
 }
 
 // move makes another state count.
@@ -143,11 +150,11 @@ func (a *editApp) change(root *jsonv.Object) error {
 	if was.arch != nil && jsonv.Write(was.arch.Root) == jsonv.Write(root) {
 		return nil
 	}
-	return a.add(root, was.file)
+	return a.add(root, was.file, was.left)
 }
 
-// add makes root the next state, with the file that is known then.
-func (a *editApp) add(root *jsonv.Object, file knownFile) error {
+// add makes root the next state, with the file that is known then and the changes of it that are left out.
+func (a *editApp) add(root *jsonv.Object, file knownFile, left map[string]bool) error {
 	was := a.run()
 	ar, err := arch.FromJSON(was.rules, jsonv.Write(root), root)
 	if err != nil {
@@ -158,7 +165,7 @@ func (a *editApp) add(root *jsonv.Object, file knownFile) error {
 	if err := r.pickViews(); err != nil {
 		return err
 	}
-	a.steps = append(a.steps[:a.pos+1:a.pos+1], &draftState{r, file})
+	a.steps = append(a.steps[:a.pos+1:a.pos+1], &draftState{r, file, left})
 	a.move(a.pos + 1)
 	return nil
 }

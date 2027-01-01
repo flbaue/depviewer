@@ -137,7 +137,7 @@ func TestBadArguments(t *testing.T) {
 		"depviewer: unknown option -\n":      {"-"},
 		"depviewer: -o needs a value\n":      {"x", "-o"},
 		"depviewer: --rules needs a value\n": {"--rules"},
-		"depviewer: unknown command \"no//such/\" (check, query, describe, init, edit, mcp, or a folder to scan)\n": {"no//such/"},
+		"depviewer: unknown command \"no//such/\" (check, query, describe, init, changes, edit, mcp, or a folder to scan)\n": {"no//such/"},
 		// Too short to be a check: a scan with a template that does not exist (FR-078).
 		"depviewer: --template x: no such file\n": {"--template", "x"},
 	}

@@ -40,22 +40,46 @@ func equalJSON(t *testing.T, what, got, want string) {
 // changes is the list of the latest answer: its entries as "what name", and its number.
 func (d *drafting) changes() ([]string, string) {
 	d.t.Helper()
-	c, ok := d.last.Get("changes").(*jsonv.Object)
+	c, ok := d.last.Get("review").(*jsonv.Object)
 	if !ok {
-		d.t.Fatalf("no changes in %s", jsonv.Write(d.last))
+		d.t.Fatalf("no list in %s", jsonv.Write(d.last))
 	}
 	var names []string
-	for _, x := range c.Get("list").([]any) {
+	for _, x := range c.Get("entries").([]any) {
 		o := x.(*jsonv.Object)
 		names = append(names, fmt.Sprintf("%v %v", o.Get("what"), o.Get("name")))
 	}
 	return names, c.Get("id").(string)
 }
 
-func (d *drafting) answers(take ...bool) string {
+// answers gives each entry of the list its answer, as a step each: "take", "leave", "keep" or "back".
+func (d *drafting) answers(hows ...string) {
 	d.t.Helper()
 	_, id := d.changes()
-	return fmt.Sprintf(`{"id": %q, "take": %s}`, id, strings.ReplaceAll(fmt.Sprint(take), " ", ","))
+	for i, how := range hows {
+		d.take(how, d.about(id, i, false))
+	}
+}
+
+func (d *drafting) about(id string, entry int, sure bool) string {
+	return fmt.Sprintf(`{"id": %q, "entry": %d, "sure": %v}`, id, entry, sure)
+}
+
+// stand is how the entries stand, of the list "changes" or "outside".
+func (d *drafting) stand(list string) string {
+	d.t.Helper()
+	o, ok := d.mode().Get(list).(*jsonv.Object)
+	if !ok {
+		return "no list"
+	}
+	return fmt.Sprintf("%v of %v", o.Get("open"), strings.Trim(fmt.Sprint(o.Get("states")), "[]"))
+}
+
+func (d *drafting) stands(list, want string) {
+	d.t.Helper()
+	if got := d.stand(list); got != want {
+		d.t.Errorf("%s: %s, want %s", list, got, want)
+	}
 }
 
 func (d *drafting) lacks(keys ...string) {
@@ -81,7 +105,7 @@ func TestSave(t *testing.T) {
 	if d.last.Get("saved") != file {
 		t.Errorf("saved: %v", d.last.Get("saved"))
 	}
-	d.lacks("changes", "problem", "gone")
+	d.lacks("review", "problem", "gone")
 	text := read(t, file)
 	equalJSON(t, "the file", text, assigned)
 	if !strings.HasPrefix(text, "{\n  \"version\": 1,\n") || !strings.HasSuffix(text, "}\n") {
@@ -129,7 +153,7 @@ func TestSaveFirst(t *testing.T) {
 }
 
 // TestSaveListsChanges: when the file changed outside, a save leaves it as it is until every change has its answer.
-// The answers are one step of the draft, and the next save writes both sides (FR-153).
+// Each answer is a step of the draft, and the next save writes both sides (FR-153).
 func TestSaveListsChanges(t *testing.T) {
 	d, file := newSaving(t, draftRules)
 	d.take("draft", with(`"name": "Two"}`, `"name": "Two"}, {"id": "new", "name": "New"}`))
@@ -138,36 +162,44 @@ func TestSaveListsChanges(t *testing.T) {
 	d.take("save", "")
 	d.says(1, true, false, true)
 	d.lacks("saved", "gone", "problem")
-	if names, _ := d.changes(); strings.Join(names, ", ") != "added exclude, added n" {
+	names, id := d.changes()
+	if strings.Join(names, ", ") != "added exclude, added n" {
 		t.Errorf("the changes are %v", names)
 	}
-	yes := d.answers(true, true)
-	for _, body := range []string{d.answers(true), d.answers(), "{", "[]", strings.Replace(yes, "true", "1", 1)} {
+	d.stands("outside", "2 of open open")
+	for _, body := range []string{d.about(id, 2, false), d.about(id, -1, false), "{", "[]"} {
 		var refused *edit.Refused
 		if err := d.try(edit.Step{What: "take", Body: body}); !errors.As(err, &refused) {
 			t.Errorf("%s: %v", body, err)
 		}
-		d.changes()
 	}
-	d.take("take", yes)
+	d.take("take", d.about(id, 0, false))
 	d.says(2, true, false, true)
-	d.lacks("changes", "problem")
+	d.stands("outside", "1 of taken open")
+	d.take("save", "")
+	d.lacks("saved")
+	d.take("take", d.about(id, 1, false))
+	d.take("undo", "")
+	d.stands("outside", "1 of taken open") // only the second answer goes
+	d.take("redo", "")
 	if read(t, file) != outside {
 		t.Error("the answers wrote the file")
 	}
 	d.take("save", "")
 	equalJSON(t, "both", read(t, file), strings.Replace(outside, `"name": "Two"}`, `"name": "Two"}, {"id": "new", "name": "New"}`, 1))
+	d.stands("outside", "no list")
 }
 
-// TestSaveRejects: rejected changes leave the draft as it is, and the next save writes it. After an undo the answers
-// are open again (FR-153).
-func TestSaveRejects(t *testing.T) {
+// TestSaveLeavesOut: a change that is left out leaves the draft as it is, and the next save undoes it in the file.
+// After an undo it is open again (FR-153).
+func TestSaveLeavesOut(t *testing.T) {
 	d, file := newSaving(t, draftRules)
 	outside := with(`"name": "One"`, `"name": "Theirs"`)
 	writeFile(t, file, outside, 0o644)
 	d.take("save", "")
-	d.take("take", d.answers(false))
+	d.answers("leave")
 	d.says(1, true, false, true)
+	d.stands("outside", "0 of left")
 	d.take("undo", "")
 	d.take("save", "")
 	if names, _ := d.changes(); len(names) != 1 || read(t, file) != outside {
@@ -178,47 +210,74 @@ func TestSaveRejects(t *testing.T) {
 	equalJSON(t, "the file", read(t, file), draftRules)
 }
 
-// TestSaveChangesAgain: answers count only for the list they were given to (FR-153).
+// TestSaveBoth: where both changed an entry, the page gets the three versions, and either one can win (FR-153).
+func TestSaveBoth(t *testing.T) {
+	d, file := newSaving(t, draftRules)
+	writeFile(t, file, with(`"name": "One"`, `"name": "Theirs"`), 0o644)
+	d.take("draft", with(`"name": "One"`, `"name": "Mine"`))
+	d.take("save", "")
+	d.stands("outside", "1 of both")
+	if got := jsonv.Write(d.mode().Get("outside").(*jsonv.Object).Get("both")); got != `{"0":[{"what":"name","was":"One","file":"Theirs","draft":"Mine"}]}` {
+		t.Errorf("the versions: %s", got)
+	}
+	d.answers("leave")
+	d.stands("outside", "0 of mine")
+	d.take("undo", "")
+	_, id := d.list("file")
+	d.take("take", d.about(id, 0, false))
+	d.stands("outside", "0 of taken")
+	if !strings.Contains(d.views(), "Theirs") || strings.Contains(d.views(), "Mine") {
+		t.Errorf("the file's: %s", d.views())
+	}
+}
+
+// list asks for a list, "" for the changes since the commit or "file" for those outside.
+func (d *drafting) list(how string) ([]string, string) {
+	d.t.Helper()
+	must(d.t, d.try(edit.Step{What: "review", How: how}))
+	return d.changes()
+}
+
+// TestSaveChangesAgain: answers count only for the version of the change they were given to (FR-153).
 func TestSaveChangesAgain(t *testing.T) {
 	d, file := newSaving(t, draftRules)
 	writeFile(t, file, with(`"name": "One"`, `"name": "Theirs"`), 0o644)
 	d.take("save", "")
-	old := d.answers(true)
+	_, old := d.changes()
 	d.take("draft", with(`"name": "Two"`, `"name": "Mine"`)) // another entry, so the list stays
 	last := with(`"name": "One"`, `"name": "Again"`)
 	writeFile(t, file, last, 0o644)
-	d.take("take", old)
+	d.take("take", d.about(old, 0, false))
 	d.says(1, true, false, true)
 	if d.last.Get("problem") == nil {
 		t.Error("the answer does not say that the list is new")
 	}
-	d.take("take", d.answers(true))
-	writeFile(t, file, draftRules, 0o644) // and once more before the save
+	d.answers("leave")
+	again := with(`"name": "One"`, `"name": "Once more"`)
+	writeFile(t, file, again, 0o644) // and once more before the save
 	d.take("save", "")
-	if names, _ := d.changes(); len(names) != 1 || read(t, file) != draftRules {
+	if names, _ := d.changes(); len(names) != 1 || read(t, file) != again {
 		t.Errorf("a change after the answers: %v", names)
 	}
-	d.take("take", d.answers(false))
+	d.stands("outside", "1 of open")
+	d.answers("take")
 	d.take("save", "")
-	equalJSON(t, "the file", read(t, file), strings.Replace(last, `"name": "Two"`, `"name": "Mine"`, 1))
+	equalJSON(t, "the file", read(t, file), strings.Replace(again, `"name": "Two"`, `"name": "Mine"`, 1))
 }
 
-// TestSaveNothingToTake: when the file changed back, or the answers come twice, there is no list and no step (FR-153).
+// TestSaveNothingToTake: when the file changed back there is no list and no step (FR-153).
 func TestSaveNothingToTake(t *testing.T) {
 	d, file := newSaving(t, draftRules)
-	outside := with(`"name": "One"`, `"name": "Theirs"`)
-	writeFile(t, file, outside, 0o644)
+	writeFile(t, file, with(`"name": "One"`, `"name": "Theirs"`), 0o644)
 	d.take("save", "")
-	yes := d.answers(true)
+	_, id := d.changes()
 	writeFile(t, file, draftRules, 0o644)
-	d.take("take", yes)
+	d.take("take", d.about(id, 0, false))
 	d.says(0, false, false, false)
-	d.lacks("changes")
-	writeFile(t, file, outside, 0o644)
-	d.take("take", yes)
-	d.take("take", yes)
-	d.says(1, true, false, true)
-	d.lacks("changes")
+	if d.last.Get("review") != nil || d.last.Get("problem") == nil {
+		t.Errorf("%s", jsonv.Write(d.last))
+	}
+	d.stands("outside", "no list")
 }
 
 // TestSaveKeepsRedo: a save after an undo keeps the steps ahead, which then build on the saved file (FR-153, FR-151).
@@ -231,7 +290,7 @@ func TestSaveKeepsRedo(t *testing.T) {
 	d.says(4, false, true, false)
 	d.take("redo", "")
 	d.take("save", "")
-	d.lacks("changes")
+	d.lacks("review")
 	equalJSON(t, "the file", read(t, file), assigned)
 }
 
@@ -247,21 +306,23 @@ func TestSaveReadOnly(t *testing.T) {
 	}
 }
 
-// TestSaveInvalidMix: answers that make no valid file are refused with the message of check, and the list stays (FR-153).
-func TestSaveInvalidMix(t *testing.T) {
+// TestSaveTakesWhatIsNeeded: a rule is taken only with the group it names, which the answer says first (FR-153).
+func TestSaveTakesWhatIsNeeded(t *testing.T) {
 	d, file := newSaving(t, draftRules)
 	outside := with(`"name": "Two"}`, `"name": "Two"}, {"id": "n", "name": "N"}`)
 	outside = strings.Replace(outside, `"to": "two"}`, `"to": "two"}, {"id": "q", "kind": "forbid", "from": "one", "to": "n"}`, 1)
 	writeFile(t, file, outside, 0o644)
 	d.take("save", "")
-	err := d.try(edit.Step{What: "take", Body: d.answers(false, true)})
-	var refused *edit.Refused
-	if !errors.As(err, &refused) || !strings.Contains(err.Error(), `unknown group "n"`) {
-		t.Errorf("%v", err)
-	}
+	_, id := d.changes()
+	d.take("take", d.about(id, 1, false))
 	d.says(0, false, false, false)
-	d.take("take", d.answers(true, false))
+	if got := jsonv.Write(d.last.Get("needs")); got != "[0]" {
+		t.Errorf("the rule needs %s", got)
+	}
+	d.take("take", d.about(id, 1, true))
 	d.says(1, true, false, true)
+	d.lacks("needs")
+	d.stands("outside", "0 of taken taken")
 }
 
 // TestSaveUnreadable: a file that is no architecture file any more is never replaced (FR-153).
@@ -271,9 +332,9 @@ func TestSaveUnreadable(t *testing.T) {
 	for _, text := range []string{"{", `{"views": 1}`, "\xff"} {
 		writeFile(t, file, text, 0o644)
 		for _, what := range []string{"save", "take"} {
-			d.take(what, "{}")
+			_ = d.try(edit.Step{What: what, Body: "{}"})
 			d.says(1, true, false, true)
-			d.lacks("saved", "changes")
+			d.lacks("saved", "review")
 			if p, _ := d.last.Get("problem").(string); !strings.Contains(p, file) || read(t, file) != text {
 				t.Errorf("%s of %q: %q", what, text, p)
 			}
@@ -294,13 +355,11 @@ func TestSaveGone(t *testing.T) {
 	d, file := newSaving(t, draftRules)
 	d.take("draft", assigned)
 	must(t, os.Remove(file))
-	for _, what := range []string{"save", "take"} {
-		d.take(what, "{}")
-		if d.last.Get("gone") != file {
-			t.Errorf("%s: gone: %v", what, d.last.Get("gone"))
-		}
-		d.lacks("saved", "problem")
+	d.take("save", "")
+	if d.last.Get("gone") != file {
+		t.Errorf("gone: %v", d.last.Get("gone"))
 	}
+	d.lacks("saved", "problem")
 	if _, err := os.Stat(file); err == nil {
 		t.Error("the file was written without an answer")
 	}
@@ -323,7 +382,7 @@ func TestSaveFails(t *testing.T) {
 	must(t, os.MkdirAll(filepath.Join(block, "x"), 0o755)) // also root cannot write a file there
 	d.take("save", "")
 	d.says(1, true, false, true)
-	d.lacks("saved", "changes", "gone")
+	d.lacks("saved", "review", "gone")
 	if p, _ := d.last.Get("problem").(string); !strings.Contains(p, "cannot write "+file) || read(t, file) != draftRules || !strings.Contains(d.views(), `"P:m:b":"two"`) {
 		t.Errorf("%q", p)
 	}
@@ -338,7 +397,7 @@ func TestSaveExclude(t *testing.T) {
 	for list, want := range map[string]any{`["**/gen"]`: nil, `["**/gen", "out/**"]`: true} {
 		writeFile(t, file, with(`"version": 1`, `"version": 1, "exclude": `+list), 0o644)
 		d.take("save", "")
-		d.take("take", d.answers(true))
+		d.answers("take")
 		if got := d.mode().Get("rescan"); got != want {
 			t.Errorf("exclude %s: rescan is %v", list, got)
 		}
