@@ -43,8 +43,7 @@ test('FR-151: a pattern places the packages it selects right after it is entered
   await page.click('#addGroup');
   await page.keyboard.type('Mine');
   await page.keyboard.press('Enter');
-  await select(page, 'Mine');
-  await field(page).fill('package:com.example.domain.**');
+  await field(page).fill('package:com.example.domain.**');   // a new group is selected
   await page.keyboard.press('Tab');
   await expect(text(page)).toContainText('Not saved.');
   await expect.poll(() => groupOf(page, 'Order.java')).toBe('Mine');

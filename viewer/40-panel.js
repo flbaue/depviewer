@@ -84,7 +84,7 @@ function renderPanel() {
       .sort((a, b) => origLabel(a).localeCompare(origLabel(b)));
     extra = !may && !items.length ? '' : `<h3>Assigned (${items.length})</h3>` + (items.length
       ? `<ul style="padding-left:0">${items.map(o => `<li class="item" data-o="${esc(o.okey)}"><button class="ref">${icon(o)}${esc(origLabel(o))}</button>${may ? `<button class="x" data-unassign="${esc(o.okey)}" title="Remove from group" aria-label="Remove ${esc(origLabel(o))} from the group">✕</button>` : ''}</li>`).join('')}</ul>`
-      : `<p class="help">Nothing directly. Drag packages, files, types or modules onto the group row${n.children.some(c => c.k === 'group') ? ', or into one of its subgroups' : ''}.</p>`);
+      : !n.children.length ? '<p class="help">This group is empty. Drag code onto its row, or add it here.</p>' : `<p class="help">Nothing directly. Drag packages, files, types or modules onto the group row${n.children.some(c => c.k === 'group') ? ', or into one of its subgroups' : ''}.</p>`);
   }
   let gs = groupSelect(n);
   if (n.k === 'group') {
@@ -92,13 +92,13 @@ function renderPanel() {
     extra = (!may ? '' : `<div class="acts"><button data-act="sub" title="Add a subgroup inside this group">+ Sub</button><button data-act="rename">Rename</button><button data-act="delete">Delete</button></div>`) + groupRulesHtml(v, g) + extra;
     const up = v.groups.find(x => x.id === g.parent);
     gs = !may ? up ? `<span>Parent</span><span>${esc(groupPath(v, up))}</span>` : '' : `<span>Parent</span><span><select aria-label="Parent" data-parent="${esc(n.gid)}">${groupOptions(v, g.parent || null, n.gid)}</select></span>`;
-    extra += patternsHtml(g);
+    extra += (may ? freeCodeHtml(v, n) : '') + patternsHtml(g);
   }
   // no-ungrouped violations name the element itself (spec/wiki/functional-requirements/FR-040-show-rule-violations-in-the-viewer.md).
   const own = ownViolations(n);
   pbody.innerHTML = nav + `<h2>${icon(n)}${esc(n.n)}${n.cyc ? `<span class="badge${inRules() ? ' quiet' : ''}">cycle</span>` : ''}</h2>` +
     (n.q !== n.n ? `<div class="sub">${esc(n.q)}</div>` : '') +
-    `<div class="kv">${kv.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}${gs}</div>` + extra +
+    `<div class="kv">${kv.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}${gs}</div>` + effectHtml() + extra +
     (own.length ? `<h3>Rule violations</h3><ul style="padding-left:0">${own.map(x => `<li class="${x.baselined ? 'accepted' : 'viol'}"><b>${esc(x.rule)}</b> · ${esc(x.severity || 'error')} · in no group${x.baselined ? ' · accepted in the baseline' : ''}</li>`).join('')}</ul>` : '') +
     (cycWith.length ? `<h3 class="${inRules() ? '' : 'red'}">In a cycle with</h3><ul style="padding-left:0">${cycWith.map(x => `<li data-k="${esc(x.key)}"><button class="ref">${icon(x)}${esc(x.n)}</button></li>`).join('')}</ul>` : '') +
     `<h3>Depends on (${sum(out)})</h3>${groupList(out, 'out', n.k === 'group')}` +
@@ -153,6 +153,8 @@ function commitEdit(input, save) {
   const n = M.byKey.get(st.editing);
   st.editing = null;
   if (save && n) renameGroup(n.gid, input.value);
+  if (n && n.gid === newGid) st.pick = rowPick(n);
+  newGid = null;
   if (EDIT) saveDraft();   // a new group that keeps its name
   build(); refresh();
 }
@@ -255,6 +257,12 @@ pbody.addEventListener('click', ev => {
   if (how) { startWith(how.dataset.start); return; }
   const act = ev.target.closest('[data-act]');
   if (act) { groupAction(act.dataset.act, panelRow); return; }
+  const step = ev.target.closest('[data-effect]');
+  if (step) { inEffect(step.dataset.effect); return; }
+  const to = ev.target.closest('[data-add]');
+  if (to) { addFree(to); return; }
+  const use = ev.target.closest('[data-use]');
+  if (use) { useSuggestion(+use.dataset.use); return; }
   const x = ev.target.closest('[data-unassign]');
   if (x) { assign(x.dataset.unassign, null); return; }
   const u = ev.target.closest('[data-unmanual]');

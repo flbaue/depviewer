@@ -205,6 +205,7 @@ function addGroup(parentId, okey) {
   if (parentId) { g.parent = parentId; if (!st.bare) st.expanded.add('G:' + parentId); }
   v.groups.push(g);
   const o = okey && byKeyOf(okey);
+  newGid = o ? null : g.id;
   if (o) { put(v, o, g.id); if (!st.pick) st.pick = { row: okey, o }; }
   saveDraft(); rebuild();
   if (o && !st.bare) openTo(findDisplay(o));
@@ -304,7 +305,14 @@ function unassignManual(okey) {
 }
 
 // Builds the tree anew. The depth Groups stays on: it shows no code that a changed group brings.
-function rebuild() { build(); if (st.bare) expandTo(0); }
+// A row that stands in another group now is another row, and is open as it was.
+function rebuild() {
+  const old = M, open = new Set(), part = new Set();
+  for (const n of old.nodes) if (n.origins) for (const o of n.origins) { if (st.expanded.has(n.key)) open.add(o); if (st.part.has(n.key)) part.add(o); }
+  build();
+  if (st.bare) return expandTo(0);
+  for (const n of M.nodes) if (n.origins && !old.byKey.has(n.key)) { if (open.has(n.origin)) st.expanded.add(n.key); if (part.has(n.origin)) st.part.add(n.key); }
+}
 
 function rebuildAt(o) {
   rebuild();

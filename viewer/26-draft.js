@@ -29,8 +29,9 @@ function sendDraft() {
   const text = viewsText();
   if (text === sentViews) return settle();
   if (replaced()) { lost = true; return settle(); }
+  const pick = changedPick(sentViews, text);
   sentViews = text;
-  ask('draft', text);
+  ask('draft', text, pick);
 }
 // One request to the server. Its answer is JSON, also a refusal.
 async function post(what, body = '') {
@@ -39,13 +40,13 @@ async function post(what, body = '') {
   return { ok: r.ok, status: r.status, json: await r.json() };
 }
 const noAnswer = e => e instanceof TypeError ? 'No answer. Is depviewer edit still running?' : e.message;
-function ask(what, body = '') { queue.push({ what, body }); if (!asking) answerAll(); showDraft(); }
+function ask(what, body = '', pick = null) { queue.push({ what, body, pick }); if (!asking) answerAll(); showDraft(); }
 
 async function answerAll() {
   const slow = setTimeout(() => { draftEl.setAttribute('aria-busy', 'true'); $('#draftText').textContent = 'Checking the rules…'; }, 400);
   let moved = false;   // by a step that is no change of this page
   while (queue.length) {
-    const { what, body } = queue.shift();
+    const { what, body, pick } = queue.shift();
     asking = what;
     try {
       const r = await post(what, body);
@@ -55,6 +56,7 @@ async function answerAll() {
       if (!r.ok) { lost = lost || queue.some(q => q.what === 'draft'); queue = []; }   // the later steps build on this one
       problem = r.ok ? answered.problem ? `${capital(answered.problem)}.` : '' : r.status === 422 ? `The draft does not take this: ${answered.problem}` : `${capital(answered.problem)}.`;
       if (!/^review/.test(what)) effect = r.ok && !answered.needs && !/^(save|accept|leave)|^keep\/all/.test(what) ? effectText(answered) : '';
+      takeEffect(what, answered, r.ok && pick);
       takeAnswer(what, answered);
       takeRescan(what, answered);
       takeAccepted(what, answered, r.ok);
@@ -90,7 +92,10 @@ function effectText({ added, removed }) {
 // Is the user writing, dragging or asked for a new group (40-panel.js)? What the answer changes then waits. An undo takes the question away.
 const writing = () => { const e = document.activeElement; return !!e && !!e.dataset.patterns && e.value !== e.defaultValue; };
 const asked = () => !!pbody.querySelector('.sub.ask') && !(answered && answered.moved);
-const occupied = () => !!st.editing || writing() || asked() || document.body.classList.contains('dragging');
+const pressed = () => pbody.matches(':active');   // a button there must still be the same when the click comes
+const occupied = () => !!st.editing || writing() || asked() || pressed() || document.body.classList.contains('dragging');
+
+for (const e of ['mouseup', 'dragend']) window.addEventListener(e, () => { if (answered) setTimeout(settle); });
 
 // Shows the latest answer.
 function settle() {
