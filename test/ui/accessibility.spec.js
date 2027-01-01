@@ -2,7 +2,12 @@
 // test/checks/viewer_contrast.py checks the arcs on row colours. While a row is hovered they come with FR-135.
 const { test, expect } = require('@playwright/test');
 const axe = require('axe-core');
+const fs = require('fs');
 const { page_, row, reach, openPhysical, clickArc, openChecked, strict } = require('./helpers');
+const { edit, endAll } = require('./editing');
+const { RULES } = require('./drafts');
+
+test.afterEach(endAll);
 
 async function violations(page, where) {
   if (!await page.evaluate(() => !!window.axe)) await page.evaluate(axe.source);
@@ -123,4 +128,70 @@ test('QR-008: the keyboard focus is visible on every tab stop', async ({ page })
   }
   expect(seen).toContain('rows');
   expect(seen.size).toBeGreaterThan(15);
+});
+
+// Accepting violations in edit mode (FR-154). Runs check in each of its states: the section, the numbers and a failed write.
+async function accepting(page, info, check) {
+  const file = info.outputPath('baseline.json');
+  fs.writeFileSync(file, '["layers|app-not-infra|T:fixture:com.example.app.Main|T:fixture:com.example.infra.Old"]', { mode: 0o444 });
+  await page.goto((await edit(info, { rules: RULES, args: ['--baseline', file] })).url);
+  const accept = page.getByRole('button', { name: 'Accept current violations…' });
+  await accept.scrollIntoViewIfNeeded();
+  await check('the section Baseline');
+  await accept.click();
+  await expect(page.locator('#pbody .rform')).toBeVisible();
+  await check('the numbers');
+  await page.getByRole('button', { name: 'Write baseline' }).click();
+  await expect(page.locator('#strip')).toBeVisible();
+  await check('a failed write');
+}
+
+for (const colorScheme of ['light', 'dark']) for (const width of [1280, 320]) test(`QR-008: axe-core finds nothing while violations are accepted, ${colorScheme} at ${width} pixels`, async ({ page }, info) => {
+  await page.setViewportSize({ width, height: 640 });
+  await page.emulateMedia({ colorScheme });
+  await accepting(page, info, where => violations(page, where));
+});
+
+test('QR-008: with the text spacing of WCAG 1.4.12 accepting violations does not scroll sideways at 320 pixels', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await accepting(page, info, async where => {
+    await page.addStyleTag({ content: '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }' });
+    expect(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main, aside, #pbody, #strip')]
+      .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.tagName + '#' + e.id)), where).toEqual([]);
+    expect(await page.evaluate(() => [...document.querySelectorAll('.base button, .rform button, #strip button')]
+      .filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.textContent)), where + ': controls beyond the edge').toEqual([]);
+  });
+});
+
+test('QR-008: with forced colours the selected place and the borders of the buttons stay visible while violations are accepted', async ({ page }, info) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await accepting(page, info, async where => {
+    const plain = await page.locator('.base button, .rform .acts button, #strip button').evaluateAll(l => l.filter(e => getComputedStyle(e).borderTopStyle === 'none' || getComputedStyle(e).borderTopColor === getComputedStyle(document.body).backgroundColor).map(e => e.textContent));
+    expect(plain, where).toEqual([]);
+    if (where !== 'the numbers') return;
+    const place = page.locator('.rform button.ref').first(), look = () => place.evaluate(e => { const c = getComputedStyle(e); return [c.backgroundColor, c.outlineStyle, c.fontWeight, c.textDecorationLine].join(); });
+    const before = await look();
+    await place.click();
+    await page.locator('.rform h2').focus();
+    await expect(place).toHaveAttribute('aria-current', 'true');
+    expect(await look(), where).not.toBe(before);
+  });
+});
+
+test('QR-008: the keyboard focus is visible on every tab stop while violations are accepted', async ({ page }, info) => {
+  await accepting(page, info, async where => {
+    const seen = new Set();
+    await page.evaluate(() => { document.activeElement.blur(); });
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Tab');
+      const s = await page.evaluate(() => {
+        const a = document.activeElement, c = getComputedStyle(a);
+        return a.closest('.base, .rform, #strip') && { what: a.textContent.trim().slice(0, 30), visible: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2 };
+      });
+      if (!s) continue;
+      expect(s.visible, `${where}: ${s.what}`).toBe(true);
+      seen.add(s.what);
+    }
+    expect([...seen], where).toContain({ 'the section Baseline': 'Accept current violations…', 'the numbers': 'Write baseline', 'a failed write': 'Write it again' }[where]);
+  });
 });

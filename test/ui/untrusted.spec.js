@@ -1,6 +1,11 @@
 // Names of scanned code and of groups are data, never markup or script (QR-007, CC-004).
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
 const { page_, row, clickArc } = require('./helpers');
+const { edit, endAll } = require('./editing');
+
+test.afterEach(endAll);
 
 const evil = what => `<img src=x onerror="window.pwned='${what}'">`;
 
@@ -77,3 +82,48 @@ for (const inView of [false, true]) {
     await harmless(page, 'search');
   });
 }
+
+test('QR-007: markup in names runs nothing and shows as text while violations are accepted', async ({ page }, info) => {
+  const put = (name, text) => { const f = info.outputPath('fixture', name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+  const from = 'src/main/java/com/example/domain/' + evil('from') + '.java', to = 'src/main/java/com/example/service/' + evil('to') + '.java';
+  put(from, 'package com.example.domain;\nclass From { com.example.service.To to; }\n');
+  put(to, 'package com.example.service;\npublic class To { }\n');
+  const module = '<img/src=x/onerror=window.pwned=1>';   // a module's name has no spaces
+  put('tool/go.mod', `module ${module}\n`);   // skipped
+  put('tool/a.go', 'package tool\n');
+  put('architecture.json', JSON.stringify({ version: 1, current: evil('view id'), views: [{ id: evil('view id'), name: evil('view'),
+    groups: [{ id: 'd', name: evil('group') }, { id: 's', name: evil('other group') }],
+    assign: { 'P:fixture:com.example.domain': 'd', 'P:fixture:com.example.service': 's' },
+    rules: [{ id: evil('rule'), kind: 'forbid', from: 'd', to: 's' }, { id: evil('apart'), kind: 'no-ungrouped' }] }] }));
+  const baseline = info.outputPath(evil('baseline') + '.json'), old = ['view id', 'rule', 'old from', 'old to'].map(evil).join('|');
+  fs.writeFileSync(baseline, JSON.stringify([old]), { mode: 0o444 });
+  const e = await edit(info, { args: ['--baseline', baseline] }), step = page.locator('#pbody .rform'), accept = page.getByRole('button', { name: 'Accept current violations…' });
+  await page.goto(e.url);
+  await expect(page.locator('.base')).toContainText(evil('baseline'));
+  await harmless(page, 'the section Baseline');
+
+  await accept.click();
+  await expect(step).toContainText(module);
+  for (const what of ['from', 'to', 'rule', 'apart', 'old from', 'old to', 'baseline']) await expect(step, what).toContainText(evil(what));
+  await harmless(page, 'the numbers');
+  await step.getByRole('button', { name: evil('from') }).first().click();
+  await harmless(page, 'a selected place');
+
+  await step.getByLabel('Accept without the skipped code').check();
+  await step.getByRole('button', { name: 'Write baseline' }).click();
+  await expect(page.locator('#strip')).toContainText(evil('baseline'));
+  await harmless(page, 'a failed write');
+
+  fs.chmodSync(baseline, 0o644);
+  await page.locator('#strip').getByRole('button', { name: 'Write it again' }).click();
+  await expect(page.locator('#draftText')).toContainText(`Wrote ${evil('baseline')}.json`);
+  await expect(page.locator('.base .accepted')).toContainText(evil('rule'));
+  await harmless(page, 'the accepted places');
+
+  fs.writeFileSync(baseline, JSON.stringify([...JSON.parse(fs.readFileSync(baseline, 'utf8')), old]));
+  await page.reload();
+  await accept.click();
+  await expect(step).toContainText('Still accepted');
+  await expect(step).toContainText(evil('rule'));
+  await harmless(page, 'what stays accepted');
+});
