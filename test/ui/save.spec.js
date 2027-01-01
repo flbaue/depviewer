@@ -117,6 +117,7 @@ test('FR-153: each answer is a step, so undo takes back only the latest', async 
 });
 
 test('FR-153: where both changed an entry, the user sees both versions, and picks one or combines them', async ({ page }, info) => {
+  test.slow();   // three scans
   for (const [label, want] of [['Take the file’s', ['package:theirs']], ['Keep mine', ['package:mine']]]) {
     const { read, write } = await project(page, info, { rules: RULES, folder: want[0].slice(8) });
     await select(page, 'Service');
