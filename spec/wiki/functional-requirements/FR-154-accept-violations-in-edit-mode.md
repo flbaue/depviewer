@@ -4,8 +4,8 @@ type: functional-requirement
 title: Accept violations in edit mode
 status: draft
 created: 2026-12-23
-updated: 2026-12-31
-sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]", "[[SRC-077-chat-design-review-of-m13]]"]
+updated: 2027-01-01
+sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]", "[[SRC-077-chat-design-review-of-m13]]", "[[SRC-079-chat-the-differences-between-m13-and-its-design]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery: implemented
+delivery: outdated
 delivery-checked: 2026-12-31T21:46:47+00:00
 ---
 
@@ -32,12 +32,15 @@ With `--baseline <file>`, the app shows accepted violations apart from new ones 
 
 It is a separate action, available only while the draft has no unsaved change, so the [[DT-017-baseline]] always fits the saved rules. Without `--baseline`, the app names the option instead.
 
+While the numbers show, choosing a violation fades the other arcs, as in [[FR-158-review-changes-to-the-architecture-one-by-one]] ([[SRC-079-chat-the-differences-between-m13-and-its-design]]).
+
 ## Acceptance criteria
 
 - [ ] After a save and *Accept current violations*, `depviewer check --baseline <file>` exits 0 in a project whose scan skipped nothing.
 - [ ] The written file is byte-identical to the one `check --update-baseline` writes, with `--allow-incomplete` where the scan skipped code.
 - [ ] With an unsaved change, the action is not available and says why.
 - [ ] Cancelling after the numbers are shown writes nothing.
+- [ ] With a baseline that accepts some violations of the fixture, choosing one of the others while the numbers show fades the other arcs, and none is hidden.
 - [ ] With `--baseline` naming a file that does not exist, edit mode opens and says so, all violations count as new, and no file is written before *Accept current violations* writes it.
 
 ## Hierarchy

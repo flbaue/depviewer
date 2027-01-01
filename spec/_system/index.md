@@ -671,3 +671,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]] Chat: Show the causes of an incomplete scan without a mouse (ingested)
 - [[SRC-077-chat-design-review-of-m13]] Chat: Design review of m13 (ingested)
 - [[SRC-078-chat-the-built-steps-of-m13-to-revisit]] Chat: The built steps of m13 to revisit (ingested)
+- [[SRC-079-chat-the-differences-between-m13-and-its-design]] Chat: The differences between m13 and its design (ingested)
