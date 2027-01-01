@@ -163,3 +163,28 @@ test('QR-007: markup in names runs nothing and shows as text while violations ar
   await expect(page.locator('#draftText')).toContainText(evil('added'));
   await harmless(page, 'a taken change');
 });
+
+test('QR-007: markup in names runs nothing and shows as text on the way to the first architecture', async ({ page }, info) => {
+  const module = evil('module');
+  const put = (name, text) => { const f = info.outputPath('fixture', name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+  put(`${module}/pom.xml`, '<project/>');
+  put(`${module}/src/main/java/other/Other.java`, 'package other;\npublic class Other { com.example.app.Back back; }\n');
+  put('src/main/java/com/example/app/Back.java', 'package com.example.app;\npublic class Back { other.Other other; }\n');
+  const e = await edit(info), start = page.locator('#start'), next = page.locator('#pbody .next');
+  // No Java package can have such a name, so the page gets it in the violations past the scanner.
+  const broken = '<img src=x onerror=window.pwned=1>';
+  await page.route(e.url, async r => { const answer = await r.fetch(); await r.fulfill({ response: answer, body: (await answer.text()).replace('"what":["', () => `"what":["cycle ${broken.replace(/</g, '\\u003c')}, b","`) }); });
+  await page.goto(e.url);
+  await expect(start).toContainText(`violations today: ${broken} and b depend on each other`);
+  await expect(start.locator('.boxed p').first()).toContainText(module);   // the groups
+  await harmless(page, 'the choice');
+  await start.getByRole('button', { name: 'Start with a draft' }).click();
+  await expect(next.locator('li').first()).toContainText(module);
+  await expect(next.locator('li').nth(1)).toContainText(module);
+  await harmless(page, 'the next steps');
+  await next.getByRole('button', { name: 'Rename' }).click();
+  await page.keyboard.type(evil('renamed'));
+  await page.keyboard.press('Enter');
+  await expect(next.getByRole('button', { name: `Rename ${evil('renamed')}` })).toBeVisible();
+  await harmless(page, 'a group with a new name');
+});
