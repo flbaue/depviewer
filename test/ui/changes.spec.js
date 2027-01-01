@@ -149,8 +149,13 @@ test('FR-158: a change in a view that the draft has no more brings the whole vie
   await act(page, 'Put back').click();
   await expect(panel(page).getByRole('alert')).toHaveText(/^Your draft does not have the view .+ any more, so the group Service 2 must be put back too\.$/);
   await act(page, 'Put both back').click();
+  await expect(text(page)).toContainText('Put back Domain 2 and Service 2.');
+  const listed = page.waitForResponse(/\/review\?/);
   await button(page, 'Save').click();
-  await expect(text(page)).toContainText('Saved to');
+  await (await listed).finished();
+  await expect(heading(page)).toBeFocused();   // the list that follows the save shows
+  await page.evaluate(() => new Promise(done => setTimeout(done, 200)));
+  await expect(text(page)).toContainText('Saved to');   // and the bar still says it
   expect(read().views.find(v => v.id === was.views[0].id)).toEqual(was.views[0]);
 });
 

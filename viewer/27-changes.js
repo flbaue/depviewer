@@ -207,7 +207,10 @@ function showReviewed() {
   if (l) {
     const at = form.screen === 'change' ? sameEntry(l, form.list.entries[form.at]) : -1;
     form.list = l;
-    return at < 0 ? showList() : showChange(at);
+    const said = effect;   // such as the save that changed the list
+    if (at < 0) showList(); else showChange(at);
+    effect = said;
+    return showDraft();
   }
   if (now.id !== form.list.id) { if (!a || !a.what.startsWith('review')) draftStep(form.list.outside ? 'review/file' : 'review'); return; }
   if (!a || !a.ok || a.r.problem || !decision || !/^(keep|back|take|leave)/.test(a.what)) return paintForm();
