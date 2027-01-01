@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
@@ -171,19 +172,35 @@ func replaceFile(file string, data []byte) error {
 	if t, err := filepath.EvalSymlinks(file); err == nil {
 		target = t
 	}
-	tmp := fmt.Sprintf("%s.%d.tmp", target, os.Getpid())
-	err := os.WriteFile(tmp, data, 0o644)
+	tmp := target + "." + tempName() + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644) // never follows a link somebody put there
+	if err == nil {
+		if err = fillAndMove(f, target, data); err != nil {
+			_ = os.Remove(tmp)
+		}
+	}
+	if err != nil {
+		return fail("cannot write " + file + ": " + reason(err))
+	}
+	return nil
+}
+
+// tempName is the part of a temporary file's name that nobody can guess. It is a variable for the tests.
+var tempName = rand.Text
+
+// fillAndMove writes the new file f, gives it the mode of target and puts it in target's place.
+func fillAndMove(f *os.File, target string, data []byte) error {
+	_, err := f.Write(data)
 	if info, e := os.Stat(target); err == nil && e == nil {
-		err = os.Chmod(tmp, info.Mode().Perm())
+		err = f.Chmod(info.Mode().Perm()) // not by name, where a link could be by now
 	}
-	if err == nil {
-		err = os.Rename(tmp, target)
+	if e := f.Close(); err == nil {
+		err = e
 	}
-	if err == nil {
-		return nil
+	if err != nil {
+		return err
 	}
-	_ = os.Remove(tmp)
-	return fail("cannot write " + file + ": " + reason(err))
+	return os.Rename(f.Name(), target)
 }
 
 // reason is the error without the names of the files, which the message names itself.

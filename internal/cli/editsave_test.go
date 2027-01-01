@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"os"
@@ -316,7 +317,9 @@ func TestSaveGone(t *testing.T) {
 func TestSaveFails(t *testing.T) {
 	d, file := newSaving(t, draftRules)
 	d.take("draft", assigned)
-	block := fmt.Sprintf("%s.%d.tmp", file, os.Getpid())
+	t.Cleanup(func() { tempName = rand.Text })
+	tempName = func() string { return "x" }
+	block := file + ".x.tmp"
 	must(t, os.MkdirAll(filepath.Join(block, "x"), 0o755)) // also root cannot write a file there
 	d.take("save", "")
 	d.says(1, true, false, true)
