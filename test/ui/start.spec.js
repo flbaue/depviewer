@@ -134,6 +134,7 @@ test('FR-150: a view with a rule and no group shows the rule with Edit, and no A
 });
 
 test('FR-150: violations that the baseline accepts are not called none', async ({ page }, info) => {
+  test.slow();   // three scans
   const first = await open(page, info, {});
   await press(page, 'Start with a draft');
   await button(page, 'Save').click();
