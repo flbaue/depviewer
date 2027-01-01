@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const { row } = require('./helpers');
 const { edit, endAll, root, build } = require('./editing');
-const { RULES, NOTIFY, IN_NOTIFY, button, text, problem, groups, groupOf, menu, answer } = require('./drafts');
+const { RULES, NOTIFY, IN_NOTIFY, button, text, problem, groups, groupOf, menu, answer, views } = require('./drafts');
 const { panel, heading, act, shows, entry, fits } = require('./changes');
 
 test.describe.configure({ mode: 'parallel' });
@@ -167,6 +167,10 @@ test('FR-158: a changed name of a view that the draft has no more says that the 
   await act(page, 'Cancel').click();
   await act(page, 'All changes').click();
   await entry(page, 'View Mine').click();
+  await act(page, 'Put back').click();
+  await expect.poll(() => views(page)).not.toContain('Mine');
+  await entry(page, 'View Mine').click();
+  await expect(panel(page)).toContainText('You put it back.');   // an added view is no part of one that is gone
   await expect(panel(page)).not.toContainText('does not have the view');
 });
 
