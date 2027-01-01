@@ -188,3 +188,28 @@ test('QR-007: markup in names runs nothing and shows as text on the way to the f
   await expect(next.getByRole('button', { name: `Rename ${evil('renamed')}` })).toBeVisible();
   await harmless(page, 'a group with a new name');
 });
+
+test('QR-007: markup in names runs nothing and shows as text in what a step did, a new group and a wrong line', async ({ page }, info) => {
+  const dir = info.outputPath('fixture'), from = `src/main/java/com/example/domain/${evil('from')}.java`, to = `src/main/java/com/example/service/${evil('to')}.java`;
+  const put = (name, text) => { const f = path.join(dir, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+  put(from, 'package com.example.domain;\nclass From { com.example.service.To to; }\n');
+  put(to, 'package com.example.service;\npublic class To { }\n');
+  put('architecture.json', JSON.stringify({ version: 1, current: 'v', views: [{ id: 'v', name: evil('view'), groups: [{ id: 'd', name: evil('group') }, { id: 's', name: evil('other group') }],
+    assign: { 'P:fixture:com.example.service': 's', 'F:fixture:src/main/java/com/example/domain/Order.java': 's' },
+    rules: [{ id: evil('rule'), kind: 'forbid', from: 'd', to: 's' }] }] }));
+  const e = await edit(info), body = page.locator('#pbody');
+  await page.goto(e.url);
+  await row(page, evil('group')).locator('.nm').click();
+  await expect(body.locator('.freecode')).toContainText(from);
+  await harmless(page, 'the code in no group');
+  await body.getByRole('button', { name: `Add ${from}`, exact: true }).click();
+  for (const what of ['rule', 'group', 'other group', 'from', 'to']) await expect(body.locator('.effect'), what).toContainText(evil(what));
+  await harmless(page, 'what the step did');
+  await body.locator('textarea').fill('pth:' + evil('pattern'));
+  await body.locator('h2').click();
+  await expect(page.locator('#patNote')).toContainText(`Did you mean path:${evil('pattern')}?`);
+  await harmless(page, 'a wrong line');
+  await page.locator('#draft').getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('#draftProblem')).toContainText(`of ${evil('group')} (pth:${evil('pattern')})`);
+  await harmless(page, 'what a save left out');
+});
