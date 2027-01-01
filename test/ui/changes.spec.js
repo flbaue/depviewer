@@ -74,6 +74,7 @@ test('FR-158: a click on a violation marks its arc, and the draft can have fewer
   await expect(place).toHaveAttribute('aria-current', 'true');
   await expect(page.locator('#labels')).toContainText('Breaks 4 rules');
   await act(page, 'Keep change').click();
+  await expect(text(page)).toContainText('Kept');   // its answer opens the next entry
   await page.keyboard.press('Escape');
   await row(page, IN_NOTIFY).dragTo(row(page, 'Service'));
   await changes(page).click();
