@@ -110,11 +110,7 @@ func (a *editApp) step(s edit.Step, answer *jsonv.Object) error {
 	case "discard":
 		a.move(0) // the later states stay, so redo leads back to them
 	case "start":
-		root, err := a.started(s.How)
-		if err != nil {
-			return err
-		}
-		return a.change(root)
+		return a.begin(s.How)
 	case "draft":
 		root, err := a.sent(s.Body)
 		if err != nil {
@@ -155,19 +151,25 @@ func (a *editApp) change(root *jsonv.Object) error {
 
 // add makes root the next state, with the file that is known then and the changes of it that are left out.
 func (a *editApp) add(root *jsonv.Object, file knownFile, left map[string]bool) error {
+	r, err := a.runOf(root)
+	if err != nil {
+		return err
+	}
+	a.steps = append(a.steps[:a.pos+1:a.pos+1], &draftState{r, file, left, a.run().next})
+	a.move(a.pos + 1)
+	return nil
+}
+
+// runOf is the check of another architecture, with the options and the baseline of the state that counts.
+func (a *editApp) runOf(root *jsonv.Object) (*checkRun, error) {
 	was := a.run()
 	ar, err := arch.FromJSON(was.rules, jsonv.Write(root), root)
 	if err != nil {
-		return &edit.Refused{Err: err}
+		return nil, &edit.Refused{Err: err}
 	}
 	r := &checkRun{checkOptions: was.checkOptions, arch: ar, inBaseline: was.inBaseline, baselineIn: was.baselineIn, noBaseline: was.noBaseline,
 		checked: map[*jsonv.Object]bool{}, patterned: map[*jsonv.Object]bool{}}
-	if err := r.pickViews(); err != nil {
-		return err
-	}
-	a.steps = append(a.steps[:a.pos+1:a.pos+1], &draftState{r, file, left})
-	a.move(a.pos + 1)
-	return nil
+	return r, r.pickViews()
 }
 
 // sent is the architecture with the views of the page. Every other field stays as it is. When there is no

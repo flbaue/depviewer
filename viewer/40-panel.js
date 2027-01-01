@@ -56,7 +56,8 @@ function renderPanel() {
   if (st.selCyc) { pbody.innerHTML = nav + cycleHtml(st.selCyc); return; }
   const n = panelRow = st.sel;
   if (!n) {
-    pbody.innerHTML = `${rescanHtml()}${startShown() ? startHtml() : ''}${drafting() && !v ? noBaselineHtml() : ''}${guideShown() ? guideHtml() : ''}${v ? rulesPanel(v) : '<h2>Overview</h2>' + cyclesHtml()}<p id="stats" class="help">${M.stats}</p>${readOnlyHtml(v)}<p class="help">Select a row or an arc to see its dependencies.</p>
+    if (startShown() || nextShown(v)) { pbody.innerHTML = rescanHtml() + (v ? nextHtml(v) : startHtml() + noBaselineHtml()) + scanHtml(); return; }
+    pbody.innerHTML = `${rescanHtml()}${drafting() && !v ? noBaselineHtml() : ''}${guideShown() ? guideHtml() : ''}${v ? rulesPanel(v) : '<h2>Overview</h2>' + cyclesHtml()}<p id="stats" class="help">${M.stats}</p>${readOnlyHtml(v)}<p class="help">Select a row or an arc to see its dependencies.</p>
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
       ${groupsHelp(v)}
       <h3>How to use</h3>
@@ -258,7 +259,10 @@ pbody.addEventListener('click', ev => {
   if (x) { assign(x.dataset.unassign, null); return; }
   const u = ev.target.closest('[data-unmanual]');
   if (u) { unassignManual(u.dataset.unmanual); return; }
-  if (ev.target.closest('[data-nav]')) { setPick(null); return; }
+  if (ev.target.closest('[data-nav]')) { nextOpen = false; setPick(null); return; }
+  if (ev.target.closest('[data-next]')) { nextOpen = true; showPanel(); aside.scrollTop = 0; return; }
+  const name = ev.target.closest('[data-rename]');
+  if (name) { editName(M.byKey.get('G:' + name.dataset.rename)); return; }
   if (ev.target.dataset.all) { showAll(ev.target); return; }
   if (ev.target.dataset.step) { stepPlace(+ev.target.dataset.step); return; }
   const li = ev.target.closest('li'); if (!li) return;

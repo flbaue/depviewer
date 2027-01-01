@@ -28,6 +28,17 @@ changed since the last commit.
 - **Skipped code:** a scan that skipped code opens too. The section Scan of the overview says what is missing.
 - **Browser:** `--no-browser` only prints the address. When no browser can be opened, a note says so.
 
+## The first start
+
+Without an architecture file the page offers two starts. On a phone they show before the tree.
+
+- **Start with a draft:** the page says which groups and rules it would make and what breaks them today. Then *Check
+  the draft* names three next steps: name the groups, correct the order, save. *Overview* leads to the rules, and *Next
+  steps* back. They go with the first save.
+- **Start with an empty view:** the page leads to your first group. You can add rules once there is a group.
+
+Undo leads back to the two starts.
+
 ## The draft
 
 After each step depviewer resolves the patterns and checks the rules, without a new scan. The bar above the tree says

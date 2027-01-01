@@ -61,6 +61,7 @@ function ruleRow(v, r, entries, opened) {
 }
 function rulesSection(v, lists) {
   const rules = rulesOf(v), may = drafting();
+  if (may && !v.groups.length) return `<section class="rules"><h3>Rules (${rules.length})</h3>${rules.map(r => ruleRow(v, r, lists.filter(l => l.name === (r.id || r.kind)).flatMap(l => l.items), false)).join('')}<p class="help">To add a rule, make a group first.</p></section>`;
   if (!rules.length) return !may ? '' : `<section class="rules"><h3>Rules</h3><p>This view has no rules yet. A rule says which code may depend on which, and <code>depviewer check</code> reports what breaks it.</p>
     <div class="acts">${rButton('add', '', 'Add rule')}${shownOrder().length > 1 ? rButton('layers', '', 'Use this order as layers') : ''}</div></section>`;
   const entries = r => lists.filter(l => l.name === (r.id || r.kind)).flatMap(l => l.items), first = may || !lists.length ? null : lists[0].name;
@@ -69,7 +70,9 @@ function rulesSection(v, lists) {
 // The panel of a view without a selection. It lists all rules, also those nobody breaks.
 function rulesPanel(v) {
   const end = accepted => drafting() ? baselineHtml(accepted) : accepted || '';
-  if (!inRules()) return `<h2>Overview</h2>${cyclesHtml()}${rulesSection(v, [])}${end()}`;
+  const next = hasNext(v) ? '<div class="nav"><button data-next>Next steps</button></div>' : '';
+  if (firstGroup(v)) return firstGroupHtml();
+  if (!inRules()) return `${next}<h2>Overview</h2>${cyclesHtml()}${rulesSection(v, [])}${end()}`;
   const apart = ungroupedOf(v, false), ungrouped = itemsOf(apart), places = M.places, acceptedApart = ungroupedOf(v, true), accepted = M.accepted.length + itemsOf(acceptedApart).length;
   const broken = places.length || ungrouped.length, known = Array.isArray(v.violations);
   const partly = known && !broken && (D.errors || D.skipped.length || [...languages().values()].some(l => l.errors));
@@ -77,7 +80,7 @@ function rulesPanel(v) {
   const unchecked = known || drafting() ? '' : '<p class="help">This view has rules, but no result of a scan. Scan with its architecture file to check them.</p>';
   const kept = byRule(v, M.accepted, acceptedApart, 'acc', 'accepted '), lists = byRule(v, places, apart, 'hits');
   const alone = !ungrouped.length && places.length < 2;   // no list of new places needs the room
-  return `<h2>${title}</h2>${unchecked}${partly ? '<p class="help">The scan is incomplete, so a violation could be missing.</p>' : ''}${places.length === 1 ? cardHtml(places[0]) : ''}${rulesSection(v, lists)}` +
+  return `${next}<h2>${title}</h2>${unchecked}${partly ? '<p class="help">The scan is incomplete, so a violation could be missing.</p>' : ''}${places.length === 1 ? cardHtml(places[0]) : ''}${rulesSection(v, lists)}` +
     end(accepted ? `<section class="accepted"><h4>Accepted in the baseline (${accepted})</h4><div class="deps">${kept.map(r => ruleDetails(r, !drafting() && alone && r === kept[0])).join('')}</div></section>` : '');
 }
 

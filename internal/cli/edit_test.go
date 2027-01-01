@@ -159,7 +159,7 @@ func TestEditStarts(t *testing.T) {
 	_, p, file := editProject(t)
 	for how, want := range map[string]string{"draft": `"id":"no-cycles"`, "empty": `"groups":[]`} {
 		code, errOut := editWith(t, func(e *editing) {
-			if html := e.page(); !strings.Contains(html, `"start":{"file":"`+file+`","draft":true}}`) || !strings.Contains(html, "/*DEPS_VIEWS*/null") {
+			if html := e.page(); !strings.Contains(html, `"start":{"file":"`+file+`","draft":true,`) || !strings.Contains(html, "/*DEPS_VIEWS*/null") {
 				t.Errorf("%s: before the start: %s", how, html)
 			}
 			e.start("other", 404)

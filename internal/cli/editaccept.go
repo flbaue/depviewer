@@ -151,7 +151,7 @@ func (a *editApp) useBaseline(from *checkRun) {
 	for i, s := range a.steps {
 		r := *s.checkRun
 		r.baselineIn, r.inBaseline, r.noBaseline = from.baselineIn, from.inBaseline, from.noBaseline
-		steps[i] = &draftState{&r, s.file, s.left}
+		steps[i] = &draftState{&r, s.file, s.left, s.next}
 	}
 	a.steps, a.shown = steps, nil
 }

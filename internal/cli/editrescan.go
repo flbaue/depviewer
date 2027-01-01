@@ -94,6 +94,9 @@ func (a *editApp) showScan(_ edit.Step, answer *jsonv.Object) error {
 	}
 	before, was := a.show().notAccepted(), a.model.graph
 	a.rescan, a.model, a.excludes, a.shown = nil, r.model, r.excludes, nil
+	if a.steps[0].arch == nil { // undo leads back to the starts
+		a.propose()
+	}
 	a.scans++
 	a.at++
 	now := a.show().notAccepted()
