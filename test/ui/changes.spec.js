@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const { row } = require('./helpers');
 const { edit, endAll, root, build } = require('./editing');
-const { RULES, NOTIFY, IN_NOTIFY, button, text, problem, groups, groupOf } = require('./drafts');
+const { RULES, NOTIFY, IN_NOTIFY, button, text, problem, groups, groupOf, menu, answer } = require('./drafts');
 const { panel, heading, act, shows, entry, fits } = require('./changes');
 
 test.describe.configure({ mode: 'parallel' });
@@ -133,6 +133,24 @@ test('FR-158: a deleted group goes back with the group it was in', async ({ page
   await act(page, 'Save').click();
   await expect(heading(page)).toHaveText('No changes left');
   expect(read()).toEqual(was);
+});
+
+test('FR-158: a change in a view that the draft has no more brings the whole view back', async ({ page }, info) => {
+  const { read, was } = await project(page, info, (a, v) => {
+    a.views.push({ id: 'mine', name: 'Mine', groups: [] });
+    v.groups.find(g => g.id === 'dom').name = 'Domain 2'; v.groups.find(g => g.id === 'svc').name = 'Service 2';
+  });
+  const sure = answer(page);
+  await menu(page, 'Delete view'); await sure;
+  await changes(page).click();
+  await panel(page).getByRole('button', { name: /^All \(/ }).click();
+  await entry(page, 'Group Domain 2').click();
+  await act(page, 'Put back').click();
+  await expect(panel(page).getByRole('alert')).toHaveText(/^Your draft does not have the view .+ any more, so the group Service 2 must be put back too\.$/);
+  await act(page, 'Put both back').click();
+  await button(page, 'Save').click();
+  await expect(text(page)).toContainText('Saved to');
+  expect(read().views.find(v => v.id === was.views[0].id)).toEqual(was.views[0]);
 });
 
 test('FR-158: a committed file that cannot be read is named', async ({ page }, info) => {

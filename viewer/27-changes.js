@@ -95,8 +95,8 @@ function asksHtml(x) {
   const { how, needs } = form.asks, l = needs.map(i => form.list.entries[i]), one = l.length === 1, all = one ? 'both' : `all ${l.length + 1}`;
   const names = joined(l.map(y => `the ${y.kind} ${y.name}`)), goes = how === 'back' ? x.what === 'added' : x.what === 'deleted';
   const must = `${one ? 'it' : 'they'} must be ${{ back: 'put back', keep: 'kept', take: 'taken' }[how]} too`;
-  const verb = (goes ? l : [x]).every(y => y.kind === 'rule') ? 'name' : 'need';
-  const text = goes ? `${names} ${verb}${one ? 's' : ''} this ${x.kind}, so ${must}.` : `It ${verb}s ${names}, so ${must}.`;
+  const verb = (goes ? l : [x]).every(y => y.kind === 'rule') ? 'name' : 'need', gone = x.view != null && !V.views.some(v => v.id === x.view);
+  const text = gone ? `Your draft does not have the view ${x.viewName || x.name} any more, so ${names} ${must.replace(/^\w+ /, '')}.` : goes ? `${names} ${verb}${one ? 's' : ''} this ${x.kind}, so ${must}.` : `It ${verb}s ${names}, so ${must}.`;
   return `<p id="asks" tabindex="-1" role="alert">${esc(capital(text))}</p><div class="acts"><button class="pri" ${f_('sure')}>${{ back: `Put ${all} back`, keep: `Keep ${all}`, take: `Take ${all}` }[how]}</button><button ${f_('unasked')}>Cancel</button></div>`;
 }
 const canEdit = (x, state) => (x.kind === 'rule' || x.kind === 'group') && (!form.list.outside || state === 'both' || state === 'mine') && !!draftOf(x);

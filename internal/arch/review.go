@@ -3,6 +3,7 @@ package arch
 import (
 	"crypto/sha256"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -191,23 +192,34 @@ func (c *Change) covers(x *Change) bool {
 	return c.ID == x.ID && (c.self || c.Kind == "field")
 }
 
+// viewGone tells whether an entry is a part of a view that the draft does not have, or not with parts to compare.
+func (r *Review) viewGone(x *Change, draft *jsonv.Object) bool {
+	return x.in != "" && !x.whole && !regular(listOf(draft, "views").at[x.in])
+}
+
 // Both is the three versions of each entry that the draft and the file changed in different ways, by its number. What
 // stands in another entry is not in it.
 func (r *Review) Both(draft *jsonv.Object) map[int]*Change {
 	out, states := map[int]*Change{}, r.States(draft)
 	for _, x := range Compare(r.base, draft, r.theirs).Changes {
-		i, ok := r.entry(x.ID)
-		if !ok || !x.Both || states[i] != Edited {
-			continue
+		if i, ok := r.entry(x.ID); ok && x.Both && states[i] == Edited {
+			x.Details = slices.DeleteFunc(x.Details, func(d Detail) bool { return r.elsewhere(i, d) })
+			out[i] = x
 		}
-		x.Details = slices.DeleteFunc(x.Details, func(d Detail) bool {
-			k, isPlace := strings.CutPrefix(d.What, placeLabel)
-			h, held := r.holder(x.in, k)
-			return isPlace && held && h != i
-		})
-		out[i] = x
+	}
+	for i, x := range r.Changes {
+		if states[i] == Edited && r.viewGone(x, draft) {
+			out[i] = x // the draft has nothing of it
+		}
 	}
 	return out
+}
+
+// elsewhere tells whether a detail is an assignment of another entry than i.
+func (r *Review) elsewhere(i int, d Detail) bool {
+	k, isPlace := strings.CutPrefix(d.What, placeLabel)
+	h, held := r.holder(r.Changes[i].in, k)
+	return isPlace && held && h != i
 }
 
 func (r *Review) entry(id string) (int, bool) {
@@ -243,6 +255,13 @@ func (r *Review) Turn(draft *jsonv.Object, i int, back bool) (out *jsonv.Object,
 		t.to[j] = s == Back
 	}
 	t.turn(i, back)
+	if r.viewGone(r.Changes[i], draft) { // it comes back as a whole
+		for j, y := range r.Changes {
+			if y.in == r.Changes[i].in {
+				t.turn(j, back)
+			}
+		}
+	}
 	for {
 		c := t.apply(draft)
 		out = c.finish()
@@ -255,12 +274,7 @@ func (r *Review) Turn(draft *jsonv.Object, i int, back bool) (out *jsonv.Object,
 		}
 	}
 	delete(t.turned, i)
-	for j := range r.Changes {
-		if t.turned[j] {
-			others = append(others, j)
-		}
-	}
-	return out, others, nil
+	return out, slices.Sorted(maps.Keys(t.turned)), nil
 }
 
 // turning is the entries on their way from one version to the other.
@@ -293,11 +307,18 @@ func (t *turning) apply(draft *jsonv.Object) *Comparison {
 		case v == nil || x.whole: // the draft does not have the view, or as it is to be
 			c.views.set(x.in, views.at[x.in])
 		default:
-			free := slices.DeleteFunc(slices.Clone(moved[x.in][x.item]), func(k string) bool { _, held := t.holder(x.in, k); return held })
-			v.give(x, slices.Concat(x.places, free))
+			v.give(x, slices.Concat(x.places, t.free(x, moved[x.in])))
 		}
 	}
 	return c
+}
+
+// free is the assignments that moved into or out of the group of an entry, or are in none, and belong to no entry.
+func (t *turning) free(x *Change, moved map[string][]string) []string {
+	if x.Kind == "rule" { // its id can be that of a group
+		return nil
+	}
+	return slices.DeleteFunc(slices.Clone(moved[x.item]), func(k string) bool { _, held := t.holder(x.in, k); return held })
 }
 
 // give gives the draft an entry as the file has it, with these assignments.

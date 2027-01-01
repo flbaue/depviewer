@@ -13,7 +13,8 @@ import (
 )
 
 // fileWith is an architecture file with one view: its groups as id, id:parent or id=name, the assignments as element=group,
-// and the rules as from>to.
+// and the rules as from>to, whose id is that
+// of the group from: only rules must not share one.
 func fileWith(t *testing.T, groups, assign, rules string) *jsonv.Object {
 	t.Helper()
 	view := jsonv.NewObject().Set("id", "v").Set("name", "V")
@@ -36,7 +37,7 @@ func fileWith(t *testing.T, groups, assign, rules string) *jsonv.Object {
 	}
 	for _, r := range strings.Fields(rules) {
 		from, to, _ := strings.Cut(r, ">")
-		rs = append(rs, jsonv.NewObject().Set("id", "r-"+from).Set("kind", "forbid").Set("from", from).Set("to", to))
+		rs = append(rs, jsonv.NewObject().Set("id", from).Set("kind", "forbid").Set("from", from).Set("to", to))
 	}
 	root := jsonv.NewObject().Set("version", 1.0).Set("views", []any{view.Set("groups", gs).Set("assign", as).Set("rules", rs)})
 	if _, err := FromJSON("f", "", root); err != nil {
@@ -256,7 +257,7 @@ func (r *Review) mayTurn(turned []int, part, was string) bool {
 		if x.Kind == kind && x.item == id {
 			return true
 		}
-		if h, held := r.holder(x.in, id); kind == "assign" && (held && h == i || !held && x.item == was) {
+		if h, held := r.holder(x.in, id); kind == "assign" && (held && h == i || !held && x.Kind != "rule" && x.item == was) {
 			return true
 		}
 	}
@@ -280,4 +281,30 @@ func stoodIn(was, now map[string]string, part string) bool {
 	}
 	o.Remove("parent")
 	return jsonv.Write(o) == now[part]
+}
+
+// TestReviewWithoutTheView: when the user deleted the view, it comes back whole, and the other entries are named (FR-153, FR-158).
+func TestReviewWithoutTheView(t *testing.T) {
+	base, file := fileWith(t, "a", "x=a", ""), fileWith(t, "a=A2 n c:n", "x=n", "")
+	r, draft := NewReview(base, file), jsonv.NewObject().Set("version", 1.0).Set("views", []any{})
+	for i, x := range r.Both(draft) {
+		for _, d := range x.Details {
+			if d.Draft != nil || x != r.Changes[i] {
+				t.Errorf("%s: the draft has %v", x.ID, d.Draft)
+			}
+		}
+	}
+	if n := len(r.Both(draft)); n != len(r.Changes) {
+		t.Errorf("%d entries have their versions", n)
+	}
+	out, others := turned(t, r, draft, "group N", true)
+	if others != "group A2, group C" {
+		t.Errorf("back with %q", others)
+	}
+	sameValue(t, "back", out, base)
+	out, others = turned(t, r, draft, "group A2", false)
+	if others != "group N, group C" {
+		t.Errorf("taken with %q", others)
+	}
+	sameValue(t, "taken", out, file)
 }
