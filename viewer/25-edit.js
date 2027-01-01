@@ -21,11 +21,11 @@ function startHtml() {
     <div class="boxed"><h3>From scratch</h3><p>An empty view. You make the groups and the rules.</p><button${s.draft ? '' : ' class="pri"'} data-start="empty">Start with an empty view</button></div>
     ${s.draft ? '' : '<p class="help">The scan found no code outside tests to draft from.</p>'}</section>`;
 }
-function brokenToday({ violations, what }) {
-  if (!violations) return 'The code breaks neither rule today.';
+function brokenToday({ violations, accepted, what }) {
+  if (!violations) return accepted ? `The baseline accepts the ${plural(accepted, 'violation')} of today.` : 'The code breaks neither rule today.';
   const parts = what.slice(0, 3).map(x => x.startsWith('cycle ') ? `${someOf(x.slice(6).split(', '))} depend on each other` : x);
   if (what.length > 3) parts.push(`${what.length - 3} more`);
-  return esc(`${plural(violations, 'violation')} today: ${parts.join('; ')}.`);
+  return esc(`${plural(violations, 'violation')} today: ${parts.join('; ')}.${accepted ? ` The baseline accepts ${accepted} more.` : ''}`);
 }
 
 // A start is a step of the draft, so undo leads back here.
@@ -56,4 +56,4 @@ const numberOf = n => ['', 'one', 'two', 'three', 'four', 'five', 'six'][n] || S
 const firstGroup = v => drafting() && !v.groups.length && !rulesOf(v).length;
 const firstGroupHtml = () => `<h2>Make your first group</h2><p>A group holds code that belongs together, such as a layer or a feature. The code itself does not change.</p>
     <div class="acts"><button class="pri" data-guide="group">New group</button></div><p class="help">Then drag packages or files onto it, or select one and pick its group here.</p>
-    <section class="rules"><h3>Rules</h3><p class="help">They come after the groups. A rule says which group may depend on which.</p></section>${EDIT.baseline ? baselineHtml() : ''}`;
+    <section class="rules"><h3>Rules</h3><p class="help">They come after the groups. A rule says which group may depend on which.</p></section>${cyclesHtml()}${EDIT.baseline ? baselineHtml() : ''}`;

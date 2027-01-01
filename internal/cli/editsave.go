@@ -20,7 +20,7 @@ type draftState struct {
 	*checkRun
 	file knownFile
 	left map[string]bool // the changes of the file on disk that the user leaves out, by their keys
-	next []any           // after the start with a draft until the first save: the groups that share a layer. Else nil
+	next *jsonv.Object   // after the start with a draft until the first save: what the page says about it. Else nil
 }
 
 // knownFile is the architecture file as it was opened or saved,

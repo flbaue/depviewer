@@ -77,7 +77,7 @@ func (a *editApp) mode() *jsonv.Object {
 		m.Set("rescan", true)
 	}
 	if r.next != nil {
-		m.Set("next", jsonv.NewObject().Set("file", r.rules).Set("per", a.proposal.draft.Per).Set("shared", r.next))
+		m.Set("next", r.next)
 	}
 	if r.given["baseline"] {
 		m.Set("baseline", a.baselineNow())

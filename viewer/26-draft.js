@@ -110,6 +110,7 @@ function settle() {
       renderViewSel();
     }
     sentViews = viewsText();
+    if (moved && startShown()) st.pick = null;   // an undo leads back to the choice
     if (V.current !== was) { st.pick = null; startFocus(); build(); expandTo(st.level); } else rebuildOpen(had);
     keepView();
     refresh();

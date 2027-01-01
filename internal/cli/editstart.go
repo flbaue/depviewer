@@ -50,7 +50,7 @@ func (a *editApp) starts() *jsonv.Object {
 		}
 	}
 	return o.Set("per", p.draft.Per).Set("below", p.draft.Below).Set("ungrouped", p.draft.Ungrouped).Set("groups", names).
-		Set("violations", float64(len(open))).Set("what", what)
+		Set("violations", float64(len(open))).Set("accepted", float64(len(p.found)-len(open))).Set("what", what)
 }
 
 // groups are the groups of the draft's only view.
@@ -96,7 +96,8 @@ func (a *editApp) begin(how string) error {
 		return err
 	}
 	if how == "draft" {
-		a.run().next = a.proposal.shared()
+		r, p := a.run(), a.proposal // a rescan can replace the proposal
+		r.next = jsonv.NewObject().Set("file", r.rules).Set("per", p.draft.Per).Set("shared", p.shared())
 	}
 	return nil
 }

@@ -40,7 +40,7 @@ func TestStartSaysWhatTheDraftHolds(t *testing.T) {
 	known.scans(movedModel, nil)
 	known.rescan("")
 	known.step("show")
-	known.holds(map[string]string{"violations": "0", "what": "[]"})
+	known.holds(map[string]string{"violations": "0", "accepted": "1", "what": "[]"})
 }
 
 // TestNextSteps: the start with a draft has next steps until the first save, also after other steps. Undo back to the
@@ -78,4 +78,25 @@ func TestNextSteps(t *testing.T) {
 	d = newDrafting(t, "")
 	must(t, d.try(edit.Step{What: "start", How: "empty"}))
 	next("the empty view", "")
+}
+
+// TestNextStepsAfterRescan: the next steps stay those of the draft the user started with, also when the new scan has
+// no code to draft from (FR-150, FR-155).
+func TestNextStepsAfterRescan(t *testing.T) {
+	d := newDrafting(t, "")
+	d.scans(movedModel, nil)
+	d.rescan("")
+	d.step("show")
+	must(t, d.try(edit.Step{What: "start", How: "draft"}))
+	want := jsonv.Write(d.mode().Get("next"))
+	for _, model := range []string{`{"nodes": [{"n": "m", "k": "module"}], "edgeKinds": [], "edges": []}`, `{"nodes": [{"n": "m", "k": "module"},
+		{"n": "a", "k": "package", "p": 0}, {"n": "A.java", "k": "file", "p": 1, "path": "a/A.java"}, {"n": "n", "k": "module"},
+		{"n": "b", "k": "package", "p": 3}, {"n": "B.java", "k": "file", "p": 4, "path": "b/B.java"}], "edgeKinds": [], "edges": []}`} {
+		d.scans(model, nil)
+		d.rescan("")
+		d.step("show")
+		if got := jsonv.Write(d.mode().Get("next")); got != want {
+			t.Errorf("the next steps are %s, want %s", got, want)
+		}
+	}
 }

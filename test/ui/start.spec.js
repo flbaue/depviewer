@@ -112,6 +112,7 @@ test('FR-150: the empty view leads to the first group, and rules come after it',
   await expect(heading(page)).toHaveText('Make your first group');
   await expect(heading(page)).toBeFocused();
   await expect(pbody(page)).toContainText('They come after the groups.');
+  await expect(pbody(page)).toContainText('Cycles (1)');
   await expect(pbody(page).getByRole('button', { name: 'Add rule' })).toHaveCount(0);
   await expect(pbody(page).getByRole('button', { name: 'Next steps' })).toHaveCount(0);
   await press(page, 'New group');
@@ -132,6 +133,19 @@ test('FR-150: a view with a rule and no group shows the rule with Edit, and no A
   await expect(pbody(page)).toContainText('To add a rule, make a group first.');
 });
 
+test('FR-150: violations that the baseline accepts are not called none', async ({ page }, info) => {
+  const first = await open(page, info, {});
+  await press(page, 'Start with a draft');
+  await button(page, 'Save').click();
+  await expect(page.locator('#draftText')).toContainText('Saved to');
+  await first.end();
+  const env = { ...process.env, DEPVIEWER_HOME: root, DEPVIEWER_JVM_EXTRACTOR: path.join(build, 'classes'), DEPVIEWER_KOTLIN: path.join(build, 'tools/kotlinc-2.4.0/kotlinc') };
+  const baseline = info.outputPath('baseline.json');
+  execFileSync(path.join(build, 'depviewer-go'), ['check', '--allow-incomplete', '--baseline', baseline, '--update-baseline', first.dir], { env, stdio: 'pipe' });
+  await open(page, info, { folder: 'again', args: ['--baseline', baseline] });
+  await expect(page.locator('#start')).toContainText('The baseline accepts the 1 violation of today.');
+});
+
 test('FR-150: on a phone the choice comes first and in full, then the tree', async ({ page }, info) => {
   await page.setViewportSize(PHONE);
   const e = await open(page, info, {});
@@ -149,7 +163,12 @@ test('FR-150: on a phone the choice comes first and in full, then the tree', asy
   await expect(both[1]).toBeInViewport({ ratio: 1 });
   await button(page, 'Redo').click();   // still there, so that nothing is lost
   await expect(row(page, 'infra')).toBeVisible();
+  // Also when a row is selected that stays after the undo.
+  await page.locator('#viewSel').selectOption({ label: 'Physical structure' });
+  await page.locator('#rows .row .nm').first().click();
+  await expect(pbody(page).locator('.kv')).toBeVisible();
   await button(page, 'Undo').click();
+  await expect(both[1]).toBeInViewport({ ratio: 1 });
   expect(await e.end()).toBe(0);
   await both[1].click();
   await expect(page.getByRole('alert')).toContainText('Is depviewer edit still running?');
