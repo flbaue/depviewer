@@ -22,8 +22,10 @@ function entryAt(i) {
   return now ? { ...x, added: 0, removed: 0, adds: [], removes: [], with: [], why: '', ...now } : x;
 }
 // The entry that shows: the tree marks its violations alone, and the row of its group.
-const openEntry = () => formOn() && form.screen === 'change' ? entryAt(form.at) : null;
-const entryFound = v => (openEntry().adds || []).filter(p => p.view === v.id && p.found).map(p => p.found);
+// None while its list is an older one than the draft's, as after a scan: its numbers of elements are those of the old model.
+const openEntry = () => formOn() && form.screen === 'change' && standing().id === form.list.id ? entryAt(form.at) : null;
+const showsIn = (p, v) => p.view === v.id || !V.views.some(y => y.id === p.view);   // a view that the draft does not have shows in the current one
+const addedFound = v => { const x = openEntry(); return v && x ? (x.adds || []).filter(p => p.found && showsIn(p, v)).map(p => p.found) : []; };
 const isItsGroup = n => { const x = n.k === 'group' && formOn() && form.screen === 'change' && form.list.entries[form.at]; return !!x && x.kind === 'group' && x.view === V.current && String(x.id) === String(n.gid); };
 const isOpen = s => s === 'open' || s === 'both';
 const KINDS = { view: 'View', group: 'Group', rule: 'Rule', field: 'Field' };
@@ -36,7 +38,7 @@ const joined = l => l.join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 // ------------------------------------------------------------------ the list
 
-const numberText = x => x.why ? 'needs a scan' : [x.added && `+${x.added}`, x.removed && `−${x.removed}`].filter(Boolean).join(' ') || 'no effect';
+const numberText = x => x.why ? /scan/.test(x.why) ? 'needs a scan' : 'no number' : [x.added && `+${x.added}`, x.removed && `−${x.removed}`].filter(Boolean).join(' ') || 'no effect';
 function baseText(l) {
   const file = fileName(l.file), b = l.base || {};
   if (l.outside) return 'Nothing was saved. Decide what to take into your draft. Your own changes stay in it.';
@@ -116,7 +118,7 @@ function changeHtml() {
     const all = x[what] || [];
     return all.length ? `<section class="part"><h3>${title}</h3><ul>${(form.all ? all : all.slice(0, LIST_MAX)).map((p, j) => {
       const html = `${esc(p.what)}<span class="where">${esc([p.at.replace(/^.*\//, ''), p.rule, p.count > 1 ? plural(p.count, 'violation') : ''].filter(Boolean).join(' · '))}</span>`;
-      return `<li>${phone() ? html : `<button class="ref" ${f_('spot', `${what} ${j}`)}${form.spot === `${what} ${j}` && st.pick ? ' aria-current="true"' : ''}>${html}</button>`}</li>`;
+      return `<li>${phone() ? html : `<button class="ref" ${f_('spot', `${what} ${j}`)}${form.spot === `${what} ${j}` && st.pick && st.pick.fade ? ' aria-current="true"' : ''}>${html}</button>`}</li>`;
     }).join('')}</ul>${form.all || all.length <= LIST_MAX ? '' : `<button ${f_('all')}>Show all ${all.length}</button>`}</section>` : '';
   };
   const [yes, no, yesTo, noTo] = both ? ['Take the file’s', 'Keep mine', 'take', 'leave'] : l.outside ? ['Take into my draft', 'Leave out', 'take', 'leave'] : ['Keep change', 'Put back', 'keep', 'back'];
@@ -165,9 +167,10 @@ Object.assign(FORM_ACTS, {
   sure: () => answerWith(form.asks.how, true),
   unasked: () => { const { how } = form.asks; form.asks = null; paintForm(); byF(`decide ${how}`).focus(); },
   spot: arg => {
-    const [what, j] = arg.split(' '), again = form.spot === arg && st.pick;
-    form.spot = again ? '' : arg;
-    if (again) setPick(null); else pickPlace(entryAt(form.at)[what][j]);
+    if (!openEntry()) return;   // the new list is on its way
+    const [what, j] = arg.split(' '), again = form.spot === arg && st.pick && st.pick.fade, p = entryAt(form.at)[what][j];
+    form.spot = again ? '' : arg; form.spotOf = spotKey(p);
+    if (again) setPick(null); else pickPlace(p, what === 'removes');
     entry = null;
   },
   editEntry: () => {
@@ -179,6 +182,16 @@ Object.assign(FORM_ACTS, {
     if (both) { form.beside = `<section class="part"><h3>The file’s version</h3>${both.map(d => `<div class="box"><div class="help">${esc(fieldWords(x, d.what))}</div><div class="val">${esc(valueWords(x, d.what, d.file, x.what !== 'deleted') || '') || '<i>nothing</i>'}</div></div>`).join('')}</section>`; paintForm(); }
   },
 });
+
+// The chosen violation after a step, which can change the lists of an entry. One that is gone is not chosen any more.
+const spotKey = p => JSON.stringify([p.view, p.rule, p.what]);
+function keepSpot() {
+  const x = openEntry();
+  if (!x || !form.spot) return;
+  const [what] = form.spot.split(' '), j = (x[what] || []).findIndex(p => spotKey(p) === form.spotOf);
+  form.spot = j < 0 ? '' : `${what} ${j}`;
+  if (j < 0 && st.pick && st.pick.fade) st.pick = null;
+}
 
 function openChanges() {
   if (!mayLeave()) return;

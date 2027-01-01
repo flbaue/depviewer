@@ -152,6 +152,53 @@ test('FR-158: a new view with groups and a rule is one entry', async ({ page }, 
   await expect.poll(() => red(page).count()).toBeGreaterThan(0);
 });
 
+test('FR-158: a change of the kind of a rule has no value where the old rule had none', async ({ page }, info) => {
+  await project(page, info, (a, v) => { v.rules[1] = { id: 'domain-pure', kind: 'no-cycles', level: 'file' }; });
+  await changes(page).click();
+  await entry(page, 'Rule domain-pure').click();
+  await expect(panel(page)).toContainText('No cycles betweenBefore: nothingNow: Files');
+  await expect(panel(page)).not.toContainText('null');
+});
+
+test('FR-158: a deleted rule that the user brings back and edits shows no default for the file', async ({ page }, info) => {
+  await project(page, info, (a, v) => { v.rules.splice(1, 1); });
+  await changes(page).click();
+  await entry(page, 'Rule domain-pure').click();
+  await act(page, 'Put back').click();
+  await entry(page, 'Rule domain-pure').click();
+  await act(page, 'Edit').click();
+  await page.getByRole('button', { name: 'Warning', exact: true }).click();
+  await act(page, 'Put into the draft').click();
+  await expect(panel(page)).toContainText('If it is brokenBefore: nothingNow: Warning');
+});
+
+test('FR-158: choosing code in no group fades the other arcs too', async ({ page }, info) => {
+  await project(page, info, (a, v) => { v.rules.push({ id: 'all-in', kind: 'no-ungrouped' }); });
+  await changes(page).click();
+  await entry(page, 'Rule all-in').click();
+  const shown = await arcs(page).count(), place = places(page, 'Violations it adds').first();
+  await place.click();
+  await expect(place).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('#arcs')).toHaveClass(/faded/);
+  expect(await arcs(page).count()).toBeGreaterThanOrEqual(shown);
+});
+
+test('FR-158: a scan while an entry is open gives the entry its new places', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const { dir } = await project(page, info, (a, v) => { v.rules.push({ id: 'file-cycles', kind: 'no-cycles', level: 'file' }); pattern(v); }, { base: (a, v) => { v.rules = v.rules.filter(r => r.kind !== 'no-cycles'); } });
+  await changes(page).click();
+  await entry(page, 'Group Domain').click();
+  await expect(places(page, 'Violations it adds')).toHaveCount(5);
+  await places(page, 'Violations it adds').last().click();
+  for (const f of fs.readdirSync(dir, { recursive: true }).filter(x => /(Notifications|Channel)\.kt$/.test(x)).slice(0, 1)) fs.rmSync(path.join(dir, f));
+  await page.getByRole('button', { name: 'Rescan' }).click();
+  await expect(text(page)).toContainText('Scan:', { timeout: 25000 });
+  await expect(places(page, 'Violations it adds')).not.toHaveCount(5);
+  await expect.poll(() => red(page).count()).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
 test('FR-158: a group goes back with the rule that names it, and the rule comes again with the group', async ({ page }, info) => {
   const { read, was } = await project(page, info, (a, v) => { v.groups.push({ id: 'ev', name: 'Events' }); v.rules.push({ id: 'ev-alone', kind: 'forbid', from: 'ev', to: 'svc' }); });
   await changes(page).click();

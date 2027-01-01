@@ -18,7 +18,6 @@ const IN_RULE_TEXT = ['kind', 'order', 'strict', 'from', 'to', 'groups', 'level'
 
 const linesOf = s => s === null || s === undefined || s === '' ? [] : String(s).split('\n');
 const missingIn = (l, other) => { const left = [...other]; return l.filter(x => { const i = left.indexOf(x); if (i >= 0) left.splice(i, 1); return i < 0; }); };
-const isArrow = (x, d) => x.kind === 'rule' && ['strict', 'tests', 'severity', 'level'].includes(d.what);
 
 function fieldWords(x, what) {
   if (x.kind === 'rule') return what === 'to' ? `may ${x.rule === 'allow-only' ? 'only' : 'not'} depend on` : hasOwn(RULE_WORDS, what) ? RULE_WORDS[what] : what;
@@ -32,6 +31,12 @@ function valueWords(x, what, v, there = true) {
   if (none) return null;
   return what === 'kind' && hasOwn(RULE_KINDS, v) ? RULE_KINDS[v][0] : what === 'within' ? `Only in ${v}` : what === 'order' ? linesOf(v).join(' › ') : ['from', 'to', 'groups', 'edgeKinds'].includes(what) ? linesOf(v).join(', ') : v;
 }
+// An option in one line, as "no → yes", or null for another field or a version without a value.
+function arrowWords(x, d, was, now, there = true) {
+  if (x.kind !== 'rule' || !['strict', 'tests', 'severity', 'level'].includes(d.what)) return null;
+  const a = valueWords(x, d.what, d[was], there), b = valueWords(x, d.what, d[now]);
+  return a && b ? `${a} → ${b}` : null;
+}
 // The whole rule in one sentence, from the details of an added or deleted one.
 function sentenceOf(x, side) {
   const r = Object.fromEntries(x.details.map(d => [d.what, ['order', 'from', 'to', 'groups'].includes(d.what) ? linesOf(d[side]) : d[side]]));
@@ -44,9 +49,9 @@ const patternLines = (was, now, added, removed) => {
   const a = linesOf(was), b = linesOf(now);
   return [...missingIn(a, b).map(p => [removed, p]), ...missingIn(b, a).map(p => [added, p])];
 };
-function changedBox(x, d, was, now) {
-  const name = fieldWords(x, d.what), a = valueWords(x, d.what, d[was]), b = valueWords(x, d.what, d[now]);
-  if (isArrow(x, d)) return `<div class="box"><div class="val"><span class="help">${esc(name)}: </span>${esc(a)} → ${esc(b)}</div></div>`;
+function changedBox(x, d, was, now, there = true) {
+  const name = fieldWords(x, d.what), a = valueWords(x, d.what, d[was], there), b = valueWords(x, d.what, d[now]), arrow = arrowWords(x, d, was, now, there);
+  if (arrow) return `<div class="box"><div class="val"><span class="help">${esc(name)}: </span>${esc(arrow)}</div></div>`;
   const lines = d.what === 'patterns' ? patternLines(d[was], d[now], 'Added', 'Removed') : [];
   return boxHtml(name, lines.length ? lines : [['Before', a], ['Now', b]]);
 }
@@ -71,7 +76,7 @@ function bothHtml(x, both) {
 function editedHtml(x, edited) {
   if ((x.kind === 'rule' || x.kind === 'group') && !draftOf(x)) return viewGone(x) ? '' : `<section class="part"><h3>In your draft</h3><p>The ${x.kind} is deleted.</p></section>`;
   const l = edited.filter(d => d.draft !== d.file);
-  return l.length ? `<section class="part"><h3>In your draft</h3>${l.map(d => changedBox(x, d, 'file', 'draft')).join('')}</section>` : '';
+  return l.length ? `<section class="part"><h3>In your draft</h3>${l.map(d => changedBox(x, d, 'file', 'draft', x.what !== 'deleted')).join('')}</section>` : '';
 }
 
 // ------------------------------------------------------------------ in a row of the list
@@ -83,7 +88,8 @@ function shortWords(x, d) {
     return added && !gone ? some_(added, 'pattern', 'patterns', 'added') : gone && !added ? some_(gone, 'pattern', 'patterns', 'removed') : 'Patterns changed';
   }
   if (x.kind === 'rule') {
-    if (isArrow(x, d)) return `${fieldWords(x, d.what)}: ${valueWords(x, d.what, d.was)} → ${valueWords(x, d.what, d.file)}`;
+    const arrow = arrowWords(x, d, 'was', 'file');
+    if (arrow) return `${fieldWords(x, d.what)}: ${arrow}`;
     if (d.what === 'order') return missingIn(linesOf(d.file), linesOf(d.was)).length || missingIn(linesOf(d.was), linesOf(d.file)).length ? 'Layers changed' : 'Order of the layers changed';
     if (d.what === 'description') return 'Reason changed';
     return `“${fieldWords(x, d.what)}” changed`;

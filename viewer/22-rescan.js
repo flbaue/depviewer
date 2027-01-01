@@ -89,7 +89,7 @@ function showModel(model) {
     if (p.cycle) return c ? { ...p, cycle: c.members.map(n => key(n.key)).sort().join(' ') } : null;
     if (!p.arc) return key(p.row) === null ? null : { ...p, row: key(p.row), o: same(p.o) || null };
     const ends = p.place.split('>').map(i => same(old[+i])), at = p.arc.split('>').map(key);
-    return ends.every(Boolean) && !at.includes(null) ? { arc: at.join('>'), place: ends.map(n => n.i).join('>'), refs: new Set(), viaPanel: p.viaPanel } : null;
+    return ends.every(Boolean) && !at.includes(null) ? { arc: at.join('>'), place: ends.map(n => n.i).join('>'), refs: new Set(), viaPanel: p.viaPanel, fade: p.fade } : null;
   };
   st.expanded = keys(st.expanded); st.part = keys(st.part);
   st.pick = again(pick, members[0]);
@@ -118,15 +118,15 @@ function rescanHtml() {
 }
 
 // Selects a reference that a list of the core names: its place among the broken rules, or else the arc itself.
-function pickPlace(x) {
+function pickPlace(x, removed = false) {
   if (x.view !== V.current && V.views.some(v => v.id === x.view)) { if (formOn()) { form.view = x.view; form.back = null; } switchView(x.view); }   // the step stays open
-  const p = placeOfAccepted(x), e = !p && x.edge && D.edges.find(y => y.f.i === x.edge[0] && y.t.i === x.edge[1]), o = x.key && D.byOKey.get(x.key);
+  const p = !removed && placeOfAccepted(x), e = !p && x.edge && D.edges.find(y => y.f.i === x.edge[0] && y.t.i === x.edge[1]), o = x.key && D.byOKey.get(x.key);
   if (p) selectPlace(p.key, x.rule);
-  else if (e && x.found && reviewing()) showPlace(removedPlace(x, e), true);
+  else if (e && x.found && reviewing()) showPlace(removedPlace(x, e), removed);
   else if (e) { showHidden(e.f); showHidden(e.t); analyze(); followRef(e.i); }
   else if (o && shownRow(o, x.rule)) reveal(shownRow(o, x.rule), true);
 }
-// A place that breaks the rule no more, or not in the draft: the references of its violations.
+// A place that breaks no rule of the draft: the references of its violations.
 function removedPlace(x, e) {
   const key = placeOf(e), its = new Set(x.found.edges.map(String));
   return { key, f: e.f.unit || e.f, t: e.t.unit || e.t, edges: [e, ...D.edges.filter(y => y !== e && placeOf(y) === key && its.has(`${y.f.i},${y.t.i}`))] };

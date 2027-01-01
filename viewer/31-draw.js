@@ -144,6 +144,7 @@ function focus() {
   else if (fn) for (const i of arcsOf(fn)) on.add(i);
   for (const i of on) if (arcs[i]) { ends.add(arcs[i].from); ends.add(arcs[i].to); }
   if (st.selArc) on.add(arcs.indexOf(st.selArc));
+  else if (faded()) for (const i of arcsOf(st.sel)) on.add(i);
   svg.classList.toggle('focus', !!(fa || fn) || faded());
   svg.classList.toggle('faded', faded());
   drawLabels(new Set([...on].map(i => arcs[i])));

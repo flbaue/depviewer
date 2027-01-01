@@ -23,7 +23,7 @@ function arcsOf(n) {
   return list;
 }
 
-const faded = () => !!st.pick && !!st.pick.fade && !!st.selArc && formOn();
+const faded = () => !!st.pick && !!st.pick.fade && !!(st.selArc || st.sel) && formOn();
 
 // After computeRows() and computeArcs(): what stands for the selection, and the arcs that show with it.
 function isolate() {

@@ -119,7 +119,7 @@ const nodeAt = el => { const r = el.closest && el.closest('.row, .pin'); return 
 function reveal(n, viaPanel = false) {
   if (n.hid) { showHidden(n); analyze(); }
   openTo(n);
-  st.pick = rowPick(n, viaPanel);
+  st.pick = { ...rowPick(n, viaPanel), fade: viaPanel && choosing() };
   draw(); showPanel();
   if (n.row < 0) return;   // still hidden, e.g. by Only groups
   setActive(n);

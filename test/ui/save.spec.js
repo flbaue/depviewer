@@ -132,9 +132,27 @@ test('FR-153: the numbers say what taking an entry does to the draft', async ({ 
   expect(await places.count()).toBeGreaterThan(1);
   await places.first().click();
   await expect(page.locator('#labels .lab')).toHaveText(['Removed violation']);
+  await button(page, 'Undo').click();   // the draft is not strict any more
+  await expect(panel(page)).toContainText('Changes no violation');
+  await expect(page.locator('#labels .lab', { hasText: 'Removed' })).toHaveCount(0);
+  await expect(page.locator('#arcs')).not.toHaveClass(/faded/);
+  await button(page, 'Redo').click();
+  await expect(panel(page)).toContainText('Removes 7 violations');
   await act(page, 'Take the file’s').click();
   await expect(panel(page)).toContainText('All changes are decided');
   await expect(panel(page).locator('.chg')).toContainText('−7');   // as it was when the user decided
+});
+
+test('FR-153: what a view of the file would break shows before the draft has the view', async ({ page }, info) => {
+  const { write } = await project(page, info);
+  await addGroup(page, 'Mine');
+  write(a => { a.views.push({ id: 'f', name: 'Features', groups: [{ id: 'o', name: 'Orders', match: ['package:com.example.domain.**'] }, { id: 's', name: 'Services', match: ['package:com.example.service.**'] }], rules: [{ id: 'alone', kind: 'forbid', from: 's', to: 'o' }] }); });
+  await button(page, 'Save').click();
+  await act(page, 'Go through them').click();
+  await expect(heading(page)).toHaveText('Features');
+  await expect.poll(() => page.locator('#arcs path.arc.viol').count()).toBeGreaterThan(0);
+  await panel(page).locator('section', { has: page.getByRole('heading', { name: 'Violations it adds' }) }).locator('li button').first().click();
+  await expect(page.locator('#labels .lab')).toHaveText(['alone']);
 });
 
 test('FR-153: where both changed an entry, the user sees both versions, and picks one or combines them', async ({ page }, info) => {
