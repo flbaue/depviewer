@@ -20,7 +20,9 @@ import (
 // acceptance is what a new baseline would change in the file as it is now.
 type acceptance struct {
 	run     *checkRun // of the saved state, with the baseline of the disk
+	entries []string  // of the new baseline
 	text    string    // the new file
+	id      string    // names these numbers in the second request
 	skipped bool      // did the scan skip code?
 	answer  *jsonv.Object
 }
@@ -37,7 +39,7 @@ func (a *editApp) accept(s edit.Step, answer *jsonv.Object) error {
 		answer.Set("problem", err.Error())
 	case s.How == "":
 		answer.Set("accept", c.answer)
-	case id != c.answer.Get("id"):
+	case id != c.id:
 		answer.Set("accept", c.answer).Set("problem", "the baseline or the rules changed meanwhile, so nothing was written. These are the new numbers")
 	case c.skipped && !sure:
 		answer.Set("accept", c.answer).Set("problem", "the scan skipped code, so confirm that first")
@@ -90,12 +92,13 @@ func (a *editApp) acceptance() (*acceptance, error) {
 		dropped = append(dropped, arch.PlaceOf(f))
 	}
 	gaps := arch.GapsOf(a.model.root, a.model.graph)
-	text, _, others := run.newBaselineText(all)
-	c := &acceptance{run: &run, text: text, skipped: gaps.Unknown || len(gaps.Skipped) > 0}
+	entries, others := run.newEntries(all)
+	c := &acceptance{run: &run, entries: entries, text: baselineText(entries), skipped: gaps.Unknown || len(gaps.Skipped) > 0}
 	c.answer = jsonv.NewObject().Set("file", run.baseline).Set("new", run.noBaseline).Set("added", placeList(arch.Places(added, a.model.graph))).
 		Set("dropped", placeList(dropped)).Set("still", placeList(arch.Places(still, a.model.graph))).Set("others", float64(others)).
 		Set("skipped", gaps.JSON().(*jsonv.Object).Get("skipped"))
-	c.answer.Set("id", fmt.Sprintf("%x", sha256.Sum256([]byte(text+"\x00"+jsonv.Write(c.answer)))))
+	c.id = fmt.Sprintf("%x", sha256.Sum256([]byte(c.text+"\x00"+jsonv.Write(c.answer))))
+	c.answer.Set("id", c.id)
 	return c, nil
 }
 
@@ -132,10 +135,10 @@ func (a *editApp) writeBaseline(c *acceptance, answer *jsonv.Object) {
 		answer.Set("problem", err.Error()).Set("unwritten", true)
 		return
 	}
-	c.run.baselineIn, c.run.noBaseline = nil, false
-	if err := c.run.readBaseline(); err != nil {
-		answer.Set("problem", err.Error())
-		return
+	// The entries are known, so the file is not read back: that could fail although it was written.
+	c.run.baselineIn, c.run.inBaseline, c.run.noBaseline = c.entries, map[string]bool{}, false
+	for _, f := range c.entries {
+		c.run.inBaseline[f] = true
 	}
 	a.useBaseline(c.run)
 	a.at++

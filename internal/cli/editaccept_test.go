@@ -219,6 +219,19 @@ func TestAcceptCannotWrite(t *testing.T) {
 	}
 }
 
+// TestAcceptWritten: once the file is replaced, the answer says so, whatever is in the file by then.
+func TestAcceptWritten(t *testing.T) {
+	d, _, _ := newAccepting(t, "")
+	c, err := d.acceptance()
+	must(t, err)
+	c.text = "{"
+	answer := jsonv.NewObject()
+	d.writeBaseline(c, answer)
+	if answer.Get("wrote") == nil || answer.Get("problem") != nil || !d.run().inBaseline[nowBroken] {
+		t.Errorf("the answer is %s", jsonv.Write(answer))
+	}
+}
+
 // TestAcceptIsUpdateBaseline: the file has the bytes check --update-baseline writes, also after a scan that skipped code,
 // and the check then passes. A baseline that does not exist yet is made (FR-154).
 func TestAcceptIsUpdateBaseline(t *testing.T) {

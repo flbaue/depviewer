@@ -181,6 +181,29 @@ test('FR-154: a lost answer keeps the step open, and a change of the draft close
   expect(read()).toBe('[]');
 });
 
+test('FR-154: when another form opens before the numbers arrive, the app says that the step did not open', async ({ page }, info) => {
+  await project(page, info, []);
+  let go;
+  await page.route('**/accept?*', async r => { await new Promise(done => { go = done; }); await r.continue(); });
+  await start(page).click();
+  await expect.poll(() => !!go).toBe(true);
+  await page.getByRole('button', { name: 'Add rule' }).click();
+  go();
+  await expect(page.locator('#draftProblem')).toHaveText('The step to accept violations did not open, because another form is open. Close it and choose the step again.');
+  await expect(form(page).locator('h2')).toHaveText('What should the rule check?');
+  await inForm(page, 'Cancel').click();
+  await page.unroute('**/accept?*');
+  await start(page).click();
+  await expect(form(page).locator('h2')).toHaveText('Accept the current violations?');
+  await expect(page.locator('#draftProblem')).toHaveText('');
+});
+
+test('FR-154: an entry in another form shows as it is, without a rule', async ({ page }, info) => {
+  await project(page, info, ['layers|odd']);
+  await start(page).click();
+  await expect(form(page).locator('section').filter({ hasText: 'Dropped (1)' }).locator('li')).toHaveText('layers|odd');
+});
+
 test('FR-154: warnings alone do not fail the check', async ({ page }, info) => {
   const a = JSON.parse(fs.readFileSync(path.join(root, RULES), 'utf8')), v = a.views[0], file = info.outputPath('baseline.json');
   v.rules = [{ id: 'loners', kind: 'independent', groups: ['app', 'svc', 'dom', 'infra'], severity: 'warning' }];

@@ -87,9 +87,9 @@ func (r *checkRun) ours(fp string) bool {
 	return false
 }
 
-// newBaselineText is the baseline with the fingerprints of all violations. It keeps those of other views (spec FR-039).
-// It returns how many it has, and how many of them are kept.
-func (r *checkRun) newBaselineText(all []*arch.Violation) (text string, total, kept int) {
+// newEntries are the sorted fingerprints of all violations and those of other views, which a new baseline keeps
+// (spec FR-039). It returns how many of them are kept.
+func (r *checkRun) newEntries(all []*arch.Violation) (sorted []string, kept int) {
 	fps := map[string]bool{}
 	for _, f := range r.baselineIn {
 		if !r.ours(f) {
@@ -100,11 +100,16 @@ func (r *checkRun) newBaselineText(all []*arch.Violation) (text string, total, k
 	for _, v := range all {
 		fps[v.Fingerprint] = true
 	}
-	sorted := make([]string, 0, len(fps))
+	sorted = make([]string, 0, len(fps))
 	for f := range fps {
 		sorted = append(sorted, f)
 	}
 	sort.Strings(sorted)
+	return sorted, kept
+}
+
+// baselineText is the file of a baseline with these entries.
+func baselineText(sorted []string) string {
 	var sb strings.Builder
 	sb.WriteByte('[')
 	for i, f := range sorted {
@@ -117,16 +122,16 @@ func (r *checkRun) newBaselineText(all []*arch.Violation) (text string, total, k
 		sb.WriteByte('\n')
 	}
 	sb.WriteString("]\n")
-	return sb.String(), len(sorted), kept
+	return sb.String()
 }
 
 // updateBaseline writes the baseline of --update-baseline.
 func (r *checkRun) updateBaseline(all []*arch.Violation, info io.Writer) error {
-	text, total, kept := r.newBaselineText(all)
-	if err := os.WriteFile(r.baseline, []byte(text), 0o644); err != nil {
+	entries, kept := r.newEntries(all)
+	if err := os.WriteFile(r.baseline, []byte(baselineText(entries)), 0o644); err != nil {
 		return bad(r.baseline + ": cannot write (" + err.Error() + ")")
 	}
-	msg := fmt.Sprintf("wrote %d fingerprints to %s", total-kept, r.baseline)
+	msg := fmt.Sprintf("wrote %d fingerprints to %s", len(entries)-kept, r.baseline)
 	if kept > 0 {
 		msg += fmt.Sprintf(" (kept %d of other views)", kept)
 	}

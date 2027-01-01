@@ -35,7 +35,7 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   that one ([FR-153](../spec/wiki/functional-requirements/FR-153-save-the-draft-to-the-architecture-file.md)). Else `arch.Compare` lists what the file changed, and `Merge` takes
   what the user picked. Two rules hold there: rejecting all gives the draft, and taking all without own changes gives the file.
   `internal/cli/editaccept.go` writes the baseline ([FR-154](../spec/wiki/functional-requirements/FR-154-accept-violations-in-edit-mode.md)) with the text of
-  `newBaselineText`, which `check --update-baseline` writes too. The numbers come first and carry an id. A write names that id, so it never
+  `newEntries` and `baselineText`, which `check --update-baseline` writes too. The numbers come first and carry an id. A write names that id, so it never
   writes what the user did not see. It is no step: all states get the new baseline.
   A new field that `Embed` adds to a view also goes into `resolvedFields`, or a save writes it.
 - `schema/` holds the JSON Schemas of the architecture file and of the JSON reports of `check` and
