@@ -93,6 +93,73 @@ test('FR-151: a closed package stays closed in its new group', async ({ page }, 
   await expect.poll(() => groupOf(page, IN_NOTIFY)).toBe('Service');
   await expect(text(page)).toContainText('The last step');
   expect(await names(page)).not.toContain('Channel.kt');
+  for (const [step, group] of [['Undo', 'Not in a group'], ['Redo', 'Service']]) {
+    await button(page, step).click();
+    await expect.poll(() => groupOf(page, NOTIFY.slice(12))).toBe(group);
+    expect(await names(page), step).not.toContain('Channel.kt');
+  }
+});
+
+test('FR-151: the effect of a step goes at once with the next one, also when that gets no answer', async ({ page }, info) => {
+  const e = await open(page, info);
+  await select(page, NOTIFY);
+  await choice(page).selectOption({ label: 'Core › Domain' });
+  await expect(effect(page)).toBeVisible();
+  let go;
+  await page.route('**/draft?*', async r => { await new Promise(done => { go = done; }); await r.continue(); });
+  await choice(page).selectOption({ label: 'Application' });
+  await expect.poll(() => !!go).toBe(true);
+  await expect(effect(page)).toHaveCount(0);
+  go();
+  await expect(effect(page)).toContainText('removed 17 violations');
+  await page.unroute('**/draft?*');
+  await e.end();
+  await choice(page).selectOption({ label: 'Core › Domain' });
+  await expect(problem(page)).toContainText('Your last step is only in this page.');
+  await expect(effect(page)).toHaveCount(0);
+});
+
+test('FR-151: after a reference in the details, Add and Show more still work on the group', async ({ page }, info) => {
+  const dir = info.outputPath('fixture'), errors = [];
+  page.on('pageerror', x => errors.push(x.message));
+  await open(page, info, { dir, before: () => {
+    for (let i = 0; i < 24; i++) {
+      fs.mkdirSync(path.join(dir, `src/main/java/many/p${i}`), { recursive: true });
+      fs.writeFileSync(path.join(dir, `src/main/java/many/p${i}/A${i}.java`), `package many.p${i};\nclass A${i} {}\n`);
+    }
+  } });
+  await page.getByRole('button', { name: 'Start with an empty view' }).click();
+  await newGroup(page, 'Core');
+  await add(page, 'com.example.domain').click();
+  await expect(text(page)).toContainText('The last step');
+  const reference = pbody(page).locator('li[data-e] button').last();
+  const follow = () => expect(async () => {
+    await pbody(page).locator('details').evaluateAll(l => l.forEach(d => { d.open = true; }));
+    await reference.click({ timeout: 1000 });
+  }).toPass();
+  await follow();
+  await pbody(page).getByRole('button', { name: /^Show \d+ more$/ }).click();
+  await expect(free(page)).toHaveCount(28);
+  await follow();
+  await add(page, 'many.p0').click();
+  await expect.poll(() => groupOf(page, 'many.p0')).toBe('Core');
+  await expect(free(page)).toHaveCount(27);
+  expect(errors).toEqual([]);
+});
+
+test('FR-151: the list goes into a type with a grouped one inside, and says what cannot be added alone', async ({ page }, info) => {
+  const rules = info.outputPath('nested.json'), dir = info.outputPath('fixture');
+  fs.writeFileSync(rules, JSON.stringify({ version: 1, current: 'v', views: [{ id: 'v', name: 'V', groups: [{ id: 'a', name: 'A', match: ['package:com.example.**'] }, { id: 'b', name: 'B' }],
+    assign: { 'T:fixture:zz.Out.In': 'a' } }] }));
+  await open(page, info, { dir, rules, before: () => {
+    fs.mkdirSync(path.join(dir, 'src/main/java/zz'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'src/main/java/zz/Out.java'), 'package zz;\nclass Out { static class In {} static class Two {} }\n');
+  } });
+  await select(page, 'B');
+  await expect(add(page, 'zz.Out.Two').or(add(page, 'Two'))).toBeVisible();
+  await expect(free(page).filter({ hasText: 'Out.java' })).toHaveCount(0);
+  for (const left = free(page); await left.count();) { const n = await left.count(); await left.first().getByRole('button').click(); await expect(left).toHaveCount(n - 1); }
+  await expect(pbody(page).locator('.freecode')).toContainText('The other code in no group shares a file or a type with code of another group.');
 });
 
 test('FR-151: a new group shows its details and the code in no group, and Add puts it in', async ({ page }, info) => {

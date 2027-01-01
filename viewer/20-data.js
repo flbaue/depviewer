@@ -305,13 +305,15 @@ function unassignManual(okey) {
 }
 
 // Builds the tree anew. The depth Groups stays on: it shows no code that a changed group brings.
-// A row that stands in another group now is another row, and is open as it was.
+// A row that stands in another group now is another row, and is open as it was. Returns the keys of these rows.
 function rebuild() {
-  const old = M, open = new Set(), part = new Set();
-  for (const n of old.nodes) if (n.origins) for (const o of n.origins) { if (st.expanded.has(n.key)) open.add(o); if (st.part.has(n.key)) part.add(o); }
+  const old = M, had = new Set(), open = new Set(), part = new Set(), moved = new Set();
+  for (const n of old.nodes) if (n.origins) for (const o of n.origins) { if (n.children.length) had.add(o); if (st.expanded.has(n.key)) open.add(o); if (st.part.has(n.key)) part.add(o); }
   build();
-  if (st.bare) return expandTo(0);
-  for (const n of M.nodes) if (n.origins && !old.byKey.has(n.key)) { if (open.has(n.origin)) st.expanded.add(n.key); if (part.has(n.origin)) st.part.add(n.key); }
+  if (st.bare) { expandTo(0); return moved; }
+  const keep = (set, is, key) => is ? set.add(key) : set.delete(key);
+  for (const n of M.nodes) if (n.origins && !old.byKey.has(n.key) && had.has(n.origin)) { moved.add(n.key); keep(st.expanded, open.has(n.origin), n.key); keep(st.part, part.has(n.origin), n.key); }
+  return moved;
 }
 
 function rebuildAt(o) {

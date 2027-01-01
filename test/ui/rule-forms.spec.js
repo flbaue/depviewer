@@ -337,7 +337,6 @@ test('FR-152: the question about a group closes when a discard takes the group a
   await expect(text(page)).toContainText('Not saved.');
   await press(page, 'May only depend on…');   // a new group is selected
   await put(page);
-  await press(page, 'Overview');
   await expect(listed(page, 'zed-only')).toBeVisible();
   await select(page, 'Zed');
   await body(page).locator('[data-act=delete]').click();

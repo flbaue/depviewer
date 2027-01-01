@@ -69,9 +69,16 @@ for (const [name, use] of Object.entries({
     });
     test(`QR-008: axe-core finds nothing while groups are edited in ${name}`, async ({ page }, info) => {
       await open(page, info);
+      await page.locator('#levels button', { hasText: 'Packages' }).click();   // a phone starts at Groups
+      await page.locator('#rows .nm', { hasText: /app$/ }).click();   // and shortens the names
+      await page.locator('#pbody select[data-assign]').selectOption({ label: 'Core › Domain' });
+      await expect(page.locator('#pbody .effect')).toBeVisible();
+      await violations(page, 'what the last step changed');
       await page.click('#addGroup');
       await violations(page, 'new group being named');
       await page.keyboard.press('Enter');
+      await expect(page.locator('#pbody .freecode')).toBeVisible();
+      await violations(page, 'the code in no group');
       await page.locator('#rows .row.grp .nm').first().click();
       await page.locator('#pbody textarea').fill('packages:x');
       await page.locator('#find').focus();
