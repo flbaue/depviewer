@@ -589,7 +589,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-220-the-threat-model-names-no-source]] The threat model names no source (gap, minor, open)
 - [[ISS-221-the-term-baseline-says-it-can-only-shrink]] The term Baseline says it can only shrink (contradiction, minor, open)
 - [[ISS-222-a-view-with-rules-does-not-offer-its-order-as-layers]] A view with rules does not offer its order as layers (contradiction, minor, open)
-- [[ISS-223-the-roadmap-does-not-say-when-the-save-conflict-is-rebuilt]] The roadmap does not say when the save conflict is rebuilt (gap, minor, open)
+- [[ISS-223-the-roadmap-does-not-say-when-the-save-conflict-is-rebuilt]] The roadmap does not say when the save conflict is rebuilt (gap, minor, resolved)
 
 ## Sources
 
@@ -670,3 +670,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-075-chat-show-the-kotlin-versions-without-a-mouse]] Chat: Show the Kotlin versions without a mouse (ingested)
 - [[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]] Chat: Show the causes of an incomplete scan without a mouse (ingested)
 - [[SRC-077-chat-design-review-of-m13]] Chat: Design review of m13 (ingested)
+- [[SRC-078-chat-the-built-steps-of-m13-to-revisit]] Chat: The built steps of m13 to revisit (ingested)

@@ -2,10 +2,10 @@
 id: ISS-223
 type: issue
 title: The roadmap does not say when the save conflict is rebuilt
-status: open
+status: resolved
 created: 2027-01-01
 updated: 2027-01-01
-sources: []
+sources: ["[[SRC-078-chat-the-built-steps-of-m13-to-revisit]]"]
 related: ["[[RDM-020-m13-edit-mode]]"]
 tags: [issue]
 severity: minor
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-01
 ---
 
 # The roadmap does not say when the save conflict is rebuilt
@@ -35,4 +35,4 @@ The outdated requirement is linked from this text only, because a back-link woul
 2. Move [[FR-158-review-changes-to-the-architecture-one-by-one]] before [[FR-155-rescan-in-edit-mode]], so that the rescan uses the new list from the start.
 3. Rebuild the save conflict in a PR of its own before [[FR-155-rescan-in-edit-mode]].
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided on 2027-01-01 ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]], closing round, question 3): the PR of [[FR-158-review-changes-to-the-architecture-one-by-one]] also rebuilds the save conflict, and [[RDM-020-m13-edit-mode]] says so.
