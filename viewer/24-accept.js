@@ -17,7 +17,7 @@ const fileName = path => path.split(/[\\/]/).pop();
 function acceptOff(b) {
   if (EDIT.unsaved || sentViews === null) return 'Save first. The baseline must fit the saved rules.';
   if (EDIT.rescan) return 'The exclude list is not the one of the scan. End depviewer edit and start it again first.';
-  return b.open || b.gone || b.new ? '' : 'There is nothing new to accept.';
+  return b.problem || b.open || b.gone || b.new ? '' : 'There is nothing new to accept.';
 }
 const entries = n => `${n} ${n === 1 ? 'entry' : 'entries'}`;
 const oldText = n => `Nothing new breaks a rule. ${entries(n).replace(' ', ' old ')} ${D.skipped.length ? `${n === 1 ? 'was' : 'were'} not found in this scan` : `no longer ${n === 1 ? 'occurs' : 'occur'}`}, so ${n === 1 ? 'it' : 'they'} would be dropped.`;
@@ -27,8 +27,9 @@ function baselineHtml(places = '') {   // places: the list of those the file acc
   const b = EDIT.baseline;
   if (!b) return `<section class="base"><h3>Baseline</h3><p>A baseline accepts the violations of today, so that only new ones fail the check. To use one, start edit mode with its file:</p><p class="cmd">depviewer edit --baseline baseline.json</p></section>`;
   const file = esc(fileName(b.file)), off = acceptOff(b), left = b.new ? 'violation' : 'new violation';
-  const now = b.open ? b.errors === b.open ? `${plural(b.open, left)} ${b.open === 1 ? 'fails' : 'fail'} the check.` : `${plural(b.open, left)} ${b.open === 1 ? 'is' : 'are'} not accepted yet.` : b.gone ? oldText(b.gone) : 'There is nothing to accept yet. The file starts empty.';
+  const now = b.problem ? 'The numbers are those of the file before. Correct it, then choose this again.' : b.open ? b.errors === b.open ? `${plural(b.open, left)} ${b.open === 1 ? 'fails' : 'fail'} the check.` : `${plural(b.open, left)} ${b.open === 1 ? 'is' : 'are'} not accepted yet.` : b.gone ? oldText(b.gone) : 'There is nothing to accept yet. The file starts empty.';
   return `<section class="base"><h3>Baseline</h3><p title="${esc(b.file)}">${b.new ? `${file} does not exist yet. Accept the violations of today to write it. Then only new ones fail the check.` : `${file} accepts ${plural(b.accepted, 'violation')}.`}</p>
+    ${b.problem ? `<p class="red">The baseline cannot be used as it is now. ${esc(capital(b.problem))}.</p>` : ''}
     <div class="acts"><button data-r="${ACCEPT}" aria-describedby="baseWhy"${off ? ' aria-disabled="true"' : ''}>Accept current violations…</button></div>
     <p id="baseWhy" class="help">${off || now}</p>${places}</section>`;
 }

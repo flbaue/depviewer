@@ -156,15 +156,18 @@ func (a *editApp) useBaseline(from *checkRun) {
 	a.steps, a.shown = steps, nil
 }
 
-// refreshBaseline takes over a baseline that changed outside the app, such as with Git. One that cannot be read changes
-// nothing here: accept says why.
+// refreshBaseline takes over a baseline that changed outside the app, such as with Git. One that cannot be read keeps
+// the numbers of before, and the page says why.
 func (a *editApp) refreshBaseline() {
 	was, now := a.run(), *a.run().checkRun
 	if !was.given["baseline"] {
 		return
 	}
 	now.baselineIn, now.noBaseline = nil, false
-	if now.readBaseline() == nil && (now.noBaseline != was.noBaseline || !maps.Equal(now.inBaseline, was.inBaseline)) {
+	err := now.readBaseline()
+	if a.unread = ""; err != nil {
+		a.unread = err.Error()
+	} else if now.noBaseline != was.noBaseline || !maps.Equal(now.inBaseline, was.inBaseline) {
 		a.useBaseline(&now)
 	}
 }
@@ -174,8 +177,12 @@ func (a *editApp) refreshBaseline() {
 func (a *editApp) baselineNow() *jsonv.Object {
 	r, all := a.run(), a.show().all
 	s := arch.Summarize(all, 0, 0)
-	return jsonv.NewObject().Set("file", r.baseline).Set("new", r.noBaseline).Set("accepted", float64(s.Baselined)).
+	o := jsonv.NewObject().Set("file", r.baseline).Set("new", r.noBaseline).Set("accepted", float64(s.Baselined)).
 		Set("open", float64(s.Error+s.Warning)).Set("errors", float64(s.Error)).Set("gone", float64(len(r.resolved(all))))
+	if a.unread != "" {
+		o.Set("problem", a.unread)
+	}
+	return o
 }
 
 func placeList(places []*arch.Place) []any {

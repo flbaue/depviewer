@@ -113,6 +113,8 @@ It also lists the places the file accepts.
 - **When the file cannot be written**, a message above the tree says why. *Write it again* tries once more.
 - **When the baseline or the architecture file changed meanwhile**, nothing is written. You see the new numbers, or save
   first.
+- **When the baseline cannot be read any more**, for example during a merge conflict, the section says why and keeps the
+  numbers of before. Correct the file and choose the action again.
 - **After a change of `exclude`** save, end `depviewer edit` and start it again first, as the scan had other code.
 - **Views without rules** keep their entries.
 

@@ -24,6 +24,7 @@ type editApp struct {
 	at       int           // its number in the session. Each step gives a new one, also an undo
 	shown    *shownDraft   // of the state that counts, nil until it is needed
 	excludes []string      // the globs the scan left out
+	unread   string        // why the baseline cannot be read as it is now, or ""
 }
 
 func newEditApp(r *checkRun, m *checkModel, template string) *editApp {

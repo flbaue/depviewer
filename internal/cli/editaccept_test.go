@@ -332,7 +332,12 @@ func TestAcceptAfterRevert(t *testing.T) {
 	d.effect(0, 0)
 	writeFile(t, base, "{", 0o644)
 	d.take("redo", "")
-	hasAll(t, "a broken file", jsonv.Write(d.last), `"new":false`)
+	hasAll(t, "a broken file", jsonv.Write(d.last), `"new":false`, `"gone":1`, `"problem":"`+base+`: invalid JSON`)
+	writeFile(t, base, "[]", 0o644)
+	d.take("undo", "")
+	if got := jsonv.Write(d.last); strings.Contains(got, `"problem"`) || !strings.Contains(got, `"open":1`) {
+		t.Errorf("the corrected file: %s", got)
+	}
 }
 
 // TestAcceptResolvedFields: fields a file has from a resolved view are no change of it.

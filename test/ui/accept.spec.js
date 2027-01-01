@@ -91,6 +91,29 @@ test('FR-154: a reload shows the new baseline, also after the file was reverted'
   await on(start(page));
 });
 
+test('FR-154: a baseline that cannot be read any more is named, and the step opens once it is corrected', async ({ page }, info) => {
+  const { file, read } = await project(page, info, []);
+  await start(page).click();
+  await inForm(page, 'Write baseline').click();
+  await expect(why(page)).toHaveText('There is nothing new to accept.');
+  const good = read();
+  fs.writeFileSync(file, '[');
+  await page.reload();
+  await expect(base(page)).toContainText('The baseline cannot be used as it is now.');
+  await expect(base(page)).toContainText('baseline.json: invalid JSON');
+  await expect(why(page)).toHaveText('The numbers are those of the file before. Correct it, then choose this again.');
+  await start(page).click();
+  await expect(problem(page).first()).toContainText('The baseline cannot be used as it is now.');
+  await expect(form(page)).toHaveCount(0);
+  expect(read()).toBe('[');
+  fs.writeFileSync(file, '[]');
+  await start(page).click();
+  await expect(form(page)).toContainText('Newly accepted');
+  await inForm(page, 'Cancel').click();
+  await expect(base(page)).not.toContainText('cannot be used');
+  expect(good).not.toBe('[]');
+});
+
 test('FR-154: Cancel writes nothing, and the focus goes back to the button', async ({ page }, info) => {
   const { read } = await project(page, info, []);
   await start(page).click();
