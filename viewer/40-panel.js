@@ -309,8 +309,9 @@ pbody.addEventListener('focusout', ev => {
   if (!asked) return;
   asked.remove();
   s.selectedIndex = Math.max(0, [...s.options].findIndex(o => o.defaultSelected));
-  const show = () => setTimeout(settle);   // an answer that waited, but not before the click that left it counts
-  if (document.querySelector(':active')) window.addEventListener('pointerup', show, { once: true }); else show();
+  // An answer that waited shows now, but not before the click that left the question counts. A tap has had its pointerup.
+  const ends = ['mouseup', 'dragend'], show = () => { for (const e of ends) window.removeEventListener(e, show); setTimeout(settle); };
+  if (document.querySelector(':active')) for (const e of ends) window.addEventListener(e, show); else show();
 });
 
 function readFile(f) {

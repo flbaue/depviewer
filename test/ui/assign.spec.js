@@ -116,16 +116,36 @@ test('FR-137: an answer of the core that comes late leaves the question for a ne
   await answers();
   await expect(row(page, 'Orders')).toHaveCount(1);
   expect(await under(page, 'Order.java')).toBe('Orders');
-  // Leaving the question with a click shows what waited, and the click counts.
-  await choice(page).focus();
-  await press(page, 'ArrowUp', 'ArrowDown', 'ArrowDown');
-  await expect(page.locator('#pbody .ask')).toHaveCount(1);
-  await expect.poll(() => late.length).toBe(1);
-  await answers();
-  await expect(page.locator('#pbody .ask')).toHaveCount(1);
-  await page.locator('#pbody [data-nav]').click();
-  await expect(page.locator('#pbody h2')).toHaveText('Overview');
-  expect(await under(page, 'Order.java')).toBe('Orders');
+});
+
+test.describe('with a touch screen', () => {
+  test.use({ hasTouch: true });
+  const heading = page => page.locator('#pbody h2');
+  const ways = {
+    'a click': async page => { await page.locator('#pbody [data-nav]').click(); await expect(heading(page)).toHaveText('Overview'); },
+    'a tap': async page => { await page.locator('#pbody [data-nav]').tap(); await expect(heading(page)).toHaveText('Overview'); },
+    'Tab': async page => { await press(page, 'Tab'); await expect(page.locator('#pbody summary').first()).toBeFocused(); },
+  };
+  for (const [name, leave] of Object.entries(ways)) test(`FR-137: leaving the question for a new group with ${name} shows the answer that waited`, async ({ page }, info) => {
+    await open(page, info, { rules: VIEWS });
+    let asked;
+    const question = new Promise(done => { asked = done; });
+    await page.route('**/draft?*', async r => {   // comes after the question, with a name that only the answer has
+      await question;
+      const response = await r.fetch();
+      await r.fulfill({ response, body: (await response.text()).replaceAll('"Application"', '"Answered"') });
+    });
+    await pick(page, 'Order.java');
+    await choice(page).focus();
+    for (let i = 0; i < 6; i++) await press(page, 'ArrowDown');
+    await expect(page.locator('#pbody .ask')).toHaveCount(1);
+    asked();
+    await expect(page.locator('#draftText')).toContainText('The last step');
+    await expect(page.locator('#pbody .ask')).toHaveCount(1);
+    await expect(row(page, 'Application')).toHaveCount(1);
+    await leave(page);
+    await expect(row(page, 'Answered')).toHaveCount(1);
+  });
 });
 
 test('FR-137: a member says how its type got its group', async ({ page }) => {
