@@ -46,7 +46,7 @@ For every skipped input and every language with errors, the gaps that [[FR-145-r
 
 - **Terminal.** Every scan prints one note per cause and module, with the suggestion.
 - **JSON.** Each skipped input and each language with errors in `gaps` carries its causes, each with `code`, `message` and `fix`. The reports of `query` get the same `gaps` as those of `check`, so MCP has them too.
-- **Viewer.** The tooltip of the *incomplete* mark names the causes and what to try. The section Scan of the overview has the same text, so that it can be read without a mouse, and lists each skipped module with its language, the reason and what to try ([[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]]). It lists each cause once, with the languages, their errors and the modules it concerns. The mark in the header says how many causes there are and leads to the list ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
+- **Viewer.** The tooltip of the *incomplete* mark names the causes and what to try. The section Scan of the overview has the same text, so that it can be read without a mouse, and lists each skipped module with its language, the reason and what to try ([[SRC-076-chat-show-the-causes-of-an-incomplete-scan-without-a-mouse]]). It lists each cause once, with the languages, their errors and the modules it concerns. Entries with the same message and the same advice are one cause there, whatever their code, and a skipped module counts with its reason. Next to the languages of [[FR-119-count-errors-per-language-and-mark-incomplete-languages]], which stay as they are, the header says *Scan incomplete* with the number of causes and leads to the list ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
 - **Docs.** A page "Incomplete results" explains each code. `docs/agents.md` tells agents that no violations on an incomplete scan prove nothing, to try the fix and scan again, and otherwise to report the gap. The code `java-kotlin-references` of v0.6 is gone, because `javac` now knows the project's Kotlin code ([[FR-052-analyse-kotlin-with-the-kotlin-compiler]]).
 
 When a library or package is missing, the other errors of a file that uses it count towards that cause. The same goes for a file that uses skipped Kotlin code. A file that uses none keeps `other-errors`.
@@ -72,7 +72,8 @@ depviewer only suggests a command and never runs it ([[CON-015-a-scan-uses-the-p
 - [x] It names no cause and no skipped module for a complete scan, and shows HTML in a name as text.
 - [x] A check fails when a code of the core is missing in the docs page.
 - [ ] In the fixture, where Java and Kotlin miss the same library, the section Scan lists that cause once, with both languages and what to try.
-- [ ] The mark in the header names the number of causes. Choosing it, also with the keyboard, shows the list and moves the focus there.
+- [ ] For the fixture the header says *Scan incomplete: 1 cause* and still marks both languages with their errors. Choosing the line, also with the keyboard, shows the list and moves the focus there. A complete scan has no such line.
+- [ ] A scan that only skipped a module has the line too.
 
 ## Hierarchy
 

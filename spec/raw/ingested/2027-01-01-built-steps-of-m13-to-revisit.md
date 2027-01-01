@@ -30,3 +30,11 @@ Claude compared that page with the app. The four screens of a save (FR-153) are 
 7. Does an empty view offer the rule "no cycles", which needs no group? → No rules before a group. A rule that is already in the file still shows and can be edited.
 8. How is the code delivered? → In three pull requests: the start (FR-150), groups and patterns (FR-151), the causes of a scan (FR-148 and FR-164).
 9. ISS-223 asks which step of m13 rebuilds the save conflict. PR 184 does it together with FR-158. Does that answer close the Issue? → Yes.
+10. Does the line "Scan incomplete: 1 cause" in the header replace the languages with their errors (FR-119)? → No. The languages stay, and the line comes next to them and leads to the list.
+11. When are two entries the same cause in the list and in the number? → When message and advice are the same, whatever the code. A skipped module counts the same way, with its reason.
+
+## Details from the design page
+
+- The steps after the draft have the buttons *Rename* and *Edit layers*. The first step says, for the fixture, that "domain, service" holds two packages that depend on each other, so they share a layer.
+- The suggestion for a wrong line reads "Did you mean package:com.example.notify?" with the button *Use it*.
+- The header says "Scan incomplete: 1 cause".

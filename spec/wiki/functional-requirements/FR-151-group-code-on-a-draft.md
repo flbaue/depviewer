@@ -33,7 +33,7 @@ The app edits the [[DT-033-draft]] with the controls the viewer had: create, ren
 - **The core decides.** After each change it resolves the patterns and groups and checks the rules on the scanned model, without a new scan ([[CON-005-selectors-are-resolved-only-in-the-scanner-core]]). The app shows the new groups and violations, and how many violations the change added or removed.
 - **The effect next to the choice.** When the last step changed the selected element or group and added or removed violations, the details show how many, the rules, the new violations and *Undo*, whether the step was a choice in the details or a drag. The next step or selection takes this away. Rows that were open stay open ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
 - **A new group** is selected once it has its name. While a group is empty, its details offer the code that is in no group, each with *Add*, 20 entries at a time. After the first one the list stays until the user selects something else ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
-- **A line that is no selector** is named and not taken into the draft. When only the word before the colon is wrong, as in `pkg:com.example.notify`, the app suggests the line with the right word, and *Use it* takes it. *Save* names the lines it left out ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
+- **A line that is no selector** is named and not taken into the draft. When the word before the colon is an abbreviation or a typo of `module`, `package`, `path`, `type` or `ext`, as in `pkg:com.example.notify`, the app suggests the line with the right word, and *Use it* takes it. Other wrong lines get no suggestion. *Save* names the lines it left out ([[SRC-078-chat-the-built-steps-of-m13-to-revisit]]).
 - **Undo and redo** work step by step back to the last opened or saved state. *Discard* returns to that state at once.
 - **Leaving** the page with unsaved changes asks first. Reloading the page keeps the draft. Ending the process loses it.
 
@@ -55,8 +55,8 @@ The maintainer decided on 2026-12-26, when the plan was approved:
 - [x] After a change, a reload of the page shows the draft, and the architecture file is byte-identical.
 - [x] With the keyboard alone, a user assigns a package to a new group and undoes it.
 - [ ] In the fixture, after `com.example.notify` goes to Domain, its details show the added violations, the rules they break and *Undo*, both after a choice in the details and after a drag. The packages that were open stay open. Selecting another element takes the effect away.
-- [ ] After a new group gets its name, its details show. They list the code in no group, and *Add* puts an entry into the group. A group with content that the user selects has no such list.
-- [ ] `pkg:com.example.notify` in the patterns of a group suggests `package:com.example.notify`, and *Use it* places the package. `com.example.notify` is named as wrong without a suggestion.
+- [ ] After a new group gets its name, its details show. They list the code in no group, and *Add* puts an entry into the group. With more than 20 entries the list shows 20 and offers the rest. After the first *Add* it stays, until the user selects something else. A group with content that the user selects has no such list.
+- [ ] `pkg:com.example.notify` in the patterns of a group suggests `package:com.example.notify`, and *Use it* places the package. `com.example.notify` and `foo:com.example.notify` are named as wrong without a suggestion.
 - [ ] *Save* with a wrong line in a field names the group and the line, and the file does not have it.
 
 ## Hierarchy

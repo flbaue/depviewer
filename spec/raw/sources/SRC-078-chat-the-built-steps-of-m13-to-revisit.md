@@ -9,7 +9,7 @@ tags: [source]
 source-type: transcript
 origin: "raw/ingested/2027-01-01-built-steps-of-m13-to-revisit.md"
 captured: "2027-01-01"
-sha256: 395593d9adb593943e8cfb875f5c8e24e0044890a8bcff63ed11b563610346ae
+sha256: dba0e64f3748a0bef9bb83de3f261965f1b2ff48e0f21f18892c0b7c41514b19
 ingested-pages: ["[[FR-148-say-how-to-complete-a-scan]]", "[[FR-150-open-a-project-in-edit-mode]]", "[[FR-151-group-code-on-a-draft]]", "[[FR-164-report-when-kotlin-is-read-with-another-version]]", "[[RDM-020-m13-edit-mode]]", "[[ISS-223-the-roadmap-does-not-say-when-the-save-conflict-is-rebuilt]]"]
 ---
 
@@ -21,6 +21,8 @@ The maintainer's decisions on the eight screens of m13 that were built before th
 1. Does an empty view offer the rule "no cycles", which needs no group? → No rules before a group. A rule that is already in the file still shows and can be edited.
 2. How is the code delivered? → In three pull requests: the start, groups and patterns, the causes of a scan.
 3. Does the answer that PR 184 rebuilds the save conflict together with [[FR-158-review-changes-to-the-architecture-one-by-one]] close [[ISS-223-the-roadmap-does-not-say-when-the-save-conflict-is-rebuilt]]? → Yes.
+4. Does the line "Scan incomplete" in the header replace the languages with their errors ([[FR-119-count-errors-per-language-and-mark-incomplete-languages]])? → No. It comes next to them and leads to the list of causes.
+5. When are two entries the same cause in that list? → When message and advice are the same, whatever the code. A skipped module counts with its reason.
 
 ## Decisions in the opening round
 - All eight screens are changed to match the design, and the wiki comes first.
