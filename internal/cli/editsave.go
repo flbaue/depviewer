@@ -56,6 +56,28 @@ func (a *editApp) save(s edit.Step, answer *jsonv.Object) error {
 	return a.write(now, answer)
 }
 
+// changes lists what changed in the file since it was opened or saved, without a save.
+func (a *editApp) changes(_ edit.Step, answer *jsonv.Object) error {
+	r := a.run()
+	if r.arch == nil {
+		return edit.ErrUnknown
+	}
+	now, err := onDisk(r.rules)
+	switch {
+	case err != nil:
+		answer.Set("problem", err.Error())
+	case now.root == nil:
+		answer.Set("gone", r.rules)
+	default:
+		if c := a.compare(now); len(c.Changes) > 0 {
+			answer.Set("changes", changeList(now, c))
+		} else {
+			answer.Set("problem", "the file has no change to decide any more")
+		}
+	}
+	return nil
+}
+
 // write puts the draft in the file, unless that has its values already. The state is then the one undo leads back to.
 // Steps that were undone stay, so redo still leads forth.
 func (a *editApp) write(now knownFile, answer *jsonv.Object) error {

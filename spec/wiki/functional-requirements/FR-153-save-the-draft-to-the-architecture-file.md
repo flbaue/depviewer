@@ -36,7 +36,7 @@ The maintainer decided on 2026-12-26, when the plan was approved:
 
 - **Format.** The whole file is written with an indent of two spaces, as `depviewer init` does. A file that has the draft's values already is not written.
 - **A deleted file** is written anew only after the user confirms.
-- **A changed `exclude`** needs a new scan. The app says so and advises to start edit mode again, until [[FR-155-rescan-in-edit-mode]].
+- **A changed `exclude`** needs a new scan. The app says so and advises to rescan ([[FR-155-rescan-in-edit-mode]]).
 
 The maintainer decided on 2026-12-31 how the user answers ([[SRC-077-chat-design-review-of-m13]]):
 

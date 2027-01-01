@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { row } = require('./helpers');
 const { endAll, root, build } = require('./editing');
-const { RULES, NOTIFY, IN_NOTIFY, open, button, text, problem, field, select, groups, groupOf, answer } = require('./drafts');
+const { RULES, NOTIFY, IN_NOTIFY, open, button, text, problem, strip, field, select, groups, groupOf, answer } = require('./drafts');
 
 test.describe.configure({ mode: 'parallel' });
 test.afterEach(endAll);
@@ -204,7 +204,8 @@ test('FR-153: when the file cannot be written, the app says so and keeps the dra
   fs.chmodSync(file, 0o444);   // the app refuses a read-only file, also as root
   await move(page, 'Service');
   await button(page, 'Save').click();
-  await expect(problem(page)).toContainText('Cannot write ' + file);
+  await expect(strip(page)).toContainText('Nothing was saved. Your changes stay in the draft.');
+  await expect(strip(page)).toContainText('cannot write ' + file);
   await expect(text(page)).toHaveText('Not saved.');
   expect(await groupOf(page, IN_NOTIFY)).toBe('Service');
   expect(raw()).toBe(before);
@@ -213,9 +214,10 @@ test('FR-153: when the file cannot be written, the app says so and keeps the dra
   await expect(problem(page)).toHaveText('No answer. Is depviewer edit still running?');
   await page.unroute('**/save?*');
   fs.chmodSync(file, 0o644);
-  await button(page, 'Save').click();
+  await strip(page).getByRole('button', { name: 'Save again' }).click();
   await expect(text(page)).toContainText('Saved to');
   await expect(problem(page)).toBeEmpty();
+  await expect(strip(page)).toBeHidden();
 });
 
 test('FR-153: a file that is gone is written anew only after the user said so, and a start is saved at once', async ({ page }, info) => {
@@ -227,14 +229,14 @@ test('FR-153: a file that is gone is written anew only after the user said so, a
   expect(read().views[0].name).toBe('Architecture');
   fs.rmSync(file);
   await addGroup(page, 'Mine');
-  let asked = answer(page, false);
   await button(page, 'Save').click();
-  expect(await asked).toBe(`${file} is gone. Write it anew?`);
+  await expect(strip(page)).toContainText('architecture.json is gone. It was there when you opened the project.');
+  await strip(page).getByRole('button', { name: 'Not now' }).click();
+  await expect(strip(page)).toBeHidden();
   await expect(text(page)).toHaveText('Not saved.');
   expect(fs.existsSync(file)).toBe(false);
-  asked = answer(page);
   await button(page, 'Save').click();
-  await asked;
+  await strip(page).getByRole('button', { name: 'Write it anew' }).click();
   await expect(text(page)).toContainText('Saved to');
   expect(read().views[0].groups.map(g => g.name)).toEqual(['Mine']);
 });

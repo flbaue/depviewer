@@ -111,6 +111,7 @@ func (o *editOptions) run(stdout, stderr io.Writer) error {
 		return err
 	}
 	app := newEditApp(r, m, template)
+	app.log = stderr
 	return o.serve(l, &edit.Server{Key: edit.NewKey(), Page: app.page, Do: app.do}, stdout, stderr)
 }
 

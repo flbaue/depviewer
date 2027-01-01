@@ -37,6 +37,8 @@ rules and invariants still apply. Paths in code spans are relative to the reposi
   `internal/cli/editaccept.go` writes the baseline ([FR-154](../spec/wiki/functional-requirements/FR-154-accept-violations-in-edit-mode.md)) with the text of
   `newEntries` and `baselineText`, which `check --update-baseline` writes too. The numbers come first and carry an id. A write names that id, so it never
   writes what the user did not see. It is no step: all states get the new baseline.
+  `internal/cli/editrescan.go` scans again ([FR-155](../spec/wiki/functional-requirements/FR-155-rescan-in-edit-mode.md)) beside the steps, without the lock. Its model counts only with the step `rescan/show`.
+  Each answer to a page that shows another model (`scan` in the request) brings the model, so a page never mixes two.
   A new field that `Embed` adds to a view also goes into `resolvedFields`, or a save writes it.
 - `schema/` holds the JSON Schemas of the architecture file and of the JSON reports of `check` and
   `query` ([FR-086](../spec/wiki/functional-requirements/FR-086-validate-the-architecture-file-with-a-json-schema.md)). Change them

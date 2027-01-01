@@ -111,7 +111,7 @@ func (a *editApp) mayAccept() error {
 	case r.arch == nil || a.pos > 0:
 		return errors.New("save first. The baseline must fit the saved rules")
 	case a.scannedOther():
-		return errors.New("the exclude list is not the one of the scan. End depviewer edit and start it again first")
+		return errors.New("the exclude list is not the one of the scan. Rescan first")
 	}
 	now, err := onDisk(r.rules)
 	switch {

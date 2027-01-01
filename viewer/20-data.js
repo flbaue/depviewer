@@ -66,7 +66,8 @@ const buildKey = n => n.k === 'module' ? 'R:' + n.n : n.k === 'package' ? 'P:' +
   : isType(n) ? 'T:' + n.mod + ':' + n.q : null;
 const langOf = name => /\.kt$/.test(name) ? 'kotlin' : /\.[cm]?[jt]sx?$/.test(name) ? 'typescript' : /\.dart$/.test(name) ? 'dart' : /\.go$/.test(name) ? 'go' : 'java';
 
-function load(data) {
+// Makes this model D. own: is it the project's, not one that the user opened in the page?
+function readModel(data, own) {
   checkFormat(data);
   const keyed = data.format !== undefined;
   const kinds = data.edgeKinds || [];
@@ -89,10 +90,14 @@ function load(data) {
   // As the core reads it: a model without a format, or with a list depviewer did not write, does not say what was skipped (spec FR-148).
   const all = Array.isArray(data.skipped) ? data.skipped : [], skipped = all.filter(s => s && typeof s.module === 'string');
   const skipsKnown = keyed && Array.isArray(data.skipped) && skipped.length === all.length;
-  D = { title: data.title || 'Dependencies', generated: data.generated || '', errors: data.errors || 0, nodes, edges, byOKey, analysis, skipped, skipsKnown, own: data === EMBEDDED };
+  D = { title: data.title || 'Dependencies', generated: data.generated || '', errors: data.errors || 0, nodes, edges, byOKey, analysis, skipped, skipsKnown, own };
   $('#title').textContent = D.title;
   showLanguages();
   document.title = D.title + ' – Dependencies';
+}
+
+function load(data) {
+  readModel(data, data === EMBEDDED);
   $('#empty').hidden = true;
   st.pick = st.active = st.hover = null; activeAt = 0;
   loadViews();

@@ -16,7 +16,7 @@ const fileName = path => path.split(/[\\/]/).pop();
 // Why the button does nothing, or ''.
 function acceptOff(b) {
   if (EDIT.unsaved || sentViews === null) return 'Save first. The baseline must fit the saved rules.';
-  if (EDIT.rescan) return 'The exclude list is not the one of the scan. End depviewer edit and start it again first.';
+  if (EDIT.rescan) return 'The exclude list is not the one of the scan. Rescan first.';
   return b.problem || b.open || b.gone || b.new ? '' : 'There is nothing new to accept.';
 }
 const entries = n => `${n} ${n === 1 ? 'entry' : 'entries'}`;
@@ -38,7 +38,7 @@ function baselineHtml(places = '') {   // places: the list of those the file acc
 
 // The page's part of an answer. It waits until the page shows the draft of that answer.
 function takeAccepted(what, r, ok) {
-  if (r.unwritten) { problem = ''; showStrip(r.problem); } else hideStrip();
+  if (r.unwritten) { problem = ''; showStrip('accept', r.problem); } else hideStrip('accept');
   if (r.wrote) effect = ` Wrote ${fileName(r.wrote.file)}: ${acceptText(r.wrote)}.`;
   if (what.startsWith('accept')) acceptAnswer = { r, ok };
 }
@@ -55,25 +55,6 @@ function showAccepted() {
     paintForm();
   }
 }
-// What went wrong with the file stands above the tree, with a way to try again. On a phone it stands above the step.
-const stripEl = $('#strip');
-function showStrip(message) {
-  const again = stripEl.contains(document.activeElement);
-  stripEl.innerHTML = `<p><b class="red">The baseline was not written.</b> The file is as it was. Your draft is not affected.<br><code>${esc(message)}</code></p><div class="acts"><button data-strip="again">Write it again</button> <button data-strip="close">Close</button></div>`;
-  stripEl.hidden = false;
-  if (again) stripEl.querySelector('[data-strip=again]').focus();
-}
-function hideStrip() {
-  if (stripEl.hidden) return;
-  const had = stripEl.contains(document.activeElement);
-  stripEl.hidden = true; stripEl.innerHTML = '';
-  if (had) focusHeading();
-}
-stripEl.addEventListener('click', ev => {
-  const b = ev.target.closest('[data-strip]'); if (!b) return;
-  if (b.dataset.strip === 'close') hideStrip(); else writeAccepted();
-});
-
 // The place in the tree of what would be accepted, if its view shows.
 const placeOfAccepted = x => {
   if (x.view !== V.current || !x.edge || !inRules()) return;

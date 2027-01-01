@@ -82,12 +82,26 @@ view, group, rule and other field, such as `exclude`.
   list stays.
 - **Another change of the file** before the second *Save* is listed again.
 - **A group you agree to delete** also loses its assignments, and its subgroups move to the top level.
-- **`exclude`:** a list other than the scan had shows no effect before a new scan. The bar says so: save, end `depviewer edit`
-  and start it again.
-- **A file that is gone** is written anew only after you confirm. **A file that is not valid any more** is never
+- **`exclude`:** a list other than the scan had shows no effect before a new scan. The bar says so: [rescan](#rescan).
+- **A file that is gone** is written anew only after you choose *Write it anew*. **A file that is not valid any more** is never
   replaced.
 - **When the file cannot be written**, for example because it is read-only, the page says why and keeps the draft.
 - **Long numbers** in fields depviewer does not know are rounded beyond about 16 digits.
+
+## Rescan
+
+After you or an agent changed the code, *Rescan* scans the folders again with the same options and the `exclude` list of the
+draft. The draft, its undo steps, the open rows and the selection stay. You can go on working while it scans. depviewer does
+not watch your files.
+
+The result stands at the top of the overview until you close it: the violations that appeared and went away, and the
+assignments whose code is gone. Such an assignment stays in the draft until you remove it. When something else is open, the
+bar gives the numbers, and *Show the result* leads there.
+
+- **Skipped code** is named first, because violations in it can be missing.
+- **A scan that fails** shows its message above the tree. You still see the last scan.
+- **When the architecture file changed too**, the page says so and your draft stays as it was. *See the changes* lists them,
+  as [Save](#save) does.
 
 ## Accept violations
 
@@ -115,7 +129,7 @@ It also lists the places the file accepts.
   first.
 - **When the baseline cannot be read any more**, for example during a merge conflict, the section says why and keeps the
   numbers of before. Correct the file and choose the action again.
-- **After a change of `exclude`** save, end `depviewer edit` and start it again first, as the scan had other code.
+- **After a change of `exclude`** save and rescan first, as the scan had other code.
 - **Views without rules** keep their entries.
 
 ## Who can open it

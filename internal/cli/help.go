@@ -221,6 +221,8 @@ const editHelp = `Usage: depviewer edit [options] [<project-dir>...]
   each step. Only Save writes it to the architecture file. If that changed meanwhile, you take or
   reject each change first. A draft that is not saved ends with the command.
 
+  Rescan scans the folders again with the same options, and the draft stays.
+
   With --baseline you can also accept the current violations of the saved rules. depviewer shows
   what that adds and drops before it writes the file, as check --update-baseline does.
 

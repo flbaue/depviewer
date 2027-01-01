@@ -450,7 +450,9 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   <button id="undo" title="Take the last step back (Ctrl+Z)">Undo</button>
   <button id="redo" title="Take the next step again (Ctrl+Shift+Z)">Redo</button>
   <button id="discard" title="Back to the architecture as it was opened or saved. Redo leads forth again">Discard changes</button>
+  <button id="rescan" title="Scan the project again and keep the draft">Rescan</button>
   <span id="draftText" role="status"></span><span id="draftProblem" class="red" role="alert"></span>
+  <button id="showResult" hidden>Show the result</button>
 </div>
 <section id="strip" role="alert" hidden></section>
 <section id="review" hidden></section>

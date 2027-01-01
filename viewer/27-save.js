@@ -11,7 +11,8 @@ let picked = new Map();   // the answers by entry, so that they stay when the li
 // The page's part of an answer: what the server says about saving.
 function takeAnswer(what, r) {
   if (r.saved) effect = ` Saved to ${r.saved}.`;
-  if (r.gone) queueMicrotask(() => { if (confirm(`${r.gone} is gone. Write it anew?`)) draftStep('save/anew'); });
+  if (r.gone) showStrip('gone', '', r.gone);
+  else if (/^save/.test(what)) { if (r.problem && r.edit) { problem = ''; showStrip('save', r.problem); } else hideStrip('save', 'gone', 'changed', 'broken'); }
   if (r.changes) showReview(r.changes);
   else if (what !== 'draft' && !what.startsWith('accept')) closeReview();
 }

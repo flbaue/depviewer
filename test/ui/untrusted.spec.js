@@ -126,4 +126,18 @@ test('QR-007: markup in names runs nothing and shows as text while violations ar
   await expect(step).toContainText('Still accepted');
   await expect(step).toContainText(evil('rule'));
   await harmless(page, 'what stays accepted');
+  await step.getByRole('button', { name: 'Cancel' }).click();
+
+  put('src/main/java/com/example/domain/' + evil('more') + '.java', 'package com.example.domain;\nclass More { com.example.service.Extra x; }\n');
+  put('src/main/java/com/example/service/' + evil('extra') + '.java', 'package com.example.service;\npublic class Extra { }\n');
+  const rules = JSON.parse(fs.readFileSync(info.outputPath('fixture', 'architecture.json'), 'utf8'));
+  rules.views[0].name = evil('renamed');
+  put('architecture.json', JSON.stringify(rules));
+  await page.getByRole('button', { name: 'Rescan' }).click();
+  for (const what of ['rule', 'more', 'extra']) await expect(page.locator('.rescanned'), what).toContainText(evil(what), { timeout: 30000 });
+  await expect(page.locator('.rescanned')).toContainText(module);
+  await expect(page.locator('#strip')).toContainText('The architecture file changed too');
+  await harmless(page, 'the result of a scan');
+  await page.locator('.rescanned').getByRole('button', { name: evil('more') }).first().click();
+  await harmless(page, 'a place of the result');
 });

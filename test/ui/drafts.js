@@ -12,7 +12,8 @@ async function open(page, info, options = { rules: RULES }) {
 }
 const button = (page, name) => page.locator('#draft').getByRole('button', { name, exact: true });
 const text = page => page.locator('#draftText');
-const problem = page => page.getByRole('alert');
+const problem = page => page.locator('#draftProblem');
+const strip = page => page.locator('#strip');
 const field = page => page.locator('#pbody textarea');
 const select = (page, name) => row(page, name).locator('.nm').click();
 const groups = page => page.locator('.row.grp .nm').allTextContents();
@@ -40,4 +41,4 @@ async function exported(page) {
 // Answers a prompt, a confirm or a message, and returns its text.
 const answer = (page, value) => new Promise(done => page.once('dialog', async d => { const m = d.message(); await (value === false ? d.dismiss() : d.accept(value)); done(m); }));
 
-module.exports = { RULES, NOTIFY, IN_NOTIFY, open, button, text, problem, field, select, groups, places, views, groupOf, menu, exported, answer };
+module.exports = { RULES, NOTIFY, IN_NOTIFY, open, button, text, problem, strip, field, select, groups, places, views, groupOf, menu, exported, answer };

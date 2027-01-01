@@ -47,7 +47,7 @@ function renderPanel() {
   const n = panelRow = st.sel;
   if (!n) {
     const guide = guideShown();
-    pbody.innerHTML = `${startShown() ? startHtml() : ''}${drafting() && !v ? noBaselineHtml() : ''}${guide ? guideHtml() : ''}${drafting() && v ? rulesPanel(v) : rules ? brokenHtml(v) : '<h2>Overview</h2>' + cyclesHtml()}${differsHtml(v)}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
+    pbody.innerHTML = `${rescanHtml()}${startShown() ? startHtml() : ''}${drafting() && !v ? noBaselineHtml() : ''}${guide ? guideHtml() : ''}${drafting() && v ? rulesPanel(v) : rules ? brokenHtml(v) : '<h2>Overview</h2>' + cyclesHtml()}${differsHtml(v)}<p id="stats" class="help">${M.stats}</p><p class="help">Select a row or an arc to see its dependencies.</p>
       <details class="fold"${helpOpen ? ' open' : ''}><summary>Help</summary><div class="help"><h3>Groups &amp; views</h3>
       ${v ? `<p>You are in the view <b>${esc(v.name)}</b>. Drag packages, files, types or modules onto a group row (or pick a group in the details of a selected element). Assigning a package moves everything inside it; a more specific assignment wins. Drag something back onto an ungrouped row to remove it from its group.</p>
       <p>Groups can be nested: use <b>+ Sub</b> on a group row, drag one group onto another, or pick a parent in the group's details. Drag a group onto an ungrouped row to move it back to the top level.</p>
@@ -352,7 +352,7 @@ function bench() {
 
 const param = new URLSearchParams(location.search).get('data');
 if (EMBEDDED) {
-  try { load(EMBEDDED); } catch (e) { $('#empty').hidden = false; alert('Could not show the model of this page: ' + e.message); }
+  try { load(EMBEDDED); if (EDIT && EDIT.scanning) rescan('wait'); } catch (e) { $('#empty').hidden = false; alert('Could not show the model of this page: ' + e.message); }
   if (D && new URLSearchParams(location.search).has('bench')) bench();
 }
 else if (param) fetch(param).then(r => r.json()).then(load).catch(e => { $('#empty').hidden = false; alert('Could not load ' + param + ': ' + e.message); });

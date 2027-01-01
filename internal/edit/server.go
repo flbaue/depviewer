@@ -33,9 +33,10 @@ func (e *Refused) Error() string { return e.Err.Error() }
 
 // Step is one request to change the draft (spec/wiki/functional-requirements/FR-151-group-code-on-a-draft.md).
 type Step struct {
-	What string // start, draft, undo, redo, discard, save, take, accept or try
-	How  string // of a start: draft or empty. Of a save: anew, when the file is gone. Of accept: write, after its numbers
+	What string // start, draft, undo, redo, discard, save, take, accept, rescan, changes or try
+	How  string // of a start: draft or empty. Of a save: anew, when the file is gone. Of accept: write, after its numbers. Of rescan: wait for the scan that runs, or show its model
 	At   int    // the number of the state the page shows, -1 for none
+	Scan int    // the number of the model the page shows
 	Body string // of draft: the architecture as the page has it. Of take: the answers to the changes of the file. Of accept/write: which numbers. Of try: a view and a rule
 }
 
@@ -68,7 +69,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	mux.HandleFunc("POST /start/{how}", s.step("start"))
 	mux.HandleFunc("POST /save/{how}", s.step("save"))
 	mux.HandleFunc("POST /accept/{how}", s.step("accept"))
-	for _, what := range []string{"draft", "undo", "redo", "discard", "save", "take", "accept", "try"} {
+	mux.HandleFunc("POST /rescan/{how}", s.step("rescan"))
+	for _, what := range []string{"draft", "undo", "redo", "discard", "save", "take", "accept", "rescan", "changes", "try"} {
 		mux.HandleFunc("POST /"+what, s.step(what))
 	}
 	mux.ServeHTTP(w, r)
@@ -134,7 +136,11 @@ func (s *Server) step(what string) http.HandlerFunc {
 		if err != nil {
 			at = -1
 		}
-		state, err := s.Do(Step{What: what, How: r.PathValue("how"), At: at, Body: string(body)})
+		scan, err := strconv.Atoi(r.URL.Query().Get("scan"))
+		if err != nil {
+			scan = -1
+		}
+		state, err := s.Do(Step{What: what, How: r.PathValue("how"), At: at, Scan: scan, Body: string(body)})
 		code := status(err)
 		if code == http.StatusNotFound || code == http.StatusInternalServerError {
 			http.Error(w, err.Error(), code)

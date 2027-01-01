@@ -31,7 +31,7 @@ func withKey(key string) func(*http.Request) {
 
 // TestKey: only a request with the key of the session gets an answer, on every path (QR-015).
 func TestKey(t *testing.T) {
-	for _, path := range []string{"/", "/start/draft", "/draft", "/undo", "/redo", "/discard", "/save", "/save/anew", "/take", "/accept", "/accept/write", "/favicon.ico", "/other"} {
+	for _, path := range []string{"/", "/start/draft", "/draft", "/undo", "/redo", "/discard", "/save", "/save/anew", "/take", "/accept", "/accept/write", "/rescan", "/rescan/show", "/favicon.ico", "/other"} {
 		for _, method := range []string{"GET", "POST", "OPTIONS"} {
 			for _, key := range []string{"", "x", "kk", "K"} {
 				res, body, starts := ask(method, path, withKey(key))
@@ -50,7 +50,7 @@ func TestKeyInTheAddress(t *testing.T) {
 			t.Errorf("%s: %d", q, res.StatusCode)
 		}
 	}
-	for _, path := range []string{"/start/draft", "/draft", "/undo", "/redo", "/discard", "/save", "/save/anew", "/take", "/accept", "/accept/write"} {
+	for _, path := range []string{"/start/draft", "/draft", "/undo", "/redo", "/discard", "/save", "/save/anew", "/take", "/accept", "/accept/write", "/rescan", "/rescan/show"} {
 		if res, _, steps := ask("POST", path+"?at=0&key=k", nil); res.StatusCode != 403 || len(steps) != 0 {
 			t.Errorf("%s with the key in the address: %d %v", path, res.StatusCode, steps)
 		}
@@ -135,6 +135,8 @@ func TestSteps(t *testing.T) {
 		"/try?at=3":          "try  3 body",
 		"/accept?at=3":       "accept  3 body",
 		"/accept/write?at=3": "accept write 3 body",
+		"/rescan?at=3":       "rescan  3 body",
+		"/rescan/show?at=3":  "rescan show 3 body",
 		"/undo":              "undo  -1 body", // no state has this number, so the app refuses it
 		"/undo?at=x":         "undo  -1 body",
 	} {
@@ -147,7 +149,7 @@ func TestSteps(t *testing.T) {
 
 // TestAnswers: an unknown path and method, and the errors of the app. A refusal carries the draft as it is (FR-151).
 func TestAnswers(t *testing.T) {
-	for path, want := range map[string]int{"/other": 404, "/start/draft": 405, "/draft": 405, "/undo": 405, "/save": 405, "/save/anew": 405, "/take": 405, "/try": 405, "/accept": 405, "/accept/write": 405} {
+	for path, want := range map[string]int{"/other": 404, "/start/draft": 405, "/draft": 405, "/undo": 405, "/save": 405, "/save/anew": 405, "/take": 405, "/try": 405, "/accept": 405, "/accept/write": 405, "/rescan": 405, "/rescan/wait": 405} {
 		if res, _, steps := ask("GET", path, withKey("k")); res.StatusCode != want || len(steps) != 0 {
 			t.Errorf("GET %s: %d, want %d", path, res.StatusCode, want)
 		}

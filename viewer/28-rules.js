@@ -173,11 +173,12 @@ async function askTry(n) {
   if (!previewing() || asking) return;
   const f = form, id = f.rule.id;
   let found, stale = false;
+  const scan = EDIT.scan;
   try {
     const r = await post('try', JSON.stringify({ view: f.view, was: f.was, rule: f.rule }));
     found = r.json; stale = r.status === 409;
   } catch (e) { found = { problem: noAnswer(e) }; }
-  if (n !== tries || form !== f || !formOn()) return;
+  if (n !== tries || form !== f || !formOn() || scan !== EDIT.scan) return;
   if (stale) {
     if (f.putting) f.notice = 'The draft changed meanwhile. Look at the effect and put the rule in again.';
     f.putting = false;
