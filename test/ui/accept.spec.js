@@ -250,7 +250,7 @@ test('FR-154: a place that would be accepted shows in the tree, with the mouse a
 
 test('FR-154: a place shows in the tree also in the focus Cycles, and one of another view switches to it', async ({ page }, info) => {
   const a = JSON.parse(fs.readFileSync(path.join(root, RULES), 'utf8')), v = a.views.find(x => x.id === 'layers');
-  a.views.push({ ...structuredClone(v), id: 'other', name: 'Other' });
+  a.views.push({ ...structuredClone(v), id: 'other', name: 'Other' }, { ...structuredClone(v), id: 'same', name: 'Other' });
   const rules = info.outputPath('two.json'), file = info.outputPath('baseline.json');
   fs.writeFileSync(rules, JSON.stringify(a));
   fs.writeFileSync(file, '[]');
@@ -259,13 +259,14 @@ test('FR-154: a place shows in the tree also in the focus Cycles, and one of ano
   await page.locator('#focus').getByRole('button', { name: 'Cycles' }).click();
   await start(page).click();
   const places = form(page).getByRole('button', { name: /Order\.java → PriceCalculator\.java/ });
-  await expect(places).toHaveCount(4);   // of two rules in two views
+  await expect(places).toHaveCount(6);   // of two rules in three views
+  await expect(form(page).locator('details')).toHaveCount(9);   // also of views with the same name
   await places.first().click();
   await expect(current).toHaveCount(1);
   await expect(arcs).toHaveCount(1);
   await form(page).locator('summary').first().click();
   await places.last().click();
-  await expect(page.locator('#viewSel')).toHaveValue('other');
+  await expect(page.locator('#viewSel')).toHaveValue('same');
   await expect(places.last()).toHaveAttribute('aria-current', 'true');
   await expect(places.last()).toBeFocused();
   await expect(current).toHaveCount(1);

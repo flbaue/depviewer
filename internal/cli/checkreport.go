@@ -19,9 +19,9 @@ func (r *checkRun) readBaseline() error {
 	if !r.given["baseline"] {
 		return nil
 	}
-	if _, err := os.Stat(r.baseline); (r.update || r.newBaseline) && errors.Is(err, fs.ErrNotExist) {
-		r.noBaseline = true
-		return nil
+	if missing, err := r.missingBaseline(); missing || err != nil {
+		r.noBaseline = missing
+		return err
 	}
 	v, err := readJSON(r.baseline)
 	if err != nil {
@@ -42,6 +42,19 @@ func (r *checkRun) readBaseline() error {
 		}
 	}
 	return nil
+}
+
+// missingBaseline tells whether the baseline does not exist yet where it may be made. In edit mode a link that leads
+// nowhere is an error, because writing would replace the link.
+func (r *checkRun) missingBaseline() (bool, error) {
+	_, err := os.Stat(r.baseline)
+	if !r.update && !r.newBaseline || !errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if _, e := os.Readlink(r.baseline); r.newBaseline && e == nil {
+		return false, deadLink(r.baseline, err)
+	}
+	return true, nil
 }
 
 // readJSON reads and parses a JSON file; it fails as invalid input.

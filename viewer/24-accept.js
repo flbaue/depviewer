@@ -101,11 +101,11 @@ function acceptText({ added, dropped, new: first }) {
 function acceptedByRule(list) {
   const rules = new Map(), nameOfView = id => (V.views.find(v => v.id === id) || { name: id }).name;
   for (const x of list) {
-    const name = x.view === V.current ? x.rule : `${x.rule} (${nameOfView(x.view)})`;
-    if (!rules.has(name)) rules.set(name, []);
-    rules.get(name).push(x);
+    const id = `${x.view}|${x.rule}`;   // two views can have the same name
+    if (!rules.has(id)) rules.set(id, [x.view === V.current ? x.rule : `${x.rule} (${nameOfView(x.view)})`, []]);
+    rules.get(id)[1].push(x);
   }
-  return [...rules];
+  return [...rules.values()];
 }
 const cut = l => form.all ? l : l.slice(0, LIST_MAX);
 const moreHtml = (l, what) => form.all || l.length <= LIST_MAX ? '' : `<button ${f_('all', what)}>Show all ${l.length}</button>`;

@@ -143,9 +143,13 @@ func (o *initOptions) mayWrite(file string) error {
 		return bad(file + " exists (--force overwrites it)")
 	}
 	if _, err := os.Stat(file); err != nil {
-		return bad(file + " is a link to a file that cannot be read (" + reason(err) + ")")
+		return deadLink(file, err)
 	}
 	return nil
+}
+
+func deadLink(file string, err error) error {
+	return bad(file + " is a link to a file that cannot be read (" + reason(err) + ")")
 }
 
 // keptExcludes is the exclude list of the file --force replaces, which must not get lost.

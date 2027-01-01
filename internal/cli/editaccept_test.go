@@ -219,6 +219,25 @@ func TestAcceptCannotWrite(t *testing.T) {
 	}
 }
 
+// TestAcceptLink: a link stays a link, and one that leads nowhere is refused, as its file is not known.
+func TestAcceptLink(t *testing.T) {
+	d, _, base := newAccepting(t, "")
+	target := filepath.Join(filepath.Dir(base), "shared.json")
+	must(t, os.Rename(base, target))
+	must(t, os.Symlink("shared.json", base))
+	d.take("accept", "")
+	must(t, os.Rename(target, target+".away"))
+	d.writes(false)
+	d.problem(base + " is a link to a file that cannot be read")
+	must(t, os.Rename(target+".away", target))
+	d.take("accept", "")
+	d.writes(false)
+	d.problem("")
+	if link, err := os.Readlink(base); err != nil || link != "shared.json" || !strings.Contains(read(t, target), nowBroken) {
+		t.Errorf("the link is %q, %v, the file %s", link, err, read(t, target))
+	}
+}
+
 // TestAcceptWritten: once the file is replaced, the answer says so, whatever is in the file by then.
 func TestAcceptWritten(t *testing.T) {
 	d, _, _ := newAccepting(t, "")

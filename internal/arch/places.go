@@ -87,7 +87,7 @@ func PlaceOf(fingerprint string) *Place {
 		return &Place{What: fingerprint, Count: 1}
 	}
 	var ends []string
-	for _, e := range parts[2:] {
+	for _, e := range endsOf(parts[2:]) {
 		if members, ok := strings.CutPrefix(e, "cycle:"); ok {
 			ends = append(ends, "cycle "+memberNames(members))
 		} else {
@@ -95,6 +95,19 @@ func PlaceOf(fingerprint string) *Place {
 		}
 	}
 	return &Place{View: parts[0], Rule: parts[1], What: strings.Join(ends, " → "), Count: 1}
+}
+
+// endsOf joins what a "|" in a path or a name split: an end starts with the kind of its key.
+func endsOf(parts []string) []string {
+	ends := parts[:1:1]
+	for _, p := range parts[1:] {
+		if elementName(p) != p {
+			ends = append(ends, p)
+		} else {
+			ends[len(ends)-1] += "|" + p
+		}
+	}
+	return ends
 }
 
 // memberNames reads the members of a cycle: packages, files or types. A comma can also be in a name.

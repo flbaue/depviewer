@@ -223,7 +223,9 @@ func TestEditInvalid(t *testing.T) {
 		"/nonexistent/b.json: no such folder":             {"--baseline", "/nonexistent/b.json", p},
 		"--baseline needs a file name":                    {"--baseline", "", p},
 		broken + ": invalid JSON":                         {"--baseline", broken, p},
+		"--baseline: " + link + " is a link":              {"--baseline", link, p},
 	} {
+		want = strings.TrimPrefix(want, "--baseline: ") // the key tells it from the case of --rules
 		code, out, errOut := scanWith(append([]string{"edit", "--no-browser"}, args...)...)
 		if code != 2 || out != "" || !strings.HasPrefix(errOut, "depviewer edit: "+want) || strings.Count(errOut, "\n") != 1 {
 			t.Errorf("%v: %d %q %q, want %q", args, code, out, errOut, want)
