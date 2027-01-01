@@ -254,6 +254,19 @@ test('FR-151: without an architecture file, an imported file keeps the view it o
   expect((await exported(page)).current).toBe('b');
 });
 
+test('FR-151: undo takes back the first change also before the core has answered', async ({ page }, info) => {
+  await open(page, info);
+  const before = await groupOf(page, IN_NOTIFY);
+  let answer; const held = new Promise(r => { answer = r; });
+  await page.route('**/draft?*', async r => { await held; await r.continue(); });
+  await row(page, NOTIFY).dragTo(row(page, 'Service'));
+  await expect.poll(() => groupOf(page, IN_NOTIFY)).toBe('Service');
+  await expect(button(page, 'Undo')).toBeEnabled();
+  await page.keyboard.press('Control+z');
+  answer();
+  await expect.poll(() => groupOf(page, IN_NOTIFY)).toBe(before);
+});
+
 test('FR-151: another model opened in the page never changes the draft', async ({ page }, info) => {
   await open(page, info);
   const file = await exported(page), sent = [];

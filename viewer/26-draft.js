@@ -39,7 +39,7 @@ async function post(what, body = '') {
   return { ok: r.ok, status: r.status, json: await r.json() };
 }
 const noAnswer = e => e instanceof TypeError ? 'No answer. Is depviewer edit still running?' : e.message;
-function ask(what, body = '') { queue.push({ what, body }); if (!asking) answerAll(); }
+function ask(what, body = '') { queue.push({ what, body }); if (!asking) answerAll(); showDraft(); }
 
 async function answerAll() {
   const slow = setTimeout(() => { draftEl.setAttribute('aria-busy', 'true'); $('#draftText').textContent = 'Checking the rules…'; }, 400);
@@ -127,7 +127,7 @@ function showDraft() {
   draftEl.hidden = !drafting();
   if (draftEl.hidden) return;
   const off = (id, is) => { if (is) $(id).setAttribute('aria-disabled', 'true'); else $(id).removeAttribute('aria-disabled'); };
-  const unsent = sentViews === null;
+  const unsent = sentViews === null || [asking, ...queue.map(q => q.what)].includes('draft');   // or without its answer yet
   off('#rescan', scanning); off('#changes', !EDIT.changes);
   const changes = EDIT.changes && EDIT.changes.open ? `Changes (${EDIT.changes.open} to decide)` : 'Changes';
   if ($('#changes').textContent !== changes) $('#changes').textContent = changes;
