@@ -5,7 +5,7 @@ title: Save the draft to the architecture file
 status: draft
 created: 2026-12-23
 updated: 2027-01-01
-sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]", "[[SRC-077-chat-design-review-of-m13]]"]
+sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]", "[[SRC-077-chat-design-review-of-m13]]", "[[SRC-079-chat-the-differences-between-m13-and-its-design]]"]
 related: []
 tags: [functional-requirement]
 stereotype: prose
@@ -16,7 +16,7 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-001-architecture-as-code-checked-against-the-real-dependencies]]", "[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery: implemented
+delivery: outdated
 delivery-checked: 2027-01-01T06:02:03+00:00
 ---
 
@@ -42,6 +42,7 @@ The maintainer decided on 2026-12-31 how the user answers ([[SRC-077-chat-design
 
 - **The list** is the one of [[FR-158-review-changes-to-the-architecture-one-by-one]], with the file as it was opened or last saved as the base. *Take into my draft* takes a change, *Leave out* does not, and the app says that *Save* then undoes it in the file. Where both changed the same entry, the choice is *Take the file's* or *Keep mine*.
 - **Each answer is a step** of the draft, with undo and with its effect on the violations. A second *Save* writes the file.
+- **The numbers** of each entry say what taking it adds to the draft and removes from it, with the places. Without this, a file that lacks an option of the draft seems to change nothing ([[SRC-079-chat-the-differences-between-m13-and-its-design]]).
 - **An answer that needs another one** names it, and then both are given together, as putting back does in [[FR-158-review-changes-to-the-architecture-one-by-one]]. So no invalid mix can arise.
 
 ## Acceptance criteria
@@ -54,6 +55,7 @@ The maintainer decided on 2026-12-31 how the user answers ([[SRC-077-chat-design
 - [ ] After two answers, one undo takes back only the second.
 - [ ] When an agent adds a group and a rule that names it, taking only the rule names the group and takes both.
 - [ ] When the file cannot be written, the app says so and keeps the draft.
+- [ ] In the fixture, the draft sets `strict` on `layering` and the file changes the severity of the same rule meanwhile. The entry says that the file's version removes 7 violations, and lists their places.
 
 ## Hierarchy
 
