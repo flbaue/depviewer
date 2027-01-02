@@ -336,7 +336,7 @@ every capture (the `sys42-capture` skill).
 
 ## Deployment nodes
 
-- [[DN-001-developer-machine]] Developer machine (current, accepted)
+- [[DN-001-developer-machine]] Developer machine (current, review)
 - [[DN-002-jvm-process]] JVM process (current, accepted)
 - [[DN-003-node-js-process]] Node.js process (current, accepted)
 - [[DN-004-dart-process]] Dart process (current, accepted)
@@ -347,7 +347,7 @@ every capture (the `sys42-capture` skill).
 
 ## Crosscutting concepts
 
-- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, accepted)
+- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, review)
 - [[CC-002-extractor-contract]] Extractor contract (current, review)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, review)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
@@ -363,7 +363,7 @@ every capture (the `sys42-capture` skill).
 - [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
 - [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
 - [[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]] Viewing and editing are two modes of one viewer (draft)
-- [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] Kotlin is analysed by the project's Kotlin compiler (accepted)
+- [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] Kotlin is analysed by the project's Kotlin compiler (review)
 
 ## Issues
 
@@ -552,7 +552,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-183-the-text-answers-of-query-do-not-say-that-code-was-skipped]] The text answers of query do not say that code was skipped (gap, minor, open)
 - [[ISS-184-two-pages-do-not-mention-the-gaps-of-a-scan]] Two pages do not mention the gaps of a scan (gap, minor, resolved)
 - [[ISS-185-scanned-names-can-add-lines-and-commands-to-text-output]] Scanned names can add lines and commands to text output (gap, minor, resolved)
-- [[ISS-186-pages-still-describe-kotlin-as-it-was-before-the-compiler]] Pages still describe Kotlin as it was before the compiler (contradiction, minor, open)
+- [[ISS-186-pages-still-describe-kotlin-as-it-was-before-the-compiler]] Pages still describe Kotlin as it was before the compiler (contradiction, minor, resolved)
 - [[ISS-187-the-context-has-no-external-interface-for-the-kotlin-compiler]] The context has no external interface for the Kotlin compiler (gap, minor, open)
 - [[ISS-188-architecture-pages-do-not-know-edit-mode]] Architecture pages do not know edit mode (gap, minor, open)
 - [[ISS-189-save-rounds-long-numbers-and-can-overwrite-a-change-to-them]] Save rounds long numbers and can overwrite a change to them (contradiction, minor, open)

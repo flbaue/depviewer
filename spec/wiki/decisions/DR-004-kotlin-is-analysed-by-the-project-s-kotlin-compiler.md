@@ -2,9 +2,9 @@
 id: DR-004
 type: decision-record
 title: Kotlin is analysed by the project's Kotlin compiler
-status: accepted
+status: review
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2027-01-02
 sources: ["[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
 related: []
 tags: [decision-record]
@@ -15,7 +15,7 @@ decision-makers: [Florian Bauer]
 consulted: []
 informed: []
 drivers: ["[[QR-004-no-dependency-is-invented]]", "[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
-amends: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]"]
+amends: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]"]
 superseded-by: []
 ---
 

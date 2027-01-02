@@ -2,9 +2,9 @@
 id: ISS-186
 type: issue
 title: Pages still describe Kotlin as it was before the compiler
-status: open
+status: resolved
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2027-01-02
 sources: []
 related: ["[[BB-011-jvm-extractor]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: contradiction
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # Pages still describe Kotlin as it was before the compiler
@@ -35,4 +35,4 @@ resolved: null
 1. Correct all of them in one run: delete the two sentences in [[BB-011-jvm-extractor]], add [[DR-002-the-scanner-core-is-a-static-go-binary]] to `amends:` of [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]], and complete the others. (Recommended: the code does not change.) [[FR-163-read-compiled-classes-over-mcp]] and [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] are delivered, so the same run confirms their delivery.
 2. Correct only [[BB-011-jvm-extractor]], [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]], [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] and [[DN-001-developer-machine]], and leave the two delivered requirements as they are.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: [[BB-011-jvm-extractor]] no longer names the old parser, [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] amends [[DR-002-the-scanner-core-is-a-static-go-binary]], and the other pages are complete. The maintainer confirmed that the meaning of [[FR-052-analyse-kotlin-with-the-kotlin-compiler]] and [[FR-163-read-compiled-classes-over-mcp]] did not change, so both stay `implemented`. The accepted pages that changed are back in `review`.
