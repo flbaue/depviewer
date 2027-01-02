@@ -77,3 +77,22 @@ func TestDroppedPlaces(t *testing.T) {
 		t.Errorf("got %q\nwant %q", got, want)
 	}
 }
+
+// TestDroppedFiles: in TypeScript and Dart the key of a type has its file, so an entry without its code has the name of
+// the file, and is one with an entry whose code is there (FR-154).
+func TestDroppedFiles(t *testing.T) {
+	g := NewGraph(parseModelObject(t, `{"nodes": [{"n": "m", "k": "module"}, {"n": "a.ts", "k": "file", "p": 0, "path": "c#/a.ts"}, {"n": "Cart", "k": "class", "p": 1, "q": "c#/a.ts#Cart"},
+		{"n": "b.ts", "k": "file", "p": 0, "path": "c#/b.ts"}, {"n": "External", "k": "ext-root"}, {"n": "(unresolved)", "k": "ext-package", "p": 4, "q": "(unresolved)"}, {"n": "?Here", "k": "ext-type", "p": 5, "q": "?Here"}],
+		"edgeKinds": ["uses"], "edges": []}`))
+	var got []string
+	for _, p := range DroppedPlaces([]string{
+		"v|r|T:m:c#/a.ts#Cart|F:m:c#/b.ts", "v|r|T:m:c#/a.ts#Cart#total()|F:m:c#/b.ts#f", "v|r|T:m:c#/a.ts#Gone#total()|T:m:c#/b.ts#Gone", "v|r|F:m:c#/a.ts##secret|F:m:c#/b.ts",
+		"v|r|F:m:d#/a.ts#f|T:m:lib/src/cart.dart#Cart", "v|r|F:m:d#/b.ts#f|T:m:lib/src/cart.dart#Cart#add(int)", "v|r|F:m:c#/a.ts|XT:?Here", "v|r|F:m:c#/a.ts|XT:?com.example.Gone.run",
+	}, g) {
+		got = append(got, fmt.Sprintf("%s %d", p.What, p.Count))
+	}
+	want := []string{"a.ts → b.ts 4", "a.ts → cart.dart 1", "b.ts → cart.dart 1", "a.ts → (unresolved) 2"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}

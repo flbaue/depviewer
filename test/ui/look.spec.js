@@ -58,6 +58,9 @@ test('FR-138: text on a phone is larger than in a wide window', async ({ page })
     expect(await nm.evaluate(e => e.scrollWidth - e.clientWidth)).toBe(0);
   }
   expect(await css(page.locator('#pbody ul').first(), 'fontSize')).toBe('15px');
+  const label = page.locator('#labels .lab').first(), cut = e => e.scrollWidth - e.clientWidth;
+  await expect(label).toHaveText('Breaks 3 rules');
+  expect(await label.evaluate(cut)).toBe(0);
   await page.setViewportSize({ width: 320, height: 700 });
   const tops = await page.locator('#levels button').evaluateAll(l => l.map(b => b.getBoundingClientRect().top));
   expect(new Set(tops).size).toBe(1);   // the depths stand in one row

@@ -186,29 +186,62 @@ func DroppedPlaces(fingerprints []string, g *Graph) []*Place {
 	return out
 }
 
-// droppedEnd is the short name of an end and what tells it from others. Its file or external package is known only while
-// the code is there. Afterwards the name of the type has to do.
+// droppedEnd is the short name of an end and what tells it from others, as placeID does. Without its code the key has
+// to do: it names the file or else the type.
 func droppedEnd(key string, ids map[string]int, g *Graph) (name, id string) {
-	element, _, _ := strings.Cut(key, "#")
-	for _, k := range []string{key, element} {
+	kind, rest, _ := strings.Cut(key, ":")
+	module, q, _ := strings.Cut(rest, ":")
+	file := ""
+	if kind == "F" || kind == "T" {
+		file = fileIn(q)
+	}
+	for k := key; ; { // the element, or the nearest one around it that is still there
 		if i, ok := ids[k]; ok {
 			return fileName(i, g), placeID(i, g)
 		}
+		i := strings.LastIndexByte(k, '#')
+		if i < len(kind)+len(module)+2+len(file) {
+			break
+		}
+		k = k[:i]
 	}
+	if file != "" {
+		return path.Base(file), module + ":" + file
+	}
+	return goneEnd(kind, key)
+}
+
+// goneEnd is an end that is in no file that its key names: a type or something outside the project.
+func goneEnd(kind, key string) (name, id string) {
+	element, _, _ := strings.Cut(key, "#")
 	name = elementName(element)
-	kind, _, _ := strings.Cut(element, ":")
-	switch kind {
-	case "F":
-		return path.Base(name), element
-	case "T":
+	switch {
+	case kind == "T":
 		_, short := splitType(name)
 		return short, element
-	case "XT":
+	case kind == "XT" && strings.HasPrefix(name, "?"):
+		return "(unresolved)", "XP:(unresolved)"
+	case kind == "XT":
 		if pkg, _ := splitType(name); pkg != "" {
 			return pkg, "XP:" + pkg
 		}
 	}
 	return name, element
+}
+
+// fileIn is the path of the source file that a key starts with, before its first element, or "". A "#" can also be in
+// the name of a folder.
+func fileIn(q string) string {
+	for i := 0; i <= len(q); i++ {
+		if i < len(q) && q[i] != '#' {
+			continue
+		}
+		switch path.Ext(q[:i]) {
+		case ".java", ".kt", ".go", ".dart", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs":
+			return q[:i]
+		}
+	}
+	return ""
 }
 
 // splitType parts a qualified name into package and type. By convention a type starts with a capital letter. Without

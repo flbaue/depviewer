@@ -31,8 +31,8 @@ const nameRoom = n => Math.max(12, geo.limit - nameX(n) - extraWidth(n));
 const notes = n => [...n.marks, ...(n.cyc && inRules() ? [{ text: phone() ? 'cycle' : 'in a cycle' }] : []), ...(n.found ? [{ text: `${n.found} match${n.found === 1 ? '' : 'es'}` }] : [])];
 const extraWidth = n => geo.metric + notes(n).reduce((w, m) => w + noteWidth(m) + 10, 0);
 const plainRow = { k: 'file' };
-const noteText = m => textWidth(m.text, plainRow) * (phone() ? 11.5 / parseFloat(bodyFont) : 1);   // on a phone only the name is larger, and its room is scarce
-const noteWidth = m => m.cls ? Math.min(170, noteText(m) + 14) : noteText(m);
+const smallWidth = (s, n, px = 11.5) => textWidth(s, n) * (phone() ? px / parseFloat(bodyFont) : 1);   // on a phone only the name is larger, and its room is scarce
+const noteWidth = m => m.cls ? Math.min(170, smallWidth(m.text, plainRow) + 14) : smallWidth(m.text, plainRow);
 
 // A name that is too long: a signature becomes name(…), any other loses its middle.
 function shortName(n) {

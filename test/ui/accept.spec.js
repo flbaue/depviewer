@@ -58,7 +58,7 @@ test('FR-154: after a save and accepting, the check passes and the file is the o
   await expect(form(page).getByRole('heading', { name: 'Accept the current violations?' })).toBeFocused();
   await expect(form(page)).toContainText(`Newly accepted (${open})`);
   await expect(form(page)).toContainText('Order.java → PriceCalculator.java');
-  await expect(form(page)).toContainText('com.example.app.Main → com.example.infra.Old');
+  await expect(form(page)).toContainText('Main.java → Old');
   await expect(form(page).getByRole('status')).toContainText(`${open} accepted, 1 dropped`);
   expect(read()).toBe(before);
   await inForm(page, 'Write baseline').click();

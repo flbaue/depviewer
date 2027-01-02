@@ -76,7 +76,7 @@ function findLabels() {
   for (const l of labels) {
     if (!l.text) l.text = inRules() ? breaksText(broken(l.arcs.flatMap(a => a.edges))) : 'Cycle';
     if (!l.cls) l.cls = l.arcs.some(a => a.red) ? 'viol' : 'warn';
-    l.w = Math.min(most, Math.ceil(textWidth(l.text, LABEL)) + 14);
+    l.w = Math.min(most, Math.ceil(smallWidth(l.text, LABEL, 13)) + 14);
   }
 }
 const labelRoom = () => labels.reduce((w, l) => Math.max(w, l.w + 16), 0);
