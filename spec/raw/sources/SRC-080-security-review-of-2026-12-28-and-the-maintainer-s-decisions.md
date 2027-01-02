@@ -15,7 +15,7 @@ ingested-pages: ["[[CC-010-threat-model]]"]
 
 # Security review of 2026-12-28 and the maintainer's decisions
 
-An agent reviewed the viewer, the scanner core, the edit server, the MCP server, the GitHub Action, the CI workflows and the release. [Pull request 170](https://github.com/flbaue/depviewer/pull/170), merged on 2026-12-28, holds the review. It raised ISS-204 to ISS-215 and wrote [[CC-010-threat-model]]. [Pull request 172](https://github.com/flbaue/depviewer/pull/172), merged on 2026-12-30, resolved all of them but [[ISS-214-homebrew-tap-token-compromise-supply-chain]]. It says: "Decisions on severity, approach and disclosure are the maintainer's." This record was written afterwards from the two pull requests and the Issues.
+An agent reviewed the viewer, the scanner core, the edit server, the MCP server, the GitHub Action, the CI workflows and the release. [Pull request 170](https://github.com/flbaue/depviewer/pull/170), merged on 2026-12-28, holds the review. It raised ISS-204 to ISS-215, closed [[ISS-212-example-hook-script-processes-untrusted-output-with-awk]] as invalid and wrote [[CC-010-threat-model]]. [Pull request 172](https://github.com/flbaue/depviewer/pull/172), merged on 2026-12-30, resolved the others but [[ISS-214-homebrew-tap-token-compromise-supply-chain]]. It says: "Decisions on severity, approach and disclosure are the maintainer's." This record was written afterwards from the two pull requests and the Issues.
 
 ## Decisions after the review
 

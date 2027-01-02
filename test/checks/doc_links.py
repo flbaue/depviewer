@@ -1,13 +1,16 @@
 """Relative Markdown links in the user docs, the guides and the wiki name a file and a heading that exist.
 
 GitHub opens a link to a missing heading at the top of the page, so nobody sees that it is broken.
-Checks `[text](target)` and `[text]: target` in every Markdown file Git tracks, apart from vendored
-code, fixtures, raw sources and the files systems42 owns. Links in code are text. A web link is
-not checked. Wikilinks belong to wiki_links.py.
+Checks `[text](target)`, `[text]: target`, `href="target"` and `src="target"` in every Markdown file Git tracks, apart from vendored
+code, fixtures, raw sources and the files systems42 owns. The target must be tracked too, so that a
+generated file does not count. Links in code are text. A web link is not checked. Wikilinks belong to
+wiki_links.py. Not supported: underlined headings, emphasis with `_` in a heading, and links with
+spaces or parentheses in the target.
 
 Usage: python3 -I test/checks/doc_links.py [work tree]   (default: .)
        python3 -I test/checks/doc_links.py --self-test   (it must catch planted errors)
 """
+import os
 import re
 import subprocess
 import sys
@@ -18,7 +21,7 @@ from urllib.parse import unquote
 EXCLUDED = re.compile(r"(^|/)(vendor|node_modules)/|^test/fixture|^spec/(raw|_system|docs|\.agents|\.claude)/")
 CODE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$|(?<!`)(`+)(?!`).+?(?<!`)\2(?!`)", re.S | re.M)
 FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$", re.S | re.M)
-LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)|^[ ]{0,3}\[[^\]^]+\]:\s+<?([^\s>]+)", re.M)
+LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)|^[ ]{0,3}\[[^\]^]+\]:\s+<?([^\s>]+)|<[^>]*\s(?:href|src)=[\"']([^\"'>]+)[\"']", re.M)
 HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$", re.M)
 ANCHOR = re.compile(r"<[^>]*\s(?:id|name)=[\"']([^\"']+)[\"']")
 OUTSIDE = re.compile(r"^([a-z][a-z0-9+.-]*:|//)", re.I)
@@ -36,27 +39,35 @@ def anchors(text):
     return found
 
 
-def files(root):
-    out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "*.md"], capture_output=True, check=True)
-    return [p for p in out.stdout.decode().split("\0") if p and not EXCLUDED.search(p) and (root / p).is_file()]
+def git(root, *args):
+    """Git in root, also when a hook runs this check: its GIT_DIR and GIT_INDEX_FILE name another repository."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, check=True, env=env).stdout
+
+
+def tracked(root):
+    """The paths Git tracks under root, and their folders."""
+    names = {p for p in git(root, "ls-files", "-z").decode().split("\0") if p}
+    return names | {str(folder) for p in names for folder in Path(p).parents}
 
 
 def check(root):
     """The errors of the tracked Markdown files under root, and the number of files and links."""
     errors, count, known = [], 0, {}
-    pages = files(root)
+    paths = tracked(root)
+    pages = sorted(p for p in paths if p.endswith(".md") and not EXCLUDED.search(p) and (root / p).is_file())
     for name in pages:
         page = root / name
         text = CODE.sub(lambda m: "\n" * m[0].count("\n"), page.read_text(encoding="utf-8"))
         for found in LINK.finditer(text):
-            link = found[1] or found[2]
+            link = found[1] or found[2] or found[3]
             if OUTSIDE.match(link):
                 continue
             count += 1
             line = text.count("\n", 0, found.start()) + 1
             path, _, heading = link.partition("#")
             target = page.parent / unquote(path) if path else page
-            if not target.exists():
+            if os.path.relpath(target, root) not in paths or not target.exists():
                 errors.append(f"{name}:{line}: {link}: no such file")
             elif heading and target.suffix == ".md":
                 key = target.resolve()
@@ -77,15 +88,18 @@ def self_test():
         a = root / "a.md"
         a.write_text("# Top\n[1](docs/b.md) [2](docs/b.md#the---x-option-and-more) [3](docs/b.md#same-1) [4](#top)\n"
                      "[5](https://example.org/x#y) [6](docs) [7](docs/b.md#by-hand) `[8](gone.md)`\n"
-                     "```\n[9](gone.md)\n```\n[r]: docs/b.md#same\n")
-        subprocess.run(["git", "init", "-q", tmp], check=True)
-        subprocess.run(["git", "-C", tmp, "add", "."], check=True)
+                     "```\n[9](gone.md)\n```\n[r]: docs/b.md#same\n<img alt=\"x\" src=\"docs/b.md\">\n")
+        git(root, "init", "-q")
+        git(root, "add", ".")
+        (root / "generated.md").write_text("# Not tracked\n")
         if check(root)[0]:
             sys.exit(f"FAIL: doc_links.py rejects good links: {check(root)[0]}")
-        a.write_text("# Top\n[1](gone.md)\n[2](docs/b.md#not-a-heading) [3](#gone)\n[r]: docs/b.md#same-2\n")
+        a.write_text("# Top\n[1](gone.md)\n[2](docs/b.md#not-a-heading) [3](#gone)\n[r]: docs/b.md#same-2\n"
+                     "<img src=\"gone.png\"> [4](generated.md)\n")
         errors = check(root)[0]
         wanted = ["a.md:2: gone.md: no such file", "a.md:3: docs/b.md#not-a-heading: no such heading",
-                  "a.md:3: #gone: no such heading", "a.md:4: docs/b.md#same-2: no such heading"]
+                  "a.md:3: #gone: no such heading", "a.md:4: docs/b.md#same-2: no such heading",
+                  "a.md:5: gone.png: no such file", "a.md:5: generated.md: no such file"]
         if errors != wanted:
             sys.exit(f"FAIL: doc_links.py found {errors}, not {wanted}")
     print("ok (self-test)")
