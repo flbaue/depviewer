@@ -50,11 +50,12 @@ test('FR-138: text on a phone is larger than in a wide window', async ({ page })
   expect(await css(page.locator('body'), 'fontSize')).toBe('13px');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('body')).toHaveCSS('font-size', '15px');
+  await expect(row(page, 'Application')).toHaveCSS('height', '44px');   // the rows are drawn anew
   for (const name of ['Application', 'Infrastructure']) {   // with two notes after the name it depends on the font
     const nm = row(page, name).locator('.nm');
     await expect(nm).toHaveCSS('font-size', '15px');
     await expect(nm).toHaveText(name);   // not cut, and nothing of it is hidden
-    await expect.poll(() => nm.evaluate(e => e.clientWidth > 0 && e.scrollWidth <= e.clientWidth)).toBe(true);   // the rows are drawn anew
+    await expect.poll(() => nm.evaluate(e => e.clientWidth > 0 && e.scrollWidth <= e.clientWidth)).toBe(true);
   }
   expect(await css(page.locator('#pbody ul').first(), 'fontSize')).toBe('15px');
   const label = page.locator('#labels .lab').first();
