@@ -9,6 +9,7 @@ let sentViews = '';      // the views as the server has them or gets them, null 
 let queue = [], asking = '';   // the steps still to send, in their order, and the one that waits for its answer
 let answered = null;     // the latest answer that the page does not show yet
 let problem = '', effect = '';
+let silent = false;   // the last step got no answer: the page then asks for nothing by itself
 let lost = false;        // did the user change views that an undo or a refusal had already replaced?
 let firstView;           // `current` of a file imported where there is no architecture
 
@@ -50,7 +51,7 @@ async function answerAll() {
     asking = what;
     try {
       const r = await post(what, body);
-      answered = r.json;
+      answered = r.json; silent = false;
       moved = moved || !keeps(what) || !r.ok;
       answered.moved = moved;
       if (!r.ok) { lost = lost || queue.some(q => q.what === 'draft'); queue = []; }   // the later steps build on this one
@@ -64,7 +65,7 @@ async function answerAll() {
       for (const k of Object.keys(EDIT)) delete EDIT[k];
       Object.assign(EDIT, answered.edit);
     } catch (e) {
-      effect = ''; stepEffect = null;
+      effect = ''; stepEffect = null; silent = true;
       problem = noAnswer(e);
       hideStrip('accept');
       // Views that have more than the server's stay, and the next step takes them along. Not if an undo before this

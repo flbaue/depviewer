@@ -255,6 +255,26 @@ test('FR-155: after a scan a selected row stays selected beside an entry, also o
   await expect(async () => { await place.click(); await expect(place).toHaveAttribute('aria-current', 'true', { timeout: 300 }); }).toPass({ timeout: 8000 });
 });
 
+test('FR-155: without an answer to a request for the new list the page asks once, and again with the next step', async ({ page }, info) => {
+  await project(page, info, (a, v) => { v.rules.find(x => x.id === 'layering').strict = true; });
+  await changes(page).click();
+  await entry(page, 'Rule layering').click();
+  await act(page, 'Edit').click();
+  await page.getByRole('button', { name: 'Rescan' }).click();
+  await expect(text(page)).toContainText('Scan:', { timeout: 25000 });
+  let asked = 0;
+  await page.route('**/review?*', r => { asked++; return r.abort(); });
+  await act(page, 'Cancel').click();
+  await expect(problem(page)).toContainText('No answer. Is depviewer edit still running?');
+  await page.waitForTimeout(500);
+  expect(asked).toBe(1);
+  await page.unroute('**/review?*');
+  await changes(page).click();
+  await entry(page, 'Rule layering').click();
+  await places(page, 'Violations it adds').first().click();
+  await expect(places(page, 'Violations it adds').first()).toHaveAttribute('aria-current', 'true');
+});
+
 test('FR-158: a group goes back with the rule that names it, and the rule comes again with the group', async ({ page }, info) => {
   const { read, was } = await project(page, info, (a, v) => { v.groups.push({ id: 'ev', name: 'Events' }); v.rules.push({ id: 'ev-alone', kind: 'forbid', from: 'ev', to: 'svc' }); });
   await changes(page).click();

@@ -232,7 +232,7 @@ function showReviewed() {
     effect = said;
     return showDraft();
   }
-  if (now.id !== form.list.id) { if (!a || !a.what.startsWith('review')) askList(); return; }
+  if (now.id !== form.list.id) { if (!silent && (!a || !a.what.startsWith('review'))) askList(); return; }
   if (!a || !a.ok || a.r.problem || !decision || !/^(keep|back|take|leave)/.test(a.what)) return paintForm();
   if (a.r.needs) { form.asks = { how: decision.how, needs: a.r.needs }; paintForm(); return $('#asks').focus(); }
   showNext();
