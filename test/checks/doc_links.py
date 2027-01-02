@@ -21,8 +21,10 @@ from pathlib import Path
 from urllib.parse import unquote
 
 EXCLUDED = re.compile(r"(^|/)(vendor|node_modules)/|^test/fixture|^spec/(raw|_system|docs|\.agents|\.claude)/")
-CODE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$|(?<!`)(`+)(?!`).+?(?<!`)\2(?!`)", re.S | re.M)
-FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$", re.S | re.M)
+# A fence ends at a line with at least as many of its own marks and nothing else, or with the page.
+BLOCK = r"^[ \t]*(`{3,}(?=[^`\n]*$)|~{3,}(?!~))[^\n]*(?:\n.*?^[ \t]*\1[`~]*[ \t]*$|.*\Z)"
+CODE = re.compile(BLOCK + r"|(?<!`)(`+)(?!`).+?(?<!`)\2(?!`)", re.S | re.M)
+FENCE = re.compile(BLOCK, re.S | re.M)
 LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)|^[ ]{0,3}\[[^\]^]+\]:\s+<?([^\s>]+)|<[^>]*\s(?:href|src)=[\"']([^\"'>]+)[\"']", re.M)
 HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$", re.M)
 ANCHOR = re.compile(r"<[^>]*\s(?:id|name)=[\"']([^\"']+)[\"']")
@@ -68,6 +70,7 @@ def check(root):
             count += 1
             line = text.count("\n", 0, found.start()) + 1
             path, _, heading = link.partition("#")
+            path = path.partition("?")[0]
             target = page.parent / unquote(path) if path else page
             if Path(os.path.relpath(target, root)).as_posix() not in paths or not target.exists():
                 errors.append(f"{name}:{line}: {link}: no such file")
@@ -90,7 +93,8 @@ def self_test():
         a = root / "a.md"
         a.write_text("# Top\n[1](docs/b.md) [2](docs/b.md#the---x-option-and-more) [3](docs/b.md#same-1) [4](#top)\n"
                      "[5](https://example.org/x#y) [6](docs) [7](docs/b.md#by-hand) `[8](gone.md)`\n"
-                     "```\n[9](gone.md)\n```\n[r]: docs/b.md#same\n<img alt=\"x\" src=\"docs/b.md\">\n")
+                     "```\n[9](gone.md)\n```\n[10](docs/b.md?plain=1#same)\n"
+                     "````md\n```\n[11](gone.md)\n````\n~~~\n```\n[12](gone.md)\n~~~\n[r]: docs/b.md#same\n<img alt=\"x\" src=\"docs/b.md\">\n")
         git(root, "init", "-q")
         git(root, "add", ".")
         (root / "generated.md").write_text("# Not tracked\n")
@@ -98,12 +102,12 @@ def self_test():
             sys.exit(f"FAIL: doc_links.py rejects good links: {check(root)[0]}")
         a.write_text("# Top\n[1](gone.md)\n[2](docs/b.md#not-a-heading) [3](#gone)\n[r]: docs/b.md#same-2\n"
                      "<img src=\"gone.png\"> [4](generated.md)\n"
-                     "[5](docs/b.md#fenced) [6](docs/b.md#inline) [7](docs/b.md#not-a-heading)\n")
+                     "````\n```\n# Gone\n````\n[5](docs/b.md#fenced) [6](docs/b.md#inline) [7](docs/b.md#not-a-heading)\n")
         errors = check(root)[0]
         wanted = ["a.md:2: gone.md: no such file", "a.md:3: docs/b.md#not-a-heading: no such heading",
                   "a.md:3: #gone: no such heading", "a.md:4: docs/b.md#same-2: no such heading",
                   "a.md:5: gone.png: no such file", "a.md:5: generated.md: no such file",
-                  *(f"a.md:6: docs/b.md#{a}: no such heading" for a in ("fenced", "inline", "not-a-heading"))]
+                  *(f"a.md:10: docs/b.md#{a}: no such heading" for a in ("fenced", "inline", "not-a-heading"))]
         if errors != wanted:
             sys.exit(f"FAIL: doc_links.py found {errors}, not {wanted}")
     print("ok (self-test)")
