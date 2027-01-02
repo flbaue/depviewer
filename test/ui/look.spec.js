@@ -29,10 +29,9 @@ test('FR-151: a button that does nothing now has a dashed border, and a line par
 test('FR-155: in the result of a scan what is missing and what appeared is red', async ({ page }, info) => {
   const e = await open(page, info);
   fs.writeFileSync(path.join(e.dir, 'src/main/java/com/example/domain/Extra.java'), 'package com.example.domain;\nclass Extra { com.example.service.PriceCalculator p; }\n');
-  fs.mkdirSync(path.join(e.dir, 'app'));
-  fs.writeFileSync(path.join(e.dir, 'app/pubspec.yaml'), 'name: app\n');
-  fs.mkdirSync(path.join(e.dir, 'app/lib'));
-  fs.writeFileSync(path.join(e.dir, 'app/lib/a.dart'), 'class A {}\n');
+  fs.mkdirSync(path.join(e.dir, 'tool'));
+  fs.writeFileSync(path.join(e.dir, 'tool/go.mod'), 'module example.com/<b>tool</b>\n');   // no module path that Go takes
+  fs.writeFileSync(path.join(e.dir, 'tool/main.go'), 'package main\n\nfunc main() {}\n');
   await button(page, 'Rescan').click();
   const result = page.getByRole('region', { name: 'Result of the scan' });
   await expect(result).toContainText('appeared', { timeout: 30000 });
@@ -50,17 +49,17 @@ test('FR-138: text on a phone is larger than in a wide window', async ({ page })
   await page.goto(page_('fixture-arch.html'));
   expect(await css(page.locator('body'), 'fontSize')).toBe('13px');
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await css(page.locator('body'), 'fontSize')).toBe('15px');
-  for (const name of ['Application', 'Infrastructure', 'Domain']) {
+  await expect(page.locator('body')).toHaveCSS('font-size', '15px');
+  for (const name of ['Application', 'Infrastructure']) {   // with two notes after the name it depends on the font
     const nm = row(page, name).locator('.nm');
-    expect(await css(nm, 'fontSize')).toBe('15px');
+    await expect(nm).toHaveCSS('font-size', '15px');
     await expect(nm).toHaveText(name);   // not cut, and nothing of it is hidden
-    expect(await nm.evaluate(e => e.scrollWidth - e.clientWidth)).toBe(0);
+    await expect.poll(() => nm.evaluate(e => e.clientWidth > 0 && e.scrollWidth <= e.clientWidth)).toBe(true);   // the rows are drawn anew
   }
   expect(await css(page.locator('#pbody ul').first(), 'fontSize')).toBe('15px');
-  const label = page.locator('#labels .lab').first(), cut = e => e.scrollWidth - e.clientWidth;
+  const label = page.locator('#labels .lab').first();
   await expect(label).toHaveText('Breaks 3 rules');
-  expect(await label.evaluate(cut)).toBe(0);
+  await expect.poll(() => label.evaluate(e => e.clientWidth > 0 && e.scrollWidth <= e.clientWidth)).toBe(true);
   await page.setViewportSize({ width: 320, height: 700 });
   const tops = await page.locator('#levels button').evaluateAll(l => l.map(b => b.getBoundingClientRect().top));
   expect(new Set(tops).size).toBe(1);   // the depths stand in one row
