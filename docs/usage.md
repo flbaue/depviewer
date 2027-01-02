@@ -366,8 +366,8 @@ com.example.domain -> com.example.service
   com.example.domain.Order.total() -> com.example.service.PriceCalculator  uses  src/main/java/com/example/domain/Order.java:25
 ```
 
-`--format json` ([schema](schemas.md)) prints `format: 1`, the model's `title`, `generated` and `analysis`, the `command`,
-its `selectors` and `level`, and the answer: `elements` for `dependents` and `dependencies`, `path`
+`--format json` ([schema](schemas.md)) prints `format: 1`, the model's `title`, `generated` and `analysis`, the
+[`gaps`](incomplete-results.md) of the scan, the `command`, its `selectors` and `level`, and the answer: `elements` for `dependents` and `dependencies`, `path`
 (the hops in order, each with `from`, `to` and `dependencies`) or `cycles` (each with `members` and
 `dependencies`). `allowed` gives `allowed` (true or false) and `rules`: each rule the dependency
 would break, with `view`, `rule`, `kind`, `severity`, `edgeKinds` if the rule names them, and
