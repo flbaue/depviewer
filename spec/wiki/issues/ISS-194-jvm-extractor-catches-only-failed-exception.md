@@ -51,4 +51,4 @@ The extractor contract ([[CC-002-extractor-contract]]) expects errors to be repo
 2. Validate the request structure up front and throw `Failed` for all malformed input. More work but gives better error messages.
 3. Keep the current behaviour and document that malformed requests produce stack traces. Least work, but the output is unfriendly.
 
-**Resolution.** Merged into [[ISS-181-a-file-name-that-is-not-ascii-ends-the-scan-without-a-utf-8]] by the maintainer on 2027-01-02. The core writes the request, so a malformed one needs a bug in the core. The `InvalidPathException` is the only one of these exceptions that a user has met, and the decision there replaces it with one sentence.
+**Resolution.** Merged into [[ISS-181-a-file-name-that-is-not-ascii-ends-the-scan-without-a-utf-8]] by the maintainer on 2027-01-02. The core writes the request, so a malformed one needs a bug in the core. The `InvalidPathException` is the only one of these exceptions that has been reproduced, and the decision there replaces it with one sentence. The others keep their stack trace.
