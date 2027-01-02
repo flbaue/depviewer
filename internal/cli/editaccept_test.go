@@ -80,7 +80,7 @@ func TestAccept(t *testing.T) {
 	if added != 1 || dropped != 1 || still != 0 || jsonv.Int(o.Get("others")) != 1 {
 		t.Errorf("the numbers: %s", jsonv.Write(o))
 	}
-	hasAll(t, "what", jsonv.Write(o), `"rule":"r"`, `"what":"A.java → B.java"`, `"at":"a/A.java:1"`, `"edge":[3,6]`, `"what":"a.Old → b.B"`)
+	hasAll(t, "what", jsonv.Write(o), `"rule":"r"`, `"what":"A.java → B.java"`, `"at":"a/A.java:1"`, `"edge":[3,6]`, `"what":"Old → B.java"`)
 	d.says(0, false, false, false)
 	if read(t, base) != before {
 		t.Fatal("the numbers wrote the file")

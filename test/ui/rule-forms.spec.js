@@ -85,7 +85,7 @@ test('FR-152: the arc from Domain to Service opens a filled-in form, and the rul
   expect((await rulesNow(page))[3]).toEqual({ id: 'no-domain-to-service', kind: 'forbid', from: ['dom'], to: ['svc'] });
   await button(page, 'Undo').click();
   await expect(list(page)).toHaveCount(3);
-  await expect(text(page)).toHaveText(/^No changes\./);
+  await expect(text(page)).toHaveText(/^No changes in your draft\./);
 });
 
 test('FR-152: cancelling a form leaves the draft and its steps unchanged', async ({ page }, info) => {
@@ -98,7 +98,7 @@ test('FR-152: cancelling a form leaves the draft and its steps unchanged', async
   await expect(page.locator('#arcs path.viol').first()).toBeAttached();
   await press(page, 'Cancel');
   await expect(body(page).getByRole('button', { name: 'Edit layering' })).toBeFocused();
-  await expect(text(page)).toHaveText('No changes.');
+  await expect(text(page)).toHaveText('No changes in your draft.');
   await expect(button(page, 'Undo')).toHaveAttribute('aria-disabled', 'true');
   await expect(listed(page, 'layering')).toContainText('1 violation');
   expect(await exported(page)).toEqual(before);
@@ -129,7 +129,7 @@ test('FR-152: deleting a group names the rules that name it and asks what happen
   expect(await exported(page)).toEqual(before);
   await press(page, 'Cancel');
   await expect(row(page, 'Domain')).toBeVisible();
-  await expect(text(page)).toHaveText('No changes.');
+  await expect(text(page)).toHaveText('No changes in your draft.');
   await press(page, 'Overview');
   await remove();
   await press(page, 'Delete group and apply');
@@ -290,7 +290,7 @@ test('FR-152: a layer is dragged to its place, and a rule that did not change is
   await press(page, 'Edit layering');
   await put(page);
   await expect(heading(page)).toHaveText('One place breaks three rules');
-  await expect(text(page)).toHaveText('No changes.');
+  await expect(text(page)).toHaveText('No changes in your draft.');
   await press(page, 'Edit layering');
   const layers = body(page).locator('[data-layer]');
   await layers.nth(3).dragTo(layers.nth(0));
@@ -342,7 +342,7 @@ test('FR-152: the question about a group closes when a discard takes the group a
   await body(page).locator('[data-act=delete]').click();
   await expect(heading(page)).toHaveText('Delete Zed?');
   await button(page, 'Discard changes').click();
-  await expect(text(page)).toHaveText(/^No changes\./);
+  await expect(text(page)).toHaveText(/^No changes in your draft\./);
   await expect(heading(page)).toHaveText('One place breaks three rules');
 });
 

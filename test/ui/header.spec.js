@@ -95,7 +95,7 @@ test('FR-134: deleting the last group at the depth Groups shows the packages', a
   await expect(row(page, 'domain')).toHaveCount(1);
 });
 
-const VIEWER = ['#viewSel', '#open', '#levels', '#showMenu > summary', '#find'], EDIT = ['#viewSel', '#viewMenu > summary', '#levels', '#showMenu > summary', '#find', '#addGroup'];
+const VIEWER = ['#viewSel', '#levels', '#showMenu > summary', '#find', '#open'], EDIT = ['#viewSel', '#viewMenu > summary', '#levels', '#showMenu > summary', '#find', '#addGroup'];
 async function oneRow(page, controls) {
   for (const width of [1200, 1400, 1900]) {
     await page.setViewportSize({ width, height: 900 });

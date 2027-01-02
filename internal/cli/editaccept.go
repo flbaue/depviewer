@@ -87,15 +87,11 @@ func (a *editApp) acceptance() (*acceptance, error) {
 			added = append(added, v)
 		}
 	}
-	var dropped []*arch.Place
-	for _, f := range run.resolved(all) {
-		dropped = append(dropped, arch.PlaceOf(f))
-	}
 	gaps := arch.GapsOf(a.model.root, a.model.graph)
 	entries, others := run.newEntries(all)
 	c := &acceptance{run: &run, entries: entries, text: baselineText(entries), skipped: gaps.Unknown || len(gaps.Skipped) > 0}
 	c.answer = jsonv.NewObject().Set("file", run.baseline).Set("new", run.noBaseline).Set("added", placeList(arch.Places(added, a.model.graph))).
-		Set("dropped", placeList(dropped)).Set("still", placeList(arch.Places(still, a.model.graph))).Set("others", float64(others)).
+		Set("dropped", placeList(arch.DroppedPlaces(run.resolved(all), a.model.graph))).Set("still", placeList(arch.Places(still, a.model.graph))).Set("others", float64(others)).
 		Set("skipped", gaps.JSON().(*jsonv.Object).Get("skipped"))
 	c.id = fmt.Sprintf("%x", sha256.Sum256([]byte(c.text+"\x00"+jsonv.Write(c.answer))))
 	c.answer.Set("id", c.id)

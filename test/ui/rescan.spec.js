@@ -125,7 +125,7 @@ test('FR-155: a scan that skipped code says so first, and never that no violatio
   await expect(result(page)).not.toContainText(/No violation/);
   movePrices(e);
   await button(page, 'Rescan').click();
-  await expect(text(page)).toHaveText(/^No changes\. The scan skipped code\. \d+ violations? appeared(, \d+ went away)?\.$/, { timeout: 30000 });
+  await expect(text(page)).toHaveText(/^No changes in your draft\. The scan skipped code\. \d+ violations? appeared(, \d+ went away)?\.$/, { timeout: 30000 });
   await expect(result(page)).toContainText('appeared');
   fs.rmSync(tool, { recursive: true });
   await rescan(page);
@@ -140,6 +140,7 @@ test('FR-155: a changed architecture file is named, and only the user puts its c
   fs.writeFileSync(file, JSON.stringify(a));
   await rescan(page);
   await expect(strip(page)).toContainText('The architecture file changed too. Your draft is as it was.');
+  await expect(strip(page).locator('code')).toHaveText('architecture.json: 1 change');
   expect(await groups(page)).toContain('Mine');
   expect(await groups(page)).not.toContain('Theirs');
   await strip(page).getByRole('button', { name: 'See the changes' }).click();

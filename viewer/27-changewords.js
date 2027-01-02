@@ -55,10 +55,11 @@ function changedBox(x, d, was, now, there = true) {
   const lines = d.what === 'patterns' ? patternLines(d[was], d[now], 'Added', 'Removed') : [];
   return boxHtml(name, lines.length ? lines : [['Before', a], ['Now', b]]);
 }
-// What changed in an entry. The description of an added or deleted one shows as the reason.
+// What changed in an entry. Of an added or deleted one the description shows as the reason, and the name of a group is the
+// heading above.
 function diffHtml(x) {
   if (x.what === 'changed') return x.details.map(d => changedBox(x, d, 'was', 'file')).join('');
-  const side = x.what === 'added' ? 'file' : 'was', label = x.what === 'added' ? 'New' : 'Deleted', rest = x.details.filter(d => d.what !== 'description');
+  const side = x.what === 'added' ? 'file' : 'was', label = x.what === 'added' ? 'New' : 'Deleted', rest = x.details.filter(d => d.what !== 'description' && (x.kind !== 'group' || !['name', 'colour'].includes(d.what)));
   const one = d => boxHtml(fieldWords(x, d.what), [[label, valueWords(x, d.what, d[side])]]);
   if (x.kind !== 'rule' || !hasOwn(RULE_KINDS, x.rule)) return rest.map(one).join('');
   return boxHtml(RULE_KINDS[x.rule][0], [[label, sentenceOf(x, side)]]) + rest.filter(d => !IN_RULE_TEXT.includes(d.what)).map(one).join('');

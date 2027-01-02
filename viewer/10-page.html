@@ -63,7 +63,7 @@ header .brand #langs .incomplete { color: var(--cyc); }
 .seg button:last-child { border-right: 0; }
 button, .btn { font: inherit; background: var(--btn); color: var(--fg); border: 1px solid var(--btn-b); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
 button:hover, .btn:hover { border-color: var(--accent); }
-button:disabled { color: var(--muted); cursor: default; }
+button:disabled { color: var(--muted); cursor: default; } :disabled, [aria-disabled="true"] { border-style: dashed; }
 header button, header .btn, header label { white-space: nowrap; }
 #addGroup.cta { background: var(--accent); border-color: var(--accent); color: var(--on-fg); }
 #addGroup .tight { display: none; }
@@ -86,7 +86,7 @@ textarea[aria-invalid] { border-color: var(--cyc); }
 
 #draft { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 12px; border-bottom: 1px solid var(--line); background: var(--toolbar); font-size: 12px; }
 #draft[hidden] { display: none; }
-#draft span { overflow-wrap: anywhere; min-width: 0; }
+#draft span { overflow-wrap: anywhere; min-width: 0; } #draft .line { width: 1px; height: 18px; margin: 0 4px; background: var(--btn-b); }
 #strip[hidden] { display: none; }
 #strip { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 #strip p { flex: 1 1 280px; min-width: 0; margin: 0; }
@@ -332,7 +332,7 @@ body.dragging #arcs path.hit { pointer-events: none; }
 .chg > span > .help:last-child { display: block; }
 .box { border: 1px solid var(--btn-b); border-radius: 6px; padding: 6px 8px; overflow-wrap: anywhere; }
 .val { font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; } .val .help { font-family: system-ui, sans-serif; }
-.rform .steps { white-space: nowrap; } .rform .head > button { flex: none; }
+.rform .steps { white-space: nowrap; } .rform .head > :is(button, .steps) { flex: none; }
 #pbody .rform .chgs { list-style: none; } #pbody .rform .chgs li { padding: 0; }
 .base p { margin: 4px 0; overflow-wrap: anywhere; }
 .cmd { font: 12px/1.5 ui-monospace, monospace; border: 1px solid var(--btn-b); border-radius: 6px; padding: 6px 8px; }
@@ -355,7 +355,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   .forming aside { flex-basis: 58vh; }
 }
 @media (max-width: 699px) {
-  header { gap: 6px 8px; } header .brand { position: relative; } .brand:has(#incomplete:not([hidden])) { min-height: 44px; padding-right: 104px; } #incomplete { position: absolute; right: 0; top: 0; width: 98px; white-space: normal; text-align: right; }
+  body, #pbody ul { font-size: 15px; } #pbody li .where { font-size: 12px; } #draft .line { display: none; } header { gap: 6px 8px; } header .brand { position: relative; } .brand:has(#incomplete:not([hidden])) { min-height: 44px; padding-right: 104px; } #incomplete { position: absolute; right: 0; top: 0; width: 98px; white-space: normal; text-align: right; }
   header button, #draft button, #strip button, header .btn, header select, header input[type=search], header .chk, #otherEnd,
   aside button, aside select, #pbody summary, #pbody li .ref, .gname, #incomplete { min-height: 44px; }
   header .btn, header .chk { display: flex; align-items: center; }
@@ -364,7 +364,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   header .grp { flex: 1 1 0; min-width: 0; display: flex; gap: 4px; }
   #viewSel { flex: 1 1 0; min-width: 0; max-width: none; }
   .seg { flex: 1 0 100%; flex-wrap: wrap; order: 1; }
-  .seg button { flex: 1 0 auto; padding: 3px 5px; }
+  .seg button { flex: 1 0 auto; padding: 3px; font-size: 13px; }
   .find { flex: 1 0 100%; min-width: 0; order: 2; }
   .tog { position: relative; }
   .tog::after { content: ""; position: absolute; inset: -15px -5px -15px -14px; }
@@ -426,7 +426,6 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
         <button data-m="open" title="Open a deps.json file">Open…</button>
       </div>
     </details>
-    <button id="open" title="Open a deps.json file" hidden>Open…</button>
     <input type="file" id="viewFile" accept=".json,application/json" hidden>
     <input type="file" id="file" accept=".json,application/json" hidden>
   </div>
@@ -456,13 +455,14 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   </details>
   <div class="find"><input type="search" id="find" aria-label="Find" placeholder="Find… (Enter = next)"><span id="findCount" aria-hidden="true"></span></div>
   <button id="addGroup" hidden aria-label="New group" title="Add an empty group (creates a view if needed)"><span class="wide">New group</span><span class="tight">+</span></button>
+  <button id="open" title="Open a deps.json file" hidden>Open…</button>
 </header>
 <div id="draft" role="group" aria-label="Draft" hidden>
   <button id="save" title="Write the draft to the architecture file">Save</button>
   <button id="undo" title="Take the last step back (Ctrl+Z)">Undo</button>
   <button id="redo" title="Take the next step again (Ctrl+Shift+Z)">Redo</button>
   <button id="discard" title="Back to the architecture as it was opened or saved. Redo leads forth again">Discard changes</button>
-  <button id="rescan" title="Scan the project again and keep the draft">Rescan</button>
+  <span class="line" aria-hidden="true"></span><button id="rescan" title="Scan the project again and keep the draft">Rescan</button>
   <button id="changes" title="What changed in the architecture file since the last commit">Changes</button>
   <span id="draftText" role="status"></span><span id="draftProblem" class="red" role="alert"></span>
   <button id="showResult" hidden>Show the result</button>

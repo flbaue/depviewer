@@ -62,7 +62,7 @@ test('FR-154: after a save and accepting, the check passes and the file is the o
   await expect(form(page).getByRole('status')).toContainText(`${open} accepted, 1 dropped`);
   expect(read()).toBe(before);
   await inForm(page, 'Write baseline').click();
-  await expect(text(page)).toHaveText(`No changes. Wrote baseline.json: ${open} newly accepted, 1 dropped.`);
+  await expect(text(page)).toHaveText(`No changes in your draft. Wrote baseline.json: ${open} newly accepted, 1 dropped.`);
   await expect(form(page)).toHaveCount(0);
   await expect(start(page)).toBeFocused();
   await off(start(page));
@@ -134,7 +134,7 @@ test('FR-154: Cancel writes nothing, and the focus goes back to the button', asy
   await start(page).click();
   await inForm(page, 'Cancel').click();
   await expect(start(page)).toBeFocused();
-  await expect(text(page)).toHaveText('No changes.');
+  await expect(text(page)).toHaveText('No changes in your draft.');
   expect(read()).toBe('[]');
 });
 
@@ -169,7 +169,7 @@ test('FR-155: after a scan that skipped code the bar says so beside the step to 
   fs.writeFileSync(path.join(tool, 'a.go'), 'package tool\n');
   await page.getByRole('button', { name: 'Rescan' }).click();
   await expect(form(page).locator('.skipped')).toContainText('(Go): ', { timeout: 25000 });   // its numbers are new
-  await expect(text(page)).toHaveText('No changes. The scan skipped code.');
+  await expect(text(page)).toHaveText('No changes in your draft. The scan skipped code.');
 });
 
 test('FR-154: code the scan skipped is named and has to be confirmed', async ({ page }, info) => {
@@ -325,7 +325,7 @@ test('FR-154: a place shows in the tree also in the focus Cycles, and one of ano
   await expect(current).toHaveCount(1);
   await expect(arcs).toHaveCount(1);
   await expect(form(page).locator('details').first()).not.toHaveAttribute('open');   // what was closed stays closed
-  await expect(text(page)).toHaveText('No changes.');
+  await expect(text(page)).toHaveText('No changes in your draft.');
   await inForm(page, 'Write baseline').click();
   await expect(text(page)).toContainText('Wrote baseline.json');
 });
@@ -342,7 +342,7 @@ test('FR-154: when only old entries are left, the step says that it drops them',
   await expect(form(page)).not.toContainText('Newly accepted');
   await expect(form(page).getByRole('status')).toContainText('1 dropped, nothing new accepted');
   await inForm(page, 'Write baseline').click();
-  await expect(text(page)).toHaveText('No changes. Wrote baseline.json: 1 dropped.');
+  await expect(text(page)).toHaveText('No changes in your draft. Wrote baseline.json: 1 dropped.');
   expect(JSON.parse(read()).sort()).toEqual(now.sort());
 });
 

@@ -110,6 +110,9 @@ func (a *editApp) showScan(_ edit.Step, answer *jsonv.Object) error {
 		if why != nil {
 			found.Set("why", why.Error())
 		}
+		if s := a.states(true); what == "changed" && s != nil {
+			found.Set("changes", s.Get("open"))
+		}
 	}
 	answer.Set("rescanned", found)
 	return nil

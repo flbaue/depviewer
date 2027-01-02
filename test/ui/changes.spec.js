@@ -1,40 +1,20 @@
 // FR-158: going through the changes of the architecture file since the last commit, in edit mode.
 const { test, expect } = require('@playwright/test');
-const { execFileSync, spawnSync } = require('child_process');
+const { spawnSync } = require('child_process');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { row } = require('./helpers');
-const { edit, endAll, root, build } = require('./editing');
-const { RULES, NOTIFY, IN_NOTIFY, button, text, problem, groups, groupOf, menu, answer, views } = require('./drafts');
-const { panel, heading, act, shows, entry, fits } = require('./changes');
+const { endAll, root, build } = require('./editing');
+const { NOTIFY, IN_NOTIFY, button, text, problem, groups, groupOf, menu, answer, views } = require('./drafts');
+const { git, project, endProjects, changes, panel, heading, act, shows, entry, fits } = require('./changes');
 
 test.describe.configure({ mode: 'parallel' });
-const outside = [];   // folders that are in no repository
-test.afterEach(() => { endAll(); for (const d of outside.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
+test.afterEach(() => { endAll(); endProjects(); });
 
-const git = (dir, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, stdio: 'pipe' }).toString().trim();
 const NO_SERVICE = { id: 'no-domain-to-service', kind: 'forbid', from: 'dom', to: 'svc', description: 'Domain <i>stays</i> alone.' };
 // What the agent of the first criterion does.
 const pattern = v => { v.groups.find(g => g.id === 'dom').match.push('package:' + NOTIFY); };
 const agent = (a, v) => { pattern(v); v.rules.push(NO_SERVICE); };
-
-// Opens the fixture in a repository whose architecture file is committed, and changed since.
-async function project(page, info, change, { base, args = [], commit = true } = {}) {
-  const was = JSON.parse(fs.readFileSync(path.join(root, RULES), 'utf8'));
-  if (base) base(was, was.views[0]);
-  const dir = commit ? info.outputPath('p') : path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'depviewer-')), 'p'), file = path.join(dir, 'architecture.json'), read = () => JSON.parse(fs.readFileSync(file, 'utf8'));
-  const write = f => { const a = read(); f(a, a.views[0]); fs.writeFileSync(file, JSON.stringify(a, null, 2) + '\n'); };
-  const e = await edit(info, { dir, args, before: () => {
-    fs.writeFileSync(file, JSON.stringify(was, null, 2) + '\n');
-    if (commit) { git(dir, 'init', '-q', '-b', 'main'); git(dir, 'add', '.'); git(dir, 'commit', '-qm', 'base'); }
-    write(change);
-  } });
-  await page.goto(e.url);
-  if (!commit) outside.push(path.dirname(dir));
-  return { e, dir, file, read, write, was };
-}
-const changes = page => page.locator('#changes');
 
 test('FR-158: a pattern and a rule are two entries with their numbers, and a decision leads to the next', async ({ page }, info) => {
   const { dir, read, was } = await project(page, info, agent);
@@ -49,7 +29,7 @@ test('FR-158: a pattern and a rule are two entries with their numbers, and a dec
   await act(page, 'Go through them').click();
   await expect(panel(page)).toContainText('Adds 17 violations');
   await act(page, 'Keep change').click();
-  await expect(text(page)).toHaveText('No changes. Kept Domain.');   // no step
+  await expect(text(page)).toHaveText('No changes in your draft. Kept Domain.');   // no step
   await expect(button(page, 'Undo')).toHaveAttribute('aria-disabled', 'true');
   await expect(heading(page)).toHaveText('no-domain-to-service');
   await expect(heading(page)).toBeFocused();
@@ -432,7 +412,7 @@ test('FR-158: an entry of another view switches the tree to it, and a list shows
   await act(page, 'All changes').click();
   await act(page, 'Keep the other 25').click();
   await expect(panel(page)).toContainText('All changes are decided');
-  await expect(text(page)).toHaveText('No changes. Kept 25 changes.');
+  await expect(text(page)).toHaveText('No changes in your draft. Kept 25 changes.');
   await act(page, 'Overview').first().click();
   await expect(heading(page)).not.toContainText('changes');
 });

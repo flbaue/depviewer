@@ -10,7 +10,7 @@ source-type: transcript
 origin: "raw/ingested/2027-01-01-differences-between-m13-and-its-design.md"
 captured: "2027-01-01"
 sha256: fd1effbe2a4ec5ee8227032967990eb2fb0b98be637fcdc4ec5c01e3d7ab89ff
-ingested-pages: ["[[FR-135-isolate-the-arcs-of-a-selection]]", "[[FR-148-say-how-to-complete-a-scan]]", "[[FR-153-save-the-draft-to-the-architecture-file]]", "[[FR-154-accept-violations-in-edit-mode]]", "[[FR-155-rescan-in-edit-mode]]", "[[FR-158-review-changes-to-the-architecture-one-by-one]]", "[[RDM-020-m13-edit-mode]]"]
+ingested-pages: ["[[FR-134-choose-view-depth-and-order-in-one-header]]", "[[FR-135-isolate-the-arcs-of-a-selection]]", "[[FR-148-say-how-to-complete-a-scan]]", "[[FR-153-save-the-draft-to-the-architecture-file]]", "[[FR-154-accept-violations-in-edit-mode]]", "[[FR-155-rescan-in-edit-mode]]", "[[FR-158-review-changes-to-the-architecture-one-by-one]]", "[[RDM-020-m13-edit-mode]]"]
 ---
 
 # Chat: The differences between m13 and its design

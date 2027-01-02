@@ -182,6 +182,9 @@ func TestRescanNamesTheFile(t *testing.T) {
 		if got, _ := o.Get("outside").(string); got != x.want || o.Has("why") != (x.want == "broken") {
 			t.Errorf("%q: %s", x.want, jsonv.Write(o))
 		}
+		if o.Has("changes") != (x.want == "changed") || x.want == "changed" && o.Get("changes") != 1.0 {
+			t.Errorf("%q: the number of changes: %s", x.want, jsonv.Write(o))
+		}
 		if jsonv.Write(d.run().arch.Root) != before {
 			t.Errorf("%q: the draft changed", x.want)
 		}

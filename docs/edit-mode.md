@@ -135,8 +135,8 @@ bar gives the numbers, and *Show the result* leads there.
   violation appeared or went away.
 - **In an open change** the violation you chose stays chosen while the new scan still has it.
 - **A scan that fails** shows its message above the tree. You still see the last scan.
-- **When the architecture file changed too**, the page says so and your draft stays as it was. *See the changes* lists them,
-  as [Save](#save) does.
+- **When the architecture file changed too**, the page says so with the number of changes, and your draft stays as it was.
+  *See the changes* lists them, as [Save](#save) does.
 
 ## Review changes
 

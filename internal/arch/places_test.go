@@ -55,3 +55,25 @@ func TestPlacesOutside(t *testing.T) {
 		t.Errorf("got %q\nwant %q", got, want)
 	}
 }
+
+// TestDroppedPlaces: entries of a baseline show like the places that are still there, by file and external package, and
+// those of one place are one. Without its code an entry has the name of its type (FR-154).
+func TestDroppedPlaces(t *testing.T) {
+	_, g, _, _ := rulesFixture(t)
+	const order, prices = "T:fixture:com.example.domain.Order", "T:fixture:com.example.service.PriceCalculator"
+	var got []string
+	for _, p := range DroppedPlaces([]string{
+		"v|r|" + order + "#total()|" + prices + "#gross(double)", "v|r|" + order + "#gone(int, long)|" + prices, "v|other|" + order + "|" + prices,
+		"v|r|T:m:a.b.Old.Inner#run(int, long)|XT:java.sql.Date", "v|r|F:m:src/c.ts#f|XP:java.net.http", "v|r|T:m:a.b.Old<K,x.V>|T:m:main.run", "v|r|T:m:x/cart.Cart.Reset|T:m:a|b.C",
+		"v|r|cycle:P:m:a,P:m:b", "v|r|P:m:a.b", "odd",
+	}, g) {
+		got = append(got, fmt.Sprintf("%s %s %q %d", p.View, p.Rule, p.What, p.Count))
+	}
+	want := []string{
+		`v r "Order.java → OrderService.java" 2`, `v other "Order.java → OrderService.java" 1`, `v r "Old.Inner → java.sql" 1`, `v r "c.ts → java.net.http" 1`,
+		`v r "Old<K,x.V> → run" 1`, `v r "Cart.Reset → C" 1`, `v r "cycle a, b" 1`, `v r "a.b" 1`, `  "odd" 1`,
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
