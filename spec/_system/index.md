@@ -557,7 +557,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-187-the-context-has-no-external-interface-for-the-kotlin-compiler]] The context has no external interface for the Kotlin compiler (gap, minor, resolved)
 - [[ISS-188-architecture-pages-do-not-know-edit-mode]] Architecture pages do not know edit mode (gap, minor, resolved)
 - [[ISS-189-save-rounds-long-numbers-and-can-overwrite-a-change-to-them]] Save rounds long numbers and can overwrite a change to them (contradiction, minor, open)
-- [[ISS-190-the-context-does-not-show-who-reads-and-writes-the-architect]] The context does not show who reads and writes the architecture file (gap, minor, open)
+- [[ISS-190-the-context-does-not-show-who-reads-and-writes-the-architect]] The context does not show who reads and writes the architecture file (gap, minor, resolved)
 - [[ISS-191-fragment-silently-drops-nodes-with-unexpected-parents]] Fragment silently drops nodes with unexpected parents (gap, minor, open)
 - [[ISS-192-kotlin-row-parsing-breaks-on-paths-containing-at]] Kotlin row parsing breaks on paths containing @ (gap, major, wontfix)
 - [[ISS-193-kotlin-compiler-version-range-regex-inconsistent-with-build]] Kotlin compiler version range regex is inconsistent with build() (contradiction, minor, open)

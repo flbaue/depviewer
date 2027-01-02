@@ -35,7 +35,7 @@ AI agents.
 - A hosted service or a multi-user server.
 
 **External interfaces.**
-- [[EIF-001-scanned-code-base]]: the project being scanned, inbound sources and rules.
+- [[EIF-001-scanned-code-base]]: the project being scanned. depviewer reads its sources, its architecture file and its baseline, and writes the last two when the user asks for it.
 - [[EIF-002-jdk]], [[EIF-008-kotlin-compiler]], [[EIF-003-node-js-with-the-typescript-compiler]], [[EIF-004-dart-sdk-with-the-dart-analyzer]], [[EIF-007-go-toolchain-with-go-packages]]: the language toolchains that resolve references.
 - [[EIF-005-ci-pipeline]]: runs the check and reads its result.
 - [[EIF-006-package-registries]]: one-time install of extractor dependencies and Go modules and toolchains.

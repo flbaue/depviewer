@@ -2,7 +2,7 @@
 id: ISS-190
 type: issue
 title: The context does not show who reads and writes the architecture file
-status: open
+status: resolved
 created: 2026-12-27
 updated: 2027-01-02
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # The context does not show who reads and writes the architecture file
@@ -36,4 +36,4 @@ resolved: null
 1. Add the missing triggers and an outbound flow for the architecture file from `init` and *Save* to [[EIF-001-scanned-code-base]], and correct the sentence in [[CTX-001-depviewer-context]]. (Recommended: do it in the same run as [[ISS-188-architecture-pages-do-not-know-edit-mode]].) [[CTX-001-depviewer-context]] is `accepted`, so the edit sets it back to `review`.
 2. Leave it. [[FR-156-make-the-viewer-read-only]], which this option waited for, is delivered without the two pages. The context diagram stays incomplete.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: [[EIF-001-scanned-code-base]] names every command that reads the architecture file, and the two that write it. [[CTX-001-depviewer-context]] says so too and is back in `review`.
