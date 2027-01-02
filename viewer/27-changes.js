@@ -169,7 +169,7 @@ Object.assign(FORM_ACTS, {
   spot: arg => {
     if (!openEntry()) return;   // the new list is on its way
     const [what, j] = arg.split(' '), again = form.spot === arg && st.pick && st.pick.fade, p = entryAt(form.at)[what][j];
-    form.spot = again ? '' : arg; form.spotOf = spotKey(p);
+    form.spot = again ? '' : arg; form.spotOf = spotKey(p); form.stays = null;
     if (again) setPick(null); else pickPlace(p, what === 'removes');
     entry = null;
   },
@@ -184,11 +184,13 @@ Object.assign(FORM_ACTS, {
 });
 
 // The chosen violation after a step, which can change the lists of an entry. One that is gone is not chosen any more.
-const spotKey = p => JSON.stringify([p.view, p.rule, p.what, p.edge, p.key]);
+// A place in words that a scan does not change, as the files of the same name differ by their keys.
+const spotKey = p => JSON.stringify([p.view, p.rule, p.what, p.key, ...(p.edge || []).map(i => D.nodes[i]).map(n => n.ext ? '' : stable(n.unit || n))]);
+const spotIn = (x, what, of) => (x[what] || []).findIndex(p => spotKey(p) === of);
 function keepSpot() {
   const x = openEntry();
   if (!x || !form.spot) return;
-  const [what] = form.spot.split(' '), j = (x[what] || []).findIndex(p => spotKey(p) === form.spotOf);
+  const [what] = form.spot.split(' '), j = spotIn(x, what, form.spotOf);
   form.spot = j < 0 ? '' : `${what} ${j}`;
   if (j < 0 && st.pick && st.pick.fade) st.pick = null;
 }
@@ -221,8 +223,10 @@ function showReviewed() {
   if (l) {
     const at = form.screen === 'change' ? sameEntry(l, form.list.entries[form.at]) : -1;
     form.list = l;
-    const said = effect;   // such as the save that changed the list
+    const said = effect, stays = !st.pick || st.pick.fade ? form.stays : null;   // such as the save that changed the list
     if (at < 0) showList(); else showChange(at);
+    const j = at >= 0 && stays && openEntry() ? spotIn(openEntry(), ...stays) : -1;
+    if (j >= 0) FORM_ACTS.spot(`${stays[0]} ${j}`);   // what the user chose before the scan
     effect = said;
     return showDraft();
   }

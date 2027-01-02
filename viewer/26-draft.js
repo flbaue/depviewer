@@ -145,7 +145,7 @@ function showDraft() {
   if (asking) return;
   draftEl.removeAttribute('aria-busy');
   const rescan = EDIT.rescan ? ' The exclude list is not the one of the scan, so the violations are old. Rescan to see what it changes.' : '';
-  const text = previewing() && !effect.startsWith(' Saved') ? 'You see what this rule breaks. It is not in the draft yet.' + rescan : (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect + (scanning ? ' Scanning. You can go on working.' : rescan);
+  const text = previewing() && !effect.startsWith(' Saved') ? 'You see what this rule breaks. It is not in the draft yet.' + (/^ (The scan|Scan:)/.test(effect) ? effect : '') + rescan : (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect + (scanning ? ' Scanning. You can go on working.' : rescan);
   if ($('#draftText').textContent !== text) $('#draftText').textContent = text;
   if ($('#draftProblem').textContent !== problem) $('#draftProblem').textContent = problem;
 }

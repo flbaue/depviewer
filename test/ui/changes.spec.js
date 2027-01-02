@@ -213,6 +213,30 @@ test('FR-158: a scan while an entry is open gives the entry its new places', asy
   expect(errors).toEqual([]);
 });
 
+test('FR-155: after a scan the chosen violation of an entry stays chosen while the entry has it', async ({ page }, info) => {
+  const { dir } = await project(page, info, (a, v) => { v.rules.find(x => x.id === 'layering').strict = true; });
+  await changes(page).click();
+  await entry(page, 'Rule layering').click();
+  const all = places(page, 'Violations it adds'), place = all.nth(1), name = await place.textContent(), current = all.and(page.locator('[aria-current]'));
+  await place.click();
+  const arc = await chosen(page).count();
+  // Code that comes first gives every element another number.
+  const scan = async change => { change(); await page.getByRole('button', { name: 'Rescan' }).click(); await expect(text(page)).toContainText('Scan:', { timeout: 25000 }); };
+  const first = path.join(dir, 'src/main/java/com/example/aaa');
+  await scan(() => { fs.mkdirSync(first); fs.writeFileSync(path.join(first, 'First.java'), 'package com.example.aaa;\npublic class First { int a, b, c; }\n'); });
+  await expect(current).toHaveText([name]);
+  await expect(chosen(page)).toHaveCount(arc);
+  await expect(page.locator('#arcs')).toHaveClass(/faded/);
+  await current.click();   // takes the choice back
+  await expect(page.locator('#arcs')).not.toHaveClass(/faded/);
+  await scan(() => fs.rmSync(first, { recursive: true }));
+  await expect(current).toHaveCount(0);
+  await place.click();
+  await scan(() => { for (const f of fs.readdirSync(dir, { recursive: true }).filter(x => /\.(java|kt)$/.test(x) && !/Status\.java$/.test(x))) fs.rmSync(path.join(dir, f)); });
+  await expect(all).toHaveCount(0);
+  await expect(page.locator('#arcs')).not.toHaveClass(/faded/);
+});
+
 test('FR-158: a group goes back with the rule that names it, and the rule comes again with the group', async ({ page }, info) => {
   const { read, was } = await project(page, info, (a, v) => { v.groups.push({ id: 'ev', name: 'Events' }); v.rules.push({ id: 'ev-alone', kind: 'forbid', from: 'ev', to: 'svc' }); });
   await changes(page).click();
