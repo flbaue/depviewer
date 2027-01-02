@@ -77,9 +77,12 @@ test('FR-138: turning the phone keeps the depth and the topmost row, and the arc
 
 test('FR-138: the switch of a row has a target of 44 pixels in height', async ({ page }) => {
   await page.goto(page_('fixture.html') + '?level=1');
-  await row(page, 'com.example.notify').scrollIntoViewIfNeeded();
-  let box; // scrolling draws the rows again, and one that is replaced while it is measured has no box
-  await expect.poll(async () => box = await row(page, 'com.example.notify').locator('.tog').boundingBox()).not.toBeNull();
+  let box; // loading and scrolling draw the rows again, and one that is replaced meanwhile cannot be scrolled to and has no box
+  await expect(async () => {
+    await row(page, 'com.example.notify').scrollIntoViewIfNeeded({ timeout: 1000 });
+    box = await row(page, 'com.example.notify').locator('.tog').boundingBox({ timeout: 1000 });
+    expect(box).not.toBeNull();
+  }).toPass({ timeout: 5000 });
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2 + 18);
   await expect(row(page, 'Channel.kt')).toHaveCount(1);
 });

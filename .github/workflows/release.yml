@@ -7,12 +7,13 @@ on:
   push:
     tags: ["v*.*.*"]
 
-permissions:
-  contents: write   # the GitHub Release
+permissions: {}   # each job names its own
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the GitHub Release
     steps:
       - name: The tag is vX.Y.Z
         run: echo "$GITHUB_REF_NAME" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+'
@@ -58,20 +59,38 @@ jobs:
           fi
           printf '%s\n' "$body" > "$RUNNER_TEMP/notes.md"
           gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --draft=false
-      # The token is limited to the tap repository: a fine-grained token with write access to its contents.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SHA256SUMS
+          path: build/release/SHA256SUMS
+
+  # The only job with the token of the tap, on a machine that built and downloaded nothing else (ISS-214). It is a
+  # fine-grained token with write access to the contents of the tap repository, kept in the environment homebrew-tap,
+  # which only version tags may use (scripts/AGENTS.md).
+  tap:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: homebrew-tap
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: SHA256SUMS
+          path: ${{ runner.temp }}
       - name: Update the Homebrew formula
         env:
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-        run: |
-          git clone "https://x-access-token:$TAP_TOKEN@github.com/flbaue/homebrew-depviewer.git" "$RUNNER_TEMP/tap"
-          mkdir -p "$RUNNER_TEMP/tap/Formula"
-          scripts/formula.sh "$GITHUB_REF_NAME" build/release/SHA256SUMS > "$RUNNER_TEMP/tap/Formula/depviewer.rb"
-          cd "$RUNNER_TEMP/tap"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Formula/depviewer.rb
-          git commit -m "depviewer $GITHUB_REF_NAME"
-          git push
+        run: scripts/tap.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP/SHA256SUMS" "$RUNNER_TEMP/tap"
+
+  brew:
+    needs: tap
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
       - name: brew install from the tap gives this version
         run: |
           eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
