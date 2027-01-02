@@ -16,8 +16,8 @@ priority: Could
 lane: backbone
 order: 2
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-09T18:33:54Z"
+delivery: implemented
+delivery-checked: "2027-01-02T18:39:01+00:00"
 ---
 
 # Find Go modules, packages and files
