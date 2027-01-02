@@ -16,8 +16,8 @@ priority: Must
 lane: backbone
 order: 2
 goal: []
-delivery: outdated
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery: implemented
+delivery-checked: "2027-01-02T18:39:01+00:00"
 ---
 
 # Derive TypeScript and JavaScript dependencies from the type checker

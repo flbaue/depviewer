@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 29
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-23T17:17:00Z"
+delivery: implemented
+delivery-checked: "2027-01-02T18:39:01+00:00"
 ---
 
 # Label the arcs and rows that break rules
