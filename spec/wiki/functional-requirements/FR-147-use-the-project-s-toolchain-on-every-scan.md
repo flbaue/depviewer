@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: []
-delivery: outdated
-delivery-checked: 2026-12-23T21:06:20+00:00
+delivery: implemented
+delivery-checked: "2027-01-02T15:06:59+00:00"
 ---
 
 # Use the project's toolchain on every scan

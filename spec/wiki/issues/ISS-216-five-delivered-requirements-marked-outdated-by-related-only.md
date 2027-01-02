@@ -2,7 +2,7 @@
 id: ISS-216
 type: issue
 title: Five delivered requirements marked outdated by related-only changes
-status: open
+status: resolved
 created: 2026-12-28
 updated: 2027-01-02
 sources: []
@@ -13,7 +13,7 @@ kind: question
 category: method
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # Five delivered requirements marked outdated by related-only changes
@@ -41,4 +41,4 @@ Read again on 2027-01-02 at commit `60bcbe6`: [[FR-148-say-how-to-complete-a-sca
 2. Change `delivery.py` to ignore `related:` like it ignores `delivery` and `delivery-checked`, then re-run it to restore the five automatically. — Fixes the root cause in the method; needs a decision record because it changes what "content drift" means.
 3. Leave all five `outdated` and review each diff individually. — Safest but slowest; treats a metadata change the same as a requirement-text change.
 
-**Resolution.** The maintainer decided on 2027-01-02 to keep `delivery.py` as it is, because the rule is a concept of systems42. Option 2 is ruled out. The Issue stays open until the maintainer confirms [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], [[FR-070-read-dependencies-from-compiled-classes]] and [[FR-147-use-the-project-s-toolchain-on-every-scan]].
+**Resolution.** The maintainer decided on 2027-01-02 to keep `delivery.py` as it is, because the rule is a concept of systems42. Option 2 is ruled out. The maintainer then confirmed that the links leave the delivered behaviour of [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], [[FR-070-read-dependencies-from-compiled-classes]] and [[FR-147-use-the-project-s-toolchain-on-every-scan]] as it was (option 1), and their delivery is `implemented` again.
