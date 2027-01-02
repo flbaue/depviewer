@@ -111,6 +111,28 @@ test('FR-155: a scan that fails shows its message, and the tree and the draft st
   await expect(text(page)).toContainText('Scan: no violation appeared or went away.', { timeout: 30000 });
 });
 
+test('FR-155: a scan that skipped code says so first, and never that no violation appeared', async ({ page }, info) => {
+  const e = await open(page, info), tool = path.join(e.dir, 'tool');
+  fs.mkdirSync(tool);
+  fs.writeFileSync(path.join(tool, 'go.mod'), 'module example.com/<b>tool</b>\n');   // no module path that Go takes
+  fs.writeFileSync(path.join(tool, 'a.go'), 'package tool\n');
+  await page.getByRole('button', { name: 'Edit layering' }).click();
+  await button(page, 'Rescan').click();
+  await expect(text(page)).toHaveText('You see what this rule breaks. It is not in the draft yet. The scan skipped code.', { timeout: 30000 });
+  await expect(page.locator('#ruleCount')).toBeVisible();   // the form is still open
+  await button(page, 'Show the result').click();
+  await expect(result(page).locator('.skipped')).toContainText('<b>tool</b> (Go): ');
+  await expect(result(page)).not.toContainText(/No violation/);
+  movePrices(e);
+  await button(page, 'Rescan').click();
+  await expect(text(page)).toHaveText(/^No changes\. The scan skipped code\. \d+ violations? appeared(, \d+ went away)?\.$/, { timeout: 30000 });
+  await expect(result(page)).toContainText('appeared');
+  fs.rmSync(tool, { recursive: true });
+  await rescan(page);
+  await expect(text(page)).toContainText('Scan: no violation appeared or went away.');
+  await expect(result(page)).toContainText('No violation appeared.');
+});
+
 test('FR-155: a changed architecture file is named, and only the user puts its changes into the draft', async ({ page }, info) => {
   const e = await open(page, info), file = path.join(e.dir, 'architecture.json'), a = JSON.parse(fs.readFileSync(file, 'utf8'));
   await addGroup(page, 'Mine');

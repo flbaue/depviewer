@@ -9,6 +9,7 @@ let sentViews = '';      // the views as the server has them or gets them, null 
 let queue = [], asking = '';   // the steps still to send, in their order, and the one that waits for its answer
 let answered = null;     // the latest answer that the page does not show yet
 let problem = '', effect = '';
+let silent = false;   // the last step got no answer: the page then asks for nothing by itself
 let lost = false;        // did the user change views that an undo or a refusal had already replaced?
 let firstView;           // `current` of a file imported where there is no architecture
 
@@ -50,12 +51,12 @@ async function answerAll() {
     asking = what;
     try {
       const r = await post(what, body);
-      answered = r.json;
+      answered = r.json; silent = false;
       moved = moved || !keeps(what) || !r.ok;
       answered.moved = moved;
       if (!r.ok) { lost = lost || queue.some(q => q.what === 'draft'); queue = []; }   // the later steps build on this one
       problem = r.ok ? answered.problem ? `${capital(answered.problem)}.` : '' : r.status === 422 ? `The draft does not take this: ${answered.problem}` : `${capital(answered.problem)}.`;
-      if (!/^review/.test(what)) effect = r.ok && !answered.needs && !/^(save|accept|leave)|^keep\/all/.test(what) ? effectText(answered) : '';
+      if (!/^review/.test(what) && !(what === 'accept' && ofScan())) effect = r.ok && !answered.needs && !/^(save|accept|leave)|^keep\/all/.test(what) ? effectText(answered) : '';
       takeEffect(what, answered, r.ok && !queue.length && pick);
       takeAnswer(what, answered);
       takeRescan(what, answered);
@@ -64,7 +65,7 @@ async function answerAll() {
       for (const k of Object.keys(EDIT)) delete EDIT[k];
       Object.assign(EDIT, answered.edit);
     } catch (e) {
-      effect = ''; stepEffect = null;
+      effect = ''; stepEffect = null; silent = true;
       problem = noAnswer(e);
       hideStrip('accept');
       // Views that have more than the server's stay, and the next step takes them along. Not if an undo before this
@@ -145,7 +146,7 @@ function showDraft() {
   if (asking) return;
   draftEl.removeAttribute('aria-busy');
   const rescan = EDIT.rescan ? ' The exclude list is not the one of the scan, so the violations are old. Rescan to see what it changes.' : '';
-  const text = previewing() && !effect.startsWith(' Saved') ? 'You see what this rule breaks. It is not in the draft yet.' + rescan : (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect + (scanning ? ' Scanning. You can go on working.' : rescan);
+  const text = previewing() && !effect.startsWith(' Saved') ? 'You see what this rule breaks. It is not in the draft yet.' + (ofScan() ? effect : '') + rescan : (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect + (scanning ? ' Scanning. You can go on working.' : rescan);
   if ($('#draftText').textContent !== text) $('#draftText').textContent = text;
   if ($('#draftProblem').textContent !== problem) $('#draftProblem').textContent = problem;
 }

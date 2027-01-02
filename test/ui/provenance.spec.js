@@ -145,12 +145,28 @@ test('FR-148: a line in the header leads to the causes, also with the keyboard a
 
 test('FR-148: entries with the same text are one cause whatever their code, and others are not', async ({ page }, info) => {
   const cause = (code, module, fix = 'Pass it.') => ({ code, module, message: 'A library is missing: <b>x</b>.', fix });
-  await page.goto(scanned(info, { skipped: [noSdk, { ...noSdk, module: 'web' }, { ...noSdk, module: 'tool', reason: 'It broke off' }], analysis: [
+  await page.goto(scanned(info, { skipped: [noSdk, { ...noSdk, module: 'web' }, { ...noSdk, module: 'tool', reason: 'It broke off', causes: [{ ...noSdk.causes[0], code: 'extractor-failed' }] }], analysis: [
     { ...complete, errors: 2, causes: [cause('java-library-missing', 'one'), cause('java-library-missing', 'two')] },
     { ...complete, language: 'kotlin', errors: 1, causes: [cause('kotlin-library-missing', 'one'), cause('kotlin-library-missing', 'one', 'Build it.')] }] }));
   await expect(line(page)).toHaveText('Scan incomplete: 4 causes');
   await expect(gaps(page).locator('li')).toContainText(['Java 2 errors, Kotlin 1 error, in one, two', 'Kotlin 1 error, in one', 'Skipped: app (Dart), web (Dart)', 'Skipped: tool (Dart)']);
   await expect(gaps(page).locator('b b')).toHaveCount(0);
+  await page.goto(scanned(info, { analysis: [{ ...complete, errors: 2, causes: [cause('toolchain-missing', 'one')] }, { ...complete, language: 'kotlin', errors: 1, causes: [cause('other-errors', 'two')] }] }));
+  await expect(line(page)).toHaveText('Scan incomplete: 1 cause');
+  const tried = (...fixes) => ({ ...noSdk, causes: fixes.map(fix => ({ ...noSdk.causes[0], fix })) });   // a comma in the text of another program
+  await page.goto(scanned(info, { skipped: [tried('Install it,build it.'), tried('Install it', 'build it.')], analysis: [] }));
+  await expect(line(page)).toHaveText('Scan incomplete: 2 causes');
+});
+
+test('FR-148: without a Kotlin compiler the skipped code and the Java errors that follow are one cause', async ({ page }, info) => {
+  const none = 'No supported Kotlin compiler was found: Kotlin 2.2 to 2.5 is needed.', fix = 'Build the project once.';
+  const cause = means => ({ code: 'toolchain-missing', module: 'app', message: `${none} ${means}`, fix });
+  const skipped = [{ module: 'app', language: 'kotlin', reason: 'no supported Kotlin compiler found (Kotlin 2.2 to 2.5 is needed)', causes: [cause('The module’s Kotlin code is not scanned.')] }, noSdk];
+  await page.goto(scanned(info, { skipped, analysis: [{ ...complete, errors: 3, causes: [cause('References to the project’s Kotlin code are unresolved.')] }] }));
+  await expect(line(page)).toHaveText('Scan incomplete: 2 causes');   // the other tool is a cause of its own
+  const card = gaps(page).locator('li').first();
+  await expect(card.locator('b')).toHaveText(none);
+  await expect(card.locator('p')).toHaveText(['Java 3 errors, in app', 'Skipped: app (Kotlin)', 'References to the project’s Kotlin code are unresolved.', 'The module’s Kotlin code is not scanned.', `Try: ${fix}`]);
 });
 
 test('FR-148: the section Scan lists each skipped module, also of a language that was not scanned', async ({ page }, info) => {

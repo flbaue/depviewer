@@ -40,6 +40,7 @@ stripEl.addEventListener('click', ev => {
 // with a step of its own ("rescan/show"). What the user opened and selected stays where its elements still exist.
 
 let scanning = false;
+const ofScan = () => /^ (The scan|Scan:)/.test(effect);   // does the bar say what a scan changed?
 let newModel = null;     // came with an answer that the page does not show yet
 let rescanned = null;    // the result, until the user closes it: { appeared, gone, skipped, all: the lists that show in full, open: what the user opened or closed }
 const scanTime = () => String(D.generated).split(' ')[1] || '';
@@ -61,13 +62,16 @@ async function rescan(how = '') {
   showDraft();
 }
 
+// Did the scan skip code, or is that not known? Violations can then be missing, so nothing says that none appeared.
+const skippedCode = () => !rescanned.skipped || rescanned.skipped.length > 0;
 // The page's part of an answer: a new model, and what the scan changed.
 function takeRescan(what, r) {
   if (r.model) newModel = r.model;
   if (!r.rescanned) return;
   rescanned = { ...r.rescanned, all: new Set(), open: {} };
-  const n = total(rescanned.appeared), m = total(rescanned.gone);
-  effect = ` Scan: ${n || m ? [n ? `${plural(n, 'violation')} appeared` : '', m ? `${n ? m : plural(m, 'violation')} went away` : ''].filter(Boolean).join(', ') : 'no violation appeared or went away'}.`;
+  const n = total(rescanned.appeared), m = total(rescanned.gone), missed = skippedCode();
+  const numbers = [n ? `${plural(n, 'violation')} appeared` : '', m ? `${n ? m : plural(m, 'violation')} went away` : ''].filter(Boolean).join(', ');
+  effect = missed ? ` The scan skipped code.${numbers && ` ${numbers}.`}` : ` Scan: ${numbers || 'no violation appeared or went away'}.`;
   hideStrip('changed', 'gone', 'broken');
   if (rescanned.outside) showStrip(rescanned.outside, rescanned.why, rescanned.file);
 }
@@ -93,6 +97,7 @@ function showModel(model) {
   };
   st.expanded = keys(st.expanded); st.part = keys(st.part);
   st.pick = again(pick, members[0]);
+  if (reviewing()) form.stays = form.spot && pick && pick.fade ? [form.spot.split(' ')[0], form.spotOf] : [];
   st.active = null; st.hover = st.hoverArc = null; hit = opened = entry = null; frozen = false;
   if (form) { form.back = again(back, members[1]); form.found = form.screen === 'rule' ? null : form.found; }
   return keys(had);
@@ -109,9 +114,9 @@ function rescanHtml() {
   const { appeared, gone, skipped } = rescanned, lost = lostAssignments(), full = x => rescanned.all.has(x);
   const list = (what, l, html) => `<ul class="plain">${(full(what) ? l : l.slice(0, LIST_MAX)).map(html).join('')}</ul>${full(what) || l.length <= LIST_MAX ? '' : `<button data-scan="all ${what}">Show all ${l.length}</button>`}`;
   const place = (x, i, link) => { const html = `<b>${esc(acceptedByRule([x])[0][0])}</b> ${esc(x.what)}<span class="where">${esc([x.at.replace(/^.*\//, ''), x.count > 1 ? plural(x.count, 'violation') : ''].filter(Boolean).join(' · '))}</span>`; return `<li>${link ? `<button class="ref" data-scan="place ${i}">${html}</button>` : html}</li>`; };
-  const part = (what, l, verb, link) => l.length ? `<details data-by="${what}"${(what in rescanned.open ? rescanned.open[what] : link) ? ' open' : ''}><summary><b class="nm">${plural(total(l), 'violation')} ${verb}</b></summary>${list(what, l, (x, i) => place(x, i, link))}</details>` : `<p>No violation ${verb}.</p>`;
+  const part = (what, l, verb, link) => l.length ? `<details data-by="${what}"${(what in rescanned.open ? rescanned.open[what] : link) ? ' open' : ''}><summary><b class="nm">${plural(total(l), 'violation')} ${verb}</b></summary>${list(what, l, (x, i) => place(x, i, link))}</details>` : skippedCode() ? '' : `<p>No violation ${verb}.</p>`;
   return `<section class="guide rescanned" aria-label="Result of the scan"><div class="head"><h2>Rescanned${scanTime() ? ` at ${esc(scanTime())}` : ''}</h2><button data-scan="close" aria-label="Close the result" title="Close the result">✕</button></div>
-    ${!skipped || skipped.length ? `<div class="part skipped"><b>The scan skipped code</b>${skipped ? `<ul>${skipped.map(s => `<li>${esc(s.module || '(no name)')} (${esc(langLabel(s.language))}): ${esc(s.reason)}${whyOf(s.causes, s.module).map(t => `<p class="help">${esc(t)}</p>`).join('')}</li>`).join('')}</ul>` : ''}<p class="help">Violations in this code can be missing, and its assignments look as if their code were gone.</p></div>` : ''}
+    ${skippedCode() ? `<div class="part skipped"><b>The scan skipped code</b>${skipped ? `<ul>${skipped.map(s => `<li>${esc(s.module || '(no name)')} (${esc(langLabel(s.language))}): ${esc(s.reason)}${whyOf(s.causes, s.module).map(t => `<p class="help">${esc(t)}</p>`).join('')}</li>`).join('')}</ul>` : ''}<p class="help">Violations in this code can be missing, and its assignments look as if their code were gone.</p></div>` : ''}
     ${part('appeared', appeared, 'appeared', true)}${part('gone', gone, 'went away', false)}
     ${lost.length ? `<p>${lost.length === 1 ? 'One assignment has' : `${lost.length} assignments have`} no code any more. ${lost.length === 1 ? 'It stays' : 'They stay'} in the draft until you remove ${lost.length === 1 ? 'it' : 'them'}.</p>${list('lost', lost, ({ v, key, group }, i) =>
       `<li class="item"><span class="ref">${esc(keyName(key))}<span class="where">${group ? `was in ${esc(groupPath(v, group))}` : 'was in no group'}${v.id === V.current ? '' : ` (${esc(v.name)})`}</span></span><button data-scan="remove ${i}" aria-label="Remove the assignment of ${esc(keyName(key))}">Remove</button></li>`)}` : ''}</section>`;

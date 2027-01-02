@@ -213,6 +213,68 @@ test('FR-158: a scan while an entry is open gives the entry its new places', asy
   expect(errors).toEqual([]);
 });
 
+test('FR-155: after a scan the chosen violation of an entry stays chosen while the entry has it', async ({ page }, info) => {
+  test.setTimeout(90000);   // four scans
+  const { dir } = await project(page, info, (a, v) => { v.rules.find(x => x.id === 'layering').strict = true; });
+  await changes(page).click();
+  await entry(page, 'Rule layering').click();
+  const all = places(page, 'Violations it adds'), place = all.nth(1), name = await place.textContent(), current = all.and(page.locator('[aria-current]'));
+  await place.click();
+  const arc = await chosen(page).count();
+  // Code that comes first gives every element another number.
+  const scan = async change => { change(); await page.getByRole('button', { name: 'Rescan' }).click(); await expect(text(page)).toContainText('Scan:', { timeout: 25000 }); };
+  const first = path.join(dir, 'src/main/java/com/example/aaa');
+  await scan(() => { fs.mkdirSync(first); fs.writeFileSync(path.join(first, 'First.java'), 'package com.example.aaa;\npublic class First { int a, b, c; }\n'); });
+  await expect(current).toHaveText([name]);
+  await expect(chosen(page)).toHaveCount(arc);
+  await expect(page.locator('#arcs')).toHaveClass(/faded/);
+  await current.click();   // takes the choice back
+  await expect(page.locator('#arcs')).not.toHaveClass(/faded/);
+  await scan(() => fs.rmSync(first, { recursive: true }));
+  await expect(current).toHaveCount(0);
+  await place.click();
+  await scan(() => { for (const f of fs.readdirSync(dir, { recursive: true }).filter(x => /\.(java|kt)$/.test(x) && !/Status\.java$/.test(x))) fs.rmSync(path.join(dir, f)); });
+  await expect(all).toHaveCount(0);
+  await expect(page.locator('#arcs')).not.toHaveClass(/faded/);
+});
+
+test('FR-155: after a scan a selected row stays selected beside an entry, also one that a rule form led away from', async ({ page }, info) => {
+  test.setTimeout(60000);   // three scans
+  await project(page, info, (a, v) => { v.rules.find(x => x.id === 'layering').strict = true; });
+  const scan = async () => { await page.getByRole('button', { name: 'Rescan' }).click(); await expect(text(page)).toContainText('Scan:', { timeout: 25000 }); };
+  await changes(page).click();
+  await entry(page, 'Rule layering').click();
+  await row(page, 'Domain').click();
+  await scan();
+  await expect(panel(page)).toContainText('Adds 7 violations');
+  await expect(row(page, 'Domain')).toHaveClass(/sel/);
+  await act(page, 'Edit').click();
+  await scan();
+  await act(page, 'Cancel').click();
+  const place = places(page, 'Violations it adds').first();
+  await expect(async () => { await place.click(); await expect(place).toHaveAttribute('aria-current', 'true', { timeout: 300 }); }).toPass({ timeout: 8000 });
+});
+
+test('FR-155: without an answer to a request for the new list the page asks once, and again with the next step', async ({ page }, info) => {
+  await project(page, info, (a, v) => { v.rules.find(x => x.id === 'layering').strict = true; });
+  await changes(page).click();
+  await entry(page, 'Rule layering').click();
+  await act(page, 'Edit').click();
+  await page.getByRole('button', { name: 'Rescan' }).click();
+  await expect(text(page)).toContainText('Scan:', { timeout: 25000 });
+  let asked = 0;
+  await page.route('**/review?*', r => { asked++; return r.abort(); });
+  await act(page, 'Cancel').click();
+  await expect(problem(page)).toContainText('No answer. Is depviewer edit still running?');
+  await page.waitForTimeout(500);
+  expect(asked).toBe(1);
+  await page.unroute('**/review?*');
+  await changes(page).click();
+  await entry(page, 'Rule layering').click();
+  await places(page, 'Violations it adds').first().click();
+  await expect(places(page, 'Violations it adds').first()).toHaveAttribute('aria-current', 'true');
+});
+
 test('FR-158: a group goes back with the rule that names it, and the rule comes again with the group', async ({ page }, info) => {
   const { read, was } = await project(page, info, (a, v) => { v.groups.push({ id: 'ev', name: 'Events' }); v.rules.push({ id: 'ev-alone', kind: 'forbid', from: 'ev', to: 'svc' }); });
   await changes(page).click();

@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-002-teams-hold-new-code-to-their-architecture-in-ci]]"]
-delivery: outdated
-delivery-checked: "2027-01-01T17:28:33+00:00"
+delivery: implemented
+delivery-checked: "2027-01-02T01:40:03+00:00"
 ---
 
 # Say how to complete a scan

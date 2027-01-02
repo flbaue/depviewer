@@ -39,7 +39,7 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
   Its requests carry the key of the page's address in a header ([QR-015](../spec/wiki/quality-requirements/QR-015-edit-mode-answers-only-its-own-browser-tab.md)).
 - The lists of changes (`reviewing()`) are forms too, about all views: they stay open when the view changes. How an entry stands comes from
   `EDIT.changes` and `EDIT.outside` with each answer, never from the page. When their id is not the one of `form.list`, the page asks for the list again.
-- After a rescan `showModel()` replaces `D`. What holds a row by its key (`st.expanded`, `st.part`, `st.pick`, `form.back`) is moved
+- After a rescan `showModel()` replaces `D`. What holds a row by its key (`st.expanded`, `st.part`, `st.pick`, `form.back`, `form.stays`) is moved
   to the new numbers there: add a new such state to it. A message above the tree goes through `showStrip()`.
 - The three template markers must stay in `viewer/` exactly once each (`check.sh` enforces it).
 - The license notice at the top of `viewer/10-page.html` must stay in the first lines: the license, the

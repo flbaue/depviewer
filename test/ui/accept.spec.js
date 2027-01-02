@@ -160,6 +160,18 @@ test('FR-154: without an architecture file the app says, too, that the baseline 
   await expect(page.locator('#pbody')).toContainText('none.json does not exist yet.');
 });
 
+test('FR-155: after a scan that skipped code the bar says so beside the step to accept violations', async ({ page }, info) => {
+  const { e } = await project(page, info, [OLD]), tool = path.join(e.dir, 'tool');
+  await start(page).click();
+  await expect(form(page)).toBeVisible();
+  fs.mkdirSync(tool);
+  fs.writeFileSync(path.join(tool, 'go.mod'), 'module example.com/<b>tool</b>\n');
+  fs.writeFileSync(path.join(tool, 'a.go'), 'package tool\n');
+  await page.getByRole('button', { name: 'Rescan' }).click();
+  await expect(form(page).locator('.skipped')).toContainText('(Go): ', { timeout: 25000 });   // its numbers are new
+  await expect(text(page)).toHaveText('No changes. The scan skipped code.');
+});
+
 test('FR-154: code the scan skipped is named and has to be confirmed', async ({ page }, info) => {
   const { e, file, read } = await project(page, info, [OLD], true);
   await start(page).click();

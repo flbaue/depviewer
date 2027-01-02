@@ -131,7 +131,9 @@ The result stands at the top of the overview until you close it: the violations 
 assignments whose code is gone. Such an assignment stays in the draft until you remove it. When something else is open, the
 bar gives the numbers, and *Show the result* leads there.
 
-- **Skipped code** is named first, because violations in it can be missing.
+- **Skipped code** is named first, because violations in it can be missing. The page then gives numbers only when a
+  violation appeared or went away.
+- **In an open change** the violation you chose stays chosen while the new scan still has it.
 - **A scan that fails** shows its message above the tree. You still see the last scan.
 - **When the architecture file changed too**, the page says so and your draft stays as it was. *See the changes* lists them,
   as [Save](#save) does.

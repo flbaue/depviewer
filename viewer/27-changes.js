@@ -170,7 +170,7 @@ Object.assign(FORM_ACTS, {
     if (!openEntry()) return;   // the new list is on its way
     const [what, j] = arg.split(' '), again = form.spot === arg && st.pick && st.pick.fade, p = entryAt(form.at)[what][j];
     if (!p) return;   // a step took it away, and the next one is not answered yet
-    form.spot = again ? '' : arg; form.spotOf = spotKey(p);
+    form.spot = again ? '' : arg; form.spotOf = spotKey(p); form.stays = null;
     if (again) setPick(null); else pickPlace(p, what === 'removes');
     entry = null;
   },
@@ -185,11 +185,13 @@ Object.assign(FORM_ACTS, {
 });
 
 // The chosen violation after a step, which can change the lists of an entry. One that is gone is not chosen any more.
-const spotKey = p => JSON.stringify([p.view, p.rule, p.what, p.edge, p.key]);
+// A place in words that a scan does not change, as the files of the same name differ by their keys.
+const spotKey = p => JSON.stringify([p.view, p.rule, p.what, p.key, ...(p.edge || []).map(i => D.nodes[i]).map(n => n.ext ? '' : stable(n.unit || n))]);
+const spotIn = (x, what, of) => (x[what] || []).findIndex(p => spotKey(p) === of);
 function keepSpot() {
   const x = openEntry();
   if (!x || !form.spot) return;
-  const [what] = form.spot.split(' '), j = (x[what] || []).findIndex(p => spotKey(p) === form.spotOf);
+  const [what] = form.spot.split(' '), j = spotIn(x, what, form.spotOf);
   form.spot = j < 0 ? '' : `${what} ${j}`;
   if (j < 0 && st.pick && st.pick.fade) st.pick = null;
 }
@@ -210,6 +212,7 @@ function takeReview(what, r, ok) {
 }
 // The same entry in a new list, or -1.
 const sameEntry = (l, x) => l.entries.findIndex(y => y.kind === x.kind && y.view === x.view && y.id === x.id);
+const askList = () => { const what = form.list.outside ? 'review/file' : 'review'; if (!waiting(what)) draftStep(what); };
 function showReviewed() {
   const a = reviewAnswer, l = a && a.r.review, open = formOn() && reviewing();
   reviewAnswer = null;
@@ -222,12 +225,14 @@ function showReviewed() {
   if (l) {
     const at = form.screen === 'change' ? sameEntry(l, form.list.entries[form.at]) : -1;
     form.list = l;
-    const said = effect;   // such as the save that changed the list
+    const said = effect, { stays } = form, pick = st.pick, v = V.current;   // such as the save that changed the list
     if (at < 0) showList(); else showChange(at);
+    if (stays && pick && !pick.fade) { if (V.current === v) setPick(pick); }   // what the user chose before the scan
+    else if (stays && stays.length && openEntry()) { const j = spotIn(openEntry(), ...stays); if (j >= 0) FORM_ACTS.spot(`${stays[0]} ${j}`); }
     effect = said;
     return showDraft();
   }
-  if (now.id !== form.list.id) { if (!a || !a.what.startsWith('review')) draftStep(form.list.outside ? 'review/file' : 'review'); return; }
+  if (now.id !== form.list.id) { if (!silent && (!a || !a.what.startsWith('review'))) askList(); return; }
   if (!a || !a.ok || a.r.problem || !decision || !/^(keep|back|take|leave)/.test(a.what)) return paintForm();
   if (a.r.needs) { form.asks = { how: decision.how, needs: a.r.needs }; paintForm(); return $('#asks').focus(); }
   showNext();
