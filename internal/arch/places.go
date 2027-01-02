@@ -229,19 +229,20 @@ func goneEnd(kind, key string) (name, id string) {
 	return name, element
 }
 
-// fileIn is the path of the source file that a key starts with, before its first element, or "". A "#" can also be in
-// the name of a folder.
+// fileIn is the path of the source file that a key starts with, before its first element, or "". A folder can have a "#"
+// or the extension of a file in its name, and an element the name of a file: only what has a "/" goes on with the path.
 func fileIn(q string) string {
+	file := ""
 	for i := 0; i <= len(q); i++ {
-		if i < len(q) && q[i] != '#' {
+		if i < len(q) && q[i] != '#' || file != "" && !strings.Contains(q[len(file):i], "/") {
 			continue
 		}
 		switch path.Ext(q[:i]) {
 		case ".java", ".kt", ".go", ".dart", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs":
-			return q[:i]
+			file = q[:i]
 		}
 	}
-	return ""
+	return file
 }
 
 // splitType parts a qualified name into package and type. By convention a type starts with a capital letter. Without

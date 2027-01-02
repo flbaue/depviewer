@@ -88,10 +88,11 @@ func TestDroppedFiles(t *testing.T) {
 	for _, p := range DroppedPlaces([]string{
 		"v|r|T:m:c#/a.ts#Cart|F:m:c#/b.ts", "v|r|T:m:c#/a.ts#Cart#total()|F:m:c#/b.ts#f", "v|r|T:m:c#/a.ts#Gone#total()|T:m:c#/b.ts#Gone", "v|r|F:m:c#/a.ts##secret|F:m:c#/b.ts",
 		"v|r|F:m:d#/a.ts#f|T:m:lib/src/cart.dart#Cart", "v|r|F:m:d#/b.ts#f|T:m:lib/src/cart.dart#Cart#add(int)", "v|r|F:m:c#/a.ts|XT:?Here", "v|r|F:m:c#/a.ts|XT:?com.example.Gone.run",
+		"v|r|F:m:src/foo.java#pkg/bar.ts#f|F:m:gone.ts#Files#index.ts",
 	}, g) {
 		got = append(got, fmt.Sprintf("%s %d", p.What, p.Count))
 	}
-	want := []string{"a.ts → b.ts 4", "a.ts → cart.dart 1", "b.ts → cart.dart 1", "a.ts → (unresolved) 2"}
+	want := []string{"a.ts → b.ts 4", "a.ts → cart.dart 1", "b.ts → cart.dart 1", "a.ts → (unresolved) 2", "bar.ts → gone.ts 1"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)
 	}
