@@ -2,9 +2,9 @@
 id: CON-010
 type: constraint
 title: Extractors pin their dependencies
-status: review
+status: accepted
 created: 2026-11-27
-updated: 2026-12-24
+updated: 2027-01-02
 sources: ["[[SRC-056-chat-go-support]]", "[[SRC-011-spec-multi-language-architecture]]", "[[SRC-003-adr-0001-architecture-for-language-support]]"]
 related: ["[[ISS-021-go-support-is-missing-from-the-deployment-licence-and-networ]]", "[[ISS-024-small-contradictions-between-pages]]"]
 tags: [constraint]
