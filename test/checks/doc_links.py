@@ -4,8 +4,10 @@ GitHub opens a link to a missing heading at the top of the page, so nobody sees 
 Checks `[text](target)`, `[text]: target`, `href="target"` and `src="target"` in every Markdown file Git tracks, apart from vendored
 code, fixtures, raw sources and the files systems42 owns. The target must be tracked too, so that a
 generated file does not count. Links in code are text. A web link is not checked. Wikilinks belong to
-wiki_links.py. Not supported: underlined headings, emphasis with `_` in a heading, and links with
-spaces or parentheses in the target.
+wiki_links.py. Not supported: underlined headings, emphasis with `_` or an anchor in a heading, links
+with spaces or parentheses in the target, a title in single quotes, links from the root (`/docs/x.md`)
+and links in an HTML comment. Code indented by four spaces is read as text, because the text of a
+nested list is indented too: put an example with a link in a fence.
 
 Usage: python3 -I test/checks/doc_links.py [work tree]   (default: .)
        python3 -I test/checks/doc_links.py --self-test   (it must catch planted errors)
@@ -29,8 +31,8 @@ OUTSIDE = re.compile(r"^([a-z][a-z0-9+.-]*:|//)", re.I)
 
 def anchors(text):
     """The anchors GitHub gives the headings of a page, and those set by hand."""
-    text, seen, found = FENCE.sub("", text), {}, set(ANCHOR.findall(text))
-    for title in HEADING.findall(text):
+    seen, found = {}, set(ANCHOR.findall(CODE.sub("", text)))
+    for title in HEADING.findall(FENCE.sub("", text)):
         title = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", title)
         slug = re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
         n = seen.get(slug, 0)
@@ -48,7 +50,7 @@ def git(root, *args):
 def tracked(root):
     """The paths Git tracks under root, and their folders."""
     names = {p for p in git(root, "ls-files", "-z").decode().split("\0") if p}
-    return names | {str(folder) for p in names for folder in Path(p).parents}
+    return names | {folder.as_posix() for p in names for folder in Path(p).parents}
 
 
 def check(root):
@@ -67,7 +69,7 @@ def check(root):
             line = text.count("\n", 0, found.start()) + 1
             path, _, heading = link.partition("#")
             target = page.parent / unquote(path) if path else page
-            if os.path.relpath(target, root) not in paths or not target.exists():
+            if Path(os.path.relpath(target, root)).as_posix() not in paths or not target.exists():
                 errors.append(f"{name}:{line}: {link}: no such file")
             elif heading and target.suffix == ".md":
                 key = target.resolve()
@@ -84,7 +86,7 @@ def self_test():
         root = Path(tmp)
         (root / "docs").mkdir()
         (root / "docs" / "b.md").write_text("# The `--x` option, and [more](../a.md)\n## Same\n## Same\n"
-                                            "```\n# Not a heading\n```\n<a id=\"by-hand\"></a>\n")
+                                            "```\n# Not a heading\n<a id=\"fenced\"></a>\n```\n`<a id=\"inline\">` <a id=\"by-hand\"></a>\n")
         a = root / "a.md"
         a.write_text("# Top\n[1](docs/b.md) [2](docs/b.md#the---x-option-and-more) [3](docs/b.md#same-1) [4](#top)\n"
                      "[5](https://example.org/x#y) [6](docs) [7](docs/b.md#by-hand) `[8](gone.md)`\n"
@@ -95,11 +97,13 @@ def self_test():
         if check(root)[0]:
             sys.exit(f"FAIL: doc_links.py rejects good links: {check(root)[0]}")
         a.write_text("# Top\n[1](gone.md)\n[2](docs/b.md#not-a-heading) [3](#gone)\n[r]: docs/b.md#same-2\n"
-                     "<img src=\"gone.png\"> [4](generated.md)\n")
+                     "<img src=\"gone.png\"> [4](generated.md)\n"
+                     "[5](docs/b.md#fenced) [6](docs/b.md#inline) [7](docs/b.md#not-a-heading)\n")
         errors = check(root)[0]
         wanted = ["a.md:2: gone.md: no such file", "a.md:3: docs/b.md#not-a-heading: no such heading",
                   "a.md:3: #gone: no such heading", "a.md:4: docs/b.md#same-2: no such heading",
-                  "a.md:5: gone.png: no such file", "a.md:5: generated.md: no such file"]
+                  "a.md:5: gone.png: no such file", "a.md:5: generated.md: no such file",
+                  *(f"a.md:6: docs/b.md#{a}: no such heading" for a in ("fenced", "inline", "not-a-heading"))]
         if errors != wanted:
             sys.exit(f"FAIL: doc_links.py found {errors}, not {wanted}")
     print("ok (self-test)")
