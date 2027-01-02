@@ -182,22 +182,30 @@ func (c *counter) review(base, file *jsonv.Object) (*counted, error) {
 	if v.before, err = c.open(base); err != nil {
 		return nil, err
 	}
-	for i, x := range v.Changes {
-		n := entryCount{}
-		without, with, err := v.Turn(file, i, true)
-		var vs []*arch.Violation
-		if err == nil {
-			vs, err = c.open(without)
-		}
-		switch {
-		case x.Kind == "field" && x.Name == "exclude":
-			n.why = needsScan
-		case err != nil:
-			n.why = "the file is not valid without it"
-		default:
-			n = entryCount{adds: beyond(v.now, vs), removes: beyond(vs, v.now), with: with}
-		}
-		v.entries = append(v.entries, n)
+	for i := range v.Changes {
+		v.entries = append(v.entries, c.entry(v.Review, file, i, true, v.now))
 	}
 	return v, nil
+}
+
+// entry compares a version, whose violations are now, with itself after entry i turned, back to base or to what the
+// file has. Either way it is what the file's version adds and removes.
+func (c *counter) entry(r *arch.Review, version *jsonv.Object, i int, back bool, now []*arch.Violation) entryCount {
+	if x := r.Changes[i]; x.Kind == "field" && x.Name == "exclude" {
+		return entryCount{why: needsScan}
+	}
+	turned, with, err := r.Turn(version, i, back)
+	var vs []*arch.Violation
+	if err == nil {
+		vs, err = c.open(turned)
+	}
+	switch {
+	case err != nil && back:
+		return entryCount{why: "the file is not valid without it"}
+	case err != nil:
+		return entryCount{why: "your draft is not valid with it"}
+	case back:
+		return entryCount{adds: beyond(now, vs), removes: beyond(vs, now), with: with}
+	}
+	return entryCount{adds: beyond(vs, now), removes: beyond(now, vs), with: with}
 }

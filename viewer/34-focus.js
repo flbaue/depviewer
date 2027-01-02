@@ -6,7 +6,7 @@
 
 const rulesOf = v => v && Array.isArray(v.rules) ? v.rules.filter(r => r && typeof r === 'object') : [];
 const rulesFocus = () => st.focus === 'rules' && rulesOf(curView()).length > 0;
-const inRules = () => previewing() || formOn() && (form.screen === 'accept' || reviewing()) && rulesOf(curView()).length > 0 || rulesFocus();   // an open form shows what its rule breaks, the accept step and the lists of changes all
+const inRules = () => previewing() || formOn() && (form.screen === 'accept' || reviewing()) && rulesOf(curView()).length > 0 || formOn() && form.screen === 'change' || rulesFocus();   // an open form shows what its rule breaks, the accept step and the lists of changes all, an open change its own alone
 
 // The focus a view opens with, or the one the user chose, in the order it starts with.
 function startFocus(focus = 'rules') {
@@ -70,9 +70,12 @@ function findLabels() {
     const l = at.get(place); if (l) l.arcs.push(a); else at.set(place, { arcs: [a] });
   }
   labels = [...at.values()];
+  const gone = st.pick && st.pick.removed ? allArcs.filter(a => a.edges.some(e => st.pick.refs.has(e))) : [];
+  if (gone.length) labels = [{ arcs: gone, text: 'Removed violation', cls: 'warn' }];
   const most = phone() ? 110 : 170;
   for (const l of labels) {
-    l.text = inRules() ? breaksText(broken(l.arcs.flatMap(a => a.edges))) : 'Cycle'; l.cls = l.arcs.some(a => a.red) ? 'viol' : 'warn';
+    if (!l.text) l.text = inRules() ? breaksText(broken(l.arcs.flatMap(a => a.edges))) : 'Cycle';
+    if (!l.cls) l.cls = l.arcs.some(a => a.red) ? 'viol' : 'warn';
     l.w = Math.min(most, Math.ceil(textWidth(l.text, LABEL)) + 14);
   }
 }
@@ -102,11 +105,11 @@ function spotsOf(list) {
   return list.map(({ l, a }) => labelSpot(l, a, taken)).filter(Boolean);
 }
 // The labels of the arcs that show. They have their spots until the arcs or the layout change, not on every hover.
-let laid = { arcs: null, geo: null, list: [], spots: null };
+let laid = { arcs: null, geo: null, labels: null, pick: null, list: [], spots: null };
 function drawLabels(on) {
-  if (laid.arcs !== arcs || laid.geo !== geo) {
-    const shown = new Set(arcs), list = labels.map(l => ({ l, a: l.arcs.find(a => shown.has(a)) })).filter(x => x.a);
-    laid = { arcs, geo, list, spots: list.length <= 3 || st.sel || st.selArc || st.selCyc ? spotsOf(list) : null };
+  if (laid.arcs !== arcs || laid.geo !== geo || laid.labels !== labels || laid.pick !== st.pick) {
+    const shown = new Set(faded() ? st.selArc ? [st.selArc] : arcsOf(st.sel).map(i => arcs[i]) : arcs), list = labels.map(l => ({ l, a: l.arcs.find(a => shown.has(a)) })).filter(x => x.a);
+    laid = { arcs, geo, labels, pick: st.pick, list, spots: list.length <= 3 || st.sel || st.selArc || st.selCyc ? spotsOf(list) : null };
   }
   const spots = laid.spots || (on.size ? spotsOf(laid.list.map(({ l }) => ({ l, a: l.arcs.find(a => on.has(a)) })).filter(x => x.a)) : []);
   // As with rows and arcs, many are in the DOM only around the visible part.

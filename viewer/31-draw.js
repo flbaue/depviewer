@@ -109,7 +109,7 @@ function renderArcs() {
   const { lo, hi } = win;
   // Arcs that only pass through the window (both ends outside) are bundled into one path per colour
   // and width: no arrowheads (they are off-screen) and no hover. Those of a selection stay single if they are few.
-  const keep = st.selArc || (st.sel || st.selCyc) && arcs.length <= 500;
+  const keep = (st.selArc || st.sel || st.selCyc) && arcs.length <= 500;
   const inWin = r => r >= lo && r < hi, bundles = new Map();
   let paths = '', hits = '', anchors = '';
   single = new Set();
@@ -144,7 +144,9 @@ function focus() {
   else if (fn) for (const i of arcsOf(fn)) on.add(i);
   for (const i of on) if (arcs[i]) { ends.add(arcs[i].from); ends.add(arcs[i].to); }
   if (st.selArc) on.add(arcs.indexOf(st.selArc));
-  svg.classList.toggle('focus', !!(fa || fn));
+  else if (faded()) for (const i of arcsOf(st.sel)) on.add(i);
+  svg.classList.toggle('focus', !!(fa || fn) || faded());
+  svg.classList.toggle('faded', faded());
   drawLabels(new Set([...on].map(i => arcs[i])));
   svg.querySelectorAll('path.arc').forEach(p => p.classList.toggle('on', on.has(+(p.dataset.a || -1))));
   svg.querySelectorAll('circle.anc').forEach(c => c.classList.toggle('on', ends.has(rows[+c.dataset.r])));

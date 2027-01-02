@@ -18,8 +18,8 @@ const formOn = () => {
 // Asks before something else than its buttons closes a form the user changed.
 const mayLeave = () => !formOn() || !form.dirty || confirm('Leave the form? What you changed in it is lost.');
 const previewing = () => formOn() && form.screen === 'rule';
-// The violations that count now: those of the open form's rule, else those of the view.
-const foundOf = v => { const l = previewing() ? form.found && form.found.violations : v && v.violations; return Array.isArray(l) ? l : []; };
+// The violations that count now: those of the open form's rule or of the open change, else those of the view.
+const foundOf = v => { const l = previewing() ? form.found && form.found.violations : openEntry() ? addedFound(v) : v && v.violations; return Array.isArray(l) ? l : []; };
 
 const listIn = x => x == null ? [] : [].concat(x);   // one group can be a text
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;

@@ -66,6 +66,7 @@ function rowHTML(n) {
   if (n.sep) cls.push('sep');
   if (n.cyc && !inRules()) cls.push('cyc');
   if (st.sel === n) cls.push('sel');
+  if (isItsGroup(n)) cls.push('about');
   if (n.group) cls.push('ing');
   if (n.k === 'group') cls.push('grp');
   if (n === M.free) cls.push('free');
@@ -99,7 +100,7 @@ function drawCaptions() {
   $('#caps').hidden = !rows.length;
   showFocus();
   $('#capsL').innerHTML = `${st.nest ? cap('nest', 'Dashed: own parent', 'Dashed: own parent') : ''}${cap('down', 'Grey, left: downward', 'Grey left: down')}`;
-  $('#capsR').innerHTML = cap('up', 'Blue, right: upward', 'Blue right: up') + (inRules() ? cap('cyc', 'Red: broken rule', 'Broken rule') : cap('cyc', 'Red, right: closes a cycle', 'Cycle'));
+  $('#capsR').innerHTML = cap('up', 'Blue, right: upward', 'Blue right: up') + (inRules() ? cap('cyc', ...(openEntry() ? ['Red: broken by this change', 'Broken by this'] : ['Red: broken rule', 'Broken rule'])) : cap('cyc', 'Red, right: closes a cycle', 'Cycle'));
 }
 
 // While scrolling, the innermost group and the file of the topmost row stay visible at the top. A group

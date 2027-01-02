@@ -139,7 +139,7 @@ main { flex: 1; display: flex; min-height: 0; }
 .row, .pin { overflow: hidden; }
 .row.sep { box-shadow: inset 0 1px 0 var(--sep); }
 .row.hov { background: var(--peer); }
-.row.hov.sel, .row.sel { background: var(--sel); }
+.row.hov.sel, .row.sel, .row.about { background: var(--sel); }
 .row.cyc::before { content: ""; position: absolute; left: var(--bar); top: 3px; bottom: 3px; width: 4px; background: var(--cyc); border-radius: 2px; }
 .row.match .nm { outline: 2px solid var(--match); outline-offset: 1px; border-radius: 2px; }
 .row.now .nm { background: var(--match); color: var(--now-fg); }
@@ -196,7 +196,7 @@ main { flex: 1; display: flex; min-height: 0; }
 #arcs path.cyc { stroke: var(--cyc); } #arcs path.nest { stroke: var(--nest); stroke-dasharray: 3 3; }
 #arcs path.viol { stroke: var(--cyc); stroke-width: calc(var(--w) + 1px); }
 /* While a row or an arc is hovered, the others fade as far as 3:1 on every row colour allows, but not the red ones. */
-#arcs.focus path.arc:not(.on, .cyc, .viol) { stroke-width: 1px; }
+#arcs.focus path.arc:not(.on, .cyc, .viol), #arcs.faded path.arc:not(.on) { stroke-width: 1px; }
 #arcs.focus path.down:not(.on) { stroke: var(--down-f); marker-end: url(#m-down-f); }
 #arcs.focus path.up:not(.on) { stroke: var(--up-f); marker-end: url(#m-up-f); }
 #arcs.focus path.nest:not(.on) { stroke: var(--nest-f); marker-end: url(#m-nest-f); }
@@ -269,7 +269,7 @@ select { font: inherit; background: var(--btn); color: var(--fg); border: 1px so
 .menu-list hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
 .row.grp, .row.free, .pin.group { font-weight: 600; }
 .row.grp { flex-wrap: nowrap; gap: 0; }
-.row.grp:not(.sel, .hov), .pin.group { background: color-mix(in srgb, var(--gc) 12%, var(--bg)); }
+.row.grp:not(.sel, .hov, .about), .pin.group { background: color-mix(in srgb, var(--gc) 12%, var(--bg)); }
 .row.drop, .pin.drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .row[draggable="true"] { cursor: grab; }
 .k-group { background: var(--gc); border-radius: 4px; }

@@ -76,7 +76,7 @@ test('FR-153: a file that changed outside stays until every change is decided, t
   await expect(heading(page)).toHaveText('The architecture file changed');
   await expect(heading(page)).toBeFocused();
   await expect(panel(page)).toContainText('Nothing was saved.');
-  await shows(page, ['Group Apps, changed, violations: no effect, to decide', 'Rule no-infra, added, violations: no effect, to decide', 'Field exclude, added, violations: needs a scan, to decide']);
+  await shows(page, ['Group Apps, Name changed, violations: no effect, to decide', /^Rule no-infra, added: .+, violations: no effect, to decide$/, 'Field exclude, added, violations: needs a scan, to decide']);
   await act(page, 'Go through them').click();
   await expect(panel(page)).toContainText('Before: Application');
   await expect(panel(page)).toContainText('Now: Apps');
@@ -113,7 +113,80 @@ test('FR-153: each answer is a step, so undo takes back only the latest', async 
   await expect.poll(() => groups(page)).toEqual(['Apps', 'Infrastructure', 'Centre', 'Service', 'Domain']);
   await button(page, 'Undo').click();
   await expect.poll(() => groups(page)).toEqual(['Apps', 'Infrastructure', 'Core', 'Service', 'Domain']);
-  await shows(page, ['Group Centre, changed, violations: no effect, to decide']);
+  await shows(page, ['Group Centre, Name changed, violations: no effect, to decide']);
+});
+
+test('FR-153: the numbers say what taking an entry does to the draft', async ({ page }, info) => {
+  const { write } = await project(page, info);
+  await page.locator('#pbody').getByRole('button', { name: 'Edit layering' }).click();
+  await panel(page).getByLabel('No dependency may skip a layer').check();
+  await act(page, 'Put into the draft').click();
+  await expect(text(page)).toContainText('added 7 violations');
+  write((a, v) => { v.rules[0].severity = 'warning'; });
+  await button(page, 'Save').click();
+  await shows(page, ['Rule layering, If it is broken: Error → Warning. You changed it too, violations: −7, to decide']);
+  await act(page, 'Go through them').click();
+  await expect(panel(page)).toContainText('Removes 7 violations');
+  await expect(panel(page)).toContainText('Take the file’s: what you changed in “No dependency may skip a layer”.');
+  const places = panel(page).locator('section', { has: page.getByRole('heading', { name: 'Violations it removes' }) }).locator('li button');
+  expect(await places.count()).toBeGreaterThan(1);
+  await places.first().click();
+  await expect(page.locator('#labels .lab')).toHaveText(['Removed violation']);
+  await button(page, 'Undo').click();   // the draft is not strict any more
+  await expect(panel(page)).toContainText('Changes no violation');
+  await expect(page.locator('#labels .lab', { hasText: 'Removed' })).toHaveCount(0);
+  await expect(page.locator('#arcs')).not.toHaveClass(/faded/);
+  await button(page, 'Redo').click();
+  await expect(panel(page)).toContainText('Removes 7 violations');
+  await act(page, 'Take the file’s').click();
+  await expect(panel(page)).toContainText('All changes are decided');
+  await expect(panel(page).locator('.chg')).toContainText('−7');   // as it was when the user decided
+});
+
+test('FR-153: a click on a violation that the draft lost meanwhile does nothing', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const { write } = await project(page, info);
+  await addGroup(page, 'Mine');
+  await page.getByRole('button', { name: 'Overview' }).click();
+  await page.locator('#pbody').getByRole('button', { name: 'Edit layering' }).click();
+  await panel(page).getByLabel('No dependency may skip a layer').check();
+  await act(page, 'Put into the draft').click();
+  await expect(text(page)).toContainText('added 7 violations');
+  write((a, v) => { v.rules[0].severity = 'warning'; });
+  await button(page, 'Save').click();
+  await act(page, 'Go through them').click();
+  const go = [], held = [0, 1].map(i => new Promise(done => { go[i] = done; }));
+  let steps = 0;
+  await page.route('**/undo?*', async r => { await held[steps++]; await r.continue(); });
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');   // waits for the first
+  go[0]();
+  await expect.poll(() => steps).toBe(2);   // the draft has lost the violations, and the panel waits for the second step
+  const place = panel(page).locator('section', { has: page.getByRole('heading', { name: 'Violations it removes' }) }).locator('li button').first();
+  await place.click();
+  await expect(place).not.toHaveAttribute('aria-current', 'true');
+  go[1]();
+  await expect(panel(page)).toContainText('Changes no violation');
+  expect(errors).toEqual([]);
+});
+
+test('FR-153: what a view of the file would break shows before the draft has the view', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const { write } = await project(page, info);
+  await addGroup(page, 'Mine');
+  write(a => { a.views.push({ id: 'f', name: 'Features', groups: [{ id: 'o', name: 'Orders', match: ['package:com.example.domain.**'] }, { id: 's', name: 'Services', match: ['package:com.example.service.**'] }], rules: [{ id: 'alone', kind: 'forbid', from: 's', to: 'o' }, { id: 'all-in', kind: 'no-ungrouped' }] }); });
+  await button(page, 'Save').click();
+  await act(page, 'Go through them').click();
+  await expect(heading(page)).toHaveText('Features');
+  await page.locator('#viewSel').selectOption({ label: 'Physical structure' });   // also there
+  await expect.poll(() => page.locator('#arcs path.arc.viol').count()).toBeGreaterThan(0);
+  await panel(page).locator('section', { has: page.getByRole('heading', { name: 'Violations it adds' }) }).locator('li button', { hasText: '→' }).first().click();
+  await expect(page.locator('#labels .lab')).toHaveText(['alone']);
+  await panel(page).locator('li button', { hasText: 'is in no group' }).first().click();
+  await expect(page.locator('.row.sel')).toHaveCount(1);
+  expect(errors).toEqual([]);
 });
 
 test('FR-153: where both changed an entry, the user sees both versions, and picks one or combines them', async ({ page }, info) => {
@@ -127,7 +200,7 @@ test('FR-153: where both changed an entry, the user sees both versions, and pick
     write((a, v) => { v.groups[2].match = ['package:theirs']; });
     await button(page, 'Save').click();
     await act(page, 'Go through them').click();
-    for (const s of ['You changed it too.', 'Before: package:com.example.service.**', 'In the file now: package:theirs', 'In your draft: package:mine', 'Take the file’s: what you changed in patterns.']) await expect(panel(page)).toContainText(s);
+    for (const s of ['You changed it too.', 'The file removed: package:com.example.service.**', 'The file added: package:theirs', 'You added: package:mine', 'Take the file’s: what you changed in patterns.']) await expect(panel(page)).toContainText(s);
     await act(page, label).click();
     await expect(panel(page)).toContainText('All changes are decided');
     await act(page, 'Save').click();
@@ -146,7 +219,7 @@ test('FR-153: where both changed an entry, the user sees both versions, and pick
   await page.getByLabel('No dependency may skip a layer').check();
   await act(page, 'Put into the draft').click();
   await expect(heading(page)).toHaveText('layering');   // back to the entry
-  await expect(panel(page)).toContainText('In your draft: true');
+  await expect(panel(page)).toContainText('In your draft: yes');
   await act(page, 'Keep mine').click();
   await act(page, 'Save').click();
   await expect(text(page)).toContainText('Saved to');
