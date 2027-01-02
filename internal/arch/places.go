@@ -23,6 +23,9 @@ type Place struct {
 
 // Found is the violations of a place as one, in the form the viewer gets them (embed.go), nil when it cannot show them.
 func (p *Place) Found(g *Graph) *jsonv.Object {
+	if len(p.found) == 0 {
+		return nil // read from a baseline
+	}
 	x, ok := violationEntry(p.found[0], g)
 	if !ok {
 		return nil
@@ -80,7 +83,7 @@ func shownAt(v *Violation, g *Graph) ([]any, string) {
 
 // outside is the package of a type outside the project, or i itself.
 func outside(i int, g *Graph) int {
-	for p := i; p >= 0 && g.Ext[i]; p = g.Parent[p] {
+	for p := i; p >= 0 && g.Ext[p]; p = g.Parent[p] {
 		if g.Kind[p] == "ext-package" {
 			return p
 		}
