@@ -41,7 +41,7 @@ var mcpArgs = map[string]mcpArg{
 	"level":           {"string", "--level", "the level of the answer: module, package, file or type"},
 	"noTests":         {"boolean", "--no-tests", "leave test code out"},
 	"classpath":       {"string", "--cp", "scan option: extra classpath for Java and Kotlin libraries"},
-	"classes":         {"boolean", "--classes", "scan option: also read the compiled classes of a build; Java code next to Kotlin needs it together with classpath"},
+	"classes":         {"boolean", "--classes", "scan option: also read the compiled classes of a build, which finds calls that a missing library hides"},
 	"title":           {"string", "--title", "scan option: the model's title"},
 	"allowIncomplete": {"boolean", "--allow-incomplete", "write the baseline although the scan skipped code; it then loses the entries of that code"},
 	"exclude":         {"array", "--exclude", "scan option: globs of folders and files to leave out of the scan (FR-116)"},
