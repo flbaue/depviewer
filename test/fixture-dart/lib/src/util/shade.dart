@@ -15,13 +15,24 @@ class Tone<T> {
   Tone.of(T value);
 }
 
+// Each shorthand with its written-out form.
 Shade shortConst() => const .zero();
-const Shade inConst = .zero();
+Shade longConst() => const Shade.zero();
+const Shade shortInConst = .zero();
+const Shade longInConst = Shade.zero();
 Shade shortNamed() => .named(1);
+Shade longNamed() => Shade.named(1);
 Shade shortNew() => .new(3);
+Shade longNew() => Shade(3);
 Plainest shortDefault() => .new();
+Plainest longDefault() => Plainest();
 Tone<Shade> shortGeneric() => .of(.zero());
+Tone<Shade> longGeneric() => Tone.of(Shade.zero());
 Shade shortCall() => .parse('a');
+Shade longCall() => Shade.parse('a');
 Shade shortRead() => .dark;
+Shade longRead() => Shade.dark;
 Shade shortMaker() => .maker();
+Shade longMaker() => Shade.maker();
 int shortExternal() => .parse('1');
+int longExternal() => int.parse('1');
