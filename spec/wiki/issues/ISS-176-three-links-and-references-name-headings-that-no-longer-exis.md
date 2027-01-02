@@ -2,9 +2,9 @@
 id: ISS-176
 type: issue
 title: Three links and references name headings that no longer exist
-status: open
+status: resolved
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2027-01-02
 sources: []
 related: ["[[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: other
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # Three links and references name headings that no longer exist
@@ -32,4 +32,4 @@ resolved: null
 1. Correct the three, and let `scripts/check.sh` check the relative Markdown links and their headings in the docs and guides. (Recommended: a renamed heading then fails the check.) The check cannot find a reference in plain text, so the one in `CONTRIBUTING.md` becomes a link.
 2. Correct only the three.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: the two links go to the headings that exist, and `CONTRIBUTING.md` links to the delivery rules. `test/checks/doc_links.py`, part of the step `wiki`, fails on a relative Markdown link to a missing file or heading.

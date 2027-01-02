@@ -150,7 +150,7 @@ The `typescript` package is chosen per module, in this order
    it runs code from the project folder ([usage](usage.md#what-a-scan-runs));
 3. the package of the `tsc` on the `PATH`;
 4. a pinned copy that `npm ci` installs into `extractors/typescript/` on first use (for the
-   [release binary](usage.md#the-release-binary), into its cache folder).
+   [release binary](usage.md#the-release-binary-and-a-clone), into its cache folder).
 
 A re-export (`export * from`) or a side-effect import (`import "./a"`) gives no dependency, which `check`
 names as a [known limit](incomplete-results.md). A use through a re-export links to the declaration.
