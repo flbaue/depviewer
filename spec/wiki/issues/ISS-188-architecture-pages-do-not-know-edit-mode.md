@@ -2,7 +2,7 @@
 id: ISS-188
 type: issue
 title: Architecture pages do not know edit mode
-status: open
+status: resolved
 created: 2026-12-26
 updated: 2027-01-02
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # Architecture pages do not know edit mode
@@ -35,4 +35,4 @@ resolved: null
 1. Complete the four open pages now. (Recommended: the server runs today, and the deployment view is where a reader looks for an open port.) Those that are `accepted` go back to `review`.
 2. Leave them. [[FR-156-make-the-viewer-read-only]], which this option waited for, is delivered and completed only the other two.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] and [[SOL-003-zero-setup-and-small-enough-to-inspect]] name the third marker, [[DN-007-depviewer-process]] hosts [[BB-018-edit-server]] and connects to the browser, and [[DN-001-developer-machine]] names the port. The accepted pages are back in `review`.

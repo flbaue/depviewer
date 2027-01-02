@@ -343,7 +343,7 @@ every capture (the `sys42-capture` skill).
 - [[DN-004-dart-process]] Dart process (current, accepted)
 - [[DN-005-web-browser]] Web browser (current, review)
 - [[DN-006-ci-runner]] CI runner (current, accepted)
-- [[DN-007-depviewer-process]] depviewer process (current, accepted)
+- [[DN-007-depviewer-process]] depviewer process (current, review)
 - [[DN-008-go-process]] Go process (planned, draft)
 
 ## Crosscutting concepts
@@ -555,7 +555,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-185-scanned-names-can-add-lines-and-commands-to-text-output]] Scanned names can add lines and commands to text output (gap, minor, resolved)
 - [[ISS-186-pages-still-describe-kotlin-as-it-was-before-the-compiler]] Pages still describe Kotlin as it was before the compiler (contradiction, minor, resolved)
 - [[ISS-187-the-context-has-no-external-interface-for-the-kotlin-compiler]] The context has no external interface for the Kotlin compiler (gap, minor, resolved)
-- [[ISS-188-architecture-pages-do-not-know-edit-mode]] Architecture pages do not know edit mode (gap, minor, open)
+- [[ISS-188-architecture-pages-do-not-know-edit-mode]] Architecture pages do not know edit mode (gap, minor, resolved)
 - [[ISS-189-save-rounds-long-numbers-and-can-overwrite-a-change-to-them]] Save rounds long numbers and can overwrite a change to them (contradiction, minor, open)
 - [[ISS-190-the-context-does-not-show-who-reads-and-writes-the-architect]] The context does not show who reads and writes the architecture file (gap, minor, open)
 - [[ISS-191-fragment-silently-drops-nodes-with-unexpected-parents]] Fragment silently drops nodes with unexpected parents (gap, minor, open)

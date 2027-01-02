@@ -27,3 +27,5 @@ superseded-by:
 ## Purpose
 
 Where users scan and check. macOS, Linux or Windows with the depviewer binary and the toolchain of each scanned language: a JDK, Node, Dart or Go, and for Kotlin the Kotlin compiler of the project's build. Contributors build the binary in a clone with `scripts/build.sh`, with Go, a JDK and, the first time, the network for three Kotlin compilers ([[FR-108-build-depviewer-from-a-clone-like-a-release]]).
+
+While `depviewer edit` runs, [[DN-007-depviewer-process]] also listens on `127.0.0.1`, for the browser of this machine only ([[QR-015-edit-mode-answers-only-its-own-browser-tab]]).
