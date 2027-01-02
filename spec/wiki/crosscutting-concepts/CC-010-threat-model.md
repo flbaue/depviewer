@@ -5,7 +5,7 @@ title: Threat model
 status: draft
 created: 2026-12-28
 updated: 2027-01-02
-sources: []
+sources: ["[[SRC-080-security-review-of-2026-12-28-and-the-maintainer-s-decisions]]"]
 related: ["[[CC-004-names-from-scanned-code-are-untrusted]]", "[[QR-007-names-from-scanned-code-cannot-inject-markup]]", "[[QR-015-edit-mode-answers-only-its-own-browser-tab]]", "[[ISS-204-viewer-icon-interpolates-node-kind-without-escaping]]", "[[ISS-205-esc-does-not-prevent-css-injection-through-group-colors]]", "[[ISS-206-save-review-dialog-interpolates-change-kind-without-escaping]]", "[[ISS-207-object-assign-with-imported-views-can-pollute-prototype]]", "[[ISS-208-mcp-option-values-may-start-with-dash]]", "[[ISS-209-edit-server-session-key-travels-in-the-url]]", "[[ISS-210-action-annotate-output-runs-outside-stop-commands]]", "[[ISS-211-mcp-tool-results-return-untrusted-names-prompt-injection]]", "[[ISS-212-example-hook-script-processes-untrusted-output-with-awk]]", "[[ISS-213-check-workflow-executes-pr-controlled-code]]", "[[ISS-214-homebrew-tap-token-compromise-supply-chain]]", "[[ISS-215-release-build-downloads-kotlin-compilers-supply-chain]]", "[[ISS-220-the-threat-model-names-no-source]]", "[[ISS-224-the-architecture-pages-do-not-know-that-depviewer-runs-git]]"]
 tags: [crosscutting-concept]
 category: safety-security
@@ -122,6 +122,8 @@ MCP stdin ──→ Child process (depviewer CLI) ────────┘
 - MCP tool arguments are type-checked and positional arguments may not start with `-`.
 
 ### Accepted risks
+
+The maintainer accepted these on 2026-12-29 ([[SRC-080-security-review-of-2026-12-28-and-the-maintainer-s-decisions]]).
 
 - The session key of the edit server is in the URL ([[ISS-209-edit-server-session-key-travels-in-the-url]]).
 - CI runs the code of a pull request, with a read-only token and no secrets

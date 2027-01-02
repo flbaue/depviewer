@@ -587,7 +587,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-217-the-threat-model-names-the-wrong-ways-to-run-project-code]] The threat model names the wrong ways to run project code (contradiction, minor, resolved)
 - [[ISS-218-qr-008-says-red-arcs-lack-a-second-sign]] QR-008 says red arcs lack a second sign (contradiction, minor, open)
 - [[ISS-219-the-model-contract-does-not-say-that-the-viewer-refuses-an-u]] The model contract does not say that the viewer refuses an unknown kind (gap, minor, resolved)
-- [[ISS-220-the-threat-model-names-no-source]] The threat model names no source (gap, minor, open)
+- [[ISS-220-the-threat-model-names-no-source]] The threat model names no source (gap, minor, resolved)
 - [[ISS-221-the-term-baseline-says-it-can-only-shrink]] The term Baseline says it can only shrink (contradiction, minor, open)
 - [[ISS-222-a-view-with-rules-does-not-offer-its-order-as-layers]] A view with rules does not offer its order as layers (contradiction, minor, open)
 - [[ISS-223-the-roadmap-does-not-say-when-the-save-conflict-is-rebuilt]] The roadmap does not say when the save conflict is rebuilt (gap, minor, resolved)
@@ -675,3 +675,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-077-chat-design-review-of-m13]] Chat: Design review of m13 (ingested)
 - [[SRC-078-chat-the-built-steps-of-m13-to-revisit]] Chat: The built steps of m13 to revisit (ingested)
 - [[SRC-079-chat-the-differences-between-m13-and-its-design]] Chat: The differences between m13 and its design (ingested)
+- [[SRC-080-security-review-of-2026-12-28-and-the-maintainer-s-decisions]] Security review of 2026-12-28 and the maintainer's decisions (ingested)
