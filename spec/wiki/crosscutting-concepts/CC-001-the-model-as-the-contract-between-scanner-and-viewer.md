@@ -2,7 +2,7 @@
 id: CC-001
 type: crosscutting-concept
 title: The model as the contract between scanner and viewer
-status: review
+status: accepted
 created: 2026-11-27
 updated: 2027-01-02
 sources: ["[[SRC-004-guide-for-ai-coding-agents]]", "[[SRC-049-chat-keep-files-small-enough-for-agents]]", "[[SRC-070-chat-use-the-project-s-toolchain-without-asking-for-trust]]"]

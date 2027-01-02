@@ -57,7 +57,7 @@ every capture (the `sys42-capture` skill).
 
 ## Context
 
-- [[CTX-001-depviewer-context]] depviewer context (review)
+- [[CTX-001-depviewer-context]] depviewer context (accepted)
 
 ## External interfaces
 
@@ -82,7 +82,7 @@ every capture (the `sys42-capture` skill).
 - [[FR-004-analyse-kotlin-by-name]] Analyse Kotlin by name (requirement, Must, shipped-languages, deprecated)
 - [[FR-005-analyse-typescript-and-javascript-with-the-typescript-compiler]] Analyse TypeScript and JavaScript with the TypeScript compiler (requirement, Must, shipped-languages, accepted)
 - [[FR-006-analyse-dart-with-the-dart-analyzer]] Analyse Dart with the Dart analyzer (requirement, Must, shipped-languages, accepted)
-- [[FR-007-skip-a-language-whose-toolchain-is-missing]] Skip a language whose toolchain is missing (requirement, Must, shipped-scanning, accepted)
+- [[FR-007-skip-a-language-whose-toolchain-is-missing]] Skip a language whose toolchain is missing (requirement, Must, shipped-scanning, review)
 - [[FR-008-resolve-library-types-from-the-classpath]] Resolve library types from the classpath (requirement, Should, shipped-scanning, accepted)
 - [[FR-009-write-the-viewer-or-the-model]] Write the viewer or the model (requirement, Must, shipped-scanning, review)
 - [[FR-010-choose-the-toolchain-in-a-fixed-order]] Choose the toolchain in a fixed order (requirement, Must, shipped-scanning, review)
@@ -251,7 +251,7 @@ every capture (the `sys42-capture` skill).
 - [[QR-006-internal-refactors-do-not-change-the-output]] Internal refactors do not change the output (must, review)
 - [[QR-007-names-from-scanned-code-cannot-inject-markup]] Names from scanned code cannot inject markup (must, review)
 - [[QR-008-the-viewer-reads-well-in-light-dark-and-on-a-narrow-screen]] The viewer reads well in light, dark and on a narrow screen (should, review)
-- [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, accepted)
+- [[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]] A project scans with the depviewer binary and its own toolchain (must, review)
 - [[QR-010-every-delivered-viewer-requirement-has-an-automated-ui-scenario]] Every delivered viewer requirement has an automated UI scenario (should, review)
 - [[QR-011-the-go-core-passes-golangci-lint-with-complexity-at-most-10]] The Go core passes golangci-lint with complexity at most 10 (should, accepted)
 - [[QR-012-unit-tests-of-the-go-core-kill-at-least-80-percent-of-mutants]] Unit tests of the Go core kill at least 80 % of mutants (should, accepted)
@@ -272,7 +272,7 @@ every capture (the `sys42-capture` skill).
 - [[CON-007-checking-a-saved-model-needs-no-language-toolchain]] Checking a saved model needs no language toolchain (accepted)
 - [[CON-008-depviewer-is-open-source-under-the-agpl]] depviewer is open source under the AGPL (accepted)
 - [[CON-009-no-new-tooling-or-dependencies-without-the-maintainer]] No new tooling or dependencies without the maintainer (accepted)
-- [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (accepted)
+- [[CON-010-extractors-pin-their-dependencies]] Extractors pin their dependencies (review)
 - [[CON-011-scanned-data-of-other-projects-is-never-committed]] Scanned data of other projects is never committed (accepted)
 - [[CON-012-the-readme-is-a-short-overview-and-the-details-live-in-docs]] The README is a short overview and the details live in docs (review)
 - [[CON-013-the-scanner-core-is-go-with-the-standard-library-only]] The scanner core is Go with the standard library only (accepted)
@@ -325,32 +325,32 @@ every capture (the `sys42-capture` skill).
 - [[BB-014-query-commands]] Query commands (current, review)
 - [[BB-015-mcp-server]] MCP server (current, review)
 - [[BB-016-go-scanner-core]] Go scanner core (current, review)
-- [[BB-017-go-extractor]] Go extractor (planned, draft)
+- [[BB-017-go-extractor]] Go extractor (current, draft)
 - [[BB-018-edit-server]] Edit server (current, review)
 
 ## Runtime scenarios
 
 - [[RS-001-scan-a-mixed-repository-into-one-viewer-file]] Scan a mixed repository into one viewer file (current, review)
-- [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (current, review)
+- [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (current, accepted)
 - [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (current, accepted)
 - [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, review)
-- [[RS-005-shape-an-architecture-in-edit-mode]] Shape an architecture in edit mode (planned, draft)
+- [[RS-005-shape-an-architecture-in-edit-mode]] Shape an architecture in edit mode (current, draft)
 - [[RS-006-review-the-architecture-changes-of-an-agent]] Review the architecture changes of an agent (current, draft)
 
 ## Deployment nodes
 
-- [[DN-001-developer-machine]] Developer machine (current, review)
+- [[DN-001-developer-machine]] Developer machine (current, accepted)
 - [[DN-002-jvm-process]] JVM process (current, accepted)
 - [[DN-003-node-js-process]] Node.js process (current, accepted)
 - [[DN-004-dart-process]] Dart process (current, accepted)
 - [[DN-005-web-browser]] Web browser (current, review)
 - [[DN-006-ci-runner]] CI runner (current, accepted)
-- [[DN-007-depviewer-process]] depviewer process (current, review)
-- [[DN-008-go-process]] Go process (planned, draft)
+- [[DN-007-depviewer-process]] depviewer process (current, accepted)
+- [[DN-008-go-process]] Go process (current, draft)
 
 ## Crosscutting concepts
 
-- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, review)
+- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, accepted)
 - [[CC-002-extractor-contract]] Extractor contract (current, review)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, review)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
@@ -366,7 +366,7 @@ every capture (the `sys42-capture` skill).
 - [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
 - [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
 - [[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]] Viewing and editing are two modes of one viewer (draft)
-- [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] Kotlin is analysed by the project's Kotlin compiler (review)
+- [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] Kotlin is analysed by the project's Kotlin compiler (accepted)
 
 ## Issues
 

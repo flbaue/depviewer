@@ -2,7 +2,7 @@
 id: DR-004
 type: decision-record
 title: Kotlin is analysed by the project's Kotlin compiler
-status: review
+status: accepted
 created: 2026-12-24
 updated: 2027-01-02
 sources: ["[[SRC-072-chat-use-only-the-project-s-toolchain-also-for-kotlin]]"]
