@@ -523,7 +523,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-151-dart-constructor-tear-offs-give-no-edge]] Dart constructor tear-offs give no edge (gap, major, open)
 - [[ISS-152-dart-doc-comments-create-dependencies]] Dart doc comments create dependencies (gap, major, open)
 - [[ISS-153-dart-redirecting-factories-lose-their-target]] Dart redirecting factories lose their target (gap, major, open)
-- [[ISS-154-dart-dot-shorthands-get-the-wrong-edge-kind]] Dart dot shorthands get the wrong edge kind (gap, minor, open)
+- [[ISS-154-dart-dot-shorthands-get-the-wrong-edge-kind]] Dart dot shorthands get the wrong edge kind (gap, minor, resolved)
 - [[ISS-155-dart-libraries-with-many-parts-take-quadratic-time]] Dart libraries with many parts take quadratic time (risk, minor, open)
 - [[ISS-156-every-dart-scan-compiles-the-extractor-again]] Every Dart scan compiles the extractor again (risk, minor, open)
 - [[ISS-157-clearing-the-pub-cache-breaks-dart-scans]] Clearing the pub cache breaks Dart scans (gap, major, open)

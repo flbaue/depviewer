@@ -142,6 +142,17 @@ for f in ("Store.first", "Store.second", "Store.third", "Store.fourth", "topA", 
 edge(V + "Store.fourth", V + "plus(Vector, Vector)", "call")
 edge(V + "Store.third", V + "plus(Vector, Vector)", "call", present=False)
 
+# A dot shorthand has the kind of the written-out form (ISS-154).
+H = "lib/src/util/shade.dart#"
+NEW, ZERO, NAMED = H + "Shade.Shade(int)", H + "Shade.Shade.zero()", H + "Shade.Shade.named(int)"
+for f, to, kind in [("shortConst()", ZERO, "new"), ("inConst", ZERO, "new"), ("shortNamed()", NAMED, "new"), ("shortNew()", NEW, "new"),
+                    ("shortDefault()", H + "Plainest", "new"), ("shortGeneric()", H + "Tone.Tone.of(T)", "new"), ("shortGeneric()", ZERO, "new"),
+                    ("shortCall()", H + "Shade.parse(String)", "call"), ("shortRead()", H + "Shade.dark", "access"),
+                    ("shortMaker()", H + "Shade.maker", "access"), ("shortExternal()", "dart:core.int", "call")]:
+    edge(H + f, to, kind)
+    for other in {"new", "call", "access"} - {kind}:
+        edge(H + f, to, other, present=False)
+
 # Imports alone are not dependencies.
 edge("lib/src/util/money.dart", CD + "Cart", "uses", present=False)
 check(all(f != t for f, t, _ in c.edges), "self-dependency found")

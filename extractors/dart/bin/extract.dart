@@ -441,7 +441,10 @@ class References extends RecursiveAstVisitor<void> {
     }
     if (element == null) return;
     final String kind;
-    if (parent is MethodInvocation && parent.methodName == node) {
+    if (parent is DotShorthandConstructorInvocation && parent.constructorName == node) {
+      kind = 'new'; // `.zero()` where the context names the class
+    } else if (parent is MethodInvocation && parent.methodName == node ||
+        parent is DotShorthandInvocation && parent.memberName == node) {
       kind = 'call';
     } else if (element is InterfaceElement || element is TypeAliasElement || element is ExtensionElement || parent is Annotation) {
       kind = 'uses';

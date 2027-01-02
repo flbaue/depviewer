@@ -2,9 +2,9 @@
 id: ISS-154
 type: issue
 title: Dart dot shorthands get the wrong edge kind
-status: open
+status: resolved
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2027-01-02
 sources: []
 related: ["[[BB-010-dart-extractor]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # Dart dot shorthands get the wrong edge kind
@@ -28,4 +28,4 @@ resolved: null
 1. Handle the invocation nodes of dot shorthands. (Recommended.)
 2. Keep the behaviour and name the limit in `docs/languages.md`.
 
-**Resolution.** Open.
+**Resolution.** The maintainer chose option 1 on 2027-01-02. A dot shorthand gives the kind of the written-out form: `new` for a constructor call, `call` for a method and `access` for a value. `test/checks/dart.py` tests it. Criterion 2 of [[FR-066-derive-dart-dependencies-from-the-analyzer]] already asks for this, so the page does not change.
