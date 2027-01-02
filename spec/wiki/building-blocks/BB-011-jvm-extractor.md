@@ -11,7 +11,7 @@ tags: [building-block]
 parent: "[[CTX-001-depviewer-context]]"
 drivers: ["[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]", "[[QR-006-internal-refactors-do-not-change-the-output]]", "[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]"]
 decisions: ["[[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]]", "[[DR-002-the-scanner-core-is-a-static-go-binary]]", "[[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]]"]
-uses: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[BB-004-model-and-json-writer]]", "[[BB-005-json-reader]]", "[[EIF-002-jdk]]"]
+uses: ["[[BB-007-java-scanner]]", "[[BB-008-kotlin-scanner]]", "[[BB-004-model-and-json-writer]]", "[[BB-005-json-reader]]", "[[EIF-002-jdk]]", "[[EIF-008-kotlin-compiler]]"]
 location: extractors/jvm/
 state: current
 superseded-by:

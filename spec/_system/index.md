@@ -57,7 +57,7 @@ every capture (the `sys42-capture` skill).
 
 ## Context
 
-- [[CTX-001-depviewer-context]] depviewer context (accepted)
+- [[CTX-001-depviewer-context]] depviewer context (review)
 
 ## External interfaces
 
@@ -68,6 +68,7 @@ every capture (the `sys42-capture` skill).
 - [[EIF-005-ci-pipeline]] CI pipeline (accepted)
 - [[EIF-006-package-registries]] Package registries (accepted)
 - [[EIF-007-go-toolchain-with-go-packages]] Go toolchain with go/packages (draft)
+- [[EIF-008-kotlin-compiler]] Kotlin compiler (draft)
 
 ## Activity models
 
@@ -553,7 +554,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-184-two-pages-do-not-mention-the-gaps-of-a-scan]] Two pages do not mention the gaps of a scan (gap, minor, resolved)
 - [[ISS-185-scanned-names-can-add-lines-and-commands-to-text-output]] Scanned names can add lines and commands to text output (gap, minor, resolved)
 - [[ISS-186-pages-still-describe-kotlin-as-it-was-before-the-compiler]] Pages still describe Kotlin as it was before the compiler (contradiction, minor, resolved)
-- [[ISS-187-the-context-has-no-external-interface-for-the-kotlin-compiler]] The context has no external interface for the Kotlin compiler (gap, minor, open)
+- [[ISS-187-the-context-has-no-external-interface-for-the-kotlin-compiler]] The context has no external interface for the Kotlin compiler (gap, minor, resolved)
 - [[ISS-188-architecture-pages-do-not-know-edit-mode]] Architecture pages do not know edit mode (gap, minor, open)
 - [[ISS-189-save-rounds-long-numbers-and-can-overwrite-a-change-to-them]] Save rounds long numbers and can overwrite a change to them (contradiction, minor, open)
 - [[ISS-190-the-context-does-not-show-who-reads-and-writes-the-architect]] The context does not show who reads and writes the architecture file (gap, minor, open)
