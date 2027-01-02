@@ -2,18 +2,18 @@
 id: ISS-194
 type: issue
 title: JvmExtractor catches only Failed, other exceptions crash with a stack trace
-status: open
+status: wontfix
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-02
 sources: []
-related: ["[[BB-011-jvm-extractor]]", "[[CC-002-extractor-contract]]", "[[FR-148-say-how-to-complete-a-scan]]"]
+related: ["[[BB-011-jvm-extractor]]", "[[CC-002-extractor-contract]]", "[[FR-148-say-how-to-complete-a-scan]]", "[[ISS-181-a-file-name-that-is-not-ascii-ends-the-scan-without-a-utf-8]]"]
 tags: [issue]
 severity: minor
 kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # JvmExtractor catches only Failed, other exceptions crash with a stack trace
@@ -51,4 +51,4 @@ The extractor contract ([[CC-002-extractor-contract]]) expects errors to be repo
 2. Validate the request structure up front and throw `Failed` for all malformed input. More work but gives better error messages.
 3. Keep the current behaviour and document that malformed requests produce stack traces. Least work, but the output is unfriendly.
 
-**Resolution.** Open.
+**Resolution.** Merged into [[ISS-181-a-file-name-that-is-not-ascii-ends-the-scan-without-a-utf-8]] by the maintainer on 2027-01-02. The core writes the request, so a malformed one needs a bug in the core. The `InvalidPathException` is the only one of these exceptions that a user has met, and the decision there replaces it with one sentence.

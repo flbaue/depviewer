@@ -2,9 +2,9 @@
 id: ISS-192
 type: issue
 title: Kotlin row parsing breaks on paths containing @
-status: open
+status: wontfix
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-02
 sources: []
 related: ["[[BB-011-jvm-extractor]]", "[[BB-008-kotlin-scanner]]", "[[CC-002-extractor-contract]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # Kotlin row parsing breaks on paths containing @
@@ -40,4 +40,4 @@ The plugin writes the key as `"$path@${startOffset}"` in [`Source.kt`](https://g
 2. Escape `@` in paths when writing rows and unescape when reading. Fragile if the escape itself is ever wrong.
 3. Document that paths containing `@` are not supported. Least work, but a silent wrong-result risk remains.
 
-**Resolution.** Open.
+**Resolution.** Closed by the maintainer on 2027-01-02, because the claim is wrong. Read at commit `60bcbe6`: `Source.key()` writes `path@offset`, and the offset is a number. The last `@` is therefore always the separator, and `lastIndexOf('@')` returns the full path, also for `foo@bar/Baz.kt`.

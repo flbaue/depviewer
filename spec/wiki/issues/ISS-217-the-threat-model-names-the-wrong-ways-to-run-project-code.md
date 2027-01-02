@@ -4,7 +4,7 @@ type: issue
 title: The threat model names the wrong ways to run project code
 status: open
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2027-01-02
 sources: []
 related: ["[[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]"]
 tags: [issue]
@@ -32,10 +32,10 @@ resolved: null
 
 The behaviour itself is intended: [[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]] says that a scan is not safe on code nobody would build, and `docs/usage.md`, section "What a scan runs", names the annotation processors and the Flutter SDK. The advice to scan only trusted projects is right. Only the reasons given for it are wrong.
 
-[PR 172](https://github.com/flbaue/depviewer/pull/172), open on 2026-12-30, edits both files but not these lines. [[CC-010-threat-model]] is linked from this text only, so that this Issue does not conflict with it.
+[PR 172](https://github.com/flbaue/depviewer/pull/172) was merged on 2026-12-30 and left these lines as they were, read again on 2027-01-02 at commit `60bcbe6`.
 
 **Options.**
-1. Correct the list in both files, link [[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]] from [[CC-010-threat-model]] and name the exception of `release.yml`. Do it after [PR 172](https://github.com/flbaue/depviewer/pull/172) is merged. (Recommended: who decides whether to scan a foreign project reads these files.)
+1. Correct the list in both files, link [[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]] from [[CC-010-threat-model]] and name the exception of `release.yml`. (Recommended: who decides whether to scan a foreign project reads these files.)
 2. Remove the list from both files and link to "What a scan runs" in `docs/usage.md`, so that one place names the ways.
 
 **Resolution.** Open.

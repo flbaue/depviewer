@@ -4,7 +4,7 @@ type: issue
 title: Modules with the same name lose code
 status: open
 created: 2026-12-22
-updated: 2026-12-24
+updated: 2027-01-02
 sources: []
 related: ["[[DT-005-module]]", "[[QR-004-no-dependency-is-invented]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]", "[[ISS-064-the-order-of-folders-on-disk-decides-the-order-of-the-model]]"]
 tags: [issue]
@@ -36,4 +36,6 @@ resolved: null
 2. Keep one module per name, and keep its copies apart by source folder with shared keys, as [[FR-131-keep-classes-with-the-same-name-in-different-source-sets]] does for source sets. No key changes, but unrelated modules stay merged, and accepting a violation in one accepts it in the other.
 3. Keep the first copy by sorted path and name the other in a note, as [[FR-118-name-a-plain-source-roots-module-after-its-project-folder]] does. Least work, but the code stays out of the check.
 
-**Resolution.** Open.
+**Resolution.** Decided by the maintainer on 2027-01-02, not built yet: option 1. The Issue stays open until it is.
+
+Saved views, baselines and `assign` entries of projects with such names change. The change for this still goes through a capture and extends [[CON-006-persisted-view-keys-keep-their-meaning]], which does not cover baselines and architecture files yet.
