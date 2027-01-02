@@ -269,9 +269,8 @@ layers|layering|T:fixture:com.example.domain.Order#total()|T:fixture:com.example
 sorted, as one JSON array to commit. With `--baseline baseline.json`, the violations in it are
 reported as `baselined` and never fail the check. Entries that no longer occur are reported as
 `resolved`. `check` never adds an entry by itself. Another `--update-baseline` drops what is gone and
-accepts every new violation, so review the Git diff of the baseline. One baseline file can hold all
-views: with `--view`, entries of the other views are kept and never reported as `resolved`. The viewer
-of `--out` shows accepted violations [apart](viewer.md#rules-or-cycles).
+accepts every new violation, so review its Git diff. One baseline file can hold all views: with `--view`, entries
+of the others are kept and never `resolved`. The viewer of `--out` shows accepted violations [apart](viewer.md#rules-or-cycles).
 
 ## Describing the architecture
 
