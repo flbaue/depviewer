@@ -134,6 +134,19 @@ test('FR-158: an option shows with its default, and a removed violation shows it
   await expect(page.locator('#arcs')).not.toHaveClass(/faded/);
 });
 
+test('FR-158: a change that leaves the view without rules shows no cycle in red', async ({ page }, info) => {
+  await project(page, info, (a, v) => { v.rules = []; });
+  const marked = page.locator('#arcs path.arc.cyc, #arcs path.arc.viol');
+  await expect(marked).not.toHaveCount(0);   // the view has the focus Cycles now
+  await changes(page).click();
+  await entry(page, 'Rule layering').click();
+  await expect(panel(page)).toContainText('Removes');
+  await expect(marked).toHaveCount(0);
+  await expect(page.locator('#capsR')).toContainText('Red: broken by this change');
+  await act(page, 'All changes').click();
+  await expect(marked).not.toHaveCount(0);
+});
+
 test('FR-158: an option that the file sets shows the old and the new value', async ({ page }, info) => {
   await project(page, info, (a, v) => { v.rules.find(x => x.id === 'layering').strict = true; });
   await changes(page).click();
