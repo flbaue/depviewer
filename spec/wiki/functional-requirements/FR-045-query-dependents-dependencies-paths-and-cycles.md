@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 1
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-06T08:20:44Z"
+delivery: implemented
+delivery-checked: "2027-01-02T18:39:01+00:00"
 ---
 
 # Query dependents, dependencies, paths and cycles

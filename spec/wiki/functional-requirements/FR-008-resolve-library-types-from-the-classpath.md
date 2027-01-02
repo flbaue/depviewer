@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 7
 goal: []
-delivery: outdated
-delivery-checked: "2026-12-05T10:23:01Z"
+delivery: implemented
+delivery-checked: "2027-01-02T18:39:01+00:00"
 ---
 
 # Resolve library types from the classpath

@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 19
 goal: []
-delivery: outdated
-delivery-checked: 2026-12-06T18:19:47+01:00
+delivery: implemented
+delivery-checked: "2027-01-02T18:39:01+00:00"
 ---
 
 # Build release binaries for six platforms

@@ -4,7 +4,7 @@ type: issue
 title: Do the drifted requirements still describe what was delivered?
 status: in-progress
 created: 2026-12-11
-updated: 2026-12-24
+updated: 2027-01-02
 sources: []
 related: ["[[FR-002-find-modules-by-their-build-markers]]", "[[FR-008-resolve-library-types-from-the-classpath]]", "[[FR-010-choose-the-toolchain-in-a-fixed-order]]", "[[FR-011-record-the-provenance-of-every-language-and-module]]", "[[FR-053-analyse-go]]", "[[FR-068-show-the-kind-and-language-of-every-row]]", "[[FR-077-explain-each-command-in-its-help]]", "[[FR-078-reject-misuse-of-the-command-line-with-exit-code-2]]", "[[FR-099-keep-classes-with-the-same-name-in-different-modules]]", "[[FR-109-load-go-modules-as-the-user-s-environment-says]]", "[[FR-110-find-go-modules-packages-and-files]]", "[[FR-111-map-go-declarations-to-model-elements]]", "[[FR-112-derive-go-dependencies-from-the-type-checker]]", "[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]"]
 tags: [issue]
@@ -60,3 +60,14 @@ resolved: null
 **Resolution.** The maintainer confirmed on 2026-12-22 that the changes left the delivered behaviour of 16 requirements as it was, and their delivery is `implemented` again: FR-014, FR-015, FR-016, FR-017, FR-018, FR-022, FR-032, FR-038, FR-042, FR-050, FR-065, FR-077, FR-078, FR-080, FR-094 and FR-099. The diff of each page since its last check was read first: links, pointers and `status`, and the two texts of FR-077 and FR-078, which the built program meets. The other 22 need a verify run with evidence per criterion (option 2), and so do the seven pages that got a note for [[ISS-020-delivered-requirements-still-state-what-later-requirements-c]].
 
 A verify run on 2026-12-22 at commit `9ed1156` checked every criterion of [[FR-085-propose-a-draft-architecture-file]] and of [[FR-117-scan-java-and-kotlin-files-outside-every-source-root]], one of the seven pages with a note. The maintainer confirmed the results, and both are `implemented` again. Criterion 2 of FR-117 now asks for every Java file instead of 14, so its note is gone.
+
+A verify run on 2027-01-02 at commit `b0286e18` checked [[FR-002-find-modules-by-their-build-markers]], [[FR-003-analyse-java-with-the-jdk-compiler]], [[FR-008-resolve-library-types-from-the-classpath]], [[FR-027-select-code-by-patterns]], [[FR-045-query-dependents-dependencies-paths-and-cycles]], [[FR-064-derive-typescript-and-javascript-dependencies-from-the-type-checker]], [[FR-068-show-the-kind-and-language-of-every-row]], [[FR-076-build-release-binaries-for-six-platforms]], [[FR-111-map-go-declarations-to-model-elements]], [[FR-112-derive-go-dependencies-from-the-type-checker]] and [[FR-141-label-the-arcs-and-rows-that-break-rules]]. All 54 criteria passed, and the maintainer confirmed the results. Some sentences of two pages still say more than the code does. No criterion covers these gaps, and they stay open in their own Issues:
+
+- FR-064: [[ISS-118-exported-destructured-constants-lose-their-file]], [[ISS-125-namespaces-and-mixin-calls-count-as-base-types]], [[ISS-126-some-typescript-externals-get-the-wrong-package-or-name]], [[ISS-139-calls-through-a-type-assertion-count-as-accesses]] and [[ISS-142-a-nocheck-comment-hides-unresolved-names-in-typescript]].
+- FR-112: [[ISS-102-reading-an-embedded-go-field-gives-no-edge]], [[ISS-106-repeated-go-constants-lose-the-dependencies-of-their-group]], [[ISS-109-an-import-cycle-between-go-packages-loses-one-direction]] and [[ISS-111-some-go-references-get-the-wrong-edge-kind]].
+
+The same run checked [[FR-066-derive-dart-dependencies-from-the-analyzer]], and its criterion 2 failed: `const .zero()` gives `access` to the constructor instead of `new` ([[ISS-154-dart-dot-shorthands-get-the-wrong-edge-kind]]). The maintainer decided that the code is wrong, not the criterion. The page stays `outdated` until that is fixed and checked.
+
+The maintainer also confirmed on 2027-01-02 that the changes of [[FR-053-analyse-go]], [[FR-085-propose-a-draft-architecture-file]], [[FR-106-read-what-an-existing-build-wrote]] and [[FR-110-find-go-modules-packages-and-files]] left the delivered behaviour as it was. These four and the eleven above are `implemented` again.
+
+Two more pages stay `outdated`: [[FR-072-scan-with-the-go-core]] and [[FR-075-replace-the-java-core-with-the-binary]]. Some of their criteria compare with the Java core or run the wrapper `./depviewer`. Both are gone, so no verify run can pass.

@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order: 9
 goal: []
-delivery: outdated
-delivery-checked: "2026-11-28T08:27:38Z"
+delivery: implemented
+delivery-checked: "2027-01-02T18:39:01+00:00"
 ---
 
 # Show the kind and language of every row
