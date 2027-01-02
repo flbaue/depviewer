@@ -165,8 +165,8 @@ For each element, the group is decided in this order:
 
 An element that a group removes with `!` never gets that group from an ancestor either. It takes the
 group of the next ancestor above, or stays ungrouped. Members always go with their type. A type can
-be assigned on its own with a `type:` selector or the key `T:<module>:<qualified name>`. `check` uses
-these, but the viewer places types with their file.
+be assigned on its own with a `type:` selector or the key `T:<module>:<qualified name>`. `check` and the
+[viewer](viewer.md#views-and-groups) both use these.
 
 `check` warns when two groups' patterns select the same element, and when an element's pattern
 overrides another group that the element would get from an ancestor's pattern. A subgroup refining
