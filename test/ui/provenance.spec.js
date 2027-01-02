@@ -153,6 +153,9 @@ test('FR-148: entries with the same text are one cause whatever their code, and 
   await expect(gaps(page).locator('b b')).toHaveCount(0);
   await page.goto(scanned(info, { analysis: [{ ...complete, errors: 2, causes: [cause('toolchain-missing', 'one')] }, { ...complete, language: 'kotlin', errors: 1, causes: [cause('other-errors', 'two')] }] }));
   await expect(line(page)).toHaveText('Scan incomplete: 1 cause');
+  const tried = (...fixes) => ({ ...noSdk, causes: fixes.map(fix => ({ ...noSdk.causes[0], fix })) });   // a comma in the text of another program
+  await page.goto(scanned(info, { skipped: [tried('Install it,build it.'), tried('Install it', 'build it.')], analysis: [] }));
+  await expect(line(page)).toHaveText('Scan incomplete: 2 causes');
 });
 
 test('FR-148: without a Kotlin compiler the skipped code and the Java errors that follow are one cause', async ({ page }, info) => {

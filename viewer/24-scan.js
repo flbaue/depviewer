@@ -12,7 +12,7 @@ const otherErrors = langs => Math.max(0, D.errors - [...langs.values()].reduce((
 // advice alone decides, because errors of other code follow from the skipped module.
 function scanCauses() {
   const all = [], at = (message, fixes, more = [], noTool = false) => {
-    const advice = String(fixes), one = noTool && fixes.length > 0;
+    const advice = JSON.stringify(fixes), one = noTool && fixes.length > 0;
     let c = all.find(x => x.advice === advice && (x.message === message || one && x.one));
     if (!c) all.push(c = { message, advice, one, fixes, more: new Set(), langs: new Map(), modules: new Set(), skipped: [] });
     c.one = c.one || one;
