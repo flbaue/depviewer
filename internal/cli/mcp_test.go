@@ -113,7 +113,7 @@ func TestMCPToolList(t *testing.T) {
 		t.Errorf("tools: %v", names)
 	}
 	path := jsonv.Write(tools[6])
-	for _, s := range []string{`"required":["from","to"],"additionalProperties":false}`, `"folders":{"type":"array","description":"the project folders to scan`,
+	for _, s := range []string{`"required":["from","to"],"additionalProperties":false}`, `also read the compiled classes of a build, which finds calls that a missing library hides`, `"folders":{"type":"array","description":"the project folders to scan`,
 		`"items":{"type":"string"}}`, `"noTests":{"type":"boolean",`, `"annotations":{"readOnlyHint":true}`} {
 		if !strings.Contains(path, s) {
 			t.Errorf("query_path lacks %s: %s", s, path)
