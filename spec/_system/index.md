@@ -325,7 +325,7 @@ every capture (the `sys42-capture` skill).
 - [[BB-014-query-commands]] Query commands (current, review)
 - [[BB-015-mcp-server]] MCP server (current, review)
 - [[BB-016-go-scanner-core]] Go scanner core (current, review)
-- [[BB-017-go-extractor]] Go extractor (planned, draft)
+- [[BB-017-go-extractor]] Go extractor (current, draft)
 - [[BB-018-edit-server]] Edit server (current, review)
 
 ## Runtime scenarios
@@ -334,7 +334,7 @@ every capture (the `sys42-capture` skill).
 - [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (current, accepted)
 - [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (current, accepted)
 - [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, review)
-- [[RS-005-shape-an-architecture-in-edit-mode]] Shape an architecture in edit mode (planned, draft)
+- [[RS-005-shape-an-architecture-in-edit-mode]] Shape an architecture in edit mode (current, draft)
 - [[RS-006-review-the-architecture-changes-of-an-agent]] Review the architecture changes of an agent (current, draft)
 
 ## Deployment nodes
@@ -346,7 +346,7 @@ every capture (the `sys42-capture` skill).
 - [[DN-005-web-browser]] Web browser (current, review)
 - [[DN-006-ci-runner]] CI runner (current, accepted)
 - [[DN-007-depviewer-process]] depviewer process (current, accepted)
-- [[DN-008-go-process]] Go process (planned, draft)
+- [[DN-008-go-process]] Go process (current, draft)
 
 ## Crosscutting concepts
 
