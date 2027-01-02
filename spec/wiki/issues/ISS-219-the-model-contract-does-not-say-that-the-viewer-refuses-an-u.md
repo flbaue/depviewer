@@ -2,9 +2,9 @@
 id: ISS-219
 type: issue
 title: The model contract does not say that the viewer refuses an unknown kind
-status: open
+status: resolved
 created: 2026-12-31
-updated: 2026-12-31
+updated: 2027-01-02
 sources: []
 related: ["[[CC-001-the-model-as-the-contract-between-scanner-and-viewer]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # The model contract does not say that the viewer refuses an unknown kind
@@ -37,4 +37,4 @@ The delivered requirements are linked from this text only, because a back-link w
 1. List the node kinds in [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]], say there that a new one raises `format` and that the viewer refuses an unknown one, and add the step to the checklist in `extractors/AGENTS.md`. `check` stays as it is. (Recommended: text only, and the reader of the contract finds the rule.) The page is `accepted`, so the edit sets it back to `review`.
 2. Also let every command that reads a model refuse an unknown kind with exit code 2, so that both readers agree ([[GOAL-004-one-answer-in-every-interface]]). It changes behaviour, so it needs a capture first.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] lists the kinds and the rule, and is in `review`. The checklist in `extractors/AGENTS.md` names the step. `check` stays as it is.

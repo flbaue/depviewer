@@ -38,6 +38,9 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
    (`internal/discover`, `internal/toolchain`). File lists and test flags are computed in the core
    and passed to the extractor.
    `check.sh` runs `test/checks/contract.py` on every run; add the language's fixture to that step.
+   A node kind that [CC-001](../spec/wiki/crosscutting-concepts/CC-001-the-model-as-the-contract-between-scanner-and-viewer.md)
+   does not list raises `format`, because an older viewer refuses a model with a kind it does not know: add it there and
+   to `LEVEL`, `KRANK` and `KIND_LABEL` in `viewer/20-data.js`.
    Toolchain versions come as `1.26`, `1.26.0`, `1.26rc2` and from wrappers that report one version
    and run another: test the version compare with each form, and with a fake toolchain in `check.sh`.
    A program the core starts needs `.exe` on Windows. An extractor that crashes loses every module

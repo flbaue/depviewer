@@ -586,7 +586,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-216-five-delivered-requirements-marked-outdated-by-related-only]] Five delivered requirements marked outdated by related-only changes (question, minor, resolved)
 - [[ISS-217-the-threat-model-names-the-wrong-ways-to-run-project-code]] The threat model names the wrong ways to run project code (contradiction, minor, resolved)
 - [[ISS-218-qr-008-says-red-arcs-lack-a-second-sign]] QR-008 says red arcs lack a second sign (contradiction, minor, open)
-- [[ISS-219-the-model-contract-does-not-say-that-the-viewer-refuses-an-u]] The model contract does not say that the viewer refuses an unknown kind (gap, minor, open)
+- [[ISS-219-the-model-contract-does-not-say-that-the-viewer-refuses-an-u]] The model contract does not say that the viewer refuses an unknown kind (gap, minor, resolved)
 - [[ISS-220-the-threat-model-names-no-source]] The threat model names no source (gap, minor, open)
 - [[ISS-221-the-term-baseline-says-it-can-only-shrink]] The term Baseline says it can only shrink (contradiction, minor, open)
 - [[ISS-222-a-view-with-rules-does-not-offer-its-order-as-layers]] A view with rules does not offer its order as layers (contradiction, minor, open)
