@@ -69,6 +69,7 @@ every capture (the `sys42-capture` skill).
 - [[EIF-006-package-registries]] Package registries (accepted)
 - [[EIF-007-go-toolchain-with-go-packages]] Go toolchain with go/packages (draft)
 - [[EIF-008-kotlin-compiler]] Kotlin compiler (draft)
+- [[EIF-009-git]] Git (draft)
 
 ## Activity models
 
@@ -591,7 +592,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-221-the-term-baseline-says-it-can-only-shrink]] The term Baseline says it can only shrink (contradiction, minor, resolved)
 - [[ISS-222-a-view-with-rules-does-not-offer-its-order-as-layers]] A view with rules does not offer its order as layers (contradiction, minor, open)
 - [[ISS-223-the-roadmap-does-not-say-when-the-save-conflict-is-rebuilt]] The roadmap does not say when the save conflict is rebuilt (gap, minor, resolved)
-- [[ISS-224-the-architecture-pages-do-not-know-that-depviewer-runs-git]] The architecture pages do not know that depviewer runs Git (gap, minor, open)
+- [[ISS-224-the-architecture-pages-do-not-know-that-depviewer-runs-git]] The architecture pages do not know that depviewer runs Git (gap, minor, resolved)
 - [[ISS-225-building-blocks-miss-the-rescan-and-the-review-of-changes]] Building blocks miss the rescan and the review of changes (gap, minor, open)
 
 ## Sources

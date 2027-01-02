@@ -13,7 +13,7 @@ parent:
 hosts: ["[[BB-016-go-scanner-core]]"]
 connects:
   - {to: "[[DN-005-web-browser]]", protocol: "file://", note: opens the written HTML}
-technology: "depviewer binary with a JDK 17+, Node.js 18+, Dart SDK 3.11+ or Go 1.26+ for the scanned languages, and for Kotlin also a Kotlin compiler 2.2 to 2.5"
+technology: "depviewer binary with a JDK 17+, Node.js 18+, Dart SDK 3.11+ or Go 1.26+ for the scanned languages, and for Kotlin also a Kotlin compiler 2.2 to 2.5. Git is optional"
 drivers: ["[[QR-009-a-project-scans-with-the-depviewer-binary-and-its-own-toolchain]]"]
 decisions: []
 state: current

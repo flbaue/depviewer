@@ -2,7 +2,7 @@
 id: ISS-224
 type: issue
 title: The architecture pages do not know that depviewer runs Git
-status: open
+status: resolved
 created: 2027-01-02
 updated: 2027-01-02
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # The architecture pages do not know that depviewer runs Git
@@ -36,4 +36,4 @@ The user docs are right: `docs/architecture-changes.md` says that Git is needed 
 1. Add Git as an optional external interface, name it in the context, [[BB-016-go-scanner-core]] and the two deployment nodes, and add the repository's configuration and its control to [[CC-010-threat-model]]. (Recommended: do it in the same run as [[ISS-188-architecture-pages-do-not-know-edit-mode]], which changes some of the same pages. [[FR-129-evaluate-change-coupling-and-hotspots-from-the-git-history]] will need Git too.) The pages that are `accepted` go back to `review`.
 2. Complete only [[CC-010-threat-model]] and [[BB-016-go-scanner-core]], because Git is optional. The context diagram then still lacks a program that depviewer runs.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: [[EIF-009-git]] is the external interface. [[CTX-001-depviewer-context]], [[BB-016-go-scanner-core]], [[DN-001-developer-machine]] and [[DN-007-depviewer-process]] name it, and [[CC-010-threat-model]] has the risk and its control.

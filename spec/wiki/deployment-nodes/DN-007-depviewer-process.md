@@ -17,6 +17,7 @@ connects:
   - {to: "[[DN-004-dart-process]]", protocol: "child process, JSON on stdout"}
   - {to: "[[DN-008-go-process]]", protocol: "child process, JSON on stdout"}
   - {to: "[[EIF-006-package-registries]]", protocol: HTTPS, note: "npm ci, dart pub get on first use"}
+  - {to: "[[EIF-009-git]]", protocol: "child process, JSON on stdout", note: "changes and edit only"}
   - {to: "[[DN-005-web-browser]]", protocol: "HTTP on 127.0.0.1", note: "only depviewer edit: the app and its requests"}
 technology: static Go binary
 drivers: ["[[CON-013-the-scanner-core-is-go-with-the-standard-library-only]]"]
