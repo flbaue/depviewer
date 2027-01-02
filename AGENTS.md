@@ -1,5 +1,23 @@
 # Working on depviewer
 
+## Mandatory workflow routes
+
+Match the task to its row before any edit and follow the linked file step by
+step. A session that cannot invoke skills by name reads the linked SKILL.md
+directly all the same. The last two rows apply to every change.
+
+| Trigger | Follow |
+|---|---|
+| The task names an ISS-NNN or asks to decide or work through open Issues | [sys42-resolve](spec/.agents/skills/sys42-resolve/SKILL.md) |
+| A new idea or changed behaviour | [sys42-capture](spec/.agents/skills/sys42-capture/SKILL.md), then wait for selection |
+| A selected requirement | [sys42-implement](spec/.agents/skills/sys42-implement/SKILL.md) |
+| A bug or behaviour fix once selected | The failing test first (rule 1 under [Delivery rules](#delivery-rules)), then the fix |
+| Before saying done | [depviewer-verify](.agents/skills/depviewer-verify/SKILL.md) |
+| Before the PR | A fresh [depviewer-review](.agents/skills/depviewer-review/SKILL.md) |
+
+Small fixes that restore specified behaviour and maintenance without
+user-visible changes skip capture and implement, never verify and review.
+
 Read this guide before editing. CLAUDE.md imports it. Read the affected area's AGENTS.md
 unless already loaded. Use the same guide for the root files assigned below.
 
@@ -26,6 +44,12 @@ Keep shared skills in .agents/skills with Claude links. After a systems42 sync r
 the local fixes in the overrides. Use direct lookups for known paths. Delegate broad
 search only when a short answer saves context. Run commands directly and delegate
 complex diagnosis only when needed.
+
+Vibe Code trusts this folder to load [.vibe/config.toml](.vibe/config.toml), the
+subagents in [.vibe/agents](.vibe/agents) (reviewer, check-runner, code-search, the
+equivalents of [.claude/agents](.claude/agents)) and their prompts in
+[.vibe/prompts](.vibe/prompts). Skills need no extra config: Vibe discovers
+[.agents/skills](.agents/skills) on its own.
 
 Every change, including wiki edits, goes on a feature branch in a PR the maintainer
 merges. A harness-required branch name is fine. For feature or behaviour changes, outside

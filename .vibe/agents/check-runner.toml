@@ -1,0 +1,5 @@
+agent_type = "subagent"
+display_name = "Check runner"
+description = "Runs scripts/check.sh (or a single step of it) and reports what failed, with the relevant output. Use only for independent investigation of a complex failure. It fixes nothing."
+system_prompt_id = "check-runner"
+enabled_tools = ["read_file", "grep", "bash", "skill"]
