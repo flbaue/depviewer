@@ -459,6 +459,7 @@ test('QR-008: the list and an entry fit in light and dark and on a phone, and ax
   await act(page, 'Go through them').click();
   await fits(page);
   await act(page, 'Keep change').click();
+  await expect(text(page)).toContainText('Kept ');   // the next one is there
   await act(page, 'Put back').click();
   await expect(panel(page).getByRole('alert')).toBeFocused();
   await fits(page);

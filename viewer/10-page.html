@@ -355,7 +355,7 @@ body.drag #view { outline: 3px dashed var(--accent); outline-offset: -6px; }
   .forming aside { flex-basis: 58vh; }
 }
 @media (max-width: 699px) {
-  body, #pbody ul { font-size: 15px; } #pbody li .where { font-size: 12px; } #draft .line { display: none; } header { gap: 6px 8px; } header .brand { position: relative; } .brand:has(#incomplete:not([hidden])) { min-height: 44px; padding-right: 104px; } #incomplete { position: absolute; right: 0; top: 0; width: 98px; white-space: normal; text-align: right; }
+  body { overflow-y: auto; } main { min-height: 280px; }   /* with large text the bars take the window, then the page scrolls */ body, #pbody ul { font-size: 15px; } #pbody li .where { font-size: 12px; } #draft .line { display: none; } header { gap: 6px 8px; } header .brand { position: relative; } .brand:has(#incomplete:not([hidden])) { min-height: 44px; padding-right: 104px; } #incomplete { position: absolute; right: 0; top: 0; width: 98px; white-space: normal; text-align: right; }
   header button, #draft button, #strip button, header .btn, header select, header input[type=search], header .chk, #otherEnd,
   aside button, aside select, #pbody summary, #pbody li .ref, .gname, #incomplete { min-height: 44px; }
   header .btn, header .chk { display: flex; align-items: center; }
