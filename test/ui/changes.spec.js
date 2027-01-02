@@ -214,6 +214,7 @@ test('FR-158: a scan while an entry is open gives the entry its new places', asy
 });
 
 test('FR-155: after a scan the chosen violation of an entry stays chosen while the entry has it', async ({ page }, info) => {
+  test.setTimeout(90000);   // four scans
   const { dir } = await project(page, info, (a, v) => { v.rules.find(x => x.id === 'layering').strict = true; });
   await changes(page).click();
   await entry(page, 'Rule layering').click();
@@ -235,6 +236,23 @@ test('FR-155: after a scan the chosen violation of an entry stays chosen while t
   await scan(() => { for (const f of fs.readdirSync(dir, { recursive: true }).filter(x => /\.(java|kt)$/.test(x) && !/Status\.java$/.test(x))) fs.rmSync(path.join(dir, f)); });
   await expect(all).toHaveCount(0);
   await expect(page.locator('#arcs')).not.toHaveClass(/faded/);
+});
+
+test('FR-155: after a scan a selected row stays selected beside an entry, also one that a rule form led away from', async ({ page }, info) => {
+  test.setTimeout(60000);   // three scans
+  await project(page, info, (a, v) => { v.rules.find(x => x.id === 'layering').strict = true; });
+  const scan = async () => { await page.getByRole('button', { name: 'Rescan' }).click(); await expect(text(page)).toContainText('Scan:', { timeout: 25000 }); };
+  await changes(page).click();
+  await entry(page, 'Rule layering').click();
+  await row(page, 'Domain').click();
+  await scan();
+  await expect(panel(page)).toContainText('Adds 7 violations');
+  await expect(row(page, 'Domain')).toHaveClass(/sel/);
+  await act(page, 'Edit').click();
+  await scan();
+  await act(page, 'Cancel').click();
+  const place = places(page, 'Violations it adds').first();
+  await expect(async () => { await place.click(); await expect(place).toHaveAttribute('aria-current', 'true', { timeout: 300 }); }).toPass({ timeout: 8000 });
 });
 
 test('FR-158: a group goes back with the rule that names it, and the rule comes again with the group', async ({ page }, info) => {

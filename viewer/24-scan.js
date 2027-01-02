@@ -11,10 +11,11 @@ const otherErrors = langs => Math.max(0, D.errors - [...langs.values()].reduce((
 // message and the same advice are one, whatever their code. A skipped module counts with its reason. Without a toolchain the
 // advice alone decides, because errors of other code follow from the skipped module.
 function scanCauses() {
-  const all = new Map(), at = (message, fixes, more = [], noTool = false) => {
-    const key = JSON.stringify(noTool && fixes.length ? [fixes] : [message, fixes]);
-    if (!all.has(key)) all.set(key, { message, fixes, more: new Set(), langs: new Map(), modules: new Set(), skipped: [] });
-    const c = all.get(key);
+  const all = [], at = (message, fixes, more = [], noTool = false) => {
+    const advice = String(fixes), one = noTool && fixes.length > 0;
+    let c = all.find(x => x.advice === advice && (x.message === message || one && x.one));
+    if (!c) all.push(c = { message, advice, one, fixes, more: new Set(), langs: new Map(), modules: new Set(), skipped: [] });
+    c.one = c.one || one;
     for (const m of message === c.message || more.length ? more : [message]) c.more.add(m);
     return c;
   };
@@ -33,7 +34,7 @@ function scanCauses() {
   }
   const others = otherErrors(langs);
   if (others) at(`The scan reported ${plural(others, 'compile error')}${langs.size ? ' and does not say in which language' : ''}.`, []);
-  return [...all.values()];
+  return all;
 }
 
 function causeHtml({ message, fixes, more, langs, modules, skipped }) {

@@ -55,7 +55,7 @@ async function answerAll() {
       answered.moved = moved;
       if (!r.ok) { lost = lost || queue.some(q => q.what === 'draft'); queue = []; }   // the later steps build on this one
       problem = r.ok ? answered.problem ? `${capital(answered.problem)}.` : '' : r.status === 422 ? `The draft does not take this: ${answered.problem}` : `${capital(answered.problem)}.`;
-      if (!/^review/.test(what)) effect = r.ok && !answered.needs && !/^(save|accept|leave)|^keep\/all/.test(what) ? effectText(answered) : '';
+      if (!/^review/.test(what) && !(what === 'accept' && ofScan())) effect = r.ok && !answered.needs && !/^(save|accept|leave)|^keep\/all/.test(what) ? effectText(answered) : '';
       takeEffect(what, answered, r.ok && !queue.length && pick);
       takeAnswer(what, answered);
       takeRescan(what, answered);
@@ -145,7 +145,7 @@ function showDraft() {
   if (asking) return;
   draftEl.removeAttribute('aria-busy');
   const rescan = EDIT.rescan ? ' The exclude list is not the one of the scan, so the violations are old. Rescan to see what it changes.' : '';
-  const text = previewing() && !effect.startsWith(' Saved') ? 'You see what this rule breaks. It is not in the draft yet.' + (/^ (The scan|Scan:)/.test(effect) ? effect : '') + rescan : (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect + (scanning ? ' Scanning. You can go on working.' : rescan);
+  const text = previewing() && !effect.startsWith(' Saved') ? 'You see what this rule breaks. It is not in the draft yet.' + (ofScan() ? effect : '') + rescan : (EDIT.unsaved || unsent ? 'Not saved.' : 'No changes.') + effect + (scanning ? ' Scanning. You can go on working.' : rescan);
   if ($('#draftText').textContent !== text) $('#draftText').textContent = text;
   if ($('#draftProblem').textContent !== problem) $('#draftProblem').textContent = problem;
 }

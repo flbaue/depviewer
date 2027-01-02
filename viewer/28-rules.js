@@ -146,7 +146,7 @@ const newRule = (rule, from) => openRule({ ...rule, id: freshId(rule.id) }, null
 function closeForm(pick = null) {
   const from = form && form.from, then = form && form.then;   // then: the entry of a list that led to the form of a rule
   form = null; st.pick = pick; entry = null;
-  if (then) return openForm(then);
+  if (then) { openForm(then); if (standing().id !== then.list.id) askList(); return; }   // the list of before a scan
   refresh(); showDraft();
   const b = from && [...pbody.querySelectorAll('[data-r]')].find(x => x.dataset.r === from);
   if (b) b.focus(); else focusHeading();

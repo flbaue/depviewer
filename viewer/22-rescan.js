@@ -40,6 +40,7 @@ stripEl.addEventListener('click', ev => {
 // with a step of its own ("rescan/show"). What the user opened and selected stays where its elements still exist.
 
 let scanning = false;
+const ofScan = () => /^ (The scan|Scan:)/.test(effect);   // does the bar say what a scan changed?
 let newModel = null;     // came with an answer that the page does not show yet
 let rescanned = null;    // the result, until the user closes it: { appeared, gone, skipped, all: the lists that show in full, open: what the user opened or closed }
 const scanTime = () => String(D.generated).split(' ')[1] || '';
@@ -96,7 +97,7 @@ function showModel(model) {
   };
   st.expanded = keys(st.expanded); st.part = keys(st.part);
   st.pick = again(pick, members[0]);
-  if (form && form.screen === 'change') form.stays = form.spot && pick && pick.fade ? [form.spot.split(' ')[0], form.spotOf] : null;
+  if (reviewing()) form.stays = form.spot && pick && pick.fade ? [form.spot.split(' ')[0], form.spotOf] : [];
   st.active = null; st.hover = st.hoverArc = null; hit = opened = entry = null; frozen = false;
   if (form) { form.back = again(back, members[1]); form.found = form.screen === 'rule' ? null : form.found; }
   return keys(had);

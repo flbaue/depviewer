@@ -211,6 +211,7 @@ function takeReview(what, r, ok) {
 }
 // The same entry in a new list, or -1.
 const sameEntry = (l, x) => l.entries.findIndex(y => y.kind === x.kind && y.view === x.view && y.id === x.id);
+const askList = () => { const what = form.list.outside ? 'review/file' : 'review'; if (!waiting(what)) draftStep(what); };
 function showReviewed() {
   const a = reviewAnswer, l = a && a.r.review, open = formOn() && reviewing();
   reviewAnswer = null;
@@ -223,14 +224,14 @@ function showReviewed() {
   if (l) {
     const at = form.screen === 'change' ? sameEntry(l, form.list.entries[form.at]) : -1;
     form.list = l;
-    const said = effect, stays = !st.pick || st.pick.fade ? form.stays : null;   // such as the save that changed the list
+    const said = effect, { stays } = form, pick = st.pick, v = V.current;   // such as the save that changed the list
     if (at < 0) showList(); else showChange(at);
-    const j = at >= 0 && stays && openEntry() ? spotIn(openEntry(), ...stays) : -1;
-    if (j >= 0) FORM_ACTS.spot(`${stays[0]} ${j}`);   // what the user chose before the scan
+    if (stays && pick && !pick.fade) { if (V.current === v) setPick(pick); }   // what the user chose before the scan
+    else if (stays && stays.length && openEntry()) { const j = spotIn(openEntry(), ...stays); if (j >= 0) FORM_ACTS.spot(`${stays[0]} ${j}`); }
     effect = said;
     return showDraft();
   }
-  if (now.id !== form.list.id) { if (!a || !a.what.startsWith('review')) draftStep(form.list.outside ? 'review/file' : 'review'); return; }
+  if (now.id !== form.list.id) { if (!a || !a.what.startsWith('review')) askList(); return; }
   if (!a || !a.ok || a.r.problem || !decision || !/^(keep|back|take|leave)/.test(a.what)) return paintForm();
   if (a.r.needs) { form.asks = { how: decision.how, needs: a.r.needs }; paintForm(); return $('#asks').focus(); }
   showNext();

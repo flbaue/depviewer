@@ -151,6 +151,8 @@ test('FR-148: entries with the same text are one cause whatever their code, and 
   await expect(line(page)).toHaveText('Scan incomplete: 4 causes');
   await expect(gaps(page).locator('li')).toContainText(['Java 2 errors, Kotlin 1 error, in one, two', 'Kotlin 1 error, in one', 'Skipped: app (Dart), web (Dart)', 'Skipped: tool (Dart)']);
   await expect(gaps(page).locator('b b')).toHaveCount(0);
+  await page.goto(scanned(info, { analysis: [{ ...complete, errors: 2, causes: [cause('toolchain-missing', 'one')] }, { ...complete, language: 'kotlin', errors: 1, causes: [cause('other-errors', 'two')] }] }));
+  await expect(line(page)).toHaveText('Scan incomplete: 1 cause');
 });
 
 test('FR-148: without a Kotlin compiler the skipped code and the Java errors that follow are one cause', async ({ page }, info) => {
