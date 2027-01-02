@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/flbaue/depviewer/internal/jsonv"
 )
@@ -155,6 +157,111 @@ func PlaceOf(fingerprint string) *Place {
 		}
 	}
 	return &Place{View: parts[0], Rule: parts[1], What: strings.Join(ends, " → "), Count: 1}
+}
+
+// DroppedPlaces groups entries of a baseline by what they are about, as Places does with violations.
+func DroppedPlaces(fingerprints []string, g *Graph) []*Place {
+	ids := make(map[string]int, len(g.ID))
+	for i, id := range g.ID {
+		ids[id] = i
+	}
+	at := map[string]*Place{}
+	var out []*Place
+	for _, f := range fingerprints {
+		p, k := PlaceOf(f), f
+		if parts := strings.Split(f, "|"); len(parts) > 3 {
+			if ends := endsOf(parts[2:]); len(ends) == 2 {
+				from, fromID := droppedEnd(ends[0], ids, g)
+				to, toID := droppedEnd(ends[1], ids, g)
+				p.What, k = from+" → "+to, strings.Join([]string{p.View, p.Rule, fromID, toID}, "|")
+			}
+		}
+		if at[k] != nil {
+			at[k].Count++
+			continue
+		}
+		at[k] = p
+		out = append(out, p)
+	}
+	return out
+}
+
+// droppedEnd is the short name of an end and what tells it from others, as placeID does. Without its code the key has
+// to do: it names the file or else the type.
+func droppedEnd(key string, ids map[string]int, g *Graph) (name, id string) {
+	kind, rest, _ := strings.Cut(key, ":")
+	module, q, _ := strings.Cut(rest, ":")
+	file := ""
+	if kind == "F" || kind == "T" {
+		file = fileIn(q)
+	}
+	for k := key; ; { // the element, or the nearest one around it that is still there
+		if i, ok := ids[k]; ok {
+			return fileName(i, g), placeID(i, g)
+		}
+		i := strings.LastIndexByte(k, '#')
+		if i < len(kind)+len(module)+2+len(file) {
+			break
+		}
+		k = k[:i]
+	}
+	if file != "" {
+		return path.Base(file), module + ":" + file
+	}
+	return goneEnd(kind, key)
+}
+
+// goneEnd is an end that is in no file that its key names: a type or something outside the project.
+func goneEnd(kind, key string) (name, id string) {
+	element, _, _ := strings.Cut(key, "#")
+	name = elementName(element)
+	switch {
+	case kind == "T":
+		_, short := splitType(name)
+		return short, element
+	case kind == "XT" && strings.HasPrefix(name, "?"):
+		return "(unresolved)", "XP:(unresolved)"
+	case kind == "XT":
+		if pkg, _ := splitType(name); pkg != "" {
+			return pkg, "XP:" + pkg
+		}
+	}
+	return name, element
+}
+
+// fileIn is the path of the source file that a key starts with, before its first element, or "". A folder can have a "#"
+// or the extension of a file in its name, and an element the name of a file: only what has a "/" goes on with the path.
+func fileIn(q string) string {
+	file := ""
+	for i := 0; i <= len(q); i++ {
+		if i < len(q) && q[i] != '#' || file != "" && !strings.Contains(q[len(file):i], "/") {
+			continue
+		}
+		switch path.Ext(q[:i]) {
+		case ".java", ".kt", ".go", ".dart", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs":
+			file = q[:i]
+		}
+	}
+	return file
+}
+
+// splitType parts a qualified name into package and type. By convention a type starts with a capital letter. Without
+// one the last part is the type.
+func splitType(q string) (pkg, name string) {
+	end := len(q)
+	if i := strings.IndexByte(q, '<'); i >= 0 {
+		end = i
+	}
+	last := 0
+	for i := strings.LastIndexByte(q[:end], '/') + 1; i < end; {
+		n := strings.IndexByte(q[i:end], '.')
+		if r, _ := utf8.DecodeRuneInString(q[i:]); unicode.IsUpper(r) || n < 0 {
+			last = i
+			break
+		}
+		i += n + 1
+	}
+	return strings.TrimRight(q[:last], "./"), q[last:]
 }
 
 // endsOf joins what a "|" in a path or a name split: an end starts with the kind of its key.

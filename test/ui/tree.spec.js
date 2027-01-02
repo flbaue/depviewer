@@ -253,6 +253,8 @@ test('FR-133: the full name shows on hover, on keyboard focus, in the details an
   await page.mouse.move(1, 1);
   await page.locator('#find').focus();
   await page.keyboard.press('Tab');
+  await expect(page.locator('#open')).toBeFocused();   // the end of the header
+  await page.keyboard.press('Tab');
   await expect(page.locator('#rows')).toBeFocused();
   for (let i = 0; i < 80 && !await file.evaluate(e => e.classList.contains('act')); i++) await page.keyboard.press('ArrowDown');
   await expect(full).toBeVisible();

@@ -3,15 +3,17 @@
 
 let measureCtx = null, bodyFont = null;
 const widths = new Map();
-const fontOf = n => n.k === 'group' || n === M.free ? '600 ' : n.st ? 'italic ' : '';
+const fontOf = n => n.k === 'label' ? '600 11.5px ' : n.k === 'group' || n === M.free ? '600 ' : n.st ? 'italic ' : '';
 function measure(s, font) {
   if (!measureCtx) {
     const c = getComputedStyle(document.body);
     measureCtx = document.createElement('canvas').getContext('2d'); bodyFont = `${c.fontSize} ${c.fontFamily}`;
   }
-  measureCtx.font = font + bodyFont;
+  measureCtx.font = font + (font.includes('px') ? bodyFont.slice(bodyFont.indexOf(' ') + 1) : bodyFont);   // a size of its own, as .lab has
   return measureCtx.measureText(s).width;
 }
+// The text is larger on a phone. A resize comes before the layout of the new width.
+window.addEventListener('resize', () => { if (measureCtx && parseFloat(bodyFont) !== parseFloat(getComputedStyle(document.body).fontSize)) { measureCtx = null; widths.clear(); } });
 // The width of a text in the font of the row of `n`.
 function textWidth(s, n) {
   const font = fontOf(n), key = font + s;
@@ -29,7 +31,8 @@ const nameRoom = n => Math.max(12, geo.limit - nameX(n) - extraWidth(n));
 const notes = n => [...n.marks, ...(n.cyc && inRules() ? [{ text: phone() ? 'cycle' : 'in a cycle' }] : []), ...(n.found ? [{ text: `${n.found} match${n.found === 1 ? '' : 'es'}` }] : [])];
 const extraWidth = n => geo.metric + notes(n).reduce((w, m) => w + noteWidth(m) + 10, 0);
 const plainRow = { k: 'file' };
-const noteWidth = m => m.cls ? Math.min(170, textWidth(m.text, plainRow) + 14) : textWidth(m.text, plainRow);
+const smallWidth = (s, n) => textWidth(s, n) * (phone() ? 11.5 / parseFloat(bodyFont) : 1);   // on a phone only the name is larger, and its room is scarce
+const noteWidth = m => m.cls ? Math.min(170, smallWidth(m.text, plainRow) + 14) : smallWidth(m.text, plainRow);
 
 // A name that is too long: a signature becomes name(…), any other loses its middle.
 function shortName(n) {

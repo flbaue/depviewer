@@ -55,3 +55,45 @@ func TestPlacesOutside(t *testing.T) {
 		t.Errorf("got %q\nwant %q", got, want)
 	}
 }
+
+// TestDroppedPlaces: entries of a baseline show like the places that are still there, by file and external package, and
+// those of one place are one. Without its code an entry has the name of its type (FR-154).
+func TestDroppedPlaces(t *testing.T) {
+	_, g, _, _ := rulesFixture(t)
+	const order, prices = "T:fixture:com.example.domain.Order", "T:fixture:com.example.service.PriceCalculator"
+	var got []string
+	for _, p := range DroppedPlaces([]string{
+		"v|r|" + order + "#total()|" + prices + "#gross(double)", "v|r|" + order + "#gone(int, long)|" + prices, "v|other|" + order + "|" + prices,
+		"v|r|T:m:a.b.Old.Inner#run(int, long)|XT:java.sql.Date", "v|r|F:m:src/c.ts#f|XP:java.net.http", "v|r|T:m:a.b.Old<K,x.V>|T:m:main.run", "v|r|T:m:x/cart.Cart.Reset|T:m:a|b.C",
+		"v|r|cycle:P:m:a,P:m:b", "v|r|P:m:a.b", "odd",
+	}, g) {
+		got = append(got, fmt.Sprintf("%s %s %q %d", p.View, p.Rule, p.What, p.Count))
+	}
+	want := []string{
+		`v r "Order.java → OrderService.java" 2`, `v other "Order.java → OrderService.java" 1`, `v r "Old.Inner → java.sql" 1`, `v r "c.ts → java.net.http" 1`,
+		`v r "Old<K,x.V> → run" 1`, `v r "Cart.Reset → C" 1`, `v r "cycle a, b" 1`, `v r "a.b" 1`, `  "odd" 1`,
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
+// TestDroppedFiles: in TypeScript and Dart the key of a type has its file, so an entry without its code has the name of
+// the file, and is one with an entry whose code is there (FR-154).
+func TestDroppedFiles(t *testing.T) {
+	g := NewGraph(parseModelObject(t, `{"nodes": [{"n": "m", "k": "module"}, {"n": "a.ts", "k": "file", "p": 0, "path": "c#/a.ts"}, {"n": "Cart", "k": "class", "p": 1, "q": "c#/a.ts#Cart"},
+		{"n": "b.ts", "k": "file", "p": 0, "path": "c#/b.ts"}, {"n": "External", "k": "ext-root"}, {"n": "(unresolved)", "k": "ext-package", "p": 4, "q": "(unresolved)"}, {"n": "?Here", "k": "ext-type", "p": 5, "q": "?Here"}],
+		"edgeKinds": ["uses"], "edges": []}`))
+	var got []string
+	for _, p := range DroppedPlaces([]string{
+		"v|r|T:m:c#/a.ts#Cart|F:m:c#/b.ts", "v|r|T:m:c#/a.ts#Cart#total()|F:m:c#/b.ts#f", "v|r|T:m:c#/a.ts#Gone#total()|T:m:c#/b.ts#Gone", "v|r|F:m:c#/a.ts##secret|F:m:c#/b.ts",
+		"v|r|F:m:d#/a.ts#f|T:m:lib/src/cart.dart#Cart", "v|r|F:m:d#/b.ts#f|T:m:lib/src/cart.dart#Cart#add(int)", "v|r|F:m:c#/a.ts|XT:?Here", "v|r|F:m:c#/a.ts|XT:?com.example.Gone.run",
+		"v|r|F:m:src/foo.java#pkg/bar.ts#f|F:m:gone.ts#Files#index.ts",
+	}, g) {
+		got = append(got, fmt.Sprintf("%s %d", p.What, p.Count))
+	}
+	want := []string{"a.ts → b.ts 4", "a.ts → cart.dart 1", "b.ts → cart.dart 1", "a.ts → (unresolved) 2", "bar.ts → gone.ts 1"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}

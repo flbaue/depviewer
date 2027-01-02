@@ -48,6 +48,7 @@ func TestMisuseExits2(t *testing.T) {
 		"depviewer: mcp comes first, before the options (mcp --help)\n":           {"-o", "x.json", "mcp"},
 		"depviewer: init comes first, before the options (init --help)\n":         {"-o", "x.json", "init"},
 		"depviewer: edit comes first, before the options (edit --help)\n":         {"-o", "x.json", "edit"},
+		"depviewer: changes comes first, before the options (changes --help)\n":   {"-o", "x.json", "changes"},
 	}
 	for want, args := range cases {
 		code, stdout, errOut := scanWith(args...)

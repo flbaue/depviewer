@@ -122,9 +122,10 @@ function changeHtml() {
     }).join('')}</ul>${form.all || all.length <= LIST_MAX ? '' : `<button ${f_('all')}>Show all ${all.length}</button>`}</section>` : '';
   };
   const [yes, no, yesTo, noTo] = both ? ['Take the file’s', 'Keep mine', 'take', 'leave'] : l.outside ? ['Take into my draft', 'Leave out', 'take', 'leave'] : ['Keep change', 'Put back', 'keep', 'back'];
+  const what = (both ? bothHtml(x, both) : diffHtml(x)) + (x.reason ? `<p><span class="help">Reason given:</span> ${esc(x.reason)}</p>` : '');
   return `<div class="head"><button ${f_('list')}>All changes</button><span class="steps">${step('Previous', order[at - 1], !at)} <span class="help">${at + 1} of ${n}</span> ${step('Next', order[at + 1], at === n - 1)}</span></div>
     <h2>${esc(x.name)}</h2><p class="help under">${KINDS[x.kind]} ${x.kind === 'view' ? '' : x.viewName ? `in the view ${esc(x.viewName)}` : 'of the whole file'}${x.kind === 'view' ? '' : ','} ${esc(x.what)}</p>
-    <section class="part"><h3>What changed</h3>${both ? bothHtml(x, both) : diffHtml(x)}${x.reason ? `<p><span class="help">Reason given:</span> ${esc(x.reason)}</p>` : ''}</section>
+    ${what ? `<section class="part"><h3>What changed</h3>${what}</section>` : ''}
     ${both ? losesHtml(x, both) : ''}${edited ? editedHtml(x, edited) : ''}${places('adds', 'Violations it adds')}${places('removes', 'Violations it removes')}
     <div class="bar"><div role="status"><div class="sum${x.added ? ' red' : ''}">${effectOf(x)}</div><div class="help">${esc(noteOf(x, i, state))}</div></div>
       ${form.asks ? asksHtml(x) : `<div class="acts"><button class="pri" ${f_('decide', yesTo)}>${yes}</button>${canEdit(x, state) ? `<button ${f_('editEntry')}>${both ? 'Combine…' : 'Edit'}</button>` : ''}<button ${f_('decide', noTo)}>${no}</button></div>`}</div>`;

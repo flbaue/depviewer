@@ -75,6 +75,7 @@ Viewer template in parts ([QR-013](../spec/wiki/quality-requirements/QR-013-hand
   `drawLabels()` name them. `e.viol` (part of a violation) and `e.hits` (breaks the rule, see `36-rules.js`) are set in
   the focus Rules only. `n.start` is the order the focus starts with, whatever the user sorts by.
 - A row is `H` pixels high: 24, or 44 below 700 pixels (`phone()`). `draw()` sets it and `--h`. Never write 24.
+  Text is 15 pixels on a phone and 13 otherwise, and the widths of names in `32-rows.js` follow it.
 - Short texts after a name come from `notes(n)`: `extraWidth(n)` keeps room for them, so that no arc covers them.
 - A row shows `shortName(n)`. The full name must stay reachable: `#full` on hover and focus, the details and the `.sr` text.
   Measure text with `textWidth(s, n)`, which knows the font of the row.

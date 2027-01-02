@@ -19,7 +19,7 @@ test('FR-151: dragging a package to a group shows the group and violations check
   const check = (rules, ...more) => JSON.parse(spawnSync(path.join(build, 'depviewer-go'), ['check', '--allow-incomplete', '--format', 'json', '--model', path.join(build, 'fixture.json'), '--rules', rules, ...more],
     { cwd: root, env: { ...process.env, DEPVIEWER_HOME: root }, encoding: 'utf8' }).stdout).violations.map(v => v.fingerprint);
   const was = check(path.join(root, RULES)), other = await page.context().newPage();
-  await expect(text(page)).toHaveText('No changes.');
+  await expect(text(page)).toHaveText('No changes in your draft.');
   for (const [group, added] of [['Service', 0], ['Domain', 17]]) {
     await row(page, NOTIFY).dragTo(row(page, group));
     await expect(text(page)).toHaveText(`Not saved. The last step ${added ? `added ${added} violations` : 'changed no violation'}.`);
@@ -32,7 +32,7 @@ test('FR-151: dragging a package to a group shows the group and violations check
     await other.goto('file://' + at('draft.html'));
     expect({ tree: (await tree(page)).sort(), places: once(await places(page)) }).toEqual({ tree: (await tree(other)).sort(), places: once(await places(other)) });
     await button(page, 'Undo').click();
-    await expect(text(page)).toHaveText(`No changes. The last step ${added ? `removed ${added} violations` : 'changed no violation'}.`);
+    await expect(text(page)).toHaveText(`No changes in your draft. The last step ${added ? `removed ${added} violations` : 'changed no violation'}.`);
   }
   expect(fs.readFileSync(file)).toEqual(before);
 });
@@ -90,7 +90,7 @@ test('FR-151: three changes and three undos give the opened state, and a redo br
   await page.keyboard.press('Control+z');
   await expect(row(page, 'Domain')).toBeVisible();
   await page.keyboard.press('Control+z');
-  await expect(text(page)).toHaveText(/^No changes\./);
+  await expect(text(page)).toHaveText(/^No changes in your draft\./);
   await expect(button(page, 'Undo')).toBeFocused();
   expect(await exported(page)).toEqual(file);
   await page.reload();
@@ -102,7 +102,7 @@ test('FR-151: three changes and three undos give the opened state, and a redo br
   await expect(row(page, 'Heart')).toBeVisible();
   await button(page, 'Discard changes').click();
   await expect(row(page, 'Domain')).toBeVisible();
-  await expect(text(page)).toHaveText(/^No changes\./);
+  await expect(text(page)).toHaveText(/^No changes in your draft\./);
   await expect(button(page, 'Discard changes')).toHaveAttribute('aria-disabled', 'true');
   expect(await exported(page)).toEqual(file);
   expect(await e.end()).toBe(0);
@@ -123,7 +123,7 @@ test('FR-151: leaving with unsaved changes asks first, a reload shows the draft,
   await expect(text(page)).toHaveText('Not saved.');
   expect(fs.readFileSync(file)).toEqual(before);
   await button(page, 'Undo').click();
-  await expect(text(page)).toHaveText(/^No changes\./);
+  await expect(text(page)).toHaveText(/^No changes in your draft\./);
   await page.reload();
   expect(asked).toEqual(['beforeunload']);
 });
@@ -146,7 +146,7 @@ test('FR-151: with the keyboard alone, a user assigns a package to a new group a
   await tabTo('undo', 'Shift+Tab');
   await page.keyboard.press('Enter');
   await expect(row(page, 'Messages')).toHaveCount(0);
-  await expect(text(page)).toHaveText(/^No changes\./);
+  await expect(text(page)).toHaveText(/^No changes in your draft\./);
   expect(await groupOf(page, IN_NOTIFY)).toBe('Not in a group');
 });
 
@@ -156,11 +156,13 @@ test('FR-151: a start is a step, and so is a first group without one', async ({ 
   await page.getByRole('button', { name: 'Start with a draft' }).click();
   await expect(start).toHaveCount(0);
   await expect(page.locator('#viewSel option:checked')).toHaveText('Architecture');
+  await expect(text(page)).toHaveText('Not saved. Undo leads back to the two starts.');
   await button(page, 'Undo').click();
   await expect(start).toBeVisible();
+  await expect(text(page)).not.toContainText('Undo leads back');
   await page.click('#addGroup');
   await page.keyboard.press('Enter');
-  await expect(text(page)).toContainText('Not saved.');
+  await expect(text(page)).toHaveText('Not saved. Undo leads back to the two starts.');
   await expect(start).toHaveCount(0);
   await page.reload();
   await expect(row(page, 'Group 1')).toBeVisible();
@@ -174,7 +176,7 @@ test('FR-151: a view is created, renamed, duplicated, imported and deleted in on
   const undone = async want => { await button(page, 'Undo').click(); await expect.poll(() => views(page)).toEqual(want); };
   await page.selectOption('#viewSel', '');
   await page.selectOption('#viewSel', 'layers');
-  await expect(text(page)).toHaveText('No changes.');
+  await expect(text(page)).toHaveText('No changes in your draft.');
   const name = answer(page, 'Contexts');
   await menu(page, 'New view'); await name;
   await expect(text(page)).toContainText('Not saved.');
@@ -198,7 +200,7 @@ test('FR-151: a view is created, renamed, duplicated, imported and deleted in on
   await undone(three.slice(0, 3));
   await undone(['Physical structure', 'Layers', 'Contexts']);
   await undone(['Physical structure', 'Layers']);
-  await expect(text(page)).toHaveText(/^No changes\./);
+  await expect(text(page)).toHaveText(/^No changes in your draft\./);
 });
 
 test('FR-151: a group that a rule names is not deleted at once, and the rules are named', async ({ page }, info) => {
@@ -207,7 +209,7 @@ test('FR-151: a group that a rule names is not deleted at once, and the rules ar
   await page.locator('#pbody [data-act=delete]').click();
   await expect(page.locator('#pbody legend')).toHaveText(['layering', 'domain-pure']);   // rule-forms.spec.js goes on from here (FR-152)
   await expect(row(page, 'Domain')).toBeVisible();
-  await expect(text(page)).toHaveText('No changes.');
+  await expect(text(page)).toHaveText('No changes in your draft.');
   await page.locator('#pbody').getByRole('button', { name: 'Cancel' }).click();
   await select(page, 'Core');   // no rule names it
   const sure = answer(page);
@@ -225,7 +227,7 @@ test('FR-151: a file on the draft that check would reject is refused, and the pa
   await page.locator('#viewFile').setInputFiles(info.outputPath('bad.json'));
   await expect(problem(page)).toContainText('unknown group "<img src=x');
   expect(await page.evaluate(() => window.pwned)).toBe(undefined);
-  await expect(text(page)).toHaveText('No changes.');
+  await expect(text(page)).toHaveText('No changes in your draft.');
   expect(await tree(page)).toEqual(before);
   await row(page, NOTIFY).dragTo(row(page, 'Service'));
   await expect(problem(page)).toBeEmpty();

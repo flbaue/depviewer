@@ -36,7 +36,7 @@ test('FR-153: after a save, check reports the violations the app showed, and und
   await expect(text(page)).toHaveText('Not saved. The last step added 17 violations.');
   expect(raw()).toBe(before);
   await button(page, 'Save').click();
-  await expect(text(page)).toHaveText(`No changes. Saved to ${file}.`);
+  await expect(text(page)).toHaveText(`No changes in your draft. Saved to ${file}.`);
   await expect(button(page, 'Undo')).toHaveAttribute('aria-disabled', 'true');
   await expect(button(page, 'Discard changes')).toHaveAttribute('aria-disabled', 'true');
   expect(await groupOf(page, IN_NOTIFY)).toBe('Domain');
@@ -49,7 +49,7 @@ test('FR-153: after a save, check reports the violations the app showed, and und
   expect(app).toEqual(embedded(fs.readFileSync(out, 'utf8')));
   expect(app.length).toBe(found.length);
   await page.reload();   // asks nothing
-  await expect(text(page)).toHaveText('No changes.');
+  await expect(text(page)).toHaveText('No changes in your draft.');
 });
 
 test('FR-153: exclude and fields depviewer does not know keep their values', async ({ page }, info) => {
@@ -265,7 +265,7 @@ test('FR-153: a rule is taken with the group it names, which the app says first,
   const outside = write((a, v) => { v.groups.push({ id: 'n', name: 'New' }); v.rules.push({ ...RULE, to: 'n' }); });
   await button(page, 'Save').click();
   await act(page, 'Overview').click();
-  await expect(text(page)).toContainText('No changes.');
+  await expect(text(page)).toContainText('No changes in your draft.');
   await button(page, 'Save').click();
   await entry(page, 'Rule no-infra').click();
   await act(page, 'Take into my draft').click();

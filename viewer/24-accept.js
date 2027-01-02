@@ -78,8 +78,8 @@ function writeAccepted() {
 }
 
 function acceptText({ added, dropped, new: first }) {
-  const n = total(added);
-  return !n && dropped.length ? `${dropped.length} dropped` : `${n} ${first ? '' : 'newly '}accepted${dropped.length ? `, ${dropped.length} dropped` : ''}`;
+  const n = total(added), old = total(dropped);
+  return !n && old ? `${old} dropped` : `${n} ${first ? '' : 'newly '}accepted${old ? `, ${old} dropped` : ''}`;
 }
 // Places by rule. A rule of another view than the one that shows is named with its view.
 function acceptedByRule(list) {
@@ -95,7 +95,7 @@ const cut = l => form.all ? l : l.slice(0, LIST_MAX);
 const moreHtml = (l, what) => form.all || l.length <= LIST_MAX ? '' : `<button ${f_('all', what)}>Show all ${l.length}</button>`;
 function acceptHtml() {
   const { file, added, dropped, still, others, skipped } = form.found, gap = !skipped || skipped.length > 0;
-  const n = total(added), only = !n && dropped.length, shut = new Set([...pbody.querySelectorAll('.rform details:not([open])')].map(d => d.dataset.by)), by = l => `${l[0].view}|${l[0].rule}`;
+  const n = total(added), old = total(dropped), only = !n && old, shut = new Set([...pbody.querySelectorAll('.rform details:not([open])')].map(d => d.dataset.by)), by = l => `${l[0].view}|${l[0].rule}`;
   const place = x => {
     const p = placeOfAccepted(x), html = `${esc(x.what)}<span class="where">${esc([x.at.replace(/^.*\//, ''), x.count > 1 ? plural(x.count, 'violation') : ''].filter(Boolean).join(' · '))}</span>`;
     const shows = !phone() && V.views.some(v => v.id === x.view) && (x.edge || D.byOKey.get(x.key));   // the step hides the tree on a phone
@@ -105,7 +105,7 @@ function acceptHtml() {
     ${gap ? `<section class="part skipped"><h3>The scan skipped code</h3><ul>${(skipped || [{ module: 'The model does not say which', language: '', reason: '' }]).map(s => `<li>${esc(s.module || '(no name)')}${s.language ? ` (${esc(langLabel(s.language))}): ${esc(s.reason)}` : ''}</li>`).join('')}</ul>
       <p class="help">Violations in this code are not in the numbers. Entries the baseline has for it are dropped, and those violations are new again after the next full scan.</p>${checkHtml('sure', '', form.sure, 'Accept without the skipped code')}</section>` : ''}
     ${n ? `<section class="part"><h3>Newly accepted (${n})</h3>${acceptedByRule(added).map(([rule, l]) => `<details data-by="${esc(by(l))}"${shut.has(by(l)) ? '' : ' open'}><summary><b class="nm">${esc(rule)}</b><span class="cnt">${total(l)}</span></summary><ul class="plain">${cut(l).map(place).join('')}</ul>${moreHtml(l, `added ${rule}`)}</details>`).join('')}</section>` : ''}
-    ${dropped.length ? `<section class="part"><h3>Dropped (${dropped.length})</h3><p class="help">${gap ? 'Not found in this scan. Those in the skipped code may still occur.' : dropped.length === 1 ? 'It no longer occurs.' : 'They no longer occur.'}</p><ul class="plain">${cut(dropped).map(x => `<li>${esc(x.what)}${x.rule ? `<span class="where">${esc(acceptedByRule([x])[0][0])}</span>` : ''}</li>`).join('')}</ul>${moreHtml(dropped, 'dropped')}</section>` : ''}
+    ${dropped.length ? `<section class="part"><h3>Dropped (${old})</h3><p class="help">${gap ? 'Not found in this scan. Those in the skipped code may still occur.' : old === 1 ? 'It no longer occurs.' : 'They no longer occur.'}</p><ul class="plain">${cut(dropped).map(x => `<li>${esc(x.what)}${x.count > 1 ? `, ${entries(x.count)}` : ''}${x.rule ? `<span class="where">${esc(acceptedByRule([x])[0][0])}</span>` : ''}</li>`).join('')}</ul>${moreHtml(dropped, 'dropped')}</section>` : ''}
     ${still.length || others ? `<section class="part"><h3>Still accepted (${total(still)})</h3><p class="help">${acceptedByRule(still).map(([rule, l]) => `${esc(rule)}: ${total(l)}`).join(', ')}</p>${others ? `<p class="help">${others === 1 ? '1 entry of a view without rules stays' : `${others} entries of views without rules stay`} as ${others === 1 ? 'it is' : 'they are'}.</p>` : ''}</section>` : ''}
     <div class="bar"><div role="status"><div class="sum">${only ? `${only} dropped, nothing new accepted` : acceptText({ ...form.found, new: true })}</div><div class="help">Writes ${esc(fileName(file))} at once. Undo does not take it back.</div></div><p class="red" role="alert">${esc(form.notice)}</p>
       <div class="acts"><button class="pri" ${f_('write')}${gap && !form.sure ? ' aria-disabled="true"' : ''}>Write baseline</button><button ${f_('cancel')}>Cancel</button></div></div>`;

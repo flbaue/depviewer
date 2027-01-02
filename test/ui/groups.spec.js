@@ -43,7 +43,7 @@ for (const [how, move] of Object.entries(WAYS)) test(`FR-151: after ${how} the d
   await shot(page, `effect-${how.replace(/ /g, '-')}`);
   await effect(page).getByRole('button', { name: 'Undo' }).click();
   await expect.poll(() => groupOf(page, NOTIFY)).toBe('Not in a group');
-  await expect(text(page)).toHaveText('No changes. The last step removed 17 violations.');
+  await expect(text(page)).toHaveText('No changes in your draft. The last step removed 17 violations.');
   await expect(effect(page)).toHaveCount(0);
   expect(await names(page)).toEqual(expect.arrayContaining(['Channel.kt', 'Notifications.kt']));
 });

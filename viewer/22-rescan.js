@@ -73,7 +73,7 @@ function takeRescan(what, r) {
   const numbers = [n ? `${plural(n, 'violation')} appeared` : '', m ? `${n ? m : plural(m, 'violation')} went away` : ''].filter(Boolean).join(', ');
   effect = missed ? ` The scan skipped code.${numbers && ` ${numbers}.`}` : ` Scan: ${numbers || 'no violation appeared or went away'}.`;
   hideStrip('changed', 'gone', 'broken');
-  if (rescanned.outside) showStrip(rescanned.outside, rescanned.why, rescanned.file);
+  if (rescanned.outside) showStrip(rescanned.outside, rescanned.changes ? `${fileName(rescanned.file)}: ${plural(rescanned.changes, 'change')}` : rescanned.why, rescanned.file);
 }
 
 // A name for an element that a new scan gives it again, as `key` of a type or a member is its number.
@@ -114,9 +114,9 @@ function rescanHtml() {
   const { appeared, gone, skipped } = rescanned, lost = lostAssignments(), full = x => rescanned.all.has(x);
   const list = (what, l, html) => `<ul class="plain">${(full(what) ? l : l.slice(0, LIST_MAX)).map(html).join('')}</ul>${full(what) || l.length <= LIST_MAX ? '' : `<button data-scan="all ${what}">Show all ${l.length}</button>`}`;
   const place = (x, i, link) => { const html = `<b>${esc(acceptedByRule([x])[0][0])}</b> ${esc(x.what)}<span class="where">${esc([x.at.replace(/^.*\//, ''), x.count > 1 ? plural(x.count, 'violation') : ''].filter(Boolean).join(' · '))}</span>`; return `<li>${link ? `<button class="ref" data-scan="place ${i}">${html}</button>` : html}</li>`; };
-  const part = (what, l, verb, link) => l.length ? `<details data-by="${what}"${(what in rescanned.open ? rescanned.open[what] : link) ? ' open' : ''}><summary><b class="nm">${plural(total(l), 'violation')} ${verb}</b></summary>${list(what, l, (x, i) => place(x, i, link))}</details>` : skippedCode() ? '' : `<p>No violation ${verb}.</p>`;
+  const part = (what, l, verb, link) => l.length ? `<details data-by="${what}"${(what in rescanned.open ? rescanned.open[what] : link) ? ' open' : ''}><summary><b class="nm${link ? ' red' : ''}">${plural(total(l), 'violation')} ${verb}</b></summary>${list(what, l, (x, i) => place(x, i, link))}</details>` : skippedCode() ? '' : `<p>No violation ${verb}.</p>`;
   return `<section class="guide rescanned" aria-label="Result of the scan"><div class="head"><h2>Rescanned${scanTime() ? ` at ${esc(scanTime())}` : ''}</h2><button data-scan="close" aria-label="Close the result" title="Close the result">✕</button></div>
-    ${skippedCode() ? `<div class="part skipped"><b>The scan skipped code</b>${skipped ? `<ul>${skipped.map(s => `<li>${esc(s.module || '(no name)')} (${esc(langLabel(s.language))}): ${esc(s.reason)}${whyOf(s.causes, s.module).map(t => `<p class="help">${esc(t)}</p>`).join('')}</li>`).join('')}</ul>` : ''}<p class="help">Violations in this code can be missing, and its assignments look as if their code were gone.</p></div>` : ''}
+    ${skippedCode() ? `<div class="part skipped"><b class="red">The scan skipped code</b>${skipped ? `<ul>${skipped.map(s => `<li>${esc(s.module || '(no name)')} (${esc(langLabel(s.language))}): ${esc(s.reason)}${whyOf(s.causes, s.module).map(t => `<p class="help">${esc(t)}</p>`).join('')}</li>`).join('')}</ul>` : ''}<p class="help">Violations in this code can be missing, and its assignments look as if their code were gone.</p></div>` : ''}
     ${part('appeared', appeared, 'appeared', true)}${part('gone', gone, 'went away', false)}
     ${lost.length ? `<p>${lost.length === 1 ? 'One assignment has' : `${lost.length} assignments have`} no code any more. ${lost.length === 1 ? 'It stays' : 'They stay'} in the draft until you remove ${lost.length === 1 ? 'it' : 'them'}.</p>${list('lost', lost, ({ v, key, group }, i) =>
       `<li class="item"><span class="ref">${esc(keyName(key))}<span class="where">${group ? `was in ${esc(groupPath(v, group))}` : 'was in no group'}${v.id === V.current ? '' : ` (${esc(v.name)})`}</span></span><button data-scan="remove ${i}" aria-label="Remove the assignment of ${esc(keyName(key))}">Remove</button></li>`)}` : ''}</section>`;

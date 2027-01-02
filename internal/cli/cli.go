@@ -52,7 +52,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	return 1
 }
 
-// runCommand runs query, describe, init, edit or mcp when the command line starts with it; ok is false otherwise.
+// runCommand runs query, describe, init, changes, edit or mcp when the command line starts with it; ok is false otherwise.
 func runCommand(args []string, stdout, stderr io.Writer) (code int, ok bool) {
 	if len(args) == 0 {
 		return 0, false
