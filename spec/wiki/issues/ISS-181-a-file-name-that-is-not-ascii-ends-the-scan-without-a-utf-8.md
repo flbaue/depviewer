@@ -41,6 +41,6 @@ Tested again on 2027-01-02 at commit `0365ca3d` with JDK 21 on Linux:
 **Resolution.** Decided by the maintainer on 2027-01-02, not built yet. The Issue stays open until it is.
 
 1. When Java does not run with UTF-8, the core starts the `jvm` extractor with `LC_ALL=C.UTF-8` (option 1). A system whose locale works keeps it.
-2. When `C.UTF-8` does not work either, the scan stops with one sentence that names the cause and the fix (option 3), not with a Java exception.
+2. When `C.UTF-8` does not work either and Java cannot read a path, the scan stops with one sentence that names the cause and the fix (option 3), not with a Java exception. A scan with only ASCII paths still works.
 
 The change for this still updates the requirements it affects.
