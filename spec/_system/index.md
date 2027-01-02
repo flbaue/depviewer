@@ -584,7 +584,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-214-homebrew-tap-token-compromise-supply-chain]] HOMEBREW_TAP_TOKEN compromise would enable supply chain attack (risk, major, open)
 - [[ISS-215-release-build-downloads-kotlin-compilers-supply-chain]] Release build downloads Kotlin compilers, supply chain vector (risk, minor, resolved)
 - [[ISS-216-five-delivered-requirements-marked-outdated-by-related-only]] Five delivered requirements marked outdated by related-only changes (question, minor, resolved)
-- [[ISS-217-the-threat-model-names-the-wrong-ways-to-run-project-code]] The threat model names the wrong ways to run project code (contradiction, minor, open)
+- [[ISS-217-the-threat-model-names-the-wrong-ways-to-run-project-code]] The threat model names the wrong ways to run project code (contradiction, minor, resolved)
 - [[ISS-218-qr-008-says-red-arcs-lack-a-second-sign]] QR-008 says red arcs lack a second sign (contradiction, minor, open)
 - [[ISS-219-the-model-contract-does-not-say-that-the-viewer-refuses-an-u]] The model contract does not say that the viewer refuses an unknown kind (gap, minor, open)
 - [[ISS-220-the-threat-model-names-no-source]] The threat model names no source (gap, minor, open)

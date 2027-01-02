@@ -76,9 +76,16 @@ MCP stdin ──→ Child process (depviewer CLI) ────────┘
   viewer HTML and MCP tool results. They are escaped and treated as data, never as instructions.
   ([[CC-004-names-from-scanned-code-are-untrusted]])
 - **Trusted (code):** The project's toolchain. depviewer runs the project's JDK, Node.js, Dart SDK,
-  and Go toolchain to resolve references. A malicious project can influence which executables run
-  (via `node_modules/.bin/`, project-local TypeScript, `go.mod` toolchain directives, or
-  `DEPVIEWER_*` env vars). Only scan projects you trust to execute code on your machine.
+  and Go toolchain to resolve references. This is intended
+  ([[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]]). A malicious project can
+  make a scan run its code through:
+  - annotation processors on the classpath, which javac runs. A scan adds the jars in `lib/`, `libs/`
+    and `target/dependency/` and the entries of `target/classpath.txt` by itself
+  - the project's own TypeScript in `node_modules/typescript`
+  - the Flutter SDK it names, in `.fvm/flutter_sdk` or as `flutterRoot` in `.dart_tool/package_config.json`
+  - the toolchain that its `go.mod` asks for
+
+  Only scan projects you trust to execute code on your machine.
 
 ### Existing controls
 

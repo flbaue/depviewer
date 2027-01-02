@@ -2,7 +2,7 @@
 id: ISS-217
 type: issue
 title: The threat model names the wrong ways to run project code
-status: open
+status: resolved
 created: 2026-12-30
 updated: 2027-01-02
 sources: []
@@ -13,7 +13,7 @@ kind: contradiction
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # The threat model names the wrong ways to run project code
@@ -38,4 +38,4 @@ The behaviour itself is intended: [[CON-015-a-scan-uses-the-project-s-toolchain-
 1. Correct the list in both files, link [[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]] from [[CC-010-threat-model]] and name the exception of `release.yml`. (Recommended: who decides whether to scan a foreign project reads these files.)
 2. Remove the list from both files and link to "What a scan runs" in `docs/usage.md`, so that one place names the ways.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: [[CC-010-threat-model]] and `.github/SECURITY.md` name the ways that exist, [[CC-010-threat-model]] links to [[CON-015-a-scan-uses-the-project-s-toolchain-but-never-runs-its-build]], and `.github/SECURITY.md` names the exception of `release.yml`.
