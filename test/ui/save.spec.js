@@ -143,6 +143,34 @@ test('FR-153: the numbers say what taking an entry does to the draft', async ({ 
   await expect(panel(page).locator('.chg')).toContainText('−7');   // as it was when the user decided
 });
 
+test('FR-153: a click on a violation that the draft lost meanwhile does nothing', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const { write } = await project(page, info);
+  await addGroup(page, 'Mine');
+  await page.getByRole('button', { name: 'Overview' }).click();
+  await page.locator('#pbody').getByRole('button', { name: 'Edit layering' }).click();
+  await panel(page).getByLabel('No dependency may skip a layer').check();
+  await act(page, 'Put into the draft').click();
+  await expect(text(page)).toContainText('added 7 violations');
+  write((a, v) => { v.rules[0].severity = 'warning'; });
+  await button(page, 'Save').click();
+  await act(page, 'Go through them').click();
+  const go = [], held = [0, 1].map(i => new Promise(done => { go[i] = done; }));
+  let steps = 0;
+  await page.route('**/undo?*', async r => { await held[steps++]; await r.continue(); });
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');   // waits for the first
+  go[0]();
+  await expect.poll(() => steps).toBe(2);   // the draft has lost the violations, and the panel waits for the second step
+  const place = panel(page).locator('section', { has: page.getByRole('heading', { name: 'Violations it removes' }) }).locator('li button').first();
+  await place.click();
+  await expect(place).not.toHaveAttribute('aria-current', 'true');
+  go[1]();
+  await expect(panel(page)).toContainText('Changes no violation');
+  expect(errors).toEqual([]);
+});
+
 test('FR-153: what a view of the file would break shows before the draft has the view', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));

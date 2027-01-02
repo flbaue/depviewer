@@ -169,6 +169,7 @@ Object.assign(FORM_ACTS, {
   spot: arg => {
     if (!openEntry()) return;   // the new list is on its way
     const [what, j] = arg.split(' '), again = form.spot === arg && st.pick && st.pick.fade, p = entryAt(form.at)[what][j];
+    if (!p) return;   // a step took it away, and the next one is not answered yet
     form.spot = again ? '' : arg; form.spotOf = spotKey(p);
     if (again) setPick(null); else pickPlace(p, what === 'removes');
     entry = null;

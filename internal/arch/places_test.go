@@ -47,6 +47,9 @@ func TestPlacesOutside(t *testing.T) {
 	for _, p := range Places(Check(v, g, Resolve(v, g.Nodes)), g) {
 		got = append(got, fmt.Sprintf("%s %s %d %s", p.What, p.At, p.Count, jsonv.Write(p.Found(g).Get("edges"))))
 	}
+	if x := PlaceOf("v|r|a.A|a.B").Found(g); x != nil {
+		t.Errorf("a place without its violations has the entry %s", jsonv.Write(x))
+	}
 	want := []string{"A.java → java.util a/A.java:3, 9, 12 3 [[2,5],[2,6],[8,6]]", "A.java → java.io a/A.java:4 1 [[2,7]]"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)
