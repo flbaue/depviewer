@@ -57,7 +57,7 @@ every capture (the `sys42-capture` skill).
 
 ## Context
 
-- [[CTX-001-depviewer-context]] depviewer context (review)
+- [[CTX-001-depviewer-context]] depviewer context (accepted)
 
 ## External interfaces
 
@@ -331,7 +331,7 @@ every capture (the `sys42-capture` skill).
 ## Runtime scenarios
 
 - [[RS-001-scan-a-mixed-repository-into-one-viewer-file]] Scan a mixed repository into one viewer file (current, review)
-- [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (current, review)
+- [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (current, accepted)
 - [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (current, accepted)
 - [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, review)
 - [[RS-005-shape-an-architecture-in-edit-mode]] Shape an architecture in edit mode (planned, draft)
@@ -339,18 +339,18 @@ every capture (the `sys42-capture` skill).
 
 ## Deployment nodes
 
-- [[DN-001-developer-machine]] Developer machine (current, review)
+- [[DN-001-developer-machine]] Developer machine (current, accepted)
 - [[DN-002-jvm-process]] JVM process (current, accepted)
 - [[DN-003-node-js-process]] Node.js process (current, accepted)
 - [[DN-004-dart-process]] Dart process (current, accepted)
 - [[DN-005-web-browser]] Web browser (current, review)
 - [[DN-006-ci-runner]] CI runner (current, accepted)
-- [[DN-007-depviewer-process]] depviewer process (current, review)
+- [[DN-007-depviewer-process]] depviewer process (current, accepted)
 - [[DN-008-go-process]] Go process (planned, draft)
 
 ## Crosscutting concepts
 
-- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, review)
+- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, accepted)
 - [[CC-002-extractor-contract]] Extractor contract (current, review)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, review)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
@@ -366,7 +366,7 @@ every capture (the `sys42-capture` skill).
 - [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
 - [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
 - [[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]] Viewing and editing are two modes of one viewer (draft)
-- [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] Kotlin is analysed by the project's Kotlin compiler (review)
+- [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] Kotlin is analysed by the project's Kotlin compiler (accepted)
 
 ## Issues
 
