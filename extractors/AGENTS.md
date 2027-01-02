@@ -7,7 +7,8 @@ Paths in code spans are relative to the repository root.
 Read the accepted decision [DR-001](../spec/wiki/decisions/DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract.md),
 [CC-009](../spec/wiki/crosscutting-concepts/CC-009-fragment-format.md) (fragment format) and
 [CC-002](../spec/wiki/crosscutting-concepts/CC-002-extractor-contract.md) (contract) first (every language is an extractor, run once per scan and chosen
-toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart and Go already are), then follow the [workflow](../AGENTS.md#workflow-spec-first-then-test-driven):
+toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart and Go already are), then follow the
+[workflow](../AGENTS.md#choose-the-workflow) and the [delivery rules](../AGENTS.md#delivery-rules):
 
 1. Requirements in `spec/` (from a source in `spec/raw/`, with `sys42-capture`, then `sys42-implement` once
    the maintainer selects a child): refine the language's FR (e.g. [FR-053](../spec/wiki/functional-requirements/FR-053-analyse-go.md))
@@ -37,6 +38,9 @@ toolchain, using the user's toolchain first; Java and Kotlin, TypeScript, Dart a
    (`internal/discover`, `internal/toolchain`). File lists and test flags are computed in the core
    and passed to the extractor.
    `check.sh` runs `test/checks/contract.py` on every run; add the language's fixture to that step.
+   A node kind that [CC-001](../spec/wiki/crosscutting-concepts/CC-001-the-model-as-the-contract-between-scanner-and-viewer.md)
+   does not list raises `format`, because an older viewer refuses a model with a kind it does not know: add it there and
+   to `LEVEL`, `KRANK` and `KIND_LABEL` in `viewer/20-data.js`.
    Toolchain versions come as `1.26`, `1.26.0`, `1.26rc2` and from wrappers that report one version
    and run another: test the version compare with each form, and with a fake toolchain in `check.sh`.
    A program the core starts needs `.exe` on Windows. An extractor that crashes loses every module

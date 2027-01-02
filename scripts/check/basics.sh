@@ -54,6 +54,8 @@ python3 -I test/checks/wiki_ids.py spec
 # and the metamodel. Delivery drift stays with the manual inspect run.
 python3 -I test/checks/wiki_links.py --self-test
 python3 -I test/checks/wiki_links.py spec
+python3 -I test/checks/doc_links.py --self-test
+python3 -I test/checks/doc_links.py .
 if python3 -I -c 'import yaml' 2>/dev/null; then
   # Every test_ function of the script tests, not only those their __main__ calls.
   (cd spec && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY python3 -I -c '

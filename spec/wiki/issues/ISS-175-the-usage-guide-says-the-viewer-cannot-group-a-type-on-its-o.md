@@ -2,9 +2,9 @@
 id: ISS-175
 type: issue
 title: The usage guide says the viewer cannot group a type on its own
-status: open
+status: resolved
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2027-01-02
 sources: []
 related: ["[[QR-014-the-viewer-ci-and-agents-agree-on-groups-and-rule-violations]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: contradiction
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # The usage guide says the viewer cannot group a type on its own
@@ -30,4 +30,4 @@ resolved: null
 1. Say that `check` and the viewer both use these, and link to `docs/viewer.md`. (Recommended.)
 2. Delete the sentence.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: `docs/usage.md` says that `check` and the viewer both use a type's own assignment, and links to `docs/viewer.md`.

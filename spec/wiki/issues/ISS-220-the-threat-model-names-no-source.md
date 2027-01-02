@@ -2,9 +2,9 @@
 id: ISS-220
 type: issue
 title: The threat model names no source
-status: open
+status: resolved
 created: 2026-12-31
-updated: 2026-12-31
+updated: 2027-01-02
 sources: []
 related: ["[[CC-010-threat-model]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # The threat model names no source
@@ -31,4 +31,4 @@ resolved: null
 1. Add a source record for the review and the maintainer's decisions, and cite it in `sources:`. (Recommended: who accepted a security risk should be readable in the wiki.)
 2. Mark the page's claims as `> [!assumption]` until the maintainer has read them. The page is still a `draft`.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: [[SRC-080-security-review-of-2026-12-28-and-the-maintainer-s-decisions]] records the review and the decisions, and [[CC-010-threat-model]] cites it.

@@ -57,7 +57,7 @@ every capture (the `sys42-capture` skill).
 
 ## Context
 
-- [[CTX-001-depviewer-context]] depviewer context (accepted)
+- [[CTX-001-depviewer-context]] depviewer context (review)
 
 ## External interfaces
 
@@ -68,6 +68,8 @@ every capture (the `sys42-capture` skill).
 - [[EIF-005-ci-pipeline]] CI pipeline (accepted)
 - [[EIF-006-package-registries]] Package registries (accepted)
 - [[EIF-007-go-toolchain-with-go-packages]] Go toolchain with go/packages (draft)
+- [[EIF-008-kotlin-compiler]] Kotlin compiler (draft)
+- [[EIF-009-git]] Git (draft)
 
 ## Activity models
 
@@ -329,25 +331,26 @@ every capture (the `sys42-capture` skill).
 ## Runtime scenarios
 
 - [[RS-001-scan-a-mixed-repository-into-one-viewer-file]] Scan a mixed repository into one viewer file (current, review)
-- [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (current, accepted)
+- [[RS-002-check-a-change-in-ci-against-the-baseline]] Check a change in CI against the baseline (current, review)
 - [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (current, accepted)
 - [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, review)
 - [[RS-005-shape-an-architecture-in-edit-mode]] Shape an architecture in edit mode (planned, draft)
+- [[RS-006-review-the-architecture-changes-of-an-agent]] Review the architecture changes of an agent (current, draft)
 
 ## Deployment nodes
 
-- [[DN-001-developer-machine]] Developer machine (current, accepted)
+- [[DN-001-developer-machine]] Developer machine (current, review)
 - [[DN-002-jvm-process]] JVM process (current, accepted)
 - [[DN-003-node-js-process]] Node.js process (current, accepted)
 - [[DN-004-dart-process]] Dart process (current, accepted)
 - [[DN-005-web-browser]] Web browser (current, review)
 - [[DN-006-ci-runner]] CI runner (current, accepted)
-- [[DN-007-depviewer-process]] depviewer process (current, accepted)
+- [[DN-007-depviewer-process]] depviewer process (current, review)
 - [[DN-008-go-process]] Go process (planned, draft)
 
 ## Crosscutting concepts
 
-- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, accepted)
+- [[CC-001-the-model-as-the-contract-between-scanner-and-viewer]] The model as the contract between scanner and viewer (current, review)
 - [[CC-002-extractor-contract]] Extractor contract (current, review)
 - [[CC-003-persisted-view-keys]] Persisted view keys (current, review)
 - [[CC-004-names-from-scanned-code-are-untrusted]] Names from scanned code are untrusted (current, accepted)
@@ -363,7 +366,7 @@ every capture (the `sys42-capture` skill).
 - [[DR-001-every-language-is-analysed-by-an-extractor-behind-one-versioned-contract]] Every language is analysed by an extractor behind one versioned contract (accepted)
 - [[DR-002-the-scanner-core-is-a-static-go-binary]] The scanner core is a static Go binary (accepted)
 - [[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]] Viewing and editing are two modes of one viewer (draft)
-- [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] Kotlin is analysed by the project's Kotlin compiler (accepted)
+- [[DR-004-kotlin-is-analysed-by-the-project-s-kotlin-compiler]] Kotlin is analysed by the project's Kotlin compiler (review)
 
 ## Issues
 
@@ -541,8 +544,8 @@ every capture (the `sys42-capture` skill).
 - [[ISS-172-the-dart-extractor-installs-packages-without-enforcing-its-l]] The Dart extractor installs packages without enforcing its lock file (risk, minor, open)
 - [[ISS-173-the-documentation-does-not-name-four-limits-of-dart]] The documentation does not name four limits of Dart (gap, minor, open)
 - [[ISS-174-packages-named-like-build-output-are-left-out]] Packages named like build output are left out (gap, major, open)
-- [[ISS-175-the-usage-guide-says-the-viewer-cannot-group-a-type-on-its-o]] The usage guide says the viewer cannot group a type on its own (contradiction, minor, open)
-- [[ISS-176-three-links-and-references-name-headings-that-no-longer-exis]] Three links and references name headings that no longer exist (gap, minor, open)
+- [[ISS-175-the-usage-guide-says-the-viewer-cannot-group-a-type-on-its-o]] The usage guide says the viewer cannot group a type on its own (contradiction, minor, resolved)
+- [[ISS-176-three-links-and-references-name-headings-that-no-longer-exis]] Three links and references name headings that no longer exist (gap, minor, resolved)
 - [[ISS-177-delivered-requirements-miss-what-later-changes-replaced]] Delivered requirements miss what later changes replaced (gap, minor, open)
 - [[ISS-178-the-causes-of-an-incomplete-scan-have-no-count-and-no-exampl]] The causes of an incomplete scan have no count and no example (gap, minor, open)
 - [[ISS-179-the-option-require-complete-accepts-no-expected-causes]] The option require-complete accepts no expected causes (gap, minor, resolved)
@@ -550,13 +553,13 @@ every capture (the `sys42-capture` skill).
 - [[ISS-181-a-file-name-that-is-not-ascii-ends-the-scan-without-a-utf-8]] A file name that is not ASCII ends the scan without a UTF-8 locale (gap, major, open)
 - [[ISS-182-nothing-plans-the-tests-that-qr-017-asks-for]] Nothing plans the tests that QR-017 asks for (gap, minor, open)
 - [[ISS-183-the-text-answers-of-query-do-not-say-that-code-was-skipped]] The text answers of query do not say that code was skipped (gap, minor, open)
-- [[ISS-184-two-pages-do-not-mention-the-gaps-of-a-scan]] Two pages do not mention the gaps of a scan (gap, minor, open)
+- [[ISS-184-two-pages-do-not-mention-the-gaps-of-a-scan]] Two pages do not mention the gaps of a scan (gap, minor, resolved)
 - [[ISS-185-scanned-names-can-add-lines-and-commands-to-text-output]] Scanned names can add lines and commands to text output (gap, minor, resolved)
-- [[ISS-186-pages-still-describe-kotlin-as-it-was-before-the-compiler]] Pages still describe Kotlin as it was before the compiler (contradiction, minor, open)
-- [[ISS-187-the-context-has-no-external-interface-for-the-kotlin-compiler]] The context has no external interface for the Kotlin compiler (gap, minor, open)
-- [[ISS-188-architecture-pages-do-not-know-edit-mode]] Architecture pages do not know edit mode (gap, minor, open)
+- [[ISS-186-pages-still-describe-kotlin-as-it-was-before-the-compiler]] Pages still describe Kotlin as it was before the compiler (contradiction, minor, resolved)
+- [[ISS-187-the-context-has-no-external-interface-for-the-kotlin-compiler]] The context has no external interface for the Kotlin compiler (gap, minor, resolved)
+- [[ISS-188-architecture-pages-do-not-know-edit-mode]] Architecture pages do not know edit mode (gap, minor, resolved)
 - [[ISS-189-save-rounds-long-numbers-and-can-overwrite-a-change-to-them]] Save rounds long numbers and can overwrite a change to them (contradiction, minor, open)
-- [[ISS-190-the-context-does-not-show-who-reads-and-writes-the-architect]] The context does not show who reads and writes the architecture file (gap, minor, open)
+- [[ISS-190-the-context-does-not-show-who-reads-and-writes-the-architect]] The context does not show who reads and writes the architecture file (gap, minor, resolved)
 - [[ISS-191-fragment-silently-drops-nodes-with-unexpected-parents]] Fragment silently drops nodes with unexpected parents (gap, minor, open)
 - [[ISS-192-kotlin-row-parsing-breaks-on-paths-containing-at]] Kotlin row parsing breaks on paths containing @ (gap, major, wontfix)
 - [[ISS-193-kotlin-compiler-version-range-regex-inconsistent-with-build]] Kotlin compiler version range regex is inconsistent with build() (contradiction, minor, open)
@@ -583,15 +586,15 @@ every capture (the `sys42-capture` skill).
 - [[ISS-214-homebrew-tap-token-compromise-supply-chain]] HOMEBREW_TAP_TOKEN compromise would enable supply chain attack (risk, major, open)
 - [[ISS-215-release-build-downloads-kotlin-compilers-supply-chain]] Release build downloads Kotlin compilers, supply chain vector (risk, minor, resolved)
 - [[ISS-216-five-delivered-requirements-marked-outdated-by-related-only]] Five delivered requirements marked outdated by related-only changes (question, minor, resolved)
-- [[ISS-217-the-threat-model-names-the-wrong-ways-to-run-project-code]] The threat model names the wrong ways to run project code (contradiction, minor, open)
+- [[ISS-217-the-threat-model-names-the-wrong-ways-to-run-project-code]] The threat model names the wrong ways to run project code (contradiction, minor, resolved)
 - [[ISS-218-qr-008-says-red-arcs-lack-a-second-sign]] QR-008 says red arcs lack a second sign (contradiction, minor, open)
-- [[ISS-219-the-model-contract-does-not-say-that-the-viewer-refuses-an-u]] The model contract does not say that the viewer refuses an unknown kind (gap, minor, open)
-- [[ISS-220-the-threat-model-names-no-source]] The threat model names no source (gap, minor, open)
-- [[ISS-221-the-term-baseline-says-it-can-only-shrink]] The term Baseline says it can only shrink (contradiction, minor, open)
+- [[ISS-219-the-model-contract-does-not-say-that-the-viewer-refuses-an-u]] The model contract does not say that the viewer refuses an unknown kind (gap, minor, resolved)
+- [[ISS-220-the-threat-model-names-no-source]] The threat model names no source (gap, minor, resolved)
+- [[ISS-221-the-term-baseline-says-it-can-only-shrink]] The term Baseline says it can only shrink (contradiction, minor, resolved)
 - [[ISS-222-a-view-with-rules-does-not-offer-its-order-as-layers]] A view with rules does not offer its order as layers (contradiction, minor, open)
 - [[ISS-223-the-roadmap-does-not-say-when-the-save-conflict-is-rebuilt]] The roadmap does not say when the save conflict is rebuilt (gap, minor, resolved)
-- [[ISS-224-the-architecture-pages-do-not-know-that-depviewer-runs-git]] The architecture pages do not know that depviewer runs Git (gap, minor, open)
-- [[ISS-225-building-blocks-miss-the-rescan-and-the-review-of-changes]] Building blocks miss the rescan and the review of changes (gap, minor, open)
+- [[ISS-224-the-architecture-pages-do-not-know-that-depviewer-runs-git]] The architecture pages do not know that depviewer runs Git (gap, minor, resolved)
+- [[ISS-225-building-blocks-miss-the-rescan-and-the-review-of-changes]] Building blocks miss the rescan and the review of changes (gap, minor, resolved)
 
 ## Sources
 
@@ -674,3 +677,4 @@ every capture (the `sys42-capture` skill).
 - [[SRC-077-chat-design-review-of-m13]] Chat: Design review of m13 (ingested)
 - [[SRC-078-chat-the-built-steps-of-m13-to-revisit]] Chat: The built steps of m13 to revisit (ingested)
 - [[SRC-079-chat-the-differences-between-m13-and-its-design]] Chat: The differences between m13 and its design (ingested)
+- [[SRC-080-security-review-of-2026-12-28-and-the-maintainer-s-decisions]] Security review of 2026-12-28 and the maintainer's decisions (ingested)

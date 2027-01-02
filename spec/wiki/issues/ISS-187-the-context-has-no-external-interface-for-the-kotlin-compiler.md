@@ -2,9 +2,9 @@
 id: ISS-187
 type: issue
 title: The context has no external interface for the Kotlin compiler
-status: open
+status: resolved
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2027-01-02
 sources: []
 related: ["[[CTX-001-depviewer-context]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # The context has no external interface for the Kotlin compiler
@@ -32,4 +32,4 @@ resolved: null
 1. Add an external interface for the Kotlin compiler 2.2 to 2.5, with the Kotlin sources and the classpath going out and the resolved declarations and references coming back, and list it in [[CTX-001-depviewer-context]]. (Recommended: every other toolchain has its own page.) [[CTX-001-depviewer-context]] is `accepted`, so the edit sets it back to `review`.
 2. Extend [[EIF-002-jdk]] to "JDK and Kotlin compiler", because both run in the process of [[BB-011-jvm-extractor]]. The two have different version ranges, and a missing one has different consequences.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: [[EIF-008-kotlin-compiler]] is the external interface, and [[CTX-001-depviewer-context]] lists it. That page is back in `review`.

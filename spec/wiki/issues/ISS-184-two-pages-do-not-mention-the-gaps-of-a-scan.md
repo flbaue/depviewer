@@ -2,9 +2,9 @@
 id: ISS-184
 type: issue
 title: Two pages do not mention the gaps of a scan
-status: open
+status: resolved
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2027-01-02
 sources: []
 related: ["[[RS-002-check-a-change-in-ci-against-the-baseline]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: other
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # Two pages do not mention the gaps of a scan
@@ -31,4 +31,4 @@ resolved: null
 1. Add `gaps` to the list in `docs/usage.md` and the second reason to the notes of [[RS-002-check-a-change-in-ci-against-the-baseline]]. (Recommended: both are one sentence.)
 2. Correct only `docs/usage.md`, which users read.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: `docs/usage.md` lists `gaps`, and the notes of [[RS-002-check-a-change-in-ci-against-the-baseline]] give the second reason for exit code 2. That page is back in `review`.

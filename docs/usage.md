@@ -165,8 +165,8 @@ For each element, the group is decided in this order:
 
 An element that a group removes with `!` never gets that group from an ancestor either. It takes the
 group of the next ancestor above, or stays ungrouped. Members always go with their type. A type can
-be assigned on its own with a `type:` selector or the key `T:<module>:<qualified name>`. `check` uses
-these, but the viewer places types with their file.
+be assigned on its own with a `type:` selector or the key `T:<module>:<qualified name>`. `check` and the
+[viewer](viewer.md#views-and-groups) both use these.
 
 `check` warns when two groups' patterns select the same element, and when an element's pattern
 overrides another group that the element would get from an ancestor's pattern. A subgroup refining
@@ -268,9 +268,9 @@ layers|layering|T:fixture:com.example.domain.Order#total()|T:fixture:com.example
 `--update-baseline --baseline baseline.json` writes the fingerprints of all current violations,
 sorted, as one JSON array to commit. With `--baseline baseline.json`, the violations in it are
 reported as `baselined` and never fail the check. Entries that no longer occur are reported as
-`resolved`: run `--update-baseline` again to drop them, so the baseline only shrinks. One baseline
-file can hold all views: with `--view`, entries of the other views are kept and never reported as
-`resolved`. The viewer of `--out` shows accepted violations [apart](viewer.md#rules-or-cycles).
+`resolved`. `check` never adds an entry by itself. Another `--update-baseline` drops what is gone and
+accepts every new violation, so review its Git diff. One baseline file can hold all views: with `--view`, entries
+of the others are kept and never `resolved`. The viewer of `--out` shows accepted violations [apart](viewer.md#rules-or-cycles).
 
 ## Describing the architecture
 
@@ -366,8 +366,8 @@ com.example.domain -> com.example.service
   com.example.domain.Order.total() -> com.example.service.PriceCalculator  uses  src/main/java/com/example/domain/Order.java:25
 ```
 
-`--format json` ([schema](schemas.md)) prints `format: 1`, the model's `title`, `generated` and `analysis`, the `command`,
-its `selectors` and `level`, and the answer: `elements` for `dependents` and `dependencies`, `path`
+`--format json` ([schema](schemas.md)) prints `format: 1`, the model's `title`, `generated` and `analysis`, the
+[`gaps`](incomplete-results.md) of the scan, the `command`, its `selectors` and `level`, and the answer: `elements` for `dependents` and `dependencies`, `path`
 (the hops in order, each with `from`, `to` and `dependencies`) or `cycles` (each with `members` and
 `dependencies`). `allowed` gives `allowed` (true or false) and `rules`: each rule the dependency
 would break, with `view`, `rule`, `kind`, `severity`, `edgeKinds` if the rule names them, and

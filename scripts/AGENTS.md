@@ -32,7 +32,7 @@ pull request, `scripts/ci-changes.sh` picks the jobs from the changed files: a c
 and `docs/roadmap.md`, which only `sizes` reads, runs just the steps `wiki` and `sizes`, the mutation tests run only for a change to the Go module or
 its lint and mutation settings, and the binaries and the action only for a change outside `spec/`, `docs/`,
 `test/ui/` and the top-level Markdown files. A change to the workflows or to that script runs every
-job. The step `wiki` also runs `test/checks/wiki_links.py`, the tests of `spec/_system/scripts/`,
+job. The step `wiki` also runs `test/checks/wiki_links.py`, `test/checks/doc_links.py`, the tests of `spec/_system/scripts/`,
 `metamodel-lint.py` (these two need PyYAML), and the classifier's self-test. Delivery drift
 (`delivery.py`) stays with the manual inspect run. A new push to a pull request cancels the run
 of the commit before it. Runs of `check.yml` on `main` are never cancelled. A newer push to `main`

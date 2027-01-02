@@ -27,9 +27,12 @@ depviewer distinguishes between **data** and **code** from the scanned project:
 
 - **Trusted (code):** The project's toolchain. depviewer runs the project's JDK,
   Node.js, Dart SDK, and Go toolchain to resolve references. A malicious project
-  can influence which executables run — via `node_modules/.bin/`, project-local
-  TypeScript installations, `go.mod` toolchain directives, or `DEPVIEWER_*` env
-  vars. **Only scan projects you trust to execute code on your machine.**
+  can make a scan run its code through annotation processors on the classpath
+  (a scan adds the jars in `lib/`, `libs/` and `target/dependency/` and the entries
+  of `target/classpath.txt` by itself), its own TypeScript in
+  `node_modules/typescript`, the Flutter SDK it names, or the toolchain its
+  `go.mod` asks for. **Only scan projects you trust to execute code on your machine.**
+  See [what a scan runs](../docs/usage.md#what-a-scan-runs).
 
 The scanner never runs the project's build tool (Gradle, Maven, npm scripts) and
 never modifies the project.
@@ -49,7 +52,8 @@ Key design decisions:
 - The edit server binds to **127.0.0.1 only**, validates Host/Origin, requires
   a per-session key, and sets a restrictive CSP
 - JSON output escapes `<`, `>`, `&` to prevent script-tag breakout
-- CI workflows use minimal permissions (`contents: read`)
+- CI workflows use minimal permissions (`contents: read`). Only `release.yml`
+  has `contents: write`, which it needs for the GitHub Release
 
 ## Known considerations
 

@@ -2,9 +2,9 @@
 id: ISS-221
 type: issue
 title: The term Baseline says it can only shrink
-status: open
+status: resolved
 created: 2027-01-01
-updated: 2027-01-01
+updated: 2027-01-02
 sources: []
 related: ["[[DT-017-baseline]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: contradiction
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # The term Baseline says it can only shrink
@@ -35,4 +35,4 @@ The delivered requirements are linked from this text only, because a back-link w
 1. Say in the term and in `docs/usage.md` that `check` never adds an entry by itself, and that a new baseline drops what is gone and accepts what is new, so its Git diff needs a review. (Recommended: text only, and it warns a team that a baseline can hide new violations.)
 2. Keep the promise and let `--update-baseline` and edit mode refuse new entries without a further confirmation. This changes delivered behaviour and needs a capture.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: [[DT-017-baseline]] and `docs/usage.md` say that `check` never adds an entry by itself, and that a new baseline also accepts what is new.

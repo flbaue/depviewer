@@ -2,9 +2,9 @@
 id: RS-002
 type: runtime-scenario
 title: Check a change in CI against the baseline
-status: accepted
+status: review
 created: 2026-11-27
-updated: 2026-12-25
+updated: 2027-01-02
 sources: ["[[SRC-002-spec-architecture-file-and-rule-checks]]"]
 related: ["[[ISS-184-two-pages-do-not-mention-the-gaps-of-a-scan]]"]
 tags: [runtime-scenario]
@@ -24,4 +24,4 @@ superseded-by:
 
 ## Notes
 
-Baselined violations are reported but never fail. Entries no longer found are reported as resolved. An invalid file or model gives exit code 2 before any rule runs.
+Baselined violations are reported but never fail. Entries no longer found are reported as resolved. An invalid file or model gives exit code 2 before any rule runs. When the scan skipped code, `check` writes the full report and then also exits 2, unless `--allow-incomplete` is given ([[FR-145-report-the-gaps-of-a-scan-in-check]]).

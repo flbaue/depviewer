@@ -30,4 +30,4 @@ superseded-by:
 
 ## Notes
 
-The user commits both files. From then on `check` enforces the rules in CI and for agents ([[RS-002-check-a-change-in-ci-against-the-baseline]], [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]]).
+The user commits both files. From then on `check` enforces the rules in CI and for agents ([[RS-002-check-a-change-in-ci-against-the-baseline]], [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]]). [[RS-006-review-the-architecture-changes-of-an-agent]] shows how they review what an agent changed in the file.
