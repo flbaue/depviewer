@@ -4,7 +4,7 @@ type: issue
 title: Long Java call chains stop the scan or lose dependencies
 status: open
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2027-01-02
 sources: []
 related: ["[[BB-007-java-scanner]]"]
 tags: [issue]
@@ -29,8 +29,13 @@ resolved: null
 
 The code is in `extractors/jvm/src/depviewer/JavaScanner.java:126-150`.
 
+Tested again on 2027-01-02 at commit `60bcbe6` with JDK 21:
+
+- A chain of 2,000 calls still ends the scan without a model. One of 1,000 calls is at the limit: one run was complete, another counted one error.
+- The loss is no longer silent. The sum of 1,800 operands gives one error and a message that names the file. Its edges are still missing.
+
 **Options.**
-1. Run the extractor on a thread with a larger stack, and count an error when the analysis stops early. (Recommended.)
-2. Document `DEPVIEWER_JAVA_OPTS=-Xss...` as the workaround, which nobody has tried yet. The silent loss stays.
+1. Run the extractor on a thread with a larger stack. (Recommended.)
+2. Document `DEPVIEWER_JAVA_OPTS=-Xss...` as the workaround, which nobody has tried yet.
 
 **Resolution.** Open.

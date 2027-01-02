@@ -4,7 +4,7 @@ type: issue
 title: The context does not show who reads and writes the architecture file
 status: open
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2027-01-02
 sources: []
 related: ["[[EIF-001-scanned-code-base]]"]
 tags: [issue]
@@ -30,8 +30,10 @@ resolved: null
 
 [[ISS-188-architecture-pages-do-not-know-edit-mode]] lists other pages that do not know edit mode. [[FR-156-make-the-viewer-read-only]] will update [[DT-014-architecture-file]], but names neither [[EIF-001-scanned-code-base]] nor [[CTX-001-depviewer-context]].
 
+**Done since.** [[DT-014-architecture-file]] names edit mode and every scan, read on 2027-01-02 at commit `60bcbe6`. [[EIF-001-scanned-code-base]] and [[CTX-001-depviewer-context]] are open.
+
 **Options.**
-1. Add the missing triggers and an outbound flow for the architecture file from `init` and *Save* to [[EIF-001-scanned-code-base]], and correct the sentences in the other two pages. (Recommended: do it in the same run as [[ISS-188-architecture-pages-do-not-know-edit-mode]].) [[CTX-001-depviewer-context]] is `accepted`, so the edit sets it back to `review`.
-2. Wait for [[FR-156-make-the-viewer-read-only]] and add the two pages to its list. Until then the context diagram is incomplete.
+1. Add the missing triggers and an outbound flow for the architecture file from `init` and *Save* to [[EIF-001-scanned-code-base]], and correct the sentence in [[CTX-001-depviewer-context]]. (Recommended: do it in the same run as [[ISS-188-architecture-pages-do-not-know-edit-mode]].) [[CTX-001-depviewer-context]] is `accepted`, so the edit sets it back to `review`.
+2. Leave it. [[FR-156-make-the-viewer-read-only]], which this option waited for, is delivered without the two pages. The context diagram stays incomplete.
 
 **Resolution.** Open.

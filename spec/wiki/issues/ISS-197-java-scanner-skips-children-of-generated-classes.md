@@ -2,9 +2,9 @@
 id: ISS-197
 type: issue
 title: Java scanner skips all children of a generated class
-status: open
+status: wontfix
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-02
 sources: []
 related: ["[[BB-007-java-scanner]]", "[[BB-011-jvm-extractor]]", "[[FR-147-use-the-project-s-toolchain-on-every-scan]]", "[[QR-004-no-dependency-is-invented]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: question
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # Java scanner skips all children of a generated class
@@ -54,4 +54,4 @@ The concern is a class that the processor modifies in-place (adds members to an 
 2. Instead of returning null, scan the children but skip only the generated members. More complex; the current `generated()` checks on methods and fields already handle this at the member level.
 3. Document the behaviour in `docs/languages.md` as a known limitation.
 
-**Resolution.** Open.
+**Resolution.** Closed by the maintainer on 2027-01-02. The Issue names no case in which code is lost. A class that a processor only adds members to still declares its name in the source, so it is scanned, and only the added members are left out. `toolchain_lombok` in `scripts/check/toolchain.sh` scans such a class, `Customer` with `@Getter` and `@Builder`.

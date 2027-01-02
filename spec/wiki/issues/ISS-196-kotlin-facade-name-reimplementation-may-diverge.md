@@ -4,7 +4,7 @@ type: issue
 title: Kotlin facade name reimplementation may diverge from the compiler
 status: open
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-02
 sources: []
 related: ["[[BB-011-jvm-extractor]]", "[[BB-008-kotlin-scanner]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
 tags: [issue]
@@ -60,6 +60,14 @@ Edge cases where the compiler's actual algorithm may differ:
 - Files named exactly `.kt` (empty base)
 
 The stub comparison test (`test/checks/kotlinstubs/KotlinStubs.java`) compares stubs with the compiler's output, but it is not clear whether facade naming for edge-case file names is covered.
+
+Confirmed on 2027-01-02 by reading the [compiler's code](https://github.com/JetBrains/kotlin/blob/v2.2.0/core/compiler.common/src/org/jetbrains/kotlin/name/NameUtils.kt) of Kotlin 2.2.0, not by a scan. It replaces every character that is no letter or digit with `_`, and an empty name becomes `_`:
+
+| File | Compiler | `Source.facadeName()` | `SkippedKotlin` |
+|---|---|---|---|
+| `foo$bar.kt` | `Foo_barKt` | `Foo$barKt` | `Foo$barKt` |
+| `.kt` | `_Kt` | `Kt` | `Kt` |
+| `123.kt` | `_123Kt` | `_123Kt` | `123Kt` |
 
 **Options.**
 1. Add edge-case file names to the stub comparison test and fix any divergences found. (Recommended: verifies the reimplementation against the source of truth.)

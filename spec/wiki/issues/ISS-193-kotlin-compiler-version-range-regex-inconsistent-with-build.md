@@ -4,11 +4,11 @@ type: issue
 title: Kotlin compiler version range regex is inconsistent with build()
 status: open
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-02
 sources: []
 related: ["[[BB-011-jvm-extractor]]", "[[FR-164-report-when-kotlin-is-read-with-another-version]]", "[[FR-052-analyse-kotlin-with-the-kotlin-compiler]]"]
 tags: [issue]
-severity: major
+severity: minor
 kind: contradiction
 category: requirements
 raised-by: agent
@@ -56,6 +56,8 @@ The regex `2\.[2-5](\D.*)?` matches any string starting with `2.2` through `2.5`
 | `2.10` | false | null | Correctly rejected (minor 10 > 5) |
 
 A pre-release version like `2.3-RC1` passes `inRange()` but `build()` returns null because `Integer.parseInt("RC1")` throws. The caller in `KotlinScanner.declareAll()` checks `build()` first and skips with a log message, so the user sees "is not supported" for a version that `inRange()` says is supported. The `supported` list reported in the fragment (built from `inRange()`) would also include versions that cannot actually be used.
+
+Read again on 2027-01-02 at commit `60bcbe6`: the two differ only for a version without a patch number, such as `2.3-RC1`. Kotlin names its releases `2.3.0-RC1`, which both accept, so the severity is minor.
 
 **Options.**
 1. Make `inRange()` stricter so it only accepts versions that `build()` can parse (e.g. require numeric minor and patch). (Recommended: one source of truth for what is supported.)

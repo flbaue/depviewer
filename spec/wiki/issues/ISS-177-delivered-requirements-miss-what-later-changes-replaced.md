@@ -4,7 +4,7 @@ type: issue
 title: Delivered requirements miss what later changes replaced
 status: open
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2027-01-02
 sources: []
 related: ["[[ISS-020-delivered-requirements-still-state-what-later-requirements-c]]", "[[CON-006-persisted-view-keys-keep-their-meaning]]"]
 tags: [issue]
@@ -30,8 +30,8 @@ resolved: null
 The five requirements are linked from this text only, because a back-link would set off a drift check.
 
 **Options.**
-1. Add the note to each page, and confirm the delivery in the same run, because the code does not change. (Recommended: it follows the earlier decision.)
-2. Leave [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] as it is, because [[FR-156-make-the-viewer-read-only]] deprecates it, and add the note to the other four.
+1. Add the note to each page, and confirm the delivery in the same run, because the code does not change. It follows the earlier decision.
+2. Leave [[FR-107-carry-saved-views-over-to-the-renamed-android-module]] as it is, because it is `deprecated` and its delivery `removed` since [[FR-156-make-the-viewer-read-only]], and add the note to the other four. (Recommended since 2027-01-02.)
 3. Leave all five. A reader of one page alone sees the earlier state.
 
 **Resolution.** Open.

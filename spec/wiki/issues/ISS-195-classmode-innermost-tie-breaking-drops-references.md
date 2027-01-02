@@ -4,7 +4,7 @@ type: issue
 title: ClassMode innermost() silently drops references on tied lines
 status: open
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-02
 sources: []
 related: ["[[BB-011-jvm-extractor]]", "[[FR-070-read-dependencies-from-compiled-classes]]", "[[QR-004-no-dependency-is-invented]]"]
 tags: [issue]
@@ -52,9 +52,11 @@ if (from == null || to == null || from == to) continue;
 
 This is correct for the common case (the line genuinely cannot disambiguate), but in minified JVM languages (e.g. Clojure, Scala compiled to JVM, or Kotlin with `@JvmName` collisions) many declarations can share a single line. Each such reference is silently lost with no error count and no log message.
 
+Read on 2027-01-02 at commit `60bcbe6`: leaving the edge out is what [[QR-004-no-dependency-is-invented]] asks for when a reference has no single declaration. Only the silence is open. The scan reads no Clojure or Scala.
+
 **Options.**
-1. Pick the first declaration in document order as a fallback when there is a tie, and log a warning. (Recommended: a possibly-wrong edge is better than a silently missing one, and the warning lets the user know.)
+1. Pick the first declaration in document order as a fallback when there is a tie, and log a warning. This breaks [[QR-004-no-dependency-is-invented]], because the edge can be wrong.
 2. Count each tied reference as an error so the scan is marked incomplete. May be too noisy for minified code.
-3. Keep the current behaviour and document the limitation in `docs/languages.md`.
+3. Keep the current behaviour and document the limitation in `docs/languages.md`. (Recommended.)
 
 **Resolution.** Open.

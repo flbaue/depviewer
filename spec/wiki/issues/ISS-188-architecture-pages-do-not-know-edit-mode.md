@@ -4,7 +4,7 @@ type: issue
 title: Architecture pages do not know edit mode
 status: open
 created: 2026-12-26
-updated: 2027-01-01
+updated: 2027-01-02
 sources: []
 related: ["[[BB-013-viewer]]"]
 tags: [issue]
@@ -32,7 +32,7 @@ resolved: null
 [[BB-018-edit-server]] and [[BB-016-go-scanner-core]] are up to date.
 
 **Options.**
-1. Complete the six pages now. (Recommended: the server runs today, and the deployment view is where a reader looks for an open port.) Those that are `accepted` go back to `review`.
-2. Do it with [[FR-156-make-the-viewer-read-only]], which changes what the viewer stores and edits anyway. Until then the pages are incomplete.
+1. Complete the four open pages now. (Recommended: the server runs today, and the deployment view is where a reader looks for an open port.) Those that are `accepted` go back to `review`.
+2. Leave them. [[FR-156-make-the-viewer-read-only]], which this option waited for, is delivered and completed only the other two.
 
 **Resolution.** Open.

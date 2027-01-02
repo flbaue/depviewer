@@ -2,9 +2,9 @@
 id: ISS-071
 type: issue
 title: Projects with the same title share saved views
-status: open
+status: resolved
 created: 2026-12-22
-updated: 2027-01-01
+updated: 2027-01-02
 sources: []
 related: ["[[CC-008-themes-and-browser-storage-in-the-viewer]]", "[[BB-013-viewer]]"]
 tags: [issue]
@@ -13,7 +13,7 @@ kind: gap
 category: requirements
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # Projects with the same title share saved views
@@ -33,4 +33,4 @@ resolved: null
 2. Add the names of the modules to the key. It works at any address, but a new or renamed module hides the stored views.
 3. Keep the key, and point to `--title` in `docs/viewer.md`.
 
-**Resolution.** Open.
+**Resolution.** Closed by the maintainer on 2027-01-02. Since [[FR-156-make-the-viewer-read-only]] the viewer stores no views, so projects share none. None of the options was needed.
