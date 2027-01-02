@@ -4,9 +4,9 @@ type: runtime-scenario
 title: Shape an architecture in edit mode
 status: draft
 created: 2026-12-23
-updated: 2026-12-31
+updated: 2027-01-02
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
-related: []
+related: ["[[ISS-225-building-blocks-miss-the-rescan-and-the-review-of-changes]]"]
 tags: [runtime-scenario]
 steps: 
   - {from: "[[STK-001-software-architects]]", to: "[[BB-016-go-scanner-core]]", message: "depviewer edit --baseline baseline.json <dir>"}

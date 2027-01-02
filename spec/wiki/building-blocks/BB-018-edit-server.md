@@ -4,9 +4,9 @@ type: building-block
 title: Edit server
 status: review
 created: 2026-12-23
-updated: 2027-01-01
+updated: 2027-01-02
 sources: ["[[SRC-071-chat-edit-mode-and-a-read-only-viewer]]"]
-related: ["[[ISS-189-save-rounds-long-numbers-and-can-overwrite-a-change-to-them]]", "[[ISS-206-save-review-dialog-interpolates-change-kind-without-escaping]]", "[[ISS-209-edit-server-session-key-travels-in-the-url]]", "[[ISS-222-a-view-with-rules-does-not-offer-its-order-as-layers]]"]
+related: ["[[ISS-189-save-rounds-long-numbers-and-can-overwrite-a-change-to-them]]", "[[ISS-206-save-review-dialog-interpolates-change-kind-without-escaping]]", "[[ISS-209-edit-server-session-key-travels-in-the-url]]", "[[ISS-222-a-view-with-rules-does-not-offer-its-order-as-layers]]", "[[ISS-225-building-blocks-miss-the-rescan-and-the-review-of-changes]]"]
 tags: [building-block]
 parent: "[[BB-016-go-scanner-core]]"
 drivers: ["[[FR-149-shape-the-architecture-in-edit-mode]]", "[[QR-015-edit-mode-answers-only-its-own-browser-tab]]"]
