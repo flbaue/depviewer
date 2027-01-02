@@ -2,9 +2,9 @@
 id: FR-007
 type: functional-requirement
 title: Skip a language whose toolchain is missing
-status: review
+status: accepted
 created: 2026-11-27
-updated: 2026-12-24
+updated: 2027-01-02
 sources: ["[[SRC-011-spec-multi-language-architecture]]", "[[SRC-008-usage-reference]]"]
 related: ["[[CC-009-fragment-format]]"]
 tags: [functional-requirement]
@@ -17,7 +17,7 @@ lane: backbone
 order: 6
 goal: []
 delivery: implemented
-delivery-checked: "2026-12-24T20:45:00+00:00"
+delivery-checked: "2027-01-02T17:46:12+00:00"
 ---
 
 # Skip a language whose toolchain is missing
