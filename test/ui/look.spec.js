@@ -88,3 +88,11 @@ test('FR-158: a new group shows neither its name nor its colour a second time, a
   await expect(panel(page).locator('h2')).toHaveText('Nothing');
   await expect(panel(page).getByRole('heading', { name: 'What changed' })).toHaveCount(0);   // the line below the name says it
 });
+
+test('QR-008: a long list of changes scrolls in its panel on a phone, and the page does not', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await project(page, info, (a, v) => { for (let i = 0; i < 20; i++) v.groups.push({ id: 'g' + i, name: 'Group ' + i }); });
+  await changes(page).click();
+  await expect(panel(page).locator('.chg')).toHaveCount(20);
+  expect(await page.evaluate(() => { window.scrollTo(0, 1e5); document.body.scrollTo(0, 1e5); return scrollY + document.body.scrollTop; })).toBe(0);
+});
