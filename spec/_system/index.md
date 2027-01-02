@@ -590,6 +590,8 @@ every capture (the `sys42-capture` skill).
 - [[ISS-221-the-term-baseline-says-it-can-only-shrink]] The term Baseline says it can only shrink (contradiction, minor, open)
 - [[ISS-222-a-view-with-rules-does-not-offer-its-order-as-layers]] A view with rules does not offer its order as layers (contradiction, minor, open)
 - [[ISS-223-the-roadmap-does-not-say-when-the-save-conflict-is-rebuilt]] The roadmap does not say when the save conflict is rebuilt (gap, minor, resolved)
+- [[ISS-224-the-architecture-pages-do-not-know-that-depviewer-runs-git]] The architecture pages do not know that depviewer runs Git (gap, minor, open)
+- [[ISS-225-building-blocks-miss-the-rescan-and-the-review-of-changes]] Building blocks miss the rescan and the review of changes (gap, minor, open)
 
 ## Sources
 

@@ -34,7 +34,7 @@ resolved: 2027-01-02
 
 The back-links were added by commit `5400fba` ("Inspect: add back-links from related pages to ISS-191..ISS-198"). The inspect skill rules that even a likely typo requires human review before the prior delivery value is restored, so the five pages stay `outdated` until the maintainer decides.
 
-Read again on 2027-01-02 at commit `60bcbe6`: [[FR-148-say-how-to-complete-a-scan]] and [[FR-164-report-when-kotlin-is-read-with-another-version]] are `implemented` again. The other three are still `outdated`, and only links to Issues in `related:` were added.
+Checked again on 2027-01-02 at commit `60bcbe63`: [[FR-148-say-how-to-complete-a-scan]] and [[FR-164-report-when-kotlin-is-read-with-another-version]] are `implemented` again, confirmed with later deliveries. Three stay `outdated`: [[FR-052-analyse-kotlin-with-the-kotlin-compiler]], [[FR-070-read-dependencies-from-compiled-classes]] and [[FR-147-use-the-project-s-toolchain-on-every-scan]]. Only links to Issues in `related:` were added to them.
 
 **Options.**
 1. Confirm all five as non-functional (the change is metadata, not requirement text) and restore `delivery: implemented` with a fresh `delivery-checked` timestamp on each. — Fast; sets the precedent that `related:` back-links never count as drift.
