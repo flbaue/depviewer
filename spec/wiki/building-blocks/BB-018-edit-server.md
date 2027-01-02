@@ -12,7 +12,7 @@ parent: "[[BB-016-go-scanner-core]]"
 drivers: ["[[FR-149-shape-the-architecture-in-edit-mode]]", "[[QR-015-edit-mode-answers-only-its-own-browser-tab]]"]
 decisions: ["[[DR-003-viewing-and-editing-are-two-modes-of-one-viewer]]"]
 uses: ["[[BB-016-go-scanner-core]]", "[[BB-013-viewer]]"]
-location: internal/edit/, internal/cli/edit.go, internal/cli/editapp.go, internal/cli/editdraft.go, internal/cli/editsave.go, internal/cli/edittry.go, internal/cli/editaccept.go, viewer/23-ruleforms.js, viewer/24-accept.js, viewer/25-edit.js, viewer/26-draft.js, viewer/27-save.js, viewer/28-rules.js
+location: internal/edit/, internal/cli/edit*.go, viewer/22-rescan.js, viewer/23-ruleforms.js, viewer/24-accept.js, viewer/25-edit.js, viewer/26-draft.js, viewer/26-groups.js, viewer/27-changes.js, viewer/27-changewords.js, viewer/27-save.js, viewer/28-rules.js
 state: current
 superseded-by:
 ---

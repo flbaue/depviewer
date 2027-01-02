@@ -2,7 +2,7 @@
 id: ISS-225
 type: issue
 title: Building blocks miss the rescan and the review of changes
-status: open
+status: resolved
 created: 2027-01-02
 updated: 2027-01-02
 sources: []
@@ -13,7 +13,7 @@ kind: gap
 category: architecture
 raised-by: agent
 owner: "[[STK-004-maintainer]]"
-resolved: null
+resolved: 2027-01-02
 ---
 
 # Building blocks miss the rescan and the review of changes
@@ -35,4 +35,4 @@ The delivered requirements are linked from this text only, because a back-link w
 1. Complete the three building blocks, name `internal/cli/edit*.go` in `location:` instead of each file, and add a runtime scenario for the review. (Recommended: a pattern does not go stale with the next file.)
 2. Complete the building blocks only. The steps of the review stay in the requirement and in `docs/edit-mode.md`.
 
-**Resolution.** Open.
+**Resolution.** Option 1, decided by the maintainer on 2027-01-02: the three building blocks are complete, and [[RS-006-review-the-architecture-changes-of-an-agent]] shows the review. [[BB-018-edit-server]] names `internal/cli/edit*.go` as a pattern. Its viewer files stay single names, because they share no pattern.

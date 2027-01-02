@@ -335,6 +335,7 @@ every capture (the `sys42-capture` skill).
 - [[RS-003-an-agent-checks-its-own-change-and-explains-a-violation]] An agent checks its own change and explains a violation (current, accepted)
 - [[RS-004-draw-groups-in-the-viewer-and-share-them]] Draw groups in the viewer and share them (current, review)
 - [[RS-005-shape-an-architecture-in-edit-mode]] Shape an architecture in edit mode (planned, draft)
+- [[RS-006-review-the-architecture-changes-of-an-agent]] Review the architecture changes of an agent (current, draft)
 
 ## Deployment nodes
 
@@ -593,7 +594,7 @@ every capture (the `sys42-capture` skill).
 - [[ISS-222-a-view-with-rules-does-not-offer-its-order-as-layers]] A view with rules does not offer its order as layers (contradiction, minor, open)
 - [[ISS-223-the-roadmap-does-not-say-when-the-save-conflict-is-rebuilt]] The roadmap does not say when the save conflict is rebuilt (gap, minor, resolved)
 - [[ISS-224-the-architecture-pages-do-not-know-that-depviewer-runs-git]] The architecture pages do not know that depviewer runs Git (gap, minor, resolved)
-- [[ISS-225-building-blocks-miss-the-rescan-and-the-review-of-changes]] Building blocks miss the rescan and the review of changes (gap, minor, open)
+- [[ISS-225-building-blocks-miss-the-rescan-and-the-review-of-changes]] Building blocks miss the rescan and the review of changes (gap, minor, resolved)
 
 ## Sources
 
